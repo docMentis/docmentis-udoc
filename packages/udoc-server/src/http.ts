@@ -96,6 +96,7 @@ export function notFound(message = "no such resource"): HttpFailure {
 const STATUS: Record<UDocErrorCode, number> = {
     invalidRequest: 400,
     notEntitled: 403,
+    refused: 409,
     notFound: 404,
     unsupported: 422,
     malformed: 422,
