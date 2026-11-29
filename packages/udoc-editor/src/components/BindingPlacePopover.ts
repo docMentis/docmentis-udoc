@@ -24,7 +24,7 @@ import type {
     PresentationBindingOptionRef,
     PresentationBindingOtherwiseRef,
 } from "@docmentis/udoc-wasm";
-import { bindingPlaceLabel } from "../automation-binding-places.js";
+import { alternativeId, bindingPlaceLabel } from "../automation-binding-places.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import { ICON_REMOVE_BINDING_PLACE } from "../icons.js";
 
@@ -44,8 +44,8 @@ export interface ListedChoice {
 
 /** Whether `a` and `b` name one option, or one otherwise. */
 function sameAlternative(a: ListedAlternative, b: ListedAlternative): boolean {
-    if ("option" in a) return "option" in b && a.option.text.id === b.option.text.id;
-    return "otherwise" in b && a.otherwise.text.id === b.otherwise.text.id;
+    if ("option" in a) return "option" in b && alternativeId(a.option) === alternativeId(b.option);
+    return "otherwise" in b && alternativeId(a.otherwise) === alternativeId(b.otherwise);
 }
 
 /** What `open` needs: the binding — a binding place's, or a choice's option's
@@ -350,7 +350,7 @@ export function createBindingPlacePopover(i18n: I18n) {
             const before = listed?.options ?? [];
             const choice = await open.onAddOption(option);
             const added = choice?.options.find(
-                (option) => !before.some((held) => held.id.text.id === option.id.text.id),
+                (option) => !before.some((held) => alternativeId(held.id) === alternativeId(option.id)),
             );
             return added ? open.onShow({ option: added.id }) : choice;
         });

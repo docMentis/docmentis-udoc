@@ -1630,7 +1630,8 @@ export function mountUIShell(
                     bindingPlaces: entries.flatMap((entry) => {
                         if (!("place" in entry)) return [];
                         const { bindingPlace } = entry.place;
-                        return ["text" in bindingPlace ? bindingPlace.text.id : bindingPlace.shape.id];
+                        if ("text" in bindingPlace) return [bindingPlace.text.id];
+                        return ["shape" in bindingPlace ? bindingPlace.shape.id : bindingPlace.slides.id];
                     }),
                 }),
             onSampleData: setSampleData,

@@ -124,6 +124,8 @@ function errorMessage(error: BindingError): MessageKey {
             return "data.error.splitPair";
         case "conflictingType":
             return "data.error.conflictingType";
+        case "separatorsOnSlides":
+            return "data.error.separatorsOnSlides";
     }
 }
 

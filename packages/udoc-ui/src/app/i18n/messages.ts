@@ -728,6 +728,8 @@ export interface Messages {
     "data.remove": string;
     /** Used as another type elsewhere — a binding that implies another type than an earlier one at its path */
     "data.error.conflictingType": string;
+    /** Slides take no separators — a repeat over slides with a join or a last, which nothing between two slides takes */
+    "data.error.separatorsOnSlides": string;
     "data.bindingPlaces.zero"?: string;
     /** Used in {count} place — a name's count of the binding places that bind it, as its tooltip
      *  says it */

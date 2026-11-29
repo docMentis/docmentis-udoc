@@ -312,14 +312,17 @@ export function editMode(options: UDocEditorOptions): EditMode {
                     return listed();
                 },
                 onRemoveAlternative: async (removed) => {
+                    const alternative = "option" in removed ? removed.option : removed.otherwise;
+                    // Only a choice in text lists its alternatives here.
+                    if (!("text" in alternative)) return listed();
                     await mounted.commit(() =>
                         mounted.client.executeOnSelection(
                             "option" in removed
-                                ? { family: "text", kind: "deleteBindingOption", option: removed.option.text.id }
+                                ? { family: "text", kind: "deleteBindingOption", option: alternative.text.id }
                                 : {
                                       family: "text",
                                       kind: "deleteBindingOtherwise",
-                                      otherwise: removed.otherwise.text.id,
+                                      otherwise: alternative.text.id,
                                   },
                         ),
                     );

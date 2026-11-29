@@ -90,17 +90,28 @@ function bindingPlaceGeometry(
 ): BindingPlaceGeometry[] {
     const { bindingPlace, binding, quads, shown } = geometry;
     if ("shape" in bindingPlace) return [{ id: bindingPlace.shape.id, binding, level: "shape", quads }];
+    // A slide binding place covers its slides whole: it shows in the
+    // thumbnail strip, and no slide's geometry holds it.
+    if ("slides" in bindingPlace) return [];
     const { id, level } = bindingPlace.text;
     const place: BindingPlaceGeometry = { id, binding, level, quads };
     if (!shown) return [place];
     if ("option" in shown) {
         const { option } = shown;
         const alternative = { option: option.binding };
-        return [place, { id: option.id.text.id, binding: alternative, level, quads: option.quads, choice: id }];
+        return [place, { id: alternativeId(option.id), binding: alternative, level, quads: option.quads, choice: id }];
     }
     const { otherwise } = shown;
     const alternative = { otherwise: {} };
-    return [place, { id: otherwise.id.text.id, binding: alternative, level, quads: otherwise.quads, choice: id }];
+    return [
+        place,
+        { id: alternativeId(otherwise.id), binding: alternative, level, quads: otherwise.quads, choice: id },
+    ];
+}
+
+/** The id of a choice's option or otherwise, in text or of slides. */
+export function alternativeId(alternative: PresentationBindingOptionRef | PresentationBindingOtherwiseRef): string {
+    return "text" in alternative ? alternative.text.id : alternative.slides.id;
 }
 
 /** The choice in text `choice` names, as the popover lists it: its options,
