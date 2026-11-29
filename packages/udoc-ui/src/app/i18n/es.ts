@@ -96,6 +96,7 @@ export const es: Messages = {
     "command.pagelessView": "Sin páginas",
     "command.pageLayoutView": "Diseño de página",
     "command.notes": "Notas",
+    "command.slideShow": "Presentar",
     "command.slideShowFromBeginning": "Desde el principio",
     "command.slideShowFromCurrent": "Desde la diapositiva actual",
     "command.slideShowFromCurrentPage": "Desde la página actual",

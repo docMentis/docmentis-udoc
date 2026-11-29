@@ -96,6 +96,7 @@ export const ja: Messages = {
     "command.pagelessView": "ページ分けなし",
     "command.pageLayoutView": "ページ レイアウト",
     "command.notes": "ノート",
+    "command.slideShow": "発表",
     "command.slideShowFromBeginning": "最初から",
     "command.slideShowFromCurrent": "現在のスライドから",
     "command.slideShowFromCurrentPage": "現在のページから",

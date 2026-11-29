@@ -6,6 +6,13 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-viewer and udoc-editor
+
+#### Changed
+
+- The Present tab's From Beginning and From Current Slide (a PDF's From
+  Current Page) are one Present dropdown.
+
 ## [0.8.25] - 2026-11-23
 
 Built on `@docmentis/udoc-wasm` 0.8.28.

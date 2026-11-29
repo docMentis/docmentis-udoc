@@ -284,6 +284,8 @@ const whenSheetViews: EnabledWhen = (c) => c.ready && c.sheetLayoutMode !== null
  * `setLayoutMode` groups the pages into spreads as `mode` does.
  * `setRevisionDisplayMode` shows a word document's tracked changes in `mode`, and
  * `toggleRevisionFilter` turns one kind of them on or off.
+ * `startSlideShow` plays the presentation from its first slide, or
+ * `fromCurrent`, from the slide or page shown.
  * `extension` carries an extension's own intent, which the shell hands back
  * to it (`UIExtension.menuAction`).
  */
@@ -305,6 +307,7 @@ export type MenuAction =
     | { kind: "setLayoutMode"; mode: LayoutMode }
     | { kind: "setRevisionDisplayMode"; mode: RevisionDisplayMode }
     | { kind: "toggleRevisionFilter"; filter: RevisionFilter }
+    | { kind: "startSlideShow"; fromCurrent: boolean }
     | { kind: "extension"; action: unknown };
 
 /** One entry in a command's dropdown menu (see the `menu` {@link CommandRun}).
@@ -606,6 +609,35 @@ const PAGE_LAYOUT_MENU: readonly MenuItem[] = PAGE_LAYOUTS.map(([mode, label, ic
     enabledWhen: whenPaged,
     activeWhen: (c) => c.layoutMode === mode,
 }));
+
+/** Whether the open document's pages are slides — a deck's. */
+const whenSlides: EnabledWhen = (c) => profileFor(c.docType).pageNoun === "Slide";
+
+/** The Present tab's Present dropdown: the show from the first slide it shows,
+ *  or from the slide shown, which the Slide Master view has none of — a
+ *  PDF's From Current Page. */
+const SLIDE_SHOW_MENU: readonly MenuItem[] = [
+    {
+        action: { kind: "startSlideShow", fromCurrent: false },
+        label: "command.slideShowFromBeginning",
+        icon: ICON_SLIDE_SHOW_FROM_BEGINNING,
+        enabledWhen: whenReady,
+    },
+    {
+        action: { kind: "startSlideShow", fromCurrent: true },
+        label: "command.slideShowFromCurrent",
+        icon: ICON_SLIDE_SHOW_FROM_CURRENT,
+        enabledWhen: (c) => c.ready && c.presentationView !== "slideMaster",
+        shownWhen: whenSlides,
+    },
+    {
+        action: { kind: "startSlideShow", fromCurrent: true },
+        label: "command.slideShowFromCurrentPage",
+        icon: ICON_SLIDE_SHOW_FROM_CURRENT,
+        enabledWhen: whenReady,
+        shownWhen: (c) => !whenSlides(c),
+    },
+];
 
 /** The kinds of change the Review tab's Markup Options turns on or off. */
 export type RevisionFilter = "insertionsAndDeletions" | "formatting";
@@ -983,35 +1015,16 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
 
     // Present tab — a deck's slide show, the deck played full screen a slide
     // at a time as PowerPoint's Slide Show plays it, or a PDF's pages played
-    // alike: from the first slide it shows, or from the slide shown, which the
-    // Slide Master view has none of — a PDF's From Current Page.
-    slideShowFromBeginning: {
-        id: "slideShowFromBeginning",
-        label: "command.slideShowFromBeginning",
+    // alike: one dropdown, from the first slide it shows or from the slide
+    // shown (SLIDE_SHOW_MENU).
+    slideShow: {
+        id: "slideShow",
+        label: "command.slideShow",
         icon: ICON_SLIDE_SHOW_FROM_BEGINNING,
         group: "slideShowStart",
         labeled: true,
-        run: { kind: "action", press: (store) => store.dispatch({ type: "START_SLIDE_SHOW", slide: null }) },
+        run: { kind: "menu", menu: SLIDE_SHOW_MENU },
         enabledWhen: whenReady,
-    },
-    slideShowFromCurrent: {
-        id: "slideShowFromCurrent",
-        label: "command.slideShowFromCurrent",
-        icon: ICON_SLIDE_SHOW_FROM_CURRENT,
-        group: "slideShowStart",
-        labeled: true,
-        run: {
-            kind: "action",
-            press: (store) => store.dispatch({ type: "START_SLIDE_SHOW", slide: store.getState().pageIndex }),
-            current: (state) => ({
-                icon: ICON_SLIDE_SHOW_FROM_CURRENT,
-                label:
-                    profileFor(state.docType).pageNoun === "Slide"
-                        ? "command.slideShowFromCurrent"
-                        : "command.slideShowFromCurrentPage",
-            }),
-        },
-        enabledWhen: (c) => c.ready && c.presentationView !== "slideMaster",
     },
     // The show from its first slide with PowerPoint's presenter view, in a
     // window of its own, whatever Set Up Presentation says of it.

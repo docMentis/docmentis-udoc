@@ -4593,6 +4593,12 @@ export function mountUIShell(
             case "setLayoutMode":
                 store.dispatch({ type: "SET_LAYOUT_MODE", mode: action.mode });
                 break;
+            case "startSlideShow":
+                store.dispatch({
+                    type: "START_SLIDE_SHOW",
+                    slide: action.fromCurrent ? store.getState().pageIndex : null,
+                });
+                break;
             case "setRevisionDisplayMode":
             case "toggleRevisionFilter": {
                 const display = revisionDisplayOf(store.getState());

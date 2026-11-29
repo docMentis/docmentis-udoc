@@ -174,6 +174,9 @@ export interface Messages {
     "command.pageLayoutView": string;
     /** Notes */
     "command.notes": string;
+    /** Present — the Present tab's dropdown of the ways to start the show:
+     *  From Beginning, From Current Slide (or Page) */
+    "command.slideShow": string;
     /** From Beginning — a deck's slide show, from the first slide it shows */
     "command.slideShowFromBeginning": string;
     /** From Current Slide — a deck's slide show, from the slide shown */

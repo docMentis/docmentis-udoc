@@ -96,6 +96,7 @@ export const zhTW: Messages = {
     "command.pagelessView": "不分頁",
     "command.pageLayoutView": "整頁模式",
     "command.notes": "備忘稿",
+    "command.slideShow": "簡報",
     "command.slideShowFromBeginning": "從首張投影片",
     "command.slideShowFromCurrent": "從目前投影片",
     "command.slideShowFromCurrentPage": "從目前頁面",

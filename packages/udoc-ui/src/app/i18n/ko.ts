@@ -96,6 +96,7 @@ export const ko: Messages = {
     "command.pagelessView": "페이지 없음",
     "command.pageLayoutView": "페이지 레이아웃",
     "command.notes": "슬라이드 노트",
+    "command.slideShow": "발표",
     "command.slideShowFromBeginning": "처음부터",
     "command.slideShowFromCurrent": "현재 슬라이드부터",
     "command.slideShowFromCurrentPage": "현재 페이지부터",

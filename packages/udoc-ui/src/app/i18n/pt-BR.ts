@@ -96,6 +96,7 @@ export const ptBR: Messages = {
     "command.pagelessView": "Sem páginas",
     "command.pageLayoutView": "Layout da Página",
     "command.notes": "Anotações",
+    "command.slideShow": "Apresentar",
     "command.slideShowFromBeginning": "Do Começo",
     "command.slideShowFromCurrent": "Do Slide Atual",
     "command.slideShowFromCurrentPage": "Da Página Atual",

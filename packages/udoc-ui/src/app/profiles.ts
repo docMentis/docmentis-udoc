@@ -45,9 +45,10 @@ const PORTABLE_ARRANGEMENT: readonly CommandId[] = ["pageLayout", "rotateViewLef
 /**
  * `docType`'s Present tab, as PowerPoint's Slide Show tab: the document
  * played a page at a time over the screen — a deck's slides, a PDF's pages —
- * started From Beginning, From Current Slide, or with the Presenter View;
- * then Set Up Presentation, how the first two play it; and last, a deck's
- * alone, Preview, which plays the slide shown in place, no part of the show.
+ * started from the Present dropdown, From Beginning or From Current Slide, or
+ * with the Presenter View; then Set Up Presentation, how Present plays it;
+ * and last, a deck's alone, Preview, which plays the slide shown in place,
+ * no part of the show.
  * Its commands are never edits, as the View tab's aren't; it stands before
  * it, in view mode and in edit mode.
  */
@@ -57,7 +58,7 @@ export function presentTab(docType: UDocType): ToolbarTab {
         id: PRESENT_TAB_ID,
         label: "ribbon.slideShow",
         icon: ICON_TAB_PRESENT,
-        commands: ["slideShowFromBeginning", "slideShowFromCurrent", "presenterView", "setUpSlideShow", ...preview],
+        commands: ["slideShow", "presenterView", "setUpSlideShow", ...preview],
     };
 }
 

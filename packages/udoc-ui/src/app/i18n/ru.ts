@@ -96,6 +96,7 @@ export const ru: Messages = {
     "command.pagelessView": "Без страниц",
     "command.pageLayoutView": "Разметка страницы",
     "command.notes": "Заметки",
+    "command.slideShow": "Показ",
     "command.slideShowFromBeginning": "С начала",
     "command.slideShowFromCurrent": "С текущего слайда",
     "command.slideShowFromCurrentPage": "С текущей страницы",

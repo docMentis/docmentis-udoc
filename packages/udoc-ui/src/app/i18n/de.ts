@@ -96,6 +96,7 @@ export const de: Messages = {
     "command.pagelessView": "Seitenlos",
     "command.pageLayoutView": "Seitenlayout",
     "command.notes": "Notizen",
+    "command.slideShow": "Präsentieren",
     "command.slideShowFromBeginning": "Von Beginn an",
     "command.slideShowFromCurrent": "Ab aktueller Folie",
     "command.slideShowFromCurrentPage": "Ab aktueller Seite",

@@ -96,6 +96,7 @@ export const zhCN: Messages = {
     "command.pagelessView": "无分页",
     "command.pageLayoutView": "页面布局",
     "command.notes": "备注",
+    "command.slideShow": "演示",
     "command.slideShowFromBeginning": "从头开始",
     "command.slideShowFromCurrent": "从当前幻灯片开始",
     "command.slideShowFromCurrentPage": "从当前页开始",

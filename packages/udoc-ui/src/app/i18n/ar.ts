@@ -96,6 +96,7 @@ export const ar: Messages = {
     "command.pagelessView": "بلا صفحات",
     "command.pageLayoutView": "تخطيط الصفحة",
     "command.notes": "ملاحظات",
+    "command.slideShow": "تقديم",
     "command.slideShowFromBeginning": "من البداية",
     "command.slideShowFromCurrent": "من الشريحة الحالية",
     "command.slideShowFromCurrentPage": "من الصفحة الحالية",
