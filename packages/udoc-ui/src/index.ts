@@ -49,10 +49,9 @@ export { UDocError } from "@docmentis/udoc-wasm/error";
 export type { UDocErrorCode, UDocErrorDetail } from "@docmentis/udoc-wasm/error";
 export type { WasmLocateOptions } from "./worker/wasm-loader.js";
 
-// Geometry types (document space), useful when observing the UI's state.
+// The view's geometry, as the calls and overlay sources take and give it.
 // `PageView` is viewport (CSS px) space — the unit overlay sources consume.
 export type {
-    DocumentLayout,
     Fit,
     FitMode,
     LayoutMode,
@@ -61,9 +60,6 @@ export type {
     Rect,
     ScrollAlignment,
     ScrollMode,
-    Size,
-    ViewLength,
-    Viewport,
     VisiblePage,
 } from "./geometry.js";
 
@@ -138,7 +134,6 @@ export type {
 // overlays at once; the built-in ones register under `udoc:` ids through the
 // same surface, so hosts can remove or replace them. Build a custom
 // `OverlaySource` mapping each frame's `PageView`s + scale to elements.
-export { OverlayManager } from "./app/components/OverlayManager.js";
 export type { OverlayFrame, OverlayItem, OverlayOptions, OverlaySource } from "./app/components/OverlayManager.js";
 
 // Where the view controls dock — `UDocBase.setViewControlsPlacement`.

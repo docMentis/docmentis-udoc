@@ -8,7 +8,7 @@ import type {
     ShapePreview,
     UDocFragment,
 } from "@docmentis/udoc-wasm";
-import type { DocumentLayout } from "@docmentis/udoc-ui";
+import type { DocumentLayout } from "@docmentis/udoc-ui/internal";
 import type {
     SelectionBox,
     SelectionHandle,

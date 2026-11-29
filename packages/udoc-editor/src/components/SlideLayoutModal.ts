@@ -13,7 +13,7 @@
 // plane) via the plane-aware paged render path, so opening the picker never
 // disturbs the slide plane the user is editing.
 
-import type { Size } from "@docmentis/udoc-ui";
+import type { Size } from "@docmentis/udoc-ui/internal";
 import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
 

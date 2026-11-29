@@ -77,6 +77,7 @@ export {
     tableEdit,
     tableShadingDisplay,
 } from "./geometry.js";
+export type { DocumentLayout, Size } from "./geometry.js";
 export type {
     PaintDisplay,
     SelectionBox,

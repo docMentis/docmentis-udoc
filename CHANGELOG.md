@@ -13,6 +13,24 @@ listed once, by package. Its major and minor version are those of the
 - The Present tab's From Beginning and From Current Slide (a PDF's From
   Current Page) are one Present dropdown.
 
+#### Removed
+
+- `OverlayManager`, the class that draws the overlays. `setOverlay` and
+  `removeOverlay` add and remove them, with the `OverlaySource`,
+  `OverlayFrame`, `OverlayItem` and `OverlayOptions` types, as before.
+- The types `DocumentLayout`, `Viewport`, `Size` and `ViewLength`, which no
+  call takes or returns.
+
+### udoc-editor
+
+#### Removed
+
+- `pageActions` and `pageInserts`, edit mode's page controls, with
+  `PageActionsCallbacks`, `PageInsertsOptions` and `PageSizeInfo`, and
+  `createI18n`, `I18n` and `MessageKey`, which served them. The
+  `showPageControls` option shows the controls, and `removeOverlay` takes
+  them away; `Messages` still keys the `translations` option.
+
 ## [0.8.25] - 2026-11-23
 
 Built on `@docmentis/udoc-wasm` 0.8.28.
