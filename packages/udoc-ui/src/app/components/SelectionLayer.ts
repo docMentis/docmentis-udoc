@@ -42,6 +42,7 @@ import {
     translate,
 } from "./affine.js";
 import { applyContentClip } from "./overlayClip.js";
+import type { SnapBox, SnapGuide } from "./snap.js";
 import { ICON_TOOL_POINTER } from "../icons.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -368,6 +369,11 @@ export class SelectionLayer {
     readonly #peerCarets: HTMLElement[] = [];
     /** The remote peers' pointers, page-anchored, as the worker last reported them. */
     #peerPointers: PeerPointer[] = [];
+    /** The guides a move drag snapped the selection onto — page-local lines on
+     *  page `page` — drawn while the drag lasts; null for none. */
+    #guides: { page: number; lines: readonly SnapGuide[] } | null = null;
+    /** Pooled snap guide lines, one per guide drawn this frame. */
+    readonly #guideLines: SVGLineElement[] = [];
     /** Pooled peer pointers — the arrow and its name pill, one per peer whose
      *  pointer rests on a page drawn this frame. */
     readonly #pointerEls: HTMLElement[] = [];
@@ -484,6 +490,44 @@ export class SelectionLayer {
         this.#preview = preview;
         this.render(this.#lastFrame);
         this.#onChromeChange?.();
+    }
+
+    /**
+     * Draw `guides`, the lines a move drag snapped the selection onto — on page
+     * `page`, in page-local points — until they are replaced, or cleared with
+     * none. Placed at once, and with every frame after, so they ride scroll and
+     * zoom.
+     */
+    setGuides(page: number, guides: readonly SnapGuide[]): void {
+        if (guides.length === 0 && this.#guides === null) return;
+        this.#guides = guides.length > 0 ? { page, lines: guides } : null;
+        this.#renderGuides(this.#pageMap());
+    }
+
+    /**
+     * The box the local selection covers on its page, along the page's axes,
+     * in page-local points: every object box and annotation rect, each through
+     * its own transform — the box a move drag lines up with what is around it.
+     * Null when nothing is selected or the selection spans pages. The committed
+     * geometry, with no live preview applied.
+     */
+    selectionBox(): SnapBox | null {
+        if (this.selectionPage() === null) return null;
+        let x0 = Infinity;
+        let y0 = Infinity;
+        let x1 = -Infinity;
+        let y1 = -Infinity;
+        for (const item of this.#objectItems()) {
+            const place = itemPlacement(item);
+            for (const [lx, ly] of cornersOf(place)) {
+                const p = applyPoint(place.transform, lx, ly);
+                x0 = Math.min(x0, p.x);
+                y0 = Math.min(y0, p.y);
+                x1 = Math.max(x1, p.x);
+                y1 = Math.max(y1, p.y);
+            }
+        }
+        return x0 <= x1 && y0 <= y1 ? { x0, y0, x1, y1 } : null;
     }
 
     /** Draw `chrome`, the extension's, beside the resize handles from now on. */
@@ -946,6 +990,7 @@ export class SelectionLayer {
         while (this.#polys.length > used) this.#polys.pop()!.remove();
 
         this.#renderTrackBars(byPage);
+        this.#renderGuides(byPage);
         this.#renderCarets(byPage, flags, flaggedPeers);
         this.#renderLabels(flags);
         this.#renderHandles();
@@ -1014,6 +1059,35 @@ export class SelectionLayer {
             }
         }
         while (this.#trackBars.length > used) this.#trackBars.pop()!.remove();
+    }
+
+    /**
+     * Draw the move drag's snap guides, each its page-local line run through
+     * the page's on-screen box — upright or turned with the page — as a
+     * hairline. Nothing while its page is off screen.
+     */
+    #renderGuides(byPage: Map<number, PageView>): void {
+        const view = this.#guides ? byPage.get(this.#guides.page) : undefined;
+        const lines = view ? this.#guides!.lines : [];
+        const m = view ? this.#viewportOf(view) : IDENTITY;
+        lines.forEach((guide, i) => {
+            let line = this.#guideLines[i];
+            if (!line) {
+                line = document.createElementNS(SVG_NS, "line");
+                line.setAttribute("class", "udoc-ui__snap-guide");
+                this.#svg.appendChild(line);
+                this.#guideLines.push(line);
+            }
+            const [a, b] =
+                guide.axis === "x"
+                    ? [applyPoint(m, guide.at, guide.from), applyPoint(m, guide.at, guide.to)]
+                    : [applyPoint(m, guide.from, guide.at), applyPoint(m, guide.to, guide.at)];
+            line.setAttribute("x1", String(a.x));
+            line.setAttribute("y1", String(a.y));
+            line.setAttribute("x2", String(b.x));
+            line.setAttribute("y2", String(b.y));
+        });
+        while (this.#guideLines.length > lines.length) this.#guideLines.pop()!.remove();
     }
 
     /**

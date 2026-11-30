@@ -8,6 +8,13 @@ listed once, by package. Its major and minor version are those of the
 
 ### udoc-viewer and udoc-editor
 
+#### Added
+
+- A dragged object, shape or annotation snaps to the sides and centre lines
+  of its page and of the objects around it, with a guide on each line it lines
+  up with. Shift holds the drag to one axis, and Alt drags it freely. The
+  `--udoc-canvas-snap-guide` variable colors the guides.
+
 #### Changed
 
 - The Present tab's From Beginning and From Current Slide (a PDF's From

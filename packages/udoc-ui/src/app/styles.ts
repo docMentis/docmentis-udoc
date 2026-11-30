@@ -69,6 +69,7 @@ export const uiStyles = css`
        for legibility there, never derived from a role. */
         --udoc-canvas-selection: rgb(0, 120, 215);
         --udoc-canvas-hover: #7c3aed;
+        --udoc-canvas-snap-guide: #e5007e;
         --udoc-canvas-marquee: #334155;
         --udoc-canvas-marquee-fill: rgba(71, 85, 105, 0.12);
         --udoc-canvas-marquee-crossing: #1d4ed8;
@@ -3036,6 +3037,16 @@ export const uiStyles = css`
    fainter than your own, as their cell boxes are. */
     .udoc-ui-root .udoc-ui__selection-track-bar--peer {
         stroke-opacity: 0.7;
+    }
+    /* A snap guide: a line a dragged selection lined up with — a side or a
+   centre line of the page or of another object — hairline thin and in a hue of
+   its own, so it reads apart from the selection's blue while the drag lasts.
+   Dashed as the box you are typing in is, so it reads as chrome, not ink. */
+    .udoc-ui-root .udoc-ui__snap-guide {
+        stroke: var(--udoc-canvas-snap-guide);
+        stroke-width: 1px;
+        stroke-dasharray: ${placeholderFrameDashArray};
+        shape-rendering: crispEdges;
     }
     /* A text highlight quad: a translucent fill over the selected run(s), no
    outline — the range a text selection covers. */

@@ -2757,6 +2757,15 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 );
                 break;
             }
+            case "snapTargets": {
+                // A pure read — what the selection snaps to as a drag moves
+                // it, taken once as the drag starts.
+                reply(
+                    id,
+                    safeRead(() => session?.snapTargets(VIEWER), null),
+                );
+                break;
+            }
             case "selectedAnnotations": {
                 // A pure read — the selected annotations' values, found in their
                 // page's annotations part, in its paint order.

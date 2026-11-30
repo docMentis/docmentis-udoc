@@ -18,6 +18,7 @@ import type {
     SelectMode,
     SelectionGeometry,
     SelectionState,
+    SnapTargets,
     TableSelectOptions,
     TextCaretMove,
     TextSelectOptions,
@@ -1390,6 +1391,18 @@ export class WorkerClient {
      */
     async hitTest(x: number, y: number): Promise<UDocHit> {
         return (await this.#send({ type: "hitTest", x, y })) as UDocHit;
+    }
+
+    /**
+     * What the local selection snaps to as a move drag carries it across its
+     * page: the sides and centre lines of the page and of every object on it
+     * the drag doesn't move, in page-local points — read once, as the drag
+     * starts, since nothing else moves while it is dragged. Resolves `null`
+     * where the selection moves no object across one page, the doc type offers
+     * no snapping (a word document, a workbook), or no document is open.
+     */
+    async snapTargets(): Promise<SnapTargets | null> {
+        return (await this.#send({ type: "snapTargets" })) as SnapTargets | null;
     }
 
     /**

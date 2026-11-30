@@ -41,6 +41,8 @@ import type {
     HeaderBands,
     SelectionGeometry,
     PeerSelectionGeometry,
+    SnapLine,
+    SnapTargets,
     Peer,
     PeerPointer,
     Pointer,
@@ -368,6 +370,12 @@ export type {
     SelectionGeometry,
     PeerSelectionGeometry,
 };
+
+// What a dragged selection snaps to — the engine's declarations, in the same
+// page-local points: the sides and centre lines of the page and of every other
+// object on it, `x`'s lines for the box's left / centre / right and `y`'s for
+// its top / middle / bottom, each with the span along it of what it marks.
+export type { SnapLine, SnapTargets };
 
 // A collaborator — its replica id, a stable color seed, and the name it
 // advertised — and its pointer: the page it rests on and the point in that

@@ -1334,6 +1334,18 @@ export interface SelectionGeometryRequest {
     type: "selectionGeometry";
 }
 
+/**
+ * Read what the local selection snaps to as a move drag carries it across its
+ * page: the sides and centre lines of the page and of every object on it the
+ * drag doesn't move, in page-local points. Replies with the engine's
+ * `SnapTargets`, or `null` where the selection moves no object across one
+ * page, the doc type offers no snapping, or no document is open. A read, taken
+ * once as the drag starts.
+ */
+export interface SnapTargetsRequest {
+    type: "snapTargets";
+}
+
 /** The selected annotations and the page they are on — its hex key, and its
  *  index — in the page's paint order, with the rich contents of each: XHTML,
  *  its `/RC`, else its `/Contents` a paragraph a line. */
@@ -2578,6 +2590,7 @@ export type WorkerRequest =
     | PageAnnotationsRequest
     | AnnotationRequest
     | SelectionGeometryRequest
+    | SnapTargetsRequest
     | PageMediaRequest
     | MediaDataRequest
     | SlidesShowRequest

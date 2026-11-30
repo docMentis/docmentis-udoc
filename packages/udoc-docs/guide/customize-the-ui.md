@@ -142,6 +142,7 @@ anything a page holds, whatever your primary color is:
 | -------------------------------------------------------- | --------------------------------------- |
 | `--udoc-canvas-selection`                                | The selection, its handles and its tint |
 | `--udoc-canvas-hover`                                    | The annotation under the pointer        |
+| `--udoc-canvas-snap-guide`                               | What a dragged object lines up with     |
 | `--udoc-canvas-search`, `--udoc-canvas-search-active`    | Search matches, and the current one     |
 | `--udoc-canvas-marquee` and its `-fill`                  | A selection drawn by dragging           |
 | `--udoc-scrollbar-thumb`, `--udoc-scrollbar-thumb-hover` | The scrollbars' thumbs                  |

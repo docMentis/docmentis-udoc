@@ -21,6 +21,7 @@ import type {
     Rect,
     SelectionGeometry,
     SelectMode,
+    SnapTargets,
     TextGranularity,
     Viewport,
 } from "../../geometry.js";
@@ -51,6 +52,8 @@ import { scrollKeyAction } from "../scroll-keys.js";
 import { WheelPaging } from "../wheel-paging.js";
 import { MAC } from "./controls.js";
 import { applyPoint, applyVector, invert, translate } from "./affine.js";
+import { lockAxis, snapDelta } from "./snap.js";
+import type { SnapBox, SnapDelta } from "./snap.js";
 import type { I18n } from "../i18n/index.js";
 
 /** A worksheet's last row and last column, 0-based: a header selection runs
@@ -529,6 +532,31 @@ const MIN_RESIZE = 4;
 
 /** Pointer travel (CSS px) past which a press becomes a drag, not a click. */
 export const DRAG_THRESHOLD = 3;
+
+/** How near (CSS px, at any zoom) a dragged selection's side or centre comes
+ *  to a line it snaps onto — a page's or another object's side or centre. */
+const SNAP_PX = 6;
+
+/** A `select` press over the selection: a click, or a move once it drags. */
+interface SelectGesture {
+    kind: "select";
+    startX: number;
+    startY: number;
+    pointerId: number;
+    overSelection: boolean;
+    mode: SelectMode;
+    /** Whether the link key was down at the press (see `linkKeyDown`). */
+    linkKey: boolean;
+    moving: boolean;
+    page: number | null;
+    /** Once it moves, the box the selection covers on its page, which snaps. */
+    box: SnapBox | null;
+    /** What it snaps to, once the worker has read it — null until then, and
+     *  for a doc type that snaps to nothing. */
+    targets: SnapTargets | null;
+    /** The page-local delta last shown, which the release commits. */
+    delta: SnapDelta;
+}
 
 /** The **object** selection mode a gesture carries, from its keyboard modifiers:
  *  Shift toggles the pick's membership, Alt subtracts, a bare gesture replaces.
@@ -1186,24 +1214,16 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     // no pointer movement — when the aspect-ratio lock is toggled.
     let lastPointerX = 0;
     let lastPointerY = 0;
+    // The modifiers held as of the last pointer move or key — what a move
+    // re-snaps under when its targets arrive between the two.
+    let modifiers = { shift: false, alt: false };
     // In-progress pointer gesture (null when idle), discriminated by the pointer
     // mode it began under: a `select` press is a click-or-object-move; a `pan`
     // press drags the page; a `marquee` press rubber-bands a region to zoom into.
     // The mode is captured at press time so a mid-gesture toolbar switch can't
     // change the gesture underway.
     let gesture:
-        | {
-              kind: "select";
-              startX: number;
-              startY: number;
-              pointerId: number;
-              overSelection: boolean;
-              mode: SelectMode;
-              // Whether the link key was down at the press (see `linkKeyDown`).
-              linkKey: boolean;
-              moving: boolean;
-              page: number | null;
-          }
+        | SelectGesture
         | { kind: "pan"; lastX: number; lastY: number; pointerId: number }
         | { kind: "marquee"; startX: number; startY: number; pointerId: number; alt: boolean; moved: boolean }
         | {
@@ -3598,6 +3618,9 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                               moving: false,
                               // The selection's page un-rotates the move delta.
                               page: selection.selectionPage(),
+                              box: null,
+                              targets: null,
+                              delta: { x: 0, y: 0 },
                           };
             }
             el.setPointerCapture(ev.pointerId);
@@ -3717,6 +3740,51 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         selection.setPreview({ kind: "scaleEach", sx, sy, axFrac: ax, ayFrac: ay });
     }
 
+    /**
+     * Show the live move from the last pointer position, under the modifiers
+     * held: snapped onto the nearest line within {@link SNAP_PX} on each axis —
+     * a side or centre line of the page or of another object — with a guide on
+     * each line it lands on; held to one axis with Shift; free with Alt. The
+     * delta shown is kept on the gesture, so the release commits exactly what
+     * was previewed. Shared by the pointer drag, the modifier keys and the
+     * targets' arrival and the release, so each re-snaps in place. A no-op
+     * unless `g` has started moving.
+     */
+    function previewMove(g: SelectGesture, shift: boolean, alt: boolean): void {
+        if (!g.moving) return;
+        const page = g.page;
+        // Viewport px un-rotated through the page view, not a bare scale divide.
+        let raw: SnapDelta = pageDelta(page ?? -1, lastPointerX - g.startX, lastPointerY - g.startY);
+        let axes = { x: true, y: true };
+        if (shift) ({ delta: raw, axes } = lockAxis(raw));
+        const { delta, guides } =
+            !alt && g.box && g.targets?.page === page
+                ? snapDelta(g.box, raw, g.targets, SNAP_PX / lastScale, axes)
+                : { delta: raw, guides: [] };
+        g.delta = delta;
+        selection.setPreview({ kind: "affine", m: translate(delta.x, delta.y) });
+        selection.setGuides(page ?? -1, guides);
+    }
+
+    /**
+     * Start a move: take the box it snaps by, and ask what it snaps to — read
+     * once, as nothing else moves while it is dragged — re-snapping in place
+     * when the answer lands, if this drag is still on.
+     */
+    function startMove(g: SelectGesture): void {
+        g.moving = true;
+        g.box = selection.selectionBox();
+        if (!g.box || g.page === null) return;
+        void client.snapTargets().then(
+            (targets) => {
+                if (gesture !== g) return;
+                g.targets = targets;
+                previewMove(g, modifiers.shift, modifiers.alt);
+            },
+            () => {},
+        );
+    }
+
     /** Enter finishes the polygon being clicked out. */
     function onPolygonKey(ev: KeyboardEvent): void {
         if (ev.key !== "Enter" || !polygonDraft) return;
@@ -3733,8 +3801,11 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
      * `window` so it fires regardless of focus during the pointer capture.
      */
     function onEditModifier(ev: KeyboardEvent): void {
+        modifiers = { shift: ev.shiftKey, alt: ev.altKey };
         if (gesture?.kind === "resize") {
             if (ev.key === "Shift") previewResize(ev.shiftKey);
+        } else if (gesture?.kind === "select") {
+            if (ev.key === "Shift" || ev.key === "Alt") previewMove(gesture, ev.shiftKey, ev.altKey);
         } else if (gesture?.kind === "extension") {
             gesture.gesture.modifier?.(ev);
         } else if (gesture === null && (shiftHeld !== ev.shiftKey || linkKeyHeld !== linkKeyDown(ev))) {
@@ -3760,6 +3831,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             // re-project a resize / re-snap a rotation with no pointer movement.
             lastPointerX = x;
             lastPointerY = y;
+            modifiers = { shift: ev.shiftKey, alt: ev.altKey };
             if (gesture.kind === "extension") {
                 gesture.gesture.move(x, y, ev);
                 return;
@@ -3873,12 +3945,9 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                     )
                 )
                     return;
-                gesture.moving = true;
+                startMove(gesture);
             }
-            // Preview the move as a page-local translation delta — viewport px
-            // un-rotated through the page view, not a bare scale divide.
-            const d = pageDelta(gesture.page ?? -1, dx, dy);
-            selection.setPreview({ kind: "affine", m: translate(d.x, d.y) });
+            previewMove(gesture, ev.shiftKey, ev.altKey);
             return;
         }
         // Hover (no active gesture).
@@ -4058,11 +4127,20 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             return;
         }
         if (g.moving) {
+            // The release lands where the preview shows it: snapped as it was,
+            // from the release point, under the modifiers held there.
+            previewMove(g, ev.shiftKey, ev.altKey);
+            selection.setGuides(g.page ?? -1, []);
+            const d = g.delta;
+            if (d.x === 0 && d.y === 0) {
+                // Snapped back where it started: nothing moved.
+                selection.setPreview(null);
+                return;
+            }
             // Keep the preview until the moved geometry arrives (see onSelection),
             // so the box settles onto the new position without a flash. A move is
             // a page-local translation — the precise sibling of rotate/scale.
             committingEdit = true;
-            const d = pageDelta(g.page ?? -1, x - g.startX, y - g.startY);
             // Through the shell, so the move broadcasts like any other edit.
             hooks.commitTranslate?.(d.x, d.y);
         } else {
@@ -4086,6 +4164,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             committingEdit = false;
             selection.setPreview(null);
         }
+        if (g.kind === "select") selection.setGuides(g.page ?? -1, []);
         if (g.kind === "extension") {
             committingEdit = false;
             g.gesture.cancel();
