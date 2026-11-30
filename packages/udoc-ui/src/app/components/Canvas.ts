@@ -81,9 +81,19 @@ function hitText(hit: UDocHit, global: boolean): boolean {
         if ("object" in portable) return graphicsObjectHitText(portable.object.object, global);
         return portable.annotation.text != null;
     }
-    if ("presentation" in hit) return shapeHitText(hit.presentation.shapeHit, global);
-    if ("image" in hit) return shapeHitText(hit.image.shapeHit, global);
-    return false; // Spreadsheet — a grid cell, not text.
+    // Spreadsheet — a grid cell, not text; a slide's bare page — no shape.
+    const shape = hitShape(hit);
+    return shape !== null && shapeHitText(shape, global);
+}
+
+/** The shape a picked {@link UDocHit} landed on — a slide's or an image's —
+ *  or `null` where it picked none: a slide's bare page, whose hit names the
+ *  slide alone, or another doc type's hit. */
+function hitShape(hit: UDocHit): ShapeHit | null {
+    if (hit === "none") return null;
+    if ("presentation" in hit) return hit.presentation.shapeHit;
+    if ("image" in hit) return hit.image.shapeHit;
+    return null;
 }
 
 /** Whether a picked {@link UDocHit} is a PDF text markup — a highlight,
@@ -206,9 +216,9 @@ function hitCellEntry(hit: UDocHit): boolean {
 function tableOf(hit: UDocHit): string | null {
     if (hit === "none") return null;
     if ("wordprocessing" in hit) return textHitTable(flowTextHit(hit.wordprocessing));
-    if ("presentation" in hit) return shapeHitTable(hit.presentation.shapeHit);
-    if ("image" in hit) return shapeHitTable(hit.image.shapeHit);
-    return null; // Portable and Spreadsheet — no table to work in.
+    // Portable and Spreadsheet — no table to work in; a slide's bare page — no shape.
+    const shape = hitShape(hit);
+    return shape && shapeHitTable(shape);
 }
 
 /** The innermost table a story's hit passes through — a cell's own answer
@@ -238,7 +248,7 @@ function shapeHitTable(shapeHit: ShapeHit): string | null {
 function hitTextLink(hit: UDocHit): TextHyperlink | null {
     if (hit === "none") return null;
     if ("wordprocessing" in hit) return textHitLink(flowTextHit(hit.wordprocessing));
-    if ("presentation" in hit) return shapeHitLink(hit.presentation.shapeHit);
+    if ("presentation" in hit) return hit.presentation.shapeHit && shapeHitLink(hit.presentation.shapeHit);
     return null; // Portable — a PDF's links are annotations; Spreadsheet — none.
 }
 
@@ -2745,9 +2755,11 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
      * Resolve a single press-and-release (no drag) as an **object** pick: a
      * collapsed gesture (anchor == focus) at the point, combined per `mode`
      * (replace / toggle / subtract), which picks the topmost object or clears over
-     * bare page. Only object / bare-page presses reach here — a text or cell press
-     * routed into its own gesture (text-select / cell-select) at pointerdown, from
-     * the cached hover hit — so this never needs to re-decide the domain.
+     * bare page — bar a deck's bare slide, whose replace click picks the slide,
+     * as a press on its thumbnail does. Only object / bare-page presses reach
+     * here — a text or cell press routed into its own gesture (text-select /
+     * cell-select) at pointerdown, from the cached hover hit — so this never
+     * needs to re-decide the domain.
      */
     function resolveObjectClick(x: number, y: number, mode: SelectMode): void {
         client.selectObjects({ x, y }, { x, y }, mode);
@@ -2830,12 +2842,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     ): Extract<NonNullable<typeof gesture>, { kind: "textSelect" }> | null {
         const clicks = chainClick(x, y);
         const hit = hitAt(x, y);
-        if (
-            clicks !== 2 ||
-            hit === "none" ||
-            !("presentation" in hit || "image" in hit) ||
-            selectModeFor(ev) !== "replace"
-        ) {
+        if (clicks !== 2 || hitShape(hit) === null || selectModeFor(ev) !== "replace") {
             return null;
         }
         return textGesture(x, y, ev, false, clicks);
@@ -3270,7 +3277,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
      * the pick to that one), and a press **over text** keeps it too (the caret /
      * range is the selection there, and an object pick would clear it) — in a
      * table's cell too, where it lands on the range selected. Anything
-     * else picks the topmost object at the point, or clears over bare page. The
+     * else picks the topmost object at the point, or clears over bare page (a
+     * deck's bare slide picks the slide). The
      * pick is a worker round-trip, so the menu opens on the old capabilities and
      * the report settles its rows a frame later — see `createContextMenu`.
      */

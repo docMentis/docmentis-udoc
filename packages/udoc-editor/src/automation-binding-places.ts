@@ -268,6 +268,14 @@ export function mountBindingPlaces(
 
     const source: OverlaySource = (frame) => (bindingPlacesShown(host) ? items(frame) : []);
 
+    // The slide the author is on, whose slide binding bars show: the caret's or
+    // the selected shapes', else the slide selected — a press on its thumbnail
+    // or on bare slide — else the one shown.
+    function currentSlide(): number {
+        const state = store.getState();
+        return caretPoint(selection)?.page ?? state.selectedPages[0] ?? state.pageIndex;
+    }
+
     function draw(): void {
         host.setOverlay(OVERLAY_ID, source);
     }
@@ -413,8 +421,7 @@ export function mountBindingPlaces(
         // out as the caret's does.
         const state = store.getState();
         const hovered = new Set(state.activePanel === "data" ? state.dataHover : []);
-        const currentSlide = caretPoint(selection)?.page ?? state.pageIndex;
-        const { lines: slideLines, bars: slideBars } = slideBindingMarks(frame, currentSlide, hovered);
+        const { lines: slideLines, bars: slideBars } = slideBindingMarks(frame, currentSlide(), hovered);
         for (const view of frame.views) {
             const at = (p: Point) => ({ x: view.x + p.x * frame.scale, y: view.y + p.y * frame.scale });
             const geometries = geometryOf(view.index);
@@ -601,11 +608,12 @@ export function mountBindingPlaces(
             ask();
         }),
         client.onSelection((state) => {
+            const slideBefore = currentSlide();
             selection = state.local;
             const before = [current?.geometry.id, ...chain].join();
             chain = bindingPlacesOf(state.properties);
             findCurrent();
-            if ([current?.geometry.id, ...chain].join() !== before) draw();
+            if ([current?.geometry.id, ...chain].join() !== before || currentSlide() !== slideBefore) draw();
         }),
         client.onDocumentChanged(readAgain),
         client.onFontsRefreshed(readAgain),
@@ -623,6 +631,7 @@ export function mountBindingPlaces(
         // The slide binding places read again, or another slide shown.
         subscribeSelector(store, (s) => s.slideBindingRuns, draw),
         subscribeSelector(store, (s) => s.pageIndex, draw),
+        subscribeSelector(store, (s) => s.selectedPages, draw),
         // Shown or hidden as the deck becomes a template, is previewed, or an
         // instance's binding places are asked for.
         subscribeSelector(

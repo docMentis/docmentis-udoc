@@ -6,6 +6,13 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-viewer and udoc-editor
+
+#### Changed
+
+- A click on a deck's slide where no shape is selects the slide, as a click
+  on its thumbnail does, where it cleared the selection.
+
 ### udoc-editor
 
 #### Added
