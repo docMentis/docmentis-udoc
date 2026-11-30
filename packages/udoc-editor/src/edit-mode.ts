@@ -291,7 +291,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
                     await mounted.commit(() =>
                         mounted.client.executeOnSelection({
                             family: "text",
-                            kind: "addBindingOption",
+                            kind: "insertBindingOption",
                             choice: choiceId,
                             binding: option,
                         }),
@@ -304,7 +304,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
                     await mounted.commit(() =>
                         mounted.client.executeOnSelection({
                             family: "text",
-                            kind: "addBindingOtherwise",
+                            kind: "insertBindingOtherwise",
                             choice: choiceId,
                         }),
                     );
@@ -315,10 +315,10 @@ export function editMode(options: UDocEditorOptions): EditMode {
                     await mounted.commit(() =>
                         mounted.client.executeOnSelection(
                             "option" in removed
-                                ? { family: "text", kind: "removeBindingOption", option: removed.option.text.id }
+                                ? { family: "text", kind: "deleteBindingOption", option: removed.option.text.id }
                                 : {
                                       family: "text",
-                                      kind: "removeBindingOtherwise",
+                                      kind: "deleteBindingOtherwise",
                                       otherwise: removed.otherwise.text.id,
                                   },
                         ),

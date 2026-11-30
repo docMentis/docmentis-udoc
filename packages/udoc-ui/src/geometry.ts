@@ -483,10 +483,10 @@ export type TextEditKind =
     | "bind"
     | "rebind"
     | "unbind"
-    | "addBindingOption"
-    | "addBindingOtherwise"
-    | "removeBindingOption"
-    | "removeBindingOtherwise"
+    | "insertBindingOption"
+    | "insertBindingOtherwise"
+    | "deleteBindingOption"
+    | "deleteBindingOtherwise"
     | "rebindOption";
 
 /**

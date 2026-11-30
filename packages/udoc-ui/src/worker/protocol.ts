@@ -1842,19 +1842,19 @@ export type SelectionEdit =
     /** Text: dissolve the binding place `bindingPlace`, in the selected text,
      *  keeping its content. */
     | { family: "text"; kind: "unbind"; bindingPlace: TextBindingId }
-    /** Text: add `binding`, an option kept for its values, to the choice
+    /** Text: insert `binding`, an option kept for its values, into the choice
      *  `choice`, in the selected text, holding its placeholder: before the
      *  choice's otherwise, or last where it has none. */
-    | { family: "text"; kind: "addBindingOption"; choice: TextBindingId; binding: BindingOption }
-    /** Text: add an otherwise to the choice `choice`, in the selected text,
+    | { family: "text"; kind: "insertBindingOption"; choice: TextBindingId; binding: BindingOption }
+    /** Text: insert an otherwise into the choice `choice`, in the selected text,
      *  holding its placeholder, after its options. Declined where it holds one. */
-    | { family: "text"; kind: "addBindingOtherwise"; choice: TextBindingId }
-    /** Text: take the option `option`, in the selected text, out of its
+    | { family: "text"; kind: "insertBindingOtherwise"; choice: TextBindingId }
+    /** Text: delete the option `option`, in the selected text, from its
      *  choice with all it holds. A choice keeps an option or its otherwise. */
-    | { family: "text"; kind: "removeBindingOption"; option: TextBindingId }
-    /** Text: take the otherwise `otherwise`, in the selected text, out of its
+    | { family: "text"; kind: "deleteBindingOption"; option: TextBindingId }
+    /** Text: delete the otherwise `otherwise`, in the selected text, from its
      *  choice with all it holds. Declined for a choice holding no option. */
-    | { family: "text"; kind: "removeBindingOtherwise"; otherwise: TextBindingId }
+    | { family: "text"; kind: "deleteBindingOtherwise"; otherwise: TextBindingId }
     /** Text: keep the option `option`, in the selected text, for the values
      *  `binding` instead. */
     | { family: "text"; kind: "rebindOption"; option: TextBindingId; binding: BindingOption }
