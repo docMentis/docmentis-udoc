@@ -1,6 +1,8 @@
 // A binding place's popover, opened from its binding bar over a template's
 // slide: the binding place's binding as fields for its kind — a variable's
-// path and default, a repeat's item, path and separators, a condition's path
+// path and default, a repeat's item, path and separators — a repeat over whole
+// slides its item and path alone, as nothing stands between two slides — a
+// condition's path
 // and whether it shows when false, a choice's path, an option's values; an
 // otherwise has none — applied with Done or Enter, and left as it was by
 // Escape or a press outside, which close it as they close a menu. Remove, the
@@ -62,6 +64,9 @@ export interface BindingPlacePopoverContext {
     /** Dissolve the binding place, keeping its content; null for an option or
      *  an otherwise, which has no Remove. */
     onRemove: (() => Promise<void>) | null;
+    /** Whether the binding place is a run of whole slides, whose repeat takes
+     *  no separators; text's or a shape's where absent. */
+    slides?: boolean;
     /** The choice the binding place is, or is an option or the otherwise of,
      *  with its options, its otherwise and the one shown; null for any other
      *  binding place. */
@@ -206,8 +211,9 @@ export function createBindingPlacePopover(i18n: I18n) {
         return { key, label, input };
     }
 
-    /** The fields `binding`'s kind has, filled from it. */
-    function fieldsOf(binding: Binding): Field[] {
+    /** The fields `binding`'s kind has, filled from it — a repeat over whole
+     *  slides, where `slides` says it is one, no separators. */
+    function fieldsOf(binding: Binding, slides: boolean): Field[] {
         if ("otherwise" in binding) return [];
         if ("variable" in binding) {
             const { path, default: fallback } = binding.variable;
@@ -215,9 +221,10 @@ export function createBindingPlacePopover(i18n: I18n) {
         }
         if ("repeat" in binding) {
             const { item, path, join, last } = binding.repeat;
+            const named = [field("item", "bindingPlace.item", item), field("path", "bindingPlace.path", path)];
+            if (slides) return named;
             return [
-                field("item", "bindingPlace.item", item),
-                field("path", "bindingPlace.path", path),
+                ...named,
                 field("join", "bindingPlace.join", join ?? ""),
                 field("last", "bindingPlace.last", last ?? ""),
             ];
@@ -419,7 +426,7 @@ export function createBindingPlacePopover(i18n: I18n) {
         heading.textContent = bindingPlaceLabel(context.binding, i18n);
         panel.setAttribute("aria-label", heading.textContent);
         removeBtn.hidden = context.onRemove === null;
-        fields = fieldsOf(context.binding);
+        fields = fieldsOf(context.binding, context.slides ?? false);
         form.replaceChildren(
             ...fields.map((f) => {
                 const label = document.createElement("label");

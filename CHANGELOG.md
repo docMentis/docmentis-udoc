@@ -17,7 +17,8 @@ listed once, by package. Its major and minor version are those of the
   selected in the thumbnails as a run of whole slides: a slide for each
   item, slides kept on a condition, or one of several runs of slides. The
   thumbnails bracket each such run, and its label opens the popover that
-  binds it otherwise or takes it off.
+  binds it otherwise or takes it off; a repeat over slides asks for no
+  separators, as nothing stands between two slides.
 - In an instance whose binding markup shows, the thumbnails mark a run of
   slides that its data left empty, such as a condition that is false, with
   a dashed line across the gap where its slides would be written, and its

@@ -410,6 +410,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
         bindingPlacePopover.open({
             binding: target.binding,
             anchor,
+            slides: true,
             choice: listed(),
             // Every part shows: picking one goes to its slides, selected.
             onShow: async (shown) => {
