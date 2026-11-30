@@ -86,6 +86,13 @@ export interface UIExtension {
      */
     revisionActions(state: UIState): readonly RevisionAction[];
     /**
+     * A press on the label of the thumbnails' run `id`, one of
+     * `UIState.slideBindingRuns`, its label's box `anchor` in the viewport —
+     * edit mode opens the popover of the slide binding place it names. Absent
+     * for an extension that marks no runs.
+     */
+    pressSlideBindingRun?(id: string, anchor: DOMRect): void;
+    /**
      * The band the extension draws around the content pane in `state` — edit
      * mode's ruler — or null for none. Read from state alone, so the band is
      * reserved before a frame paints; the same object for the same band, as the

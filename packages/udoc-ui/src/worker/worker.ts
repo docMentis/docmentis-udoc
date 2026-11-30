@@ -65,6 +65,7 @@ import type {
     GoogleFontFamily,
     PageImage,
     PresentationBindingEntry,
+    SlideBindingRange,
     PresentationPlaneKind,
     RevisionDisplay,
     SheetLayoutMode,
@@ -2916,6 +2917,12 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 reply(id, session ? automationBindings(session) : null);
                 break;
             }
+            case "slideBindingRanges": {
+                // A read that loads every slide, laying none out. None with no
+                // open / non-presentation doc.
+                reply(id, session ? slideBindingRanges(session) : []);
+                break;
+            }
             case "sheetIdByIndex": {
                 // A pure read: one sheet's id. Undefined past the last sheet, or
                 // with no open / non-spreadsheet doc.
@@ -3497,6 +3504,11 @@ function automation(s: WasmSession): Automation | null {
 /** The bindings the open deck's slides write — null for any other document. */
 function automationBindings(s: WasmSession): BindingReport<PresentationBindingEntry> | null {
     return safeRead(() => s.presentation.model.automation.bindings(), null);
+}
+
+/** The open deck's slide binding places — none for any other document. */
+function slideBindingRanges(s: WasmSession): SlideBindingRange[] {
+    return safeRead(() => s.presentation.model.automation.slideBindingRanges(), []);
 }
 
 /** The media file `media` names, its bytes copied out of wasm memory into a

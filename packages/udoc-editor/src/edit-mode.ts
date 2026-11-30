@@ -3,7 +3,7 @@ import { selectionPaint, selectionTextFormat, subscribeSelector } from "@docment
 import type { UIExtension, UIState } from "@docmentis/udoc-ui/internal";
 import type { UDocEditorOptions } from "./editor.js";
 import { arrangeCommands } from "./arrange.js";
-import { automationCommands, bindingPlacesOfKind } from "./automation.js";
+import { automationCommands, bindingKind, bindingPlacesOfKind } from "./automation.js";
 import type { BindingPlaceEditing } from "./automation.js";
 import { mountGenerate } from "./automation-generate.js";
 import { isAlternative, listChoice, mountBindingPlaces } from "./automation-binding-places.js";
@@ -11,6 +11,8 @@ import type { CurrentBindingPlace, BindingPlaces } from "./automation-binding-pl
 import { createBindingPlacePopover } from "./components/BindingPlacePopover.js";
 import type { BindingPlacePopover } from "./components/BindingPlacePopover.js";
 import type { AutomationGenerate } from "./automation-generate.js";
+import { mountSlideBindings } from "./automation-slide-bindings.js";
+import type { SlideBindings } from "./automation-slide-bindings.js";
 import { createAutomationPreview } from "./automation-preview.js";
 import { cellCommands } from "./cell-format.js";
 import { formatCommands } from "./commands.js";
@@ -252,6 +254,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
     let pageResize: PageResize | null = null;
     let automationGenerate: AutomationGenerate | null = null;
     let bindingPlaces: BindingPlaces | null = null;
+    let slideBindings: SlideBindings | null = null;
     let bindingPlacePopover: BindingPlacePopover | null = null;
     // A binding place's popover, from its binding bar: a template's binding
     // places alone are edited.
@@ -367,10 +370,68 @@ export function editMode(options: UDocEditorOptions): EditMode {
             }),
         );
     };
+    // A slide binding place's popover, or an option's or otherwise's of a
+    // choice of slides, from its label in the thumbnails: bound otherwise as
+    // slides, and unbound but for an option or an otherwise, which go with
+    // their choice. Every option shows, so no choice is listed to pick from.
+    const openSlideBindingPlace = (id: string, anchor: DOMRect): void => {
+        const mounted = host;
+        const target = slideBindings?.target(id);
+        if (!mounted || !bindingPlacePopover || !target) return;
+        const automation = mounted.store.getState().automation;
+        if (automation === null || !("template" in automation.role)) return;
+        const done = () => mounted.focusClipboardSink();
+        const unlisted = () => Promise.resolve(null);
+        bindingPlacePopover.open({
+            binding: target.binding,
+            anchor,
+            choice: null,
+            onShow: unlisted,
+            onAddOption: unlisted,
+            onAddOtherwise: unlisted,
+            onRemoveAlternative: unlisted,
+            onApply: async (binding) => {
+                if ("otherwise" in binding) return done();
+                await mounted.commit(() =>
+                    mounted.client.executeOnSelection({
+                        family: "slide",
+                        kind: "rebindSlides",
+                        bindingPlace: id,
+                        binding,
+                    }),
+                );
+                done();
+            },
+            onRemove: target.part
+                ? null
+                : () =>
+                      mounted
+                          .commit(() =>
+                              mounted.client.executeOnSelection({
+                                  family: "slide",
+                                  kind: "unbindSlides",
+                                  bindingPlace: id,
+                              }),
+                          )
+                          .then(done),
+        });
+    };
     // A binding place a binding just made: marked, and its popover opened, once
     // the overlay has read it.
     const bindingPlaceEditing: BindingPlaceEditing = {
         around: () => bindingPlaces?.atCaret() ?? [],
+        slideBindingPlaces: () => new Set(slideBindings?.ranges().map((range) => range.id) ?? []),
+        async editSlides(binding, before) {
+            if (!slideBindings) return;
+            await slideBindings.refresh();
+            const made = slideBindings
+                .ranges()
+                .find((range) => !before.has(range.id) && bindingKind(range.binding) === bindingKind(binding));
+            if (!made) return;
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            const label = slideBindings.label(made.id);
+            if (label) openSlideBindingPlace(made.id, label.getBoundingClientRect());
+        },
         async edit(binding) {
             const found = await bindingPlaces?.find((all) => bindingPlacesOfKind(all, binding).at(-1));
             if (!found || !bindingPlaces) return;
@@ -449,6 +510,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
         },
         revisionActions: (state) =>
             host && editing(state) && state.docType === "wordprocessing" ? revisionActions(host) : [],
+        pressSlideBindingRun: (id, anchor) => openSlideBindingPlace(id, anchor),
         guideBand: (state) => (rulerShown(state) ? ruler : null),
         placedShape,
         placePreview: (tool, page, p0, p1) =>
@@ -482,7 +544,10 @@ export function editMode(options: UDocEditorOptions): EditMode {
             bindingPlacePopover = createBindingPlacePopover(i18n);
             bindingPlacePopover.mount(mounted.root);
             bindingPlaces = mountBindingPlaces(mounted, i18n, openBindingPlace);
+            slideBindings = mountSlideBindings(mounted, i18n);
             return () => {
+                slideBindings?.destroy();
+                slideBindings = null;
                 bindingPlaces?.destroy();
                 bindingPlaces = null;
                 bindingPlacePopover?.destroy();

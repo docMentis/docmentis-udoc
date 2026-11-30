@@ -45,6 +45,8 @@ import type {
     SearchOptions,
     SessionConfig,
     ShapeBinding,
+    SlideBindingId,
+    SlideBindingLevel,
     ShapeGeometry,
     ShapeNodeId,
     SheetLayoutMode,
@@ -1597,6 +1599,16 @@ export interface AutomationBindingsRequest {
 }
 
 /**
+ * Read the open deck's slide binding places: each run of whole slides a
+ * repeat, a condition or a choice is set on, outermost first, in slide order,
+ * a choice's with its options' and its otherwise's runs. Replies with the
+ * {@link SlideBindingRange}s, or none for any other document.
+ */
+export interface SlideBindingRangesRequest {
+    type: "slideBindingRanges";
+}
+
+/**
  * A deck's section as the thumbnails group its slides: its id and name, and
  * the run of the slide order it holds — `count` slides from index `start`. An
  * empty section's `start` is where the section before it ends.
@@ -1909,7 +1921,13 @@ export type SelectionEdit =
      *  at index `slideSection` of the section order where it names one, `to`
      *  clamped into its run — a drop at a section's top, or into an empty one —
      *  else the section of the slide they land behind. */
-    | { family: "slide"; kind: "reorderSlides"; to: number; slideSection?: number }
+    | {
+          family: "slide";
+          kind: "reorderSlides";
+          to: number;
+          slideSection?: number;
+          bindingLevel?: SlideBindingLevel;
+      }
     /** Presentation: set whether a slide show shows the selected slides —
      *  Hide Slide is `show: false`. They stay selected. */
     | { family: "slide"; kind: "setSlidesShow"; show: boolean }
@@ -1917,6 +1935,17 @@ export type SelectionEdit =
      *  taking it and the slides after it in its section, and select the new
      *  section. */
     | { family: "slide"; kind: "createSlideSection"; name: string }
+    /** Presentation, a template: make the run of the selected slides, from the
+     *  first to the last, a slide binding place binding `binding` — a repeat, a
+     *  condition or a choice. They stay selected. */
+    | { family: "slide"; kind: "bindSlides"; binding: Binding }
+    /** Presentation, a template: bind the slide binding place `bindingPlace`
+     *  by `binding` instead, of its kind, or keep the option of a choice of
+     *  slides it names for an option's values. */
+    | { family: "slide"; kind: "rebindSlides"; bindingPlace: SlideBindingId; binding: Binding }
+    /** Presentation, a template: take the slide binding place `bindingPlace`'s
+     *  marks off its slides, every slide staying. */
+    | { family: "slide"; kind: "unbindSlides"; bindingPlace: SlideBindingId }
     // A deck's sections — the edits of a section selection, picked by the
     // headers in the thumbnails.
     /** Presentation: rename the selected section. */
@@ -2601,6 +2630,7 @@ export type WorkerRequest =
     | SlideSectionsRequest
     | AutomationRequest
     | AutomationBindingsRequest
+    | SlideBindingRangesRequest
     | SheetIdByIndexRequest
     | SetSelectionRequest
     | SelectionReadRequest

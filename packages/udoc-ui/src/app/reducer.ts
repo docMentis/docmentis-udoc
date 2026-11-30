@@ -135,6 +135,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 // masters when they show; the folds and a rename were the last
                 // document's.
                 slideSections: [],
+                slideBindingRuns: [],
                 slideMasters: [],
                 collapsedSlideSections: new Set(),
                 renamingSlideSection: null,
@@ -283,6 +284,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 sourceFormat: null,
                 extensionDocument: null,
                 slideSections: [],
+                slideBindingRuns: [],
                 slideMasters: [],
                 collapsedSlideSections: new Set(),
                 renamingSlideSection: null,
@@ -512,6 +514,8 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             return { ...state, selectedSlidesHidden: action.hidden };
         case "SET_CURRENT_SLIDE_PLAYS":
             return { ...state, currentSlidePlays: action.plays };
+        case "SET_SLIDE_BINDING_RUNS":
+            return { ...state, slideBindingRuns: action.runs };
         case "SET_SLIDE_SECTIONS":
             return { ...state, slideSections: action.sections };
         case "SET_SLIDE_MASTERS":

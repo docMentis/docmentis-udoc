@@ -3,8 +3,9 @@
 // plain again, its binding places written back as tags; Variable, Repeat,
 // Condition and Choice, which each make a binding place of the selection —
 // around what a range holds, or at a caret one holding its placeholder, the
-// engine choosing a span or a block by the selection, and Condition of whole
-// shapes selected too — and open its popover on a path made up for the author
+// engine choosing a span or a block by the selection, Condition of whole
+// shapes selected too, and Repeat, Condition and Choice of the run of whole
+// slides selected — and open its popover on a path made up for the author
 // to type over, a variable inside a repeat's its item; Data, which shows or
 // hides the right panel's Data tab, what the deck's text binds; Preview, which
 // shows the template filled with its sample data in place of it, or the
@@ -52,6 +53,11 @@ const NEW_CHOICE: Binding = { choice: { path: "option" } };
 export interface BindingPlaceEditing {
     /** The binding places the caret is in, outermost first. */
     around(): readonly CurrentBindingPlace[];
+    /** The ids of the deck's slide binding places, as last read. */
+    slideBindingPlaces(): ReadonlySet<string>;
+    /** Open the popover of the slide binding place of `binding`'s kind a bind
+     *  just made — one not among `before` — once the thumbnails bracket it. */
+    editSlides(binding: Binding, before: ReadonlySet<string>): Promise<void>;
     /** Open the popover of the innermost binding place the caret is in whose
      *  binding is of `binding`'s kind, once the overlay has read it. */
     edit(binding: Binding): Promise<void>;
@@ -119,15 +125,22 @@ function madeIn(binding: Binding, around: readonly CurrentBindingPlace[]): Bindi
 }
 
 /** Make a binding place of the selection binding `binding`, one undo step —
- *  of the whole shapes selected, where `shapes` says the binding binds them and
- *  they take it, else of the text selected — then open its popover for the
- *  author to bind it as they mean. */
+ *  of the run of the slides selected, where `slides` says the binding binds
+ *  them and they take it; of the whole shapes selected, where `shapes` says so;
+ *  else of the text selected — then open its popover for the author to bind it
+ *  as they mean. */
 async function insertBinding(
     host: EditHost,
     bindingPlaces: BindingPlaceEditing,
     binding: Binding,
-    shapes: boolean,
+    { shapes, slides }: Takes,
 ): Promise<void> {
+    if (slides && allowsEdit(host.store.getState().selectionCaps, "slide.bindSlides")) {
+        const before = bindingPlaces.slideBindingPlaces();
+        await host.commit(() => host.client.executeOnSelection({ family: "slide", kind: "bindSlides", binding }));
+        await bindingPlaces.editSlides(binding, before);
+        return;
+    }
     const made = madeIn(binding, bindingPlaces.around());
     // A shape takes a condition alone, so far.
     const shapeBinding: ShapeBinding | null = "condition" in made ? { condition: made.condition } : null;
@@ -142,11 +155,17 @@ async function insertBinding(
     await bindingPlaces.edit(made);
 }
 
+/** What a binding binds beside text: whole shapes, and whole slides. */
+interface Takes {
+    readonly shapes: boolean;
+    readonly slides: boolean;
+}
+
 /** The command making a binding place of the selection binding `binding`,
  *  labelled `label` beside `icon`: live in a template, wherever its text takes
  *  a binding place, a caret or a range in a shape's text or a table's cell, and
- *  where `shapes` says the binding binds whole shapes, for the whole shapes
- *  selected. */
+ *  where `takes` says the binding binds whole shapes, or whole slides, for the
+ *  ones selected. */
 function insertCommand(
     host: () => EditHost | null,
     bindingPlaces: () => BindingPlaceEditing | null,
@@ -154,7 +173,7 @@ function insertCommand(
     label: MessageKey,
     icon: string,
     binding: Binding,
-    shapes = false,
+    takes: Takes = { shapes: false, slides: false },
 ): CommandDef<MessageKey> {
     return {
         id,
@@ -167,12 +186,14 @@ function insertCommand(
             press: () => {
                 const mounted = host();
                 const editing = bindingPlaces();
-                if (mounted && editing) void insertBinding(mounted, editing, binding, shapes);
+                if (mounted && editing) void insertBinding(mounted, editing, binding, takes);
             },
         },
         enabledWhen: (c) =>
             template(c) &&
-            (allowsTextEdit(c.selection, "bind") || (shapes && allowsEdit(c.selection, "shape.bindShapes"))),
+            (allowsTextEdit(c.selection, "bind") ||
+                (takes.shapes && allowsEdit(c.selection, "shape.bindShapes")) ||
+                (takes.slides && allowsEdit(c.selection, "slide.bindSlides"))),
     };
 }
 
@@ -205,7 +226,8 @@ export function automationCommands(
                 c.ready && c.docType === "presentation" && (c.automation === null || isTemplate(c.automation)),
         },
         // Variable, Repeat, Condition and Choice, each named beside its icon;
-        // Condition binds whole shapes too.
+        // Repeat, Condition and Choice bind whole slides too, and Condition
+        // whole shapes.
         insertVariable: insertCommand(
             host,
             bindingPlaces,
@@ -221,6 +243,7 @@ export function automationCommands(
             "command.insertRepeat",
             ICON_INSERT_REPEAT,
             NEW_REPEAT,
+            { shapes: false, slides: true },
         ),
         insertCondition: insertCommand(
             host,
@@ -229,7 +252,7 @@ export function automationCommands(
             "command.insertCondition",
             ICON_INSERT_CONDITION,
             NEW_CONDITION,
-            true,
+            { shapes: true, slides: true },
         ),
         insertChoice: insertCommand(
             host,
@@ -238,6 +261,7 @@ export function automationCommands(
             "command.insertChoice",
             ICON_INSERT_CHOICE,
             NEW_CHOICE,
+            { shapes: false, slides: true },
         ),
         // Then Binding Markup, and Data, which shows or hides the panel
         // holding a template's or an instance's data, as the Review tab's

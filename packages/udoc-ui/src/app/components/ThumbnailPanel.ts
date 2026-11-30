@@ -14,6 +14,7 @@ import { reorderTo } from "../page-order.js";
 import { pageRows, thumbnailRows } from "../thumbnail-rows.js";
 import type { ThumbnailRow } from "../thumbnail-rows.js";
 import { VIEW_MODE, thumbnailPlane } from "../state.js";
+import type { SlideBindingRun } from "../state.js";
 import type { UIState } from "../state.js";
 import { profileFor } from "../profiles.js";
 import type { I18n } from "../i18n/index.js";
@@ -80,6 +81,9 @@ export interface ThumbnailPanelCallbacks {
     onRenameSection: (id: string, name: string) => Promise<void>;
     /** Open the context menu of `rows` at viewport `(x, y)`. */
     onContextMenu: (x: number, y: number, rows: readonly MenuItem<string>[]) => void;
+    /** The label of the run `id` of `state.slideBindingRuns` pressed, its box
+     *  `anchor` in the viewport. */
+    onSlideBindingRun?: (id: string, anchor: DOMRect) => void;
 }
 
 /** Items above/below the viewport kept mounted, so a small scroll reveals a
@@ -135,6 +139,9 @@ interface ThumbItem {
     /** The Preview mark under the number, shown on a slide that plays
      *  anything. */
     play: HTMLButtonElement;
+    /** The brackets of the runs the slide is in, and the labels of those it
+     *  starts. */
+    bindings: HTMLDivElement;
     /** Cache key (`page:scale`) last drawn, so an unchanged re-show is a no-op. */
     drawnKey: string | null;
 }
@@ -175,12 +182,25 @@ interface ThumbnailSlice {
     /** The deck's slide masters, in its Slide Master view (`state.slideMasters`);
      *  none in any other. */
     slideMasters: readonly SlideMasterSummary[];
+    /** The runs of slides bracketed beside them (`state.slideBindingRuns`);
+     *  none off the slides' plane. */
+    bindingRuns: readonly SlideBindingRun[];
 }
 
 /** No sections, and no slide masters: what the strip shows of each outside
  *  the view that has them. */
 const NO_SECTIONS: readonly SlideSectionRun[] = [];
 const NO_SLIDE_MASTERS: readonly SlideMasterSummary[] = [];
+const NO_BINDING_RUNS: readonly SlideBindingRun[] = [];
+
+/** How far outside the card, CSS px, the innermost bracket beside it stands. */
+const BINDING_INSET = 2;
+/** How far apart, CSS px, the brackets of runs one inside another stand, the
+ *  innermost nearest the card. */
+const BINDING_STEP = 3;
+/** The height of a run's label on the card, CSS px, and the gap above each. */
+const BINDING_LABEL_H = 14;
+const BINDING_LABEL_GAP = 2;
 
 const EMPTY_SLICE: ThumbnailSlice = {
     plane: 0,
@@ -194,6 +214,7 @@ const EMPTY_SLICE: ThumbnailSlice = {
     selectedSections: [],
     renaming: null,
     slideMasters: NO_SLIDE_MASTERS,
+    bindingRuns: NO_BINDING_RUNS,
 };
 
 function selectSlice(state: UIState): ThumbnailSlice {
@@ -212,6 +233,7 @@ function selectSlice(state: UIState): ThumbnailSlice {
         selectedSections: state.selectedSlideSections,
         renaming: state.renamingSlideSection,
         slideMasters: masters ? state.slideMasters : NO_SLIDE_MASTERS,
+        bindingRuns: masters ? NO_BINDING_RUNS : state.slideBindingRuns,
     };
 }
 
@@ -561,6 +583,62 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         item.canvas.style.width = `${width}px`;
         item.canvas.style.height = `${Math.round(width / aspect(page))}px`;
         markItem(item, page);
+        drawBindings(item, page);
+    }
+
+    /** Draw beside `item`, page `page`'s card, the bracket of each run it is
+     *  in — opened on its run's first slide, closed on its last, and, between,
+     *  reaching to the next card, so a run reads as one bracket — the step of
+     *  each part of a choice it starts, and the label of each run it starts,
+     *  outermost on top. Each bracket keeps its column from card to card: the
+     *  deepest of all nearest the card. */
+    function drawBindings(item: ThumbItem, page: number): void {
+        const runs = slice.bindingRuns.filter((run) => run.start <= page && page < run.end);
+        item.bindings.replaceChildren();
+        if (runs.length === 0) return;
+        const deepest = slice.bindingRuns.reduce((max, run) => (run.part ? max : Math.max(max, run.depth)), 0);
+        const height = cardHeight(page);
+        const next = rowOf[page + 1];
+        const reach = next === undefined ? height : offsets[next]! - offsets[rowOf[page]!]!;
+        let labels = 0;
+        for (const run of runs) {
+            const first = page === run.start;
+            const last = page === run.end - 1;
+            const right = -(BINDING_INSET + BINDING_STEP * (deepest - run.depth)) - BINDING_STEP;
+            if (!run.part || first) {
+                const bar = document.createElement("span");
+                bar.className = "udoc-thumbnail-binding";
+                bar.classList.toggle("udoc-thumbnail-binding--first", first);
+                bar.classList.toggle("udoc-thumbnail-binding--last", last && !run.part);
+                bar.classList.toggle("udoc-thumbnail-binding--step", run.part);
+                bar.style.right = `${right}px`;
+                bar.style.height = `${run.part ? 0 : last ? height : reach}px`;
+                bar.title = run.label;
+                // A press selects the run's slides.
+                bar.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+                bar.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    client?.selectPages(run.start, run.end - 1, "replace");
+                });
+                item.bindings.appendChild(bar);
+            }
+            if (!first) continue;
+            const label = document.createElement("button");
+            label.type = "button";
+            label.tabIndex = -1;
+            label.className = "udoc-thumbnail-binding-label";
+            label.dataset.run = run.id;
+            label.textContent = run.label;
+            label.title = run.label;
+            label.style.top = `${BINDING_LABEL_GAP + labels * (BINDING_LABEL_H + BINDING_LABEL_GAP)}px`;
+            labels += 1;
+            label.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+            label.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                callbacks.onSlideBindingRun?.(run.id, label.getBoundingClientRect());
+            });
+            item.bindings.appendChild(label);
+        }
     }
 
     /** What `page` is called — its number in a deck's slides or a document's
@@ -649,7 +727,11 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             store?.dispatch({ type: "PREVIEW_SLIDE" });
         });
         container.appendChild(play);
-        return { container, canvas, label, play, drawnKey: null };
+
+        const bindings = document.createElement("div");
+        bindings.className = "udoc-thumbnail-item__bindings";
+        container.appendChild(bindings);
+        return { container, canvas, label, play, bindings, drawnKey: null };
     }
 
     // --- section headers -------------------------------------------------
@@ -1473,6 +1555,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             next.collapsed !== slice.collapsed ||
             next.slideMasters !== slice.slideMasters;
         const renamed = next.renaming !== slice.renaming;
+        const rebracketed = next.bindingRuns !== slice.bindingRuns;
         const pageMoved = next.currentPage !== slice.currentPage;
         const marksChanged =
             next.picking !== slice.picking ||
@@ -1529,6 +1612,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             scrollActiveIntoView(next.currentPage);
         }
         if (pageMoved || marksChanged) updateHighlight();
+        if (rebracketed) for (const [page, item] of items) drawBindings(item, page);
     }
 
     // --- lifecycle -------------------------------------------------------
@@ -1634,7 +1718,8 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
                 a.collapsed === b.collapsed &&
                 a.selectedSections === b.selectedSections &&
                 a.renaming === b.renaming &&
-                a.slideMasters === b.slideMasters,
+                a.slideMasters === b.slideMasters &&
+                a.bindingRuns === b.bindingRuns,
         });
     }
 

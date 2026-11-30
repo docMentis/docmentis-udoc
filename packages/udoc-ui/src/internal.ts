@@ -18,7 +18,7 @@ export type {
 export { fragmentFromHtml, parseFragment, UDOC_FRAGMENT_FORMAT } from "./app/clipboard.js";
 export { deleteTable, tableSlotSelection, wordTableSelection } from "./app/table-selection.js";
 export type { ClipboardCopy } from "./app/clipboard.js";
-export type { UIState } from "./app/state.js";
+export type { SlideBindingRun, UIState } from "./app/state.js";
 export type { Feature } from "@docmentis/udoc-wasm";
 export { startLocalCollaborationService } from "./worker/LocalCollaborationService.js";
 export { createMenuController, on, subscribeSelector } from "./framework/index.js";

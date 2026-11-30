@@ -165,7 +165,7 @@ export interface BindingPlaces {
 
 /** What the overlay shows binding places for: an open deck that is a template
  *  or an instance, being edited, not previewed, while its binding markup shows. */
-function bindingPlacesShown(host: EditHost): boolean {
+export function bindingPlacesShown(host: EditHost): boolean {
     const state = host.store.getState();
     if (state.status !== "ready" || state.docType !== "presentation") return false;
     if (editState(state).automationPreview) return false;

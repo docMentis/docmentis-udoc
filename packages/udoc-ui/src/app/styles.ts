@@ -798,6 +798,60 @@ export const uiStyles = css`
 
     /* A hidden slide, which the slide show skips: its page fades and its
    number is struck through. */
+    /* A deck's slide binding places, beside the cards they hold (ThumbnailPanel's
+   drawBindings): each a bracket in the gap right of its cards, opened on its
+   first and closed on its last, a choice's parts each a step across its
+   choice's, and each one's label on the card it starts, pressed to edit it. A
+   press on a bracket selects its slides. */
+    .udoc-ui-root .udoc-thumbnail-item__bindings {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+    .udoc-ui-root .udoc-thumbnail-binding {
+        position: absolute;
+        top: 0;
+        width: 3px;
+        box-sizing: border-box;
+        border-right: 2px solid var(--udoc-color-primary);
+        opacity: 0.7;
+        pointer-events: auto;
+        cursor: pointer;
+    }
+    .udoc-ui-root .udoc-thumbnail-binding:hover {
+        opacity: 1;
+    }
+    .udoc-ui-root .udoc-thumbnail-binding--first,
+    .udoc-ui-root .udoc-thumbnail-binding--step {
+        border-top: 2px solid var(--udoc-color-primary);
+    }
+    .udoc-ui-root .udoc-thumbnail-binding--last {
+        border-bottom: 2px solid var(--udoc-color-primary);
+    }
+    .udoc-ui-root .udoc-thumbnail-binding--step {
+        border-right: none;
+        width: 6px;
+    }
+    .udoc-ui-root .udoc-thumbnail-binding-label {
+        position: absolute;
+        right: 4px;
+        max-width: calc(100% - 8px);
+        height: 14px;
+        padding: 0 4px;
+        border: none;
+        border-radius: 3px;
+        font: inherit;
+        font-size: 10px;
+        line-height: 14px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        background: var(--udoc-color-primary);
+        color: var(--udoc-color-on-primary);
+        pointer-events: auto;
+        cursor: pointer;
+    }
+
     .udoc-ui-root .udoc-thumbnail-item--hidden .udoc-thumbnail-item__canvas {
         opacity: 0.5;
     }

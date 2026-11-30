@@ -34,6 +34,7 @@ import type {
     PlaceTool,
     PointerMode,
     PresentationView,
+    SlideBindingRun,
     SlideShowFill,
     ThemeMode,
     WordprocessingView,
@@ -145,6 +146,7 @@ export type Action =
     // The open deck's sections (read back after each change of the document).
     // Drives the thumbnails' section headers.
     | { type: "SET_SLIDE_SECTIONS"; sections: readonly SlideSectionRun[] }
+    | { type: "SET_SLIDE_BINDING_RUNS"; runs: readonly SlideBindingRun[] }
     // The open deck's slide masters (read when its Slide Master view first
     // shows). Lays out the thumbnails of that view.
     | { type: "SET_SLIDE_MASTERS"; slideMasters: readonly SlideMasterSummary[] }

@@ -53,6 +53,7 @@ import type {
     PageExportFormat,
     PageMode,
     PresentationBindingEntry,
+    SlideBindingRange,
     PresentationBindingOptionRef,
     PresentationBindingOtherwiseRef,
     PresentationBindingPlaceRef,
@@ -1711,6 +1712,15 @@ export class WorkerClient {
          */
         automationBindings: (): Promise<BindingReport<PresentationBindingEntry> | null> =>
             this.#send({ type: "automationBindings" }) as Promise<BindingReport<PresentationBindingEntry> | null>,
+        /**
+         * The open deck's slide binding places: each run of whole slides a
+         * repeat, a condition or a choice is set on, outermost first, in slide
+         * order, a choice's with its options' and its otherwise's runs — what
+         * the thumbnails draw them by. None for any other document. A read that
+         * loads every slide, laying none out.
+         */
+        slideBindingRanges: (): Promise<SlideBindingRange[]> =>
+            this.#send({ type: "slideBindingRanges" }) as Promise<SlideBindingRange[]>,
     };
 
     /**

@@ -787,6 +787,7 @@ export function mountUIShell(
             onSelectionEdit: (edit) => editPages(edit),
             onRenameSection: (id, name) => renameSlideSection(id, name),
             onContextMenu: (x, y, rows) => contextMenu.open(x, y, rows),
+            onSlideBindingRun: (id, anchor) => extension?.pressSlideBindingRun?.(id, anchor),
         },
     );
     leftPanel.mount(leftPanelSlot, store, client);

@@ -13,6 +13,11 @@ listed once, by package. Its major and minor version are those of the
 - Dragging an object's rotation grip shows the angle it turns the object to
   beside the pointer, in degrees clockwise as PowerPoint gives a shape's
   rotation, and the angle it snaps to with Shift.
+- In a deck's template, Repeat, Condition and Choice bind the slides
+  selected in the thumbnails as a run of whole slides: a slide for each
+  item, slides kept on a condition, or one of several runs of slides. The
+  thumbnails bracket each such run, and its label opens the popover that
+  binds it otherwise or takes it off.
 
 ## [0.8.26] - 2026-11-29
 

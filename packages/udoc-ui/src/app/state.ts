@@ -562,6 +562,28 @@ export const ANNOTATE_COMMANDS: readonly CommandId[] = [
  * chrome fields (panels, theme, tools) were adopted from the viewer so the two
  * share a look and feel.
  */
+/**
+ * A run of a deck's slides the thumbnails draw a bracket beside, as an
+ * extension marks them: edit mode's slide binding places, and the options and
+ * the otherwise of a choice of slides, each drawn as a step of its choice's
+ * bracket.
+ */
+export interface SlideBindingRun {
+    /** Its id — the binding place's, or the option's or otherwise's — which a
+     *  press on its label hands the extension. */
+    readonly id: string;
+    /** Its slides, by index: from `start` up to, not through, `end`. */
+    readonly start: number;
+    readonly end: number;
+    /** How many runs it stands inside of; a choice's part, its choice's. */
+    readonly depth: number;
+    /** What its label says. */
+    readonly label: string;
+    /** Whether it is a part of a choice, drawn as a step of the choice's
+     *  bracket rather than a bracket of its own. */
+    readonly part: boolean;
+}
+
 export interface UIState {
     // --- Document load ---------------------------------------------------
     status: LoadStatus;
@@ -752,6 +774,13 @@ export interface UIState {
      * document.
      */
     slideSections: readonly SlideSectionRun[];
+
+    /**
+     * The runs of the deck's slides the thumbnails draw a bracket beside: an
+     * extension's, edit mode's slide binding places while their binding markup
+     * shows. Empty for every other document, and in view mode.
+     */
+    slideBindingRuns: readonly SlideBindingRun[];
 
     /**
      * The open deck's slide masters, in order, each with its page on the slide
@@ -1242,6 +1271,7 @@ export const initialState: UIState = {
     currentSlidePlays: false,
     activeCell: null,
     slideSections: [],
+    slideBindingRuns: [],
     slideMasters: [],
     selectedSlideSections: [],
     collapsedSlideSections: new Set(),
