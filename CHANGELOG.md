@@ -25,7 +25,12 @@ listed once, by package. Its major and minor version are those of the
   `insertBindingOption` puts an option or an otherwise into a choice, under
   the id it carries, before the option it names or else before the otherwise;
   `deleteBindingOption` takes one out; and `bind` and `unbind` make and
-  dissolve a binding place. The selection edits keep their names.
+  dissolve a binding place.
+- The selection edits `addBindingOption`, `addBindingOtherwise`,
+  `removeBindingOption` and `removeBindingOtherwise` are
+  `insertBindingOption`, `insertBindingOtherwise`, `deleteBindingOption` and
+  `deleteBindingOtherwise`, named as the text commands they issue, and so are
+  the selection capabilities that allow them.
 - `unbind` of a choice keeps the option or otherwise it shows and deletes the
   rest, where it kept every option's content.
 - `rebind` and `rebindOption` keep the binding place's or the option's
