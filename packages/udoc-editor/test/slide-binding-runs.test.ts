@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Binding, SlideBindingRange } from "@docmentis/udoc-wasm";
-import { listSlideChoice, slideBindingPartSlides, slideBindingRuns, slidePlacesAt } from "../src/slide-binding-runs.ts";
+import { listSlideChoice, slideBindingPartSlides, slideBindingRuns } from "../src/slide-binding-runs.ts";
 
 /** A binding's kind, as a label. */
 const label = (binding: Binding): string => Object.keys(binding)[0]!;
@@ -69,45 +69,6 @@ test("an empty slide binding place is a run holding no slide, its parts no steps
     assert.deepEqual(slideBindingRuns(ranges, label), [
         { id: "k", start: 2, end: 2, depth: 0, label: "choice", part: false },
     ]);
-});
-
-test("a slide is in the slide binding places around it, outermost first, and a choice's part", () => {
-    const ranges: SlideBindingRange[] = [
-        {
-            id: "r",
-            binding: { repeat: { item: "fund", path: "funds" } },
-            depth: 0,
-            slides: { start: 1, end: 5 },
-            options: [],
-            otherwise: null,
-        },
-        {
-            id: "k",
-            binding: { choice: { path: "fund.kind" } },
-            depth: 1,
-            slides: { start: 2, end: 5 },
-            options: [{ id: "a", binding: { values: ["pooled"] }, slides: { start: 2, end: 3 } }],
-            otherwise: { id: "o", slides: { start: 3, end: 5 } },
-        },
-        {
-            id: "e",
-            binding: { condition: { not: false, path: "deal.global" } },
-            depth: 0,
-            slides: { start: 5, end: 5 },
-            options: [],
-            otherwise: null,
-        },
-    ];
-    assert.deepEqual(
-        slidePlacesAt(ranges, 4).map((place) => [place.id, place.part?.id ?? null]),
-        [
-            ["r", null],
-            ["k", "o"],
-        ],
-    );
-    assert.deepEqual(slidePlacesAt(ranges, 2)[1]?.part, { id: "a", binding: { option: { values: ["pooled"] } } });
-    assert.deepEqual(slidePlacesAt(ranges, 0), []);
-    assert.deepEqual(slidePlacesAt(ranges, 5), [], "an empty one holds no slide");
 });
 
 test("a choice of slides is listed with its parts, the one a slide is in shown", () => {

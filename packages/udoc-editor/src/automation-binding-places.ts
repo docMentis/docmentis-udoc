@@ -16,18 +16,30 @@
 // around it, outermost first, and then the binding places in its text — where
 // those end or begin, the caret stands at a level the arrows step through, and
 // the bars show the level. A whole shape selected stands where the caret would.
-// A slide binding place covers its slides whole: a tall [ and ] stand just
-// outside each slide it holds, clear of its edges, a step taller for each
-// around it, and the current slide — the caret's, else the one shown — has its
-// brackets stronger and a binding bar for each it is in, a choice of slides'
-// and its part's on one pair of brackets, stacked over the caret's bars as
-// they stack.
+// A slide binding place covers its slides whole, and is drawn as the
+// thumbnails draw it: a tall [ and ] around the slides it holds that show —
+// several, scrolling continuously — 5px clear of them, one around another 5px
+// further out on every side, a choice of slides' part inside its choice; a
+// bracket going on past the view shows no end there. Those the current slide
+// — the caret's, else the one shown — is in have their brackets stronger and
+// a binding bar each, on the opening bracket's top-left corner, stacked over
+// the bars inside it, the brackets reaching up so their top ticks touch them.
+// Unlike the thumbnails', those bars show for the current slide alone, so
+// nothing makes room for them.
 // None of it is the document's — it is drawn over the canvas, under the
 // selection, and takes no press but the bars'. It is the deck's binding markup,
 // which Binding Markup shows or hides: a template shows it until it's hidden,
 // and an instance none until it's asked for, so it reads as an ordinary
 // document.
-import { subscribeSelector } from "@docmentis/udoc-ui/internal";
+import {
+    BRACKET_TICK,
+    bindingRings,
+    bracketGap,
+    holdsSlides,
+    stackBars,
+    subscribeSelector,
+} from "@docmentis/udoc-ui/internal";
+import type { SlideBindingRun } from "@docmentis/udoc-ui/internal";
 import type { OverlayFrame, OverlayItem, OverlaySource, PageView } from "@docmentis/udoc-ui";
 import type {
     Binding,
@@ -46,7 +58,7 @@ import type {
 } from "@docmentis/udoc-wasm";
 import type { ListedAlternative, ListedChoice } from "./components/BindingPlacePopover.js";
 import type { EditHost } from "./edit-client.js";
-import { type SlidePlace, slidePlacesAt } from "./slide-binding-runs.js";
+import { slideBindingRuns } from "./slide-binding-runs.js";
 import type { I18n, MessageKey } from "./i18n/index.js";
 import { bindingMarkupShown, editState } from "./state.js";
 
@@ -65,10 +77,9 @@ const NEST_STEP = 5;
  *  another, CSS px. */
 const COINCIDE = 1.5;
 
-/** How far outside a slide's edges a slide binding place's brackets stand,
- *  CSS px: each beside the slide's side, its ends above its top and below its
- *  bottom. */
-const SLIDE_GAP = 5;
+/** How far past the view a slide binding place's bracket runs on where its
+ *  slides go on beyond it, CSS px: no end of it shows. */
+const BEYOND = 100_000;
 
 /** The deck's slide binding places, as the overlay draws them on the canvas. */
 export interface SlideBindingPlaceSource {
@@ -308,6 +319,91 @@ export function mountBindingPlaces(
             null;
     }
 
+    /** The deck's slide binding places as the frame shows them: each one's
+     *  brackets, as polylines, around the slides it holds that show, a step
+     *  further out for each ring inside it ({@link bindingRings}), stronger
+     *  where it holds `current` or the Data panel's name `hovered` names it;
+     *  and for each one `current` is in, where its bar stands — on its
+     *  opening bracket's top-left corner, stacked over the bars inside it
+     *  beginning on the same slide, the bracket reaching up to it. A bracket
+     *  going on past the slides shown shows no end there. */
+    function slideBindingMarks(
+        frame: OverlayFrame,
+        current: number,
+        hovered: ReadonlySet<string>,
+    ): {
+        lines: { points: Point[]; current: boolean }[];
+        bars: { run: SlideBindingRun; anchor: Point }[];
+    } {
+        const runs = slideBindingRuns(slides.ranges(), (binding) => bindingPlaceLabel(binding, i18n));
+        const rings = bindingRings(runs);
+        type Held = {
+            run: SlideBindingRun;
+            ring: number;
+            first: number;
+            x0: number;
+            x1: number;
+            top: number;
+            bottom: number;
+            openTop: boolean;
+            openBottom: boolean;
+        };
+        const held: Held[] = [];
+        for (const run of runs) {
+            if (!holdsSlides(run)) continue;
+            const views = frame.views.filter((view) => run.start <= view.index && view.index < run.end);
+            if (views.length === 0) continue;
+            const ring = rings.get(run.id) ?? 0;
+            const gap = bracketGap(ring);
+            held.push({
+                run,
+                ring,
+                first: Math.min(...views.map((view) => view.index)),
+                x0: Math.min(...views.map((view) => view.x)) - gap,
+                x1: Math.max(...views.map((view) => view.x + view.width)) + gap,
+                top: Math.min(...views.map((view) => view.y)) - gap,
+                bottom: Math.max(...views.map((view) => view.y + view.height)) + gap,
+                openTop: !views.some((view) => view.index === run.start),
+                openBottom: !views.some((view) => view.index === run.end - 1),
+            });
+        }
+        const holds = (one: Held) => one.run.start <= current && current < one.run.end;
+        // The current slide's, by the first slide of each that shows: their
+        // bars stacked innermost first, each bracket reaching up to its bar.
+        const bars: { run: SlideBindingRun; anchor: Point }[] = [];
+        const beginning = new Map<number, Held[]>();
+        for (const one of held.filter(holds)) {
+            const at = beginning.get(one.first) ?? [];
+            at.push(one);
+            beginning.set(one.first, at);
+        }
+        for (const group of beginning.values()) {
+            group.sort((a, b) => a.ring - b.ring || Number(b.run.part) - Number(a.run.part));
+            const bottoms = stackBars(group.map((one) => one.top));
+            group.forEach((one, index) => {
+                const bottom = bottoms[index]!;
+                if (!one.openTop) one.top = bottom;
+                bars.push({ run: one.run, anchor: { x: one.x0, y: bottom } });
+            });
+        }
+        const lines = held.flatMap((one) => {
+            const isCurrent = holds(one) || hovered.has(one.run.id);
+            const top = one.openTop ? one.top - BEYOND : one.top;
+            const bottom = one.openBottom ? one.bottom + BEYOND : one.bottom;
+            const side = (x: number, inward: number): Point[] => [
+                ...(one.openTop ? [] : [{ x: x + inward * BRACKET_TICK, y: top }]),
+                { x, y: top },
+                { x, y: bottom },
+                ...(one.openBottom ? [] : [{ x: x + inward * BRACKET_TICK, y: bottom }]),
+            ];
+            return [
+                { points: side(one.x0, 1), current: isCurrent },
+                { points: side(one.x1, -1), current: isCurrent },
+            ];
+        });
+        return { lines, bars };
+    }
+
     function items(frame: OverlayFrame): OverlayItem[] {
         const brackets: Bracket[] = [];
         // Each binding place's opening bracket, by page and id — where its
@@ -317,29 +413,10 @@ export function mountBindingPlaces(
         // out as the caret's does.
         const state = store.getState();
         const hovered = new Set(state.activePanel === "data" ? state.dataHover : []);
-        const slideRanges = slides.ranges();
         const currentSlide = caretPoint(selection)?.page ?? state.pageIndex;
-        // The slide binding places the current slide is in, by their opening
-        // bracket, for their bars.
-        const slideBars: { place: SlidePlace; opening: number }[] = [];
+        const { lines: slideLines, bars: slideBars } = slideBindingMarks(frame, currentSlide, hovered);
         for (const view of frame.views) {
             const at = (p: Point) => ({ x: view.x + p.x * frame.scale, y: view.y + p.y * frame.scale });
-            // Each slide binding place the slide is in, outermost first, before
-            // its text's, as each binding place comes before those inside it: a
-            // pair just clear of the slide's edges.
-            const page = [
-                { x: view.x - SLIDE_GAP, y: view.y - SLIDE_GAP },
-                { x: view.x + view.width + SLIDE_GAP, y: view.y + view.height + SLIDE_GAP },
-            ];
-            for (const place of slidePlacesAt(slideRanges, view.index)) {
-                const isCurrent =
-                    view.index === currentSlide ||
-                    hovered.has(place.id) ||
-                    (place.part !== null && hovered.has(place.part.id));
-                const [open, close] = blockBrackets(page);
-                brackets.push({ ...open, current: isCurrent }, { ...close, current: isCurrent });
-                if (view.index === currentSlide) slideBars.push({ place, opening: brackets.length - 2 });
-            }
             const geometries = geometryOf(view.index);
             // A choice draws as the option it shows, which holds all it shows
             // and comes next: the choice's brackets would only stand on the
@@ -372,7 +449,7 @@ export function mountBindingPlaces(
         const levels = nestLevels(brackets);
         brackets.forEach((bracket, index) => grow(bracket, levels[index]!));
         const out: OverlayItem[] = [];
-        if (brackets.length > 0) {
+        if (brackets.length > 0 || slideLines.length > 0) {
             out.push({
                 key: "bindingPlaces",
                 x: 0,
@@ -388,28 +465,32 @@ export function mountBindingPlaces(
                 },
                 update: (el) => {
                     const [group] = (el.firstElementChild as SVGSVGElement).children;
-                    pooled(group!, "polyline", brackets.length).forEach((polyline, index) => {
-                        const bracket = brackets[index]!;
-                        polyline.setAttribute("points", bracketPoints(bracket));
-                        polyline.setAttribute("class", classOf("udoc-binding-place-bracket", bracket.current));
+                    const polylines = pooled(group!, "polyline", brackets.length + slideLines.length);
+                    brackets.forEach((bracket, index) => {
+                        polylines[index]!.setAttribute("points", bracketPoints(bracket));
+                        polylines[index]!.setAttribute("class", classOf("udoc-binding-place-bracket", bracket.current));
+                    });
+                    slideLines.forEach((line, index) => {
+                        const polyline = polylines[brackets.length + index]!;
+                        polyline.setAttribute("points", line.points.map((p) => `${p.x},${p.y}`).join(" "));
+                        polyline.setAttribute("class", classOf("udoc-binding-place-bracket", line.current));
                     });
                 },
             });
         }
         // A binding bar for every slide binding place the current slide is in,
-        // a choice of slides' part's over the choice's, then for every binding
-        // place the caret is in, each on top of its own opening bracket; the
-        // binding place the caret stands in marked.
+        // where it stands stacked, then for every binding place the caret is
+        // in, each on top of its own opening bracket; the binding place the
+        // caret stands in marked.
         const bars: Bar[] = [
-            ...slideBars.flatMap(({ place, opening }) =>
-                [place, ...(place.part ? [place.part] : [])].map((named) => ({
-                    id: `slides:${named.id}`,
-                    binding: named.binding,
-                    press: (item: DOMRect) => slides.open(named.id, item),
-                    anchor: brackets[opening]!.top,
-                    current: false,
-                })),
-            ),
+            ...slideBars.map(({ run, anchor }) => ({
+                id: `slides:${run.id}`,
+                label: run.label,
+                press: (item: DOMRect) => slides.open(run.id, item),
+                anchor,
+                current: false,
+                placed: true,
+            })),
             ...atCaret().flatMap((bindingPlace) => {
                 const opening = opened.get(`${bindingPlace.page}:${bindingPlace.geometry.id}`);
                 if (opening === undefined) return [];
@@ -417,10 +498,11 @@ export function mountBindingPlaces(
                 return [
                     {
                         id: bindingPlace.geometry.id,
-                        binding: bindingPlace.geometry.binding,
+                        label: bindingPlaceLabel(bindingPlace.geometry.binding, i18n),
                         press: (item: DOMRect) => open(bindingPlace, item),
                         anchor: brackets[opening]!.top,
                         current: isCurrent,
+                        placed: false,
                     },
                 ];
             }),
@@ -448,7 +530,7 @@ export function mountBindingPlaces(
                         el.replaceChildren(
                             svg,
                             ...bars.map((bar) => {
-                                const label = bindingPlaceLabel(bar.binding, i18n);
+                                const label = bar.label;
                                 const item = document.createElement("button");
                                 item.type = "button";
                                 item.className = classOf("udoc-binding-bar", bar.current);
@@ -468,14 +550,20 @@ export function mountBindingPlaces(
                         );
                     }
                     const items = [...el.querySelectorAll<HTMLElement>(".udoc-binding-bar")];
-                    const placed = stacked(
-                        bars.map((bar, index) => ({
-                            left: bar.anchor.x,
-                            bottom: bar.anchor.y,
-                            width: items[index]!.offsetWidth,
-                            height: items[index]!.offsetHeight,
-                        })),
-                    );
+                    const boxes = bars.map((bar, index) => ({
+                        left: bar.anchor.x,
+                        bottom: bar.anchor.y,
+                        width: items[index]!.offsetWidth,
+                        height: items[index]!.offsetHeight,
+                    }));
+                    // A slide binding place's bar stands where its stacking put
+                    // it; the caret's stack as they would overlap.
+                    const loose = bars.flatMap((bar, index) => (bar.placed ? [] : [index]));
+                    const stackedLoose = stacked(loose.map((index) => boxes[index]!));
+                    const placed = boxes.map((box, index) => {
+                        const at = loose.indexOf(index);
+                        return at < 0 ? box : stackedLoose[at]!;
+                    });
                     const leaders: { from: Point; to: Point; current: boolean }[] = [];
                     placed.forEach((box, index) => {
                         const item = items[index]!;
@@ -485,7 +573,7 @@ export function mountBindingPlaces(
                         // Stacked off its binding place, a line straight down
                         // from its bottom-left corner to its opening bracket's
                         // top.
-                        if (box.bottom < bar.anchor.y - 0.5) {
+                        if (!bar.placed && box.bottom < bar.anchor.y - 0.5) {
                             leaders.push({
                                 from: { x: box.left, y: box.bottom },
                                 to: bar.anchor,
@@ -619,15 +707,18 @@ function caretKey(selection: SelectionGeometry | null): string {
 }
 
 /** A binding place's binding bar: which it names, by a key of its own, what it
- *  binds, what a press on it does, its opening bracket's top end, which the
- *  bar's bottom-left corner stands on, and whether it is the binding place the
- *  caret stands in. */
+ *  says, what a press on it does, its opening bracket's top end, which the
+ *  bar's bottom-left corner stands on, whether it is the binding place the
+ *  caret stands in, and whether it stands there already stacked — a slide
+ *  binding place's, its bracket reaching up to it — rather than stacked with
+ *  the caret's. */
 interface Bar {
     id: string;
-    binding: Binding;
+    label: string;
     press: (item: DOMRect) => void;
     anchor: Point;
     current: boolean;
+    placed: boolean;
 }
 
 /** How far apart bars stacked one over another stand, CSS px. */

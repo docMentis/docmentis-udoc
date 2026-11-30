@@ -35,32 +35,6 @@ export function slideBindingRuns(
     });
 }
 
-/** A slide binding place a slide is in, as its brackets and bars name it, and
- *  for a choice of slides, the part the slide is in. */
-export interface SlidePlace {
-    readonly id: string;
-    readonly binding: Binding;
-    readonly part: { readonly id: string; readonly binding: Binding } | null;
-}
-
-/** The slide binding places among `ranges` slide `page` is in, outermost
- *  first; an empty one holds no slide. */
-export function slidePlacesAt(ranges: readonly SlideBindingRange[], page: number): SlidePlace[] {
-    const holds = (slides: { start: number; end: number }) => slides.start <= page && page < slides.end;
-    return ranges
-        .filter((range) => holds(range.slides))
-        .map((range) => {
-            const option = range.options.find((option) => holds(option.slides));
-            const otherwise = range.otherwise && holds(range.otherwise.slides) ? range.otherwise : null;
-            const part = option
-                ? { id: option.id, binding: { option: option.binding } }
-                : otherwise
-                  ? { id: otherwise.id, binding: { otherwise: {} } }
-                  : null;
-            return { id: range.id, binding: range.binding, part };
-        });
-}
-
 /** The choice of slides `choice` as its popover lists it, from `ranges`: its
  *  options and its otherwise, and as the one shown the part slide `page` is
  *  in, else its first — every part of a choice of slides shows, so the one

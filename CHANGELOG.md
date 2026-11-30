@@ -22,10 +22,13 @@ listed once, by package. Its major and minor version are those of the
   slides that its data left empty, such as a condition that is false, with
   a dashed line across the gap where its slides would be written, and its
   label outlined.
-- The canvas draws the runs of slides a slide is in as it draws binding
-  places in text: brackets around the slide, and binding bars stacked on
-  them, which open the run's popover. The thumbnails' brackets and labels
-  take the binding places' indigo.
+- The thumbnails and the canvas draw each run of slides alike: brackets
+  around the cards, or the slides, it holds, a run around another 5px
+  further out on every side, and its binding bar on its bracket's top-left
+  corner, stacked over those inside it, its bracket reaching up to it, which
+  opens the run's popover. On the canvas a bracket spans every slide it
+  holds that shows, and the bars show for the current slide; the thumbnails
+  open room between the cards for theirs.
 - A choice of slides' popover lists its options and its otherwise, as a
   choice in text's does: picking one goes to its slides, and Add option, Add
   otherwise and each row's bin add and take out runs of slides, each one

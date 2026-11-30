@@ -12,6 +12,20 @@ import type { MenuItem } from "../commands.js";
 import { ICON_CHEVRON_DOWN, ICON_CHEVRON_RIGHT, ICON_SLIDE_PLAYS } from "../icons.js";
 import { reorderTo } from "../page-order.js";
 import { slideDropLevel } from "../slide-drop-level.js";
+import {
+    BAR_H,
+    BRACKET_TICK,
+    ROOM,
+    bindingRings,
+    bracketGap,
+    emptiesAt,
+    holdsSlides,
+    roomAbove,
+    roomBelow,
+    roomForEmpties,
+    sideRoom,
+    stackBars,
+} from "../strip-bindings.js";
 import { pageRows, thumbnailRows } from "../thumbnail-rows.js";
 import type { ThumbnailRow } from "../thumbnail-rows.js";
 import { VIEW_MODE, thumbnailPlane } from "../state.js";
@@ -109,6 +123,8 @@ const CARD_PAD = 12;
  *  of the slot height, but outside the card box so the hover/active fill never
  *  touches the neighbouring card. */
 const GAP = 12;
+/** The SVG namespace the slide binding brackets are drawn in. */
+const SVG_NS = "http://www.w3.org/2000/svg";
 /** Height of a section's header (matches the `height` in styles.ts). */
 const SECTION_H = 24;
 /** Where the drop line starts, from the strip's left edge (matches the
@@ -146,9 +162,6 @@ interface ThumbItem {
     /** The Preview mark under the number, shown on a slide that plays
      *  anything. */
     play: HTMLButtonElement;
-    /** The brackets of the runs the slide is in, and the labels of those it
-     *  starts. */
-    bindings: HTMLDivElement;
     /** Cache key (`page:scale`) last drawn, so an unchanged re-show is a no-op. */
     drawnKey: string | null;
 }
@@ -199,15 +212,6 @@ interface ThumbnailSlice {
 const NO_SECTIONS: readonly SlideSectionRun[] = [];
 const NO_SLIDE_MASTERS: readonly SlideMasterSummary[] = [];
 const NO_BINDING_RUNS: readonly SlideBindingRun[] = [];
-
-/** How far outside the card, CSS px, the innermost bracket beside it stands. */
-const BINDING_INSET = 2;
-/** How far apart, CSS px, the brackets of runs one inside another stand, the
- *  innermost nearest the card. */
-const BINDING_STEP = 3;
-/** The height of a run's label on the card, CSS px, and the gap above each. */
-const BINDING_LABEL_H = 14;
-const BINDING_LABEL_GAP = 2;
 
 const EMPTY_SLICE: ThumbnailSlice = {
     plane: 0,
@@ -337,6 +341,11 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
     dropMarker.setAttribute("aria-hidden", "true");
     dropMarker.hidden = true;
     sizer.appendChild(dropMarker);
+    // The deck's slide binding places, bracketed around the cards they hold
+    // and named on bars over them (drawBindingLayer).
+    const bindingLayer = document.createElement("div");
+    bindingLayer.className = "udoc-thumbnail-bindings";
+    sizer.appendChild(bindingLayer);
 
     let store: Store<UIState, Action> | null = null;
     let client: WorkerClient | null = null;
@@ -395,6 +404,14 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
     /** Prefix-sum of row slot heights: `offsets[i]` is the top of row `i`,
      *  `offsets[rows.length]` the total extent. Rebuilt when the geometry shifts. */
     let offsets: number[] = [TOP_PAD];
+    /** How many rings of runs stand inside each slide binding run, by id
+     *  ({@link bindingRings}), as last laid out. */
+    let rings: ReadonlyMap<string, number> = new Map();
+    /** How far the cards stand from the strip's sides: past the outermost
+     *  binding brackets, where there are any. */
+    let sidePad = SIDE_PAD;
+    /** The strip's inner width the rows were last laid out at. */
+    let stripWidth = 0;
     /** The width the pages fill, in CSS px: the strip's, less the card's
      *  insets — beside the scrollbar, while the strip overflows. */
     let thumbWidth = 0;
@@ -444,15 +461,29 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         return Math.round(pageWidth(page) / aspect(page)) + inner;
     }
 
-    /** Slot height of one item: the card plus the gap below it. */
-    function slotHeight(page: number): number {
-        return cardHeight(page) + GAP;
+    /** The height of row `index`'s card or header, without the gap below it. */
+    function contentHeight(row: ThumbnailRow): number {
+        return row.kind === "page" ? cardHeight(row.page) : SECTION_H;
     }
 
-    /** Slot height of one row: a page's card, or a section's header, and the
-     *  gap below it. */
-    function rowHeight(row: ThumbnailRow): number {
-        return row.kind === "page" ? slotHeight(row.page) : SECTION_H + GAP;
+    /** Slot height of row `index`: its card or header, and the gap below it. */
+    function rowHeight(index: number): number {
+        return offsets[index + 1]! - offsets[index]!;
+    }
+
+    /** The gap below row `index`: GAP, or more where the slide binding places
+     *  need it — below a card, for the brackets it ends and the empty runs
+     *  standing after it; above the next card, for the brackets and bars of
+     *  the runs it begins. */
+    function gapBelow(index: number): number {
+        const row = rows[index]!;
+        const next = rows[index + 1];
+        let room = 0;
+        if (row.kind === "page") {
+            room += roomBelow(slice.bindingRuns, rings, row.page) + roomForEmpties(slice.bindingRuns, row.page + 1);
+        }
+        if (next?.kind === "page") room += roomAbove(slice.bindingRuns, rings, next.page);
+        return Math.max(GAP, room);
     }
 
     /** Rebuild the rows from the page count, the sections and their folds, and
@@ -481,18 +512,28 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         if (scrollbar) layOutRows(widthWithScrollbar);
         el.classList.toggle("udoc-thumbnail-panel--scrollbar", scrollbar);
         sizer.style.height = `${offsets[rows.length]! + TOP_PAD}px`;
+        drawBindingLayer();
     }
 
     /** Size the pages to fill `width`, the strip's inner width, and sum the
      *  rows' offsets at it. */
     function layOutRows(width: number): void {
-        // The page fills the card: the width less the card's side inset
-        // (SIDE_PAD) and its own horizontal padding (CARD_PAD), so it grows
-        // with the panel while both gaps stay constant.
-        thumbWidth = Math.max(0, width - 2 * SIDE_PAD - 2 * CARD_PAD);
+        // The cards stand clear of the strip's sides by SIDE_PAD, or by more
+        // where slide binding brackets stand beside them.
+        stripWidth = width;
+        rings = bindingRings(slice.bindingRuns);
+        sidePad = Math.max(SIDE_PAD, sideRoom(rings));
+        // The page fills the card: the width less the card's side inset and
+        // its own horizontal padding (CARD_PAD), so it grows with the panel
+        // while both gaps stay constant.
+        thumbWidth = Math.max(0, width - 2 * sidePad - 2 * CARD_PAD);
         offsets = new Array(rows.length + 1);
-        offsets[0] = TOP_PAD;
-        for (let i = 0; i < rows.length; i++) offsets[i + 1] = offsets[i]! + rowHeight(rows[i]!);
+        const first = rows[0];
+        offsets[0] =
+            TOP_PAD +
+            roomForEmpties(slice.bindingRuns, 0) +
+            (first?.kind === "page" ? roomAbove(slice.bindingRuns, rings, first.page) : 0);
+        for (let i = 0; i < rows.length; i++) offsets[i + 1] = offsets[i]! + contentHeight(rows[i]!) + gapBelow(i);
     }
 
     /** First row whose bottom is past `y` (binary search over `offsets`). */
@@ -590,113 +631,142 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         // fill/outline reads as a separated card, not a continuous column.
         const width = pageWidth(page);
         item.container.style.top = `${offsets[rowOf[page]!]!}px`;
+        item.container.style.left = `${sidePad}px`;
+        item.container.style.right = `${sidePad}px`;
         item.container.style.height = `${cardHeight(page)}px`;
         item.canvas.style.width = `${width}px`;
         item.canvas.style.height = `${Math.round(width / aspect(page))}px`;
         markItem(item, page);
-        drawBindings(item, page);
     }
 
-    /** Draw beside `item`, page `page`'s card, the bracket of each run it is
-     *  in — opened on its run's first slide, closed on its last, and, between,
-     *  reaching to the next card, so a run reads as one bracket — the step of
-     *  each part of a choice it starts, and the label of each run it starts,
-     *  outermost on top. Each bracket keeps its column from card to card: the
-     *  deepest of all nearest the card. */
-    function drawBindings(item: ThumbItem, page: number): void {
-        const runs = slice.bindingRuns.filter((run) => run.start <= page && page < run.end);
-        // The empty runs, holding no slide, standing in the gap after this
-        // card, or before it where it is the first.
-        const empties = slice.bindingRuns.filter(
-            (run) => !run.part && run.start === run.end && (run.start === page + 1 || (run.start === 0 && page === 0)),
-        );
-        item.bindings.replaceChildren();
-        if (runs.length === 0 && empties.length === 0) return;
-        const deepest = slice.bindingRuns.reduce((max, run) => (run.part ? max : Math.max(max, run.depth)), 0);
-        const height = cardHeight(page);
-        const next = rowOf[page + 1];
-        const reach = next === undefined ? height : offsets[next]! - offsets[rowOf[page]!]!;
-        drawEmptyBindings(item, page, empties, height, reach);
-        let labels = 0;
-        for (const run of runs) {
-            const first = page === run.start;
-            const last = page === run.end - 1;
-            const right = -(BINDING_INSET + BINDING_STEP * (deepest - run.depth)) - BINDING_STEP;
-            if (!run.part || first) {
-                const bar = document.createElement("span");
-                bar.className = "udoc-thumbnail-binding";
-                bar.classList.toggle("udoc-thumbnail-binding--first", first);
-                bar.classList.toggle("udoc-thumbnail-binding--last", last && !run.part);
-                bar.classList.toggle("udoc-thumbnail-binding--step", run.part);
-                bar.style.right = `${right}px`;
-                bar.style.height = `${run.part ? 0 : last ? height : reach}px`;
-                bar.title = run.label;
-                // A press selects the run's slides.
-                bar.addEventListener("pointerdown", (ev) => ev.stopPropagation());
-                bar.addEventListener("click", (ev) => {
+    /** Draw the deck's slide binding places over the strip, as the canvas
+     *  draws one around its slide ({@link bindingRings}): a [ and ] around the
+     *  cards each run holds, its brackets stronger where it holds the current
+     *  slide, a press on them selecting its slides; its binding bar on its
+     *  opening bracket's top-left corner, stacked over the bars of the runs
+     *  inside it beginning at the same card, its brackets reaching up to it, a
+     *  press on it opening the run; and each empty run a
+     *  dashed mark across the gap where its slides would be, its bar outlined
+     *  on it. A run with a slide folded away is left out. */
+    function drawBindingLayer(): void {
+        bindingLayer.replaceChildren();
+        const runs = slice.bindingRuns;
+        if (runs.length === 0) return;
+        const svg = document.createElementNS(SVG_NS, "svg");
+        bindingLayer.appendChild(svg);
+        const left = sidePad;
+        const right = stripWidth - sidePad;
+        const cardTop = (page: number) => offsets[rowOf[page]!]!;
+        const polyline = (points: [number, number][], className: string, press?: () => void) => {
+            const line = document.createElementNS(SVG_NS, "polyline");
+            line.setAttribute("points", points.map(([x, y]) => `${x},${y}`).join(" "));
+            line.setAttribute("class", className);
+            if (press) {
+                line.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+                line.addEventListener("click", (ev) => {
                     ev.stopPropagation();
-                    client?.selectPages(run.start, run.end - 1, "replace");
+                    press();
                 });
-                item.bindings.appendChild(bar);
             }
-            if (!first) continue;
+            svg.appendChild(line);
+        };
+        const bar = (run: SlideBindingRun, x: number, bottom: number, title: string, empty: boolean) => {
             const label = document.createElement("button");
             label.type = "button";
             label.tabIndex = -1;
-            label.className = "udoc-thumbnail-binding-label";
-            label.dataset.run = run.id;
-            label.textContent = run.label;
-            label.title = run.label;
-            label.style.top = `${BINDING_LABEL_GAP + labels * (BINDING_LABEL_H + BINDING_LABEL_GAP)}px`;
-            labels += 1;
-            label.addEventListener("pointerdown", (ev) => ev.stopPropagation());
-            label.addEventListener("click", (ev) => {
-                ev.stopPropagation();
-                callbacks.onSlideBindingRun?.(run.id, label.getBoundingClientRect());
-            });
-            item.bindings.appendChild(label);
-        }
-    }
-
-    /** Draw beside `item`, page `page`'s card, each of `empties`, an empty run
-     *  standing in the gap after it — or before it, where it is the first card
-     *  and the run stands first — as a thin dashed mark across the gap with its
-     *  label on it, so an instance's empty slide binding place shows where its
-     *  slides would be written. `height` is the card's, and `reach` the
-     *  distance to the next card's top. A press on a label opens it, as one on
-     *  any run's does. */
-    function drawEmptyBindings(
-        item: ThumbItem,
-        page: number,
-        empties: readonly SlideBindingRun[],
-        height: number,
-        reach: number,
-    ): void {
-        empties.forEach((run, index) => {
-            const before = run.start === 0 && page === 0;
-            const y = before ? -BINDING_LABEL_GAP : height + Math.max(reach - height, 0) / 2;
-            const title = i18n.t("thumbnails.emptyBinding", { label: run.label });
-            const mark = document.createElement("span");
-            mark.className = "udoc-thumbnail-binding udoc-thumbnail-binding--empty";
-            mark.style.top = `${y}px`;
-            mark.title = title;
-            item.bindings.appendChild(mark);
-            const label = document.createElement("button");
-            label.type = "button";
-            label.tabIndex = -1;
-            label.className = "udoc-thumbnail-binding-label udoc-thumbnail-binding-label--empty";
+            label.className = empty
+                ? "udoc-thumbnail-binding-label udoc-thumbnail-binding-label--empty"
+                : "udoc-thumbnail-binding-label";
             label.dataset.run = run.id;
             label.textContent = run.label;
             label.title = title;
-            label.setAttribute("aria-label", title);
-            label.style.top = `${y - BINDING_LABEL_H / 2 + index * (BINDING_LABEL_H + BINDING_LABEL_GAP)}px`;
+            if (empty) label.setAttribute("aria-label", title);
+            label.style.left = `${x}px`;
+            label.style.top = `${bottom - BAR_H}px`;
+            label.style.maxWidth = `${Math.max(0, stripWidth - x - ROOM)}px`;
             label.addEventListener("pointerdown", (ev) => ev.stopPropagation());
             label.addEventListener("click", (ev) => {
                 ev.stopPropagation();
                 callbacks.onSlideBindingRun?.(run.id, label.getBoundingClientRect());
             });
-            item.bindings.appendChild(label);
-        });
+            bindingLayer.appendChild(label);
+        };
+        // Each run that shows, by the card it begins, with its brackets' sides
+        // and ends where nothing stacks.
+        type Held = { run: SlideBindingRun; ring: number; x0: number; x1: number; y0: number; y1: number };
+        const beginning = new Map<number, Held[]>();
+        for (const run of runs) {
+            if (!holdsSlides(run) || !shown(run.start) || !shown(run.end - 1)) continue;
+            const ring = rings.get(run.id) ?? 0;
+            const gap = bracketGap(ring);
+            const held: Held = {
+                run,
+                ring,
+                x0: left - gap,
+                x1: right + gap,
+                y0: cardTop(run.start) - gap,
+                y1: cardTop(run.end - 1) + cardHeight(run.end - 1) + gap,
+            };
+            const at = beginning.get(run.start) ?? [];
+            at.push(held);
+            beginning.set(run.start, at);
+        }
+        for (const held of beginning.values()) {
+            // Innermost first, each bar stacked over the one inside it, and
+            // its brackets reaching up to it: their top ticks touch its bar.
+            held.sort((a, b) => a.ring - b.ring || Number(b.run.part) - Number(a.run.part));
+            const bottoms = stackBars(held.map((one) => one.y0));
+            held.forEach(({ run, x0, x1, y1 }, index) => {
+                const y0 = bottoms[index]!;
+                const current = run.start <= slice.currentPage && slice.currentPage < run.end;
+                const className = current
+                    ? "udoc-thumbnail-binding-bracket udoc-thumbnail-binding-bracket--current"
+                    : "udoc-thumbnail-binding-bracket";
+                const opening: [number, number][] = [
+                    [x0 + BRACKET_TICK, y0],
+                    [x0, y0],
+                    [x0, y1],
+                    [x0 + BRACKET_TICK, y1],
+                ];
+                const closing: [number, number][] = [
+                    [x1 - BRACKET_TICK, y0],
+                    [x1, y0],
+                    [x1, y1],
+                    [x1 - BRACKET_TICK, y1],
+                ];
+                const select = () => client?.selectPages(run.start, run.end - 1, "replace");
+                for (const points of [opening, closing]) {
+                    polyline(points, className);
+                    polyline(points, "udoc-thumbnail-binding-hit", select);
+                }
+                bar(run, x0, y0, run.label, false);
+            });
+        }
+        // Each empty run, in the gap where its slides would be: after the
+        // card before it and the brackets that card ends, else at the top.
+        const gaps = new Set(runs.filter((run) => !holdsSlides(run) && !run.part).map((run) => run.start));
+        for (const gap of gaps) {
+            const before = gap - 1;
+            if (before >= 0 && !shown(before)) continue;
+            let y =
+                before >= 0
+                    ? cardTop(before) + cardHeight(before) + roomBelow(runs, rings, before)
+                    : offsets[0]! -
+                      roomForEmpties(runs, 0) -
+                      (rows[0]?.kind === "page" ? roomAbove(runs, rings, 0) : 0);
+            for (const run of emptiesAt(runs, gap)) {
+                const title = i18n.t("thumbnails.emptyBinding", { label: run.label });
+                const mark = document.createElement("span");
+                mark.className = "udoc-thumbnail-binding--empty";
+                mark.style.left = `${left}px`;
+                mark.style.right = `${sidePad}px`;
+                mark.style.top = `${y + ROOM + BAR_H}px`;
+                mark.title = title;
+                bindingLayer.appendChild(mark);
+                bar(run, left, y + ROOM + BAR_H, title, true);
+                y += BAR_H + 2 * ROOM;
+            }
+        }
     }
 
     /** What `page` is called — its number in a deck's slides or a document's
@@ -785,11 +855,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             store?.dispatch({ type: "PREVIEW_SLIDE" });
         });
         container.appendChild(play);
-
-        const bindings = document.createElement("div");
-        bindings.className = "udoc-thumbnail-item__bindings";
-        container.appendChild(bindings);
-        return { container, canvas, label, play, bindings, drawnKey: null };
+        return { container, canvas, label, play, drawnKey: null };
     }
 
     // --- section headers -------------------------------------------------
@@ -1537,7 +1603,9 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         const index = rowOf[Math.max(gap - 1, 0)] ?? 0;
         const row = rows[index];
         if (!row) return offsets[0]! - GAP / 2;
-        return (gap > 0 || row.kind === "section" ? offsets[index + 1]! : offsets[index]!) - GAP / 2;
+        if (gap === 0 && row.kind === "page") return offsets[index]! - GAP / 2;
+        // Midway down the gap below the row, however much room it makes.
+        return (offsets[index]! + contentHeight(row) + offsets[index + 1]!) / 2;
     }
 
     /** The px a drag scrolls the strip by this frame: towards the edge whose
@@ -1615,7 +1683,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             const rect = el.getBoundingClientRect();
             const row = rowOf[page]!;
             x = rect.left + rect.width / 2;
-            y = rect.top + offsets[row]! - el.scrollTop + rowHeight(rows[row]!) / 2;
+            y = rect.top + offsets[row]! - el.scrollTop + rowHeight(row) / 2;
         }
         navigateTo(page);
         const docType = store?.getState().docType ?? null;
@@ -1692,7 +1760,14 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             scrollActiveIntoView(next.currentPage);
         }
         if (pageMoved || marksChanged) updateHighlight();
-        if (rebracketed) for (const [page, item] of items) drawBindings(item, page);
+        // The runs make room between the cards and at their sides: laid out
+        // again; the current slide's brackets stand out.
+        if (rebracketed) {
+            rebuildOffsets();
+            renderWindow();
+        } else if (pageMoved) {
+            drawBindingLayer();
+        }
     }
 
     // --- lifecycle -------------------------------------------------------
@@ -1744,7 +1819,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         const top = el.scrollTop;
         const anchor = rowAt(top);
         const anchorRow = rows[anchor];
-        const beforeSlot = anchorRow ? rowHeight(anchorRow) : 0;
+        const beforeSlot = anchorRow ? rowHeight(anchor) : 0;
         const frac = beforeSlot > 0 ? (top - offsets[anchor]!) / beforeSlot : 0;
         const before = thumbWidth;
 
@@ -1752,7 +1827,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         widthWithScrollbar = withScrollbar;
         stripHeight = height;
         rebuildOffsets();
-        if (thumbWidth !== before) el.scrollTop = offsets[anchor]! + frac * (anchorRow ? rowHeight(anchorRow) : 0);
+        if (thumbWidth !== before) el.scrollTop = offsets[anchor]! + frac * (anchorRow ? rowHeight(anchor) : 0);
         renderWindow();
     }
 

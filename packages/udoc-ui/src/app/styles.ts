@@ -798,77 +798,75 @@ export const uiStyles = css`
 
     /* A hidden slide, which the slide show skips: its page fades and its
    number is struck through. */
-    /* A deck's slide binding places, beside the cards they hold (ThumbnailPanel's
-   drawBindings): each a bracket in the gap right of its cards, opened on its
-   first and closed on its last, a choice's parts each a step across its
-   choice's, and each one's label on the card it starts, pressed to edit it. A
-   press on a bracket selects its slides. In the binding places' indigo, as the
-   canvas draws their brackets and bars, where edit mode sets it. */
-    .udoc-ui-root .udoc-thumbnail-item__bindings {
+    /* A deck's slide binding places, drawn as the canvas draws one around its
+   slide (ThumbnailPanel's drawBindingLayer): a [ and ] around the cards each
+   holds, a run around another a step further out, stronger where it holds
+   the current slide, a press on them selecting its slides; its binding bar
+   on its opening bracket's top-left corner, stacked over those inside it,
+   its brackets reaching up to it, a press on it opening it; and
+   an empty one a dashed mark across the gap where its slides would be, its
+   bar outlined. In the binding places' indigo, where edit mode sets it. */
+    .udoc-ui-root .udoc-thumbnail-bindings {
         position: absolute;
         inset: 0;
         pointer-events: none;
     }
-    .udoc-ui-root .udoc-thumbnail-binding {
+    .udoc-ui-root .udoc-thumbnail-bindings svg {
         position: absolute;
         top: 0;
-        width: 3px;
-        box-sizing: border-box;
-        border-right: 2px solid var(--udoc-canvas-binding-marker, var(--udoc-color-primary));
-        opacity: 0.7;
-        pointer-events: auto;
+        left: 0;
+        width: 1px;
+        height: 1px;
+        overflow: visible;
+        pointer-events: none;
+    }
+    .udoc-ui-root .udoc-thumbnail-binding-bracket {
+        fill: none;
+        stroke: var(--udoc-canvas-binding-marker, var(--udoc-color-primary));
+        stroke-width: 1.5px;
+        stroke-linejoin: miter;
+    }
+    .udoc-ui-root .udoc-thumbnail-binding-bracket--current {
+        stroke: var(--udoc-canvas-binding-marker-current, var(--udoc-color-primary));
+        stroke-width: 2px;
+    }
+    .udoc-ui-root .udoc-thumbnail-binding-hit {
+        fill: none;
+        stroke: transparent;
+        stroke-width: 8px;
+        pointer-events: stroke;
         cursor: pointer;
-    }
-    .udoc-ui-root .udoc-thumbnail-binding:hover {
-        opacity: 1;
-    }
-    .udoc-ui-root .udoc-thumbnail-binding--first,
-    .udoc-ui-root .udoc-thumbnail-binding--step {
-        border-top: 2px solid var(--udoc-canvas-binding-marker, var(--udoc-color-primary));
-    }
-    .udoc-ui-root .udoc-thumbnail-binding--last {
-        border-bottom: 2px solid var(--udoc-canvas-binding-marker, var(--udoc-color-primary));
-    }
-    .udoc-ui-root .udoc-thumbnail-binding--step {
-        border-right: none;
-        width: 6px;
-    }
-    /* An empty slide binding place, holding no slide: a dashed mark across the
-   gap where its slides would be written, its label outlined on it. */
-    .udoc-ui-root .udoc-thumbnail-binding--empty {
-        left: 8px;
-        right: 8px;
-        width: auto;
-        height: 0;
-        border-right: none;
-        border-top: 2px dashed var(--udoc-canvas-binding-marker, var(--udoc-color-primary));
-        cursor: default;
     }
     .udoc-ui-root .udoc-thumbnail-binding-label {
         position: absolute;
-        right: 4px;
-        max-width: calc(100% - 8px);
-        height: 14px;
-        padding: 0 4px;
+        height: 18px;
+        box-sizing: border-box;
+        padding: 1px 6px;
         border: none;
-        border-radius: 3px;
+        border-radius: 3px 3px 0 0;
+        background: var(--udoc-canvas-binding-marker, var(--udoc-color-primary));
+        color: #fff;
         font: inherit;
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 500;
-        line-height: 14px;
+        line-height: 16px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        background: var(--udoc-canvas-binding-marker, var(--udoc-color-primary));
-        color: #fff;
         pointer-events: auto;
         cursor: pointer;
     }
     .udoc-ui-root .udoc-thumbnail-binding-label--empty {
+        border-radius: 3px;
         background: var(--udoc-color-surface);
         color: var(--udoc-canvas-binding-marker, var(--udoc-color-primary));
         box-shadow: inset 0 0 0 1px var(--udoc-canvas-binding-marker, var(--udoc-color-primary));
         cursor: default;
+    }
+    .udoc-ui-root .udoc-thumbnail-binding--empty {
+        position: absolute;
+        height: 0;
+        border-top: 2px dashed var(--udoc-canvas-binding-marker, var(--udoc-color-primary));
     }
 
     .udoc-ui-root .udoc-thumbnail-item--hidden .udoc-thumbnail-item__canvas {
