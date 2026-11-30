@@ -576,6 +576,9 @@ export interface Messages {
     "thumbnails.slide": string;
     /** Slide {page}, hidden */
     "thumbnails.hiddenSlide": string;
+    /** {label} — no slides: an empty slide binding place's mark in the strip,
+     *  where its slides would be written, by its binding's label ("If deal.global") */
+    "thumbnails.emptyBinding": string;
     /** Slide master thumbnails — the strip in a deck's Slide Master view */
     "thumbnails.slideMasters": string;
     /** Slide Master {number} — a slide master's thumbnail, numbered in the deck's order */

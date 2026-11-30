@@ -310,6 +310,7 @@ export const zhTW: Messages = {
     "thumbnails.page": "第 {page} 頁",
     "thumbnails.slide": "投影片 {page}",
     "thumbnails.hiddenSlide": "投影片 {page}，已隱藏",
+    "thumbnails.emptyBinding": "{label} — 無投影片",
     "thumbnails.slideMasters": "投影片母片縮圖",
     "thumbnails.slideMaster": "投影片母片 {number}",
     "thumbnails.slideLayout": "{name} 版面配置",

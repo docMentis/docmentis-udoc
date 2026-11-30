@@ -312,6 +312,7 @@ export const ko: Messages = {
     "thumbnails.page": "{page}페이지",
     "thumbnails.slide": "슬라이드 {page}",
     "thumbnails.hiddenSlide": "슬라이드 {page}, 숨김",
+    "thumbnails.emptyBinding": "{label} — 슬라이드 없음",
     "thumbnails.slideMasters": "슬라이드 마스터 축소판 그림",
     "thumbnails.slideMaster": "슬라이드 마스터 {number}",
     "thumbnails.slideLayout": "{name} 레이아웃",

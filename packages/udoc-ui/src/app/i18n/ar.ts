@@ -310,6 +310,7 @@ export const ar: Messages = {
     "thumbnails.page": "صفحة {page}",
     "thumbnails.slide": "شريحة {page}",
     "thumbnails.hiddenSlide": "شريحة {page}، مخفية",
+    "thumbnails.emptyBinding": "{label} — لا توجد شرائح",
     "thumbnails.slideMasters": "صور مصغرة للشرائح الرئيسية",
     "thumbnails.slideMaster": "الشريحة الرئيسية {number}",
     "thumbnails.slideLayout": "تخطيط {name}",

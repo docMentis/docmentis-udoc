@@ -54,3 +54,19 @@ test("a choice's options and its otherwise are steps of its bracket", () => {
         ["choice", "option", "otherwise"],
     );
 });
+
+test("an empty slide binding place is a run holding no slide, its parts no steps", () => {
+    const ranges: SlideBindingRange[] = [
+        {
+            id: "k",
+            binding: { choice: { path: "mandate.kind" } },
+            depth: 0,
+            slides: { start: 2, end: 2 },
+            options: [{ id: "a", binding: { values: ["pooled"] }, slides: { start: 2, end: 2 } }],
+            otherwise: null,
+        },
+    ];
+    assert.deepEqual(slideBindingRuns(ranges, label), [
+        { id: "k", start: 2, end: 2, depth: 0, label: "choice", part: false },
+    ]);
+});

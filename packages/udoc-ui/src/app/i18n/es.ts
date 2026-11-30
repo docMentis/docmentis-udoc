@@ -312,6 +312,7 @@ export const es: Messages = {
     "thumbnails.page": "Página {page}",
     "thumbnails.slide": "Diapositiva {page}",
     "thumbnails.hiddenSlide": "Diapositiva {page}, oculta",
+    "thumbnails.emptyBinding": "{label}: sin diapositivas",
     "thumbnails.slideMasters": "Miniaturas de patrones de diapositivas",
     "thumbnails.slideMaster": "Patrón de diapositivas {number}",
     "thumbnails.slideLayout": "Diseño {name}",

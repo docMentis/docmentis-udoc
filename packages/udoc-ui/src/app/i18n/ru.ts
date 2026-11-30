@@ -312,6 +312,7 @@ export const ru: Messages = {
     "thumbnails.page": "Страница {page}",
     "thumbnails.slide": "Слайд {page}",
     "thumbnails.hiddenSlide": "Слайд {page}, скрыт",
+    "thumbnails.emptyBinding": "{label} — нет слайдов",
     "thumbnails.slideMasters": "Миниатюры образцов слайдов",
     "thumbnails.slideMaster": "Образец слайдов {number}",
     "thumbnails.slideLayout": "Макет «{name}»",

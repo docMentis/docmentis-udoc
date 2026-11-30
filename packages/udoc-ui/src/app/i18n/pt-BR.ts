@@ -312,6 +312,7 @@ export const ptBR: Messages = {
     "thumbnails.page": "Página {page}",
     "thumbnails.slide": "Slide {page}",
     "thumbnails.hiddenSlide": "Slide {page}, oculto",
+    "thumbnails.emptyBinding": "{label} — nenhum slide",
     "thumbnails.slideMasters": "Miniaturas dos slides mestres",
     "thumbnails.slideMaster": "Slide Mestre {number}",
     "thumbnails.slideLayout": "Layout {name}",

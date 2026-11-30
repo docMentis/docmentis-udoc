@@ -1,6 +1,8 @@
 // A deck's slide binding places as the thumbnails bracket them: a run for each,
 // and for each of a choice's options and its otherwise, a step of its choice's
-// bracket, each labelled as a binding bar would be.
+// bracket, each labelled as a binding bar would be. An instance's empty one is
+// a run holding no slide, where its slides would be written, and its parts are
+// no steps.
 import type { SlideBindingRun } from "@docmentis/udoc-ui/internal";
 import type { Binding, SlideBindingRange } from "@docmentis/udoc-wasm";
 
@@ -19,6 +21,7 @@ export function slideBindingRuns(
             part,
         });
         const { otherwise, slides } = range;
+        if (slides.start === slides.end) return [run(range.id, slides.start, slides.end, range.binding, false)];
         return [
             run(range.id, slides.start, slides.end, range.binding, false),
             ...range.options.map((option) =>

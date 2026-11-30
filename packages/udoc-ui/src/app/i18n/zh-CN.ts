@@ -310,6 +310,7 @@ export const zhCN: Messages = {
     "thumbnails.page": "第 {page} 页",
     "thumbnails.slide": "第 {page} 张幻灯片",
     "thumbnails.hiddenSlide": "第 {page} 张幻灯片，已隐藏",
+    "thumbnails.emptyBinding": "{label} — 无幻灯片",
     "thumbnails.slideMasters": "幻灯片母版缩略图",
     "thumbnails.slideMaster": "幻灯片母版 {number}",
     "thumbnails.slideLayout": "{name} 版式",

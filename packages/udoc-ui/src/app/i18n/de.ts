@@ -312,6 +312,7 @@ export const de: Messages = {
     "thumbnails.page": "Seite {page}",
     "thumbnails.slide": "Folie {page}",
     "thumbnails.hiddenSlide": "Folie {page}, ausgeblendet",
+    "thumbnails.emptyBinding": "{label} – keine Folien",
     "thumbnails.slideMasters": "Folienmasterminiaturen",
     "thumbnails.slideMaster": "Folienmaster {number}",
     "thumbnails.slideLayout": "Layout „{name}“",

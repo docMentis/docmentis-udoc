@@ -312,6 +312,7 @@ export const ja: Messages = {
     "thumbnails.page": "{page}ページ",
     "thumbnails.slide": "スライド {page}",
     "thumbnails.hiddenSlide": "スライド {page} (非表示)",
+    "thumbnails.emptyBinding": "{label} — スライドなし",
     "thumbnails.slideMasters": "スライド マスターのサムネイル",
     "thumbnails.slideMaster": "スライド マスター {number}",
     "thumbnails.slideLayout": "{name} レイアウト",

@@ -832,6 +832,17 @@ export const uiStyles = css`
         border-right: none;
         width: 6px;
     }
+    /* An empty slide binding place, holding no slide: a dashed mark across the
+   gap where its slides would be written, its label outlined on it. */
+    .udoc-ui-root .udoc-thumbnail-binding--empty {
+        left: 8px;
+        right: 8px;
+        width: auto;
+        height: 0;
+        border-right: none;
+        border-top: 2px dashed var(--udoc-color-primary);
+        cursor: default;
+    }
     .udoc-ui-root .udoc-thumbnail-binding-label {
         position: absolute;
         right: 4px;
@@ -850,6 +861,12 @@ export const uiStyles = css`
         color: var(--udoc-color-on-primary);
         pointer-events: auto;
         cursor: pointer;
+    }
+    .udoc-ui-root .udoc-thumbnail-binding-label--empty {
+        background: var(--udoc-color-surface);
+        color: var(--udoc-color-primary);
+        box-shadow: inset 0 0 0 1px var(--udoc-color-primary);
+        cursor: default;
     }
 
     .udoc-ui-root .udoc-thumbnail-item--hidden .udoc-thumbnail-item__canvas {

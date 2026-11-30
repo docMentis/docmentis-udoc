@@ -594,12 +594,18 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
      *  deepest of all nearest the card. */
     function drawBindings(item: ThumbItem, page: number): void {
         const runs = slice.bindingRuns.filter((run) => run.start <= page && page < run.end);
+        // The empty runs, holding no slide, standing in the gap after this
+        // card, or before it where it is the first.
+        const empties = slice.bindingRuns.filter(
+            (run) => !run.part && run.start === run.end && (run.start === page + 1 || (run.start === 0 && page === 0)),
+        );
         item.bindings.replaceChildren();
-        if (runs.length === 0) return;
+        if (runs.length === 0 && empties.length === 0) return;
         const deepest = slice.bindingRuns.reduce((max, run) => (run.part ? max : Math.max(max, run.depth)), 0);
         const height = cardHeight(page);
         const next = rowOf[page + 1];
         const reach = next === undefined ? height : offsets[next]! - offsets[rowOf[page]!]!;
+        drawEmptyBindings(item, page, empties, height, reach);
         let labels = 0;
         for (const run of runs) {
             const first = page === run.start;
@@ -639,6 +645,47 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             });
             item.bindings.appendChild(label);
         }
+    }
+
+    /** Draw beside `item`, page `page`'s card, each of `empties`, an empty run
+     *  standing in the gap after it — or before it, where it is the first card
+     *  and the run stands first — as a thin dashed mark across the gap with its
+     *  label on it, so an instance's empty slide binding place shows where its
+     *  slides would be written. `height` is the card's, and `reach` the
+     *  distance to the next card's top. A press on a label opens it, as one on
+     *  any run's does. */
+    function drawEmptyBindings(
+        item: ThumbItem,
+        page: number,
+        empties: readonly SlideBindingRun[],
+        height: number,
+        reach: number,
+    ): void {
+        empties.forEach((run, index) => {
+            const before = run.start === 0 && page === 0;
+            const y = before ? -BINDING_LABEL_GAP : height + Math.max(reach - height, 0) / 2;
+            const title = i18n.t("thumbnails.emptyBinding", { label: run.label });
+            const mark = document.createElement("span");
+            mark.className = "udoc-thumbnail-binding udoc-thumbnail-binding--empty";
+            mark.style.top = `${y}px`;
+            mark.title = title;
+            item.bindings.appendChild(mark);
+            const label = document.createElement("button");
+            label.type = "button";
+            label.tabIndex = -1;
+            label.className = "udoc-thumbnail-binding-label udoc-thumbnail-binding-label--empty";
+            label.dataset.run = run.id;
+            label.textContent = run.label;
+            label.title = title;
+            label.setAttribute("aria-label", title);
+            label.style.top = `${y - BINDING_LABEL_H / 2 + index * (BINDING_LABEL_H + BINDING_LABEL_GAP)}px`;
+            label.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+            label.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                callbacks.onSlideBindingRun?.(run.id, label.getBoundingClientRect());
+            });
+            item.bindings.appendChild(label);
+        });
     }
 
     /** What `page` is called — its number in a deck's slides or a document's
