@@ -418,6 +418,8 @@ export interface Messages extends UIMessages {
     "arrange.group": string;
     /** Ungroup */
     "arrange.ungroup": string;
+    /** {degrees}° — the angle a rotation grip's drag turns an object to, beside the pointer */
+    "arrange.rotationAngle": string;
 
     // Fill / Line options dialog
     /** Fill Options */

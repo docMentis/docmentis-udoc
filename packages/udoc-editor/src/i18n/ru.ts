@@ -221,6 +221,7 @@ export const ru: EditMessages = {
     "arrange.rotate": "Повернуть",
     "arrange.group": "Группировать",
     "arrange.ungroup": "Разгруппировать",
+    "arrange.rotationAngle": "{degrees}°",
 
     // Fill / Line options dialog
     "paintOptions.fillTitle": "Параметры заливки",

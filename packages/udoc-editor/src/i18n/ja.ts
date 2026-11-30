@@ -221,6 +221,7 @@ export const ja: EditMessages = {
     "arrange.rotate": "回転",
     "arrange.group": "グループ化",
     "arrange.ungroup": "グループ解除",
+    "arrange.rotationAngle": "{degrees}°",
 
     // Fill / Line options dialog
     "paintOptions.fillTitle": "塗りつぶしのオプション",

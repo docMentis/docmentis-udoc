@@ -222,6 +222,7 @@ export const en: EditMessages = {
     "arrange.rotate": "Rotate",
     "arrange.group": "Group",
     "arrange.ungroup": "Ungroup",
+    "arrange.rotationAngle": "{degrees}°",
 
     // Fill / Line options dialog
     "paintOptions.fillTitle": "Fill Options",

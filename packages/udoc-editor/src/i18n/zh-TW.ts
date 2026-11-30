@@ -221,6 +221,7 @@ export const zhTW: EditMessages = {
     "arrange.rotate": "旋轉",
     "arrange.group": "組成群組",
     "arrange.ungroup": "取消群組",
+    "arrange.rotationAngle": "{degrees}°",
 
     // Fill / Line options dialog
     "paintOptions.fillTitle": "填滿選項",

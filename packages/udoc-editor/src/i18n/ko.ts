@@ -221,6 +221,7 @@ export const ko: EditMessages = {
     "arrange.rotate": "회전",
     "arrange.group": "그룹",
     "arrange.ungroup": "그룹 해제",
+    "arrange.rotationAngle": "{degrees}°",
 
     // Fill / Line options dialog
     "paintOptions.fillTitle": "채우기 옵션",

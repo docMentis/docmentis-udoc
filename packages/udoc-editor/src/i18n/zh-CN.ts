@@ -221,6 +221,7 @@ export const zhCN: EditMessages = {
     "arrange.rotate": "旋转",
     "arrange.group": "组合",
     "arrange.ungroup": "取消组合",
+    "arrange.rotationAngle": "{degrees}°",
 
     // Fill / Line options dialog
     "paintOptions.fillTitle": "填充选项",

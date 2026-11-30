@@ -6,6 +6,14 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-editor
+
+#### Added
+
+- Dragging an object's rotation grip shows the angle it turns the object to
+  beside the pointer, in degrees clockwise as PowerPoint gives a shape's
+  rotation, and the angle it snaps to with Shift.
+
 ## [0.8.26] - 2026-11-29
 
 Built on `@docmentis/udoc-wasm` 0.8.29.

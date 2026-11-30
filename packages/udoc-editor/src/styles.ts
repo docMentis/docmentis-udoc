@@ -950,6 +950,29 @@ export const editorStyles = css`
         stroke: var(--udoc-canvas-selection);
         stroke-width: 1.5px;
     }
+    /* The angle a rotation grip's drag turns the object to, in a pill beside the
+   pointer (placed by grips.ts, clear of the rotation cursor). Styled as the
+   pill a table's resize guide shows the size in; tabular digits keep it from
+   jittering as the angle changes. */
+    .udoc-ui-root .udoc-ui__rotate-angle {
+        position: absolute;
+        top: 0;
+        left: 0;
+        padding: 1px 5px;
+        border-radius: 3px;
+        font:
+            11px/1.4 -apple-system,
+            BlinkMacSystemFont,
+            "Segoe UI",
+            system-ui,
+            sans-serif;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        color: var(--udoc-color-on-surface-variant);
+        background: var(--udoc-color-surface-container-high);
+        border: 1px solid var(--udoc-color-outline-variant);
+        will-change: transform;
+    }
     /* Geometry grip (the yellow diamond Office draws for a preset's adjust
    handles): reshapes the shape — a rounded rectangle's corner radius, an
    arrow's head — rather than resizing its box, so it is deliberately a

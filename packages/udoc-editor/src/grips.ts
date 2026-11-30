@@ -1,12 +1,12 @@
 // Edit mode's grips on the selection: a rotation grip above each selected box,
-// the geometry grips (yellow diamonds) a lone shape offers — a rounded
-// rectangle's corner, an arrow's head, its text warp's sweep — and a word
-// document's floating drawing's anchor, in the margin. udoc-ui's
-// selection layer draws them
-// beside its resize handles (`SelectionChrome`), and the canvas hands a press on
-// one to the gesture this runs (`UIExtension.pressCanvas`). A word document's
-// drawing is dragged by its body here too (`UIExtension.pressSelection`): through
-// its text, a caret marking where it lands, or across the page, its anchor
+// its drag showing the angle beside the pointer, the geometry grips (yellow
+// diamonds) a lone shape offers — a rounded rectangle's corner, an arrow's
+// head, its text warp's sweep — and a word document's floating drawing's
+// anchor, in the margin. udoc-ui's selection layer draws them beside its resize
+// handles (`SelectionChrome`), and the canvas hands a press on one to the
+// gesture this runs (`UIExtension.pressCanvas`). A word document's drawing is
+// dragged by its body here too (`UIExtension.pressSelection`): through its
+// text, a caret marking where it lands, or across the page, its anchor
 // following.
 import { allowsEdit, applyPoint, DRAG_THRESHOLD, fromComponents, invert } from "@docmentis/udoc-ui/internal";
 import type {
@@ -21,6 +21,7 @@ import type {
     SelectionPlacement,
 } from "@docmentis/udoc-ui/internal";
 import { ICON_OBJECT_ANCHOR, ICON_OBJECT_ANCHOR_LOCK } from "./icons.js";
+import { turnedDegrees } from "./rotation-angle.js";
 import type { EditTools } from "./tools.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -36,6 +37,10 @@ const ROTATE_HANDLE_SIZE = 10;
 const ROTATE_HIT = 8;
 /** Gap (CSS px) from the box's top edge out to the rotation handle's center. */
 const ROTATE_GAP = 18;
+/** How far (CSS px) the angle readout stands off the pointer, on each axis —
+ *  clear of the rotation cursor, which reaches ~13px from its hotspot at any
+ *  turn. */
+const ANGLE_OFFSET = 16;
 
 /** The anchor grip's smallest side (CSS px): the box the engine reports is a
  *  glyph's size in points, which zoomed out is too small to see or grab. */
@@ -80,11 +85,21 @@ interface AdjustHandleGrab {
  *  angle is measured. The rotation itself spins **each** selected object about
  *  its own center, so no single page-space pivot is needed. `baseAngle` is the
  *  grabbed box's on-screen orientation (radians) when the drag began, used to
- *  snap its *absolute* angle to fixed steps under the Shift modifier. */
+ *  snap its *absolute* angle to fixed steps under the Shift modifier;
+ *  `transform`, its `local → page` map then, is what the angle readout turns. */
 interface RotateSeed {
     pivotX: number;
     pivotY: number;
     baseAngle: number;
+    transform: Affine;
+}
+
+/** The angle readout a rotation drag shows: `degrees`, beside the pointer at
+ *  canvas-local `(x, y)`. */
+interface AngleReadout {
+    x: number;
+    y: number;
+    degrees: number;
 }
 
 /**
@@ -216,6 +231,11 @@ export function createGrips(tools: () => EditTools | null): Grips {
     let dropCaret: SelectionBox | null = null;
     /** The element {@link dropCaret} is drawn with, while there is one. */
     let dropCaretEl: HTMLElement | null = null;
+    /** The angle a live rotation drag has turned the grabbed object to, and
+     *  where the pointer is — null with no rotation drag under way. */
+    let angleReadout: AngleReadout | null = null;
+    /** The element {@link angleReadout} is drawn with, while there is one. */
+    let angleEl: HTMLElement | null = null;
 
     /** The adjust handles in `f`, or none when the engine reports no
      *  reshapeable geometry (a multi-shape selection, a doc type with none).
@@ -363,6 +383,34 @@ export function createGrips(tools: () => EditTools | null): Grips {
     }
 
     /**
+     * Draw {@link angleReadout} in `group`, or take it down with no rotation
+     * drag under way: a pill below and right of the pointer, flipped to its
+     * other side on an axis where it would run out of the canvas.
+     */
+    function renderAngle(group: HTMLElement): void {
+        if (!angleReadout) {
+            angleEl?.remove();
+            angleEl = null;
+            return;
+        }
+        if (!angleEl) {
+            angleEl = document.createElement("div");
+            angleEl.className = "udoc-ui__rotate-angle";
+            angleEl.setAttribute("aria-hidden", "true");
+        }
+        // Appended last, so it sits above the rest of the chrome.
+        if (angleEl !== group.lastElementChild) group.appendChild(angleEl);
+        const text = tools()?.i18n.t("arrange.rotationAngle", { degrees: angleReadout.degrees }) ?? "";
+        if (angleEl.textContent !== text) angleEl.textContent = text;
+        const { x, y } = angleReadout;
+        const width = angleEl.offsetWidth;
+        const height = angleEl.offsetHeight;
+        const left = x + ANGLE_OFFSET + width > group.clientWidth ? x - ANGLE_OFFSET - width : x + ANGLE_OFFSET;
+        const top = y + ANGLE_OFFSET + height > group.clientHeight ? y - ANGLE_OFFSET - height : y + ANGLE_OFFSET;
+        angleEl.style.transform = `translate(${left}px, ${top}px)`;
+    }
+
+    /**
      * The rotation seed if `(x, y)` falls on any selected box's rotation grip,
      * else null. Every selected box shows a grip when the selection rotates
      * (each about its own center); the seed carries the grabbed box's viewport
@@ -375,7 +423,12 @@ export function createGrips(tools: () => EditTools | null): Grips {
             if (Math.hypot(x - grip.x, y - grip.y) <= ROTATE_HIT) {
                 // On-screen orientation = angle of the local +x axis under the
                 // local→viewport transform (carries the object + page rotation).
-                return { pivotX: grip.center.x, pivotY: grip.center.y, baseAngle: Math.atan2(lv[1], lv[0]) };
+                return {
+                    pivotX: grip.center.x,
+                    pivotY: grip.center.y,
+                    baseAngle: Math.atan2(lv[1], lv[0]),
+                    transform: place.transform,
+                };
             }
         }
         return null;
@@ -450,6 +503,7 @@ export function createGrips(tools: () => EditTools | null): Grips {
             trim(usedRot, usedAdjust);
             renderAnchor(f, group);
             renderDropCaret(f, group);
+            renderAngle(group);
         },
         reach(f): KeepOutRect | null {
             if (f.boxes.length === 0) return null;
@@ -517,9 +571,19 @@ export function createGrips(tools: () => EditTools | null): Grips {
             return Math.abs(abs - cardinal) <= ROTATE_CARDINAL_TOLERANCE ? cardinal - seed.baseAngle : raw;
         };
         // Re-apply the live rotation preview for the last pointer position and
-        // modifier state. Shared by the pointer drag and the Shift/Alt keys.
+        // modifier state, the angle it turns the grabbed object to shown beside
+        // the pointer. Shared by the pointer drag and the Shift/Alt keys.
         const preview = (shift: boolean, alt: boolean): void => {
-            if (moved) canvas.preview({ kind: "rotateEach", angle: delta(shift, alt) });
+            if (!moved) return;
+            const angle = delta(shift, alt);
+            angleReadout = { x: lastX, y: lastY, degrees: turnedDegrees(seed.transform, angle) };
+            canvas.preview({ kind: "rotateEach", angle });
+        };
+        // Take the angle readout down: the drag is over.
+        const dropReadout = (): void => {
+            if (!angleReadout) return;
+            angleReadout = null;
+            canvas.refreshChrome();
         };
         return {
             move(px, py, ev) {
@@ -546,10 +610,12 @@ export function createGrips(tools: () => EditTools | null): Grips {
                 // settles onto the new angle with no flash. Each object spins
                 // about its own center, so this can't ride one shared affine
                 // delta — the engine reads the per-object pivots.
+                dropReadout();
                 canvas.committing();
                 void tools()?.arrange.rotateSelectionEach(delta(ev.shiftKey, ev.altKey));
             },
             cancel() {
+                angleReadout = null;
                 canvas.preview(null);
             },
             modifier(ev) {

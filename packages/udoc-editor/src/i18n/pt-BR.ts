@@ -222,6 +222,7 @@ export const ptBR: EditMessages = {
     "arrange.rotate": "Girar",
     "arrange.group": "Agrupar",
     "arrange.ungroup": "Desagrupar",
+    "arrange.rotationAngle": "{degrees}°",
 
     // Fill / Line options dialog
     "paintOptions.fillTitle": "Opções de Preenchimento",

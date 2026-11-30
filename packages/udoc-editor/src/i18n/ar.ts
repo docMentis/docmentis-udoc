@@ -221,6 +221,7 @@ export const ar: EditMessages = {
     "arrange.rotate": "تدوير",
     "arrange.group": "تجميع",
     "arrange.ungroup": "فك التجميع",
+    "arrange.rotationAngle": "{degrees}°",
 
     // Fill / Line options dialog
     "paintOptions.fillTitle": "خيارات التعبئة",
