@@ -19,6 +19,26 @@ listed once, by package. Its major and minor version are those of the
 
 - The Present tab's From Beginning and From Current Slide (a PDF's From
   Current Page) are one Present dropdown.
+- The text commands `replaceMarkup`, `addBindingOption`,
+  `addBindingOtherwise`, `removeBindingOption` and `removeBindingOtherwise`
+  are gone. `setMarkup` sets a container's payload under its own id;
+  `insertBindingOption` puts an option or an otherwise into a choice, under
+  the id it carries, before the option it names or else before the otherwise;
+  `deleteBindingOption` takes one out; and `bind` and `unbind` make and
+  dissolve a binding place. The selection edits keep their names.
+- `unbind` of a choice keeps the option or otherwise it shows and deletes the
+  rest, where it kept every option's content.
+- `rebind` and `rebindOption` keep the binding place's or the option's
+  `TextBindingId`.
+- With Track Changes on, making a binding place, unbinding one, adding or
+  taking out a choice's option or otherwise, and deleting a drawing picked
+  whole are recorded as tracked changes. A rebind is not.
+- What is typed or pasted over a selection lands right after the last
+  character it replaces, in the container around that character: over text
+  running into a content control or a binding place, it lands inside it.
+- A comment place's `range` in a slide's text, and a document's
+  `insertComment` command's, is a range of `TextStoryPointer`s, each end
+  naming the markup its comment mark goes in.
 
 #### Removed
 
@@ -37,6 +57,13 @@ listed once, by package. Its major and minor version are those of the
   `createI18n`, `I18n` and `MessageKey`, which served them. The
   `showPageControls` option shows the controls, and `removeOverlay` takes
   them away; `Messages` still keys the `translations` option.
+
+### udoc-node
+
+#### Changed
+
+- The text commands, the binding edits, Track Changes and comment places
+  change as the editor's do (see above).
 
 ## [0.8.25] - 2026-11-23
 
