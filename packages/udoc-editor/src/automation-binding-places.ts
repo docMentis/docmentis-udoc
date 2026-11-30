@@ -78,7 +78,7 @@ const NEST_STEP = 5;
 const COINCIDE = 1.5;
 
 /** How far past the view a slide binding place's bracket runs on where its
- *  slides go on beyond it, CSS px: no end of it shows. */
+ *  slides go on beyond it in a continuous view, CSS px: no end of it shows. */
 const BEYOND = 100_000;
 
 /** The deck's slide binding places, as the overlay draws them on the canvas. */
@@ -333,8 +333,10 @@ export function mountBindingPlaces(
      *  where it holds `current` or the Data panel's name `hovered` names it;
      *  and for each one `current` is in, where its bar stands — on its
      *  opening bracket's top-left corner, stacked over the bars inside it
-     *  beginning on the same slide, the bracket reaching up to it. A bracket
-     *  going on past the slides shown shows no end there. */
+     *  beginning on the same slide, the bracket reaching up to it. Where the
+     *  view scrolls continuously, a bracket going on past the slides shown
+     *  shows no end there; a view of one slide at a time closes each bracket
+     *  around the slide it shows. */
     function slideBindingMarks(
         frame: OverlayFrame,
         current: number,
@@ -345,6 +347,8 @@ export function mountBindingPlaces(
     } {
         const runs = slideBindingRuns(slides.ranges(), (binding) => bindingPlaceLabel(binding, i18n));
         const rings = bindingRings(runs);
+        // One slide at a time: no slide to go on to shows past it.
+        const paged = store.getState().scrollMode === "spread";
         type Held = {
             run: SlideBindingRun;
             ring: number;
@@ -371,8 +375,8 @@ export function mountBindingPlaces(
                 x1: Math.max(...views.map((view) => view.x + view.width)) + gap,
                 top: Math.min(...views.map((view) => view.y)) - gap,
                 bottom: Math.max(...views.map((view) => view.y + view.height)) + gap,
-                openTop: !views.some((view) => view.index === run.start),
-                openBottom: !views.some((view) => view.index === run.end - 1),
+                openTop: !paged && !views.some((view) => view.index === run.start),
+                openBottom: !paged && !views.some((view) => view.index === run.end - 1),
             });
         }
         const holds = (one: Held) => one.run.start <= current && current < one.run.end;
