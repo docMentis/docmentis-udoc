@@ -1,4 +1,4 @@
-import type { SlideMasterSummary } from "@docmentis/udoc-wasm";
+import type { SlideBindingLevel, SlideMasterSummary } from "@docmentis/udoc-wasm";
 import { subscribeSelector } from "../../framework/index.js";
 import type { Store } from "../../framework/index.js";
 import { allowsEdit } from "../../geometry.js";
@@ -11,6 +11,7 @@ import { IMAGE_PAGE_MENU, PAGE_MENU, SECTION_MENU, SLIDE_MENU } from "../command
 import type { MenuItem } from "../commands.js";
 import { ICON_CHEVRON_DOWN, ICON_CHEVRON_RIGHT, ICON_SLIDE_PLAYS } from "../icons.js";
 import { reorderTo } from "../page-order.js";
+import { slideDropLevel } from "../slide-drop-level.js";
 import { pageRows, thumbnailRows } from "../thumbnail-rows.js";
 import type { ThumbnailRow } from "../thumbnail-rows.js";
 import { VIEW_MODE, thumbnailPlane } from "../state.js";
@@ -110,6 +111,12 @@ const CARD_PAD = 12;
 const GAP = 12;
 /** Height of a section's header (matches the `height` in styles.ts). */
 const SECTION_H = 24;
+/** Where the drop line starts, from the strip's left edge (matches the
+ *  `left` in styles.ts), and how far it indents for each slide binding place
+ *  a drop of slides lands inside — the pointer's distance from that edge
+ *  picking the depth in the same steps, CSS px. */
+const DROP_INSET = 12;
+const DROP_INDENT = 16;
 /** How far a slide layout's card is indented under its slide master's, in the
  *  Slide Master view (matches the layout card's `left` in styles.ts). */
 const LAYOUT_INDENT = 24;
@@ -285,6 +292,10 @@ interface Press {
     /** The section a drop of a deck's slides puts them in, by index — `null`
      *  where they join the section of the slide they land behind. */
     toSection: number | null;
+    /** The slide binding place level a drop of a deck's slides lands them at,
+     *  as the drop line shows it — `null` where none is open there, which
+     *  leaves the landing to the edit. */
+    bindingLevel: SlideBindingLevel | null;
     /** The pointer's last viewport point, for the stack to follow and the
      *  autoscroll's re-aim. */
     clientX: number;
@@ -1224,6 +1235,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             dragging: false,
             to: null,
             toSection: null,
+            bindingLevel: null,
             clientX: e.clientX,
             clientY: e.clientY,
             ghost: null,
@@ -1267,6 +1279,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             dragging: false,
             to: null,
             toSection: null,
+            bindingLevel: null,
             clientX: e.clientX,
             clientY: e.clientY,
             ghost: null,
@@ -1404,10 +1417,10 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
 
     function onPointerUp(e: PointerEvent): void {
         if (!press || e.pointerId !== press.pointerId) return;
-        const { target, dragging, to, toSection, narrowOnRelease } = press;
+        const { target, dragging, to, toSection, bindingLevel, narrowOnRelease } = press;
         endPress();
         if (dragging) {
-            if (to !== null) drop(target, to, toSection);
+            if (to !== null) drop(target, to, toSection, bindingLevel);
             return;
         }
         if (target.kind === "page") {
@@ -1438,11 +1451,17 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
     /** Aim the drop at the gap nearest the pointer — between pages for a drag
      *  of pages ({@link pageGap}), between sections for one of sections
      *  ({@link sectionGap}) — and draw the line there, hidden where a drop
-     *  would leave them where they are. */
+     *  would leave them where they are. A drag of a deck's slides among its
+     *  slide binding places also lands them at a level: the pointer's distance
+     *  from the strip's left edge picks how many binding places deep, its side
+     *  of the line which of those ending above or beginning below
+     *  ({@link slideDropLevel}), and the line indents by the level's depth. */
     function aimDrop(): void {
         if (!press) return;
-        const y = press.clientY - el.getBoundingClientRect().top + el.scrollTop;
+        const bounds = el.getBoundingClientRect();
+        const y = press.clientY - bounds.top + el.scrollTop;
         let top: number;
+        let level = null as ReturnType<typeof slideDropLevel>;
         if (press.target.kind === "section") {
             const gap = sectionGap(y);
             press.to = reorderTo(selectedSectionIndices(), gap);
@@ -1454,9 +1473,16 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             press.to = reorderTo(slice.selectedPages, gap, regroups);
             press.toSection = section;
             top = dropY(gap, section);
+            const depth = Math.floor((press.clientX - bounds.left - DROP_INSET) / DROP_INDENT);
+            level = slides() ? slideDropLevel(slice.bindingRuns, gap, Math.max(depth, 0), y < top) : null;
         }
+        press.bindingLevel = level?.level ?? null;
         dropMarker.hidden = press.to === null;
-        if (press.to !== null) dropMarker.style.top = `${top}px`;
+        if (press.to !== null) {
+            dropMarker.style.top = `${top}px`;
+            dropMarker.style.left = level ? `${DROP_INSET + level.depth * DROP_INDENT}px` : "";
+            dropMarker.classList.toggle("udoc-thumbnail-drop--binding", level !== null && level.level !== "top");
+        }
     }
 
     /** Where a drop of pages at `y` lands: the gap above the page whose upper
@@ -1539,8 +1565,14 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
 
     /** Move the selected pages, or sections with their slides, as one run in
      *  their order, the first of them to `to` — a deck's slides into section
-     *  `toSection`, where the drop names one. */
-    function drop(target: PressTarget, to: number, toSection: number | null): void {
+     *  `toSection`, and at slide binding place level `bindingLevel`, where the
+     *  drop names them. */
+    function drop(
+        target: PressTarget,
+        to: number,
+        toSection: number | null,
+        bindingLevel: SlideBindingLevel | null,
+    ): void {
         const edit: SelectionEdit =
             target.kind === "section"
                 ? { family: "slideSection", kind: "reorderSlideSections", to }
@@ -1550,6 +1582,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
                         kind: "reorderSlides",
                         to,
                         ...(toSection === null ? {} : { slideSection: toSection }),
+                        ...(bindingLevel === null ? {} : { bindingLevel }),
                     }
                   : { family: "page", kind: "reorderPages", to };
         void callbacks.onSelectionEdit(edit);

@@ -1096,6 +1096,12 @@ export const uiStyles = css`
         pointer-events: none;
     }
 
+    /* A drop of slides inside a slide binding place: the line indented to it,
+   in the binding places' indigo (ThumbnailPanel's aimDrop). */
+    .udoc-ui-root .udoc-thumbnail-drop--binding {
+        background: var(--udoc-canvas-binding-marker, var(--udoc-color-primary));
+    }
+
     .udoc-ui-root .udoc-thumbnail-drop[hidden] {
         display: none;
     }

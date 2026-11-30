@@ -30,6 +30,10 @@ listed once, by package. Its major and minor version are those of the
   choice in text's does: picking one goes to its slides, and Add option, Add
   otherwise and each row's bin add and take out runs of slides, each one
   undo step.
+- A drag of slides in the thumbnails lands them in the runs of slides its
+  drop line shows: the line indents for each run it lands them inside, the
+  pointer's distance from the strip's left edge picks how deep, and its side
+  of the line picks the run above or below.
 
 ## [0.8.26] - 2026-11-29
 
