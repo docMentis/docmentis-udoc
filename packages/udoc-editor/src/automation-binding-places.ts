@@ -523,7 +523,7 @@ export function mountBindingPlaces(
             }),
         ];
         if (bars.length > 0) {
-            const key = bars.map((bar) => `${bar.id}:${bar.current}`).join();
+            const key = bars.map((bar) => `${bar.id}:${bar.strong}:${bar.current}`).join();
             out.push({
                 key: "bars",
                 x: 0,
@@ -548,7 +548,13 @@ export function mountBindingPlaces(
                                 const label = bar.label;
                                 const item = document.createElement("button");
                                 item.type = "button";
-                                item.className = classOf("udoc-binding-bar", bar.current);
+                                // In its bracket's colour, and the caret's own
+                                // bold.
+                                item.className = [
+                                    "udoc-binding-bar",
+                                    ...(bar.strong ? ["udoc-binding-bar--strong"] : []),
+                                    ...(bar.current ? ["udoc-binding-bar--current"] : []),
+                                ].join(" ");
                                 item.textContent = label;
                                 item.title = label;
                                 if (bar.current) markedItem = item;
@@ -584,7 +590,7 @@ export function mountBindingPlaces(
                         const at = loose.indexOf(index);
                         return at < 0 ? box : stackedLoose[at]!;
                     });
-                    const leaders: { from: Point; to: Point; current: boolean }[] = [];
+                    const leaders: { from: Point; to: Point; strong: boolean }[] = [];
                     placed.forEach((box, index) => {
                         const item = items[index]!;
                         const bar = bars[index]!;
@@ -597,7 +603,7 @@ export function mountBindingPlaces(
                             leaders.push({
                                 from: { x: bar.anchor.x, y: box.bottom },
                                 to: bar.anchor,
-                                current: bar.current,
+                                strong: bar.strong,
                             });
                         }
                     });
@@ -607,7 +613,12 @@ export function mountBindingPlaces(
                         line.setAttribute("y1", `${leader.from.y}`);
                         line.setAttribute("x2", `${leader.to.x}`);
                         line.setAttribute("y2", `${leader.to.y}`);
-                        line.setAttribute("class", classOf("udoc-binding-bar-leader", leader.current));
+                        line.setAttribute(
+                            "class",
+                            leader.strong
+                                ? "udoc-binding-bar-leader udoc-binding-bar-leader--strong"
+                                : "udoc-binding-bar-leader",
+                        );
                     });
                 },
             });
@@ -731,10 +742,10 @@ function caretKey(selection: SelectionGeometry | null): string {
 /** A binding place's binding bar: which it names, by a key of its own, what it
  *  says, what a press on it does, its opening bracket's top end — the middle
  *  of its stroke — which the bar stands on covering its top tick, whether that
- *  bracket is drawn stronger, its stroke wider, whether it is the binding
- *  place the caret stands in, and whether it stands there already stacked — a
- *  slide binding place's, its bracket reaching up to it — rather than stacked
- *  with the caret's. */
+ *  bracket is drawn stronger, its stroke wider and its colour deeper, which
+ *  the bar takes too, whether it is the binding place the caret stands in,
+ *  and whether it stands there already stacked — a slide binding place's, its
+ *  bracket reaching up to it — rather than stacked with the caret's. */
 interface Bar {
     id: string;
     label: string;
@@ -903,7 +914,7 @@ function pooled<K extends "polyline" | "line">(group: Element, tag: K, count: nu
     return [...group.children] as SVGElementTagNameMap[K][];
 }
 
-/** `base`, and its current modifier for the binding place the caret is in. */
+/** `base`, and its current modifier for a binding place that stands out. */
 function classOf(base: string, current: boolean): string {
     return current ? `${base} ${base}--current` : base;
 }

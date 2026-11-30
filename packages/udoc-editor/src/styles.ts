@@ -1287,15 +1287,19 @@ export const editorStyles = css`
         cursor: pointer;
         pointer-events: auto;
     }
-    .udoc-ui-root .udoc-binding-bar--current {
+    /* A bar, and the line joining it to its binding place, in its opening
+       bracket's colour: the stronger one where the bracket stands out. */
+    .udoc-ui-root .udoc-binding-bar--strong {
         background: var(--udoc-canvas-binding-marker-current);
+    }
+    .udoc-ui-root .udoc-binding-bar--current {
         font-weight: 600;
     }
     .udoc-ui-root .udoc-binding-bar-leader {
         stroke: var(--udoc-canvas-binding-marker);
         stroke-width: 1px;
     }
-    .udoc-ui-root .udoc-binding-bar-leader--current {
+    .udoc-ui-root .udoc-binding-bar-leader--strong {
         stroke: var(--udoc-canvas-binding-marker-current);
     }
     /* A binding place's popover, below its binding bar: its binding's fields,

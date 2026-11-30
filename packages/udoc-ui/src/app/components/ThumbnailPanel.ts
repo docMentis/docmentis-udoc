@@ -672,17 +672,25 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             }
             svg.appendChild(line);
         };
-        const bar = (run: SlideBindingRun, x: number, bottom: number, title: string, empty: boolean) => {
+        // A run's bar, in its brackets' colour — the stronger one where it
+        // holds the current slide — or an empty run's, outlined.
+        const bar = (
+            run: SlideBindingRun,
+            x: number,
+            bottom: number,
+            title: string,
+            look: "empty" | "current" | null,
+        ) => {
             const label = document.createElement("button");
             label.type = "button";
             label.tabIndex = -1;
-            label.className = empty
-                ? "udoc-thumbnail-binding-label udoc-thumbnail-binding-label--empty"
+            label.className = look
+                ? `udoc-thumbnail-binding-label udoc-thumbnail-binding-label--${look}`
                 : "udoc-thumbnail-binding-label";
             label.dataset.run = run.id;
             label.textContent = run.label;
             label.title = title;
-            if (empty) label.setAttribute("aria-label", title);
+            if (look === "empty") label.setAttribute("aria-label", title);
             label.style.left = `${x}px`;
             label.style.top = `${bottom - BAR_H}px`;
             label.style.maxWidth = `${Math.max(0, stripWidth - x - ROOM)}px`;
@@ -742,7 +750,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
                     polyline(points, "udoc-thumbnail-binding-hit", select);
                 }
                 const corner = coveringTick({ x: x0, y: y0 }, current);
-                bar(run, corner.x, corner.y, run.label, false);
+                bar(run, corner.x, corner.y, run.label, current ? "current" : null);
             });
         }
         // Each empty run, in the gap where its slides would be: after the
@@ -766,7 +774,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
                 mark.style.top = `${y + ROOM + BAR_H}px`;
                 mark.title = title;
                 bindingLayer.appendChild(mark);
-                bar(run, left, y + ROOM + BAR_H, title, true);
+                bar(run, left, y + ROOM + BAR_H, title, "empty");
                 y += BAR_H + 2 * ROOM;
             }
         }

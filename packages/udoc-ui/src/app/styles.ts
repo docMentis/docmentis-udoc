@@ -858,6 +858,9 @@ export const uiStyles = css`
         pointer-events: auto;
         cursor: pointer;
     }
+    .udoc-ui-root .udoc-thumbnail-binding-label--current {
+        background: var(--udoc-canvas-binding-marker-current, var(--udoc-color-primary));
+    }
     .udoc-ui-root .udoc-thumbnail-binding-label--empty {
         border-radius: 3px;
         background: var(--udoc-color-surface);
