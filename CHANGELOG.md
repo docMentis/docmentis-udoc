@@ -6,6 +6,23 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Fixed
+
+- Text in a line of exact height in a Word document sits where Word puts it,
+  its baseline four fifths of the way down the line whatever its font, and so
+  does a picture alone in such a line, which sat on the line's foot.
+- A Word table starts a new page before a row only where the first paragraph
+  of the row's first cell asks for one, as Word does, where any paragraph in a
+  cell asking for a page cut its row there.
+- A table row whose first paragraph keeps with the next goes on to the next
+  page with the row after it, as in Word, and a table's last row that keeps
+  with the next goes on with what follows the table.
+- A floating picture or shape whose own wrap pushes its paragraph onto the
+  next page goes on with it, as Word does, where it stayed behind and the text
+  it left wrapped around nothing.
+
 ### udoc-viewer and udoc-editor
 
 #### Added
@@ -14,6 +31,12 @@ listed once, by package. Its major and minor version are those of the
   of its page and of the objects around it, with a guide on each line it lines
   up with. Shift holds the drag to one axis, and Alt drags it freely. The
   `--udoc-canvas-snap-guide` variable colors the guides.
+- The text command `reorderBindingOption` moves a choice's option before the
+  one `before` names, or to the end of its options. It can't be recorded as a
+  tracked change.
+- A command the document can't take as it stands, such as a `wrapSpans` that
+  covers only part of a content control, rejects with a `UDocError` of the new
+  code `refused`, and leaves the document as it was.
 
 #### Changed
 
@@ -44,6 +67,12 @@ listed once, by package. Its major and minor version are those of the
 - A comment place's `range` in a slide's text, and a document's
   `insertComment` command's, is a range of `TextStoryPointer`s, each end
   naming the markup its comment mark goes in.
+- The text commands `insertCommentRange`, `insertCommentRangeStart` and
+  `insertCommentRangeEnd` take `TextStoryPointer`s where they took offsets,
+  each naming the markup its comment mark goes in, and so do `moveDrawing`'s
+  and `moveDrawingAnchor`'s `to`, naming the markup the drawing lands in.
+- A PDF's `StructureContent` names its marked sequence by an `id`, a
+  `StructureContentId`, where it carried the sequence's `mcid`.
 
 #### Removed
 
@@ -55,11 +84,10 @@ listed once, by package. Its major and minor version are those of the
 
 ### udoc-editor
 
-#### Fixed
+#### Changed
 
-- A workbook's New Sheet button, beside its sheet tabs, adds a tab for the
-  sheet it inserts and shows that sheet. The sheet went in, but no tab showed
-  it until an undo.
+- Text typed into a paragraph whose text was all deleted takes the formatting
+  of the text the delete took, as in PowerPoint.
 
 #### Removed
 
@@ -69,12 +97,47 @@ listed once, by package. Its major and minor version are those of the
   `showPageControls` option shows the controls, and `removeOverlay` takes
   them away; `Messages` still keys the `translations` option.
 
+#### Fixed
+
+- A workbook's New Sheet button, beside its sheet tabs, adds a tab for the
+  sheet it inserts and shows that sheet. The sheet went in, but no tab showed
+  it until an undo.
+- A sheet deleted, by an edit, an undo or a co-editor, takes its tab with it,
+  where it left a tab with no name.
+- Typing, deleting and replacing text in a long Word document are faster.
+- An edit, an undo or a co-editor's change to a Word document lays out its
+  footnotes, tables and tracked changes, and the text around its floating
+  pictures and shapes, as opening the document afresh would.
+- Undoing a delete in a Word document brings back its footnote references,
+  fields, equations, bookmarks and moved-text marks, where they came back as
+  blank characters; a paragraph it brings back before a table lays out above
+  the table, and undoing a delete beside a break no longer fails.
+- The caret in a Word table row that runs across pages shows in its line,
+  where on any page but the row's last it drew as an empty box.
+- Backspace at the start of a PDF paragraph after an empty one joins the two,
+  where the text stayed on its own line and nothing seemed to happen.
+- Two people editing a PDF's text at once each keep their new paragraphs: one
+  person's no longer drop the other's out of the document's tags, and two they
+  add no longer run together as one paragraph.
+
 ### udoc-node
+
+#### Added
+
+- A command the document can't take as it stands rejects with a `UDocError`
+  of the new code `refused`, as the editor's does.
 
 #### Changed
 
 - The text commands, the binding edits, Track Changes and comment places
   change as the editor's do (see above).
+
+### udoc-server
+
+#### Added
+
+- A command the document can't take as it stands answers `409 refused`, and
+  leaves the document as it was.
 
 ## [0.8.25] - 2026-11-23
 
