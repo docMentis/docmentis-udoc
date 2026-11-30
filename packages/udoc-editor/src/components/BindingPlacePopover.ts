@@ -8,7 +8,9 @@
 // its content; an option and an otherwise have none, as each goes only with
 // its choice or by its row's bin. A choice's, an option's and an otherwise's
 // list the choice's options and its otherwise, and picking one shows it on the
-// slide at once, the others taking no room — the view's pick, not an edit.
+// slide at once, the others taking no room — the view's pick, not an edit. A
+// choice of slides shows every part, so the one picked is where the author is,
+// and picking another goes to its slides.
 // Each is taken out by the bin on its row, but a choice's last, and Add option
 // and Add otherwise under the list add one, shown at once: edits, each one
 // undo step, made as they are pressed. It opens below the bar, or above it

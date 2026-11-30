@@ -1,18 +1,19 @@
 // Edit mode: the editor's extension of udoc-ui's shell.
 import { selectionPaint, selectionTextFormat, subscribeSelector } from "@docmentis/udoc-ui/internal";
-import type { UIExtension, UIState } from "@docmentis/udoc-ui/internal";
+import type { SelectionEdit, UIExtension, UIState } from "@docmentis/udoc-ui/internal";
 import type { UDocEditorOptions } from "./editor.js";
 import { arrangeCommands } from "./arrange.js";
 import { automationCommands, bindingKind, bindingPlacesOfKind } from "./automation.js";
 import type { BindingPlaceEditing } from "./automation.js";
 import { mountGenerate } from "./automation-generate.js";
-import { isAlternative, listChoice, mountBindingPlaces } from "./automation-binding-places.js";
+import { alternativeId, isAlternative, listChoice, mountBindingPlaces } from "./automation-binding-places.js";
 import type { CurrentBindingPlace, BindingPlaces } from "./automation-binding-places.js";
 import { createBindingPlacePopover } from "./components/BindingPlacePopover.js";
-import type { BindingPlacePopover } from "./components/BindingPlacePopover.js";
+import type { BindingPlacePopover, ListedChoice } from "./components/BindingPlacePopover.js";
 import type { AutomationGenerate } from "./automation-generate.js";
 import { mountSlideBindings } from "./automation-slide-bindings.js";
 import type { SlideBindings } from "./automation-slide-bindings.js";
+import { listSlideChoice, slideBindingPartSlides } from "./slide-binding-runs.js";
 import { createAutomationPreview } from "./automation-preview.js";
 import { cellCommands } from "./cell-format.js";
 import { formatCommands } from "./commands.js";
@@ -371,9 +372,13 @@ export function editMode(options: UDocEditorOptions): EditMode {
         );
     };
     // A slide binding place's popover, or an option's or otherwise's of a
-    // choice of slides, from its label in the thumbnails: bound otherwise as
-    // slides, and unbound but for an option or an otherwise, which go with
-    // their choice. Every option shows, so no choice is listed to pick from.
+    // choice of slides, from its label in the thumbnails or its binding bar:
+    // bound otherwise as slides, and unbound but for an option or an
+    // otherwise, which go with their choice. A choice's, an option's and an
+    // otherwise's list the choice's parts as a choice in text's do. Every part
+    // shows, so the one picked is the one the current slide is in, and picking
+    // another goes to its slides; each is added and taken out as an edit of
+    // the slides, one undo step.
     const openSlideBindingPlace = (id: string, anchor: DOMRect): void => {
         const mounted = host;
         const target = slideBindings?.target(id);
@@ -381,15 +386,72 @@ export function editMode(options: UDocEditorOptions): EditMode {
         const automation = mounted.store.getState().automation;
         if (automation === null || !("template" in automation.role)) return;
         const done = () => mounted.focusClipboardSink();
-        const unlisted = () => Promise.resolve(null);
+        const ranges = () => slideBindings?.ranges() ?? [];
+        const choiceId =
+            ranges().find(
+                (range) =>
+                    "choice" in range.binding &&
+                    (range.id === id || range.options.some((option) => option.id === id) || range.otherwise?.id === id),
+            )?.id ?? null;
+        // Where the author is: the slide selected, else the one shown.
+        const here = () => {
+            const state = mounted.store.getState();
+            return state.selectedPages[0] ?? state.pageIndex;
+        };
+        const listed = (page = here()): ListedChoice | null =>
+            choiceId === null ? null : listSlideChoice(ranges(), choiceId, page);
+        // An edit of the choice's parts, one undo step, and the parts read
+        // again.
+        const edit = async (made: SelectionEdit): Promise<ListedChoice | null> => {
+            await mounted.commit(() => mounted.client.executeOnSelection(made));
+            await slideBindings?.refresh();
+            return listed();
+        };
         bindingPlacePopover.open({
             binding: target.binding,
             anchor,
-            choice: null,
-            onShow: unlisted,
-            onAddOption: unlisted,
-            onAddOtherwise: unlisted,
-            onRemoveAlternative: unlisted,
+            choice: listed(),
+            // Every part shows: picking one goes to its slides, selected.
+            onShow: async (shown) => {
+                const slides = slideBindingPartSlides(
+                    ranges(),
+                    alternativeId("option" in shown ? shown.option : shown.otherwise),
+                );
+                if (!slides) return listed();
+                mounted.client.goToPage(slides.start);
+                mounted.client.selectPages(slides.start, slides.end - 1, "replace");
+                return listed(slides.start);
+            },
+            onAddOption: (option) =>
+                choiceId === null
+                    ? Promise.resolve(null)
+                    : edit({ family: "slide", kind: "addSlideBindingOption", choice: choiceId, binding: option }),
+            onAddOtherwise: () =>
+                choiceId === null
+                    ? Promise.resolve(null)
+                    : edit({ family: "slide", kind: "addSlideBindingOtherwise", choice: choiceId }),
+            onRemoveAlternative: async (removed) => {
+                const part = alternativeId("option" in removed ? removed.option : removed.otherwise);
+                const choice = await edit(
+                    "option" in removed
+                        ? { family: "slide", kind: "removeSlideBindingOption", option: part }
+                        : { family: "slide", kind: "removeSlideBindingOtherwise", otherwise: part },
+                );
+                // The part the popover is for gone with it, it closes.
+                if (part === id) return null;
+                // A view left on a slide the choice no longer holds goes to the
+                // part listed as shown.
+                const shown = choice?.shown;
+                const slides = shown
+                    ? slideBindingPartSlides(
+                          ranges(),
+                          alternativeId("option" in shown ? shown.option : shown.otherwise),
+                      )
+                    : null;
+                const page = mounted.store.getState().pageIndex;
+                if (slides && (page < slides.start || page >= slides.end)) mounted.client.goToPage(slides.start);
+                return choice;
+            },
             onApply: async (binding) => {
                 if ("otherwise" in binding) return done();
                 await mounted.commit(() =>

@@ -1946,6 +1946,19 @@ export type SelectionEdit =
     /** Presentation, a template: take the slide binding place `bindingPlace`'s
      *  marks off its slides, every slide staying. */
     | { family: "slide"; kind: "unbindSlides"; bindingPlace: SlideBindingId }
+    /** Presentation, a template: add to the choice of slides `choice` an
+     *  option kept for `binding`'s values, after its last option and before its
+     *  otherwise, holding a copy of its last option's slides. */
+    | { family: "slide"; kind: "addSlideBindingOption"; choice: SlideBindingId; binding: BindingOption }
+    /** Presentation, a template: add an otherwise to the choice of slides
+     *  `choice`, last, holding a copy of its last option's slides. */
+    | { family: "slide"; kind: "addSlideBindingOtherwise"; choice: SlideBindingId }
+    /** Presentation, a template: take the option `option` of a choice of
+     *  slides out, with its slides; a choice keeps its last part. */
+    | { family: "slide"; kind: "removeSlideBindingOption"; option: SlideBindingId }
+    /** Presentation, a template: take the otherwise `otherwise` of a choice of
+     *  slides out, with its slides; a choice keeps its last part. */
+    | { family: "slide"; kind: "removeSlideBindingOtherwise"; otherwise: SlideBindingId }
     // A deck's sections — the edits of a section selection, picked by the
     // headers in the thumbnails.
     /** Presentation: rename the selected section. */

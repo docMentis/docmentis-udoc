@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Binding, SlideBindingRange } from "@docmentis/udoc-wasm";
-import { slideBindingRuns, slidePlacesAt } from "../src/slide-binding-runs.ts";
+import { listSlideChoice, slideBindingPartSlides, slideBindingRuns, slidePlacesAt } from "../src/slide-binding-runs.ts";
 
 /** A binding's kind, as a label. */
 const label = (binding: Binding): string => Object.keys(binding)[0]!;
@@ -108,4 +108,33 @@ test("a slide is in the slide binding places around it, outermost first, and a c
     assert.deepEqual(slidePlacesAt(ranges, 2)[1]?.part, { id: "a", binding: { option: { values: ["pooled"] } } });
     assert.deepEqual(slidePlacesAt(ranges, 0), []);
     assert.deepEqual(slidePlacesAt(ranges, 5), [], "an empty one holds no slide");
+});
+
+test("a choice of slides is listed with its parts, the one a slide is in shown", () => {
+    const ranges: SlideBindingRange[] = [
+        {
+            id: "k",
+            binding: { choice: { path: "mandate.kind" } },
+            depth: 0,
+            slides: { start: 2, end: 6 },
+            options: [
+                { id: "a", binding: { values: ["pooled"] }, slides: { start: 2, end: 3 } },
+                { id: "b", binding: { values: ["segregated"] }, slides: { start: 3, end: 5 } },
+            ],
+            otherwise: { id: "o", slides: { start: 5, end: 6 } },
+        },
+    ];
+    const listed = listSlideChoice(ranges, "k", 4);
+    assert.deepEqual(
+        listed?.options.map((option) => option.id),
+        [{ slides: { id: "a" } }, { slides: { id: "b" } }],
+    );
+    assert.deepEqual(listed?.otherwise, { slides: { id: "o" } });
+    assert.deepEqual(listed?.shown, { option: { slides: { id: "b" } } });
+    assert.deepEqual(listSlideChoice(ranges, "k", 5)?.shown, { otherwise: { slides: { id: "o" } } });
+    assert.deepEqual(listSlideChoice(ranges, "k", 0)?.shown, { option: { slides: { id: "a" } } });
+    assert.equal(listSlideChoice(ranges, "a", 2), null, "an option is no choice");
+    assert.deepEqual(slideBindingPartSlides(ranges, "b"), { start: 3, end: 5 });
+    assert.deepEqual(slideBindingPartSlides(ranges, "o"), { start: 5, end: 6 });
+    assert.equal(slideBindingPartSlides(ranges, "k"), null);
 });

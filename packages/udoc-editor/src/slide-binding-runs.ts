@@ -5,6 +5,7 @@
 // no steps.
 import type { SlideBindingRun } from "@docmentis/udoc-ui/internal";
 import type { Binding, SlideBindingRange } from "@docmentis/udoc-wasm";
+import type { ListedAlternative, ListedChoice } from "./components/BindingPlacePopover.js";
 
 /** `ranges` as the thumbnails bracket them, each labelled by `label`. */
 export function slideBindingRuns(
@@ -58,4 +59,46 @@ export function slidePlacesAt(ranges: readonly SlideBindingRange[], page: number
                   : null;
             return { id: range.id, binding: range.binding, part };
         });
+}
+
+/** The choice of slides `choice` as its popover lists it, from `ranges`: its
+ *  options and its otherwise, and as the one shown the part slide `page` is
+ *  in, else its first — every part of a choice of slides shows, so the one
+ *  listed is where the author is. Null where `ranges` holds no such choice, or
+ *  one with no part. */
+export function listSlideChoice(
+    ranges: readonly SlideBindingRange[],
+    choice: string,
+    page: number,
+): ListedChoice | null {
+    const range = ranges.find((range) => range.id === choice && "choice" in range.binding);
+    if (!range) return null;
+    const holds = (slides: { start: number; end: number }) => slides.start <= page && page < slides.end;
+    const options = range.options.map((option) => ({ id: { slides: { id: option.id } }, binding: option.binding }));
+    const otherwise = range.otherwise ? { slides: { id: range.otherwise.id } } : null;
+    const here = range.options.find((option) => holds(option.slides));
+    const shown: ListedAlternative | null = here
+        ? { option: { slides: { id: here.id } } }
+        : otherwise && range.otherwise && holds(range.otherwise.slides)
+          ? { otherwise }
+          : options[0]
+            ? { option: options[0].id }
+            : otherwise
+              ? { otherwise }
+              : null;
+    return shown ? { options, otherwise, shown } : null;
+}
+
+/** The slides of `part`, an option or the otherwise of a choice of slides in
+ *  `ranges`, by index, `end` exclusive; null for one `ranges` doesn't hold. */
+export function slideBindingPartSlides(
+    ranges: readonly SlideBindingRange[],
+    part: string,
+): { start: number; end: number } | null {
+    for (const range of ranges) {
+        const option = range.options.find((option) => option.id === part);
+        if (option) return option.slides;
+        if (range.otherwise?.id === part) return range.otherwise.slides;
+    }
+    return null;
 }

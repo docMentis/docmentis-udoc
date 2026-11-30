@@ -26,6 +26,10 @@ listed once, by package. Its major and minor version are those of the
   places in text: brackets around the slide, and binding bars stacked on
   them, which open the run's popover. The thumbnails' brackets and labels
   take the binding places' indigo.
+- A choice of slides' popover lists its options and its otherwise, as a
+  choice in text's does: picking one goes to its slides, and Add option, Add
+  otherwise and each row's bin add and take out runs of slides, each one
+  undo step.
 
 ## [0.8.26] - 2026-11-29
 
