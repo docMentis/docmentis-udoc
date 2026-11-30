@@ -543,8 +543,11 @@ export function editMode(options: UDocEditorOptions): EditMode {
             automationGenerate = mountGenerate(mounted, i18n, options);
             bindingPlacePopover = createBindingPlacePopover(i18n);
             bindingPlacePopover.mount(mounted.root);
-            bindingPlaces = mountBindingPlaces(mounted, i18n, openBindingPlace);
             slideBindings = mountSlideBindings(mounted, i18n);
+            bindingPlaces = mountBindingPlaces(mounted, i18n, openBindingPlace, {
+                ranges: () => slideBindings?.ranges() ?? [],
+                open: openSlideBindingPlace,
+            });
             return () => {
                 slideBindings?.destroy();
                 slideBindings = null;

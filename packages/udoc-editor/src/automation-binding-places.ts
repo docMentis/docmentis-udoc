@@ -16,6 +16,12 @@
 // around it, outermost first, and then the binding places in its text — where
 // those end or begin, the caret stands at a level the arrows step through, and
 // the bars show the level. A whole shape selected stands where the caret would.
+// A slide binding place covers its slides whole: a tall [ and ] stand just
+// outside each slide it holds, clear of its edges, a step taller for each
+// around it, and the current slide — the caret's, else the one shown — has its
+// brackets stronger and a binding bar for each it is in, a choice of slides'
+// and its part's on one pair of brackets, stacked over the caret's bars as
+// they stack.
 // None of it is the document's — it is drawn over the canvas, under the
 // selection, and takes no press but the bars'. It is the deck's binding markup,
 // which Binding Markup shows or hides: a template shows it until it's hidden,
@@ -35,10 +41,12 @@ import type {
     SelectionBox,
     SelectionGeometry,
     SelectionQuad,
+    SlideBindingRange,
     UDocSelectionProperties,
 } from "@docmentis/udoc-wasm";
 import type { ListedAlternative, ListedChoice } from "./components/BindingPlacePopover.js";
 import type { EditHost } from "./edit-client.js";
+import { type SlidePlace, slidePlacesAt } from "./slide-binding-runs.js";
 import type { I18n, MessageKey } from "./i18n/index.js";
 import { bindingMarkupShown, editState } from "./state.js";
 
@@ -56,6 +64,20 @@ const NEST_STEP = 5;
 /** Two brackets whose edges are nearer than this across stand on one
  *  another, CSS px. */
 const COINCIDE = 1.5;
+
+/** How far outside a slide's edges a slide binding place's brackets stand,
+ *  CSS px: each beside the slide's side, its ends above its top and below its
+ *  bottom. */
+const SLIDE_GAP = 5;
+
+/** The deck's slide binding places, as the overlay draws them on the canvas. */
+export interface SlideBindingPlaceSource {
+    /** The slide binding places, as last read. */
+    ranges(): readonly SlideBindingRange[];
+    /** Open the popover of slide binding place `id` — or a choice of slides'
+     *  option or otherwise — whose binding bar, at `item`, was pressed. */
+    open(id: string, item: DOMRect): void;
+}
 
 /** A binding place as the overlay reads it — or the option or otherwise a
  *  choice shows, drawn as one inside its choice: its id — the container's
@@ -208,11 +230,13 @@ function bindingPlaceParts(binding: Binding): [MessageKey, string] {
 
 /** Draw the open deck's binding places, and keep the binding place the caret is
  *  in, while edit mode is mounted. `open` opens the popover of the binding
- *  place whose item on the bar is pressed. */
+ *  place whose item on the bar is pressed; `slides` gives the deck's slide
+ *  binding places, and opens one's. */
 export function mountBindingPlaces(
     host: EditHost,
     i18n: I18n,
     open: (bindingPlace: CurrentBindingPlace, item: DOMRect) => void,
+    slides: SlideBindingPlaceSource,
 ): BindingPlaces {
     const { client, store } = host;
     // What was read for each page, by `plane:page`, and which read is current.
@@ -293,8 +317,29 @@ export function mountBindingPlaces(
         // out as the caret's does.
         const state = store.getState();
         const hovered = new Set(state.activePanel === "data" ? state.dataHover : []);
+        const slideRanges = slides.ranges();
+        const currentSlide = caretPoint(selection)?.page ?? state.pageIndex;
+        // The slide binding places the current slide is in, by their opening
+        // bracket, for their bars.
+        const slideBars: { place: SlidePlace; opening: number }[] = [];
         for (const view of frame.views) {
             const at = (p: Point) => ({ x: view.x + p.x * frame.scale, y: view.y + p.y * frame.scale });
+            // Each slide binding place the slide is in, outermost first, before
+            // its text's, as each binding place comes before those inside it: a
+            // pair just clear of the slide's edges.
+            const page = [
+                { x: view.x - SLIDE_GAP, y: view.y - SLIDE_GAP },
+                { x: view.x + view.width + SLIDE_GAP, y: view.y + view.height + SLIDE_GAP },
+            ];
+            for (const place of slidePlacesAt(slideRanges, view.index)) {
+                const isCurrent =
+                    view.index === currentSlide ||
+                    hovered.has(place.id) ||
+                    (place.part !== null && hovered.has(place.part.id));
+                const [open, close] = blockBrackets(page);
+                brackets.push({ ...open, current: isCurrent }, { ...close, current: isCurrent });
+                if (view.index === currentSlide) slideBars.push({ place, opening: brackets.length - 2 });
+            }
             const geometries = geometryOf(view.index);
             // A choice draws as the option it shows, which holds all it shows
             // and comes next: the choice's brackets would only stand on the
@@ -351,16 +396,37 @@ export function mountBindingPlaces(
                 },
             });
         }
-        // A binding bar for every binding place the caret is in, each on top of
-        // its own opening bracket; the binding place it stands in marked.
-        const bars: Bar[] = atCaret().flatMap((bindingPlace) => {
-            const opening = opened.get(`${bindingPlace.page}:${bindingPlace.geometry.id}`);
-            if (opening === undefined) return [];
-            const isCurrent = current?.geometry.id === bindingPlace.geometry.id;
-            return [{ bindingPlace, anchor: brackets[opening]!.top, current: isCurrent }];
-        });
+        // A binding bar for every slide binding place the current slide is in,
+        // a choice of slides' part's over the choice's, then for every binding
+        // place the caret is in, each on top of its own opening bracket; the
+        // binding place the caret stands in marked.
+        const bars: Bar[] = [
+            ...slideBars.flatMap(({ place, opening }) =>
+                [place, ...(place.part ? [place.part] : [])].map((named) => ({
+                    id: `slides:${named.id}`,
+                    binding: named.binding,
+                    press: (item: DOMRect) => slides.open(named.id, item),
+                    anchor: brackets[opening]!.top,
+                    current: false,
+                })),
+            ),
+            ...atCaret().flatMap((bindingPlace) => {
+                const opening = opened.get(`${bindingPlace.page}:${bindingPlace.geometry.id}`);
+                if (opening === undefined) return [];
+                const isCurrent = current?.geometry.id === bindingPlace.geometry.id;
+                return [
+                    {
+                        id: bindingPlace.geometry.id,
+                        binding: bindingPlace.geometry.binding,
+                        press: (item: DOMRect) => open(bindingPlace, item),
+                        anchor: brackets[opening]!.top,
+                        current: isCurrent,
+                    },
+                ];
+            }),
+        ];
         if (bars.length > 0) {
-            const key = bars.map((bar) => `${bar.bindingPlace.geometry.id}:${bar.current}`).join();
+            const key = bars.map((bar) => `${bar.id}:${bar.current}`).join();
             out.push({
                 key: "bars",
                 x: 0,
@@ -382,7 +448,7 @@ export function mountBindingPlaces(
                         el.replaceChildren(
                             svg,
                             ...bars.map((bar) => {
-                                const label = bindingPlaceLabel(bar.bindingPlace.geometry.binding, i18n);
+                                const label = bindingPlaceLabel(bar.binding, i18n);
                                 const item = document.createElement("button");
                                 item.type = "button";
                                 item.className = classOf("udoc-binding-bar", bar.current);
@@ -395,7 +461,7 @@ export function mountBindingPlaces(
                                 item.addEventListener("pointerdown", (e) => e.stopPropagation());
                                 item.addEventListener("click", (e) => {
                                     e.stopPropagation();
-                                    open(bar.bindingPlace, item.getBoundingClientRect());
+                                    bar.press(item.getBoundingClientRect());
                                 });
                                 return item;
                             }),
@@ -466,6 +532,9 @@ export function mountBindingPlaces(
         ),
         // The Data panel's name the pointer is over, or the panel shown or not.
         subscribeSelector(store, (s) => (s.activePanel === "data" ? s.dataHover : []), draw),
+        // The slide binding places read again, or another slide shown.
+        subscribeSelector(store, (s) => s.slideBindingRuns, draw),
+        subscribeSelector(store, (s) => s.pageIndex, draw),
         // Shown or hidden as the deck becomes a template, is previewed, or an
         // instance's binding places are asked for.
         subscribeSelector(
@@ -549,11 +618,14 @@ function caretKey(selection: SelectionGeometry | null): string {
     return at ? `${at.page}:${at.point.x.toFixed(2)}:${at.point.y.toFixed(2)}` : "";
 }
 
-/** A binding place's binding bar: the binding place, its opening bracket's top
- *  end, which the bar's bottom-left corner stands on, and whether it is the
- *  binding place the caret stands in. */
+/** A binding place's binding bar: which it names, by a key of its own, what it
+ *  binds, what a press on it does, its opening bracket's top end, which the
+ *  bar's bottom-left corner stands on, and whether it is the binding place the
+ *  caret stands in. */
 interface Bar {
-    bindingPlace: CurrentBindingPlace;
+    id: string;
+    binding: Binding;
+    press: (item: DOMRect) => void;
     anchor: Point;
     current: boolean;
 }

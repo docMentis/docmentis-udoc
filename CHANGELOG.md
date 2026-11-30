@@ -22,6 +22,10 @@ listed once, by package. Its major and minor version are those of the
   slides that its data left empty, such as a condition that is false, with
   a dashed line across the gap where its slides would be written, and its
   label outlined.
+- The canvas draws the runs of slides a slide is in as it draws binding
+  places in text: brackets around the slide, and binding bars stacked on
+  them, which open the run's popover. The thumbnails' brackets and labels
+  take the binding places' indigo.
 
 ## [0.8.26] - 2026-11-29
 
