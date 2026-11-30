@@ -3012,6 +3012,8 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 }
                 emitSelection(false);
                 emitHistory();
+                // A workbook's `createWorksheet` adds a sheet.
+                emitPlanes(session);
                 scheduleFrame();
                 startComposeAhead(session);
                 reply(id, layout);

@@ -55,6 +55,12 @@ listed once, by package. Its major and minor version are those of the
 
 ### udoc-editor
 
+#### Fixed
+
+- A workbook's New Sheet button, beside its sheet tabs, adds a tab for the
+  sheet it inserts and shows that sheet. The sheet went in, but no tab showed
+  it until an undo.
+
 #### Removed
 
 - `pageActions` and `pageInserts`, edit mode's page controls, with
