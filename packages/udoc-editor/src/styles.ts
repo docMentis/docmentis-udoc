@@ -1246,6 +1246,8 @@ export const editorStyles = css`
         overflow: visible;
         pointer-events: none;
     }
+    /* The strokes' widths are BRACKET_STROKE and BRACKET_STROKE_CURRENT in
+       strip-bindings.ts, which a binding bar stands over the top tick by. */
     .udoc-ui-root .udoc-binding-place-bracket {
         fill: none;
         stroke: var(--udoc-canvas-binding-marker);

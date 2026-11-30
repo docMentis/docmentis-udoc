@@ -16,6 +16,10 @@ export const BRACKET_GAP = 5;
 export const BRACKET_STEP = 5;
 /** How far a bracket's ends reach in towards what it holds, CSS px. */
 export const BRACKET_TICK = 5;
+/** A bracket's stroke, CSS px, as the styles draw it, and the stronger one of
+ *  a binding place that stands out. */
+export const BRACKET_STROKE = 1.5;
+export const BRACKET_STROKE_CURRENT = 2;
 /** A binding bar's height, as the canvas's, and the gap between two stacked
  *  bars, CSS px. */
 export const BAR_H = 18;
@@ -106,4 +110,13 @@ export function stackBars(tops: readonly number[]): number[] {
         bottoms.push(below === undefined ? top : Math.min(top, below - BAR_H - BAR_GAP));
     }
     return bottoms;
+}
+
+/** Where a binding bar's bottom-left corner stands on the opening bracket
+ *  whose top-left corner — the middle of its stroke — is `corner`, the
+ *  bracket drawn stronger where `current`: covering its top tick, its left
+ *  edge on the bracket's and its bottom on the tick's. */
+export function coveringTick(corner: { x: number; y: number }, current: boolean): { x: number; y: number } {
+    const half = (current ? BRACKET_STROKE_CURRENT : BRACKET_STROKE) / 2;
+    return { x: corner.x - half, y: corner.y + half };
 }

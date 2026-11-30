@@ -14,6 +14,7 @@ import {
     ROOM,
     bindingRings,
     bracketGap,
+    coveringTick,
     roomAbove,
     roomBelow,
     roomForEmpties,
@@ -66,4 +67,10 @@ test("bars stack over the bar inside them, outer over inner", () => {
     // The innermost's bracket top at 100, the one around it 5px higher.
     assert.deepEqual(stackBars([100, 95]), [100, 100 - BAR_H - BAR_GAP]);
     assert.deepEqual(stackBars([100]), [100]);
+});
+
+test("a bar covers its opening bracket's top tick, its stroke's outer edges and all", () => {
+    // A 1.5px stroke, and a current bracket's 2px one, centred on the corner.
+    assert.deepEqual(coveringTick({ x: 10, y: 20 }, false), { x: 9.25, y: 20.75 });
+    assert.deepEqual(coveringTick({ x: 10, y: 20 }, true), { x: 9, y: 21 });
 });

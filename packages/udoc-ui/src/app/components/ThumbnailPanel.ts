@@ -18,6 +18,7 @@ import {
     ROOM,
     bindingRings,
     bracketGap,
+    coveringTick,
     emptiesAt,
     holdsSlides,
     roomAbove,
@@ -643,7 +644,8 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
      *  draws one around its slide ({@link bindingRings}): a [ and ] around the
      *  cards each run holds, its brackets stronger where it holds the current
      *  slide, a press on them selecting its slides; its binding bar on its
-     *  opening bracket's top-left corner, stacked over the bars of the runs
+     *  opening bracket's top-left corner, covering its top tick
+     *  ({@link coveringTick}), stacked over the bars of the runs
      *  inside it beginning at the same card, its brackets reaching up to it, a
      *  press on it opening the run; and each empty run a
      *  dashed mark across the gap where its slides would be, its bar outlined
@@ -739,7 +741,8 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
                     polyline(points, className);
                     polyline(points, "udoc-thumbnail-binding-hit", select);
                 }
-                bar(run, x0, y0, run.label, false);
+                const corner = coveringTick({ x: x0, y: y0 }, current);
+                bar(run, corner.x, corner.y, run.label, false);
             });
         }
         // Each empty run, in the gap where its slides would be: after the

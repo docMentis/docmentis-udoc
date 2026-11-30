@@ -35,6 +35,7 @@ import {
     BRACKET_TICK,
     bindingRings,
     bracketGap,
+    coveringTick,
     holdsSlides,
     stackBars,
     subscribeSelector,
@@ -499,6 +500,8 @@ export function mountBindingPlaces(
                 label: run.label,
                 press: (item: DOMRect) => slides.open(run.id, item),
                 anchor,
+                // The current slide's: its brackets drawn stronger.
+                strong: true,
                 current: false,
                 placed: true,
             })),
@@ -512,6 +515,7 @@ export function mountBindingPlaces(
                         label: bindingPlaceLabel(bindingPlace.geometry.binding, i18n),
                         press: (item: DOMRect) => open(bindingPlace, item),
                         anchor: brackets[opening]!.top,
+                        strong: brackets[opening]!.current,
                         current: isCurrent,
                         placed: false,
                     },
@@ -561,12 +565,17 @@ export function mountBindingPlaces(
                         );
                     }
                     const items = [...el.querySelectorAll<HTMLElement>(".udoc-binding-bar")];
-                    const boxes = bars.map((bar, index) => ({
-                        left: bar.anchor.x,
-                        bottom: bar.anchor.y,
-                        width: items[index]!.offsetWidth,
-                        height: items[index]!.offsetHeight,
-                    }));
+                    // Each on its opening bracket's top-left corner, covering
+                    // its top tick.
+                    const boxes = bars.map((bar, index) => {
+                        const corner = coveringTick(bar.anchor, bar.strong);
+                        return {
+                            left: corner.x,
+                            bottom: corner.y,
+                            width: items[index]!.offsetWidth,
+                            height: items[index]!.offsetHeight,
+                        };
+                    });
                     // A slide binding place's bar stands where its stacking put
                     // it; the caret's stack as they would overlap.
                     const loose = bars.flatMap((bar, index) => (bar.placed ? [] : [index]));
@@ -582,11 +591,11 @@ export function mountBindingPlaces(
                         item.style.left = `${box.left}px`;
                         item.style.top = `${box.bottom - box.height}px`;
                         // Stacked off its binding place, a line straight down
-                        // from its bottom-left corner to its opening bracket's
-                        // top.
-                        if (!bar.placed && box.bottom < bar.anchor.y - 0.5) {
+                        // from its bottom to its opening bracket's top, on
+                        // the bracket's edge.
+                        if (!bar.placed && box.bottom < boxes[index]!.bottom - 0.5) {
                             leaders.push({
-                                from: { x: box.left, y: box.bottom },
+                                from: { x: bar.anchor.x, y: box.bottom },
                                 to: bar.anchor,
                                 current: bar.current,
                             });
@@ -720,16 +729,18 @@ function caretKey(selection: SelectionGeometry | null): string {
 }
 
 /** A binding place's binding bar: which it names, by a key of its own, what it
- *  says, what a press on it does, its opening bracket's top end, which the
- *  bar's bottom-left corner stands on, whether it is the binding place the
- *  caret stands in, and whether it stands there already stacked — a slide
- *  binding place's, its bracket reaching up to it — rather than stacked with
- *  the caret's. */
+ *  says, what a press on it does, its opening bracket's top end — the middle
+ *  of its stroke — which the bar stands on covering its top tick, whether that
+ *  bracket is drawn stronger, its stroke wider, whether it is the binding
+ *  place the caret stands in, and whether it stands there already stacked — a
+ *  slide binding place's, its bracket reaching up to it — rather than stacked
+ *  with the caret's. */
 interface Bar {
     id: string;
     label: string;
     press: (item: DOMRect) => void;
     anchor: Point;
+    strong: boolean;
     current: boolean;
     placed: boolean;
 }
