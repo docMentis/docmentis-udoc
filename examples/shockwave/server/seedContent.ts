@@ -148,8 +148,10 @@ const DEAL_ROOM = {
         "Prepared for Calderwood County Employees' Retirement System's search for a global equity manager: " +
         "Larchmere Global Equity, and its record to September 30, 2026.",
     people: ["Ryan", "Paula"],
-    // The pitch book, filled from its template with the search's data: not yet
-    // the finals, which a refresh of `meeting.isFinals` shows.
+    // The pitch book, filled from its template with the search's data: a
+    // separate account, a slide for each of Ryan and Paula, and not yet the
+    // finals, whose badge and transition plan a refresh of `meeting.isFinals`
+    // shows.
     personalized: {
         file: "global-equity-pitch-book-template.pptx",
         name: "Calderwood County ERS: Global Equity Pitch Book",
@@ -158,10 +160,20 @@ const DEAL_ROOM = {
         data: {
             client: { name: "Calderwood County Employees' Retirement System" },
             meeting: { date: "December 2026", isFinals: false },
-            mandate: { size: "$250 million" },
+            mandate: { size: "$250 million", vehicle: "separate account" },
             team: [
-                { name: "Ryan Brooks", role: "Director, Institutional Sales", email: "ryan.brooks@larchmere.example" },
-                { name: "Paula Ortiz", role: "Client Portfolio Manager", email: "paula.ortiz@larchmere.example" },
+                {
+                    name: "Ryan Brooks",
+                    role: "Director, Institutional Sales",
+                    email: "ryan.brooks@larchmere.example",
+                    bio: "Ryan has looked after Larchmere's public pension clients in North America since 2017, after twelve years advising pension boards at a consultant. He is your first call for anything about your account.",
+                },
+                {
+                    name: "Paula Ortiz",
+                    role: "Client Portfolio Manager",
+                    email: "paula.ortiz@larchmere.example",
+                    bio: "Paula speaks for the Global Equity team: the portfolio, its holdings and its results. She joined Larchmere's research team in 2015, covering health care, before she became the strategy's client portfolio manager.",
+                },
             ],
         },
     },

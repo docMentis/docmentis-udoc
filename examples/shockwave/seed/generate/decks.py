@@ -5,6 +5,7 @@ fonts, their charts native."""
 from __future__ import annotations
 
 import re
+import uuid
 
 from xml.sax.saxutils import escape
 
@@ -15,6 +16,7 @@ from pptx.opc.constants import CONTENT_TYPE as CT
 from pptx.opc.package import Part
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+from pptx.oxml.ns import qn
 from pptx.util import Emu, Inches, Pt
 
 import brand as b
@@ -107,9 +109,18 @@ def title(slide, content: str, kicker: str | None = None) -> None:
     text(slide, MARGIN, Inches(0.72), W - 2 * MARGIN, Inches(0.7), content, size=30, color=b.FOREST, head=True)
 
 
-def footer(slide, number: int, note: str) -> None:
+def footer(slide, number: int, note: str, *, numbered: bool = False) -> None:
+    """The slide's note and its number; `numbered`, the number a slide-number
+    field, as a template's slides have it, since a slide its data repeats or
+    leaves out moves the number of every slide after it."""
     text(slide, MARGIN, H - Inches(0.45), Inches(9), Inches(0.25), note, size=10, color=b.SLATE)
-    text(slide, W - MARGIN - Inches(1), H - Inches(0.45), Inches(1), Inches(0.25), str(number), size=10, color=b.SLATE, align=PP_ALIGN.RIGHT)
+    shape = text(slide, W - MARGIN - Inches(1), H - Inches(0.45), Inches(1), Inches(0.25), str(number), size=10, color=b.SLATE, align=PP_ALIGN.RIGHT)
+    if numbered:
+        run = shape.text_frame.paragraphs[0].runs[0]._r
+        field = run.makeelement(qn("a:fld"), {"id": _guid(f"slide number {slide.slide_id}"), "type": "slidenum"})
+        field.extend(list(run))
+        run.addprevious(field)
+        run.getparent().remove(run)
 
 
 def table(slide, x, y, widths, rows, *, size=13, header=True, row_height=Inches(0.42), aligns=None, bold_first=False, highlight=None):
@@ -168,22 +179,50 @@ def numbered(slide, x, y, n: str, *, fill=b.FOREST, color=b.WHITE, d=Inches(0.55
     run.font.color.rgb = b.rgb(color)
 
 
-def bound(slide, shape, tag: str) -> None:
-    """Make `shape` a binding place, its binding `tag`, as a deck keeps one: the
-    tag named UDOC of a tags part of the shape's own, which its custDataLst
-    names."""
+def _guid(name: str) -> str:
+    """A GUID, in braces, the same each time the decks are written."""
+    return "{" + str(uuid.uuid5(uuid.NAMESPACE_URL, f"larchmere:{name}")).upper() + "}"
+
+
+def _quoted(value: str) -> str:
+    """`value` as an attribute's text."""
+    return escape(value, {chr(34): "&quot;"})
+
+
+def _udoc_tags(slide, value: str):
+    """A custDataLst naming a tags part of its own on `slide`, whose tag named
+    UDOC holds `value`, as a deck keeps a binding."""
     part = Part(
         slide.part.package.next_partname("/ppt/tags/tag%d.xml"),
         CT.PML_TAGS,
         slide.part.package,
-        f'<p:tagLst xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:tag name="UDOC" val="{escape(tag, {chr(34): "&quot;"})}"/></p:tagLst>'.encode("utf-8"),
+        f'<p:tagLst xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:tag name="UDOC" val="{_quoted(value)}"/></p:tagLst>'.encode("utf-8"),
     )
     r_id = slide.part.relate_to(part, RT.TAGS)
-    nv = shape._element.xpath("./p:nvSpPr/p:nvPr | ./p:nvPicPr/p:nvPr | ./p:nvGrpSpPr/p:nvPr")[0]
-    nv.append(etree.fromstring(
+    return etree.fromstring(
         f'<p:custDataLst xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
         f'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:tags r:id="{r_id}"/></p:custDataLst>'
-    ))
+    )
+
+
+def bound(slide, shape, tag: str) -> None:
+    """Make `shape` a binding place, its binding `tag`, as a deck keeps one: the
+    tag named UDOC of a tags part of the shape's own, which its custDataLst
+    names."""
+    nv = shape._element.xpath("./p:nvSpPr/p:nvPr | ./p:nvPicPr/p:nvPr | ./p:nvGrpSpPr/p:nvPr")[0]
+    nv.append(_udoc_tags(slide, tag))
+
+
+def bound_slide(slide, chain: list[tuple[str, str]]) -> None:
+    """Put `slide` in the slide binding places of `chain`, outermost first, each
+    the name its GUID is made from and its opening tag — a choice's option
+    right after its choice — as a deck keeps them: the chain written as an
+    element into the tag named UDOC of a tags part the slide's own
+    custDataLst names. The slides a binding place holds name it alike, one
+    after another."""
+    places = "".join(f'<ua:bindingPlace id="{_guid(name)}" binding="{_quoted(tag)}"/>' for name, tag in chain)
+    marks = f'<ua:bindingPlaces xmlns:ua="http://schemas.docmentis.com/udoc/automation">{places}</ua:bindingPlaces>'
+    slide._element.cSld.spTree.addnext(_udoc_tags(slide, marks))
 
 
 def cover(deck, kicker: str, heading: str, subheading: str, *, finals: str | None = None):
@@ -216,16 +255,18 @@ def cover(deck, kicker: str, heading: str, subheading: str, *, finals: str | Non
     return slide
 
 
-def content(deck, heading: str, kicker: str, number: int, note: str):
+def content(deck, heading: str, kicker: str, number: int, note: str, *, numbered: bool = False):
+    """A content slide; `numbered`, its number a field (see `footer`), what it
+    shows until it's laid out the slide's place now."""
     slide = deck.slides.add_slide(deck.slide_layouts[6])
     title(slide, heading, kicker)
-    footer(slide, number, note)
+    footer(slide, len(deck.slides) if numbered else number, note, numbered=numbered)
     slide.shapes.add_picture(b.logo_stream(), W - MARGIN - Inches(0.55), Inches(0.5), Inches(0.55), Inches(0.55))
     return slide
 
 
-def disclosures(deck, number: int, note: str, extra: list[str]):
-    slide = content(deck, "Important information", "Disclosures", number, note)
+def disclosures(deck, number: int, note: str, extra: list[str], *, numbered: bool = False):
+    slide = content(deck, "Important information", "Disclosures", number, note, numbered=numbered)
     paragraphs = [f.DISCLAIMER, *extra, f.PAST_PERFORMANCE, f.INDEX_NOTE, "For institutional investors only. Not for distribution to retail investors."]
     half = (len(paragraphs) + 1) // 2
     width = (W - 2 * MARGIN - Inches(0.5)) / 2
@@ -240,7 +281,11 @@ def disclosures(deck, number: int, note: str, extra: list[str]):
 def pitch_book(path: str, *, template: bool = False) -> None:
     """The pitch book; with `template`, the one a deal's deck is filled from:
     its client, the meeting, the mandate and the deal team written as tags,
-    and a finals badge a binding shows, which udoc turns into binding places."""
+    and a finals badge a binding shows, which udoc turns into binding places;
+    and slides of its own, bound as a deck keeps them: the mandate's vehicle's
+    of two, a slide for each of the deal team, and a transition plan the
+    finals alone show. Its slides number themselves, as those bound move the
+    rest."""
     s = f.GLOBAL_EQUITY
     deck = _deck(
         "Larchmere Global Equity: strategy review" + (", template" if template else ""),
@@ -257,7 +302,7 @@ def pitch_book(path: str, *, template: bool = False) -> None:
         cover(deck, "Global Equity", "Larchmere Global Equity", "Quality companies, bought sensibly and held patiently")
 
     # 2: at a glance
-    slide = content(deck, "Global Equity at a glance", "The strategy", 2, note)
+    slide = content(deck, "Global Equity at a glance", "The strategy", 2, note, numbered=template)
     w = (W - 2 * MARGIN - 3 * Inches(0.3)) / 4
     stats = [
         (f"${s.aum:.1f}bn", "in the strategy, across 41 institutional clients"),
@@ -276,7 +321,7 @@ def pitch_book(path: str, *, template: bool = False) -> None:
     text(slide, MARGIN + Inches(2.7), Inches(4.62), W - 2 * MARGIN - Inches(3.1), Inches(1.8), objective, size=16, spacing=10)
 
     # 3: the firm
-    slide = content(deck, "Larchmere at a glance", "The firm", 3, note)
+    slide = content(deck, "Larchmere at a glance", "The firm", 3, note, numbered=template)
     facts = [
         (f"{f.FIRM['founded']}", "Founded in Boston"),
         (f"${f.FIRM['aum']}bn", "Assets under management"),
@@ -290,7 +335,7 @@ def pitch_book(path: str, *, template: bool = False) -> None:
     b.add_chart(slide.shapes, "doughnut", Inches(6.9), CONTENT_TOP + Inches(0.5), Inches(5.9), Inches(4.4), [c for c, _ in f.CLIENTS], [("Share of assets", [v for _, v in f.CLIENTS])], colors=[b.FOREST, b.GREEN, "7FB396", b.SAGE, b.AMBER, b.GRAY], font_size=13)
 
     # 4: philosophy
-    slide = content(deck, "Quality, bought sensibly, held patiently", "Philosophy", 4, note)
+    slide = content(deck, "Quality, bought sensibly, held patiently", "Philosophy", 4, note, numbered=template)
     pillars = [
         ("Quality compounders", "Companies that earn high returns on capital and can keep reinvesting at them: durable franchises, strong balance sheets, management we trust."),
         ("Valuation discipline", "We pay for quality, not for hope. Every holding has a written valuation case and a price at which we would sell it."),
@@ -305,7 +350,7 @@ def pitch_book(path: str, *, template: bool = False) -> None:
         text(slide, x + Inches(0.35), CONTENT_TOP + Inches(2.0), w - Inches(0.7), Inches(2.6), body, size=16)
 
     # 5: process
-    slide = content(deck, "A process that narrows 4,000 companies to about 50", "Process", 5, note)
+    slide = content(deck, "A process that narrows 4,000 companies to about 50", "Process", 5, note, numbered=template)
     steps = [
         ("4,000", "Screen", "Developed and emerging markets over $2bn, screened for returns on capital, balance sheet strength and governance."),
         ("400", "Research", "Sector analysts write the case: the franchise, its reinvestment runway, its risks and management's record."),
@@ -330,14 +375,14 @@ def pitch_book(path: str, *, template: bool = False) -> None:
         text(slide, x, CONTENT_TOP + Inches(2.75), w, Inches(2.2), body, size=15)
 
     # 6: team
-    slide = content(deck, "An experienced, stable team", "People", 6, note)
+    slide = content(deck, "An experienced, stable team", "People", 6, note, numbered=template)
     rows = [["", "Role", "Industry", "Larchmere", "Focus"]]
     rows += [[p.name, p.title, f"{p.years} years", f"{p.at_firm} years", p.focus] for p in s.team]
     table(slide, MARGIN, CONTENT_TOP + Inches(0.1), [2.6, 3.4, 1.25, 1.35, 3.53], rows, size=14, row_height=Inches(0.62), aligns="llrrl", bold_first=True)
     text(slide, MARGIN, CONTENT_TOP + Inches(4.15), W - 2 * MARGIN, Inches(0.8), "Supported by 11 sector analysts and Larchmere's independent risk team. No portfolio manager has left the strategy since its launch.", size=15, color=b.SLATE)
 
     # 7: characteristics
-    slide = content(deck, "Better businesses, at the market's price", "Portfolio", 7, note)
+    slide = content(deck, "Better businesses, at the market's price", "Portfolio", 7, note, numbered=template)
     rows = [["", "Strategy", "Benchmark"]] + [list(row) for row in s.characteristics]
     table(slide, MARGIN, CONTENT_TOP + Inches(0.1), [4.2, 1.6, 1.6], rows, size=14, row_height=Inches(0.5), aligns="lrr")
     points = [
@@ -352,7 +397,7 @@ def pitch_book(path: str, *, template: bool = False) -> None:
         text(slide, Inches(8.8), y + Inches(0.58), W - MARGIN - Inches(9.05), Inches(0.7), body, size=13)
 
     # 8: sectors
-    slide = content(deck, "Overweight health care and industrials; no real estate", "Positioning", 8, note)
+    slide = content(deck, "Overweight health care and industrials; no real estate", "Positioning", 8, note, numbered=template)
     sectors = [row for row in s.sectors if row[0] != "Cash"]
     b.add_chart(slide.shapes, "bar", MARGIN, CONTENT_TOP, Inches(8.4), Inches(5.3), [r[0] for r in sectors], [("Strategy", [r[1] for r in sectors]), ("Benchmark", [r[2] for r in sectors])], colors=[b.FOREST, b.GRAY], font_size=12)
     box(slide, Inches(9.35), CONTENT_TOP + Inches(0.2), W - MARGIN - Inches(9.35), Inches(4.9), "F4F8F5", rounded=True)
@@ -363,7 +408,7 @@ def pitch_book(path: str, *, template: bool = False) -> None:
     text(slide, Inches(9.6), CONTENT_TOP + Inches(0.45), W - MARGIN - Inches(9.85), Inches(4.5), lines, spacing=10)
 
     # 9: holdings and regions
-    slide = content(deck, "Top ten holdings", "Portfolio", 9, note)
+    slide = content(deck, "Top ten holdings", "Portfolio", 9, note, numbered=template)
     rows = [["Company", "Sector", "Country", "Weight"]] + [[h.name, h.sector, h.country, f"{h.weight:.1f}%"] for h in s.holdings]
     table(slide, MARGIN, CONTENT_TOP + Inches(0.05), [2.75, 2.55, 1.7, 0.95], rows, size=13, row_height=Inches(0.43), aligns="lllr")
     top = sum(h.weight for h in s.holdings)
@@ -375,7 +420,7 @@ def pitch_book(path: str, *, template: bool = False) -> None:
     # 10: performance
     periods = [row for row in trailing if row[0] not in ("3 months", "Year to date")]
     assert all(p[1] > p[3] for p in periods), "the slide's title says so"
-    slide = content(deck, "Ahead of the benchmark over every period from one year", "Performance", 10, note)
+    slide = content(deck, "Ahead of the benchmark over every period from one year", "Performance", 10, note, numbered=template)
     b.add_chart(slide.shapes, "column", MARGIN, CONTENT_TOP, W - 2 * MARGIN, Inches(3.6), [p[0] for p in periods], [("Strategy, gross", [round(p[1], 1) for p in periods]), ("Strategy, net", [round(p[2], 1) for p in periods]), ("Benchmark", [round(p[3], 1) for p in periods])], font_size=13)
     rows = [["Annualized, %"] + [p[0] for p in trailing]]
     for label, i in (("Strategy, gross", 1), ("Strategy, net", 2), ("Benchmark", 3)):
@@ -384,7 +429,7 @@ def pitch_book(path: str, *, template: bool = False) -> None:
     table(slide, MARGIN, CONTENT_TOP + Inches(3.7), [2.25] + [1.41] * 7, rows, size=12, row_height=Inches(0.31), aligns="l" + "r" * 7, bold_first=True)
 
     # 11: calendar years
-    slide = content(deck, "Calendar-year returns", "Performance", 11, note)
+    slide = content(deck, "Calendar-year returns", "Performance", 11, note, numbered=template)
     years = f.calendar_years(s)[:11]
     rows = [["%"] + [y[0] for y in years]]
     for label, i in (("Strategy, gross", 1), ("Strategy, net", 2), ("Benchmark", 3)):
@@ -399,7 +444,7 @@ def pitch_book(path: str, *, template: bool = False) -> None:
     text(slide, MARGIN + Inches(8.75), CONTENT_TOP + Inches(3.1), W - 2 * MARGIN - Inches(8.75), Inches(2), "Net returns deduct the highest standard fee, 0.70% a year. 2026 is to September 30.", size=13, color=b.SLATE)
 
     # 12: risk and growth
-    slide = content(deck, "More of the rises, less of the falls", "Risk", 12, note)
+    slide = content(deck, "More of the rises, less of the falls", "Risk", 12, note, numbered=template)
     cells = [
         (f"{risk['up_capture']:.0f}%", "upside capture"),
         (f"{risk['down_capture']:.0f}%", "downside capture"),
@@ -420,8 +465,13 @@ def pitch_book(path: str, *, template: bool = False) -> None:
     b.add_chart(slide.shapes, "line", Inches(5.85), CONTENT_TOP + Inches(0.45), W - MARGIN - Inches(5.85), Inches(4.45), [p[0] for p in points], [("Strategy, net", [round(p[1]) for p in points]), ("Benchmark", [round(p[2]) for p in points])], number_format="#,##0", colors=[b.FOREST, b.GRAY], font_size=11)
     text(slide, MARGIN, CONTENT_TOP + Inches(4.85), Inches(5), Inches(0.4), "Five years to September 30, 2026, monthly, gross of fees.", size=12, color=b.SLATE)
 
+    if template:
+        _mandate_slides(deck, s, note)
+        _team_slide(deck, note)
+        _transition_slide(deck, note)
+
     # 13: contacts
-    slide = content(deck, "Your Larchmere team", "Contacts", 13, note)
+    slide = content(deck, "Your Larchmere team", "Contacts", 13, note, numbered=template)
     if template:
         # A repeat over the deal's team, a paragraph each: their name, then their role and email.
         box(slide, MARGIN, CONTENT_TOP + Inches(0.3), W - 2 * MARGIN, Inches(2.4), "F4F8F5", rounded=True)
@@ -453,8 +503,94 @@ def pitch_book(path: str, *, template: bool = False) -> None:
 
     disclosures(deck, 14, note, [
         f"Larchmere Global Equity composite: all fee-paying, discretionary global equity accounts managed to the strategy, from {s.inception_text}. Holdings, sectors and characteristics are of a representative account, and will differ between accounts.",
-    ])
+    ], numbered=template)
     deck.save(path)
+
+
+def _terms(slide, heading: str, rows: list[tuple[str, str]], foot: str) -> None:
+    """A panel at the slide's right of `rows`, each a label over its figure, under `heading`, `foot` at its foot."""
+    x = Inches(8.55)
+    w = W - MARGIN - x
+    box(slide, x, CONTENT_TOP + Inches(0.1), w, Inches(4.9), "F4F8F5", rounded=True)
+    lines = [[(heading, {"size": 18, "head": True, "color": b.FOREST})]]
+    for label, value in rows:
+        lines += [[(label, {"size": 13, "color": b.SLATE})], [(value, {"size": 20, "head": True, "color": b.FOREST})]]
+    text(slide, x + Inches(0.35), CONTENT_TOP + Inches(0.35), w - Inches(0.7), Inches(3.8), lines, spacing=3)
+    text(slide, x + Inches(0.35), CONTENT_TOP + Inches(4.15), w - Inches(0.7), Inches(0.7), foot, size=13, color=b.SLATE)
+
+
+def _points(slide, points: list[tuple[str, str]]) -> None:
+    """`points` down the slide's left, each numbered, its heading over its text."""
+    for i, (head, body) in enumerate(points):
+        y = CONTENT_TOP + Inches(0.25) + i * Inches(1.6)
+        numbered(slide, MARGIN, y, str(i + 1), d=Inches(0.45))
+        text(slide, MARGIN + Inches(0.65), y + Inches(0.02), Inches(6.9), Inches(0.4), head, size=20, color=b.FOREST, head=True)
+        text(slide, MARGIN + Inches(0.65), y + Inches(0.5), Inches(6.9), Inches(0.9), body, size=15)
+
+
+def _mandate_slides(deck, s: f.Strategy, note: str) -> None:
+    """The template's choice of the mandate's vehicle, a slide for each: a
+    separate account, at the strategy's fee schedule, or the fund; the deal's
+    `mandate.vehicle` keeps the one it names."""
+    choice = ("pitch book: mandate.vehicle", "{{#choose mandate.vehicle}}")
+    tiers, start = [], 0
+    for size, rate in s.fee_tiers:
+        if size is None:
+            tiers.append((f"Above ${start} million", f"{rate:.2f}% a year"))
+        else:
+            tiers.append((f"{'First' if start == 0 else 'Next'} ${size} million", f"{rate:.2f}% a year"))
+            start += size
+    vehicles = [
+        ("separate account", "A separate account, run to your guidelines", [
+            ("Your guidelines", "Limits, exclusions and the benchmark agreed with you, and checked before every trade by our independent risk team."),
+            ("Your custodian", "The assets stay in your name at your custodian. We instruct the trades and reconcile with them every day."),
+            ("Your reporting", "Holdings and performance every month, a review with the portfolio managers every quarter, and every proxy vote we cast."),
+        ], "Fee schedule", tiers + [("Minimum account", f"${s.minimum} million")]),
+        ("fund", "The Larchmere Global Equity Fund", [
+            ("The same portfolio", "The fund holds what every Global Equity account holds, managed by the same team to the same process."),
+            ("Simple to own", "Units dealt daily at net asset value: no custody to arrange and no guidelines to negotiate."),
+            ("Audited and reported", "A collective investment trust, audited every year, its holdings and performance reported every month."),
+        ], "Fund terms", [("Dealing", "Daily"), ("Management fee", "0.60% a year"), ("Expenses", "Capped at 0.10% a year"), ("Minimum investment", "$5 million")]),
+    ]
+    for vehicle, heading, points, terms, rows in vehicles:
+        slide = content(deck, heading, "Your mandate", 0, note, numbered=True)
+        bound_slide(slide, [choice, (f"pitch book: mandate.vehicle {vehicle}", f'{{{{:when "{vehicle}"}}}}')])
+        _points(slide, points)
+        _terms(slide, terms, rows, "Proposed for {{client.name}}: a {{mandate.size}} mandate.")
+
+
+def _team_slide(deck, note: str) -> None:
+    """The template's slide for each of the deal team, a repeat over the
+    deal's `team`: their name, role, email and what they do for the client."""
+    slide = content(deck, "{{member.name}}", "Your team", 0, note, numbered=True)
+    bound_slide(slide, [("pitch book: team", "{{#member in team}}")])
+    box(slide, MARGIN, CONTENT_TOP + Inches(0.2), Inches(4.2), Inches(4.6), b.MINT, rounded=True)
+    text(slide, MARGIN + Inches(0.4), CONTENT_TOP + Inches(0.6), Inches(3.4), Inches(3.8), [
+        [("{{member.role}}", {"size": 20, "head": True, "color": b.FOREST})],
+        [("{{member.email}}", {"size": 15, "color": b.GREEN})],
+    ], spacing=12)
+    text(slide, MARGIN + Inches(4.7), CONTENT_TOP + Inches(0.4), W - 2 * MARGIN - Inches(4.7), Inches(4.4), "{{member.bio}}", size=20, spacing=10)
+
+
+def _transition_slide(deck, note: str) -> None:
+    """The template's transition plan, which the finals alone show: a
+    condition on the deal's `meeting.isFinals`."""
+    slide = content(deck, "Your transition to Larchmere", "Transition", 0, note, numbered=True)
+    bound_slide(slide, [("pitch book: finals", "{{#if meeting.isFinals}}")])
+    steps = [
+        ("Weeks 1–2", "Guidelines", "We agree the investment guidelines and the benchmark with {{client.name}}'s staff and consultant."),
+        ("Weeks 2–4", "Set-up", "We set up trading, reconciliation and reporting with your custodian, or open your holding in the fund."),
+        ("Weeks 4–6", "Transition", "Our trading desk moves the assets in, keeping what we would own, to hold down costs and market impact."),
+        ("Month 3", "First review", "The portfolio managers take your board through the portfolio and what the transition cost."),
+    ]
+    w = (W - 2 * MARGIN - 3 * Inches(0.35)) / 4
+    for i, (when, head, body) in enumerate(steps):
+        x = MARGIN + i * (w + Inches(0.35))
+        box(slide, x, CONTENT_TOP + Inches(0.2), w, Inches(1.1), b.MINT, rounded=True)
+        text(slide, x, CONTENT_TOP + Inches(0.48), w, Inches(0.5), when, size=22, color=b.FOREST, head=True, align=PP_ALIGN.CENTER)
+        numbered(slide, x, CONTENT_TOP + Inches(1.7), str(i + 1), d=Inches(0.45))
+        text(slide, x + Inches(0.6), CONTENT_TOP + Inches(1.75), w - Inches(0.6), Inches(0.4), head, size=20, color=b.FOREST, head=True)
+        text(slide, x, CONTENT_TOP + Inches(2.35), w, Inches(2.4), body, size=15)
 
 
 # ── The firm overview ─────────────────────────────────────────────────────────

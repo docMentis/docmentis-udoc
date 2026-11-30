@@ -100,7 +100,8 @@ visitors do. The files are generated, from one set of made-up figures, by
 `seed/generate/`, and committed: Python writes the Office files, and Word saves
 the fact sheets and the commentary as PDF, as Larchmere's marketing would; udoc-node
 makes the pitch book's template a template, its tags binding places, and gives it its sample
-data (`seed/generate/template.mjs`).
+data (`seed/generate/template.mjs`); its slides' bindings Python writes as a deck keeps
+them.
 
 Its users see the app in its brand, as a tenant's do: its logo, a square icon,
 and its name lead the header, the logo kept with the tenant and served to its
@@ -459,8 +460,10 @@ A manager enters every room at their tenant; a member, those they're on, startin
 those they make. An admin or a reviewer enters none.
 
 **A deck from a template.** A deck the library keeps as a template — the pitch book's,
-its client, meeting, mandate and deal team written as binding places, and a finals badge a
-condition shows — is personalized in a room rather than copied: Personalize picks one
+its client, meeting, mandate and deal team written as binding places, a finals badge a
+condition shows, and slides bound: the mandate's vehicle's of two, a slide for each of the
+deal team, and a transition plan the finals alone show — is personalized in a room rather
+than copied: Personalize picks one
 from the collections and takes the deal's data, as JSON starting from the template's
 sample data, and udoc-server fills the version the library publishes, beside the
 documents it keeps, as a deck of the room's own (`POST /api/deal-rooms/:id/generated-files`).

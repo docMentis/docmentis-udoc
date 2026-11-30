@@ -1,8 +1,10 @@
 // The pitch book's template, which a deal room fills with its deal's data:
-// main.py writes the deck with its binding places as `{{…}}` tags, and the
-// badge's binding in its shape's tag, and udoc makes it a template here — its
-// tags binding places — and gives it the sample data an author previews it
-// with, as Maya would in the editor's Automation tab and Data panel.
+// main.py writes the deck with its binding places as `{{…}}` tags, the
+// badge's binding in its shape's tag, and its slides' bindings in theirs —
+// the mandate's vehicle's slide, one for each of the team, and the finals'
+// transition plan — and udoc makes it a template here — its tags binding
+// places — and gives it the sample data an author previews it with, as Maya
+// would in the editor's Automation tab and Data panel.
 //
 // generate.mjs runs this with the rest; `node seed/generate/template.mjs`, from
 // shockwave's folder, makes the template alone, with no Word.
@@ -19,14 +21,24 @@ const larchmere = join(here, "..", "larchmere");
 /** The file the template is kept as, in `files/`. */
 export const TEMPLATE = "global-equity-pitch-book-template.pptx";
 
-/** What an author previews the template with: a made-up search, its team Larchmere's two contacts. */
+/** What an author previews the template with: a made-up search, a separate account, its team Larchmere's two contacts. */
 export const SAMPLE_DATA = {
     client: { name: "Ashby Teachers' Retirement Fund" },
     meeting: { date: "November 2026", isFinals: false },
-    mandate: { size: "$250 million" },
+    mandate: { size: "$250 million", vehicle: "separate account" },
     team: [
-        { name: "Ryan Brooks", role: "Director, Institutional Sales", email: "ryan.brooks@larchmere.example" },
-        { name: "Paula Ortiz", role: "Client Portfolio Manager", email: "paula.ortiz@larchmere.example" },
+        {
+            name: "Ryan Brooks",
+            role: "Director, Institutional Sales",
+            email: "ryan.brooks@larchmere.example",
+            bio: "Ryan has looked after Larchmere's public pension clients in North America since 2017, after twelve years advising pension boards at a consultant. He is your first call for anything about your account.",
+        },
+        {
+            name: "Paula Ortiz",
+            role: "Client Portfolio Manager",
+            email: "paula.ortiz@larchmere.example",
+            bio: "Paula speaks for the Global Equity team: the portfolio, its holdings and its results. She joined Larchmere's research team in 2015, covering health care, before she became the strategy's client portfolio manager.",
+        },
     ],
 };
 
