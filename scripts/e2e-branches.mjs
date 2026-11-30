@@ -138,7 +138,13 @@ const REVIEWS = {
                 make(s, ids) {
                     const comment = draft(s, "moves");
                     run(s, "insertComment", {
-                        wordprocessing: { insertComment: { story: ids.story, range: { start: 10, end: 20 }, comment } },
+                        wordprocessing: {
+                            insertComment: {
+                                story: ids.story,
+                                range: { start: { offset: 10 }, end: { offset: 20 } },
+                                comment,
+                            },
+                        },
                     });
                     return comment.id;
                 },
@@ -149,7 +155,13 @@ const REVIEWS = {
                 make(s, ids) {
                     const comment = draft(s, "doomed");
                     run(s, "insertComment", {
-                        wordprocessing: { insertComment: { story: ids.story, range: { start: 60, end: 70 }, comment } },
+                        wordprocessing: {
+                            insertComment: {
+                                story: ids.story,
+                                range: { start: { offset: 60 }, end: { offset: 70 } },
+                                comment,
+                            },
+                        },
                     });
                     return comment.id;
                 },
@@ -182,7 +194,12 @@ const REVIEWS = {
                         presentation: {
                             insertComment: {
                                 slide,
-                                place: { text: { shape: ids.text[slide][0], range: { start: 2, end: 8 } } },
+                                place: {
+                                    text: {
+                                        shape: ids.text[slide][0],
+                                        range: { start: { offset: 2 }, end: { offset: 8 } },
+                                    },
+                                },
                                 comment,
                             },
                         },
