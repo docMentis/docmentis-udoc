@@ -2272,8 +2272,9 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
      * Register (or replace) a page-anchored overlay under `id`, in the layer
      * under the selection or, with `aboveSelection`, the one over it — taking
      * it out of the other. The manager renders it against the latest frame
-     * immediately and on every painted frame after. `udoc:`-prefixed ids are
-     * the built-ins, removable like any other.
+     * immediately and on every painted frame after: another source for `id`
+     * with elements of its own, the same source again with those it has.
+     * `udoc:`-prefixed ids are the built-ins, removable like any other.
      */
     function setOverlay(id: string, source: OverlaySource, options: OverlayOptions = {}): void {
         const [layer, other] = options.aboveSelection ? [overlayAbove, overlay] : [overlay, overlayAbove];

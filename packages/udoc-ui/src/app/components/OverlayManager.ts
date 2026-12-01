@@ -115,8 +115,15 @@ export class OverlayManager {
      * already on screen shows up without waiting for the next paint. Ids
      * prefixed `udoc:` are the built-ins — replace or
      * {@link remove} them to take over a built-in overlay.
+     *
+     * Another source replaces the overlay's elements as well: the pooled ones
+     * were made by the old source's `create`, and a key the new source shares
+     * would otherwise keep one until its page left the screen. The same source
+     * set again only renders again, keeping its elements and the focus in them,
+     * as an overlay whose content changed with no frame painted wants.
      */
     set(id: string, source: OverlaySource): void {
+        if (this.#sources.get(id) !== source) this.#dropElements(id);
         this.#sources.set(id, source);
         this.render(this.#lastFrame);
     }
@@ -124,6 +131,12 @@ export class OverlayManager {
     /** Remove the overlay under `id` (and its elements). False if unknown. */
     remove(id: string): boolean {
         if (!this.#sources.delete(id)) return false;
+        this.#dropElements(id);
+        return true;
+    }
+
+    /** Remove the elements of the overlay under `id`, leaving its registration. */
+    #dropElements(id: string): void {
         const prefix = id + KEY_SEP;
         for (const [key, wrapper] of this.#wrappers) {
             if (key.startsWith(prefix)) {
@@ -131,7 +144,6 @@ export class OverlayManager {
                 this.#wrappers.delete(key);
             }
         }
-        return true;
     }
 
     /** Reconcile the overlay DOM against one painted frame. */

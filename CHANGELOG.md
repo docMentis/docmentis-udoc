@@ -24,6 +24,9 @@ listed once, by package. Its major and minor version are those of the
 - Going to a place while zoomed in past the pages' width lands there across
   the page too when the view is scrolled, resized or laid out again before it
   shows, where it went back to the side it was scrolled to.
+- `setOverlay` with another source under an id already set replaces the
+  overlay's elements at once, where those on screen stayed as the old
+  source made them until their page scrolled away.
 
 ## [0.8.27] - 2026-11-30
 

@@ -1632,6 +1632,11 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * {@link removeOverlay} or replace the built-ins exactly like its own.
      * Write an {@link OverlaySource} mapping each frame's pages to elements.
      *
+     * The overlay is drawn at once and on every frame painted after. Setting
+     * another source under the same `id` replaces its elements with the new
+     * source's; setting the same source again draws it again, keeping its
+     * elements, for when what it shows changed with no frame painted.
+     *
      * An overlay paints under the selection's boxes and handles, as the page
      * chrome does; `aboveSelection` puts it over them, for chrome that belongs
      * over the selected object — as the built-in annotation bar and comment

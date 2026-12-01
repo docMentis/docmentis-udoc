@@ -197,6 +197,11 @@ the frame it's given. The layer lets the pointer through to the page, so an
 element that takes clicks sets `pointer-events: auto`. In a workbook, the
 frame's `sheet` says which sheet its pages are on.
 
+`setOverlay` draws the overlay at once, not only on the next frame. When what
+it shows changes while the view stays still, set the same source again: its
+elements stay, and `update()` refreshes them. Set another source under the
+same id and its elements replace the old source's.
+
 `removeOverlay(id)` removes an overlay. The UI's own elements over the pages are
 overlays too, under ids that start with `udoc:`, so you can remove one, such as
 `udoc:annotation-bar`, the bar over a selected annotation, and draw your own in
