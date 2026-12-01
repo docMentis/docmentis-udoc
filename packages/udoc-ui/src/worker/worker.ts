@@ -2682,6 +2682,20 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 reply(id, { batch, layout: layoutOf(session) });
                 break;
             }
+            case "pageText": {
+                if (!session) throw new Error("engine worker: pageText before open");
+                // Reading a page lays it out, so the layout after it comes back
+                // too, as after a search.
+                const text = session.portable.pageText(msg.page) ?? null;
+                reply(id, { text, layout: layoutOf(session) });
+                break;
+            }
+            case "pageTextQuads": {
+                if (!session) throw new Error("engine worker: pageTextQuads before open");
+                const quads = session.portable.pageTextQuads(msg.page, msg.start, msg.end);
+                reply(id, { quads, layout: layoutOf(session) });
+                break;
+            }
             case "searchMatchSelection": {
                 // A pure read — null with no open doc or nothing to select.
                 reply(

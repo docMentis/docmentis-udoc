@@ -339,6 +339,12 @@ export interface UIShell {
     onPageAnnotationEvent: (listener: PageAnnotationListener) => () => void;
     /** Search the open document for `query`; resolves with every match once the search has found them all, or with none if a newer search, a clear or an edit retires it; rejects with a `regex` query the engine can't read. */
     search: (query: string, options?: SearchOptions & { scope?: UDocSearchScope }) => Promise<readonly SearchMatch[]>;
+    /** Run `query` as {@link search} does, out of sight: resolves with every match, and shows none, nor moves the view or the standing search. */
+    find: (query: string, options?: SearchOptions & { scope?: UDocSearchScope }) => Promise<readonly SearchMatch[]>;
+    /** A PDF's page `page`'s text as search reads it — null for a page the document doesn't have. */
+    getPageText: (page: number) => Promise<string | null>;
+    /** The highlight of a PDF's page `page`'s text from `start` to `end`, UTF-16 offsets into {@link getPageText}'s. */
+    getPageTextQuads: (page: number, start: number, end: number) => Promise<SearchQuad[]>;
     /** Drop the search: no query, no matches, no highlights. */
     clearSearch: () => void;
     /** Make the next match current, wrapping, and go to it — by `scrollAlignment` when given, else the standing search alignment. */
@@ -3547,6 +3553,46 @@ export function mountUIShell(
         store.dispatch({ type: "CLEAR_SEARCH" });
     }
 
+    // Run `query` as `search` does, but out of sight: its matches alone, batch
+    // after batch, with no highlight, current match, scroll or Search panel,
+    // and the standing search left as it was. Only the pages it lays out are
+    // taken up, as a search's are.
+    async function find(
+        query: string,
+        options: SearchOptions & { scope?: UDocSearchScope } = {},
+    ): Promise<readonly SearchMatch[]> {
+        if (store.getState().status !== "ready" || query === "") return [];
+        const regex = options.regex ?? false;
+        const searchOptions = {
+            caseSensitive: options.caseSensitive ?? false,
+            fuzzy: !regex && (options.fuzzy ?? false),
+            regex,
+        };
+        const matches: SearchMatch[] = [];
+        let from: SearchContinuation | null = null;
+        for (;;) {
+            const { batch, layout } = await client.search(query, searchOptions, options.scope ?? null, from);
+            takeLayout(layout);
+            matches.push(...batch.matches);
+            if (batch.next === null) return matches;
+            from = batch.next;
+        }
+    }
+
+    // A PDF page's text, and the highlight of a range of it: each lays the page
+    // out, so the layout after it is taken up, as a search's is.
+    async function getPageText(page: number): Promise<string | null> {
+        const { text, layout } = await client.pageText(page);
+        takeLayout(layout);
+        return text;
+    }
+
+    async function getPageTextQuads(page: number, start: number, end: number): Promise<SearchQuad[]> {
+        const { quads, layout } = await client.pageTextQuads(page, start, end);
+        takeLayout(layout);
+        return quads;
+    }
+
     // Run the search in force again, once a frame however many changes land.
     let searchRerun: number | null = null;
     function rerunSearch(): void {
@@ -4968,6 +5014,9 @@ export function mountUIShell(
         },
         search,
         clearSearch,
+        find,
+        getPageText,
+        getPageTextQuads,
         searchNext: (scrollAlignment) =>
             store.dispatch({ type: "SEARCH_NEXT", ...(scrollAlignment ? { scrollAlignment } : {}) }),
         searchPrev: (scrollAlignment) =>

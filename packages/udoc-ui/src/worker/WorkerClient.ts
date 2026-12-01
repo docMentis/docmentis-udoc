@@ -87,6 +87,8 @@ import type {
     ResizeAck,
     OfficeCommentsReply,
     RevisionGroupsReply,
+    PageTextQuadsReply,
+    PageTextReply,
     SearchReply,
     SelectedAnnotations,
     SelectionEdit,
@@ -1014,6 +1016,24 @@ export class WorkerClient {
         from: SearchContinuation | null,
     ): Promise<SearchReply> {
         return (await this.#send({ type: "search", query, options, scope, from })) as SearchReply;
+    }
+
+    /**
+     * The text of a PDF's page `page` as search reads it, null for a page the
+     * document doesn't have, with the layout after it — reading a page lays
+     * it out.
+     */
+    async pageText(page: number): Promise<PageTextReply> {
+        return (await this.#send({ type: "pageText", page })) as PageTextReply;
+    }
+
+    /**
+     * The highlight of a PDF's page `page`'s text from `start` to `end` (UTF-16
+     * offsets into {@link pageText}'s, `end` exclusive), with the layout after
+     * it. Rejects, `invalidRequest`, for a range past the text.
+     */
+    async pageTextQuads(page: number, start: number, end: number): Promise<PageTextQuadsReply> {
+        return (await this.#send({ type: "pageTextQuads", page, start, end })) as PageTextQuadsReply;
     }
 
     /**

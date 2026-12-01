@@ -42,6 +42,7 @@ import type {
     SearchBatch,
     SearchContinuation,
     SearchMatchLocation,
+    SearchQuad,
     SearchOptions,
     SessionConfig,
     ShapeBinding,
@@ -1121,6 +1122,42 @@ export interface SearchRequest {
  */
 export interface SearchReply {
     batch: SearchBatch;
+    layout: DocumentLayout;
+}
+
+/**
+ * The text of a PDF's page `page` as search reads it — its lines in reading
+ * order, joined by line ends. Replies with a {@link PageTextReply}.
+ */
+export interface PageTextRequest {
+    type: "pageText";
+    page: number;
+}
+
+/**
+ * A {@link PageTextRequest}'s answer: the text, null for a page the document
+ * doesn't have, and the layout after it — reading a page lays it out.
+ */
+export interface PageTextReply {
+    text: string | null;
+    layout: DocumentLayout;
+}
+
+/**
+ * The highlight of a PDF's page `page`'s text from `start` to `end` (UTF-16
+ * offsets into what {@link PageTextRequest} reads, `end` exclusive): a quad
+ * over each run it covers. Replies with a {@link PageTextQuadsReply}.
+ */
+export interface PageTextQuadsRequest {
+    type: "pageTextQuads";
+    page: number;
+    start: number;
+    end: number;
+}
+
+/** A {@link PageTextQuadsRequest}'s answer: the quads, and the layout after them. */
+export interface PageTextQuadsReply {
+    quads: SearchQuad[];
     layout: DocumentLayout;
 }
 
@@ -2647,6 +2684,8 @@ export type WorkerRequest =
     | RevisionGeometryRequest
     | SelectionRevisionIdsRequest
     | SearchRequest
+    | PageTextRequest
+    | PageTextQuadsRequest
     | SearchMatchSelectionRequest
     | BindingPlaceSelectionRequest
     | FontInfoListRequest

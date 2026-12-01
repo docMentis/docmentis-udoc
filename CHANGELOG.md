@@ -40,6 +40,16 @@ listed once, by package. Its major and minor version are those of the
   finished.
 - `GridRangeAddress` and `GridCellAddress` name the A1 text these take and
   give.
+- `getPageText(page)` reads a PDF page's text as search reads it, its lines
+  in reading order joined by `"\n"`, as 0.7's did, and
+  `getPageTextQuads(page, start, end)` the highlight of a range of it, its
+  offsets as `indexOf` counts them: quads in page points, a highlight
+  annotation's `quadPoints` as they are. Together they find and mark a
+  quotation with nothing showing but the mark. Other document types reject,
+  `unsupported`, for now.
+- `find(query, options)` searches as `search` does, out of sight: it resolves
+  with every match and shows none, moves nothing and leaves a search standing
+  as it was.
 
 #### Changed
 

@@ -2,6 +2,7 @@ import { WorkerClient } from "./worker/WorkerClient.js";
 import type { Wrapper } from "./worker/WorkerClient.js";
 import type { WasmLocateOptions } from "./worker/wasm-loader.js";
 import type { UIExtension } from "./extension.js";
+import { UDocError } from "@docmentis/udoc-wasm/error";
 import { mountUIShell } from "./app/shell.js";
 import type { UIShell } from "./app/shell.js";
 import type { RemoteCheckpointResponse } from "./app/remote.js";
@@ -47,6 +48,7 @@ import type {
     SaveStrategy,
     SearchMatch,
     SearchOptions,
+    SearchQuad,
     SheetState,
     UDocType,
     UrlFont,
@@ -1451,6 +1453,59 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
+     * The text of a PDF's page `page` (0-based) as {@link search} reads it:
+     * its lines in reading order, one after another, joined by `"\n"`. `""`
+     * for a page with no text. Lays the page out first, where it isn't yet.
+     *
+     * With {@link getPageTextQuads} it finds and marks text out of sight: find
+     * a quotation in the text, say with `indexOf`, then highlight it with an
+     * annotation over the quads of its offsets — nothing shows but the
+     * annotation, where a {@link search} shows its matches and moves the view.
+     *
+     * Rejects with no document open, a page past its last, and with a
+     * `UDocError` whose `code` is `"unsupported"` for a document that isn't a
+     * PDF.
+     */
+    async getPageText(page: number): Promise<string> {
+        this.#readsPageText("getPageText", page);
+        const text = await this.shell.getPageText(page);
+        if (text === null) throw new Error(`getPageText: there is no page at index ${page}, of ${this.pageCount}`);
+        return text;
+    }
+
+    /**
+     * The highlight of {@link getPageText}'s text on page `page` from `start`
+     * to `end` (`end` exclusive): a quad over each run of text it covers, as
+     * a {@link SearchMatch}'s `quads` are. The offsets are UTF-16 code units,
+     * as `indexOf` and `slice` count them. The quads are in page points, the
+     * space a {@link PageRect} is in, so they are a highlight annotation's
+     * `quadPoints` as they are, and their bounds a rect for {@link goToRect}.
+     * Empty for a range that covers no text.
+     *
+     * Rejects as {@link getPageText} does, and for a range that isn't one of
+     * the page's text: `start` past `end`, or `end` past the text's end.
+     */
+    async getPageTextQuads(page: number, start: number, end: number): Promise<SearchQuad[]> {
+        this.#readsPageText("getPageTextQuads", page);
+        if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start > end) {
+            throw new Error(`getPageTextQuads: ${start} to ${end} is no range of the page's text`);
+        }
+        return this.shell.getPageTextQuads(page, start, end);
+    }
+
+    /** Throw, as `call` rejects, unless page `page` of an open PDF can be read. */
+    #readsPageText(call: string, page: number): void {
+        const state = this.shell.getState();
+        if (state.status !== "ready") throw new Error(`${call}: no document is open`);
+        if (this.docType !== "portable") {
+            throw new UDocError("unsupported", `${call}: reads a PDF's pages, not a ${this.docType} document's`);
+        }
+        if (!Number.isInteger(page) || page < 0 || page >= state.pageCount) {
+            throw new Error(`${call}: there is no page at index ${page}, of ${state.pageCount}`);
+        }
+    }
+
+    /**
      * Search the open document for `query`, matching letter case only with
      * `caseSensitive`, and — with `fuzzy` — comparing with separators dropped
      * and typographic punctuation folded, so a quotation from another source
@@ -1512,6 +1567,22 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     /** The index of the current match in {@link searchMatches}; -1 for none. */
     get searchActiveIndex(): number {
         return this.shell.getState().searchActiveIndex;
+    }
+
+    /**
+     * Run `query` as {@link search} does, with the same options, out of
+     * sight: resolves with every match, each with its page, its highlight
+     * quads and the words around it, and shows none of them. No highlight
+     * shows, no match becomes current, the view stays, the Search panel
+     * doesn't open, and a search standing is left as it was, its own
+     * matches showing. Nothing stays in force: an edit doesn't run it again.
+     *
+     * Rejects with an `invalidRequest` `UDocError` when `regex` is on and
+     * `query` isn't a regular expression. Resolves with none with no document
+     * open, or an empty `query`.
+     */
+    find(query: string, options?: SearchOptions & { scope?: UDocSearchScope }): Promise<readonly SearchMatch[]> {
+        return this.shell.find(query, options);
     }
 
     /**

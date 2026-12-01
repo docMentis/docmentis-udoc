@@ -158,16 +158,17 @@ status takes more than a few words, a note under the table says the rest.
 
 ### Reads
 
-| Legacy                               | New                          | Status                            |
-| ------------------------------------ | ---------------------------- | --------------------------------- |
-| `getOutline()`                       | —                            | dropped                           |
-| `getFontUsage()`                     | —                            | dropped                           |
-| `getPageInfo(page)`                  | —                            | dropped                           |
-| `getLayoutPage(page)`                | —                            | dropped                           |
-| `getPageText(page)`                  | —                            | dropped                           |
-| `renderPage(page, options?)`         | `renderPage(page, options?)` | different shape: an `ImageBitmap` |
-| `renderThumbnail(page, options?)`    | —                            | dropped                           |
-| `renderRegion(page, rect, options?)` | —                            | dropped                           |
+| Legacy                               | New                                  | Status                            |
+| ------------------------------------ | ------------------------------------ | --------------------------------- |
+| `getOutline()`                       | —                                    | dropped                           |
+| `getFontUsage()`                     | —                                    | dropped                           |
+| `getPageInfo(page)`                  | —                                    | dropped                           |
+| `getLayoutPage(page)`                | —                                    | dropped                           |
+| `getPageText(page)`                  | `getPageText(page)`                  | different shape: PDF only         |
+| `renderPage(page, options?)`         | `renderPage(page, options?)`         | different shape: an `ImageBitmap` |
+| `renderThumbnail(page, options?)`    | —                                    | dropped                           |
+| `renderRegion(page, rect, options?)` | —                                    | dropped                           |
+| —                                    | `getPageTextQuads(page, start, end)` | new: a range of its text's quads  |
 
 - `renderPage` — `options` holds only `scale`, default `1` (72 DPI); the image
   is always an `ImageBitmap`, where legacy also gave `ImageData`, a `Blob` or a
@@ -303,6 +304,7 @@ none, the permit grants
 | `get searchActiveIndex`                 | `get searchActiveIndex`                 | same                                       |
 | `setSearchActiveIndex(index, options?)` | `setSearchActiveIndex(index, options?)` | same                                       |
 | —                                       | `searchMatchSelection(match)`           | new: the selection over a match's text     |
+| —                                       | `find(query, options?)`                 | new: a search that shows nothing           |
 
 - `search` — the `scope` is the doc type's pages, slides or sheet; the call
   resolves with the matches.
