@@ -6,12 +6,60 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Added
+
+- Filling a deck's template writes the runs of slides a repeat, a condition
+  or a choice binds: a run's slides once for each item, while the condition
+  holds, or for the option its value picks, else its otherwise, their text,
+  shapes and notes filled for the item they're written for. An instance
+  keeps the slides it was filled from, in its PPTX too, so filling it again
+  writes them anew, even after PowerPoint has saved it or added, deleted or
+  moved its slides, and a run its data left empty stays where it stood.
+
+#### Fixed
+
+- A Word paragraph that keeps with the next sends only its last line on to
+  the next page with what follows, with the lines its own keeps ask for, as
+  Word does, where it went on whole and could leave a page empty.
+- A Word table row that keeps with the next goes on to the next page whole
+  where it doesn't fit, as Word does, where it was split at the page's foot,
+  and a table of header rows alone that keeps with what follows goes on
+  with it.
+- A Word document whose rows or paragraphs keep with a block that never fits
+  under them, or carry a floating picture or shape grown past them, no
+  longer lays them out page after page, each page left empty.
+
 ### udoc-viewer and udoc-editor
+
+#### Added
+
+- The slide commands `bindSlides`, `rebindSlides` and `unbindSlides` bind a
+  run of a template's slides, bind it otherwise and take its binding off,
+  and `addSlideBindingOption`, `addSlideBindingOtherwise`,
+  `removeSlideBindingOption` and `removeSlideBindingOtherwise` add and take
+  out a choice of slides' parts. `createSlide`, `insertSlides`,
+  `duplicateSlides` and `reorderSlides` take a `bindingLevel`, a
+  `SlideBindingLevel`, naming the runs of slides they land in.
+- Slides added to a template land in the runs of slides likeliest meant: a
+  new slide in those of the slide before it, a duplicate beside its
+  original, and slides moved or pasted in those both sides share. A copy
+  takes along only the runs it holds every slide of, deleting or moving
+  slides keeps an empty run where it stood, in the same undo step, and a
+  section can't start inside a run.
 
 #### Changed
 
 - A click on a deck's slide where no shape is selects the slide, as a click
   on its thumbnail does, where it cleared the selection.
+
+#### Fixed
+
+- Going to a page just after a document opens, by `goToPage` or a PDF's
+  link or bookmark, lands on it, where a page shorter than the view, such as
+  a landscape page among portrait ones or any page zoomed out, ended pages
+  before it.
 
 ### udoc-editor
 
@@ -45,8 +93,34 @@ listed once, by package. Its major and minor version are those of the
   drop line shows: the line indents for each run it lands them inside, the
   pointer's distance from the strip's left edge picks how deep, and its side
   of the line picks the run above or below.
+- A view of one slide at a time closes each run's bracket on the canvas
+  around the slide it shows, ticked at both ends.
+
+#### Changed
+
+- A binding bar, in text and on runs of slides, on the canvas and in the
+  thumbnails, stands over its bracket's top-left tick and takes its
+  bracket's colour, the stronger one where the bracket stands out. A text
+  bar stacked off its binding place is joined to it by a line down the
+  bracket's edge, and only the bar of the binding place the caret is in is
+  bold.
+
+#### Fixed
+
+- After an edit in a Word document whose tracked deletions don't show, a
+  word that now fits on the line above moves up to it, where a hidden
+  deletion's space kept it below.
 
 ### udoc-node
+
+#### Added
+
+- `UDocSession.execute` takes the slide commands as the editor's `execute`
+  does (see above).
+- `UDocSession.bindings()` lists each run of slides bound, its place a
+  `PresentationBindingPlaceRef` of `slides`, with its `slideCount`, 0 for a
+  run an instance's data left empty, and resolves its slides' bindings in
+  its scope.
 
 #### Removed
 
@@ -55,6 +129,11 @@ listed once, by package. Its major and minor version are those of the
   udoc-server and udoc-cli, report their own names.
 
 ### udoc-server
+
+#### Added
+
+- `GET /documents/:id/automation`'s `bindings` lists runs of slides, as
+  `UDocSession.bindings()` does.
 
 #### Changed
 
