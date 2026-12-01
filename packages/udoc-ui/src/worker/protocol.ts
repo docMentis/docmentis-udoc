@@ -295,6 +295,15 @@ export interface AuthenticateRequest {
     password: string;
 }
 
+/**
+ * How far, in document points, the engine has moved a viewer's view, right
+ * (`x`) and down (`y`) — a running total: see {@link PageViewsReport.anchorShift}.
+ */
+export interface AnchorShift {
+    x: number;
+    y: number;
+}
+
 /** Update the painted window (scroll / zoom / resize). Latest-wins. */
 export interface SetViewportRequest extends ViewerScoped {
     type: "setViewport";
@@ -305,7 +314,7 @@ export interface SetViewportRequest extends ViewerScoped {
      * worker adds the shift since, so a scroll the client read before the
      * engine last moved the view lands where it was meant to.
      */
-    anchorShift: number;
+    anchorShift: AnchorShift;
     /**
      * Monotonic per-client sequence number. The worker echoes the latest
      * consumed value in each {@link PageViewsReport}, so the client can tell a
@@ -2739,12 +2748,13 @@ export interface PageViewsReport {
     scrollX: number;
     scrollY: number;
     /**
-     * How far, in document points, the engine has moved the view down so far
-     * — a running total, grown when pages composed above the page in view move
-     * it and the view follows to hold that page still, and by each go-to or
-     * zoom the client asked for, which lands where only the engine can place it.
+     * How far, in document points, the engine has moved the view so far, on
+     * each axis — a running total, grown when pages composed above the page in
+     * view move it and the view follows to hold that page still, when a
+     * relayout re-centres or re-clamps it, and by each go-to or zoom the client
+     * asked for, which lands where only the engine can place it.
      */
-    anchorShift: number;
+    anchorShift: AnchorShift;
     /** Authoritative scrollable extent (Rust `scroll_extent`), document points —
      *  the whole framed plane in continuous, the current page in single-page. */
     scrollWidth: number;

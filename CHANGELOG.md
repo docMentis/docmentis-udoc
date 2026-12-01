@@ -14,6 +14,9 @@ listed once, by package. Its major and minor version are those of the
   laid out, just after it opens, by `goToPage`, a link, an outline item or a
   search result, stays there, where in a document whose pages differ in size
   the view could go back to where it was, often its first page.
+- Going to a place while zoomed in past the pages' width lands there across
+  the page too when the view is scrolled, resized or laid out again before it
+  shows, where it went back to the side it was scrolled to.
 
 ## [0.8.27] - 2026-11-30
 

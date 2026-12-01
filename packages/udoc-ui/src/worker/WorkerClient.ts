@@ -78,6 +78,7 @@ import type {
 } from "@docmentis/udoc-wasm";
 import { UDocError } from "@docmentis/udoc-wasm/error";
 import type {
+    AnchorShift,
     FormWidget,
     MediaFile,
     PageAnnotations,
@@ -341,7 +342,7 @@ export class WorkerClient {
     #viewportSeq = 0;
     /** The `anchorShift` of the latest fresh report — what the host's scroll,
      *  adopted from it, was read against. Sent with each viewport. */
-    #anchorShift = 0;
+    #anchorShift: AnchorShift = { x: 0, y: 0 };
 
     // --- thumbnail rendering (cache here, queue in the worker) ------------
     /** Decoded thumbnail bitmaps, keyed `page:scale`, LRU-evicted. */

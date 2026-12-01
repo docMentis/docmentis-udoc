@@ -57,6 +57,24 @@ function clampAxis(value: number, current: number, max: number): number {
 }
 
 /**
+ * The store's scroll re-clamped against an extent or a viewport that changed
+ * under it — a relayout, a resize — where nobody moved it. An axis at a
+ * negative scroll, where the engine centred content that fit, keeps it though
+ * the content may no longer fit: where the view goes then is the engine's to
+ * say (it re-clamps its own view, and a fit re-derives the zoom first), and its
+ * frame brings it. Clamped to 0 here, it would go to the engine as a move
+ * nobody made: sent before a go-to's frame has come back, it is shifted by the
+ * go-to as any scroll read before it is, and lands beside the page it showed.
+ */
+function reclampScroll(state: UIState): { scrollX: number; scrollY: number } {
+    const { scrollX, scrollY } = clampScroll(state, state.scrollX, state.scrollY);
+    return {
+        scrollX: state.scrollX < 0 ? state.scrollX : scrollX,
+        scrollY: state.scrollY < 0 ? state.scrollY : scrollY,
+    };
+}
+
+/**
  * Record a zoom change anchored at (anchorX, anchorY) — CSS px from the
  * viewport's top-left, defaulting to the viewport centre — as a `zoomRequest`
  * the Canvas forwards to the engine's `zoomAtPoint`. The reducer does **not**
@@ -320,7 +338,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 firstUncomposedPage: action.firstUncomposedPage,
                 scrollSize: action.scrollSize,
             };
-            return { ...relaid, ...clampScroll(relaid, relaid.scrollX, relaid.scrollY) };
+            return { ...relaid, ...reclampScroll(relaid) };
         }
 
         case "SET_PLANES": {
@@ -632,7 +650,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
         case "RESIZE_VIEWPORT": {
             const resized = { ...state, viewportWidth: action.width, viewportHeight: action.height };
             // Re-clamp scroll against the new viewport extent.
-            return { ...resized, ...clampScroll(resized, resized.scrollX, resized.scrollY) };
+            return { ...resized, ...reclampScroll(resized) };
         }
 
         case "SET_PAGE_INDEX":
