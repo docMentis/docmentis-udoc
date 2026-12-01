@@ -3,12 +3,13 @@
 // prints the port it listens on, and ends with the suite that started it, however
 // that ends, once its standard input closes.
 import { createServer } from "node:http";
-import { UDocNode } from "@docmentis/udoc-node";
 import { createUDocServer, DirectoryDocumentStore } from "@docmentis/udoc-server";
+import { domain, licensed } from "./e2e-identity.mjs";
 
 const [directory, options] = process.argv.slice(2);
 const server = createUDocServer({
-    udoc: await UDocNode.create({}),
+    domain,
+    ...licensed,
     store: new DirectoryDocumentStore(directory),
     ...JSON.parse(options ?? "{}"),
 });

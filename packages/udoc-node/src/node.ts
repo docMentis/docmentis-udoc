@@ -29,10 +29,6 @@ export interface UDocNodeOptions {
     /** Anonymous per-user id, so usage attributes to one user across sessions.
      *  Without one, usage attributes to the domain. */
     distinctId?: string;
-    /** The docMentis component embedding the engine, reported with every
-     *  permit request and usage event. Defaults to this package; `udoc-cli`
-     *  and `udoc-server` name themselves. */
-    wrapper?: { name: string; version: string };
 
     /** Fonts of the host's own, offered to every document — each a font
      *  file's bytes or a {@link UrlFont}, fetched once a document's text asks
@@ -89,8 +85,31 @@ export interface OpenRemoteOptions {
     withOriginal?: boolean;
 }
 
-/** The docMentis component this package is. */
-const WRAPPER = "udoc-node";
+/**
+ * A docMentis package running the engine: its name and version, which every
+ * permit request and usage event reports. Only the docMentis packages name
+ * one, never an embedder.
+ */
+export interface Wrapper {
+    name: string;
+    version: string;
+}
+
+/** This package, which a `UDocNode` reports unless a package built on it names itself. */
+const UDOC_NODE: Wrapper = { name: "udoc-node", version: WRAPPER_VERSION };
+
+/** Builds a `UDocNode` as `wrapper`; assigned in the class, the one place its constructor is reachable. */
+let construct: (options: UDocNodeOptions, wrapper: Wrapper) => Promise<UDocNode>;
+
+/**
+ * Compile the bundled engine (once per process) and return a `UDocNode` for
+ * it that reports `wrapper`, the docMentis package built on this one, in place
+ * of udoc-node. Exported from the `./internal` entry only: the wrapper is a
+ * docMentis package's to declare, never an embedder's option.
+ */
+export function createAs(options: UDocNodeOptions, wrapper: Wrapper): Promise<UDocNode> {
+    return construct(options, wrapper);
+}
 
 /** The bytes of font files kept when {@link UDocNodeOptions.fontCacheSize} is absent. */
 const FONT_CACHE_SIZE = 64 * 1024 * 1024;
@@ -111,12 +130,16 @@ export class UDocNode {
     /** The font files every session opened here shares. */
     readonly #fontCache: FontCache;
 
-    private constructor(module: WebAssembly.Module, options: UDocNodeOptions) {
+    static {
+        construct = async (options, wrapper) => new UDocNode(await compileEngine(), options, wrapper);
+    }
+
+    private constructor(module: WebAssembly.Module, options: UDocNodeOptions, wrapper: Wrapper) {
         this.#module = module;
         this.#config = {
             domain: options.domain ?? "unknown",
-            wrapper: options.wrapper?.name ?? WRAPPER,
-            wrapperVersion: options.wrapper?.version ?? WRAPPER_VERSION,
+            wrapper: wrapper.name,
+            wrapperVersion: wrapper.version,
             ...(options.license !== undefined ? { license: options.license } : {}),
             ...(options.distinctId !== undefined ? { distinctId: options.distinctId } : {}),
             disableTelemetry: options.disableTelemetry ?? false,
@@ -130,7 +153,7 @@ export class UDocNode {
 
     /** Compile the bundled engine (once per process) and return a `UDocNode` for it. */
     static async create(options: UDocNodeOptions = {}): Promise<UDocNode> {
-        return new UDocNode(await compileEngine(), options);
+        return construct(options, UDOC_NODE);
     }
 
     /**

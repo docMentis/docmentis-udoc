@@ -19,7 +19,8 @@
 // over it (`session-pool.ts`), the collaborations over the pool
 // (`collaboration.ts`), and the routes — each family a table of its own, the
 // document routes (`document.ts`) and the package routes beneath them
-// (`package.ts`), matched by `route.ts`. Here they are built over one store.
+// (`package.ts`), matched by `route.ts`. Here they are built over one store,
+// opening documents on the server's own engine (`engine.ts`).
 //
 // The server answers requests and WebSocket upgrades; it doesn't listen. Its
 // host hands it each one — `main.ts` from an HTTP server of its own, an
@@ -29,11 +30,13 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Duplex } from "node:stream";
 
 import { UDocError } from "@docmentis/udoc-node";
-import type { UDocNode, UDocSession } from "@docmentis/udoc-node";
+import type { UDocNodeOptions, UDocSession } from "@docmentis/udoc-node";
 
 import { VersionNumbers, branchOfKey } from "./branch.ts";
 import { Collaborations } from "./collaboration.ts";
 import { documentRoutes, noDocument } from "./document.ts";
+import { serverEngine } from "./engine.ts";
+import type { Engine } from "./engine.ts";
 import { HttpFailure, LICENSE_CODES, notFound } from "./http.ts";
 import { logCutter } from "./log-cut.ts";
 import { readPackage } from "./package.ts";
@@ -42,10 +45,14 @@ import type { Route } from "./route.ts";
 import { SessionPool } from "./session-pool.ts";
 import type { At, DocumentStore } from "./store.ts";
 
-export interface UDocServerOptions {
-    /** Opens each document. The embedder builds it, so the license — and
-     *  whether usage is metered — is theirs to decide. */
-    udoc: Pick<UDocNode, "open" | "openRemote">;
+/**
+ * Options for {@link createUDocServer}: where the documents are kept, how the
+ * server keeps sessions over them, and the engine's, as a `UDocNode` takes
+ * them — the license, and whether usage is metered, among them. The server
+ * opens each document on an engine of its own, built from these. Only `store`
+ * is required; every other field says its default.
+ */
+export interface UDocServerOptions extends UDocNodeOptions {
     /** Where each document is kept between sessions. */
     store: DocumentStore;
     /** The largest document accepted, in bytes. Defaults to 256 MiB. */
@@ -98,9 +105,22 @@ const DEFAULT_CUT_MIN_SAVED_BYTES = 128 * 1024;
  */
 const KEPT_ORIGIN = "udoc-server://kept";
 
-/** Build the server over `options.store`: its routes are the document routes (see `documentRoutes`), beneath `options.basePath`. */
+/**
+ * Build the server over `options.store`: its routes are the document routes
+ * (see `documentRoutes`), beneath `options.basePath`. It opens each document on
+ * an engine of its own, under the license `options` gives, and the engine is
+ * told udoc-server is running it.
+ */
 export function createUDocServer(options: UDocServerOptions): UDocServer {
-    const { udoc, store, basePath = "" } = options;
+    return serverOn(serverEngine(options), options);
+}
+
+/**
+ * The server {@link createUDocServer} builds, opening each document on `udoc`:
+ * the server's own engine, or a test's fake. Not exported from the package.
+ */
+export function serverOn(udoc: Engine, options: UDocServerOptions): UDocServer {
+    const { store, basePath = "" } = options;
     const maxUploadBytes = options.maxUploadBytes ?? DEFAULT_MAX_UPLOAD_BYTES;
     const numbers = new VersionNumbers(store);
     // A pooled session is one branch's, by its key.
@@ -157,7 +177,7 @@ export function createUDocServer(options: UDocServerOptions): UDocServer {
  * read.
  */
 async function reopen(
-    udoc: Pick<UDocNode, "openRemote">,
+    udoc: Pick<Engine, "openRemote">,
     store: DocumentStore,
     id: string,
     at: At,

@@ -10,18 +10,12 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 
 import { UDocError, isFileFormat } from "@docmentis/udoc-node";
-import type {
-    BindingData,
-    FileFormat,
-    PageExportFormat,
-    SaveStrategy,
-    UDocNode,
-    UDocSession,
-} from "@docmentis/udoc-node";
+import type { BindingData, FileFormat, PageExportFormat, SaveStrategy, UDocSession } from "@docmentis/udoc-node";
 
 import { BRANCH_ID, MINTED_ID, branchKey } from "./branch.ts";
 import type { VersionNumbers } from "./branch.ts";
 import type { Collaborations } from "./collaboration.ts";
+import type { Engine } from "./engine.ts";
 import { HttpFailure, bytes, failureOf, json, noContent, notFound } from "./http.ts";
 import type { Reply, Upgrade } from "./http.ts";
 import { readPackage } from "./package.ts";
@@ -33,7 +27,7 @@ import type { At, DocumentStore, KeptDocument, KeptVersion } from "./store.ts";
 
 export interface DocumentRoutesOptions {
     /** Opens each upload. */
-    udoc: Pick<UDocNode, "open">;
+    udoc: Pick<Engine, "open">;
     /** Where each document is kept. */
     store: DocumentStore;
     /** The sessions open over what is kept, one per branch, by its key. */

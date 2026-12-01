@@ -15,14 +15,12 @@ import { resolve } from "node:path";
 import process from "node:process";
 import { parseArgs } from "node:util";
 
-import { UDocNode } from "@docmentis/udoc-node";
 import type { UDocNodeOptions } from "@docmentis/udoc-node";
 
 import { readConfigFile, settingsOf } from "./config.ts";
 import { failureReply, notFound, refuseUpgrade, writeReply } from "./http.ts";
 import { createUDocServer } from "./server.ts";
 import { DirectoryDocumentStore } from "./store.ts";
-import { WRAPPER_VERSION } from "./version.ts";
 
 const USAGE = `Usage: udoc-server [--config <path>] [--port <n>] [--host <address>]
                    [--data-dir <path>] [--session-timeout <seconds>] [--session-pool <n>]
@@ -70,12 +68,8 @@ async function main(): Promise<void> {
         configPath,
     );
 
-    const udoc = await UDocNode.create({
-        ...licenseFromEnvironment(),
-        wrapper: { name: "udoc-server", version: WRAPPER_VERSION },
-    });
     const server = createUDocServer({
-        udoc,
+        ...licenseFromEnvironment(),
         store: new DirectoryDocumentStore(dataDir),
         sessionTimeoutMs: sessionTimeout * 1000,
         sessionPool,

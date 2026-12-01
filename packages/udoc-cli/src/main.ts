@@ -9,7 +9,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { extname } from "node:path";
 import process from "node:process";
 
-import { UDocError, UDocNode } from "@docmentis/udoc-node";
+import { UDocError } from "@docmentis/udoc-node";
+import { createAs } from "@docmentis/udoc-node/internal";
 import type { FileFormat, UDocNodeOptions, UDocSession } from "@docmentis/udoc-node";
 
 import { USAGE, UsageError, parseInvocation } from "./args.js";
@@ -110,10 +111,7 @@ async function pageCount({ input, password, delimiter }: PageCountInvocation): P
 
 async function open(input: string, password: string | undefined, delimiter: string | undefined): Promise<UDocSession> {
     const bytes = await fileIo(readFile(input));
-    const udoc = await UDocNode.create({
-        ...licenseFromEnvironment(),
-        wrapper: { name: "udoc-cli", version: WRAPPER_VERSION },
-    });
+    const udoc = await createAs(licenseFromEnvironment(), { name: "udoc-cli", version: WRAPPER_VERSION });
     const format = signaturelessFormat(input);
     const session = await udoc.open(bytes, {
         ...(format !== undefined && { format }),

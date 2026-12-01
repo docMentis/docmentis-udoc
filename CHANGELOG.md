@@ -46,6 +46,24 @@ listed once, by package. Its major and minor version are those of the
   pointer's distance from the strip's left edge picks how deep, and its side
   of the line picks the run above or below.
 
+### udoc-node
+
+#### Removed
+
+- `UDocNodeOptions.wrapper`. A `UDocNode` always reports itself as udoc-node
+  to the docMentis service; only the docMentis packages built on it,
+  udoc-server and udoc-cli, report their own names.
+
+### udoc-server
+
+#### Changed
+
+- `createUDocServer` opens documents on an engine of its own, which reports
+  udoc-server as the component running it, so its options are
+  `UDocNodeOptions`, as `UDocNode.create` takes them — `license`, `domain`,
+  the fonts and the rest — with its own, in place of `udoc`, a `UDocNode` the
+  embedder built.
+
 ## [0.8.26] - 2026-11-29
 
 Built on `@docmentis/udoc-wasm` 0.8.29.

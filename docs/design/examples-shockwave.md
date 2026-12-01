@@ -320,8 +320,8 @@ them follow the `react-vite` example, StrictMode's second effect run included.
 decided version's review, in the editor, joined to udoc-server's collaboration
 through the gate, on the same page and in the same card the viewer fills.
 
-**Licensing.** The browser packages and `UDocNode` each take a permit for each
-session. The backend builds its `UDocNode` with `UDOC_LICENSE` and
+**Licensing.** The browser packages and udoc-server each take a permit for
+each session. The backend gives each tenant's udoc-server `UDOC_LICENSE` and
 `UDOC_DOMAIN` from the environment when they're set, as udoc-server's own
 command does.
 

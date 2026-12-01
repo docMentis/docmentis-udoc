@@ -34,12 +34,12 @@ import type {
     FileFormat,
     PageExportFormat,
     SaveStrategy,
-    UDocNode,
     UDocSession,
     UDocType,
 } from "@docmentis/udoc-node";
 
-import { createUDocServer } from "../src/server.ts";
+import type { Engine } from "../src/engine.ts";
+import { serverOn } from "../src/server.ts";
 import type { UDocServerOptions } from "../src/server.ts";
 import { DirectoryDocumentStore } from "../src/store.ts";
 import { IMAGE_BLOB, PEER, checkpointEntries, packageZip } from "./package-zip.ts";
@@ -336,14 +336,10 @@ const HOST_BODY = JSON.stringify({ error: "host" });
 async function serve(
     t: Context,
     directory: string,
-    options: Omit<UDocServerOptions, "udoc" | "store"> = {},
+    options: Omit<UDocServerOptions, "store"> = {},
     udoc = new FakeUDoc(),
 ) {
-    const server = createUDocServer({
-        udoc: udoc as unknown as Pick<UDocNode, "open" | "openRemote">,
-        store: new DirectoryDocumentStore(directory),
-        ...options,
-    });
+    const server = serverOn(udoc as unknown as Engine, { store: new DirectoryDocumentStore(directory), ...options });
     const http = createServer((request, response) => {
         if (!server.handleRequest(request, response)) response.writeHead(HOST_STATUS).end(HOST_BODY);
     });

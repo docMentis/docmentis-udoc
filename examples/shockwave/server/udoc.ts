@@ -26,7 +26,6 @@ import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { Duplex } from "node:stream";
 
-import { UDocNode } from "@docmentis/udoc-node";
 import type { Automation, BindingData, BindingReport, PresentationBindingEntry } from "@docmentis/udoc-node";
 import { DirectoryDocumentStore, MAIN_BRANCH, createUDocServer } from "@docmentis/udoc-server";
 import type { KeptDocument, UDocServer } from "@docmentis/udoc-server";
@@ -157,14 +156,14 @@ interface Maker {
 }
 
 /**
- * A udoc-server for each tenant over its documents, opening them with one
- * `UDocNode` under `UDOC_LICENSE` and `UDOC_DOMAIN` when they're set, as
- * udoc-server's own command does; without them, usage is free and metered.
+ * A udoc-server for each tenant over its documents, opening them under
+ * `UDOC_LICENSE` and `UDOC_DOMAIN` when they're set, as udoc-server's own
+ * command does; without them, usage is free and metered.
  */
 export async function createUdoc(db: DatabaseSync): Promise<Udoc> {
     const license = process.env.UDOC_LICENSE;
     const domain = process.env.UDOC_DOMAIN;
-    const udoc = await UDocNode.create({ ...(license ? { license } : {}), ...(domain ? { domain } : {}) });
+    const licensed = { ...(license ? { license } : {}), ...(domain ? { domain } : {}) };
     const token = randomBytes(32).toString("base64url");
     const origin = `http://127.0.0.1:${config.port}`;
     const tenants = new Map<string, { server: UDocServer; store: DirectoryDocumentStore }>();
@@ -191,7 +190,7 @@ export async function createUdoc(db: DatabaseSync): Promise<Udoc> {
         let kept = tenants.get(tenantId);
         if (!kept) {
             const store = new TenantStore(join(config.dataDir, "udoc", tenantId));
-            kept = { store, server: createUDocServer({ udoc, store, basePath: BASE }) };
+            kept = { store, server: createUDocServer({ ...licensed, store, basePath: BASE }) };
             tenants.set(tenantId, kept);
         }
         return kept;
