@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { check, finish, serve, temporaryStore, upload } from "./e2e-harness.mjs";
+import { licensed } from "./e2e-identity.mjs";
 import { root } from "./packages.mjs";
 
 /** A document of each type whose count of pages or sheets an edit changes, and that edit. */
@@ -76,7 +77,10 @@ try {
         page.on("pageerror", (error) => uncaught.push(error.message));
         await page.goto(`${vite.resolvedUrls.local[0]}e2e-browser.html`);
         await page.waitForFunction("window.cutReady === true", null, { timeout: 120_000 });
-        const results = await page.evaluate(([document, command]) => window.runCut(document, command), [id, insert]);
+        const results = await page.evaluate(
+            ([document, command, options]) => window.runCut(document, command, options),
+            [id, insert, licensed],
+        );
         for (const { name, ok, detail } of results) check(name, ok, detail);
         // Fetched by the browser itself, on its way back from behind each cut.
         for (const route of ["cuts", "cuts/1/crdt", "cuts/2/crdt"]) {

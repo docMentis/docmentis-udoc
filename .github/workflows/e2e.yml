@@ -39,4 +39,9 @@ jobs:
                   cache: npm
             - run: npm ci
             - run: npm run build
+            # Licensed, the suites need no permits and report no usage
+            # (scripts/e2e-identity.mjs). A fork's pull request gets no secrets,
+            # and runs on free usage.
             - run: npm run e2e
+              env:
+                  UDOC_LICENSE: ${{ secrets.UDOC_LICENSE }}

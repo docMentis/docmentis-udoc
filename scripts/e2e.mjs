@@ -12,10 +12,12 @@
 //   scripts/e2e-browser.mjs         the log cuts with the real editor, in headless Chrome
 //
 // usage: npm run e2e -- [suite] [document type], after a build. It runs on the
-// packages as `npm run build` left them, and on the engine they link or pin. Run
-// by .github/workflows/e2e.yml.
+// packages as `npm run build` left them, and on the engine they link or pin, with
+// the license in UDOC_LICENSE if there is one (scripts/e2e-identity.mjs). Run by
+// .github/workflows/e2e.yml.
 import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { describe } from "./e2e-identity.mjs";
 import { root } from "./packages.mjs";
 
 const SUITES = ["collaboration", "log-cut", "copies", "branches", "browser"];
@@ -64,6 +66,7 @@ function runSuite(name) {
     });
 }
 
+console.log(`[e2e] engine: ${describe()}`);
 const failedSuites = [];
 for (const name of only ? [only] : SUITES) {
     console.log(`\n[e2e] suite: ${name}`);

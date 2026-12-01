@@ -6,6 +6,8 @@ import { UDocEditor } from "@docmentis/udoc-editor";
 import { UDocViewer } from "@docmentis/udoc-viewer";
 
 const results = [];
+/** What every editor and viewer is created with: the suites' license, if any (scripts/e2e-identity.mjs). */
+let licensed = {};
 const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail: String(detail) });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -37,7 +39,7 @@ async function scenario(id, command) {
     const failures = [];
 
     async function editor(name) {
-        const ui = await UDocEditor.create(null);
+        const ui = await UDocEditor.create(null, licensed);
         ui.on("collaboration:failed", ({ code, reason }) => failures.push(`${name}: ${code} ${reason}`));
         await ui.openRemote(packageUrl);
         return ui;
@@ -155,13 +157,13 @@ async function checkpoints(id, before, insert) {
     const { versions } = await (await fetch(`/documents/${id}/checkpoints`)).json();
     check("the checkpoints are listed", versions[0] === 0 && versions[1] === 1 && versions[2] === 2, versions);
 
-    const viewer = await UDocViewer.create(null);
+    const viewer = await UDocViewer.create(null, licensed);
     await viewer.openRemote(`/documents/${id}/checkpoints/0/package`);
     check("viewer: checkpoint v0 is the document as uploaded", count(viewer) === before, count(viewer));
     await readOnlyCheckpoint("viewer", viewer, id, before + 1, insert);
     viewer.destroy();
 
-    const editor = await UDocEditor.create(null);
+    const editor = await UDocEditor.create(null, licensed);
     await readOnlyCheckpoint("editor", editor, id, before + 1, insert);
     check("editor: it stays in view mode", editor.mode === "view", editor.mode);
     editor.setMode("edit");
@@ -171,7 +173,7 @@ async function checkpoints(id, before, insert) {
     const container = document.createElement("div");
     container.style.cssText = "width: 1000px; height: 700px";
     document.body.append(container);
-    const shown = await UDocEditor.create(container);
+    const shown = await UDocEditor.create(container, licensed);
     const offered = () => ({
         modeSwitch: container.querySelector(".udoc-mode-switch")?.childElementCount ?? 0,
         tabs: [...container.querySelectorAll(".udoc-ribbon__tab:not(.udoc-ribbon__tab--more)")].map(
@@ -206,7 +208,8 @@ async function checkpoints(id, before, insert) {
     editor.destroy();
 }
 
-window.runCut = async (id, command) => {
+window.runCut = async (id, command, options) => {
+    licensed = options;
     try {
         const { before, insert } = await scenario(id, command);
         await checkpoints(id, before, insert);

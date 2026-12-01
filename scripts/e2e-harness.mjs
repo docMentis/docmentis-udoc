@@ -11,6 +11,7 @@ import { initSync, startSession } from "@docmentis/udoc-wasm";
 import { bundledFontUrls, bundledGeographyUrl, bundledWasmUrl } from "@docmentis/udoc-wasm/meta-url";
 import WebSocket from "ws";
 import yauzl from "yauzl";
+import { domain, licensed, wrapper } from "./e2e-identity.mjs";
 import { root } from "./packages.mjs";
 
 /** The demo's sample documents, which the suites edit. */
@@ -108,6 +109,7 @@ export async function cutsOf(kept, branch = "main") {
 export async function upload(base, t) {
     const body = t.bytes ?? (await readFile(join(SAMPLES, t.file)));
     const response = await fetch(`${base}/documents`, { method: "POST", body });
+    if (!response.ok) throw new Error(`upload ${t.file}: ${response.status} ${(await response.text()).slice(0, 300)}`);
     return (await response.json()).id;
 }
 
@@ -130,14 +132,14 @@ export async function served(base, id) {
 
 let engineLoaded = false;
 
-/** A new session on the real engine, loaded on the first call. */
+/** A new session on the real engine, loaded on the first call, as the suites run it (scripts/e2e-identity.mjs). */
 export async function newSession() {
     if (!engineLoaded) {
         initSync({ module: new WebAssembly.Module(await readFile(new URL(bundledWasmUrl))) });
         engineLoaded = true;
     }
     return startSession(
-        { domain: "unknown", wrapper: "udoc-node", wrapperVersion: null },
+        { domain, wrapper: wrapper.name, wrapperVersion: wrapper.version, ...licensed },
         bundledFontUrls,
         [],
         bundledGeographyUrl,
