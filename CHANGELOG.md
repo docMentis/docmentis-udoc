@@ -27,6 +27,11 @@ listed once, by package. Its major and minor version are those of the
 - `setOverlay` with another source under an id already set replaces the
   overlay's elements at once, where those on screen stayed as the old
   source made them until their page scrolled away.
+- An annotation drawn with the Annotate tab's tools, and a reply to a
+  comment, gets a name (`/NM`) of its own, as one `addPageAnnotation` adds
+  without a name does, so `patchPageAnnotation` and the other page-annotation
+  calls find it. It had none, so a call naming `null` found the first
+  annotation on the page without a name, not the one drawn.
 
 ## [0.8.27] - 2026-11-30
 

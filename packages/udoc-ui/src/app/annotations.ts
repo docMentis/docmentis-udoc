@@ -350,16 +350,31 @@ function markupEntries(style: AnnotationStyle, author: string | null, now: Date)
     };
 }
 
+/**
+ * A name (`/NM`) for an annotation made here, as legacy made one: a UUID. The
+ * page-annotation calls find an annotation by its name, so one each tool
+ * draws, and each reply, gets its own, as one a host adds without a name does.
+ */
+export function annotationName(): string {
+    // `crypto.randomUUID` is there only in a secure context.
+    const cryptoObj = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+    if (cryptoObj?.randomUUID) return cryptoObj.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+    });
+}
+
 /** The annotation `kind` makes in `rect`, drawn in `style` — its colour and its
  *  line, each when its subtype is drawn in one (see {@link DRAWS}); its
  *  subtype's own entries carry the rest — modified `now`, with the Print flag a
- *  comment carries, and no id or appearance: the insert mints the one and
- *  generates the other. */
+ *  comment carries, a name of its own ({@link annotationName}), and no id or
+ *  appearance: the insert mints the one and generates the other. */
 function commented(rect: Rect, style: AnnotationStyle, kind: AnnotationKind, now: Date): Annotation {
     return {
         rect,
         contents: null,
-        name: null,
+        name: annotationName(),
         modified: dateTime(now),
         flags: {
             invisible: false,
@@ -890,17 +905,18 @@ export function threadHolding(threads: readonly Comment[], page: PageComments, i
 /**
  * A reply to `parent`: a text annotation on its page that answers it (`/IRT`,
  * its reply type left to the default, `/R`), holding `richContents`, by
- * `author`, made and modified `now`. It takes `parent`'s rect and the Print,
- * NoZoom and NoRotate flags. A processor shows it in `parent`'s thread and not
- * on the page (§12.5.6.2); the insert narrows its text and generates the
- * appearance PDF 2.0 still asks of it. Null for a `parent` with no id yet.
+ * `author`, made and modified `now`, with a name of its own
+ * ({@link annotationName}). It takes `parent`'s rect and the Print, NoZoom and
+ * NoRotate flags. A processor shows it in `parent`'s thread and not on the page
+ * (§12.5.6.2); the insert narrows its text and generates the appearance PDF 2.0
+ * still asks of it. Null for a `parent` with no id yet.
  */
 export function replyTo(parent: Annotation, richContents: string, author: string | null, now: Date): Annotation | null {
     if (parent.id === undefined) return null;
     return {
         rect: parent.rect,
         contents: null,
-        name: null,
+        name: annotationName(),
         modified: dateTime(now),
         flags: {
             invisible: false,

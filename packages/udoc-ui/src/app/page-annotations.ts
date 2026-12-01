@@ -22,6 +22,7 @@ import { Command } from "../worker/commands.js";
 import type { WorkerClient } from "../worker/WorkerClient.js";
 import type { Action } from "./actions.js";
 import { applyAnnotationPatch } from "./annotation-patch.js";
+import { annotationName } from "./annotations.js";
 import type { AnnotationPatch } from "./annotation-patch.js";
 import type { UIState } from "./state.js";
 
@@ -124,7 +125,7 @@ export function createPageAnnotations(deps: PageAnnotationsDeps) {
             inserted.push({
                 ...annotation,
                 id: annotation.id ?? (await newId()),
-                name: annotation.name ?? generateAnnotationName(),
+                name: annotation.name ?? annotationName(),
             });
         }
         // The insert selects what it inserts, as the Annotate tab's tools want; a host's
@@ -340,14 +341,4 @@ export function createPageAnnotations(deps: PageAnnotationsDeps) {
             unsubSelect();
         },
     };
-}
-
-/** A name for an annotation added without one, as legacy made it: a UUID. */
-function generateAnnotationName(): string {
-    const cryptoObj = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-    if (cryptoObj?.randomUUID) return cryptoObj.randomUUID();
-    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-        const r = (Math.random() * 16) | 0;
-        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
-    });
 }

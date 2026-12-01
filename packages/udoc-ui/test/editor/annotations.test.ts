@@ -1,6 +1,7 @@
 /**
  * The Annotate tab's annotations: that a drawn one's rect takes in all it
- * inks, and a restyle keeps it so; that a restyle reaches only the annotations
+ * inks, and a restyle keeps it so; that each drawn one, and each reply, has a
+ * name of its own; that a restyle reaches only the annotations
  * whose appearance the change shows in, and writes only the entry it edits;
  * what the Format controls show and act on; which annotations the comment
  * popup shows, and when it is open; and what colour a text box and a stamp
@@ -30,6 +31,7 @@ import {
     commentOpen,
     dateTime,
     parseDateTime,
+    replyTo,
     restyled,
     selectedComment,
 } from "../../src/app/annotations.ts";
@@ -125,6 +127,30 @@ test("a markup's quads run along the text's upper edge first, and its rect takes
     assert.ok(highlight.rect.x0 <= 50 - 3 && highlight.rect.x1 >= 150 + 3);
     assert.equal(highlight.borderStyle, null, "a markup is drawn with no line of its own");
     assert.deepEqual(highlight.color, { components: [1, 1, 0], colorSpace: "deviceRgb" }, "yellow");
+});
+
+test("each annotation a tool draws, and each reply, has a name of its own, which the page-annotation calls find it by", () => {
+    const box = [
+        { x: 100, y: 300 },
+        { x: 300, y: 400 },
+    ];
+    const first = drawn("rectangle", box);
+    const second = drawn("rectangle", box);
+    const run: SelectionQuad = {
+        page: 0,
+        points: [
+            { x: 50, y: 200 },
+            { x: 150, y: 200 },
+            { x: 150, y: 212 },
+            { x: 50, y: 212 },
+        ],
+    };
+    const highlight = markupFor("highlight", [run], annotationStyle("highlight", {}), null, NOW)!;
+    const reply = replyTo({ ...first, id: "0-1" }, "<body><p>Agreed</p></body>", "Walter", NOW)!;
+    const names = [first, second, highlight, reply].map((annotation) => annotation.name);
+    for (const name of names)
+        assert.match(name ?? "", /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    assert.equal(new Set(names).size, names.length, "no two alike, though two are drawn alike");
 });
 
 test("a restyle reaches only annotations its change shows in, and writes only what it edits", () => {
