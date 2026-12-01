@@ -182,6 +182,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 mode,
                 pointerMode: mode === state.mode ? state.pointerMode : { kind: "select" },
                 pageCount: action.pageCount ?? action.firstUncomposedPage,
+                pageCountKnown: action.pageCount !== null,
                 firstUncomposedPage: action.firstUncomposedPage,
                 scrollSize: action.scrollSize,
                 disabledPanels,
@@ -239,6 +240,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 extensionDocument: { docType: action.docType, sourceFormat: action.sourceFormat },
                 features: action.features,
                 pageCount: 0,
+                pageCountKnown: false,
                 firstUncomposedPage: 0,
                 scrollSize: { width: 0, height: 0 },
                 disabledPanels: new Set<PanelTab>([...LEFT_PANEL_TABS, ...RIGHT_PANEL_TABS]),
@@ -259,6 +261,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 loadProgress: null,
                 refusal: action.refusal ?? null,
                 pageCount: 0,
+                pageCountKnown: false,
                 firstUncomposedPage: 0,
                 docType: null,
                 sourceFormat: null,
@@ -298,6 +301,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 renamingSlideSection: null,
                 renamingSheet: null,
                 pageCount: 0,
+                pageCountKnown: false,
                 firstUncomposedPage: 0,
                 planeCount: 0,
                 currentPlane: 0,
@@ -325,6 +329,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             const relaid = {
                 ...state,
                 pageCount: action.pageCount ?? action.firstUncomposedPage,
+                pageCountKnown: action.pageCount !== null,
                 firstUncomposedPage: action.firstUncomposedPage,
                 scrollSize: action.scrollSize,
             };
@@ -653,7 +658,14 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             return { ...state, shownPages: { start: action.start, end: action.end } };
 
         case "NAVIGATE_TO_PAGE": {
-            const pageIndex = clamp(Math.round(action.pageIndex), 0, Math.max(0, state.pageCount - 1));
+            // A page past those composed of an open flow document whose total
+            // isn't known yet is gone to as asked: the worker composes up to
+            // it, or to the document's end and its last page. A worksheet's
+            // grid keeps the clamp: a page its grid hasn't composed would
+            // compose every row.
+            const unbounded = state.status === "ready" && !state.pageCountKnown && state.docType !== "spreadsheet";
+            const last = unbounded ? Infinity : Math.max(0, state.pageCount - 1);
+            const pageIndex = clamp(Math.round(action.pageIndex), 0, last);
             // Update the displayed page optimistically and raise a navRequest
             // the shell forwards to the worker (which owns per-page offsets and
             // does the actual scroll). The seq bumps even when the page is

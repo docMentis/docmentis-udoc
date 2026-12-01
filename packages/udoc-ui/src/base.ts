@@ -1116,7 +1116,13 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
         return this.shell.pageAnnotations.removePageAnnotation(page, name);
     }
 
-    /** Scroll the viewport to page index `page` (0-based, clamped to the pages composed). */
+    /**
+     * Scroll the viewport to page index `page` (0-based, clamped to the
+     * document's pages). On a document still composing pages whose total isn't
+     * known yet, as a Word document is just after it opens, a page past
+     * {@link pageCount} composes first, and one past the document's end goes to
+     * its last page; {@link currentPage} reads `page` until the view lands.
+     */
     goToPage(page: number): void {
         this.shell.dispatch({ type: "NAVIGATE_TO_PAGE", pageIndex: page });
     }

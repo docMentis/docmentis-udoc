@@ -8,6 +8,13 @@ listed once, by package. Its major and minor version are those of the
 
 ### udoc-viewer and udoc-editor
 
+#### Changed
+
+- `goToPage` on a Word document whose pages are still being laid out, as
+  just after it opens, goes to the page asked for, laying the pages out up to
+  it, where it stopped at the last page laid out so far; a page past the
+  document's end goes to its last page.
+
 #### Fixed
 
 - Going to a page or a place while a document's later pages are still being

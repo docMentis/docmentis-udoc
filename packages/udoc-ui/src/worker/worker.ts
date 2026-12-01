@@ -1925,12 +1925,23 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 viewers[v]!.viewportSeq = msg.seq;
                 if (session) {
                     const before = session.viewState(v);
+                    const composed = session.firstUncomposedPage(VIEWER);
                     session.goToPage(v, msg.index);
+                    // A flow document composes up to the page a jump goes to,
+                    // and to its end for a page past it, its total known
+                    // then: that jump goes to its last page.
+                    const total = session.pageCount(v);
+                    if (total !== undefined && total > 0 && msg.index >= total) session.goToPage(v, total - 1);
                     // Adopt the viewer's resulting (clamped) scroll as our
                     // last-known view, and count the jump into its anchor
                     // shift (see adoptScroll). The next frame streams the new
                     // scroll + current page back (see emitPageViews).
                     adoptScroll(session, v, before);
+                    // The pages the jump composed, posted as a compose-ahead
+                    // step posts its own, so the host counts them as it lands.
+                    if (session.firstUncomposedPage(VIEWER) !== composed) {
+                        scope.postMessage({ type: "composed", layout: layoutOf(session) });
+                    }
                 }
                 scheduleFrame();
                 break;

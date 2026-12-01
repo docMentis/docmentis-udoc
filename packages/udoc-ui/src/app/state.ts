@@ -635,6 +635,13 @@ export interface UIState {
      * remove pages; 0 when no document is open.
      */
     pageCount: number;
+    /**
+     * Whether {@link UIState.pageCount} is the document's total, which the
+     * engine knows, rather than the pages composed so far: false for a flow
+     * document until a compose step reports it complete, and with no document
+     * open.
+     */
+    pageCountKnown: boolean;
 
     /**
      * The open document's first page not composed — where the idle
@@ -1245,6 +1252,7 @@ export const initialState: UIState = {
     sourceFormat: null,
     extensionDocument: null,
     pageCount: 0,
+    pageCountKnown: false,
     firstUncomposedPage: 0,
     planeCount: 0,
     currentPlane: 0,

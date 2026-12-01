@@ -3002,7 +3002,8 @@ export type PlanesReport = { type: "planes" } & PlaneInfo;
  * is `complete`. The worker starts composing ahead once an opened document has
  * painted, and again after each edit, sheet switch and font re-shape, until it
  * is complete. A worksheet's grid composes ahead by its rows, whose extent is
- * known before they are, so it posts none.
+ * known before they are, so it posts none. A jump to a page a flow document
+ * hadn't composed yet, which composes up to it, posts one too.
  */
 export interface ComposedReport {
     type: "composed";
