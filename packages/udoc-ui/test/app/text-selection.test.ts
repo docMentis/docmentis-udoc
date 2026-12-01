@@ -39,6 +39,11 @@ test("a deck's or an image's text in a shape is text; the shape, slides and page
 });
 
 test("a workbook's cells aren't text, nor is no selection at all", () => {
-    assert.equal(isTextSelection(sel({ spreadsheet: { cells: { sheet: "0-7", anchor: {}, focus: {} } } })), false);
+    assert.equal(
+        isTextSelection(
+            sel({ spreadsheet: { cells: { sheet: "0-7", ranges: [], activeRange: 0, activeCell: {}, entry: null } } }),
+        ),
+        false,
+    );
     assert.equal(isTextSelection(null), false);
 });

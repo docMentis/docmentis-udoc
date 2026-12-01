@@ -78,7 +78,7 @@ import type {
     WasmSession,
 } from "@docmentis/udoc-wasm";
 import { UDocError } from "@docmentis/udoc-wasm/error";
-import type { AcroForm, UDocCommand, UDocOutcome, UDocSelection } from "@docmentis/udoc-wasm";
+import type { AcroForm, UDocCommand, UDocOutcome } from "@docmentis/udoc-wasm";
 import { createLanes } from "./lanes.js";
 import type { Job, Task } from "./lanes.js";
 import { Selection } from "./selection.js";
@@ -2470,13 +2470,10 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "widenSheetSelection": {
                 // Presence, not an edit: the selection re-stated over whole
-                // rows or columns.
+                // rows or columns, as Shift+Space and Ctrl+Space do.
                 if (session) {
-                    const widened = widenedSheetSelection(session.selection(), msg.to);
-                    if (widened) {
-                        emitSelection(true, session.setSelection(VIEWER, widened));
-                        refreshChrome(session);
-                    }
+                    emitSelection(true, session.widenCellSelection(VIEWER, msg.to));
+                    refreshChrome(session);
                 }
                 break;
             }
@@ -3823,29 +3820,4 @@ function reply(id: number | undefined, result: unknown, error?: unknown, transfe
     } else {
         scope.postMessage({ _id: id, ok: true, result }, transfer ?? []);
     }
-}
-
-/** `selection` widened to the whole rows or columns its worksheet block spans:
- *  whole rows to columns, or whole columns to rows, are the whole sheet; `null`
- *  for any selection that isn't on a worksheet's grid. */
-function widenedSheetSelection(selection: UDocSelection | undefined, to: "rows" | "columns"): UDocSelection | null {
-    if (selection === undefined || !("spreadsheet" in selection)) return null;
-    const sheetSelection = selection.spreadsheet;
-    if (typeof sheetSelection === "string" || "drawingAnchors" in sheetSelection) return null;
-    if ("cells" in sheetSelection || "entry" in sheetSelection) {
-        const { sheet, anchor, focus } = "cells" in sheetSelection ? sheetSelection.cells : sheetSelection.entry;
-        return {
-            spreadsheet:
-                to === "rows"
-                    ? { rows: { sheet, anchor: anchor.row, focus: focus.row } }
-                    : { columns: { sheet, anchor: anchor.column, focus: focus.column } },
-        };
-    }
-    if ("rows" in sheetSelection) {
-        return to === "rows" ? selection : { spreadsheet: { all: { sheet: sheetSelection.rows.sheet } } };
-    }
-    if ("columns" in sheetSelection) {
-        return to === "columns" ? selection : { spreadsheet: { all: { sheet: sheetSelection.columns.sheet } } };
-    }
-    return selection;
 }
