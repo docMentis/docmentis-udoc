@@ -510,6 +510,8 @@ export const ru: Messages = {
     "print.slidesFromAfterTo": "Первый слайд не может идти после последнего.",
     "print.pagesCustomInvalid": "Введите номера страниц и диапазоны от 1 до {count}, например 1,3,5-8.",
     "print.slidesCustomInvalid": "Введите номера слайдов и диапазоны от 1 до {count}, например 1,3,5-8.",
+    "print.pagesNoneShown": "Ни одна из этих страниц не показана.",
+    "print.slidesNoneShown": "Ни один из этих слайдов не показан.",
 
     // Password dialog
     "password.title": "Требуется пароль",

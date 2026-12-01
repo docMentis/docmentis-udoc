@@ -960,6 +960,10 @@ export interface Messages {
     "print.pagesCustomInvalid": string;
     /** Enter slides and ranges from 1 to {count}, like 1,3,5-8. */
     "print.slidesCustomInvalid": string;
+    /** None of those pages is shown. */
+    "print.pagesNoneShown": string;
+    /** None of those slides is shown. */
+    "print.slidesNoneShown": string;
 
     // Password dialog
     /** Password Required */

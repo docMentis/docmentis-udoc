@@ -499,6 +499,8 @@ export const zhTW: Messages = {
     "print.slidesFromAfterTo": "起始投影片不能在結束投影片之後。",
     "print.pagesCustomInvalid": "請輸入 1 到 {count} 之間的頁碼和範圍，例如 1,3,5-8。",
     "print.slidesCustomInvalid": "請輸入 1 到 {count} 之間的投影片編號和範圍，例如 1,3,5-8。",
+    "print.pagesNoneShown": "這些頁面皆未顯示。",
+    "print.slidesNoneShown": "這些投影片皆未顯示。",
 
     // Password dialog
     "password.title": "需要密碼",

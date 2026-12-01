@@ -2682,6 +2682,15 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 reply(id, { batch, layout: layoutOf(session) });
                 break;
             }
+            case "setPageSubset": {
+                if (!session) throw new Error("engine worker: setPageSubset before open");
+                session.setPageSubset(msg.pages);
+                // The pages re-stack: the next frame moves a view off a page
+                // left out and repaints.
+                scheduleFrame();
+                reply(id, layoutOf(session));
+                break;
+            }
             case "pageText": {
                 if (!session) throw new Error("engine worker: pageText before open");
                 // Reading a page lays it out, so the layout after it comes back

@@ -501,6 +501,8 @@ export const ja: Messages = {
     "print.slidesFromAfterTo": "開始スライドを終了スライドより後にすることはできません。",
     "print.pagesCustomInvalid": "1から{count}までのページ番号または範囲を、1,3,5-8 のように入力してください。",
     "print.slidesCustomInvalid": "1から{count}までのスライド番号または範囲を、1,3,5-8 のように入力してください。",
+    "print.pagesNoneShown": "指定したページはどれも表示されていません。",
+    "print.slidesNoneShown": "指定したスライドはどれも表示されていません。",
 
     // Password dialog
     "password.title": "パスワードが必要です",

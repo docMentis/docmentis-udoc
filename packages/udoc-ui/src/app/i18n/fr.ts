@@ -505,6 +505,8 @@ export const fr: Messages = {
     "print.slidesFromAfterTo": "La première diapositive ne peut pas se trouver après la dernière.",
     "print.pagesCustomInvalid": "Saisissez des pages et des plages de 1 à {count}, par exemple 1,3,5-8.",
     "print.slidesCustomInvalid": "Saisissez des diapositives et des plages de 1 à {count}, par exemple 1,3,5-8.",
+    "print.pagesNoneShown": "Aucune de ces pages n’est affichée.",
+    "print.slidesNoneShown": "Aucune de ces diapositives n’est affichée.",
 
     // Password dialog
     "password.title": "Mot de passe requis",

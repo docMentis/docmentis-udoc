@@ -501,6 +501,8 @@ export const ko: Messages = {
     "print.slidesFromAfterTo": "시작 슬라이드는 끝 슬라이드보다 뒤에 올 수 없습니다.",
     "print.pagesCustomInvalid": "1에서 {count} 사이의 페이지와 범위를 1,3,5-8과 같이 입력하세요.",
     "print.slidesCustomInvalid": "1에서 {count} 사이의 슬라이드와 범위를 1,3,5-8과 같이 입력하세요.",
+    "print.pagesNoneShown": "지정한 페이지 중 표시되는 페이지가 없습니다.",
+    "print.slidesNoneShown": "지정한 슬라이드 중 표시되는 슬라이드가 없습니다.",
 
     // Password dialog
     "password.title": "암호 필요",

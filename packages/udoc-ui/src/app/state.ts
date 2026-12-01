@@ -9,6 +9,7 @@ import type {
     SlideSectionRun,
 } from "../worker/protocol.js";
 import type { AnnotationStyles } from "./annotations.js";
+import { nextShownPage, previousShownPage } from "./page-subset.js";
 import type { MessageKey } from "./i18n/index.js";
 import type {
     Automation,
@@ -124,14 +125,17 @@ export function viewDpi(state: { dpi: number | null; docType: UDocType | null })
  * The page index a step to the next (`1`) or previous (`-1`) page lands on:
  * in spread mode the next or previous spread's, past the shown spread
  * ({@link UIState.shownPages}), since a page of the shown spread is already
- * in view; otherwise the adjacent page. `null` past either end of the composed
- * pages.
+ * in view; otherwise the adjacent page — stepping over the pages the host
+ * left out ({@link UIState.pageSubset}). `null` past either end of the
+ * composed pages, or of the pages shown.
  */
 export function pageStep(state: UIState, by: 1 | -1): number | null {
     const { start, end } = state.shownPages;
     const bySpread = state.scrollMode === "spread" && end > start;
     const target = !bySpread ? state.pageIndex + by : by > 0 ? end : start - 1;
-    return target >= 0 && target < state.pageCount ? target : null;
+    if (target < 0) return null;
+    const shown = by > 0 ? nextShownPage(state.pageSubset, target) : previousShownPage(state.pageSubset, target);
+    return shown !== null && shown < state.pageCount ? shown : null;
 }
 
 /** Discrete zoom steps the in/out buttons and the zoom dropdown snap to. */
@@ -649,6 +653,15 @@ export interface UIState {
      * open.
      */
     pageCountKnown: boolean;
+
+    /**
+     * The pages the host lets the document show, as 0-based indices,
+     * ascending — null for every page. A page left out stays in the document,
+     * {@link UIState.pageCount} and every index unchanged, but no view shows
+     * it, nothing goes to it, and print doesn't print it. Null with no
+     * document open, and set again by each open.
+     */
+    pageSubset: readonly number[] | null;
 
     /**
      * The open document's first page not composed — where the idle
@@ -1262,6 +1275,7 @@ export const initialState: UIState = {
     extensionDocument: null,
     pageCount: 0,
     pageCountKnown: false,
+    pageSubset: null,
     firstUncomposedPage: 0,
     planeCount: 0,
     currentPlane: 0,

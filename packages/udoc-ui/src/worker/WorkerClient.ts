@@ -1019,6 +1019,15 @@ export class WorkerClient {
     }
 
     /**
+     * Show only `pages` (0-based indices) of the open document's pages, or
+     * every page with null; resolves with the layout after it. Rejects for no
+     * pages, one past the last, or a doc type that shows every page.
+     */
+    async setPageSubset(pages: readonly number[] | null): Promise<DocumentLayout> {
+        return (await this.#send({ type: "setPageSubset", pages: pages && [...pages] })) as DocumentLayout;
+    }
+
+    /**
      * The text of a PDF's page `page` as search reads it, null for a page the
      * document doesn't have, with the layout after it — reading a page lays
      * it out.

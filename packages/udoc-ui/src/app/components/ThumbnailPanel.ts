@@ -28,6 +28,7 @@ import {
     stackBars,
 } from "../strip-bindings.js";
 import { pageRows, thumbnailRows } from "../thumbnail-rows.js";
+import { showsPage } from "../page-subset.js";
 import type { ThumbnailRow } from "../thumbnail-rows.js";
 import { VIEW_MODE, thumbnailPlane } from "../state.js";
 import type { SlideBindingRun } from "../state.js";
@@ -183,6 +184,9 @@ interface ThumbnailSlice {
     /** The plane the strip shows ({@link thumbnailPlane}). */
     plane: number;
     pageCount: number;
+    /** The pages the document shows (`state.pageSubset`), null for every
+     *  page; the slide masters' view shows every page. */
+    pageSubset: readonly number[] | null;
     /** The current page's index (`state.pageIndex`). */
     currentPage: number;
     /** Bumped on each new document open — forces a full rebuild. */
@@ -217,6 +221,7 @@ const NO_BINDING_RUNS: readonly SlideBindingRun[] = [];
 const EMPTY_SLICE: ThumbnailSlice = {
     plane: 0,
     pageCount: 0,
+    pageSubset: null,
     currentPage: 0,
     generation: -1,
     picking: false,
@@ -236,6 +241,7 @@ function selectSlice(state: UIState): ThumbnailSlice {
     return {
         plane,
         pageCount: state.pageCount,
+        pageSubset: masters ? null : state.pageSubset,
         currentPage: state.pageIndex,
         generation: state.docGeneration,
         picking: !masters && state.mode !== VIEW_MODE && profileFor(state.docType).pageSelection,
@@ -491,8 +497,9 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
      *  what each page is from the slide masters. */
     function rebuildRows(): void {
         roles = masterPages(slice.slideMasters);
-        rows = thumbnailRows(slice.pageCount, slice.sections, slice.collapsed);
-        rowOf = pageRows(slice.pageCount, rows, slice.sections);
+        const shows = (page: number): boolean => showsPage(slice.pageSubset, page);
+        rows = thumbnailRows(slice.pageCount, slice.sections, slice.collapsed, shows);
+        rowOf = pageRows(slice.pageCount, rows, slice.sections, shows);
         sectionRows = slice.sections.map(() => -1);
         rows.forEach((row, index) => {
             if (row.kind === "section") sectionRows[row.section] = index;
@@ -1712,6 +1719,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         const regrouped =
             next.sections !== slice.sections ||
             next.collapsed !== slice.collapsed ||
+            next.pageSubset !== slice.pageSubset ||
             next.slideMasters !== slice.slideMasters;
         const renamed = next.renaming !== slice.renaming;
         const rebracketed = next.bindingRuns !== slice.bindingRuns;
@@ -1876,6 +1884,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             equality: (a, b) =>
                 a.plane === b.plane &&
                 a.pageCount === b.pageCount &&
+                a.pageSubset === b.pageSubset &&
                 a.currentPage === b.currentPage &&
                 a.generation === b.generation &&
                 a.picking === b.picking &&

@@ -104,6 +104,7 @@ import type { Collaboration, CollaborationEvent, OpenChannel } from "./collabora
 import { isCheckpointPackage, remoteCheckpoint, remoteCopy } from "./remote.js";
 import type { RemoteCheckpointResponse } from "./remote.js";
 import { PRINT_DPI, printImages, printPageOf, printPdf } from "./print.js";
+import { pageSubsetOf, nextShownPage, previousShownPage, showsPage } from "./page-subset.js";
 import type { PrintOptions, PrintPage } from "./print.js";
 import { createEffects } from "./effects.js";
 import { createReducer } from "./reducer.js";
@@ -343,6 +344,8 @@ export interface UIShell {
     find: (query: string, options?: SearchOptions & { scope?: UDocSearchScope }) => Promise<readonly SearchMatch[]>;
     /** A PDF's page `page`'s text as search reads it — null for a page the document doesn't have. */
     getPageText: (page: number) => Promise<string | null>;
+    /** Show only `pages` (0-based indices) of the open document's pages, or every page with null; the view goes to the page shown nearest the one it was on. */
+    setPageSubset: (pages: readonly number[] | null) => Promise<void>;
     /** The highlight of a PDF's page `page`'s text from `start` to `end`, UTF-16 offsets into {@link getPageText}'s. */
     getPageTextQuads: (page: number, start: number, end: number) => Promise<SearchQuad[]>;
     /** Drop the search: no query, no matches, no highlights. */
@@ -2262,7 +2265,7 @@ export function mountUIShell(
     let openInFlight: AbortController | null = null;
 
     function openSource(source: OpenSource, options: OpenOptions = {}): Promise<void> {
-        const { format, filename, delimiter, password } = options;
+        const { format, filename, delimiter, password, pageSubset } = options;
         const generation = ++sourceGeneration;
         const name = filename ?? sourceName(source);
         // Read once, whoever reads first: an extension document's `canOpen`
@@ -2297,6 +2300,12 @@ export function mountUIShell(
                 if (chosen) {
                     // It loads the source its own way.
                     reader.cancel();
+                    if (pageSubset !== undefined) {
+                        throw new UDocError(
+                            "unsupported",
+                            `open: a "${chosen.docType}" document shows every page, so it takes no pageSubset`,
+                        );
+                    }
                     if (headless) {
                         throw new UDocError(
                             "unsupported",
@@ -2324,7 +2333,7 @@ export function mountUIShell(
                 // when it doesn't open the document.
                 return layout.needsPassword && password !== undefined ? client.authenticate(password) : layout;
             },
-            { filename: name },
+            { filename: name, ...(pageSubset !== undefined ? { pageSubset } : {}) },
         );
     }
 
@@ -2377,7 +2386,12 @@ export function mountUIShell(
      */
     async function openDocument(
         open: (signal: AbortSignal) => Promise<DocumentLayout | { extension: ExtensionOpened } | null>,
-        from: { packageUrl?: string | undefined; filename?: string | undefined; checkpoint?: boolean } = {},
+        from: {
+            packageUrl?: string | undefined;
+            filename?: string | undefined;
+            checkpoint?: boolean;
+            pageSubset?: readonly number[];
+        } = {},
     ): Promise<void> {
         // What was opening gives way to this.
         openInFlight?.abort();
@@ -2412,14 +2426,23 @@ export function mountUIShell(
                 sourceFilename = from.filename;
                 return;
             }
-            const layout = opened && (await unlock(opened));
+            const unlocked = opened && (await unlock(opened));
             // Another document was opened, or this one closed, while it asked.
-            if (!layout) return;
+            if (!unlocked) return;
+            // The pages the host lets show, set before anything paints: the
+            // worker holds the first paint for the spacing applied below.
+            let layout = unlocked;
+            let pageSubset: number[] | null = null;
+            if (from.pageSubset !== undefined) {
+                pageSubset = pageSubsetOf("open", from.pageSubset, unlocked.pageCount ?? null);
+                layout = { ...unlocked, ...(await client.setPageSubset(pageSubset)) };
+            }
             store.dispatch({
                 type: "OPEN_SUCCESS",
                 pageCount: layout.pageCount ?? null,
                 firstUncomposedPage: layout.firstUncomposedPage,
                 scrollSize: layout.scrollSize,
+                pageSubset,
                 // Every feature is an edit, which a checkpoint takes none of: the
                 // mode gives way to view, and the tools that edit aren't offered.
                 features: from.checkpoint ? [] : (client.entitlements?.features ?? []),
@@ -3399,7 +3422,20 @@ export function mountUIShell(
                         : typeof jump === "object"
                           ? jump.slide.slideIndex
                           : null;
-        if (index !== null && index >= 0 && index <= last && index !== page) goToSlide(index, page);
+        // The steps step over the slides the deck doesn't show; a jump to one
+        // of those does nothing, as a link to a page left out does.
+        const { pageSubset } = store.getState();
+        const shown =
+            index === null || index < 0
+                ? null
+                : jump === "firstSlide" || jump === "nextSlide"
+                  ? nextShownPage(pageSubset, index)
+                  : jump === "lastSlide" || jump === "previousSlide"
+                    ? previousShownPage(pageSubset, index)
+                    : showsPage(pageSubset, index)
+                      ? index
+                      : null;
+        if (shown !== null && shown >= 0 && shown <= last && shown !== page) goToSlide(shown, page);
     }
 
     // Go to slide `index` from slide `from`, remembering `from` as the slide
@@ -3551,6 +3587,27 @@ export function mountUIShell(
     function clearSearch(): void {
         ++searchGeneration;
         store.dispatch({ type: "CLEAR_SEARCH" });
+    }
+
+    // Show only some of the document's pages. The view goes to the page shown
+    // nearest the one it was on, and a search in force runs again, so its
+    // matches on the pages left out go.
+    async function setPageSubset(pages: readonly number[] | null): Promise<void> {
+        const state = store.getState();
+        if (state.status !== "ready") throw new Error("setPageSubset: no document is open");
+        if (state.extensionDocument !== null) {
+            throw new UDocError(
+                "unsupported",
+                `setPageSubset: a "${state.extensionDocument.docType}" document shows every page`,
+            );
+        }
+        const set =
+            pages === null ? null : pageSubsetOf("setPageSubset", pages, state.pageCountKnown ? state.pageCount : null);
+        takeLayout(await client.setPageSubset(set));
+        store.dispatch({ type: "SET_PAGE_SUBSET", pages: set });
+        const { pageIndex } = store.getState();
+        if (!showsPage(set, pageIndex)) store.dispatch({ type: "NAVIGATE_TO_PAGE", pageIndex });
+        rerunSearch();
     }
 
     // Run `query` as `search` does, but out of sight: its matches alone, batch
@@ -4314,6 +4371,7 @@ export function mountUIShell(
             const current = masters ? slideBeforeMasters : shown ? store.getState().pageIndex : 0;
             printModal.open({
                 pageCount,
+                pageSubset: store.getState().pageSubset,
                 currentPage: Math.min(current, pageCount - 1),
                 pageNoun: profileFor(store.getState().docType).pageNoun,
                 onPrint: (chosen) =>
@@ -4330,18 +4388,28 @@ export function mountUIShell(
      *  document's, every page composed, or with `sheet` a workbook's sheet's
      *  paper. */
     async function printPages(options: PrintOptions, pageCount: number, sheet: number | null): Promise<void> {
-        const { sourceFormat } = store.getState();
-        const pages = options.pages ?? Array.from({ length: pageCount }, (_, i) => i);
+        // A workbook shows every page, so the pages shown are a document's.
+        const { sourceFormat, pageSubset } = store.getState();
+        const pages = options.pages ?? pageSubset ?? Array.from({ length: pageCount }, (_, i) => i);
         if (pages.length === 0) throw new Error("print: no pages to print");
         const missing = pages.find((page) => !Number.isInteger(page) || page < 0 || page >= pageCount);
         if (missing !== undefined) throw new Error(`print: there is no page at index ${missing}, of ${pageCount}`);
+        const left = pages.find((page) => !showsPage(pageSubset, page));
+        if (left !== undefined) throw new Error(`print: page ${left} is not one the document shows`);
         const quality = options.quality ?? "standard";
         const title = sourceFilename?.replace(/\.[^.]+$/, "");
         // Every page of a PDF at standard quality prints as the PDF itself,
         // through the browser's own viewer — vectors, not a rendering — as the
         // viewer's print did.
         // A watermark is drawn, not saved: with one set, the print is rendered.
-        if (sourceFormat === "pdf" && options.pages === undefined && quality === "standard" && !watermarked) {
+        // So are the pages shown, with some left out: the PDF holds them all.
+        if (
+            sourceFormat === "pdf" &&
+            options.pages === undefined &&
+            pageSubset === null &&
+            quality === "standard" &&
+            !watermarked
+        ) {
             const saving = savedCopy("pdf");
             if (!(await busyModal.hold(i18n.t("busy.preparingPrint"), saving))) return;
             // A PDF that can't be saved — one opened from a package keeps no
@@ -5017,6 +5085,7 @@ export function mountUIShell(
         find,
         getPageText,
         getPageTextQuads,
+        setPageSubset,
         searchNext: (scrollAlignment) =>
             store.dispatch({ type: "SEARCH_NEXT", ...(scrollAlignment ? { scrollAlignment } : {}) }),
         searchPrev: (scrollAlignment) =>

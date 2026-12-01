@@ -1126,6 +1126,18 @@ export interface SearchReply {
 }
 
 /**
+ * Show only `pages` (0-based indices) of the open document's pages, or every
+ * page with null — a view setting the engine holds for the document, so the
+ * next open shows every page. Replies with the {@link DocumentLayout} after
+ * it; rejects for no pages, one past the last, or a doc type that shows every
+ * page.
+ */
+export interface SetPageSubsetRequest {
+    type: "setPageSubset";
+    pages: number[] | null;
+}
+
+/**
  * The text of a PDF's page `page` as search reads it — its lines in reading
  * order, joined by line ends. Replies with a {@link PageTextReply}.
  */
@@ -2684,6 +2696,7 @@ export type WorkerRequest =
     | RevisionGeometryRequest
     | SelectionRevisionIdsRequest
     | SearchRequest
+    | SetPageSubsetRequest
     | PageTextRequest
     | PageTextQuadsRequest
     | SearchMatchSelectionRequest

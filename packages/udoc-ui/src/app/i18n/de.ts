@@ -504,6 +504,8 @@ export const de: Messages = {
     "print.slidesFromAfterTo": "Die erste Folie darf nicht nach der letzten liegen.",
     "print.pagesCustomInvalid": "Geben Sie Seiten und Bereiche von 1 bis {count} ein, z. B. 1,3,5-8.",
     "print.slidesCustomInvalid": "Geben Sie Folien und Bereiche von 1 bis {count} ein, z. B. 1,3,5-8.",
+    "print.pagesNoneShown": "Keine dieser Seiten wird angezeigt.",
+    "print.slidesNoneShown": "Keine dieser Folien wird angezeigt.",
 
     // Password dialog
     "password.title": "Kennwort erforderlich",

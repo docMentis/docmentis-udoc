@@ -514,6 +514,8 @@ export const ar: Messages = {
     "print.slidesFromAfterTo": "لا يمكن أن تأتي الشريحة الأولى بعد الشريحة الأخيرة.",
     "print.pagesCustomInvalid": "أدخل صفحات ونطاقات من 1 إلى {count}، مثل 1,3,5-8.",
     "print.slidesCustomInvalid": "أدخل شرائح ونطاقات من 1 إلى {count}، مثل 1,3,5-8.",
+    "print.pagesNoneShown": "لا تُعرض أي من هذه الصفحات.",
+    "print.slidesNoneShown": "لا تُعرض أي من هذه الشرائح.",
 
     // Password dialog
     "password.title": "كلمة المرور مطلوبة",

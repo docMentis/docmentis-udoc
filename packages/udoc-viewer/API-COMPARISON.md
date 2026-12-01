@@ -223,6 +223,8 @@ none, the permit grants
 | `goToDestination(destination, options?)` | `goToDestination(destination, options?)` | different shape: the engine's `Destination`; a promise |
 | `nextPage()`                             | `goToNextPage()`                         | different shape: renamed; a spread in spread scrolling |
 | `previousPage()`                         | `goToPrevPage()`                         | different shape: renamed; a spread in spread scrolling |
+| —                                        | `setPageSubset(pages)`, `pageSubset`     | new: only some of the pages shown                      |
+| —                                        | `open`'s `pageSubset`                    | new: as above, from the open                           |
 
 ### Zoom and view
 

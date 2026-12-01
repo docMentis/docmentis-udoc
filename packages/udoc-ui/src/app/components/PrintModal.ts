@@ -10,6 +10,7 @@
 
 import { on } from "../../framework/index.js";
 import { trapFocus } from "../a11y.js";
+import { showsPage } from "../page-subset.js";
 import { ICON_CLEAR } from "../icons.js";
 import type { PrintOptions, PrintQuality } from "../print.js";
 import type { DocProfile } from "../profiles.js";
@@ -19,6 +20,9 @@ import type { I18n, MessageKey } from "../i18n/index.js";
 export interface PrintModalContext {
     /** Pages in the document. */
     pageCount: number;
+    /** The pages the document shows, ascending — null for every page. The
+     *  pages chosen are those shown among the pages named. */
+    pageSubset: readonly number[] | null;
     /** The current page's index. */
     currentPage: number;
     /** What a page is called — "Slide" in a deck — which the dialog's words
@@ -51,6 +55,7 @@ const PAGE_WORDS: Record<
         fromToInvalid: MessageKey;
         fromAfterTo: MessageKey;
         customInvalid: MessageKey;
+        noneShown: MessageKey;
     }
 > = {
     Page: {
@@ -63,6 +68,7 @@ const PAGE_WORDS: Record<
         fromToInvalid: "print.pagesFromToInvalid",
         fromAfterTo: "print.pagesFromAfterTo",
         customInvalid: "print.pagesCustomInvalid",
+        noneShown: "print.pagesNoneShown",
     },
     Slide: {
         pages: "print.slides",
@@ -74,6 +80,7 @@ const PAGE_WORDS: Record<
         fromToInvalid: "print.slidesFromToInvalid",
         fromAfterTo: "print.slidesFromAfterTo",
         customInvalid: "print.slidesCustomInvalid",
+        noneShown: "print.slidesNoneShown",
     },
 };
 
@@ -268,8 +275,22 @@ export function createPrintModal(i18n: I18n) {
     on(toInput, "focus", () => choose("fromTo"));
     on(customInput, "focus", () => choose("custom"));
 
-    /** The page indices chosen, or null after saying what is wrong with them. */
+    /** The page indices chosen, or null after saying what is wrong with them —
+     *  those shown among the pages named. */
     function chosenPages(context: PrintModalContext): readonly number[] | undefined | null {
+        const named = namedPages(context);
+        if (!named || context.pageSubset === null) return named;
+        const shown = named.filter((page) => showsPage(context.pageSubset, page));
+        if (shown.length === 0) {
+            error.textContent = i18n.t(PAGE_WORDS[context.pageNoun].noneShown);
+            return null;
+        }
+        return shown;
+    }
+
+    /** The page indices the choice names, or null after saying what is wrong
+     *  with them; `undefined` for every page. */
+    function namedPages(context: PrintModalContext): readonly number[] | undefined | null {
         const { pageCount, currentPage } = context;
         const words = PAGE_WORDS[context.pageNoun];
         switch (selected()) {
@@ -327,8 +348,10 @@ export function createPrintModal(i18n: I18n) {
         namePages(context.pageNoun, context.currentPage);
         fromInput.max = String(context.pageCount);
         toInput.max = String(context.pageCount);
-        fromInput.value = "1";
-        toInput.value = String(context.pageCount);
+        // The run of the pages shown, from the first to the last.
+        const shown = context.pageSubset;
+        fromInput.value = String(shown ? shown[0]! + 1 : 1);
+        toInput.value = String(shown ? shown[shown.length - 1]! + 1 : context.pageCount);
         customInput.value = "";
         qualitySelect.value = "standard";
         choose("all");

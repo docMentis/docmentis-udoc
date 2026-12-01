@@ -65,6 +65,8 @@ export type Action =
           features: readonly Feature[];
           docType?: UDocType;
           sourceFormat?: FileFormat;
+          /** The pages the host lets show, ascending — none for every page. */
+          pageSubset?: readonly number[] | null;
       }
     | {
           type: "OPEN_EXTENSION_SUCCESS";
@@ -205,6 +207,9 @@ export type Action =
     // The pages the last painted frame showed (0-based, `end` exclusive)
     | { type: "SET_SHOWN_PAGES"; start: number; end: number }
     | { type: "NAVIGATE_TO_PAGE"; pageIndex: number }
+    // The pages the host lets show (ascending), or null for every page; the
+    // shell has already told the worker
+    | { type: "SET_PAGE_SUBSET"; pages: readonly number[] | null }
     // Arrangement — scroll mode, layout mode, page rotation and the reading
     // page gap; the shell pushes each to the worker
     | { type: "SET_SCROLL_MODE"; mode: ScrollMode }

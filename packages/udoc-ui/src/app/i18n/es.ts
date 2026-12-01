@@ -505,6 +505,8 @@ export const es: Messages = {
     "print.slidesFromAfterTo": "La primera diapositiva no puede ser posterior a la última.",
     "print.pagesCustomInvalid": "Introduzca páginas e intervalos del 1 al {count}, como 1,3,5-8.",
     "print.slidesCustomInvalid": "Introduzca diapositivas e intervalos del 1 al {count}, como 1,3,5-8.",
+    "print.pagesNoneShown": "No se muestra ninguna de esas páginas.",
+    "print.slidesNoneShown": "No se muestra ninguna de esas diapositivas.",
 
     // Password dialog
     "password.title": "Contraseña requerida",

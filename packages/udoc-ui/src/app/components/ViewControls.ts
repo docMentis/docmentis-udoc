@@ -3,6 +3,7 @@ import type { Store } from "../../framework/index.js";
 import type { Action } from "../actions.js";
 import type { UIState } from "../state.js";
 import { pageStep, sameFit } from "../state.js";
+import { showsPage } from "../page-subset.js";
 import { profileFor } from "../profiles.js";
 import type { DocProfile } from "../profiles.js";
 import type { Fit } from "../../geometry.js";
@@ -251,10 +252,12 @@ export function createViewControls(i18n: I18n) {
             on(pageInput, "keydown", (e: KeyboardEvent) => {
                 if (e.key !== "Enter") return;
                 e.preventDefault();
-                // The field holds a page number as a reader counts pages, from 1.
+                // The field holds a page number as a reader counts pages, from 1;
+                // a page the document doesn't show is refused as one it doesn't
+                // have is.
                 const value = parseInt(pageInput.value, 10);
                 const state = store.getState();
-                if (!isNaN(value) && value >= 1 && value <= state.pageCount) {
+                if (!isNaN(value) && value >= 1 && value <= state.pageCount && showsPage(state.pageSubset, value - 1)) {
                     store.dispatch({ type: "NAVIGATE_TO_PAGE", pageIndex: value - 1 });
                 } else {
                     pageInput.value = String(state.pageIndex + 1);

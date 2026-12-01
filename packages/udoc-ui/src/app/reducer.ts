@@ -17,6 +17,7 @@ import {
 } from "./state.js";
 import { profileDisabledPanels, profileFor, tabsFor } from "./profiles.js";
 import { selectionOpensTab } from "./selection-tab.js";
+import { nearestShownPage } from "./page-subset.js";
 import type { ModeFor, TabSource } from "./profiles.js";
 import { visibleSpan } from "./components/Scrollbar.js";
 import { defaultScrollModeForDocType } from "../worker/protocol.js";
@@ -183,6 +184,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 pointerMode: mode === state.mode ? state.pointerMode : { kind: "select" },
                 pageCount: action.pageCount ?? action.firstUncomposedPage,
                 pageCountKnown: action.pageCount !== null,
+                pageSubset: action.pageSubset ?? null,
                 firstUncomposedPage: action.firstUncomposedPage,
                 scrollSize: action.scrollSize,
                 disabledPanels,
@@ -211,7 +213,8 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 fit: initialState.fit,
                 scrollMode: state.defaultScrollMode ?? defaultScrollModeForDocType(action.docType),
                 effectiveZoom: initialState.effectiveZoom,
-                pageIndex: 0,
+                // The first page shown, where the view opens.
+                pageIndex: action.pageSubset?.[0] ?? 0,
                 // No planes until the new document's roster lands (SET_PLANES),
                 // so the previous workbook's sheets never show for this one.
                 planeCount: 0,
@@ -241,6 +244,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 features: action.features,
                 pageCount: 0,
                 pageCountKnown: false,
+                pageSubset: null,
                 firstUncomposedPage: 0,
                 scrollSize: { width: 0, height: 0 },
                 disabledPanels: new Set<PanelTab>([...LEFT_PANEL_TABS, ...RIGHT_PANEL_TABS]),
@@ -262,6 +266,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 refusal: action.refusal ?? null,
                 pageCount: 0,
                 pageCountKnown: false,
+                pageSubset: null,
                 firstUncomposedPage: 0,
                 docType: null,
                 sourceFormat: null,
@@ -302,6 +307,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 renamingSheet: null,
                 pageCount: 0,
                 pageCountKnown: false,
+                pageSubset: null,
                 firstUncomposedPage: 0,
                 planeCount: 0,
                 currentPlane: 0,
@@ -669,7 +675,8 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             // compose every row.
             const unbounded = state.status === "ready" && !state.pageCountKnown && state.docType !== "spreadsheet";
             const last = unbounded ? Infinity : Math.max(0, state.pageCount - 1);
-            const pageIndex = clamp(Math.round(action.pageIndex), 0, last);
+            // A page the host left out goes to the page shown nearest it.
+            const pageIndex = nearestShownPage(state.pageSubset, clamp(Math.round(action.pageIndex), 0, last));
             // Update the displayed page optimistically and raise a navRequest
             // the shell forwards to the worker (which owns per-page offsets and
             // does the actual scroll). The seq bumps even when the page is
@@ -683,6 +690,9 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 slidePreviewing: state.slidePreviewing && pageIndex === state.pageIndex,
             };
         }
+
+        case "SET_PAGE_SUBSET":
+            return { ...state, pageSubset: action.pages };
 
         case "SET_SCROLL_MODE":
             // Another scroll mode stops a slide preview playing.

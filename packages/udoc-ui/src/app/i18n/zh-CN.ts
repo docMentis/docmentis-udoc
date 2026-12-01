@@ -499,6 +499,8 @@ export const zhCN: Messages = {
     "print.slidesFromAfterTo": "起始幻灯片不能大于结束幻灯片。",
     "print.pagesCustomInvalid": "请输入 1 到 {count} 之间的页码或页码范围，例如 1,3,5-8。",
     "print.slidesCustomInvalid": "请输入 1 到 {count} 之间的幻灯片编号或编号范围，例如 1,3,5-8。",
+    "print.pagesNoneShown": "这些页面均未显示。",
+    "print.slidesNoneShown": "这些幻灯片均未显示。",
 
     // Password dialog
     "password.title": "需要密码",

@@ -47,6 +47,7 @@ import type { WorkerClient } from "../../worker/WorkerClient.js";
 import type { Action } from "../actions.js";
 import { profileFor } from "../profiles.js";
 import { planeOfView, viewDpi } from "../state.js";
+import { showsPage } from "../page-subset.js";
 import type { SlideShowFill, UIState } from "../state.js";
 import type { I18n } from "../i18n/index.js";
 import { ICON_FULLSCREEN } from "../icons.js";
@@ -517,7 +518,7 @@ export function createSlideShow(i18n: I18n, client: WorkerClient) {
     }
 
     /** What the presenter view shows of the open deck — or PDF, whose pages
-     *  are its slides, every one shown. */
+     *  are its slides, every one shown — but for those the host left out. */
     async function readDeck(): Promise<PresenterDeck> {
         const state = store!.getState();
         const deck = state.docType === "presentation";
@@ -530,7 +531,7 @@ export function createSlideShow(i18n: I18n, client: WorkerClient) {
         ]);
         return {
             slideCount,
-            shown: indices.filter((index) => shows[index]),
+            shown: indices.filter((index) => shows[index] && showsPage(state.pageSubset, index)),
             slideSize: size.width > 0 && size.height > 0 ? size : FALLBACK_SLIDE,
             slidesPlane,
             notesPlane: state.planeKinds.indexOf("notesText"),

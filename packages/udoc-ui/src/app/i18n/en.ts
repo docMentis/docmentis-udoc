@@ -505,6 +505,8 @@ export const en: Messages = {
     "print.slidesFromAfterTo": "The first slide can't come after the last.",
     "print.pagesCustomInvalid": "Enter pages and ranges from 1 to {count}, like 1,3,5-8.",
     "print.slidesCustomInvalid": "Enter slides and ranges from 1 to {count}, like 1,3,5-8.",
+    "print.pagesNoneShown": "None of those pages is shown.",
+    "print.slidesNoneShown": "None of those slides is shown.",
 
     // Password dialog
     "password.title": "Password Required",

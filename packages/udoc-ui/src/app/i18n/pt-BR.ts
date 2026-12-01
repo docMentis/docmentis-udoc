@@ -505,6 +505,8 @@ export const ptBR: Messages = {
     "print.slidesFromAfterTo": "O primeiro slide não pode vir depois do último.",
     "print.pagesCustomInvalid": "Digite páginas e intervalos de 1 a {count}, como 1,3,5-8.",
     "print.slidesCustomInvalid": "Digite slides e intervalos de 1 a {count}, como 1,3,5-8.",
+    "print.pagesNoneShown": "Nenhuma dessas páginas é exibida.",
+    "print.slidesNoneShown": "Nenhum desses slides é exibido.",
 
     // Password dialog
     "password.title": "Senha Necessária",

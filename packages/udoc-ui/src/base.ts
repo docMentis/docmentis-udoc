@@ -8,6 +8,7 @@ import type { UIShell } from "./app/shell.js";
 import type { RemoteCheckpointResponse } from "./app/remote.js";
 import type { AnnotationPatch } from "./app/annotation-patch.js";
 import { pageStep, renderZoom, revisionDisplayOf, sheetViewOf, viewDpi, wordprocessingViewOf } from "./app/state.js";
+import { showsPage } from "./app/page-subset.js";
 import type {
     PanelTab,
     PresentationView,
@@ -379,6 +380,14 @@ export interface OpenOptions {
      *  document. Default none — the user is asked. A headless UI has no user to
      *  ask: `open` rejects with a `passwordRequired` `UDocError` instead. */
     password?: string;
+    /** Show only these of the document's pages — 0-based indices, in any
+     *  order, a repeat counted once — as {@link UDocBase.setPageSubset}
+     *  does, set before the document first shows, so a page left out never
+     *  does. Default every page. `open` rejects for no pages or one past the
+     *  last, and with a `UDocError` whose `code` is `"unsupported"` for a
+     *  document that shows every page: a workbook, a Word document, or an
+     *  extension's document. */
+    pageSubset?: readonly number[];
 }
 
 /**
@@ -1208,7 +1217,57 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * its last page; {@link currentPage} reads `page` until the view lands.
      */
     goToPage(page: number): void {
+        const left = this.#leftOut("goToPage", page);
+        if (left) throw left;
         this.shell.dispatch({ type: "NAVIGATE_TO_PAGE", pageIndex: page });
+    }
+
+    /**
+     * Show only `pages` of the open document's pages — 0-based indices, in
+     * any order, a repeat counted once — or every page again with `null`.
+     *
+     * A page left out stays in the document. {@link pageCount}, every page
+     * index this API takes and every event's page stay the document's own, so
+     * an index stored against the whole document needs no offset, and
+     * {@link saveToBytes} and {@link download} keep every page. But nothing
+     * shows or reaches it: the view and the thumbnails show the pages shown
+     * one after another, a search finds nothing on the others, the view
+     * controls and keys step over them, and {@link print} and
+     * {@link exportToBytes} leave them out. {@link goToPage},
+     * {@link goToRect}, {@link renderPage}, {@link exportPageToBytes},
+     * {@link getPageText} and {@link getPageTextQuads} reject for one, as
+     * {@link print} does given one; a link to one does nothing. A two-page
+     * layout keeps each page on its own side, so one whose facing page is left
+     * out stands alone.
+     *
+     * The set names indices: an edit that adds, removes or moves pages leaves
+     * it naming the same ones. The view goes to the page shown nearest the one
+     * it was on, the next one shown first. Pages left out are hidden, not
+     * withheld: the browser holds the whole file. To keep pages from a reader,
+     * serve a document without them.
+     *
+     * A PDF, an image and a deck show a set — a deck's notes with its slides.
+     * Rejects with no document open, for no pages or one past the last, and
+     * with a `UDocError` whose `code` is `"unsupported"` for a workbook, a
+     * Word document or an extension's document, which show every page.
+     */
+    setPageSubset(pages: readonly number[] | null): Promise<void> {
+        return this.shell.setPageSubset(pages);
+    }
+
+    /** The pages the open document shows, as 0-based indices, ascending —
+     *  `null` for every page, as until {@link setPageSubset}, or the
+     *  `pageSubset` option of {@link open}, sets fewer. */
+    get pageSubset(): readonly number[] | null {
+        return this.shell.getState().pageSubset;
+    }
+
+    /** The error `call` fails with for page `page`, one of the document's the
+     *  host left out of {@link pageSubset}; null for any other page. */
+    #leftOut(call: string, page: number): Error | null {
+        const { pageSubset, pageCount } = this.shell.getState();
+        if (!Number.isInteger(page) || page < 0 || page >= pageCount || showsPage(pageSubset, page)) return null;
+        return new Error(`${call}: page ${page} is not one the document shows`);
     }
 
     /** Step to the next page, as the view controls' arrow does — the next
@@ -1302,6 +1361,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
         if (!Number.isInteger(page) || page < 0 || (state.pageCountKnown && page >= state.pageCount)) {
             throw new Error(`goToRect: there is no page at index ${page}, of ${state.pageCount}`);
         }
+        const left = this.#leftOut("goToRect", page);
+        if (left) throw left;
         if (!(await this.shell.goToRect(page, rect, options?.scrollAlignment ?? "nearest"))) {
             throw new Error(`goToRect: there is no page at index ${page}, of ${this.pageCount}`);
         }
@@ -1396,19 +1457,22 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * `options` it opens its own print dialog first, to choose the pages
      * and quality — what the toolbar's Print does; with them it prints as
      * they say. A headless UI has no dialog of its own to open: without
-     * `options` it prints every page, at `"standard"` quality.
+     * `options` it prints every page, at `"standard"` quality. A document
+     * showing only some of its pages ({@link setPageSubset}) prints those,
+     * and every page means every page shown.
      *
      * A workbook prints its current sheet, as Excel prints the active sheet:
      * on the pages its Page Layout view shows, whichever view it is shown in,
      * so `options.pages` counts those pages.
      *
      * Every page of a PDF at `"standard"` quality prints as the PDF itself,
-     * saved as {@link download} saves it, through the browser's own viewer.
+     * saved as {@link download} saves it, through the browser's own viewer —
+     * unless some of its pages are left out, which the PDF holds.
      * Anything else prints rendered: each page rendered at the quality's DPI,
      * one sheet each, with input held while they render — Cancel there
      * stops the print. The print job is named after the file {@link open} was
-     * given. Rejects with no document open, one without pages, or a page index
-     * past its last page.
+     * given. Rejects with no document open, one without pages, a page index
+     * past its last page, or a page the document doesn't show.
      */
     print(options?: PrintOptions): Promise<void> {
         return this.shell.print(options);
@@ -1422,6 +1486,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * one without pages (a spreadsheet), or a page past its last.
      */
     renderPage(page: number, options: RenderPageOptions = {}): Promise<ImageBitmap> {
+        const left = this.#leftOut("renderPage", page);
+        if (left) return Promise.reject(left);
         return this.shell.renderPage(page, options.scale ?? 1);
     }
 
@@ -1449,6 +1515,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * isn't a positive number.
      */
     exportPageToBytes(page: number, format: PageExportFormat): Promise<Uint8Array> {
+        const left = this.#leftOut("exportPageToBytes", page);
+        if (left) return Promise.reject(left);
         return this.shell.exportPageToBytes(page, format);
     }
 
@@ -1503,6 +1571,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
         if (!Number.isInteger(page) || page < 0 || page >= state.pageCount) {
             throw new Error(`${call}: there is no page at index ${page}, of ${state.pageCount}`);
         }
+        const left = this.#leftOut(call, page);
+        if (left) throw left;
     }
 
     /**

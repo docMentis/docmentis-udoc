@@ -50,6 +50,16 @@ listed once, by package. Its major and minor version are those of the
 - `find(query, options)` searches as `search` does, out of sight: it resolves
   with every match and shows none, moves nothing and leaves a search standing
   as it was.
+- `setPageSubset(pages)`, and `open`'s `pageSubset` option, show only
+  some of a document's pages: any set of 0-based indices, a range being one,
+  or every page again with `null`; `pageSubset` reads it. A page left out
+  stays in the document, `pageCount` and every page index and event its own,
+  so indices stored against the whole document need no offset, and a save or
+  download keeps it. But nothing shows or reaches it: the view and thumbnails
+  stack the pages shown, search and the view controls pass it by, print
+  prints the pages shown, and `goToPage`, `goToRect`, `renderPage`,
+  `exportPageToBytes` and `getPageText` reject for it. A PDF, an image and a
+  deck take a subset; a workbook and a Word document reject, `unsupported`.
 
 #### Changed
 
