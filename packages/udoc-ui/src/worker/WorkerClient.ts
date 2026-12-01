@@ -1211,8 +1211,9 @@ export class WorkerClient {
         anchor: { x: number; y: number },
         focus: { x: number; y: number },
         options: TextSelectOptions = {},
+        dragging = false,
     ): void {
-        this.#post({ type: "selectText", anchor, focus, options });
+        this.#post({ type: "selectText", anchor, focus, options, dragging });
     }
 
     /**
@@ -1259,8 +1260,9 @@ export class WorkerClient {
         anchor: { x: number; y: number },
         focus: { x: number; y: number },
         options: GridCellSelectOptions = {},
+        dragging = false,
     ): void {
-        this.#post({ type: "selectSheetCells", anchor, focus, options });
+        this.#post({ type: "selectSheetCells", anchor, focus, options, dragging });
     }
 
     /**
@@ -1318,8 +1320,9 @@ export class WorkerClient {
         anchor: { x: number; y: number },
         focus: { x: number; y: number },
         options: GridCellSelectOptions = {},
+        dragging = false,
     ): void {
-        this.#post({ type: "selectSheetColumns", anchor, focus, options });
+        this.#post({ type: "selectSheetColumns", anchor, focus, options, dragging });
     }
 
     /**
@@ -1331,8 +1334,9 @@ export class WorkerClient {
         anchor: { x: number; y: number },
         focus: { x: number; y: number },
         options: GridCellSelectOptions = {},
+        dragging = false,
     ): void {
-        this.#post({ type: "selectSheetRows", anchor, focus, options });
+        this.#post({ type: "selectSheetRows", anchor, focus, options, dragging });
     }
 
     /**
@@ -1352,6 +1356,17 @@ export class WorkerClient {
      */
     widenSheetSelection(to: "rows" | "columns"): void {
         this.#post({ type: "widenSheetSelection", to });
+    }
+
+    /**
+     * Select a workbook's cells by A1 text — `ranges` on one sheet, each naming it
+     * (`Calculations!B3:D7`) or none for the sheet shown — `activeCell` active,
+     * else the first range's top-left cell. Presence only; geometry arrives via
+     * {@link onSelection}. Resolves to the plane of the sheet selected, for the
+     * host to show; rejects as the engine refuses the addresses.
+     */
+    selectCellAddresses(ranges: string[], activeCell?: string): Promise<number | null> {
+        return this.#send({ type: "selectCellAddresses", ranges, activeCell }) as Promise<number | null>;
     }
 
     /**
@@ -2507,6 +2522,8 @@ export class WorkerClient {
                         slideSections: msg.slideSections,
                         viewers: msg.viewers,
                         cellEntries: msg.cellEntries,
+                        selection: msg.selection,
+                        dragging: msg.dragging,
                         localChanged: msg.localChanged,
                     };
                     for (const listener of this.#selectionListeners) listener(state);

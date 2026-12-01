@@ -33,6 +33,8 @@ import type {
 } from "./geometry.js";
 import type {
     Annotation,
+    GridCellAddress,
+    GridRangeAddress,
     UDocCommand,
     UDocOutcome,
     UDocSearchScope,
@@ -554,12 +556,26 @@ export interface UDocEvents {
      */
     "document:edited": { pageCount: number };
     /**
-     * Fires after a *local* selection change (click-select, clear) — not on
-     * presence merges, so a sync listener can't loop. Wire it to
-     * `peer.mergePresence(await this.presence())` so collaborators see this
-     * one's selection.
+     * Fires after a *local* selection change — a click, a drag, a key, a call
+     * such as {@link UDocBase.selectCells} — not on presence merges, so a sync
+     * listener can't loop. Wire it to `peer.mergePresence(await this.presence())`
+     * so collaborators see this one's selection.
+     *
+     * `selection` is the selection itself, the engine's by ids, as
+     * {@link UDocBase.selection} reads it. On a workbook's cells, `ranges` are
+     * the ranges selected as A1 text, each naming its sheet
+     * (`"Calculations!B3:D7"`) — a block grown to hold whole the merged cells it
+     * meets, as Excel's selection is — and `activeCell` is the active cell
+     * (`"Calculations!B3"`); elsewhere they are `[]` and `null`. `dragging` is
+     * `true` while a drag is still choosing the selection, and `false` on the
+     * change its release makes — a click's too — and on every other.
      */
-    "selection:changed": Record<string, never>;
+    "selection:changed": {
+        selection: UDocSelection | null;
+        ranges: GridRangeAddress[];
+        activeCell: GridCellAddress | null;
+        dragging: boolean;
+    };
     /**
      * Fires when the search's matches or its current match change — as each
      * batch of a running {@link UDocBase.search} lands, when it runs again
@@ -792,7 +808,14 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
                 (playing) => this.#emit("slideShow:changed", { playing }),
             ),
             shell.onEdit(() => this.#emit("document:edited", { pageCount: shell.getState().pageCount })),
-            shell.onSelectionEdit(() => this.#emit("selection:changed", {})),
+            shell.onSelectionEdit((change) =>
+                this.#emit("selection:changed", {
+                    selection: change.selection,
+                    ranges: [...change.ranges],
+                    activeCell: change.activeCell,
+                    dragging: change.dragging,
+                }),
+            ),
             shell.onDownload((filename) => this.#emit("document:downloaded", { filename })),
             shell.onPrint((pageCount) => this.#emit("document:printed", { pageCount })),
             shell.onPageAnnotationEvent((event, payload) => this.#emit(event, payload as UDocEvents[typeof event])),
@@ -956,6 +979,35 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      */
     setSelection(selection: UDocSelection): void {
         this.shell.setSelection(selection);
+    }
+
+    /**
+     * Select a workbook's cells by A1 text, as typing them into Excel's Name
+     * Box does. `ranges` is one range or an array of them on one sheet, each
+     * naming it (`"Calculations!B3:D7"`, `"'Q1 Sales'!C:E"`) or none for the
+     * sheet shown; that sheet is shown if it isn't. `options.activeCell` is the
+     * active cell, else the first range's top-left. Resolves once the cells are
+     * selected and scrolled into view. Presence only, as a click is: no undo
+     * step, `"selection:changed"` fires, and collaborators see the selection.
+     *
+     * A sheet's name matches without case, and `$` and lowercase letters read
+     * as Excel reads them. The active cell stands at a corner of its range — at
+     * one end of each axis the range doesn't span whole — as a Shift-click
+     * extends from it.
+     *
+     * Rejects with no workbook open, or for text that isn't an A1 address, a
+     * name no sheet has, a hidden sheet, cells on more than one sheet, more
+     * than one range (not yet supported), an address past the sheet's last row
+     * or column, or an active cell off its range's corners.
+     */
+    async selectCells(
+        ranges: GridRangeAddress | readonly GridRangeAddress[],
+        options: { activeCell?: GridCellAddress } = {},
+    ): Promise<void> {
+        if (this.shell.getState().docType !== "spreadsheet") {
+            throw new Error("selectCells: the open document isn't a workbook");
+        }
+        await this.shell.selectCells(typeof ranges === "string" ? [ranges] : ranges, options.activeCell);
     }
 
     /**
@@ -2039,6 +2091,25 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      */
     get currentSheet(): number {
         return currentSheetOf(this.shell.getState());
+    }
+
+    /**
+     * The ranges selected on a workbook's cells as A1 text, each naming its
+     * sheet (`"Calculations!B3:D7"`), as `"selection:changed"` last gave them;
+     * empty outside a workbook's cells, and while objects are selected. One
+     * range for now.
+     */
+    get selectedRanges(): readonly GridRangeAddress[] {
+        return this.shell.selectedRanges();
+    }
+
+    /**
+     * The active cell of a workbook's selection as A1 text, naming its sheet
+     * (`"Calculations!B3"`), as `"selection:changed"` last gave it; `null`
+     * outside a workbook's cells, and while objects are selected.
+     */
+    get activeCell(): GridCellAddress | null {
+        return this.shell.activeCellAddress();
     }
 
     /**

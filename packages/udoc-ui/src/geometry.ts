@@ -27,6 +27,7 @@ import type {
     TableSelectionEditType,
     TextSelectionEditType,
     UDocOutcome,
+    UDocSelection,
     UDocType,
     WorksheetSelectionEditType,
 } from "@docmentis/udoc-wasm";
@@ -1023,6 +1024,12 @@ export interface SelectionState {
      *  had read when it reported this — see the worker client's
      *  `editCellEntry`. */
     cellEntries: number;
+    /** The selection itself, the engine's by ids, or `null` with no document
+     *  open. */
+    selection: UDocSelection | null;
+    /** Whether a drag is still choosing the selection — `false` for its
+     *  release, and for every other change. */
+    dragging: boolean;
     localChanged: boolean;
 }
 

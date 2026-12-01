@@ -24,6 +24,22 @@ listed once, by package. Its major and minor version are those of the
   annotation or runs a form field's action; a workbook's cells and a deck's
   shapes still select, as do the Annotate tab's text markups and
   `setSelection`. Turning it off drops a text selection the user made.
+- `selectCells(ranges, { activeCell })` selects a workbook's cells by A1
+  text, as typing them into Excel's Name Box does: `"Calculations!B3:D7"`,
+  `"'Q1 Sales'!C:E"`, or a range naming no sheet for the sheet shown. It
+  shows the sheet the cells are on and scrolls them into view, and rejects
+  for a name no sheet has, a hidden sheet, or an address past the sheet. One
+  range for now.
+- `selectedRanges` and `activeCell` give a workbook's selection as A1 text,
+  each naming its sheet; a block reads grown over the merged cells it meets,
+  as Excel's selection does.
+- `"selection:changed"` now says what changed: `selection`, the selection by
+  ids as `selection()` reads it; a workbook's `ranges` and `activeCell` as A1
+  text; and `dragging`, `true` while a drag is still choosing the selection
+  and `false` once it is released, so a host can act when the user has
+  finished.
+- `GridRangeAddress` and `GridCellAddress` name the A1 text these take and
+  give.
 
 #### Changed
 

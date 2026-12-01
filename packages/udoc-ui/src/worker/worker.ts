@@ -803,7 +803,7 @@ function refreshChrome(s: WasmSession, beforePage?: number): void {
 }
 
 /** The selection state a {@link SelectionReport} carries. */
-type SelectionReportBody = Omit<SelectionReport, "type" | "localChanged">;
+type SelectionReportBody = Omit<SelectionReport, "type" | "localChanged" | "dragging">;
 
 /**
  * The selection state last posted — the change gate for
@@ -823,8 +823,8 @@ let cellEntries = 0;
  * {@link emitChangedSelection}. `geometry` short-circuits the wasm read when
  * the caller already holds the fresh value (a select's return).
  */
-function emitSelection(localChanged: boolean, geometry?: SelectionGeometry): void {
-    postSelection(readSelection(geometry), localChanged);
+function emitSelection(localChanged: boolean, geometry?: SelectionGeometry, dragging = false): void {
+    postSelection(readSelection(geometry), localChanged, dragging);
 }
 
 /**
@@ -844,6 +844,7 @@ function emitChangedSelection(): void {
 
 /** The current selection state, read from the session. */
 function readSelection(geometry?: SelectionGeometry): SelectionReportBody {
+    const selection = session?.selection() ?? null;
     return {
         geometry: geometry ??
             session?.selectionGeometry(VIEWER) ?? {
@@ -857,9 +858,10 @@ function readSelection(geometry?: SelectionGeometry): SelectionReportBody {
         peers: session?.peerSelectionGeometry(VIEWER) ?? [],
         capabilities: session?.selectionCapabilities() ?? EMPTY_SELECTION_CAPABILITIES,
         properties: session?.selectionProperties(VIEWER) ?? null,
-        slideSections: session ? Selection.slideSections(session.selection()) : [],
+        slideSections: selection ? Selection.slideSections(selection) : [],
         viewers: session ? viewerSelections(session) : [],
         cellEntries,
+        selection,
     };
 }
 
@@ -892,9 +894,9 @@ function emitMovedViewerSelection(s: WasmSession, v: number): void {
 }
 
 /** Post `selection`, keeping it as the state {@link emitChangedSelection} compares against. */
-function postSelection(selection: SelectionReportBody, localChanged: boolean): void {
+function postSelection(selection: SelectionReportBody, localChanged: boolean, dragging = false): void {
     lastSelection = selection;
-    scope.postMessage({ type: "selection", ...selection, localChanged });
+    scope.postMessage({ type: "selection", ...selection, dragging, localChanged });
 }
 
 /**
@@ -1305,6 +1307,18 @@ const loadedSheets = new Set<string>();
  */
 function planeKey(s: WasmSession, plane: number): string {
     return safeRead(() => s.spreadsheet.model.root.sheetIdByIndex(plane), String(plane));
+}
+
+/** The plane of the sheet `s`'s selection is on — `null` for none, or a selection that isn't a workbook's. */
+function selectedPlane(s: WasmSession): number | null {
+    const selection = s.selection();
+    if (!selection || !("spreadsheet" in selection) || typeof selection.spreadsheet === "string") return null;
+    const on = selection.spreadsheet;
+    const sheet = "cells" in on ? on.cells.sheet : on.drawingAnchors.sheet;
+    for (let plane = 0; plane < s.planeCount(); plane++) {
+        if (planeKey(s, plane) === sheet) return plane;
+    }
+    return null;
 }
 
 /**
@@ -2389,7 +2403,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                     // The geometry a select answers is the viewer's it was made
                     // in; the report's own is the session's viewer's, read
                     // afresh for a select made in another.
-                    emitSelection(true, v === VIEWER ? geometry : undefined);
+                    emitSelection(true, v === VIEWER ? geometry : undefined, msg.dragging);
                     refreshChrome(session, before);
                     // An edit-mode press into a deck's notes not written yet
                     // writes them — an undo step, which composes and paints
@@ -2442,6 +2456,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                             msg.focus.y,
                             msg.options,
                         ),
+                        msg.dragging,
                     );
                 }
                 break;
@@ -2475,6 +2490,17 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                     emitSelection(true, session.widenCellSelection(VIEWER, msg.to));
                     refreshChrome(session);
                 }
+                break;
+            }
+            case "selectCellAddresses": {
+                // Presence: cells named as A1 text, on the sheet they name — which
+                // the engine loads — or the one shown. The answer is that sheet's
+                // plane, for the host to show; a refusal throws, and rejects.
+                if (session) {
+                    emitSelection(true, session.selectCells(VIEWER, msg.ranges, msg.activeCell));
+                    refreshChrome(session);
+                }
+                reply(id, session ? selectedPlane(session) : null);
                 break;
             }
             case "selectTableRows":
@@ -2512,6 +2538,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                             msg.focus.y,
                             msg.options,
                         ),
+                        msg.dragging,
                     );
                 }
                 break;
@@ -2528,6 +2555,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                             msg.focus.y,
                             msg.options,
                         ),
+                        msg.dragging,
                     );
                 }
                 break;

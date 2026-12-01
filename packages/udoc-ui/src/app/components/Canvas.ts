@@ -1316,8 +1316,21 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
               // selection off, where a click still follows a link or picks an
               // annotation, and otherwise clears the selection.
               selects: boolean;
+              // The point a drag last streamed, which a cancel ends it at.
+              lastX?: number;
+              lastY?: number;
           }
-        | { kind: "cellSelect"; startX: number; startY: number; pointerId: number; extend: boolean; moved: boolean }
+        | {
+              kind: "cellSelect";
+              startX: number;
+              startY: number;
+              pointerId: number;
+              extend: boolean;
+              moved: boolean;
+              // The point a drag last streamed, which a cancel ends it at.
+              lastX?: number;
+              lastY?: number;
+          }
         | {
               // A one-finger touch drag: scrolls the viewport (synthetic scroll,
               // like the pan tool). An unmoved release is a tap — it runs `tap`,
@@ -1680,6 +1693,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             anchorY: number;
             pointerId: number;
             extend: boolean;
+            /** The point last dispatched, which a cancel ends the drag at. */
+            last: { x: number; y: number };
         } | null = null;
         const headerSelectActive = (): boolean => {
             const st = s.getState();
@@ -1739,12 +1754,15 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             resizeGuide.style.setProperty("--udoc-resize-pos", `${pos}px`);
             resizeGuideLabel.textContent = i18n.t("format.points", { points: Math.round((pos - g.start) / lastScale) });
         };
-        const dispatchBand = (p: { x: number; y: number }): void => {
+        // `dragging` while the pointer is down; the release, or a cancel at the
+        // point last dispatched, ends the drag.
+        const dispatchBand = (p: { x: number; y: number }, dragging: boolean): void => {
             const g = bandGesture;
             if (!g) return;
+            g.last = p;
             if (g.axis === "column")
-                client.selectSheetColumns({ x: g.anchorX, y: 0 }, { x: p.x, y: 0 }, { extend: g.extend });
-            else client.selectSheetRows({ x: 0, y: g.anchorY }, { x: 0, y: p.y }, { extend: g.extend });
+                client.selectSheetColumns({ x: g.anchorX, y: 0 }, { x: p.x, y: 0 }, { extend: g.extend }, dragging);
+            else client.selectSheetRows({ x: 0, y: g.anchorY }, { x: 0, y: p.y }, { extend: g.extend }, dragging);
         };
         const onBandDown = (axis: "column" | "row") => (ev: PointerEvent) => {
             if (ev.button !== 0) return;
@@ -1771,9 +1789,9 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             }
             if (!headerSelectActive()) return;
             ev.preventDefault();
-            bandGesture = { axis, anchorX: p.x, anchorY: p.y, pointerId: ev.pointerId, extend: ev.shiftKey };
+            bandGesture = { axis, anchorX: p.x, anchorY: p.y, pointerId: ev.pointerId, extend: ev.shiftKey, last: p };
             (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
-            dispatchBand(p);
+            dispatchBand(p, true);
         };
         // Combined per-band move: drive a live resize / selection drag, else
         // update the hover cursor over a boundary.
@@ -1794,7 +1812,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 return;
             }
             if (bandGesture && bandGesture.pointerId === ev.pointerId) {
-                dispatchBand(bandPoint(ev));
+                dispatchBand(bandPoint(ev), true);
                 return;
             }
             // Idle hover: show the resize cursor when over a boundary.
@@ -1836,7 +1854,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         };
         const endBand = (ev: PointerEvent, commit: boolean) => {
             if (!bandGesture || bandGesture.pointerId !== ev.pointerId) return;
-            if (commit) dispatchBand(bandPoint(ev));
+            dispatchBand(commit ? bandPoint(ev) : bandGesture.last, false);
             (ev.currentTarget as HTMLElement).releasePointerCapture(ev.pointerId);
             bandGesture = null;
         };
@@ -3958,10 +3976,13 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 // The worker re-picks the ends and returns the caret / range
                 // geometry (arriving via onSelection), so the highlight tracks the
                 // pointer with no marquee band.
+                gesture.lastX = x;
+                gesture.lastY = y;
                 client.selectText(
                     { x: gesture.startX, y: gesture.startY },
                     { x, y },
                     { granularity: gesture.granularity, extend: gesture.extend, global: gesture.global },
+                    true,
                 );
                 return;
             }
@@ -3970,7 +3991,14 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 // Stream the block: anchor the active cell at the press, focus the
                 // cell under the pointer. The grid selection rectangle (fill +
                 // border) is the feedback — no marquee band.
-                client.selectSheetCells({ x: gesture.startX, y: gesture.startY }, { x, y }, { extend: gesture.extend });
+                gesture.lastX = x;
+                gesture.lastY = y;
+                client.selectSheetCells(
+                    { x: gesture.startX, y: gesture.startY },
+                    { x, y },
+                    { extend: gesture.extend },
+                    true,
+                );
                 return;
             }
             const dx = x - gesture.startX;
@@ -4207,6 +4235,18 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         if (!gesture || ev.pointerId !== gesture.pointerId) return;
         const g = gesture;
         gesture = null;
+        // A drag streamed its selection as it went; a cancel ends it where it
+        // last stood, so the selection reports its drag over.
+        if (g.kind === "cellSelect" && g.lastX !== undefined && g.lastY !== undefined) {
+            client.selectSheetCells({ x: g.startX, y: g.startY }, { x: g.lastX, y: g.lastY }, { extend: g.extend });
+        }
+        if (g.kind === "textSelect" && g.selects && g.lastX !== undefined && g.lastY !== undefined) {
+            client.selectText(
+                { x: g.startX, y: g.startY },
+                { x: g.lastX, y: g.lastY },
+                { granularity: g.granularity, extend: g.extend, global: g.global },
+            );
+        }
         if (g.kind === "select" || g.kind === "resize") {
             committingEdit = false;
             selection.setPreview(null);

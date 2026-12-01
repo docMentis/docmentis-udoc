@@ -385,6 +385,8 @@ export class SelectionLayer {
         slideSections: [],
         viewers: [],
         cellEntries: 0,
+        selection: null,
+        dragging: false,
         localChanged: false,
     };
     #lastFrame: SelectionFrame = { views: [], scale: 1 };
@@ -1427,6 +1429,8 @@ export class SelectionLayer {
                 slideSections: [],
                 viewers: [],
                 cellEntries: 0,
+                selection: null,
+                dragging: false,
                 localChanged: false,
             },
             true,

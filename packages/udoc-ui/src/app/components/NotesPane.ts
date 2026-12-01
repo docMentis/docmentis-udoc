@@ -281,6 +281,8 @@ export function createNotesPane(i18n: I18n, client: WorkerClient, hooks: NotesPa
             slideSections: [],
             viewers: [],
             cellEntries: 0,
+            selection: state.selection,
+            dragging: state.dragging,
             localChanged: state.localChanged,
         });
         const key = geometry.caret ? JSON.stringify(geometry.caret) : null;

@@ -828,6 +828,9 @@ export interface SelectTextRequest extends ViewerScoped {
     anchor: { x: number; y: number };
     focus: { x: number; y: number };
     options: TextSelectOptions;
+    /** Whether the pointer is still down, a drag's move: the report this
+     *  causes says the selection is still changing ({@link SelectionReport.dragging}). */
+    dragging?: boolean;
 }
 
 /**
@@ -872,6 +875,9 @@ export interface SelectCellsRequest {
     anchor: { x: number; y: number };
     focus: { x: number; y: number };
     options: GridCellSelectOptions;
+    /** Whether the pointer is still down, a drag's move: the report this
+     *  causes says the selection is still changing ({@link SelectionReport.dragging}). */
+    dragging?: boolean;
 }
 
 /**
@@ -906,6 +912,9 @@ export interface SelectColumnsRequest {
     anchor: { x: number; y: number };
     focus: { x: number; y: number };
     options: GridCellSelectOptions;
+    /** Whether the pointer is still down, a drag's move: the report this
+     *  causes says the selection is still changing ({@link SelectionReport.dragging}). */
+    dragging?: boolean;
 }
 
 export interface SelectRowsRequest {
@@ -913,6 +922,9 @@ export interface SelectRowsRequest {
     anchor: { x: number; y: number };
     focus: { x: number; y: number };
     options: GridCellSelectOptions;
+    /** Whether the pointer is still down, a drag's move: the report this
+     *  causes says the selection is still changing ({@link SelectionReport.dragging}). */
+    dragging?: boolean;
 }
 
 /**
@@ -934,6 +946,19 @@ export interface SelectAllRequest {
 export interface WidenSheetSelectionRequest {
     type: "widenSheetSelection";
     to: "rows" | "columns";
+}
+
+/**
+ * Select a workbook's cells by A1 text — `ranges` on one sheet, each naming it
+ * (`Calculations!B3:D7`) or none for the sheet shown — `activeCell` active,
+ * else the first range's top-left cell. Presence only. Answers the 0-based
+ * plane of the sheet selected, for the host to show it; rejects as the engine
+ * refuses the addresses.
+ */
+export interface SelectCellAddressesRequest {
+    type: "selectCellAddresses";
+    ranges: string[];
+    activeCell?: string;
 }
 
 /**
@@ -2598,6 +2623,7 @@ export type WorkerRequest =
     | SelectCellsRequest
     | SelectTableCellsRequest
     | WidenSheetSelectionRequest
+    | SelectCellAddressesRequest
     | SelectTableRowsRequest
     | SelectTableColumnsRequest
     | SelectWholeTableRequest
@@ -2855,6 +2881,12 @@ export interface SelectionReport {
      *  has read — an {@link EditCellEntryRequest}, a `commitCellEntry` edit —
      *  so the host knows the report has caught up with what it asked. */
     cellEntries: number;
+    /** The selection itself, the engine's by ids, or `null` with no document
+     *  open — what `selection:changed` hands a host. */
+    selection: UDocSelection | null;
+    /** Whether the request this answers was a drag's move, the pointer still
+     *  down — `false` for its release, and for every other change. */
+    dragging: boolean;
     localChanged: boolean;
 }
 

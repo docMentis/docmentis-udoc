@@ -193,6 +193,33 @@ async function workbook(Class, label) {
         expect(ui.sheetCount > 0, `sheetCount is ${ui.sheetCount}`);
         await ui.goToSheet(0);
     });
+    await check(`${label} workbook: cells selected by A1 text read back naming their sheet`, async () => {
+        const changes = [];
+        const listen = (change) => changes.push(change);
+        ui.on("selection:changed", listen);
+        await ui.selectCells("bd107:$BB$103");
+        const [range] = ui.selectedRanges;
+        expect(
+            ui.selectedRanges.length === 1 && range.endsWith("!BB103:BD107"),
+            `selectedRanges are ${ui.selectedRanges}`,
+        );
+        expect(ui.activeCell?.endsWith("!BB103"), `activeCell is ${ui.activeCell}`);
+        const change = changes.at(-1);
+        expect(change?.ranges[0] === range && change.activeCell === ui.activeCell, "the event named other cells");
+        expect(change.dragging === false, "the event says a drag goes on");
+        expect(typeof change.selection?.spreadsheet?.cells === "object", "the event carries no cell selection");
+        // Its own text back, with the corner opposite active; whole columns.
+        await ui.selectCells([range], { activeCell: range.replace(/BB103:BD107$/, "BD107") });
+        expect(ui.activeCell?.endsWith("!BD107"), `activeCell is ${ui.activeCell}`);
+        await ui.selectCells("E:C");
+        expect(ui.selectedRanges[0]?.endsWith("!C:E") && ui.activeCell?.endsWith("!C1"), `${ui.selectedRanges}`);
+        ui.off("selection:changed", listen);
+        await rejectsWith(ui.selectCells("Nowhere!A1"), "invalidRequest");
+        await rejectsWith(ui.selectCells(["A1", "C3"]), "invalidRequest");
+        await rejectsWith(ui.selectCells("BB103:BD107", { activeCell: "BC105" }), "invalidRequest");
+        await rejectsWith(ui.selectCells("B0"), "invalidRequest");
+        expect(ui.selectedRanges[0]?.endsWith("!C:E"), "a refusal moved the selection");
+    });
     await check(`${label} workbook: a sheet exports as a PNG and an SVG`, async () => {
         const png = await ui.exportPageToBytes(0, { png: { scale: 1 } });
         expect(png[0] === 0x89 && png[1] === 0x50, "not a PNG");

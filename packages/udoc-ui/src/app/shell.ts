@@ -261,6 +261,18 @@ interface ExtensionOpened {
     sourceFormat: string;
 }
 
+/** A local selection change, as `selection:changed` reports it. */
+export interface SelectionChange {
+    /** The selection, the engine's by ids, or `null` with no document open. */
+    selection: UDocSelection | null;
+    /** A workbook's selected ranges as A1 text, each naming its sheet — empty otherwise. */
+    ranges: readonly string[];
+    /** A workbook's active cell as A1 text, naming its sheet — `null` otherwise. */
+    activeCell: string | null;
+    /** Whether a drag is still choosing it — `false` for its release, and for every other change. */
+    dragging: boolean;
+}
+
 export interface UIShell {
     store: Store<UIState, Action>;
     getState: () => UIState;
@@ -291,6 +303,12 @@ export interface UIShell {
     selection: () => Promise<UDocSelection | null>;
     /** Clear the selection — presence only, fires {@link onSelectionEdit}. */
     clearSelection: () => void;
+    /** Select a workbook's cells by A1 text, `activeCell` active, showing the sheet they name and scrolling them into view — presence only, fires {@link onSelectionEdit}. Rejects as the engine refuses the addresses. */
+    selectCells: (ranges: readonly string[], activeCell?: string) => Promise<void>;
+    /** The selected ranges as A1 text, each naming its sheet, as the last selection report gave them — empty outside a workbook's cells. */
+    selectedRanges: () => readonly string[];
+    /** The active cell as A1 text, naming its sheet, as the last selection report gave it — `null` outside a workbook's cells. */
+    activeCellAddress: () => string | null;
     /** Execute an arbitrary, doc-type-tagged {@link UDocCommand} — the single write seam; a committing edit, resolving with what the command did. */
     execute: (command: UDocCommand) => Promise<UDocOutcome | undefined>;
     /** Serialize the CRDT for sync with a peer (an opaque blob for {@link merge}). */
@@ -372,7 +390,7 @@ export interface UIShell {
      * presence merges, so a sync listener that pushes {@link presence} to a
      * peer can't loop. Returns an unsubscribe.
      */
-    onSelectionEdit: (listener: () => void) => () => void;
+    onSelectionEdit: (listener: (change: SelectionChange) => void) => () => void;
     /**
      * Join the collaboration a udoc server keeps for the open document at
      * `url`, as `name` (set as {@link setUserInfo} sets it), leaving any other
@@ -2618,8 +2636,12 @@ export function mountUIShell(
     // which selection reports were caused by a local mutation (click-select /
     // clear) — presence merges and edits report false, so a listener that
     // ships presence to a peer can't ping-pong.
-    const selectionEditListeners = new Set<() => void>();
-    function onSelectionEdit(listener: () => void): () => void {
+    // A workbook's selection as A1 text, each naming its sheet, from the
+    // selection properties of the last report — what `selection:changed` and
+    // the getters give a host.
+    let cellAddresses: { ranges: readonly string[]; activeCell: string | null } = { ranges: [], activeCell: null };
+    const selectionEditListeners = new Set<(change: SelectionChange) => void>();
+    function onSelectionEdit(listener: (change: SelectionChange) => void): () => void {
         selectionEditListeners.add(listener);
         return () => selectionEditListeners.delete(listener);
     }
@@ -2655,6 +2677,7 @@ export function mountUIShell(
         if (store.getState().docType === "portable") refreshSelectedAnnotations();
         // A workbook's active cell, for the formula bar and the keys.
         const cell = state.properties && "spreadsheet" in state.properties ? state.properties.spreadsheet : null;
+        cellAddresses = { ranges: cell?.ranges ?? [], activeCell: cell?.activeCell ?? null };
         if (state.cellEntries >= entryRequests) entryAsked = undefined;
         store.dispatch({
             type: "SET_ACTIVE_CELL",
@@ -2665,7 +2688,13 @@ export function mountUIShell(
         });
         followCellBlock(state.local.cells[0]);
         if (!state.localChanged) return;
-        for (const listener of selectionEditListeners) listener();
+        const change: SelectionChange = {
+            selection: state.selection,
+            ranges: cellAddresses.ranges,
+            activeCell: cellAddresses.activeCell,
+            dragging: state.dragging,
+        };
+        for (const listener of selectionEditListeners) listener(change);
     });
 
     // The open deck's sections, read back after each change of the document and
@@ -3920,6 +3949,30 @@ export function mountUIShell(
         client.clearSelection();
     }
 
+    // Select a workbook's cells by A1 text — presence, as a click is: the
+    // worker reports the selection with `localChanged: true`. The sheet they name
+    // is shown, and the selection scrolled into view (`followCell`), as Excel's
+    // Name Box does; a refusal rejects, and scrolls nothing.
+    async function selectCells(ranges: readonly string[], activeCell?: string): Promise<void> {
+        followCell = true;
+        let plane: number | null;
+        try {
+            plane = await client.selectCellAddresses([...ranges], activeCell);
+        } catch (error) {
+            followCell = false;
+            throw error;
+        }
+        if (plane !== null && plane !== store.getState().currentPlane) await goToPlane(plane);
+    }
+
+    function selectedRanges(): readonly string[] {
+        return cellAddresses.ranges;
+    }
+
+    function activeCellAddress(): string | null {
+        return cellAddresses.activeCell;
+    }
+
     // Delete / reorder / group / ungroup the current selection (the ribbon's
     // Delete and Arrange commands). Like the canvas drags, these act on the live
     // selection, so they ride the agnostic `executeOnSelection` seam — a no-op
@@ -4892,6 +4945,9 @@ export function mountUIShell(
         selectObjects,
         setSelection,
         selection,
+        selectCells,
+        selectedRanges,
+        activeCellAddress,
         clearSelection,
         execute,
         snapshot,
