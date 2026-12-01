@@ -1231,16 +1231,26 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * workbook, `page` counts within the sheet shown, as {@link goToPage}'s
      * does.
      *
+     * On a document still laying out its pages, their total not known yet —
+     * a Word document just after it opens — a page past {@link pageCount}
+     * is laid out first, as {@link goToPage} lays it out.
+     *
      * Resolves once the view has landed. Rejects with no document open, or a
-     * page index past the pages laid out so far ({@link pageCount}).
+     * page index the document doesn't have: past its last page, which a
+     * document still laying out its pages finds once it reaches its end, and
+     * where, unlike {@link goToPage}, the view stays.
      */
     async goToRect(page: number, rect: PageRect, options?: { scrollAlignment?: ScrollAlignment }): Promise<void> {
         const state = this.shell.getState();
         if (state.status !== "ready") throw new Error("goToRect: no document is open");
-        if (!Number.isInteger(page) || page < 0 || page >= state.pageCount) {
+        // A page past those laid out so far, their total not known yet, is
+        // checked once the jump has laid them out up to it.
+        if (!Number.isInteger(page) || page < 0 || (state.pageCountKnown && page >= state.pageCount)) {
             throw new Error(`goToRect: there is no page at index ${page}, of ${state.pageCount}`);
         }
-        await this.shell.goToRect(page, rect, options?.scrollAlignment ?? "nearest");
+        if (!(await this.shell.goToRect(page, rect, options?.scrollAlignment ?? "nearest"))) {
+            throw new Error(`goToRect: there is no page at index ${page}, of ${this.pageCount}`);
+        }
     }
 
     /** Set where a followed link or outline item lands; see the `navigationScrollAlignment` option. */

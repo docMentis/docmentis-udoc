@@ -343,9 +343,10 @@ export interface GoToPageRequest extends ViewerScoped {
  * `"top"` is a PDF `/XYZ` destination's landing: the landing a comment chosen
  * in the comments panel, or a search match, makes. The worker composes the target page first; the
  * resulting scroll rides back in the next {@link PageViewsReport}. Carries a
- * `seq` as {@link GoToPageRequest} does. Latest-wins; answered once the view
- * has landed, for a caller that sent it to wait on, as the public `goToRect`
- * does, and fire-and-forget otherwise.
+ * `seq` as {@link GoToPageRequest} does, and a flow document composes up to the
+ * page as for it. Latest-wins; answered once the view has landed with whether
+ * the page was there to land on, for a caller that sent it to wait on, as the
+ * public `goToRect` does, and fire-and-forget otherwise.
  */
 export interface GoToRectRequest {
     type: "goToRect";

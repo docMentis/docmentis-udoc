@@ -703,11 +703,14 @@ export class WorkerClient {
 
     /**
      * {@link goToRect}, resolving once the worker has landed the view — what
-     * the public `goToRect` waits on. Rejects when the worker is torn down
-     * under the call.
+     * the public `goToRect` waits on — to whether page `index` was there to
+     * land on: a flow document composes up to it first, and finds it has none
+     * past its end. Rejects when the worker is torn down under the call.
      */
-    goToRectAndWait(index: number, rect: Annotation["rect"], alignment: ScrollAlignment): Promise<void> {
-        return this.#send({ type: "goToRect", index, rect, alignment, seq: ++this.#viewportSeq }).then(() => {});
+    goToRectAndWait(index: number, rect: Annotation["rect"], alignment: ScrollAlignment): Promise<boolean> {
+        return this.#send({ type: "goToRect", index, rect, alignment, seq: ++this.#viewportSeq }).then(
+            (landed) => landed === true,
+        );
     }
 
     /**

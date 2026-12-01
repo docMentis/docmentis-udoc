@@ -1948,16 +1948,28 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "goToRect": {
                 viewers[VIEWER]!.viewportSeq = msg.seq;
+                // Whether the page is there to land on.
+                let landed = false;
                 if (session) {
                     const { x0, y0, x1, y1 } = msg.rect;
                     const before = session.viewState(VIEWER);
+                    const composed = session.firstUncomposedPage(VIEWER);
                     session.goToRect(VIEWER, msg.index, x0, y0, x1, y1, msg.alignment);
+                    // A flow document composes up to the page, as a `goToPage`
+                    // jump does, and to its end for a page past it, its total
+                    // known then: the rect lands on none of those.
+                    const total = session.pageCount(VIEWER);
+                    landed = total === undefined || msg.index < total;
                     // Adopt the resulting scroll, as `goToPage` does.
                     adoptScroll(session, VIEWER, before);
+                    // The pages the jump composed, posted as `goToPage` posts them.
+                    if (session.firstUncomposedPage(VIEWER) !== composed) {
+                        scope.postMessage({ type: "composed", layout: layoutOf(session) });
+                    }
                 }
                 scheduleFrame();
-                // The view has landed: answer a caller that waits on it.
-                reply(id, null);
+                // The view has landed, or not: answer a caller that waits on it.
+                reply(id, landed);
                 break;
             }
             case "goToDestination": {
