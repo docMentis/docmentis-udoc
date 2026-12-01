@@ -30,7 +30,17 @@ import { shallowEqual, subscribeSelector } from "../../framework/index.js";
 import type { Store } from "../../framework/index.js";
 import type { Action } from "../actions.js";
 import type { AnnotationTool, UIState, MarkupTool, PlaceTool, ShapeKind } from "../state.js";
-import { NO_FIT, VIEW_MODE, copyAllowed, pageStep, renderZoom, showsPageless, showsPaper, viewDpi } from "../state.js";
+import {
+    NO_FIT,
+    VIEW_MODE,
+    copyAllowed,
+    pageStep,
+    renderZoom,
+    showsPageless,
+    showsPaper,
+    textSelectable,
+    viewDpi,
+} from "../state.js";
 import { profileFor } from "../profiles.js";
 import type { Segment, ShapePoint } from "../shapes.js";
 import { segmentsFor, STROKE as SHAPE_STROKE, STROKE_WIDTH as SHAPE_STROKE_WIDTH } from "../shapes.js";
@@ -600,7 +610,7 @@ export function granularityFor(count: number): TextGranularity {
  * modifiers, so a text/cell tap never extends and an object tap replaces.
  */
 type TapAction =
-    | { kind: "text"; granularity: TextGranularity; global: boolean }
+    | { kind: "text"; granularity: TextGranularity; global: boolean; selects: boolean }
     | { kind: "cell" }
     | { kind: "object"; mode: SelectMode };
 
@@ -1302,6 +1312,10 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
               // A press on a text markup: an unmoved release picks it rather
               // than dropping a caret, and only a drag selects the text under it.
               clickPicks: boolean;
+              // Whether it selects text: not in view mode with the host's text
+              // selection off, where a click still follows a link or picks an
+              // annotation, and otherwise clears the selection.
+              selects: boolean;
           }
         | { kind: "cellSelect"; startX: number; startY: number; pointerId: number; extend: boolean; moved: boolean }
         | {
@@ -2648,6 +2662,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     function selectHoverCursor(x: number, y: number): string {
         const extension = hooks.canvasCursor?.(x, y);
         if (extension) return extension;
+        const selectsText = !store || textSelectable(store.getState());
         const handle = selection.handleAt(x, y);
         if (handle) return selection.resizeCursor(handle.handle, handle.place);
         if (selection.hitLocal(x, y)) {
@@ -2667,11 +2682,13 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             if (fill) return fill;
             // A text markup over the open text: a click picks it.
             if (inObjectText && hitTextMarkup(hitAt(x, y))) return "";
-            if (inObjectText || hitText(hitAt(x, y), pressGlobal())) return "text";
+            if (inObjectText || (selectsText && hitText(hitAt(x, y), pressGlobal()))) return "text";
             // A word document's body is text, but for a drawing that drags.
             return store?.getState()?.docType === "wordprocessing" && !selection.allows("text.moveDrawing") ? "" : move;
         }
-        return fillCursor(x, y) || linkCursor(x, y) || (hitText(hitAt(x, y), pressGlobal()) ? "text" : "");
+        return (
+            fillCursor(x, y) || linkCursor(x, y) || (selectsText && hitText(hitAt(x, y), pressGlobal()) ? "text" : "")
+        );
     }
 
     /** The flavor of text gesture a select-pointer press starts in the current
@@ -2732,7 +2749,12 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     function annotationPress(x: number, y: number): boolean {
         if (!annotating()) return false;
         if (annotationSelected && selection.hitLocal(x, y)) return true;
-        const hit = hitAt(x, y);
+        return inAnnotationText(hitAt(x, y));
+    }
+
+    /** Whether `hit` is in an annotation's own text — a free text's, where a
+     *  press drops a caret to edit it. */
+    function inAnnotationText(hit: UDocHit): boolean {
         return (
             hit !== "none" && "portable" in hit && "annotation" in hit.portable && hit.portable.annotation.text != null
         );
@@ -2807,7 +2829,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         global: boolean,
         clicks: number = chainClick(x, y),
     ): Extract<NonNullable<typeof gesture>, { kind: "textSelect" }> {
-        tableAnchor = tableOf(hitAt(x, y));
+        const hit = hitAt(x, y);
+        tableAnchor = tableOf(hit);
         return {
             kind: "textSelect",
             startX: x,
@@ -2820,6 +2843,9 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             moved: false,
             markup: null,
             clickPicks: false,
+            // A free text's own text is the annotation's, which editing it
+            // selects; any other follows the host's switch in view mode.
+            selects: !store || textSelectable(store.getState()) || inAnnotationText(hit),
         };
     }
 
@@ -2888,6 +2914,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             // A tap on a linked run follows its link, as a click does.
             const textLink = tap.granularity === "character" ? followedTextLink(x, y, false, false) : null;
             if (textLink) followTextLinkAt(textLink, x, y);
+            else if (!tap.selects) client.clearSelection();
             else client.selectText({ x, y }, { x, y }, { granularity: tap.granularity, global: tap.global });
         } else if (tap.kind === "cell") {
             client.selectSheetCells({ x, y }, { x, y }, {});
@@ -3399,6 +3426,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                     moved: false,
                     markup: annotation,
                     clickPicks: false,
+                    selects: true,
                 };
                 el.setPointerCapture(ev.pointerId);
                 return;
@@ -3470,14 +3498,14 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         // the pick draws no handles. A click on a link follows it, as view
         // mode's does (see `clickFollows`).
         if (!editable && st.docType === "presentation") {
-            const text = textIntent(x, y, ev);
+            const text = textSelectable(st) && textIntent(x, y, ev);
             if (touch) {
                 gesture = touchScrollGesture(
                     ev,
                     x,
                     y,
                     text
-                        ? { kind: "text", granularity: granularityFor(chainClick(x, y)), global: false }
+                        ? { kind: "text", granularity: granularityFor(chainClick(x, y)), global: false, selects: true }
                         : { kind: "object", mode: selectModeFor(ev) },
                 );
             } else if (text) {
@@ -3510,6 +3538,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         // follows it and a link-key click picks it (see `resolveClick`).
         if (!editable) {
             const hit = hitAt(x, y);
+            const selects = textSelectable(st);
             // A click on a widget with an action runs it, as a link's follows;
             // a link-key or a Shift press selects the text under it.
             const picks =
@@ -3524,7 +3553,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                         ? { kind: "cell" }
                         : picks
                           ? { kind: "object", mode: "replace" }
-                          : { kind: "text", granularity: granularityFor(chainClick(x, y)), global: true },
+                          : { kind: "text", granularity: granularityFor(chainClick(x, y)), global: true, selects },
                 );
                 el.setPointerCapture(ev.pointerId);
                 return;
@@ -3554,6 +3583,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                           // edited — a link's follows it, and a widget's runs
                           // its action; a drag still selects the text under it.
                           clickPicks: picks,
+                          selects,
                       };
             el.setPointerCapture(ev.pointerId);
             return;
@@ -3665,7 +3695,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             const tap: TapAction = onCells
                 ? { kind: "cell" }
                 : textIntent(x, y, ev)
-                  ? { kind: "text", granularity: granularityFor(chainClick(x, y)), global: false }
+                  ? { kind: "text", granularity: granularityFor(chainClick(x, y)), global: false, selects: true }
                   : { kind: "object", mode: selectModeFor(ev) };
             gesture = touchScrollGesture(ev, x, y, tap);
             el.setPointerCapture(ev.pointerId);
@@ -3921,6 +3951,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 if (Math.hypot(x - gesture.startX, y - gesture.startY) >= DRAG_THRESHOLD) gesture.moved = true;
                 // A press on a text markup is still a click until it drags.
                 if (gesture.clickPicks && !gesture.moved) return;
+                // With text selection off, a drag selects nothing.
+                if (!gesture.selects) return;
                 // Stream the drag: anchor fixed at the press, focus at the pointer
                 // (an `extend` gesture keeps the live selection's anchor instead).
                 // The worker re-picks the ends and returns the caret / range
@@ -4109,6 +4141,12 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                     : followedTextLink(g.startX, g.startY, g.extend, g.linkKey);
             if (textLink) {
                 followTextLinkAt(textLink, g.startX, g.startY);
+                return;
+            }
+            // With text selection off, a click or a drag selects nothing: it
+            // clears the selection, as a click on bare page does.
+            if (!g.selects) {
+                client.clearSelection();
                 return;
             }
             // A click (no drag) drops a caret at the press — or the word /

@@ -501,6 +501,10 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             if (action.enabled === state.pointerSharing) return state;
             return { ...state, pointerSharing: action.enabled };
 
+        case "SET_TEXT_SELECTION_ENABLED":
+            if (action.enabled === state.textSelectionEnabled) return state;
+            return { ...state, textSelectionEnabled: action.enabled };
+
         case "SET_PEER_POINTERS_VISIBLE":
             if (action.visible === state.peerPointersVisible) return state;
             return { ...state, peerPointersVisible: action.visible };

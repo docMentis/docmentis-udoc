@@ -109,7 +109,7 @@ status takes more than a few words, a note under the table says the rest.
 | `disableComments`                  | `showCommentsPanel`                | different shape: inverse, default `true`           |
 | `theme`                            | `theme`                            | same                                               |
 | `disableThemeSwitching`            | `showThemeButton`                  | different shape: inverse, default `true`           |
-| `disableTextSelection`             | —                                  | dropped                                            |
+| `disableTextSelection`             | `enableTextSelection`              | different shape: inverse, default `true`           |
 | `disableDownload`                  | `showDownloadButton`               | different shape: inverse, default `true`           |
 | `disablePrint`                     | `showPrintButton`                  | different shape: inverse, default `true`           |
 | `pageRotation`                     | `pageRotation`                     | same: PDF and Word only                            |
@@ -258,21 +258,21 @@ none, the permit grants
 
 ### Chrome
 
-| Legacy                               | New                         | Status                             |
-| ------------------------------------ | --------------------------- | ---------------------------------- |
-| `get isFullscreen`                   | `isFullscreen`              | same                               |
-| `setFullscreen(fullscreen)`          | `setFullscreen(fullscreen)` | different shape: returns a promise |
-| `setFullscreenEnabled(enabled)`      | —                           | dropped                            |
-| `setToolbarVisible(visible)`         | —                           | dropped                            |
-| `setFloatingToolbarVisible(visible)` | —                           | dropped                            |
-| `setDownloadEnabled(enabled)`        | —                           | dropped                            |
-| `setPrintEnabled(enabled)`           | —                           | dropped                            |
-| `get theme`                          | `theme`                     | same                               |
-| `setTheme(theme)`                    | `setTheme(theme)`           | same                               |
-| `setThemeSwitchingEnabled(enabled)`  | —                           | dropped                            |
-| `setTextSelectionEnabled(enabled)`   | —                           | dropped                            |
-| `get activeTool`                     | —                           | dropped                            |
-| `setActiveTool(tool)`                | —                           | dropped                            |
+| Legacy                               | New                               | Status                             |
+| ------------------------------------ | --------------------------------- | ---------------------------------- |
+| `get isFullscreen`                   | `isFullscreen`                    | same                               |
+| `setFullscreen(fullscreen)`          | `setFullscreen(fullscreen)`       | different shape: returns a promise |
+| `setFullscreenEnabled(enabled)`      | —                                 | dropped                            |
+| `setToolbarVisible(visible)`         | —                                 | dropped                            |
+| `setFloatingToolbarVisible(visible)` | —                                 | dropped                            |
+| `setDownloadEnabled(enabled)`        | —                                 | dropped                            |
+| `setPrintEnabled(enabled)`           | —                                 | dropped                            |
+| `get theme`                          | `theme`                           | same                               |
+| `setTheme(theme)`                    | `setTheme(theme)`                 | same                               |
+| `setThemeSwitchingEnabled(enabled)`  | —                                 | dropped                            |
+| `setTextSelectionEnabled(enabled)`   | `setEnableTextSelection(enabled)` | renamed                            |
+| `get activeTool`                     | —                                 | dropped                            |
+| `setActiveTool(tool)`                | —                                 | dropped                            |
 
 - `setFullscreen` — the browser enters fullscreen only in answer to a user
   gesture; the promise rejects when it refuses, where legacy failed silently.

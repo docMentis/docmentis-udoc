@@ -184,6 +184,17 @@ export interface UDocOptions {
      *  selection to highlight only; edit mode copies whatever this says.
      *  Default `true`. */
     enableCopy?: boolean;
+    /** Let the user select text in view mode: a drag over it, a double or
+     *  triple click, a Shift+click. `false` leaves a press on text doing what
+     *  it does anywhere else on the page: a click follows a link, picks an
+     *  annotation or runs a form field's action, and a drag selects nothing —
+     *  for a host's own drawing over the page, say. No I-beam shows over text.
+     *  A workbook's cells and a deck's shapes still select, the Annotate tab's
+     *  Highlight and the other text markups still select the text they mark,
+     *  and {@link UDocBase.setSelection} still selects what it is given; edit
+     *  mode selects text whatever this says. Default `true`;
+     *  {@link UDocBase.setEnableTextSelection} changes it. */
+    enableTextSelection?: boolean;
     /** Let the user annotate a PDF and comment on any document: the Annotate
      *  tab's tools; writing, answering, resolving and deleting comments, a
      *  PDF's and a Word, Excel or PowerPoint document's; and moving, resizing,
@@ -961,6 +972,16 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     /** Clear the selection (presence only; fires `"selection:changed"`). */
     clearSelection(): void {
         this.shell.clearSelection();
+    }
+
+    /**
+     * Let the user select text in view mode, or stop them — say while the
+     * host's own drawing over the page is on; see the `enableTextSelection`
+     * option for what still selects. Turned off, a text selection the user
+     * made goes; a selection of anything else stays.
+     */
+    setEnableTextSelection(enabled: boolean): void {
+        this.shell.setEnableTextSelection(enabled);
     }
 
     /**

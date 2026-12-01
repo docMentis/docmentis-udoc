@@ -16,6 +16,14 @@ listed once, by package. Its major and minor version are those of the
   space whatever turn it is shown at, as an annotation's `rect` and a search
   match's quads are, so a label's `rect` from `annotation:inserted` passes
   straight in.
+- `enableTextSelection` and `setEnableTextSelection(enabled)` turn the user's
+  text selection in view mode off and back on, as 0.7's
+  `disableTextSelection` and `setTextSelectionEnabled` did: say while a
+  host's own drawing over the page is on. Off, a drag over text selects
+  nothing and no I-beam shows, while a click still follows a link, picks an
+  annotation or runs a form field's action; a workbook's cells and a deck's
+  shapes still select, as do the Annotate tab's text markups and
+  `setSelection`. Turning it off drops a text selection the user made.
 
 #### Changed
 

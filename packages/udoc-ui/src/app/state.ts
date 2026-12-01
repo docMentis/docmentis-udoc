@@ -359,6 +359,13 @@ export function copyAllowed(state: UIState): boolean {
     return state.mode !== VIEW_MODE || state.copyEnabled;
 }
 
+/** Whether a press in `state` may select text: always in an extension's
+ *  modes, and in view mode where the host leaves text selection on
+ *  ({@link UIState.textSelectionEnabled}). */
+export function textSelectable(state: UIState): boolean {
+    return state.mode !== VIEW_MODE || state.textSelectionEnabled;
+}
+
 // -----------------------------------------------------------------------------
 // Pointer mode & placement
 // -----------------------------------------------------------------------------
@@ -1187,8 +1194,6 @@ export interface UIState {
     theme: ThemeMode;
     /** Whether the theme toggle button is hidden. */
     themeSwitchingDisabled: boolean;
-    /** Whether text selection is disabled (toggles a root class). */
-    textSelectionDisabled: boolean;
 
     // --- Mode & tools ----------------------------------------------------
     /** The features the open document's session is entitled to
@@ -1208,6 +1213,10 @@ export interface UIState {
     /** Whether view mode copies the selection — the host's `enableCopy`. Edit
      *  mode copies whatever this says ({@link copyAllowed}). */
     copyEnabled: boolean;
+    /** Whether a press in view mode selects text — the host's
+     *  `enableTextSelection`, then its setter. Edit mode selects text whatever
+     *  this says ({@link textSelectable}). */
+    textSelectionEnabled: boolean;
     /** Whether this one's pointer is shared with the collaboration — the host's
      *  `enablePointerSharing` to start with, then the people menu's toggle. */
     pointerSharing: boolean;
@@ -1385,7 +1394,6 @@ export const initialState: UIState = {
 
     theme: "light",
     themeSwitchingDisabled: false,
-    textSelectionDisabled: false,
 
     features: [],
     mode: VIEW_MODE,
@@ -1393,6 +1401,7 @@ export const initialState: UIState = {
     pointerMode: { kind: "select" },
     disabledCommands: new Set(),
     copyEnabled: true,
+    textSelectionEnabled: true,
     pointerSharing: false,
     peerPointersVisible: true,
     annotationStyles: {},

@@ -107,6 +107,7 @@ import { PRINT_DPI, printImages, printPageOf, printPdf } from "./print.js";
 import type { PrintOptions, PrintPage } from "./print.js";
 import { createEffects } from "./effects.js";
 import { createReducer } from "./reducer.js";
+import { isTextSelection } from "./text-selection.js";
 import {
     LEFT_PANEL_TABS,
     RIGHT_PANEL_TABS,
@@ -122,6 +123,7 @@ import {
     showsPageless,
     showsPaper,
     showsSlides,
+    textSelectable,
     viewDpi,
     viewOfPlane,
 } from "./state.js";
@@ -399,6 +401,8 @@ export interface UIShell {
      * it — then the others' copy of it is deleted.
      */
     setEnablePointerSharing: (enabled: boolean) => void;
+    /** Let a press in view mode select text, or stop it — turned off, a text selection the user made goes. */
+    setEnableTextSelection: (enabled: boolean) => void;
     /** Draw the pointers the others in the collaboration share, or hide them here. */
     setShowPeerPointers: (show: boolean) => void;
     /**
@@ -504,6 +508,7 @@ export interface UIShellOptions {
     showDownloadButton?: boolean;
     showDeveloperButton?: boolean;
     enableCopy?: boolean;
+    enableTextSelection?: boolean;
     enablePointerSharing?: boolean;
     showPeerPointers?: boolean;
     viewControlsPlacement?: ViewControlsPlacement;
@@ -731,6 +736,7 @@ export function mountUIShell(
         downloadButtonVisible: shellOptions.showDownloadButton ?? initialState.downloadButtonVisible,
         developerButtonVisible: shellOptions.showDeveloperButton ?? initialState.developerButtonVisible,
         copyEnabled: shellOptions.enableCopy ?? initialState.copyEnabled,
+        textSelectionEnabled: shellOptions.enableTextSelection ?? initialState.textSelectionEnabled,
         pointerSharing: shellOptions.enablePointerSharing ?? initialState.pointerSharing,
         peerPointersVisible: shellOptions.showPeerPointers ?? initialState.peerPointersVisible,
         viewControlsPlacement: shellOptions.viewControlsPlacement ?? initialState.viewControlsPlacement,
@@ -2059,9 +2065,6 @@ export function mountUIShell(
             if (prev.theme === "system") cleanupSystemListener();
             if (next.theme === "system") setupSystemListener();
             applyThemeClass(resolveIsDark(next.theme));
-        }
-        if (prev.textSelectionDisabled !== next.textSelectionDisabled) {
-            layout.classList.toggle("udoc-ui--no-text-select", next.textSelectionDisabled);
         }
         if (next.panelTransitionsDisabled && !prev.panelTransitionsDisabled) {
             requestAnimationFrame(() => store.dispatch({ type: "ENABLE_PANEL_TRANSITIONS" }));
@@ -4380,6 +4383,20 @@ export function mountUIShell(
         store.dispatch({ type: "SET_POINTER_SHARING", enabled });
     }
 
+    // Let a press in view mode select text, or not. Turned off, a text
+    // selection the user made goes, unless it is back on by the time the
+    // selection is read; a selection of anything else stays.
+    function setEnableTextSelection(enabled: boolean): void {
+        store.dispatch({ type: "SET_TEXT_SELECTION_ENABLED", enabled });
+        if (enabled || textSelectable(store.getState()) || store.getState().status !== "ready") return;
+        void client
+            .selection()
+            .then((selection) => {
+                if (isTextSelection(selection) && !textSelectable(store.getState())) clearSelection();
+            })
+            .catch(() => {});
+    }
+
     function setShowPeerPointers(show: boolean): void {
         store.dispatch({ type: "SET_PEER_POINTERS_VISIBLE", visible: show });
     }
@@ -4928,6 +4945,7 @@ export function mountUIShell(
         resumeCollaboration,
         onCollaboration,
         setEnablePointerSharing,
+        setEnableTextSelection,
         setShowPeerPointers,
         setOverlay: canvas.setOverlay,
         removeOverlay: canvas.removeOverlay,
