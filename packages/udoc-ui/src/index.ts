@@ -50,12 +50,14 @@ export type { UDocErrorCode, UDocErrorDetail } from "@docmentis/udoc-wasm/error"
 export type { WasmLocateOptions } from "./worker/wasm-loader.js";
 
 // The view's geometry, as the calls and overlay sources take and give it.
-// `PageView` is viewport (CSS px) space — the unit overlay sources consume.
+// `PageView` is viewport (CSS px) space — the unit overlay sources consume;
+// `PageRect` a page's own space, in points, as an annotation's rect is.
 export type {
     Fit,
     FitMode,
     LayoutMode,
     PageGap,
+    PageRect,
     PageView,
     Rect,
     ScrollAlignment,

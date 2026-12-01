@@ -702,6 +702,15 @@ export class WorkerClient {
     }
 
     /**
+     * {@link goToRect}, resolving once the worker has landed the view — what
+     * the public `goToRect` waits on. Rejects when the worker is torn down
+     * under the call.
+     */
+    goToRectAndWait(index: number, rect: Annotation["rect"], alignment: ScrollAlignment): Promise<void> {
+        return this.#send({ type: "goToRect", index, rect, alignment, seq: ++this.#viewportSeq }).then(() => {});
+    }
+
+    /**
      * Zoom to `zoom` keeping the content under the CSS-px viewport point
      * (`x`, `y`) fixed on screen — cursor-anchored zoom. The engine owns the
      * resulting scroll, so it's exact at any step (no host-side drift), and

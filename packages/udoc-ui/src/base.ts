@@ -21,7 +21,16 @@ import type {
 import { profileFor } from "./app/profiles.js";
 import { SCROLLBAR_THICKNESS_PX } from "./app/components/Scrollbar.js";
 import { cssPxPerPt, pagesOnScreen } from "./geometry.js";
-import type { Fit, LayoutMode, PageGap, PageViewsFrame, ScrollAlignment, ScrollMode, VisiblePage } from "./geometry.js";
+import type {
+    Fit,
+    LayoutMode,
+    PageGap,
+    PageRect,
+    PageViewsFrame,
+    ScrollAlignment,
+    ScrollMode,
+    VisiblePage,
+} from "./geometry.js";
 import type {
     Annotation,
     UDocCommand,
@@ -1186,6 +1195,31 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      */
     goToDestination(destination: Destination, options?: { scrollAlignment?: ScrollAlignment }): Promise<void> {
         return this.shell.goToDestination(destination, options?.scrollAlignment);
+    }
+
+    /**
+     * Bring `rect` on page `page` (0-based) into view, as choosing a comment
+     * in the Comments panel brings its annotation: the page becomes the
+     * current one, and the view scrolls, across as well as down, keeping the
+     * zoom, to land the rect where `options.scrollAlignment` says, in the
+     * terms of the `navigationScrollAlignment` option. Default `"nearest"`:
+     * the least scroll that shows it, and none when it already shows.
+     *
+     * `rect` is a {@link PageRect}, in the page's own space whatever turn the
+     * page is shown at, so an annotation's `rect` passes straight in. In a
+     * workbook, `page` counts within the sheet shown, as {@link goToPage}'s
+     * does.
+     *
+     * Resolves once the view has landed. Rejects with no document open, or a
+     * page index past the pages laid out so far ({@link pageCount}).
+     */
+    async goToRect(page: number, rect: PageRect, options?: { scrollAlignment?: ScrollAlignment }): Promise<void> {
+        const state = this.shell.getState();
+        if (state.status !== "ready") throw new Error("goToRect: no document is open");
+        if (!Number.isInteger(page) || page < 0 || page >= state.pageCount) {
+            throw new Error(`goToRect: there is no page at index ${page}, of ${state.pageCount}`);
+        }
+        await this.shell.goToRect(page, rect, options?.scrollAlignment ?? "nearest");
     }
 
     /** Set where a followed link or outline item lands; see the `navigationScrollAlignment` option. */

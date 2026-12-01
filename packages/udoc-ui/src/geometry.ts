@@ -81,6 +81,7 @@ import type {
     RulerTab,
     RulerTabAlign,
     HeaderCell,
+    Rect as EngineRect,
 } from "@docmentis/udoc-wasm";
 
 // Re-exported so host code keeps one geometry import surface; these are the
@@ -143,6 +144,21 @@ export interface Rect {
     width: number;
     height: number;
 }
+
+/**
+ * A rectangle on a page, in the page's own space: document points (1/72 inch)
+ * from the page's top-left corner, y growing down, as the page is laid out
+ * before any turn it is shown at — a PDF page's `/Rotate`, or
+ * {@link UDocBase.setPageRotation}'s. `x0`, `y0` is its top-left corner and
+ * `x1`, `y1` its bottom-right. A PDF page is laid out at its media box, so its
+ * corner is that box's; a crop box only clips what shows.
+ *
+ * An annotation's `rect` is one, and a search match's quads are in the same
+ * space, so either passes straight to {@link UDocBase.goToRect}. It is the
+ * engine's `Rect`, named for the space it is in, apart from {@link Rect}: a
+ * box on screen, in CSS px.
+ */
+export type PageRect = EngineRect;
 
 /** An opaque sRGB color, each channel an integer in `[0, 255]`. */
 export interface RgbColor {

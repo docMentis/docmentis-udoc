@@ -44,6 +44,7 @@ import type {
     Fit,
     LayoutMode,
     PageGap,
+    PageRect,
     PageView,
     PageViewsFrame,
     RgbColor,
@@ -332,6 +333,8 @@ export interface UIShell {
     setNavigationScrollAlignment: (alignment: ScrollAlignment) => void;
     /** Follow a PDF `destination` — by `scrollAlignment` when given, else the standing navigation alignment; resolves once it has landed, or not. */
     goToDestination: (destination: Destination, scrollAlignment?: ScrollAlignment) => Promise<void>;
+    /** Bring `rect` on page `page` (0-based) into view by `scrollAlignment`, keeping the zoom; resolves once it has landed. */
+    goToRect: (page: number, rect: PageRect, scrollAlignment: ScrollAlignment) => Promise<void>;
     /** Show plane `plane` — a sheet of the open workbook, 0-based — as its tab does; resolves once a frame showing it has painted, or the view has moved on without it. */
     goToPlane: (plane: number) => Promise<void>;
     /** The selection naming `match`'s text — the separate step from a match to a selection — or null when nothing there can be selected. */
@@ -4903,6 +4906,7 @@ export function mountUIShell(
             store.dispatch({ type: "SET_NAVIGATION_SCROLL_ALIGNMENT", alignment }),
         goToDestination: (destination, scrollAlignment) =>
             follow(client, store, { action: null, destination }, openUrl, scrollAlignment),
+        goToRect: (page, rect, scrollAlignment) => client.goToRectAndWait(page, rect, scrollAlignment),
         goToPlane,
         searchMatchSelection: (match) => client.searchMatchSelection(match.location),
         requestRemoteCheckpoint,

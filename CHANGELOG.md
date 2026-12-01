@@ -8,6 +8,15 @@ listed once, by package. Its major and minor version are those of the
 
 ### udoc-viewer and udoc-editor
 
+#### Added
+
+- `goToRect(page, rect, options)` brings a rectangle on a page into view, as
+  choosing a comment brings its annotation, keeping the zoom: by default the
+  least scroll that shows it. Its `rect` is a `PageRect`, in the page's own
+  space whatever turn it is shown at, as an annotation's `rect` and a search
+  match's quads are, so a label's `rect` from `annotation:inserted` passes
+  straight in.
+
 #### Changed
 
 - `goToPage` on a Word document whose pages are still being laid out, as

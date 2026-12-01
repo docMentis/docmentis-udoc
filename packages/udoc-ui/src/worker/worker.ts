@@ -1956,6 +1956,8 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                     adoptScroll(session, VIEWER, before);
                 }
                 scheduleFrame();
+                // The view has landed: answer a caller that waits on it.
+                reply(id, null);
                 break;
             }
             case "goToDestination": {
