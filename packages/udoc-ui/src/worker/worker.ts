@@ -134,13 +134,14 @@ interface ViewerHost {
     scrollX: number;
     scrollY: number;
     zoom: number;
-    // How far, in document points, the engine has moved the view down by
-    // itself — a running total. A page composed above the one in view (after a
-    // jump past pages not composed yet) moves it, and the engine moves the view
-    // with it. Each report carries the total, and a viewport the client sends
-    // carries the total of the report its scroll was read from, so
+    // How far, in document points, the engine has moved the view down — a
+    // running total. A page composed above the one in view (after a jump past
+    // pages not composed yet) moves it, and the engine moves the view with it;
+    // a go-to or a zoom the client asked for moves it to where only the engine
+    // can place it. Each report carries the total, and a viewport the client
+    // sends carries the total of the report its scroll was read from, so
     // `applyViewport` adds the moves the client hadn't seen: its scroll was
-    // meant for the plane before them.
+    // meant for the view before them.
     anchorShift: number;
     // A resize that hasn't been acked yet. Set when `applyViewport` resizes the
     // backing store; cleared (and posted) once the next frame has run, so the
@@ -1921,13 +1922,13 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 const v = msg.viewer ?? VIEWER;
                 viewers[v]!.viewportSeq = msg.seq;
                 if (session) {
+                    const before = session.viewState(v)[2];
                     session.goToPage(v, msg.index);
                     // Adopt the viewer's resulting (clamped) scroll as our
-                    // last-known view, so the setViewport the main thread
-                    // echoes once it mirrors this scroll is a no-op rather than
-                    // a redundant re-send. The next frame streams the new
+                    // last-known view, and count the jump into its anchor
+                    // shift (see adoptScroll). The next frame streams the new
                     // scroll + current page back (see emitPageViews).
-                    adoptScroll(session, v);
+                    adoptScroll(session, v, before);
                 }
                 scheduleFrame();
                 break;
@@ -1936,9 +1937,10 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 viewers[VIEWER]!.viewportSeq = msg.seq;
                 if (session) {
                     const { x0, y0, x1, y1 } = msg.rect;
+                    const before = session.viewState(VIEWER)[2];
                     session.goToRect(VIEWER, msg.index, x0, y0, x1, y1, msg.alignment);
                     // Adopt the resulting scroll, as `goToPage` does.
-                    adoptScroll(session, VIEWER);
+                    adoptScroll(session, VIEWER, before);
                 }
                 scheduleFrame();
                 break;
@@ -1948,11 +1950,12 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 // A destination the document can't resolve leaves the view; one
                 // that lands may set the zoom as well as the scroll, so adopt
                 // both, as `zoomToRect` does.
+                const before = session?.viewState(VIEWER)[2];
                 const view = safeRead(
                     () => session?.portable.goToDestination(VIEWER, msg.destination, msg.alignment) ?? null,
                     null,
                 );
-                if (session) adoptView(session, VIEWER);
+                if (session) adoptView(session, VIEWER, before);
                 reply(id, view);
                 scheduleFrame();
                 break;
@@ -1960,9 +1963,10 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             case "goToBookmark": {
                 viewers[VIEWER]!.viewportSeq = msg.seq;
                 if (session) {
+                    const before = session.viewState(VIEWER)[2];
                     session.wordprocessing.goToBookmark(VIEWER, msg.name, msg.alignment);
                     // Adopt the resulting scroll, as `goToRect` does.
-                    adoptScroll(session, VIEWER);
+                    adoptScroll(session, VIEWER, before);
                 }
                 scheduleFrame();
                 break;
@@ -1970,9 +1974,10 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             case "goToParagraph": {
                 viewers[VIEWER]!.viewportSeq = msg.seq;
                 if (session) {
+                    const before = session.viewState(VIEWER)[2];
                     session.wordprocessing.goToParagraph(VIEWER, msg.paragraph, msg.alignment);
                     // Adopt the resulting scroll, as `goToRect` does.
-                    adoptScroll(session, VIEWER);
+                    adoptScroll(session, VIEWER, before);
                 }
                 scheduleFrame();
                 break;
@@ -1980,8 +1985,9 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             case "zoomAtPoint": {
                 viewers[VIEWER]!.viewportSeq = msg.seq;
                 if (session) {
+                    const before = session.viewState(VIEWER)[2];
                     session.zoomAtPoint(VIEWER, msg.zoom, msg.x, msg.y);
-                    adoptView(session, VIEWER);
+                    adoptView(session, VIEWER, before);
                 }
                 scheduleFrame();
                 break;
@@ -1989,8 +1995,9 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             case "zoomToRect": {
                 viewers[VIEWER]!.viewportSeq = msg.seq;
                 if (session) {
+                    const before = session.viewState(VIEWER)[2];
                     session.zoomToRect(VIEWER, msg.x, msg.y, msg.width, msg.height);
-                    adoptView(session, VIEWER);
+                    adoptView(session, VIEWER, before);
                 }
                 scheduleFrame();
                 break;
@@ -3702,15 +3709,21 @@ function viewDpiOf(s: WasmSession): number {
 
 /**
  * Adopt viewer `v`'s resulting scroll as our last-known view after the engine
- * moved its camera (goToPage / goToRect), so the setViewport the main thread
- * echoes once it mirrors this scroll is a no-op rather than a redundant
- * re-send.
+ * moved its camera from the scroll `before` (goToPage / goToRect), so the
+ * setViewport the main thread echoes once it mirrors this scroll is a no-op
+ * rather than a redundant re-send — and add the move to the viewer's
+ * {@link ViewerHost.anchorShift}. The client learns where the camera went only
+ * from the move's frame, so a viewport it sends before that frame lands — the
+ * reducer re-clamping its scroll against a relayout sends one — carries the
+ * scroll from before the move, and without the shift would put the view back.
  */
-function adoptScroll(s: WasmSession, v: number): void {
+function adoptScroll(s: WasmSession, v: number, before: number | undefined): void {
     const host = viewers[v]!;
     const st = s.viewState(v);
+    const after = st[2];
+    if (after !== undefined && before !== undefined) host.anchorShift += after - before;
     host.scrollX = st[1] ?? host.scrollX;
-    host.scrollY = st[2] ?? host.scrollY;
+    host.scrollY = after ?? host.scrollY;
 }
 
 /**
@@ -3722,8 +3735,8 @@ function adoptScroll(s: WasmSession, v: number): void {
  * change. `viewState` reports the scale (`zoom × cssPxPerPt(dpi)`); divide back
  * to the faithful zoom the host tracks.
  */
-function adoptView(s: WasmSession, v: number): void {
-    adoptScroll(s, v);
+function adoptView(s: WasmSession, v: number, before: number | undefined): void {
+    adoptScroll(s, v, before);
     const scale = s.viewState(v)[0];
     if (scale !== undefined) viewers[v]!.zoom = scale / cssPxPerPt(viewDpiOf(s));
 }
@@ -3767,8 +3780,7 @@ function applyViewport(s: WasmSession, v: number, viewport: Viewport, shift: num
 function followView(s: WasmSession, v: number, before: number | undefined): void {
     const after = s.viewState(v)[2];
     if (after === undefined || before === undefined || after === before) return;
-    viewers[v]!.anchorShift += after - before;
-    adoptView(s, v);
+    adoptView(s, v, before);
 }
 
 function reply(id: number | undefined, result: unknown, error?: unknown, transfer?: Transferable[]): void {

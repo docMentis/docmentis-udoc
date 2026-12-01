@@ -2739,9 +2739,10 @@ export interface PageViewsReport {
     scrollX: number;
     scrollY: number;
     /**
-     * How far, in document points, the engine has moved the view down by
-     * itself so far — a running total, grown when pages composed above the
-     * page in view move it and the view follows to hold that page still.
+     * How far, in document points, the engine has moved the view down so far
+     * — a running total, grown when pages composed above the page in view move
+     * it and the view follows to hold that page still, and by each go-to or
+     * zoom the client asked for, which lands where only the engine can place it.
      */
     anchorShift: number;
     /** Authoritative scrollable extent (Rust `scroll_extent`), document points —

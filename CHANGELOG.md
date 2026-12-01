@@ -6,6 +6,15 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-viewer and udoc-editor
+
+#### Fixed
+
+- Going to a page or a place while a document's later pages are still being
+  laid out, just after it opens, by `goToPage`, a link, an outline item or a
+  search result, stays there, where in a document whose pages differ in size
+  the view could go back to where it was, often its first page.
+
 ## [0.8.27] - 2026-11-30
 
 Built on `@docmentis/udoc-wasm` 0.8.30.
