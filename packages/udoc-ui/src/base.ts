@@ -36,6 +36,7 @@ import type {
 import type {
     Annotation,
     GridCellAddress,
+    GridCellContentPlain,
     GridRangeAddress,
     UDocCommand,
     UDocOutcome,
@@ -1019,6 +1020,31 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
             throw new Error("selectCells: the open document isn't a workbook");
         }
         await this.shell.selectCells(typeof ranges === "string" ? [ranges] : ranges, options.activeCell);
+    }
+
+    /**
+     * Read the content of a workbook's cells by A1 text, row by row: `range`
+     * names a block, whole columns or whole rows, naming its sheet
+     * (`"Calculations!B3:D7"`) or none for the sheet shown; a hidden sheet
+     * reads too. Each cell comes as a {@link GridCellContentPlain}: its value,
+     * or its formula's result, as a plain value (a date its serial number, as
+     * Excel's `Value2` gives it); its text as displayed, through its number
+     * format; and its formula as the formula bar shows it, or `null`. An empty
+     * cell reads as `null`, `""` and `null`.
+     *
+     * A block reads every cell it covers. Whole columns or rows reach only as
+     * far as a cell is used across them, so `"C:C"` reads the rows it uses, and
+     * an unused one reads `[]`.
+     *
+     * Rejects with no workbook open, or for text that isn't an A1 range, a name
+     * no sheet has, a chartsheet, a range past the sheet's last row or column,
+     * or more than a million cells in one read.
+     */
+    async getCellContent(range: GridRangeAddress): Promise<GridCellContentPlain[][]> {
+        if (this.shell.getState().docType !== "spreadsheet") {
+            throw new Error("getCellContent: the open document isn't a workbook");
+        }
+        return this.shell.getCellContent(range);
     }
 
     /**

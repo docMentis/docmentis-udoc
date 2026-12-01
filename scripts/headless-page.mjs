@@ -220,6 +220,31 @@ async function workbook(Class, label) {
         await rejectsWith(ui.selectCells("B0"), "invalidRequest");
         expect(ui.selectedRanges[0]?.endsWith("!C:E"), "a refusal moved the selection");
     });
+    await check(`${label} workbook: cells read as their value, text and formula`, async () => {
+        const rows = await ui.getCellContent("A1:Z20");
+        expect(rows.length === 20 && rows.every((row) => row.length === 26), `read ${rows.length} rows`);
+        for (const { value, text, formula } of rows.flat()) {
+            expect(typeof text === "string", `text is ${text}`);
+            expect(formula === null || /^\{?=/.test(formula), `formula is ${formula}`);
+            expect(
+                value === null || ["number", "string", "boolean", "object"].includes(typeof value),
+                `value is ${value}`,
+            );
+        }
+        expect(
+            rows.flat().some((cell) => cell.value !== null && cell.text !== ""),
+            "every cell read empty",
+        );
+        const far = await ui.getCellContent("XFA1:XFD2");
+        expect(
+            far.flat().every((cell) => cell.value === null && cell.text === "" && cell.formula === null),
+            "empty cells read something",
+        );
+        const column = await ui.getCellContent("A:A");
+        expect(column.length > 0 && column.length < 1_048_576, `column A read ${column.length} rows`);
+        await rejectsWith(ui.getCellContent("Nowhere!A1"), "invalidRequest");
+        await rejectsWith(ui.getCellContent("A1:Z100000"), "invalidRequest");
+    });
     await check(`${label} workbook: a sheet exports as a PNG and an SVG`, async () => {
         const png = await ui.exportPageToBytes(0, { png: { scale: 1 } });
         expect(png[0] === 0x89 && png[1] === 0x50, "not a PNG");

@@ -963,6 +963,16 @@ export interface SelectCellAddressesRequest {
 }
 
 /**
+ * Read the content of the cells an A1 range names — naming its sheet or none for
+ * the sheet shown, hidden sheets too — row by row, as plain values. Answers the
+ * rows; rejects as the engine refuses the range.
+ */
+export interface GetCellContentRequest {
+    type: "getCellContent";
+    range: string;
+}
+
+/**
  * Widen the current **table** selection to the whole rows / columns it touches,
  * or to the whole table — the right-click Select ▸ Row / Column / Table
  * commands.
@@ -2673,6 +2683,7 @@ export type WorkerRequest =
     | SelectTableCellsRequest
     | WidenSheetSelectionRequest
     | SelectCellAddressesRequest
+    | GetCellContentRequest
     | SelectTableRowsRequest
     | SelectTableColumnsRequest
     | SelectWholeTableRequest

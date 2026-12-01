@@ -46,6 +46,7 @@ import type {
     FileFormat,
     FontInfoList,
     GoogleFontFamily,
+    GridCellContentPlain,
     GridCellSelectionMove,
     ImagePageInfo,
     OptionalContentProperties,
@@ -1396,6 +1397,15 @@ export class WorkerClient {
      */
     selectCellAddresses(ranges: string[], activeCell?: string): Promise<number | null> {
         return this.#send({ type: "selectCellAddresses", ranges, activeCell }) as Promise<number | null>;
+    }
+
+    /**
+     * Read the content of the cells an A1 range names — naming its sheet or none
+     * for the sheet shown — row by row, as plain values. A pure read; rejects as
+     * the engine refuses the range.
+     */
+    cellContent(range: string): Promise<GridCellContentPlain[][]> {
+        return this.#send({ type: "getCellContent", range }) as Promise<GridCellContentPlain[][]>;
     }
 
     /**

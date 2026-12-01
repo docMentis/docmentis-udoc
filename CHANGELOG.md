@@ -40,6 +40,11 @@ listed once, by package. Its major and minor version are those of the
   finished.
 - `GridRangeAddress` and `GridCellAddress` name the A1 text these take and
   give.
+- `getCellContent(range)` reads a workbook's cells by A1 text, row by row,
+  each a `GridCellContentPlain`: its value as a plain value, its text as the
+  cell displays it, and its formula as the formula bar shows it. A hidden
+  sheet reads too; whole columns or rows read as far as a cell is used, and a
+  read of more than a million cells rejects.
 - `getPageText(page)` reads a PDF page's text as search reads it, its lines
   in reading order joined by `"\n"`, as 0.7's did, and
   `getPageTextQuads(page, start, end)` the highlight of a range of it, its

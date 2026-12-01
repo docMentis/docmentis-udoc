@@ -121,6 +121,10 @@ export type { UDocSelection } from "@docmentis/udoc-wasm";
 // `"selection:changed"` give.
 export type { GridCellAddress, GridRangeAddress } from "@docmentis/udoc-wasm";
 
+// A workbook cell's content as plain values (generated from the Rust serde):
+// what `UDocBase.getCellContent` reads.
+export type { GridCellContentPlain, GridCellValuePlain } from "@docmentis/udoc-wasm";
+
 // Command write contract (generated from the Rust serde). `UDocCommand` is the
 // doc-type-tagged argument to `UDocBase.execute` — the generic write seam a
 // host crafts from the declared type — and `UDocOutcome` what it resolves

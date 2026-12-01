@@ -6,6 +6,7 @@ import type { FormWidget, HistoryOp, SelectionEdit } from "../worker/protocol.js
 import { defaultFitForDocType, defaultScrollModeForDocType } from "../worker/protocol.js";
 import { Command } from "../worker/commands.js";
 import type {
+    GridCellContentPlain,
     UDocCommand,
     UDocOutcome,
     UDocSelection,
@@ -310,6 +311,8 @@ export interface UIShell {
     selectedRanges: () => readonly string[];
     /** The active cell as A1 text, naming its sheet, as the last selection report gave it — `null` outside a workbook's cells. */
     activeCellAddress: () => string | null;
+    /** Read the content of the cells an A1 range names, row by row, as plain values — rejects as the engine refuses the range. */
+    getCellContent: (range: string) => Promise<GridCellContentPlain[][]>;
     /** Execute an arbitrary, doc-type-tagged {@link UDocCommand} — the single write seam; a committing edit, resolving with what the command did. */
     execute: (command: UDocCommand) => Promise<UDocOutcome | undefined>;
     /** Serialize the CRDT for sync with a peer (an opaque blob for {@link merge}). */
@@ -4076,6 +4079,11 @@ export function mountUIShell(
         return cellAddresses.activeCell;
     }
 
+    // Read the cells an A1 range names, as plain values — a pure read.
+    function getCellContent(range: string): Promise<GridCellContentPlain[][]> {
+        return client.cellContent(range);
+    }
+
     // Delete / reorder / group / ungroup the current selection (the ribbon's
     // Delete and Arrange commands). Like the canvas drags, these act on the live
     // selection, so they ride the agnostic `executeOnSelection` seam — a no-op
@@ -5062,6 +5070,7 @@ export function mountUIShell(
         selectCells,
         selectedRanges,
         activeCellAddress,
+        getCellContent,
         clearSelection,
         execute,
         snapshot,

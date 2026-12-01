@@ -2503,6 +2503,12 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 reply(id, session ? selectedPlane(session) : null);
                 break;
             }
+            case "getCellContent": {
+                // A pure read: the cells an A1 range names, as plain values; the
+                // engine loads their sheet. A refusal throws, and rejects.
+                reply(id, session ? session.spreadsheet.cellContent(VIEWER, msg.range) : null);
+                break;
+            }
             case "selectTableRows":
             case "selectTableColumns":
             case "selectTable": {
