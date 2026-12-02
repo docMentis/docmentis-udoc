@@ -256,11 +256,11 @@ export interface PlaneInfo {
     colors: (string | null | undefined)[];
     /**
      * Whether each plane is a chartsheet — a chart, with no grid and so no row
-     * and column headers — indexed by plane. `false` for a worksheet, every
-     * single-plane doc type, and a sheet not loaded yet, posted as it lands as
-     * its colour is.
+     * and column headers — indexed by plane. `false` for a worksheet and every
+     * single-plane doc type; `undefined` for a sheet not loaded yet, posted as
+     * it lands, as its colour is.
      */
-    chartsheets: boolean[];
+    chartsheets: (boolean | undefined)[];
     /**
      * Each plane's sheet visibility, its `state`, indexed by plane: `"hidden"`
      * for a sheet Excel shows no tab for until the user unhides it,

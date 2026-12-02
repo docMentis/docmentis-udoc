@@ -97,7 +97,7 @@ export type Action =
           current: number;
           names: readonly string[];
           colors: readonly (string | null | undefined)[];
-          chartsheets: readonly boolean[];
+          chartsheets: readonly (boolean | undefined)[];
           visibility: readonly SheetState[];
           kinds: readonly (PresentationPlaneKind | null)[];
           sheetLayoutModes: readonly (SheetLayoutMode | null)[];

@@ -192,6 +192,7 @@ async function workbook(Class, label) {
         expect(ui.docType === "spreadsheet", `docType is ${ui.docType}`);
         expect(ui.sheetCount > 0, `sheetCount is ${ui.sheetCount}`);
         await ui.goToSheet(0);
+        expect(ui.sheets[0].kind === "worksheet", `the sheet shown is a ${ui.sheets[0].kind}`);
     });
     await check(`${label} workbook: cells selected by A1 text read back naming their sheet`, async () => {
         const changes = [];

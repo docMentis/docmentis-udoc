@@ -50,6 +50,10 @@ listed once, by package. Its major and minor version are those of the
   cells it meets, and its rectangles in page points, as `setOverlay` and
   `goToRect` take them — one in Normal view, one per printed page in Page
   Layout view.
+- `SheetInfo.kind` says whether a sheet is a `"worksheet"` or a
+  `"chartsheet"`, a chart with no cells; like `color`, it is `undefined`
+  until the sheet has loaded, and `"sheets:changed"` fires as it becomes
+  known.
 - `getPageText(page)` reads a PDF page's text as search reads it, its lines
   in reading order joined by `"\n"`, as 0.7's did, and
   `getPageTextQuads(page, start, end)` the highlight of a range of it, its

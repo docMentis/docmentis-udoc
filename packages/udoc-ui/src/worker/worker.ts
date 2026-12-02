@@ -1592,15 +1592,17 @@ function planesOf(s: WasmSession): PlaneInfo {
     const count = s.planeCount();
     const names: string[] = [];
     const colors: (string | null | undefined)[] = [];
-    const chartsheets: boolean[] = [];
+    const chartsheets: (boolean | undefined)[] = [];
     const visibility: SheetState[] = [];
     const kinds: (PresentationPlaneKind | null)[] = [];
     const sheetLayoutModes: (SheetLayoutMode | null)[] = [];
     const workbook = s.docType() === "spreadsheet";
     for (let i = 0; i < count; i++) {
         names.push(s.planeName(i) ?? "");
-        colors.push(loadedSheets.has(planeKey(s, i)) ? tabColorHex(s, i) : undefined);
-        chartsheets.push(s.planeIsChartsheet(i));
+        // A sheet's colour and kind are known once it has loaded.
+        const loaded = loadedSheets.has(planeKey(s, i));
+        colors.push(loaded ? tabColorHex(s, i) : undefined);
+        chartsheets.push(loaded ? s.planeIsChartsheet(i) : undefined);
         visibility.push(s.planeSheetState(i) ?? "visible");
         kinds.push(s.planeKind(i) ?? null);
         sheetLayoutModes.push((workbook && s.spreadsheet.sheetLayoutMode(i)) || null);

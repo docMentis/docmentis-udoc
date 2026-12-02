@@ -478,6 +478,12 @@ export interface SheetInfo {
      * at once, and `"sheets:changed"` fires as each color becomes known.
      */
     color: string | null | undefined;
+    /**
+     * What the sheet is: `"worksheet"`, cells in a grid, or `"chartsheet"`, a
+     * chart filling the sheet, with no cells to select, read or measure. Known
+     * once the sheet has loaded, `undefined` until then, as its `color` is.
+     */
+    kind: "worksheet" | "chartsheet" | undefined;
 }
 
 /**
@@ -2324,21 +2330,37 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
         names: readonly string[];
         visibility: readonly SheetState[];
         colors: readonly (string | null | undefined)[];
+        chartsheets: readonly (boolean | undefined)[];
         sheets: readonly SheetInfo[];
     } | null = null;
 
     #sheetsOf(state: UIState): readonly SheetInfo[] {
         const count = sheetCountOf(state);
         if (count === 0) return NO_SHEETS;
-        const { planeNames: names, planeVisibility: visibility, planeColors: colors } = state;
+        const {
+            planeNames: names,
+            planeVisibility: visibility,
+            planeColors: colors,
+            planeChartsheets: chartsheets,
+        } = state;
         const kept = this.#sheetList;
-        if (kept?.names === names && kept.visibility === visibility && kept.colors === colors) return kept.sheets;
+        if (
+            kept?.names === names &&
+            kept.visibility === visibility &&
+            kept.colors === colors &&
+            kept.chartsheets === chartsheets
+        ) {
+            return kept.sheets;
+        }
+        const kindOf = (chartsheet: boolean | undefined) =>
+            chartsheet === undefined ? undefined : chartsheet ? ("chartsheet" as const) : ("worksheet" as const);
         const sheets = Array.from({ length: count }, (_, i) => ({
             name: names[i] ?? "",
             visibility: visibility[i] ?? "visible",
             color: colors[i],
+            kind: kindOf(chartsheets[i]),
         }));
-        this.#sheetList = { names, visibility, colors, sheets };
+        this.#sheetList = { names, visibility, colors, chartsheets, sheets };
         return sheets;
     }
 

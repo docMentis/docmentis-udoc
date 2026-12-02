@@ -688,8 +688,9 @@ export interface UIState {
     planeColors: readonly (string | null | undefined)[];
     /** Whether each plane is a chartsheet, indexed by plane — a sheet with no
      *  grid, so no header bands. Empty with no document open; `false` for a
-     *  worksheet, or one whose sheet the worker hasn't loaded yet. */
-    planeChartsheets: readonly boolean[];
+     *  worksheet, and `undefined` for one whose sheet the worker hasn't loaded
+     *  yet. */
+    planeChartsheets: readonly (boolean | undefined)[];
     /** Each plane's sheet visibility, indexed by plane — a hidden or very
      *  hidden sheet has no tab. Empty with no document open. */
     planeVisibility: readonly SheetState[];
