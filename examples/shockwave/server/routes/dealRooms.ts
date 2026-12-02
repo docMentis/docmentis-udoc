@@ -241,6 +241,12 @@ function readingTime(views: Interval[]): number {
     return total;
 }
 
+/** The format a template of `format` fills as: a PowerPoint template's a deck's, a
+ *  Word template's a document's, as udoc-server saves its instances. */
+function instanceFormat(format: string): string {
+    return { potx: "pptx", dotx: "docx" }[format] ?? format;
+}
+
 export function dealRoomRoutes(app: FastifyInstance, access: Access): void {
     /** What's the user's signed in, who sells; a `403` for one who doesn't. */
     const seller = (request: FastifyRequest): Scope => signedInAs(access, request, sellsDeals);
@@ -706,9 +712,10 @@ export function dealRoomRoutes(app: FastifyInstance, access: Access): void {
     );
 
     /**
-     * The published files in a collection that are templates, which a room fills
-     * with its deal's data: `{ templates }`, each with the sample data its author
-     * previews it with, and whether the room holds a deck filled from it already.
+     * The published files in a collection that are templates, decks and Word
+     * documents, which a room fills with its deal's data: `{ templates }`, each
+     * with the sample data its author previews it with, and whether the room
+     * holds a document filled from it already.
      * Whether a version is a template is udoc-server's to read, once a version.
      */
     app.get<{ Params: { id: string } }>(
@@ -721,7 +728,7 @@ export function dealRoomRoutes(app: FastifyInstance, access: Access): void {
             const rows = db
                 .prepare(
                     `SELECT ${PUBLISHED_FILE_COLUMNS} FROM ${PUBLISHED_FILES}
-                    WHERE assets.tenant_id = :tenant AND assets.format IN ('pptx', 'potx') AND EXISTS (
+                    WHERE assets.tenant_id = :tenant AND assets.format IN ('pptx', 'potx', 'docx', 'dotx') AND EXISTS (
                         SELECT 1 FROM collection_items AS item
                         WHERE item.tenant_id = assets.tenant_id AND item.asset_id = assets.id
                     )
@@ -741,12 +748,13 @@ export function dealRoomRoutes(app: FastifyInstance, access: Access): void {
 
     /**
      * Fill a template, `{ source, data, name? }` — a published file in a collection
-     * — with the deal's data, as a deck of the room's own at its end: filled by
-     * udoc-server from the version the library publishes, kept as a document of its
-     * own, its first version approved as that version was, and named `name`, or as
-     * the template is. `{ room, assetId }`; `400` for a file that isn't in a
-     * collection, `409` for one the room holds a deck of already, and `422` for one
-     * that's no template.
+     * — with the deal's data, as a document of the room's own at its end, a deck
+     * or a Word document as the template is: filled by udoc-server from the
+     * version the library publishes, kept as a document of its own, its first
+     * version approved as that version was, and named `name`, or as the template
+     * is. `{ room, assetId }`; `400` for a file that isn't in a collection, `409`
+     * for one the room holds a copy of already, and `422` for one that's no
+     * template.
      */
     app.post<{ Params: { id: string }; Body: { source?: unknown; data?: unknown; name?: unknown } | undefined }>(
         "/api/deal-rooms/:id/generated-files",
@@ -768,7 +776,7 @@ export function dealRoomRoutes(app: FastifyInstance, access: Access): void {
             if (!row) throw new Refusal(400, "notInCollection", "only a file in a collection goes in a deal room");
             const source = publishedFileOfRow(row);
             if (room.files.some((file) => file.source.id === source.id))
-                throw new Refusal(409, "alreadyInRoom", "the room holds a deck of that file already");
+                throw new Refusal(409, "alreadyInRoom", "the room holds a copy of that file already");
             const name = request.body?.name === undefined ? source.name : nameOf(request.body.name);
             const filled = await documents.instanceOf(source.documentId, data, source.checkpoint);
             const assetId = randomUUID();
@@ -777,8 +785,8 @@ export function dealRoomRoutes(app: FastifyInstance, access: Access): void {
                     const at = Date.now();
                     db.prepare(
                         `INSERT INTO assets (tenant_id, id, name, format, size, document_id, uploaded_by, uploaded_at)
-                        VALUES (:tenant, ?, ?, 'pptx', ?, ?, ?, ?)`,
-                    ).run(assetId, name, filled.size, filled.id, user.id, at);
+                        VALUES (:tenant, ?, ?, ?, ?, ?, ?, ?)`,
+                    ).run(assetId, name, instanceFormat(source.format), filled.size, filled.id, user.id, at);
                     addCopiedVersion(
                         db,
                         assetId,

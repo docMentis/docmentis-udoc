@@ -13,9 +13,9 @@ reviewed, approved and published; the collections a sales manager arranges
 what's published in, for everyone at the tenant to read; and the deal rooms sales
 prepare it in together, backstage, each put on a frontstage that its buyers read at
 a link, with no account, and what they read, anonymously, for those who shared it;
-and the pitch book's template, which the library previews and a deal room
-personalizes with its deal's data, filled by udoc-server, and refreshes as the deal
-moves on.
+and the templates of the pitch book and of the due diligence questionnaire, which
+the library previews and a deal room personalizes with its deal's data, filled by
+udoc-server, and refreshes as the deal moves on.
 
 ## Running it
 
@@ -70,18 +70,20 @@ Once the backend's up, Larchmere's people fill an empty database through the
 app's own routes, as they would by hand (`server/seedContent.ts`), in about 20
 seconds:
 
-- **Library.** Maya uploads eight files in five folders: the Global Equity pitch
-  book and the firm overview (PowerPoint), three strategies' fact sheets and the
-  quarter's market commentary (PDF), the Global Equity due diligence
-  questionnaire (Word), and the performance and fees workbook (Excel). Colin
-  approves six, which Maya publishes; he returns the infrastructure fact sheet
-  with a note, and the commentary waits for his review.
+- **Library.** Maya uploads ten files in five folders: the Global Equity pitch
+  book, its template and the firm overview (PowerPoint), three strategies' fact
+  sheets and the quarter's market commentary (PDF), the Global Equity due
+  diligence questionnaire and its template (Word), and the performance and fees
+  workbook (Excel). Colin approves eight, which Maya publishes; he returns the
+  infrastructure fact sheet with a note, and the commentary waits for his
+  review.
 - **Collections.** Sam arranges what's published in two, the Global Equity Pitch
   Kit and Firm and Fixed Income, with how to use each file.
 - **Deal room.** Ryan prepares one with Paula for Calderwood County ERS's global
-  equity search, from the pitch kit, its questionnaire renamed as the RFP
-  response, and puts the pitch book and the fact sheet on its frontstage. No
-  buyer has visited: open its link to be one.
+  equity search, from the pitch kit, its pitch book and its RFP response
+  personalized from their templates with the search's data, and puts the pitch
+  book and the fact sheet on its frontstage. No buyer has visited: open its link
+  to be one.
 
 Larchmere, its strategies, people, indices and figures are made up, and each
 file says so. The files are in `seed/larchmere/files/`, made by

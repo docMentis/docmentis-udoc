@@ -268,7 +268,7 @@ export type TemplateData = { [name: string]: unknown };
 /**
  * A published file in a collection that's a template, which a deal room fills
  * with its deal's data: the file, the sample data its author previews it with,
- * and whether the room holds a deck filled from it already.
+ * and whether the room holds a document filled from it already.
  */
 export interface DealRoomTemplate {
     file: PublishedFile;

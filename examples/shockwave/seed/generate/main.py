@@ -2,10 +2,10 @@
 
 The decks, the questionnaire and the workbook go to `out` as they are; the
 fact sheets and the commentary go to `staged` as Word documents, which
-generate.mjs has Word save as PDF, and the pitch book's template goes there
-too, its tags plain text, which template.mjs has udoc make a template. Run
-generate.mjs rather than this: it makes the logo's PNG first, and the PDFs and
-the template after. `--template` writes the template alone.
+generate.mjs has Word save as PDF, and the pitch book's and the DDQ's
+templates go there too, their tags plain text, which template.mjs has udoc make
+templates. Run generate.mjs rather than this: it makes the logo's PNG first,
+and the PDFs and the templates after. `--template` writes the templates alone.
 """
 
 from __future__ import annotations
@@ -54,6 +54,8 @@ def main() -> None:
         (decks.pitch_book, staged / "global-equity-pitch-book-template.pptx", {"template": True}),
         (decks.firm_overview, out / "firm-overview.pptx", {}),
         (documents.ddq, out / "global-equity-ddq.docx", {}),
+        # Its tags turned into binding places, and its sample data given, by udoc: see template.mjs.
+        (documents.ddq, staged / "global-equity-ddq-template.docx", {"template": True}),
         (workbook.workbook, out / "performance-and-fees-q3-2026.xlsx", {}),
         (documents.fact_sheet, staged / "global-equity-fact-sheet.docx", {"s": figures.GLOBAL_EQUITY}),
         (documents.fact_sheet, staged / "core-plus-fixed-income-fact-sheet.docx", {"s": figures.CORE_PLUS}),
@@ -62,7 +64,7 @@ def main() -> None:
         (documents.commentary, staged / "market-commentary-q3-2026.docx", {}),
     ]
     if only_template:
-        written = [entry for entry in written if entry[1].name == "global-equity-pitch-book-template.pptx"]
+        written = [entry for entry in written if entry[2].get("template")]
     for write, path, options in written:
         write(str(path), **options)
         _dated(path)

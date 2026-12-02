@@ -335,10 +335,11 @@ calculates it on opening.
 **Workaround.** The generator works out each formula's value itself and keeps
 it beside the formula, as Excel does when it saves (`seed/generate/workbook.py`).
 
-## A template is told from a plain deck only by opening it
+## A template is told from a plain document only by opening it
 
-**Needed.** Personalize, in a deal room, lists the published decks that are
-templates, each with the sample data its author previews it with.
+**Needed.** Personalize, in a deal room, lists the published decks and Word
+documents that are templates, each with the sample data its author previews it
+with.
 
 **Offered.** udoc-server's `GET …/checkpoints/:version/automation` answers a
 version's automation part, and so whether it's a template, but reads it in a
@@ -348,7 +349,7 @@ or in its description, says so.
 **Workaround.** The backend reads each published version's automation once and
 keeps it in memory, by document and checkpoint, since a checkpoint never
 changes (`server/udoc.ts`). The first list after a start still opens a session
-for each published deck in a collection.
+for each published deck and Word document in a collection.
 
 ## A preview's filled copy is kept like any document
 

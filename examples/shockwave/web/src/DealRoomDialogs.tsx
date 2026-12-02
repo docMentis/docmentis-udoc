@@ -243,9 +243,10 @@ function templateDataOf(text: string): TemplateData | string {
 }
 
 /**
- * Filling a template from the collections with the deal's data, as a deck of
- * `room`'s own: udoc-server fills it beside the documents it keeps, and the deck
- * opens to edit. The data starts as the template's sample data.
+ * Filling a template from the collections with the deal's data, as a document of
+ * `room`'s own, a deck or a Word document: udoc-server fills it beside the
+ * documents it keeps, and it opens to edit. The data starts as the template's
+ * sample data.
  */
 export function PersonalizeDialog({
     room,
@@ -303,12 +304,13 @@ export function PersonalizeDialog({
         <Dialog title="Personalize a template" onClose={onClose}>
             <form className="dialog-body" onSubmit={make}>
                 <p>
-                    The template is filled with this deal&apos;s data on the server, as a deck of this room&apos;s own.
-                    The library&apos;s stays as it is.
+                    The template is filled with this deal&apos;s data on the server, as a document of this room&apos;s
+                    own. The library&apos;s stays as it is.
                 </p>
                 {templates?.length === 0 && (
                     <EmptyState title="No templates in your collections">
-                        A deck the library makes a template shows here once it&apos;s in a collection.
+                        A deck or a Word document the library makes a template shows here once it&apos;s in a
+                        collection.
                     </EmptyState>
                 )}
                 {templates && templates.length > 0 && (

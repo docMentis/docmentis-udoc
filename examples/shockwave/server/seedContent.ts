@@ -93,6 +93,17 @@ const FILES: { file: string; name: string; folder: string; review: Review }[] = 
         review: { to: "published", submitted: "Answers updated to September 30." },
     },
     {
+        file: "global-equity-ddq-template.docx",
+        name: "Global Equity DDQ Template",
+        folder: "RFP and DDQ",
+        review: {
+            to: "published",
+            submitted:
+                "The DDQ as an RFP response: a deal room fills it with its client, its mandate and its team, " +
+                "and the transition plan for a finals.",
+        },
+    },
+    {
         file: "performance-and-fees-q3-2026.xlsx",
         name: "Performance and Fees, Q3 2026",
         folder: "Performance",
@@ -121,6 +132,11 @@ const COLLECTIONS: { name: string; description: string; instructions: string; it
                 "Start every RFP and due diligence questionnaire from these answers. Compliance has approved them as written.",
             ],
             [
+                "global-equity-ddq-template.docx",
+                "For an RFP: Personalize in your deal room fills these answers with the client, the mandate and your " +
+                    "team, the custodian's answer by the mandate's vehicle, and the transition plan for a finals.",
+            ],
+            [
                 "performance-and-fees-q3-2026.xlsx",
                 "For a consultant's database update, or a question on fees: the Fees sheet works out a mandate's fee.",
             ],
@@ -138,6 +154,28 @@ const COLLECTIONS: { name: string; description: string; instructions: string; it
     },
 ];
 
+/** Calderwood's search, as the deal room's templates are filled with it: a
+ *  separate account, Ryan and Paula, and not yet the finals. */
+const CALDERWOOD = {
+    client: { name: "Calderwood County Employees' Retirement System" },
+    meeting: { date: "December 2026", isFinals: false },
+    mandate: { size: "$250 million", vehicle: "separate account" },
+    team: [
+        {
+            name: "Ryan Brooks",
+            role: "Director, Institutional Sales",
+            email: "ryan.brooks@larchmere.example",
+            bio: "Ryan has looked after Larchmere's public pension clients in North America since 2017, after twelve years advising pension boards at a consultant. He is your first call for anything about your account.",
+        },
+        {
+            name: "Paula Ortiz",
+            role: "Client Portfolio Manager",
+            email: "paula.ortiz@larchmere.example",
+            bio: "Paula speaks for the Global Equity team: the portfolio, its holdings and its results. She joined Larchmere's research team in 2015, covering health care, before she became the strategy's client portfolio manager.",
+        },
+    ],
+};
+
 /**
  * Ryan's deal room, with Paula: its files from the collections, and those its
  * buyers see. What it says of itself, and each file, is said to its buyers.
@@ -148,47 +186,33 @@ const DEAL_ROOM = {
         "Prepared for Calderwood County Employees' Retirement System's search for a global equity manager: " +
         "Larchmere Global Equity, and its record to September 30, 2026.",
     people: ["Ryan", "Paula"],
-    // The pitch book, filled from its template with the search's data: a
-    // separate account, a slide for each of Ryan and Paula, and not yet the
-    // finals, whose badge and transition plan a refresh of `meeting.isFinals`
-    // shows.
-    personalized: {
-        file: "global-equity-pitch-book-template.pptx",
-        name: "Calderwood County ERS: Global Equity Pitch Book",
-        description:
-            "Our Global Equity strategy for your search: its philosophy, process, team and results to September 30, 2026.",
-        data: {
-            client: { name: "Calderwood County Employees' Retirement System" },
-            meeting: { date: "December 2026", isFinals: false },
-            mandate: { size: "$250 million", vehicle: "separate account" },
-            team: [
-                {
-                    name: "Ryan Brooks",
-                    role: "Director, Institutional Sales",
-                    email: "ryan.brooks@larchmere.example",
-                    bio: "Ryan has looked after Larchmere's public pension clients in North America since 2017, after twelve years advising pension boards at a consultant. He is your first call for anything about your account.",
-                },
-                {
-                    name: "Paula Ortiz",
-                    role: "Client Portfolio Manager",
-                    email: "paula.ortiz@larchmere.example",
-                    bio: "Paula speaks for the Global Equity team: the portfolio, its holdings and its results. She joined Larchmere's research team in 2015, covering health care, before she became the strategy's client portfolio manager.",
-                },
-            ],
+    // The pitch book and the RFP response, each filled from its template with
+    // the search's data: a separate account, Ryan and Paula, and not yet the
+    // finals, whose badge and transition plan, and the response's transition
+    // section, a refresh of `meeting.isFinals` shows. The pitch book leads the
+    // room and its frontstage; the response comes after the fact sheet, for
+    // the consultant.
+    personalized: [
+        {
+            file: "global-equity-pitch-book-template.pptx",
+            name: "Calderwood County ERS: Global Equity Pitch Book",
+            description:
+                "Our Global Equity strategy for your search: its philosophy, process, team and results to September 30, 2026.",
+            data: CALDERWOOD,
         },
-    },
+        {
+            file: "global-equity-ddq-template.docx",
+            name: "Calderwood County ERS RFP Response",
+            description: "Our response to the RFP, from Larchmere's due diligence answers.",
+            data: CALDERWOOD,
+        },
+    ],
     files: [
         {
             file: "global-equity-fact-sheet.pdf",
             name: "Global Equity Fact Sheet, Q3 2026",
             description: "The strategy on two pages, as of September 30, 2026.",
             frontstage: true,
-        },
-        {
-            file: "global-equity-ddq.docx",
-            name: "Calderwood County ERS RFP Response",
-            description: "Our response to the RFP, from Larchmere's due diligence answers.",
-            frontstage: false,
         },
         {
             file: "performance-and-fees-q3-2026.xlsx",
@@ -301,18 +325,21 @@ export async function fillLarchmere(app: FastifyInstance): Promise<void> {
     const copyOf = (file: string) => filled.files.find(({ source }) => source.id === assets.get(file)!.id)!.asset;
     for (const { file, name, description: says } of files)
         await ryan.call("PATCH", `/api/deal-rooms/${room.id}/files/${copyOf(file).id}`, { name, description: says });
-    // The pitch book, personalized from its template, first.
-    const { personalized } = DEAL_ROOM;
-    const { assetId: pitchBook } = await ryan.call<{ assetId: string }>(
-        "POST",
-        `/api/deal-rooms/${room.id}/generated-files`,
-        { source: assets.get(personalized.file)!.id, data: personalized.data, name: personalized.name },
-    );
-    await ryan.call("PATCH", `/api/deal-rooms/${room.id}/files/${pitchBook}`, {
-        name: personalized.name,
-        description: personalized.description,
-    });
-    const order = [pitchBook, ...files.map(({ file }) => copyOf(file).id)];
+    // The pitch book and the RFP response, personalized from their templates.
+    const generated: string[] = [];
+    for (const { file, data, name, description: says } of DEAL_ROOM.personalized) {
+        const { assetId } = await ryan.call<{ assetId: string }>("POST", `/api/deal-rooms/${room.id}/generated-files`, {
+            source: assets.get(file)!.id,
+            data,
+            name,
+        });
+        await ryan.call("PATCH", `/api/deal-rooms/${room.id}/files/${assetId}`, { name, description: says });
+        generated.push(assetId);
+    }
+    // The pitch book first, and the response after the fact sheet.
+    const [pitchBook, response] = generated as [string, string];
+    const [factSheet, ...rest] = files.map(({ file }) => copyOf(file).id);
+    const order = [pitchBook, factSheet!, response, ...rest];
     await ryan.call("PUT", `/api/deal-rooms/${room.id}/order`, { assetIds: order });
     await ryan.call("PUT", `/api/deal-rooms/${room.id}/frontstage`, {
         assetIds: [pitchBook, ...files.filter(({ frontstage }) => frontstage).map(({ file }) => copyOf(file).id)],

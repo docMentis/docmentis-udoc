@@ -6,8 +6,8 @@
 // on a Mac; and the packages built (`npm run build` from the repo's root).
 // udoc renders the logo to the PNG the files carry. The fact sheets and the
 // commentary are written as Word documents, and Word saves them as PDF, as
-// Larchmere's marketing would: the PDFs are Word's. udoc makes the pitch book's
-// template a template (template.mjs).
+// Larchmere's marketing would: the PDFs are Word's. udoc makes templates of the
+// pitch book's and the DDQ's tagged copies (template.mjs).
 import { spawnSync } from "node:child_process";
 import {
     copyFileSync,
@@ -25,7 +25,7 @@ import { basename, join } from "node:path";
 
 import { UDocNode } from "@docmentis/udoc-node";
 
-import { TEMPLATE, finishTemplate, renderLogo } from "./template.mjs";
+import { TEMPLATES, finishTemplates, renderLogo } from "./template.mjs";
 
 const here = import.meta.dirname;
 const larchmere = join(here, "..", "larchmere");
@@ -76,11 +76,12 @@ try {
     });
     if (run.status !== 0) throw new Error(`${python} main.py failed${run.error ? `: ${run.error.message}` : ""}`);
 
-    await finishTemplate(udoc, staged, out);
+    await finishTemplates(udoc, staged, out);
 
     rmSync(wordDir, { recursive: true, force: true });
     mkdirSync(wordDir, { recursive: true });
-    for (const name of readdirSync(staged).filter((name) => name !== TEMPLATE)) {
+    const templates = new Set(TEMPLATES.map(({ file }) => file));
+    for (const name of readdirSync(staged).filter((name) => !templates.has(name))) {
         const docx = join(wordDir, name);
         const pdf = join(wordDir, basename(name, ".docx") + ".pdf");
         copyFileSync(join(staged, name), docx);

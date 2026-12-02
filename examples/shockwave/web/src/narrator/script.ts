@@ -84,7 +84,7 @@ export const HIGHLIGHTS: Highlight[] = [
         id: "deck-generated-on-the-server",
         tells: (moment) => moment.kind === "deck:filled",
         title: "Personalized on the server",
-        body: "udoc-server filled the template's places with the deal's data, in udoc-node beside the documents it keeps: the client's name and the mandate in its text, a slide's paragraph for each of the deal team, and a badge a condition shows or hides. It's a deck of the room's own now, ready to edit and present, and the browser sent nothing but the data.",
+        body: "udoc-server filled the template's places with the deal's data, in udoc-node beside the documents it keeps: the client's name and the mandate in its text, the deal team repeated, one each, and what a condition or a choice shows. It's a document of the room's own now, a deck or a Word document as the template was, ready to edit and share, and the browser sent nothing but the data.",
         figures: time,
         ends: (moment) => moment.kind === "deck:filled" || moment.kind === "document:closed",
     },

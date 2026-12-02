@@ -26,7 +26,13 @@ import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import type { Duplex } from "node:stream";
 
-import type { Automation, BindingData, BindingReport, PresentationBindingEntry } from "@docmentis/udoc-node";
+import type {
+    Automation,
+    BindingData,
+    BindingReport,
+    PresentationBindingEntry,
+    WordprocessingBindingEntry,
+} from "@docmentis/udoc-node";
 import { DirectoryDocumentStore, MAIN_BRANCH, createUDocServer } from "@docmentis/udoc-server";
 import type { KeptDocument, UDocServer } from "@docmentis/udoc-server";
 
@@ -117,7 +123,7 @@ export interface TenantDocuments {
     /**
      * Fill a copy of document `id`, a template — at checkpoint `checkpoint`, or as
      * it is now — with `data`, filled by udoc-server and kept as a new document of
-     * its own, its first checkpoint the filled deck: the id it keeps it as.
+     * its own, its first checkpoint the filled document: the id it keeps it as.
      */
     instanceOf(id: string, data: BindingData, checkpoint?: number): Promise<{ id: string; size: number }>;
     /**
@@ -132,8 +138,8 @@ export interface TenantDocuments {
 export interface KeptAutomation {
     /** Its automation part: none for a plain document. */
     automation: Automation | null;
-    /** What a deck's slides bind: none for any other document. */
-    bindings: BindingReport<PresentationBindingEntry> | null;
+    /** What a deck's slides or a Word document's text bind: none for any other document. */
+    bindings: BindingReport<PresentationBindingEntry | WordprocessingBindingEntry> | null;
 }
 
 export interface Udoc {

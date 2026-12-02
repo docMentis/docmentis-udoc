@@ -48,6 +48,7 @@ Seismic, Highspot, Showpad and Letter AI each do these jobs:
 | Sharing under control               | `setWatermarks`; `showDownloadButton`, `showPrintButton` and `enableCopy` turned off                                                | partial: no redaction           |
 | Searching the library, AI on it     | search within one document alone: only a word document saves as text or Markdown, and a PDF's or a deck's text can't be had         | gap                             |
 | Decks generated from a template     | udoc-server fills a template's binding places with a deal's data beside the documents it keeps: a new deck, a preview, or a refresh | core                            |
+| RFP responses from a template       | the same, for a Word document: the DDQ's answers filled with the client, the mandate and the team                                   | core                            |
 | Copying slides between decks        | not looked into yet                                                                                                                 | likely gap                      |
 
 The gaps are what Shockwave logs in `GAPS.md` as it reaches them, and the
@@ -89,19 +90,19 @@ documents says so.
 An empty database starts with Larchmere's content, made as its people would
 make it: once the backend's up, it signs in as each of them and calls the app's
 own routes (`server/seedContent.ts`). Maya uploads a pitch book and its template, a firm
-overview, three fact sheets, a commentary, a due diligence questionnaire and a
-performance workbook; Colin approves most, returns one with a note and has one
+overview, three fact sheets, a commentary, a due diligence questionnaire and its
+template, and a performance workbook; Colin approves most, returns one with a note and has one
 waiting; Maya publishes what's approved; Sam arranges two collections; and Ryan
-prepares a deal room with Paula, its pitch book personalized from the template with
-the search's data, and puts it on its frontstage. So every page
+prepares a deal room with Paula, its pitch book and its RFP response personalized from
+their templates with the search's data, and puts it on its frontstage. So every page
 and every persona's Home has something real on it, and what's seeded is what
 the app makes. A buyer's visit isn't seeded: a frontstage's activity is what its
 visitors do. The files are generated, from one set of made-up figures, by
 `seed/generate/`, and committed: Python writes the Office files, and Word saves
 the fact sheets and the commentary as PDF, as Larchmere's marketing would; udoc-node
-makes the pitch book's template a template, its tags binding places, and gives it its sample
-data (`seed/generate/template.mjs`); its slides' bindings Python writes as a deck keeps
-them.
+makes templates of the pitch book's and the DDQ's tagged copies, their tags binding
+places, and gives each its sample data (`seed/generate/template.mjs`); the pitch book's
+slides' bindings Python writes as a deck keeps them.
 
 Its users see the app in its brand, as a tenant's do: its logo, a square icon,
 and its name lead the header, the logo kept with the tenant and served to its
@@ -459,22 +460,24 @@ account. Nothing reaches a buyer until someone puts it there.
 A manager enters every room at their tenant; a member, those they're on, starting with
 those they make. An admin or a reviewer enters none.
 
-**A deck from a template.** A deck the library keeps as a template — the pitch book's,
+**A deck or an RFP response from a template.** A deck the library keeps as a template — the pitch book's,
 its client, meeting, mandate and deal team written as binding places, a finals badge a
 condition shows, and slides bound: the mandate's vehicle's of two, a slide for each of the
-deal team, and a transition plan the finals alone show — is personalized in a room rather
-than copied: Personalize picks one
+deal team, and a transition plan the finals alone show — or a Word document — the DDQ's,
+its client, mandate and deal team in its text, the custodian's answer a choice by the
+mandate's vehicle, and a transition section the finals alone show — is personalized in a
+room rather than copied: Personalize picks one
 from the collections and takes the deal's data, as JSON starting from the template's
 sample data, and udoc-server fills the version the library publishes, beside the
-documents it keeps, as a deck of the room's own (`POST /api/deal-rooms/:id/generated-files`).
-The browser sends the data and nothing more. The deck keeps the data it was filled
+documents it keeps, as a document of the room's own (`POST /api/deal-rooms/:id/generated-files`).
+The browser sends the data and nothing more. The document keeps the data it was filled
 with, so its editor's Refresh offers it again, and filling it again happens on the
 server too, where it is, an edit that reaches whoever has it open. In the library,
 the template's editor previews it in a copy the server fills with its sample data,
 which goes with the preview, and Generate downloads one. The editor asks udoc-server
 for each itself, through [the gate](#how-it-fits-together), which needs nothing of them but
-its rules for editing a document. Whether a published deck is a template is
-udoc-server's to read, once a version (`GAPS.md`).
+its rules for editing a document. Whether a published deck or Word document is a
+template is udoc-server's to read, once a version (`GAPS.md`).
 
 **A file is a copy, not a reference.** Personalizing means editing the document, so
 each file is a document of its own, an asset that `deal_room_files` holds out of the

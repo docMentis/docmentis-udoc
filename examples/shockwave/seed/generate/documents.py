@@ -579,7 +579,11 @@ def commentary(path: str) -> None:
 # ── The due diligence questionnaire ───────────────────────────────────────────
 
 
-def ddq(path: str) -> None:
+def ddq(path: str, template: bool = False) -> None:
+    """The DDQ; with `template`, the RFP response a deal room fills: its client,
+    its mandate and its team as `{{…}}` tags, the custodian's answer a choice by
+    the mandate's vehicle, and a transition plan a condition shows for a finals,
+    which udoc makes binding places (see template.mjs)."""
     s = f.GLOBAL_EQUITY
     doc = new_document("Due diligence questionnaire: Larchmere Global Equity", f"DDQ, as of {f.AS_OF_TEXT}", margins=0.9, body_size=10.5)
     header_footer(doc, "Due diligence questionnaire  ·  Global Equity", "Fictional, for demonstration. Confidential: for the recipient's evaluation only.")
@@ -601,14 +605,22 @@ def ddq(path: str) -> None:
                 answer()
 
     para(doc, "Due diligence questionnaire", style="Title", after=0)
+    if template:
+        para(doc, "Prepared for {{client.name}}, {{meeting.date}}", size=12, color=b.FOREST, after=0)
     para(doc, f"{s.name}  ·  Answers as of {f.AS_OF_TEXT}", size=12, color=b.SLATE, after=10)
     rows = [
         ["Firm", f.FIRM["name"]],
         ["Strategy", s.name],
         ["Strategy assets", f"${s.aum:.1f} billion, in 41 accounts"],
         ["Firm assets", f"${f.FIRM['aum']:.1f} billion"],
-        ["Contact", f"{f.CONTACTS[0][0]}, {f.CONTACTS[0][1]}, {f.CONTACTS[0][2]}"],
     ]
+    if template:
+        rows += [
+            ["Mandate", "A {{mandate.size}} global equity mandate, as a {{mandate.vehicle}}"],
+            ["Your team", '{{#member in team join "; "}}{{member.name}}, {{member.role}}, {{member.email}}{{/member}}'],
+        ]
+    else:
+        rows.append(["Contact", f"{f.CONTACTS[0][0]}, {f.CONTACTS[0][1]}, {f.CONTACTS[0][2]}"])
     table = data_table(doc, rows, [1.6, 5.1], size=10, header=False, bold_first=True)
     _borders(table, {"top": (b.FOREST, 8), "bottom": (b.FOREST, 8), "insideH": (b.RULE, 4)})
     para(doc, "Answers are reviewed by Larchmere's compliance team each quarter. Figures are as of the date above unless a question says otherwise.", size=9, color=b.SLATE, before=6)
@@ -694,9 +706,16 @@ def ddq(path: str) -> None:
         "By a central trading desk of five, separate from the portfolio managers, which aggregates orders across accounts and allocates them "
         "pro rata before execution. Brokers are reviewed each quarter on the quality of their execution; research is paid for by Larchmere, not "
         "from clients' commissions.")
+    valued = "Holdings are valued daily from independent pricing sources by Larchmere's operations team, separate from the investment team. "
     question("How are holdings valued, and who is the custodian?",
-        "Holdings are valued daily from independent pricing sources by Larchmere's operations team, separate from the investment team. Clients "
-        "choose their own custodian for a separate account; the commingled fund's custodian and administrator is an independent global bank.")
+        valued + (
+            '{{#choose mandate.vehicle}}{{:when "separate account"}}As a separate account, {{client.name}} chooses its own custodian.'
+            '{{:when "commingled fund"}}The commingled fund\'s custodian and administrator is an independent global bank.'
+            '{{:otherwise}}Clients choose their own custodian for a separate account; the commingled fund\'s custodian and administrator is an independent global bank.'
+            '{{/choose}}'
+            if template else
+            "Clients choose their own custodian for a separate account; the commingled fund's custodian and administrator is an independent global bank."
+        ))
     question("Describe the firm's business continuity and cybersecurity arrangements.",
         "Each office can run the firm's critical work alone, and all three are tested each year by failing over to one. Systems are hosted in two "
         "regions. An outside firm tests our defenses twice a year, and every employee is trained four times a year; we had no material incident "
@@ -712,6 +731,21 @@ def ddq(path: str) -> None:
     question("Is a performance fee available?",
         "Yes, for accounts of $100 million or more: a base fee of 0.35% a year and 15% of returns above the benchmark, measured over rolling three-year "
         "periods and capped at 1.20% a year in all.")
+
+    if template:
+        # The finals' transition plan, as the pitch book's finals slide has it.
+        para(doc, "{{#if meeting.isFinals}}")
+        section("Transition")
+        question("How would the strategy take on the account?", *(
+            (lambda when=when, line=line: para(doc, [(f"{when}  ", {"bold": True, "color": b.FOREST}), (line, {})], after=3))
+            for when, line in (
+                ("Weeks 1–2", "Guidelines: we agree the investment guidelines and the benchmark with {{client.name}}'s staff and consultant."),
+                ("Weeks 2–4", "Set-up: we set up trading, reconciliation and reporting with your custodian, or open your holding in the fund."),
+                ("Weeks 4–6", "Transition: our trading desk moves the assets in, keeping what we would own, to hold down costs and market impact."),
+                ("Month 3", "First review: the portfolio managers take your board through the portfolio and what the transition cost."),
+            )
+        ))
+        para(doc, "{{/if}}")
 
     heading(doc, "Important information", size=11, before=16, after=3)
     for text in (f.DISCLAIMER, f.PAST_PERFORMANCE, f.INDEX_NOTE):

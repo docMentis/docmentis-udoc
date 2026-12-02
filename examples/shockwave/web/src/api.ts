@@ -225,7 +225,7 @@ export const api = {
     async dealRoomTemplates(id: string): Promise<DealRoomTemplate[]> {
         return (await request<{ templates: DealRoomTemplate[] }>(`/api/deal-rooms/${id}/templates`)).templates;
     },
-    /** Fill template `source` with `data`, as a deck of the room's own named `name`: the room, and the deck's file id. */
+    /** Fill template `source` with `data`, as a document of the room's own named `name`: the room, and its file id. */
     personalize: (id: string, source: string, data: TemplateData, name: string) =>
         request<{ room: DealRoom; assetId: string }>(
             `/api/deal-rooms/${id}/generated-files`,
