@@ -11,6 +11,7 @@ import type {
     Fit,
     LayoutMode,
     PageGap,
+    PageRect,
     Peer,
     PeerPointer,
     Rect,
@@ -1406,6 +1407,19 @@ export class WorkerClient {
      */
     cellContent(range: string): Promise<GridCellContentPlain[][]> {
         return this.#send({ type: "getCellContent", range }) as Promise<GridCellContentPlain[][]>;
+    }
+
+    /**
+     * Where the cells an A1 range names stand on the sheet shown: the range
+     * measured, grown over the merged cells it meets, and its rectangles, each
+     * with its page and in that page's points. A pure read; rejects as the
+     * engine refuses the range.
+     */
+    cellRects(range: string): Promise<{ range: string; rects: { page: number; rect: PageRect }[] }> {
+        return this.#send({ type: "getCellRects", range }) as Promise<{
+            range: string;
+            rects: { page: number; rect: PageRect }[];
+        }>;
     }
 
     /**

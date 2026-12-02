@@ -1048,6 +1048,35 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
+     * Where a workbook's cells stand on the sheet shown, for an overlay to draw
+     * over them with {@link setOverlay}: `range` names a block, whole columns
+     * or whole rows by A1 text, naming its sheet (`"Calculations!B3:D7"`) or
+     * none for the sheet shown.
+     *
+     * Resolves to the range measured — grown to hold whole the merged cells it
+     * meets, as a selection is, and naming its sheet — and its rectangles, each
+     * with the index of the page it is on and in that page's points, the space
+     * an overlay frame and {@link goToRect} take: one in Normal view, one per
+     * printed page the range reaches in Page Layout view. A range on a sheet
+     * that isn't shown has none, as no page shows it. The rectangles hold
+     * until the sheet changes — a column widened, a row inserted, its view
+     * switched — so read them again on `"document:edited"` and
+     * `"sheetView:changed"`.
+     *
+     * Rejects with no workbook open, or for text that isn't an A1 range, a name
+     * no sheet has, a chartsheet, or a range past the sheet's last row or
+     * column.
+     */
+    async getCellRects(
+        range: GridRangeAddress,
+    ): Promise<{ range: GridRangeAddress; rects: { page: number; rect: PageRect }[] }> {
+        if (this.shell.getState().docType !== "spreadsheet") {
+            throw new Error("getCellRects: the open document isn't a workbook");
+        }
+        return this.shell.getCellRects(range);
+    }
+
+    /**
      * The current selection as the tagged {@link UDocSelection}, or
      * `null` when nothing is selected / no document — the doc-type-agnostic read
      * (portable objects, presentation shapes, …). The counterpart of

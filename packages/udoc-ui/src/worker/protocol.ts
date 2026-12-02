@@ -973,6 +973,17 @@ export interface GetCellContentRequest {
 }
 
 /**
+ * Where the cells an A1 range names stand on the sheet shown: the range measured,
+ * grown over the merged cells it meets, and its rectangles, each with its page
+ * and in that page's points. A range on another sheet has none. Rejects as the
+ * engine refuses the range.
+ */
+export interface GetCellRectsRequest {
+    type: "getCellRects";
+    range: string;
+}
+
+/**
  * Widen the current **table** selection to the whole rows / columns it touches,
  * or to the whole table — the right-click Select ▸ Row / Column / Table
  * commands.
@@ -2684,6 +2695,7 @@ export type WorkerRequest =
     | WidenSheetSelectionRequest
     | SelectCellAddressesRequest
     | GetCellContentRequest
+    | GetCellRectsRequest
     | SelectTableRowsRequest
     | SelectTableColumnsRequest
     | SelectWholeTableRequest

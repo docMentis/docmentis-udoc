@@ -45,6 +45,11 @@ listed once, by package. Its major and minor version are those of the
   cell displays it, and its formula as the formula bar shows it. A hidden
   sheet reads too; whole columns or rows read as far as a cell is used, and a
   read of more than a million cells rejects.
+- `getCellRects(range)` gives where a workbook's cells stand on the sheet
+  shown, for an overlay to draw over them: the range grown over the merged
+  cells it meets, and its rectangles in page points, as `setOverlay` and
+  `goToRect` take them — one in Normal view, one per printed page in Page
+  Layout view.
 - `getPageText(page)` reads a PDF page's text as search reads it, its lines
   in reading order joined by `"\n"`, as 0.7's did, and
   `getPageTextQuads(page, start, end)` the highlight of a range of it, its

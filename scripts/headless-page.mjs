@@ -245,6 +245,17 @@ async function workbook(Class, label) {
         await rejectsWith(ui.getCellContent("Nowhere!A1"), "invalidRequest");
         await rejectsWith(ui.getCellContent("A1:Z100000"), "invalidRequest");
     });
+    await check(`${label} workbook: cells stand where their rectangles are`, async () => {
+        const block = await ui.getCellRects("bd107:BB103");
+        expect(block.range.endsWith("!BB103:BD107"), `measured ${block.range}`);
+        expect(block.rects.length === 1, `${block.rects.length} rectangles`);
+        const [{ page, rect }] = block.rects;
+        expect(page === 0 && rect.x1 > rect.x0 && rect.y1 > rect.y0 && rect.x0 > 0, `${JSON.stringify(rect)}`);
+        // The title's merged cells: a cell in them measures as the merge.
+        const merged = await ui.getCellRects("B3");
+        expect(!merged.range.endsWith("!B3"), `a merged cell measured as ${merged.range}`);
+        await rejectsWith(ui.getCellRects("Nowhere!A1"), "invalidRequest");
+    });
     await check(`${label} workbook: a sheet exports as a PNG and an SVG`, async () => {
         const png = await ui.exportPageToBytes(0, { png: { scale: 1 } });
         expect(png[0] === 0x89 && png[1] === 0x50, "not a PNG");

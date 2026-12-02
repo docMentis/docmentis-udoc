@@ -313,6 +313,8 @@ export interface UIShell {
     activeCellAddress: () => string | null;
     /** Read the content of the cells an A1 range names, row by row, as plain values — rejects as the engine refuses the range. */
     getCellContent: (range: string) => Promise<GridCellContentPlain[][]>;
+    /** Where the cells an A1 range names stand on the sheet shown, page by page — rejects as the engine refuses the range. */
+    getCellRects: (range: string) => Promise<{ range: string; rects: { page: number; rect: PageRect }[] }>;
     /** Execute an arbitrary, doc-type-tagged {@link UDocCommand} — the single write seam; a committing edit, resolving with what the command did. */
     execute: (command: UDocCommand) => Promise<UDocOutcome | undefined>;
     /** Serialize the CRDT for sync with a peer (an opaque blob for {@link merge}). */
@@ -4084,6 +4086,12 @@ export function mountUIShell(
         return client.cellContent(range);
     }
 
+    // Where the cells an A1 range names stand on the sheet shown — a pure read
+    // of the layout.
+    function getCellRects(range: string): Promise<{ range: string; rects: { page: number; rect: PageRect }[] }> {
+        return client.cellRects(range);
+    }
+
     // Delete / reorder / group / ungroup the current selection (the ribbon's
     // Delete and Arrange commands). Like the canvas drags, these act on the live
     // selection, so they ride the agnostic `executeOnSelection` seam — a no-op
@@ -5071,6 +5079,7 @@ export function mountUIShell(
         selectedRanges,
         activeCellAddress,
         getCellContent,
+        getCellRects,
         clearSelection,
         execute,
         snapshot,

@@ -2509,6 +2509,12 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 reply(id, session ? session.spreadsheet.cellContent(VIEWER, msg.range) : null);
                 break;
             }
+            case "getCellRects": {
+                // A pure read of the layout: where an A1 range stands on the sheet
+                // shown, page by page. A refusal throws, and rejects.
+                reply(id, session ? session.spreadsheet.cellRects(VIEWER, msg.range) : null);
+                break;
+            }
             case "selectTableRows":
             case "selectTableColumns":
             case "selectTable": {
