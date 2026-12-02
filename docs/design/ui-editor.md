@@ -10,7 +10,7 @@ UI-framework dependency.
 
 ## Layers
 
-Adapted from the existing `docmentis-udoc-viewer` architecture; the
+Adapted from the legacy `docmentis-udoc-viewer` architecture; the
 framework primitives are ported nearly verbatim (MIT).
 
 ```
