@@ -6,6 +6,23 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Fixed
+
+- A Word table's cell merged down several rows keeps a line's height in each
+  row it spans, as Word does, where a row only the merged cell stood in took
+  no room: a one-column table so merged lost its text, and one cut across
+  pages could lay out page after page.
+- A cell merged down a Word table's header rows, which repeat atop each page,
+  is drawn as tall as the rows it spans on every page, where its lines ran on
+  past them, and a merge whose span runs past the table's last row ends at
+  it.
+- A Word table row cut across pages beside a floating picture or shape breaks
+  where Word breaks it, the same however much of the document has been laid
+  out, and one whose cell's text a float sends on whole to the next page no
+  longer lays out page after page.
+
 ### udoc-viewer and udoc-editor
 
 #### Added
@@ -81,6 +98,13 @@ listed once, by package. Its major and minor version are those of the
   just after it opens, goes to the page asked for, laying the pages out up to
   it, where it stopped at the last page laid out so far; a page past the
   document's end goes to its last page.
+- A workbook's selection in `UDocSelection`, as `selection()` and
+  `"selection:changed"` give it and `setSelection` takes it, is held as Excel
+  holds it, one shape for every selection of cells: `spreadsheet.cells` holds
+  its `sheet`, `ranges`, `activeRange`, `activeCell` and the `entry` typed
+  into it, where it held an `anchor` and a `focus`, and `columns`, `rows`,
+  `all` and `entry` stood apart. A host that built the old shape selects by
+  A1 text with `selectCells` instead.
 
 #### Fixed
 
@@ -106,6 +130,35 @@ listed once, by package. Its major and minor version are those of the
   had landed on nothing, because the canvas knew what was under the pointer
   only once a hover had asked the engine; such a press now waits for the
   engine's answer.
+- A PDF link or outline item to another page that names only the page, no
+  place on it, goes to that page, where the view stayed where it was.
+- In spread mode at a fit zoom, going to a page of another size, a large
+  drawing after an A4 page say, fits the spread it shows, where it kept the
+  zoom the spread before needed and overflowed the view.
+- In a document of mixed page widths, zoomed in so its widest pages overflow
+  the view, going to a narrower page brings it into view across, where the
+  view could stay scrolled to the side and show none of it. The page shown
+  stays in view across, too, as wider pages are laid out after the document
+  opens, and when a scroll comes as a jump lands, where it slid off to the
+  side.
+
+### udoc-editor
+
+#### Fixed
+
+- Editing a long Word document is much faster: typing in a table cell,
+  inserting and deleting a table's rows and columns, accepting or rejecting
+  tracked changes over many paragraphs, pasting many paragraphs, and undo,
+  which took a quarter of a second in an ordinary document and many seconds
+  in one of a thousand pages.
+- Merging, unmerging or deleting a Word table's cells or rows draws the table
+  as opening it afresh would: the text of the cells a merge covers no longer
+  shows under the merged cell, and a merge in a table cut across pages, or in
+  its header rows, keeps no box it no longer has.
+- A content control or a binding place around whole paragraphs, pasted just
+  before a table or another such block, or made by Template from `{{…}}` tags
+  just before one, leaves no empty paragraph after it; nor does accepting a
+  tracked replacement that ends one.
 
 ## [0.8.27] - 2026-11-30
 
