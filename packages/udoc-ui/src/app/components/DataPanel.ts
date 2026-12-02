@@ -1,4 +1,5 @@
-// The right panel's Data tab: what a deck's text binds, as the engine reads its
+// The right panel's Data tab: what a deck's or a Word document's text binds, as
+// the engine reads its
 // bindings, and the data written against it — a template's sample data, or the
 // data an instance was filled with. What acts on all of it is a row of icon
 // buttons the right panel stands in its title bar, each named by its tooltip:
@@ -13,30 +14,24 @@
 // Beside each name is the value its bindings imply: text, a choice's text
 // picked from its options' values or written as another, a bool as a switch, an
 // array as its items, added and taken out. A name's count of the binding places
-// that bind it, chosen, selects the next of them and brings its slide into
+// that bind it, chosen, selects the next of them and brings it into
 // view, round to the first again after the last. A name inside an array's items
 // stands for every item's: its binding places are all the binding places bound
 // by its path, `funds[].name`, whichever item is shown. The tree is one grid of
 // rows, the names in one column, as wide as the widest needs, and the values in
 // the other, so they line up at every depth.
 // Last, the tags that are wrong, each as written with what is wrong with it. A
-// plain deck shows a note in their place.
+// plain document shows a note in their place.
 //
 // A value is given as its input is left, or Enter is pressed in it, while edit
 // mode is on: to a template's sample data, one undo step; to an instance's
 // data as the panel holds it, which its Refresh fills it with, nothing filled
-// till then. In view mode, and while a stand-in shows in the deck's place, the
+// till then. In view mode, and while a stand-in shows in the document's place, the
 // form is read only. The form is drawn again whenever what it shows changes, or a group is
 // folded or unfolded, the control in use kept focused.
 
-import type {
-    Automation,
-    BindingData,
-    BindingError,
-    BindingReport,
-    BindingSchema,
-    PresentationBindingEntry,
-} from "@docmentis/udoc-wasm";
+import type { Automation, BindingData, BindingError, BindingReport, BindingSchema } from "@docmentis/udoc-wasm";
+import type { BindingEntry } from "../../worker/protocol.js";
 import type { Store } from "../../framework/index.js";
 import { subscribeSelector } from "../../framework/index.js";
 import type { Action } from "../actions.js";
@@ -69,23 +64,23 @@ import { createButton } from "./controls.js";
 
 export interface DataPanelCallbacks {
     /** Select the next of `entries`, a row's, `key` naming the row. */
-    onChoose: (key: string, entries: readonly PresentationBindingEntry[]) => void;
+    onChoose: (key: string, entries: readonly BindingEntry[]) => void;
     /** Point out `entries`, a row's the pointer is over — none as it
      *  leaves. */
-    onHover: (entries: readonly PresentationBindingEntry[]) => void;
+    onHover: (entries: readonly BindingEntry[]) => void;
     /** Give the template `data` as its sample data. */
     onSampleData: (data: BindingData) => void;
 }
 
 /** What the panel draws from. */
 interface DataPanelSlice {
-    bindings: BindingReport<PresentationBindingEntry> | null;
+    bindings: BindingReport<BindingEntry> | null;
     automation: Automation | null;
     /** An instance's data as the panel holds it, where it differs from what
      *  the instance was last filled with. */
     draft: BindingData | null;
     /** Whether the data can be edited: edit mode is on, and no stand-in shows
-     *  in the deck's place. */
+     *  in the document's place. */
     editable: boolean;
 }
 
@@ -148,7 +143,7 @@ function textAt(data: BindingData | undefined, path: SamplePath): string | undef
     return typeof value === "string" || typeof value === "number" ? String(value) : undefined;
 }
 
-/** Whether `slice`'s deck is an instance, whose form holds its data. */
+/** Whether `slice`'s document is an instance, whose form holds its data. */
 function isInstance(slice: DataPanelSlice): boolean {
     return slice.automation !== null && "instance" in slice.automation.role;
 }
@@ -297,7 +292,7 @@ export function createDataPanel(i18n: I18n, callbacks: DataPanelCallbacks) {
 
     /** For a template or an instance, its schema as a form of its data and a
      *  section for the tags that are wrong, or the placeholder for none of
-     *  either; for a plain deck, the note that its braces are only text;
+     *  either; for a plain document, the note that its braces are only text;
      *  nothing until the bindings are read. */
     function render(slice: DataPanelSlice): void {
         const { bindings, automation } = slice;
@@ -643,7 +638,7 @@ export function createDataPanel(i18n: I18n, callbacks: DataPanelCallbacks) {
     }
 
     /** A wrong tag's row: as written, and what is wrong with it. */
-    function errorRow(entry: PresentationBindingEntry, index: number): HTMLElement {
+    function errorRow(entry: BindingEntry, index: number): HTMLElement {
         const { text: written, error } = entryFields(entry);
         const item = document.createElement("div");
         item.setAttribute("role", "listitem");

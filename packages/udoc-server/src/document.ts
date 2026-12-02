@@ -443,7 +443,7 @@ export function documentRoutes({
      * is a template or an instance and holds a template's sample data or an
      * instance's data, and its bindings, the schema they make and each binding place;
      * each `null` where the document has none, a plain document's automation
-     * and any but a deck's bindings.
+     * and the bindings of any but a deck or a Word document.
      */
     async function automation({ params }: RouteRequest): Promise<Reply> {
         const read = async (session: UDocSession) => ({

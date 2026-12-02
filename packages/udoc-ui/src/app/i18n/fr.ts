@@ -404,7 +404,7 @@ export const fr: Messages = {
     "data.clear": "Effacer",
     "data.clearHint": "Retirer toutes les valeurs des données d’exemple",
     "data.reset": "Réinitialiser",
-    "data.resetHint": "Rétablir les données avec lesquelles la présentation a été remplie en dernier",
+    "data.resetHint": "Rétablir les dernières données de remplissage",
 
     // Search panel
     "search.placeholder": "Rechercher dans le document",

@@ -400,7 +400,7 @@ export const zhCN: Messages = {
     "data.clear": "清除",
     "data.clearHint": "清空示例数据中的所有值",
     "data.reset": "重置",
-    "data.resetHint": "恢复上次填充演示文稿所用的数据",
+    "data.resetHint": "恢复上次填充所用的数据",
 
     // Search panel
     "search.placeholder": "在文档中搜索",

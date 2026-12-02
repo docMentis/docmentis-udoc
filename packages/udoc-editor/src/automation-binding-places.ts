@@ -1,4 +1,5 @@
-// A template's binding places, drawn over its slides from the engine's read of
+// A template's binding places, drawn over its slides — or a Word document's
+// pages — from the engine's read of
 // where each shows (`bindingGeometry`): brackets, a [ where a binding place
 // within a paragraph begins and a ] where it ends, and a tall [ and ] either
 // side of one around whole paragraphs, or of a shape a binding makes a binding
@@ -26,12 +27,15 @@
 // the bars inside it, the brackets reaching up so their top ticks touch them.
 // Unlike the thumbnails', those bars show for the current slide alone, so
 // nothing makes room for them.
+// A Word document holds no slide binding places, and no shape a binding makes
+// one: its binding places are its text's.
 // None of it is the document's — it is drawn over the canvas, under the
-// selection, and takes no press but the bars'. It is the deck's binding markup,
+// selection, and takes no press but the bars'. It is the document's binding markup,
 // which Binding Markup shows or hides: a template shows it until it's hidden,
 // and an instance none until it's asked for, so it reads as an ordinary
 // document.
 import {
+    automates,
     BRACKET_TICK,
     bindingRings,
     bracketGap,
@@ -40,7 +44,12 @@ import {
     stackBars,
     subscribeSelector,
 } from "@docmentis/udoc-ui/internal";
-import type { SlideBindingRun } from "@docmentis/udoc-ui/internal";
+import type {
+    BindingOptionRef,
+    BindingOtherwiseRef,
+    BindingPlaceRef,
+    SlideBindingRun,
+} from "@docmentis/udoc-ui/internal";
 import type { OverlayFrame, OverlayItem, OverlaySource, PageView } from "@docmentis/udoc-ui";
 import type {
     Binding,
@@ -48,16 +57,13 @@ import type {
     BindingOption,
     BindingOtherwise,
     Point,
-    PresentationBindingOptionRef,
-    PresentationBindingOtherwiseRef,
-    PresentationBindingPlaceRef,
     SelectionBox,
     SelectionGeometry,
     SelectionQuad,
     SlideBindingRange,
-    UDocSelectionProperties,
 } from "@docmentis/udoc-wasm";
 import type { ListedAlternative, ListedChoice } from "./components/BindingPlacePopover.js";
+import { bindingPlacesOf } from "./caret-binding-places.js";
 import type { EditHost } from "./edit-client.js";
 import { slideBindingRuns } from "./slide-binding-runs.js";
 import type { I18n, MessageKey } from "./i18n/index.js";
@@ -116,11 +122,7 @@ export interface CurrentBindingPlace {
 /** The engine's `geometry` of a binding place, as the overlay reads it: the
  *  binding place, and after a choice the option it shows, at its level. */
 function bindingPlaceGeometry(
-    geometry: BindingGeometry<
-        PresentationBindingPlaceRef,
-        PresentationBindingOptionRef,
-        PresentationBindingOtherwiseRef
-    >,
+    geometry: BindingGeometry<BindingPlaceRef, BindingOptionRef, BindingOtherwiseRef>,
 ): BindingPlaceGeometry[] {
     const { bindingPlace, binding, quads, shown } = geometry;
     if ("shape" in bindingPlace) return [{ id: bindingPlace.shape.id, binding, level: "shape", quads }];
@@ -144,18 +146,18 @@ function bindingPlaceGeometry(
 }
 
 /** The id of a choice's option or otherwise, in text or of slides. */
-export function alternativeId(alternative: PresentationBindingOptionRef | PresentationBindingOtherwiseRef): string {
+export function alternativeId(alternative: BindingOptionRef | BindingOtherwiseRef): string {
     return "text" in alternative ? alternative.text.id : alternative.slides.id;
 }
 
 /** The choice in text `choice` names, as the popover lists it: its options,
- *  from its entry in the deck's binding report, and the one shown, from its
- *  geometry on page `page` — or null where the deck holds no such choice with
- *  options. */
+ *  from its entry in the document's binding report, and the one shown, from
+ *  its geometry on page `page` — or null where the document holds no such
+ *  choice with options. */
 export async function listChoice(host: EditHost, choice: string, page: number): Promise<ListedChoice | null> {
     const plane = host.store.getState().currentPlane;
     const [report, geometry] = await Promise.all([
-        host.client.presentation.automationBindings(),
+        host.client.automationBindings(),
         host.client.bindingGeometry(plane, page),
     ]);
     const place = report?.entries
@@ -197,11 +199,12 @@ export interface BindingPlaces {
     destroy(): void;
 }
 
-/** What the overlay shows binding places for: an open deck that is a template
- *  or an instance, being edited, not previewed, while its binding markup shows. */
+/** What the overlay shows binding places for: an open deck or Word document
+ *  that is a template or an instance, being edited, not previewed, while its
+ *  binding markup shows. */
 export function bindingPlacesShown(host: EditHost): boolean {
     const state = host.store.getState();
-    if (state.status !== "ready" || state.docType !== "presentation") return false;
+    if (state.status !== "ready" || !automates(state.docType)) return false;
     if (editState(state).automationPreview) return false;
     return bindingMarkupShown(state);
 }
@@ -693,15 +696,6 @@ export function mountBindingPlaces(
             host.removeOverlay(OVERLAY_ID);
         },
     };
-}
-
-/** The binding places the selection is in, outermost first, as a deck's
- *  selection properties report them: the shapes made binding places around it,
- *  then the binding places in its text; none for any other selection. */
-function bindingPlacesOf(properties: UDocSelectionProperties | null): readonly string[] {
-    if (!properties || !("presentation" in properties)) return [];
-    const { shape, text } = properties.presentation;
-    return [...(shape.bindingPlaces ?? []), ...(text.bindingPlaces ?? [])];
 }
 
 /** Where the selection's caret stands — its focus for a range, or the first

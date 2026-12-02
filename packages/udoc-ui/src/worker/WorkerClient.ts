@@ -54,11 +54,7 @@ import type {
     Outline,
     PageExportFormat,
     PageMode,
-    PresentationBindingEntry,
     SlideBindingRange,
-    PresentationBindingOptionRef,
-    PresentationBindingOtherwiseRef,
-    PresentationBindingPlaceRef,
     RevisionGeometry,
     RevisionDisplay,
     SaveStrategy,
@@ -81,6 +77,10 @@ import type {
 import { UDocError } from "@docmentis/udoc-wasm/error";
 import type {
     AnchorShift,
+    BindingEntry,
+    BindingOptionRef,
+    BindingOtherwiseRef,
+    BindingPlaceRef,
     FormWidget,
     MediaFile,
     PageAnnotations,
@@ -960,48 +960,68 @@ export class WorkerClient {
     }
 
     /**
-     * Where each binding place a deck holds shows on page `page` of `plane`:
-     * which it is, its binding and its quads, page-local points — a binding
-     * place in text's content, a caret's width where it holds only a
-     * placeholder that paints nothing; a shape's box — and what a choice
-     * shows, an option or its otherwise; none for any other document. What the
-     * binding places overlay is drawn from. A choice's options and otherwise
-     * are listed in its entry of the deck's {@link BindingReport}.
+     * Where each binding place a deck or a Word document holds shows on page
+     * `page` of `plane`: which it is, its binding and its quads, page-local
+     * points — a binding place in text's content, a caret's width where it
+     * holds only a placeholder that paints nothing; a shape's box — and what
+     * a choice shows, an option or its otherwise; none for any other
+     * document. What the binding places overlay is drawn from. A choice's
+     * options and otherwise are listed in its entry of the document's
+     * {@link BindingReport}.
      */
     async bindingGeometry(
         plane: number,
         page: number,
-    ): Promise<
-        BindingGeometry<PresentationBindingPlaceRef, PresentationBindingOptionRef, PresentationBindingOtherwiseRef>[]
-    > {
+    ): Promise<BindingGeometry<BindingPlaceRef, BindingOptionRef, BindingOtherwiseRef>[]> {
         return (await this.#send({
             type: "bindingGeometry",
             plane,
             page,
-        })) as BindingGeometry<
-            PresentationBindingPlaceRef,
-            PresentationBindingOptionRef,
-            PresentationBindingOtherwiseRef
-        >[];
+        })) as BindingGeometry<BindingPlaceRef, BindingOptionRef, BindingOtherwiseRef>[];
     }
 
     /**
      * Show `option` where its choice is, the choice's other options taking no
      * room — the view's, not the document's: nothing is edited or undone, and
      * a save or a print elsewhere shows each choice's first option. Resolves
-     * with whether `option` is an option of a choice in a loaded slide.
+     * with whether `option` is an option of a choice in a loaded slide, or in
+     * a Word document's text.
      */
-    async showBindingOption(option: PresentationBindingOptionRef): Promise<boolean> {
+    async showBindingOption(option: BindingOptionRef): Promise<boolean> {
         return (await this.#send({ type: "showBindingOption", option })) as boolean;
     }
 
     /**
      * Show `otherwise` where its choice is, as {@link showBindingOption} shows
      * an option. Resolves with whether `otherwise` is the otherwise of a choice
-     * in a loaded slide.
+     * in a loaded slide, or in a Word document's text.
      */
-    async showBindingOtherwise(otherwise: PresentationBindingOtherwiseRef): Promise<boolean> {
+    async showBindingOtherwise(otherwise: BindingOtherwiseRef): Promise<boolean> {
         return (await this.#send({ type: "showBindingOtherwise", otherwise })) as boolean;
+    }
+
+    /**
+     * The open deck's or Word document's automation part — whether it is a
+     * template or an instance filled from one — or `null` for a plain one,
+     * which has none, and for any other document. A read: what the Data panel
+     * names the document by.
+     */
+    async automation(): Promise<Automation | null> {
+        return (await this.#send({ type: "automation" })) as Automation | null;
+    }
+
+    /**
+     * The bindings the open deck's slides, or the open Word document's text,
+     * write: the schema they make — each name the data must hold, nested, with
+     * the type its bindings imply — and an entry for each binding place, or
+     * each tag in a plain one's text, with what is wrong with it and where it
+     * is, which {@link searchMatchSelection} selects in text. A deck's entries
+     * are `PresentationBindingEntry`s, a Word document's
+     * `WordprocessingBindingEntry`s. `null` for any other document. A read
+     * that loads every slide, laying none out.
+     */
+    async automationBindings(): Promise<BindingReport<BindingEntry> | null> {
+        return (await this.#send({ type: "automationBindings" })) as BindingReport<BindingEntry> | null;
     }
 
     /**
@@ -1057,12 +1077,13 @@ export class WorkerClient {
     }
 
     /**
-     * The selection of a deck's binding place `bindingPlace` whole — a binding
-     * place in text, its content; a shape a binding makes a binding place, the
-     * shape — for {@link setSelection}. `null` for any other document, or
-     * where no loaded slide holds it.
+     * The selection of a binding place `bindingPlace` whole — a binding place
+     * in text, its content; a shape a binding makes a binding place, the
+     * shape — for {@link setSelection}. `null` for any document but a deck or
+     * a Word document, where no loaded slide holds it, and for one in a Word
+     * document's text box, which a selection doesn't reach.
      */
-    async bindingPlaceSelection(bindingPlace: PresentationBindingPlaceRef): Promise<UDocSelection | null> {
+    async bindingPlaceSelection(bindingPlace: BindingPlaceRef): Promise<UDocSelection | null> {
         return (await this.#send({ type: "bindingPlaceSelection", bindingPlace })) as UDocSelection | null;
     }
 
@@ -1775,24 +1796,6 @@ export class WorkerClient {
         slideSections: (): Promise<SlideSectionRun[]> =>
             this.#send({ type: "slideSections" }) as Promise<SlideSectionRun[]>,
 
-        /**
-         * The open deck's automation part — whether it is a template or an
-         * instance filled from one — or `null` for a plain deck, which has
-         * none, and for any other document. A read: what the Data panel names
-         * the deck by.
-         */
-        automation: (): Promise<Automation | null> => this.#send({ type: "automation" }) as Promise<Automation | null>,
-
-        /**
-         * The bindings the open deck's slides write: the schema they make —
-         * each name the data must hold, nested, with the type its bindings
-         * imply — and an entry for each binding place, or each tag in a plain
-         * deck's text, with what is wrong with it and where it is, which
-         * {@link searchMatchSelection} selects in text. `null` for any other
-         * document. A read that loads every slide, laying none out.
-         */
-        automationBindings: (): Promise<BindingReport<PresentationBindingEntry> | null> =>
-            this.#send({ type: "automationBindings" }) as Promise<BindingReport<PresentationBindingEntry> | null>,
         /**
          * The open deck's slide binding places: each run of whole slides a
          * repeat, a condition or a choice is set on, outermost first, in slide

@@ -204,25 +204,34 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 return { id, ok: true, result: undefined };
             case "execute":
                 return { id, ok: true, result: opened().execute(request.command) };
-            // A deck's automation, read from its model: none for a plain deck
-            // or any other document.
+            // A deck's or a Word document's automation, read from its model:
+            // none for a plain one or any other document.
             case "automation": {
                 const s = opened();
+                const docType = s.docType();
                 return {
                     id,
                     ok: true,
                     result:
-                        s.docType() === "presentation"
+                        docType === "presentation"
                             ? (s.presentation.model.automation.dump() ?? undefined)
-                            : undefined,
+                            : docType === "wordprocessing"
+                              ? (s.wordprocessing.model.automation.dump() ?? undefined)
+                              : undefined,
                 };
             }
             case "bindings": {
                 const s = opened();
+                const docType = s.docType();
                 return {
                     id,
                     ok: true,
-                    result: s.docType() === "presentation" ? s.presentation.model.automation.bindings() : undefined,
+                    result:
+                        docType === "presentation"
+                            ? s.presentation.model.automation.bindings()
+                            : docType === "wordprocessing"
+                              ? s.wordprocessing.model.automation.bindings()
+                              : undefined,
                 };
             }
         }

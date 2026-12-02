@@ -36,9 +36,11 @@ interface Shown {
     release?: (() => void) | undefined;
 }
 
-/** The format the open template is saved as to copy it. */
+/** The format the open template is saved as to copy it: its own, else its
+ *  doc type's. */
 export function templateFormat(host: EditHost): FileFormat {
-    return (host.store.getState().sourceFormat as FileFormat | null) ?? "pptx";
+    const { sourceFormat, docType } = host.store.getState();
+    return (sourceFormat as FileFormat | null) ?? (docType === "wordprocessing" ? "docx" : "pptx");
 }
 
 /** The template's sample data, as the Data panel shows it: what a preview

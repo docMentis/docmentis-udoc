@@ -23,8 +23,8 @@ export type {
 export type { LogCut } from "@docmentis/udoc-wasm";
 // What a session is entitled to, and the features a call can need.
 export type { Entitlements, Feature } from "@docmentis/udoc-wasm";
-// A command `UDocSession.execute` runs and what it did, and a deck's
-// automation and bindings, which `UDocSession.automation` and
+// A command `UDocSession.execute` runs and what it did, and a deck's or a
+// Word document's automation and bindings, which `UDocSession.automation` and
 // `UDocSession.bindings` read.
 export type {
     Automation,
@@ -40,5 +40,7 @@ export type {
     TextBindingLevel,
     UDocCommand,
     UDocOutcome,
+    WordprocessingBindingEntry,
+    WordprocessingBindingPlaceRef,
 } from "@docmentis/udoc-wasm";
 export { isFileFormat } from "./format.js";

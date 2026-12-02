@@ -400,7 +400,7 @@ export const zhTW: Messages = {
     "data.clear": "清除",
     "data.clearHint": "清空範例資料中的所有值",
     "data.reset": "重設",
-    "data.resetHint": "還原上次填入簡報所用的資料",
+    "data.resetHint": "還原上次填入所用的資料",
 
     // Search panel
     "search.placeholder": "在文件中搜尋",

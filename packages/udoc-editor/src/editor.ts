@@ -45,7 +45,8 @@ export interface UDocEditorEvents extends UDocEvents {
 export interface GenerateOptions {
     /** The format to save the instance as, one of the template's doc type's own.
      *  Default the template's own format, a PowerPoint template's (`"potx"`,
-     *  `"potm"`) as a presentation's (`"pptx"`, `"pptm"`). */
+     *  `"potm"`) as a presentation's (`"pptx"`, `"pptm"`), a Word template's
+     *  (`"dotx"`, `"dotm"`) as a document's (`"docx"`, `"docm"`). */
     format?: FileFormat;
 }
 
@@ -122,7 +123,8 @@ export class UDocEditor extends UDocBase<UDocEditorEvents> {
      * Generate an instance of the open template, filled with `data` —
      * `{ customer: { name: "Acme" } }` — and resolve with its bytes: as
      * `options.format`, else as the template's own format, a PowerPoint
-     * template's as a presentation's. The template stays as it is: it is saved as
+     * template's as a presentation's, a Word template's as a document's. The
+     * template — a deck or a Word document — stays as it is: it is saved as
      * it is now, opened headless with a worker of its own, and filled there, each
      * binding its text writes taking its value from `data`. The instance names
      * the template it came from, and carries none of its history.
@@ -135,7 +137,8 @@ export class UDocEditor extends UDocBase<UDocEditorEvents> {
         if (state.automation === null || !("template" in state.automation.role)) {
             throw new UDocError("invalidRequest", "generateToBytes: the open document isn't a template");
         }
-        const source = (state.sourceFormat as FileFormat | null) ?? "pptx";
+        const source =
+            (state.sourceFormat as FileFormat | null) ?? (state.docType === "wordprocessing" ? "docx" : "pptx");
         const copy = await filledCopy(await this.shell.saveToBytes({ format: source }), null, this.#options, data);
         try {
             return await copy.saveToBytes({ format: options.format ?? instanceFormat(source) });

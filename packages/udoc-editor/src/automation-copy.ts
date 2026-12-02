@@ -88,13 +88,18 @@ export async function serverCopy(packageUrl: string, data: BindingData): Promise
 }
 
 /** The format an instance of a template opened as `source` is saved as: its
- *  own, a PowerPoint template's as a presentation. */
+ *  own, a PowerPoint template's as a presentation, a Word template's as a
+ *  document. */
 export function instanceFormat(source: FileFormat): FileFormat {
     switch (source) {
         case "potx":
             return "pptx";
         case "potm":
             return "pptm";
+        case "dotx":
+            return "docx";
+        case "dotm":
+            return "docm";
         default:
             return source;
     }

@@ -410,7 +410,7 @@ export const ar: Messages = {
     "data.clear": "مسح",
     "data.clearHint": "إزالة كل القيم من بيانات العينة",
     "data.reset": "إعادة تعيين",
-    "data.resetHint": "استعادة البيانات التي مُلئ بها العرض آخر مرة",
+    "data.resetHint": "استعادة البيانات التي مُلئ بها آخر مرة",
 
     // Search panel
     "search.placeholder": "البحث في المستند",

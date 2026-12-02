@@ -190,6 +190,12 @@ function onDeck(caps: SelectionCapabilities): boolean {
     return slidesOrNothing(caps) || inText(caps) || inTable(caps) || pickedShapes(caps);
 }
 
+/** Whether `caps` is a selection one of a word document's own tabs opens for:
+ *  text, a table's cells, or picked drawings. */
+function onWordDocument(caps: SelectionCapabilities): boolean {
+    return inText(caps) || inTable(caps) || pickedShapes(caps);
+}
+
 /**
  * The Text tab — the paragraph style picker first, the broadest control and the
  * one the rest refine; then the character half (the font family / size fields
@@ -438,6 +444,20 @@ const PRESENTATION_SLIDE_TAB: EditTab = {
     opensFor: slidesOrNothing,
 };
 
+/** The Automation tab's commands, a deck's and a word document's alike. */
+const AUTOMATION_COMMANDS = [
+    "template",
+    "insertVariable",
+    "insertRepeat",
+    "insertCondition",
+    "insertChoice",
+    "bindingMarkup",
+    "dataPanel",
+    "preview",
+    "generate",
+    "refresh",
+] satisfies EditCommandId[];
+
 /**
  * The presentation Automation tab — what fills the deck from data: Template,
  * the toggle that makes a plain deck a template and a template plain again;
@@ -454,20 +474,18 @@ const PRESENTATION_AUTOMATION_TAB: EditTab = {
     id: "automation",
     label: "ribbon.automation",
     icon: ICON_TAB_AUTOMATION,
-    commands: [
-        "template",
-        "insertVariable",
-        "insertRepeat",
-        "insertCondition",
-        "insertChoice",
-        "bindingMarkup",
-        "dataPanel",
-        "preview",
-        "generate",
-        "refresh",
-    ] satisfies EditCommandId[],
+    commands: AUTOMATION_COMMANDS,
     opensFor: onDeck,
     staysOpen: true,
+};
+
+/** A word document's Automation tab — the deck's, its binding places made in
+ *  the body's text, a table's cells and the text boxes in its flow. Picked, it
+ *  stays open over every selection the document's own tabs open for, as the
+ *  deck's does. */
+const WORDPROCESSING_AUTOMATION_TAB: EditTab = {
+    ...PRESENTATION_AUTOMATION_TAB,
+    opensFor: onWordDocument,
 };
 
 /**
@@ -588,12 +606,14 @@ const WORDPROCESSING_REVIEW_TAB: EditTab = {
 };
 
 /** The wordprocessing strip: Text, then Table, then Shape for the drawings in
- *  its flow, then Review, and its View last. */
+ *  its flow, then Review, then Automation, and its View last. Automation comes
+ *  after them all, so one of them always holds first. */
 const WORDPROCESSING_TABS: readonly EditTab[] = [
     WORDPROCESSING_TEXT_TAB,
     TABLE_TAB,
     WORDPROCESSING_SHAPE_TAB,
     WORDPROCESSING_REVIEW_TAB,
+    WORDPROCESSING_AUTOMATION_TAB,
     editViewTab("wordprocessing"),
 ];
 

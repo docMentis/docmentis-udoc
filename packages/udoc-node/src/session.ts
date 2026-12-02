@@ -17,6 +17,7 @@ import type {
     LogCut,
     PageExportFormat,
     PresentationBindingEntry,
+    WordprocessingBindingEntry,
     SaveStrategy,
     UDocCommand,
     UDocOutcome,
@@ -504,19 +505,19 @@ export class UDocSession {
      * The document's automation part, which says whether it is a template or
      * an instance, and holds a template's sample data or the data an instance
      * was filled with: `undefined` for a plain document, and for any but a
-     * deck, which alone takes binding places yet.
+     * deck or a Word document, which alone take binding places yet.
      */
     automation(): Promise<Automation | undefined> {
         return this.#call((id) => ({ id, type: "automation" }));
     }
 
     /**
-     * The bindings a deck's slides set: the schema of the data they bind,
-     * which a host builds a form from or checks its data against, and an entry
-     * for each binding place, or each tag in a plain deck's text. `undefined`
-     * for any document but a deck.
+     * The bindings a deck's slides or a Word document's text set: the schema
+     * of the data they bind, which a host builds a form from or checks its
+     * data against, and an entry for each binding place, or each tag in a plain
+     * one's text. `undefined` for any document but a deck or a Word document.
      */
-    bindings(): Promise<BindingReport<PresentationBindingEntry> | undefined> {
+    bindings(): Promise<BindingReport<PresentationBindingEntry | WordprocessingBindingEntry> | undefined> {
         return this.#call((id) => ({ id, type: "bindings" }));
     }
 

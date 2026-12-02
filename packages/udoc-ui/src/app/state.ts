@@ -2,6 +2,7 @@ import { EMPTY_SELECTION_CAPABILITIES } from "../geometry.js";
 import type { Peer, Scrollbars, SelectionCapabilities, Size } from "../geometry.js";
 import { defaultDpiForDocType } from "../worker/protocol.js";
 import type {
+    BindingEntry,
     ListedRevisionGroup,
     OfficeComment,
     PageComments,
@@ -18,7 +19,6 @@ import type {
     CellEntryMode,
     Feature,
     FileFormat,
-    PresentationBindingEntry,
     PresentationPlaneKind,
     RevisionDisplay,
     SearchMatch,
@@ -866,7 +866,7 @@ export interface UIState {
      * schema they make and the binding places that bind it — read while that
      * panel is open and again whenever the document changes; null until read.
      */
-    dataBindings: BindingReport<PresentationBindingEntry> | null;
+    dataBindings: BindingReport<BindingEntry> | null;
     /**
      * The ids of the binding places that bind the Data panel's name the pointer
      * is over, which the slides outline as the caret's binding place is; none

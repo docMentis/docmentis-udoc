@@ -404,7 +404,7 @@ export const ptBR: Messages = {
     "data.clear": "Limpar",
     "data.clearHint": "Tirar todos os valores dos dados de exemplo",
     "data.reset": "Redefinir",
-    "data.resetHint": "Restaurar os dados com que a apresentação foi preenchida por último",
+    "data.resetHint": "Restaurar os dados do último preenchimento",
 
     // Search panel
     "search.placeholder": "Pesquisar no documento",

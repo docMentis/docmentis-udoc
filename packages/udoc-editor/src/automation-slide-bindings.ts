@@ -58,7 +58,10 @@ export function mountSlideBindings(host: EditHost, i18n: I18n): SlideBindings {
 
     async function refresh(): Promise<void> {
         const asked = ++generation;
-        const read = bindingPlacesShown(host) ? await client.presentation.slideBindingRanges().catch(() => []) : [];
+        const read =
+            bindingPlacesShown(host) && host.store.getState().docType === "presentation"
+                ? await client.presentation.slideBindingRanges().catch(() => [])
+                : [];
         if (asked !== generation) return;
         ranges = read;
         store.dispatch({

@@ -4,7 +4,6 @@ import type {
     BindingReport,
     Feature,
     FileFormat,
-    PresentationBindingEntry,
     PresentationPlaneKind,
     RevisionDisplay,
     SearchMatch,
@@ -17,6 +16,7 @@ import type {
     UDocType,
 } from "@docmentis/udoc-wasm";
 import type {
+    BindingEntry,
     ListedRevisionGroup,
     OfficeComment,
     PageComments,
@@ -320,8 +320,9 @@ export type Action =
     | { type: "SET_OFFICE_COMMENTS"; comments: readonly OfficeComment[] }
     // A word document's tracked changes, read for the revisions panel
     | { type: "SET_REVISION_GROUPS"; groups: readonly ListedRevisionGroup[] }
-    // The bindings a deck's text writes, read for the Data panel
-    | { type: "SET_DATA_BINDINGS"; bindings: BindingReport<PresentationBindingEntry> | null }
+    // The bindings a deck's or a Word document's text writes, read for the
+    // Data panel
+    | { type: "SET_DATA_BINDINGS"; bindings: BindingReport<BindingEntry> | null }
     // The binding places of the Data panel's name the pointer is over, by their
     // ids
     | { type: "SET_DATA_HOVER"; bindingPlaces: readonly string[] }

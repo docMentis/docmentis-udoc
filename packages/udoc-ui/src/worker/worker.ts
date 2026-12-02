@@ -31,6 +31,7 @@ import { createFontPump } from "../fonts/pump.js";
 import { defaultDpiForDocType, defaultFitForDocType, defaultScrollModeForDocType } from "./protocol.js";
 import type {
     AnchorShift,
+    BindingEntry,
     ExtensionRequest,
     FormWidget,
     HistoryOp,
@@ -65,7 +66,6 @@ import type {
     FontLocation,
     GoogleFontFamily,
     PageImage,
-    PresentationBindingEntry,
     SlideBindingRange,
     PresentationPlaneKind,
     RevisionDisplay,
@@ -3002,14 +3002,15 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 break;
             }
             case "automation": {
-                // A read that loads the deck's automation part on first use.
-                // None for a plain deck, or with no open / non-presentation doc.
+                // A read that loads the automation part on first use. None for
+                // a plain deck or Word document, or with no open doc or any
+                // other.
                 reply(id, session ? automation(session) : null);
                 break;
             }
             case "automationBindings": {
                 // A read that loads every slide, laying none out. None with no
-                // open / non-presentation doc.
+                // open doc, or one neither a deck nor a Word document.
                 reply(id, session ? automationBindings(session) : null);
                 break;
             }
@@ -3591,15 +3592,30 @@ function slideSections(s: WasmSession): SlideSectionRun[] {
     );
 }
 
-/** The open deck's automation part — null for a plain deck, which has none,
- *  or any other document. */
+/** The open deck's or Word document's automation part — null for a plain
+ *  one, which has none, or any other document. */
 function automation(s: WasmSession): Automation | null {
-    return safeRead(() => s.presentation.model.automation.dump(), null);
+    switch (s.docType()) {
+        case "presentation":
+            return safeRead(() => s.presentation.model.automation.dump() ?? null, null);
+        case "wordprocessing":
+            return safeRead(() => s.wordprocessing.model.automation.dump() ?? null, null);
+        default:
+            return null;
+    }
 }
 
-/** The bindings the open deck's slides write — null for any other document. */
-function automationBindings(s: WasmSession): BindingReport<PresentationBindingEntry> | null {
-    return safeRead(() => s.presentation.model.automation.bindings(), null);
+/** The bindings the open deck's slides, or the open Word document's text,
+ *  write — null for any other document. */
+function automationBindings(s: WasmSession): BindingReport<BindingEntry> | null {
+    switch (s.docType()) {
+        case "presentation":
+            return safeRead(() => s.presentation.model.automation.bindings(), null);
+        case "wordprocessing":
+            return safeRead(() => s.wordprocessing.model.automation.bindings(), null);
+        default:
+            return null;
+    }
 }
 
 /** The open deck's slide binding places — none for any other document. */

@@ -405,7 +405,7 @@ export const en: Messages = {
     "data.clear": "Clear",
     "data.clearHint": "Take every value out of the sample data",
     "data.reset": "Reset",
-    "data.resetHint": "Put back the data the deck was last filled with",
+    "data.resetHint": "Put back the data it was last filled with",
 
     // Search panel
     "search.placeholder": "Search in document",

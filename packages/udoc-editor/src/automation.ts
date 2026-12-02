@@ -1,20 +1,21 @@
-// A deck's Automation tab's commands: Template, which makes a plain deck a
-// template, turning the tags in its text into binding places, or a template
-// plain again, its binding places written back as tags; Variable, Repeat,
+// A deck's or a Word document's Automation tab's commands: Template, which
+// makes a plain one a template, turning the tags in its text into binding
+// places, or a template plain again, its binding places written back as tags;
+// Variable, Repeat,
 // Condition and Choice, which each make a binding place of the selection —
 // around what a range holds, or at a caret one holding its placeholder, the
 // engine choosing a span or a block by the selection, Condition of whole
 // shapes selected too, and Repeat, Condition and Choice of the run of whole
 // slides selected — and open its popover on a path made up for the author
 // to type over, a variable inside a repeat's its item; Data, which shows or
-// hides the right panel's Data tab, what the deck's text binds; Preview, which
+// hides the right panel's Data tab, what the text binds; Preview, which
 // shows the template filled with its sample data in place of it, or the
 // template again (automation-preview.ts); Generate, which fills a copy of the
 // template with the data the author gives and downloads it
 // (automation-generate.ts); and an instance's Binding Markup, which shows its
 // binding places as a template's always show, and Refresh, which fills it again
 // in place from the data given.
-import { allowsEdit, allowsTextEdit } from "@docmentis/udoc-ui/internal";
+import { allowsEdit, allowsTextEdit, automates } from "@docmentis/udoc-ui/internal";
 import type { CommandContext, CommandDef } from "@docmentis/udoc-ui/internal";
 import type { Automation, Binding, ShapeBinding } from "@docmentis/udoc-wasm";
 import type { CurrentBindingPlace } from "./automation-binding-places.js";
@@ -78,33 +79,35 @@ export function bindingPlacesOfKind(
     return bindingPlaces.filter((bindingPlace) => bindingKind(bindingPlace.geometry.binding) === kind);
 }
 
-/** Whether `automation` makes its deck a template. */
+/** Whether `automation` makes its document a template. */
 function isTemplate(automation: Automation | null): boolean {
     return automation !== null && "template" in automation.role;
 }
 
-/** Whether `automation` makes its deck an instance. */
+/** Whether `automation` makes its document an instance. */
 function isInstance(automation: Automation | null): boolean {
     return automation !== null && "instance" in automation.role;
 }
 
-/** Whether the open deck is an instance, filled from a template. */
+/** Whether the open deck or Word document is an instance, filled from a
+ *  template. */
 function instance(c: CommandContext): boolean {
-    return c.ready && c.docType === "presentation" && isInstance(c.automation);
+    return c.ready && automates(c.docType) && isInstance(c.automation);
 }
 
-/** Whether the open deck is a template, ready to be written. */
+/** Whether the open deck or Word document is a template, ready to be written. */
 function template(c: CommandContext): boolean {
-    return c.ready && c.docType === "presentation" && isTemplate(c.automation);
+    return c.ready && automates(c.docType) && isTemplate(c.automation);
 }
 
-/** Whether the open deck is a template or an instance: one with binding places. */
+/** Whether the open deck or Word document is a template or an instance: one
+ *  with binding places. */
 function automated(c: CommandContext): boolean {
-    return c.ready && c.docType === "presentation" && c.automation !== null;
+    return c.ready && automates(c.docType) && c.automation !== null;
 }
 
-/** Make the open deck a template, or a template plain again, one undo step. An
- *  instance: nothing. */
+/** Make the open deck or Word document a template, or a template plain again,
+ *  one undo step. An instance: nothing. */
 async function toggleTemplate(host: EditHost): Promise<void> {
     const automation = host.store.getState().automation;
     if (automation !== null && !isTemplate(automation)) return;
@@ -207,7 +210,7 @@ export function automationCommands(
 ): Readonly<Record<string, CommandDef<MessageKey>>> {
     return {
         // Template, named beside its icon: pressed for a template, and live for
-        // a plain deck and a template — an instance stays what it is.
+        // a plain document and a template — an instance stays what it is.
         template: {
             id: "template",
             label: "command.template",
@@ -222,8 +225,7 @@ export function automationCommands(
                     if (mounted) void toggleTemplate(mounted);
                 },
             },
-            enabledWhen: (c) =>
-                c.ready && c.docType === "presentation" && (c.automation === null || isTemplate(c.automation)),
+            enabledWhen: (c) => c.ready && automates(c.docType) && (c.automation === null || isTemplate(c.automation)),
         },
         // Variable, Repeat, Condition and Choice, each named beside its icon;
         // Repeat, Condition and Choice bind whole slides too, and Condition

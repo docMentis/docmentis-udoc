@@ -20,6 +20,7 @@ import type {
     UDocType,
     UrlFont,
     Watermark,
+    WordprocessingBindingEntry,
 } from "@docmentis/udoc-wasm";
 
 /**
@@ -137,7 +138,7 @@ export interface WorkerResult {
     mergePresence: undefined;
     execute: UDocOutcome | undefined;
     automation: Automation | undefined;
-    bindings: BindingReport<PresentationBindingEntry> | undefined;
+    bindings: BindingReport<PresentationBindingEntry | WordprocessingBindingEntry> | undefined;
 }
 
 /**

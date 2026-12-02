@@ -2,19 +2,20 @@
 // place in the data, named by the steps from its root — a name into an object,
 // an index into an array — read, set, and an array's items added and removed,
 // each edit giving a new copy of the data and leaving the old one as it is.
-import type {
-    Automation,
-    BindingData,
-    BindingSchema,
-    BindingValue,
-    PresentationBindingEntry,
-} from "@docmentis/udoc-wasm";
+import type { Automation, BindingData, BindingSchema, BindingValue, UDocType } from "@docmentis/udoc-wasm";
+import type { BindingEntry } from "../worker/protocol.js";
 
-/** What an entry of a deck's binding report holds, whichever kind it is — a
- *  binding place, or a tag in a plain deck's text: its slide, the binding as
- *  written, its path and what is wrong with it, beside what only its kind
- *  has. */
-export function entryFields(entry: PresentationBindingEntry) {
+/** Whether a document of `docType` holds binding places, and so can be made a
+ *  template: a deck or a Word document. */
+export function automates(docType: UDocType | null | undefined): boolean {
+    return docType === "presentation" || docType === "wordprocessing";
+}
+
+/** What an entry of a deck's or a Word document's binding report holds,
+ *  whichever kind it is — a binding place, or a tag in a plain one's text: the
+ *  binding as written, its path and what is wrong with it, a deck's slide,
+ *  beside what only its kind has. */
+export function entryFields(entry: BindingEntry) {
     return "place" in entry ? entry.place : entry.tag;
 }
 

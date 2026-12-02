@@ -2,7 +2,7 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 
 import { localCollaborationService } from "../worker/LocalCollaborationService.js";
 import type { WorkerClient } from "../worker/WorkerClient.js";
-import type { FormWidget, HistoryOp, SelectionEdit } from "../worker/protocol.js";
+import type { BindingEntry, FormWidget, HistoryOp, SelectionEdit } from "../worker/protocol.js";
 import { defaultFitForDocType, defaultScrollModeForDocType } from "../worker/protocol.js";
 import { Command } from "../worker/commands.js";
 import type {
@@ -20,7 +20,6 @@ import type {
     SearchMatch,
     SearchOptions,
     SearchQuad,
-    PresentationBindingEntry,
     BindingData,
     UrlFont,
     UDocSearchScope,
@@ -58,7 +57,7 @@ import type { Store } from "../framework/index.js";
 import type { DocumentStandIn, PageSpacing, UIExtension } from "../extension.js";
 import type { Action } from "./actions.js";
 import { CONTEXT_MENU, commandContext, sheetTabMenu } from "./commands.js";
-import { entryFields } from "./data-bindings.js";
+import { automates, entryFields } from "./data-bindings.js";
 import { reorderTo } from "./page-order.js";
 import { deleteTableSelection } from "./table-selection.js";
 import type { MenuAction } from "./commands.js";
@@ -3833,15 +3832,16 @@ export function mountUIShell(
     }
     const unsubSelectionRevisions = client.onSelection(refreshSelectionRevisionIds);
 
-    // The open deck's automation part: read as it opens and again after each
-    // edit, for the Data panel's role and the Automation tab's Make Template.
-    // The latest read wins, and one reading as the last did changes nothing.
+    // The open deck's or Word document's automation part: read as it opens
+    // and again after each edit, for the Data panel's role and the Automation
+    // tab's Make Template. The latest read wins, and one reading as the last
+    // did changes nothing.
     let automationGeneration = 0;
     function refreshAutomation(): void {
         const state = store.getState();
-        if (state.status !== "ready" || state.docType !== "presentation") return;
+        if (state.status !== "ready" || !automates(state.docType)) return;
         const generation = ++automationGeneration;
-        void client.presentation
+        void client
             .automation()
             .then((automation) => {
                 if (generation !== automationGeneration) return;
@@ -3860,10 +3860,10 @@ export function mountUIShell(
         { equality: shallowEqual },
     );
 
-    // The Data panel's bindings, as the engine reads them out of the deck's
-    // text: read as the panel opens, and again whenever the document changes
-    // while it is open. The latest read wins, and changes in one frame are
-    // read once.
+    // The Data panel's bindings, as the engine reads them out of the deck's or
+    // the Word document's text: read as the panel opens, and again whenever
+    // the document changes while it is open. The latest read wins, and changes
+    // in one frame are read once.
     let dataBindingsGeneration = 0;
     let dataBindingsPending: number | null = null;
     function refreshDataBindings(): void {
@@ -3873,7 +3873,7 @@ export function mountUIShell(
         dataBindingsPending = requestAnimationFrame(() => {
             dataBindingsPending = null;
             const generation = ++dataBindingsGeneration;
-            void client.presentation
+            void client
                 .automationBindings()
                 .then((bindings) => {
                     if (generation !== dataBindingsGeneration) return;
@@ -3904,18 +3904,26 @@ export function mountUIShell(
     );
 
     // Select the next of the entries a Data panel row `key` stands for, and
-    // bring its slide into view: a binding place whole, a tag where it is.
-    async function chooseDataEntry(key: string, entries: readonly PresentationBindingEntry[]): Promise<void> {
+    // bring it into view: a binding place whole, a tag where it is — a deck's
+    // slide, the least scroll that shows a Word document's selection.
+    async function chooseDataEntry(key: string, entries: readonly BindingEntry[]): Promise<void> {
         if (entries.length === 0) return;
         const index = ((dataEntryChosen.get(key) ?? -1) + 1) % entries.length;
         dataEntryChosen.set(key, index);
         const entry = entries[index]!;
-        client.goToPage(entryFields(entry).slide);
+        const fields = entryFields(entry);
+        if ("slide" in fields) client.goToPage(fields.slide);
         const selection =
             "place" in entry
                 ? await client.bindingPlaceSelection(entry.place.bindingPlace)
-                : await client.searchMatchSelection(entry.tag.location);
-        if (selection) setSelection(selection);
+                : entry.tag.location
+                  ? await client.searchMatchSelection(entry.tag.location)
+                  : null;
+        if (!selection) return;
+        setSelection(selection);
+        if ("slide" in fields) return;
+        const landing = selectionStart(await client.portable.selectionGeometry());
+        if (landing) client.goToRect(landing.page, landing.rect, "nearest");
     }
 
     // Give the template the sample data the Data panel's form now holds, one

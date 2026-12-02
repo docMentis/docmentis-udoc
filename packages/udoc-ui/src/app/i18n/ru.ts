@@ -408,7 +408,7 @@ export const ru: Messages = {
     "data.clear": "Очистить",
     "data.clearHint": "Убрать все значения из примера данных",
     "data.reset": "Сбросить",
-    "data.resetHint": "Вернуть данные, которыми презентация была заполнена в последний раз",
+    "data.resetHint": "Вернуть данные последнего заполнения",
 
     // Search panel
     "search.placeholder": "Поиск в документе",

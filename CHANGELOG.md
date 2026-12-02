@@ -6,6 +6,62 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Added
+
+- A Word document can be a template, as a PowerPoint deck can, and an
+  instance filled from one. Its binding places are saved as content
+  controls, each with its binding as the control's tag, a template's showing
+  its prompt in the Placeholder Text style, beside a custom XML part that
+  says whether the document is a template or an instance. Opened again,
+  they are binding places again. An instance's controls are hidden, as Word
+  hides a control whose appearance is None, and its binding places keep what
+  fills them again. Binding places fill in the body, in its tables' cells and
+  in its text boxes.
+
+### udoc-viewer and udoc-editor
+
+#### Added
+
+- The Data panel opens on a Word template or instance, as on a deck: the
+  names its text binds, as a form of its data, and the tags that are wrong.
+  Choosing a name selects its binding places one by one, and scrolls to
+  each.
+
+### udoc-editor
+
+#### Added
+
+- A Word document's edit mode has an Automation tab, after the Review tab,
+  with a deck's commands. Template turns a plain document's `{{…}}` tags into
+  binding places, and a template's binding places back into tags. Variable,
+  Repeat, Condition and Choice make a binding place of the text selected or at
+  the caret. Binding Markup, Data, Preview, Generate and Refresh work as they
+  do for a deck. Generate downloads a `.docx`, and `generateToBytes` saves a
+  Word template (`.dotx`, `.dotm`) as a document (`.docx`, `.docm`). Track
+  Changes records no binding place edit, so these commands are off while it
+  is on.
+
+### udoc-node
+
+#### Changed
+
+- `UDocSession.automation()` and `UDocSession.bindings()` read a Word
+  document's automation part and bindings too. `bindings()` resolves with a
+  `BindingReport<PresentationBindingEntry | WordprocessingBindingEntry>`.
+  `WordprocessingBindingEntry` and `WordprocessingBindingPlaceRef` are
+  exported.
+
+### udoc-server
+
+#### Changed
+
+- `GET /documents/:id/automation` reads a Word document's automation and
+  bindings, `POST /documents/:id/fill` fills a Word template or instance, and
+  `POST /documents/:id/instances` fills a copy of a Word template, a `dotx`
+  saved as a `docx`.
+
 ## [0.8.28] - 2026-12-01
 
 Built on `@docmentis/udoc-wasm` 0.8.31.

@@ -31,6 +31,7 @@ import type {
     PageExportFormat,
     PaintFill,
     PaintLine,
+    PresentationBindingEntry,
     PresentationBindingOptionRef,
     PresentationBindingOtherwiseRef,
     PresentationBindingPlaceRef,
@@ -69,6 +70,10 @@ import type {
     UDocType,
     UrlFont,
     Watermark,
+    WordprocessingBindingEntry,
+    WordprocessingBindingOptionRef,
+    WordprocessingBindingOtherwiseRef,
+    WordprocessingBindingPlaceRef,
 } from "@docmentis/udoc-wasm";
 import type {
     GridCellSelectOptions,
@@ -1204,15 +1209,30 @@ export interface SearchMatchSelectionRequest {
     location: SearchMatchLocation;
 }
 
+/** A binding place in a deck or a Word document, as its document's binding
+ *  report and binding geometry name it. */
+export type BindingPlaceRef = PresentationBindingPlaceRef | WordprocessingBindingPlaceRef;
+
+/** An option of a choice in a deck or a Word document. */
+export type BindingOptionRef = PresentationBindingOptionRef | WordprocessingBindingOptionRef;
+
+/** A choice's otherwise in a deck or a Word document. */
+export type BindingOtherwiseRef = PresentationBindingOtherwiseRef | WordprocessingBindingOtherwiseRef;
+
+/** An entry of a deck's or a Word document's binding report: a binding place,
+ *  or a tag in a plain one's text. A deck's names its slide. */
+export type BindingEntry = PresentationBindingEntry | WordprocessingBindingEntry;
+
 /**
- * Read the selection of a deck's binding place `bindingPlace` whole — a binding
- * place in text, its content; a shape a binding makes a binding place, the
- * shape. Replies with the {@link UDocSelection}, or `null` for any other
- * document, or where no loaded slide holds it.
+ * Read the selection of a binding place `bindingPlace` whole — a binding place
+ * in text, its content; a shape a binding makes a binding place, the shape.
+ * Replies with the {@link UDocSelection}, or `null` for any document but a deck
+ * or a Word document, where no loaded slide holds it, or for one in a Word
+ * document's text box, which a selection doesn't reach.
  */
 export interface BindingPlaceSelectionRequest {
     type: "bindingPlaceSelection";
-    bindingPlace: PresentationBindingPlaceRef;
+    bindingPlace: BindingPlaceRef;
 }
 
 /**
@@ -1523,11 +1543,11 @@ export interface CommentGeometryRequest {
 }
 
 /**
- * Read where each binding place a deck holds shows on page `page` of `plane`,
- * page-local points, and what a choice shows, an option or its otherwise.
- * Replies with `BindingGeometry<PresentationBindingPlaceRef,
- * PresentationBindingOptionRef, PresentationBindingOtherwiseRef>`[] — none for
- * any other document, or a page with no binding places.
+ * Read where each binding place a deck or a Word document holds shows on page
+ * `page` of `plane`, page-local points, and what a choice shows, an option or
+ * its otherwise. Replies with `PresentationBindingGeometry`[] or
+ * `WordprocessingBindingGeometry`[], as the document is — none for any other
+ * document, or a page with no binding places.
  */
 export interface BindingGeometryRequest {
     type: "bindingGeometry";
@@ -1538,21 +1558,22 @@ export interface BindingGeometryRequest {
 /**
  * Show `option` where its choice is, the choice's other options taking no
  * room — the view's, not the document's: nothing is edited or undone.
- * Replies with whether `option` is an option of a choice in a loaded slide.
+ * Replies with whether `option` is an option of a choice in a loaded slide,
+ * or in a Word document's text.
  */
 export interface ShowBindingOptionRequest {
     type: "showBindingOption";
-    option: PresentationBindingOptionRef;
+    option: BindingOptionRef;
 }
 
 /**
  * Show `otherwise` where its choice is, as {@link ShowBindingOptionRequest}
  * shows an option. Replies with whether `otherwise` is the otherwise of a
- * choice in a loaded slide.
+ * choice in a loaded slide, or in a Word document's text.
  */
 export interface ShowBindingOtherwiseRequest {
     type: "showBindingOtherwise";
-    otherwise: PresentationBindingOtherwiseRef;
+    otherwise: BindingOtherwiseRef;
 }
 
 /** What the comments panel lists threads under: a page, a cell of a sheet, a
@@ -1687,19 +1708,22 @@ export interface SlideSectionsRequest {
 }
 
 /**
- * Read the open deck's automation part — whether the deck is a template or an
- * instance filled from one. Replies with the {@link Automation}, or `null` for
- * a plain deck, which has none, and for any other document.
+ * Read the open deck's or Word document's automation part — whether it is a
+ * template or an instance filled from one. Replies with the
+ * {@link Automation}, or `null` for a plain one, which has none, and for any
+ * other document.
  */
 export interface AutomationRequest {
     type: "automation";
 }
 
 /**
- * Read the bindings the open deck's slides write: the schema they make, and an
- * entry for each binding place, or each tag in a plain deck's text, with what is
- * wrong with it and where it is. Replies with the {@link BindingReport}, or
- * `null` for any other document.
+ * Read the bindings the open deck's slides, or the open Word document's text,
+ * write: the schema they make, and an entry for each binding place, or each
+ * tag in a plain one's text, with what is wrong with it and where it is.
+ * Replies with the {@link BindingReport} — of `PresentationBindingEntry`s or
+ * `WordprocessingBindingEntry`s, as the document is — or `null` for any other
+ * document.
  */
 export interface AutomationBindingsRequest {
     type: "automationBindings";

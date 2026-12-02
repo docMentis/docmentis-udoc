@@ -3,7 +3,7 @@
 // `createAs` its own class and its extension of the shell, and builds that
 // extension from what the shell lends it.
 export { createAs } from "./base.js";
-export { filledDataOf, sampleDataOf } from "./app/data-bindings.js";
+export { automates, filledDataOf, sampleDataOf } from "./app/data-bindings.js";
 export { deleteRemoteDocument, remoteCopy, remoteFill, remoteInstance } from "./app/remote.js";
 export type { WorkerClient, Wrapper } from "./worker/WorkerClient.js";
 export type { UIShell, UIShellOptions } from "./app/shell.js";
@@ -100,7 +100,18 @@ export type {
     TextParagraphAlign,
     ThemePalette,
 } from "./geometry.js";
-export type { AlignEdge, EditAxis, SelectionEdit, SelectionEditFamily, TableEdit, ZOrder } from "./worker/protocol.js";
+export type {
+    AlignEdge,
+    BindingEntry,
+    BindingOptionRef,
+    BindingOtherwiseRef,
+    BindingPlaceRef,
+    EditAxis,
+    SelectionEdit,
+    SelectionEditFamily,
+    TableEdit,
+    ZOrder,
+} from "./worker/protocol.js";
 export { ANNOTATE_TAB, arrangementFor, presentTab, profileFor, REVIEW_TAB, viewTab } from "./app/profiles.js";
 export { VIEW_MODE } from "./app/state.js";
 export type { CommandId, ShapeKind, ToolbarTab } from "./app/state.js";
