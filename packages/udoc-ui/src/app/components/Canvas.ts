@@ -614,6 +614,19 @@ type TapAction =
     | { kind: "cell" }
     | { kind: "object"; mode: SelectMode };
 
+/**
+ * A select press waiting for the engine to say what is under it, because the
+ * hover probe hasn't (see `holdPress`): `down`, and its last move and its
+ * release, where either came while it waited, to be played after it.
+ */
+interface HeldPress {
+    kind: "held";
+    pointerId: number;
+    down: PointerEvent;
+    move: PointerEvent | null;
+    up: PointerEvent | null;
+}
+
 /** A drawing on the canvas ahead of the engine — a pen stroke, a polygon, a
  *  shape or text box being placed: `tool`'s line along `segments` on `page`
  *  (page-local document points), or what the extension says a shape it places
@@ -1345,6 +1358,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
               moved: boolean;
               tap: TapAction;
           }
+        | HeldPress
         | null = null;
     // Click-chain counter behind double / triple click: a press within
     // CLICK_CHAIN_RADIUS and CLICK_CHAIN_MS of the previous one continues the
@@ -1430,6 +1444,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     // cursor), and `hoverHit` — the cached classification a press routes its
     // gesture on, so pointerdown can pick text / cell / object synchronously
     // without its own round-trip (the press lands where the pointer just rested).
+    // A press with no hover before it — a tap, or a click sent straight after
+    // the move to it — makes that round-trip itself (`holdPress`).
     let hoverProbeSeq = 0;
     let hoverProbeBusy = false;
     let hoverProbeLatest: { x: number; y: number } | null = null;
@@ -2578,11 +2594,17 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
      * `(x, y)` — the classification a press at that point routes its gesture on.
      * A press lands where the pointer just rested, so the last hover probe covers
      * it; a hit probed farther away (the pointer jumped, or none yet) reads as
-     * `"none"`, so the gesture falls back to the object / marquee path.
+     * `"none"`. A select press the probe doesn't cover waits for the engine's
+     * answer before it routes (see {@link holdPress}).
      */
     function hitAt(x: number, y: number): UDocHit {
-        if (!hoverHitAt || Math.hypot(x - hoverHitAt.x, y - hoverHitAt.y) > CLICK_CHAIN_RADIUS) return "none";
-        return hoverHit;
+        return hoverCovers(x, y) ? hoverHit : "none";
+    }
+
+    /** Whether the cached hover hit was probed within {@link CLICK_CHAIN_RADIUS}
+     *  of `(x, y)`, so that {@link hitAt} answers for the point. */
+    function hoverCovers(x: number, y: number): boolean {
+        return hoverHitAt !== null && Math.hypot(x - hoverHitAt.x, y - hoverHitAt.y) <= CLICK_CHAIN_RADIUS;
     }
 
     /**
@@ -3375,11 +3397,6 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         const { x, y } = localPoint(ev);
         // A press ends the hover; the outline returns with the next one.
         annotationHover.set(null);
-        // A finger scrolls the document (there is no wheel on touch): a one-finger
-        // drag pans the viewport, a tap picks. Only the ambient select/text/cell
-        // gestures defer to it — object move, the resize/rotate handles, and the
-        // explicit pan/place/zoom tools keep their own touch gestures below.
-        const touch = ev.pointerType === "touch";
         // Whatever this press turns out to be, it ends the last table press's
         // claim; a press that lands in a table takes it back below (see
         // `textGesture`).
@@ -3493,11 +3510,81 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             el.setPointerCapture(ev.pointerId);
             return;
         }
+        if (st.pointerMode.kind !== "select") return;
+        // A select press routes on what the engine says is under it, which the
+        // hover probe asked as the pointer came to rest. Where the probe hasn't
+        // answered for this point — a tap has no hover before it, and a click
+        // sent straight after the move to it comes before the answer — the
+        // press waits for one: routed on none, it would fill no field and
+        // follow no link. A press on a resize handle needs none.
+        if (!handle && !hoverCovers(x, y)) {
+            holdPress(ev, x, y);
+            return;
+        }
+        routeSelectPress(ev, st, x, y, handle, false);
+    }
+
+    /**
+     * Hold the select press `ev`, at canvas-local `(x, y)`, until the engine
+     * says what is under it, then route it as any other, the hit cached as the
+     * hover probe's would be — and play the move and the release that came while
+     * it waited after it, so a drag goes on and a click ends.
+     */
+    function holdPress(ev: PointerEvent, x: number, y: number): void {
+        const held: HeldPress = { kind: "held", pointerId: ev.pointerId, down: ev, move: null, up: null };
+        gesture = held;
+        el.setPointerCapture(ev.pointerId);
+        client.hitTest(x, y).then(
+            (hit) => {
+                // A cancel dropped it.
+                if (gesture !== held) return;
+                gesture = null;
+                hoverHit = hit;
+                hoverHitAt = { x, y };
+                if (el.hasPointerCapture(held.pointerId)) el.releasePointerCapture(held.pointerId);
+                const st = store?.getState();
+                if (!st || st.status !== "ready" || st.pointerMode.kind !== "select") return;
+                routeSelectPress(held.down, st, x, y, null, held.up !== null);
+                if (held.move) onPointerMove(held.move);
+                if (held.up) {
+                    onClickRelease(held.up);
+                    onPointerUp(held.up);
+                }
+            },
+            () => {
+                // The worker went with the document.
+                if (gesture === held) gesture = null;
+            },
+        );
+    }
+
+    /**
+     * Route the select press `ev` at canvas-local `(x, y)`, on the resize
+     * handle it landed on, if any, and on the cached hover hit, which answers
+     * for the point. `released` says the pointer is up already, as a held
+     * press's is where the engine answered after its release: the gesture it
+     * starts captures no pointer, and the release played after it ends it.
+     */
+    function routeSelectPress(
+        ev: PointerEvent,
+        st: UIState,
+        x: number,
+        y: number,
+        handle: { handle: ResizeHandle; place: SelectionPlacement } | null,
+        released: boolean,
+    ): void {
+        const capture = (): void => {
+            if (!released) el.setPointerCapture(ev.pointerId);
+        };
+        // A finger scrolls the document (there is no wheel on touch): a one-finger
+        // drag pans the viewport, a tap picks. Only the ambient select/text/cell
+        // gestures defer to it — object move and the resize/rotate handles keep
+        // their own touch gestures below.
+        const touch = ev.pointerType === "touch";
         // Object selection runs in view and edit; only edit offers
         // move/resize/rotate — but annotations edit in view mode as in edit, so
         // a press on one, or on an annotation selection's handles, takes edit
         // mode's path there too.
-        if (st.pointerMode.kind !== "select") return;
         const editable = st.mode !== VIEW_MODE || handle !== null || annotationPress(x, y);
         // A press on a form field's widget fills the field in — in view mode as
         // in edit, as a viewer fills one in on a plain click. Edit mode's
@@ -3540,7 +3627,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 };
                 updateMarquee(x, y, x, y);
             }
-            el.setPointerCapture(ev.pointerId);
+            capture();
             return;
         }
         // Elsewhere, view mode's select tool IS the text tool: a click drops a
@@ -3573,7 +3660,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                           ? { kind: "object", mode: "replace" }
                           : { kind: "text", granularity: granularityFor(chainClick(x, y)), global: true, selects },
                 );
-                el.setPointerCapture(ev.pointerId);
+                capture();
                 return;
             }
             gesture =
@@ -3603,7 +3690,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                           clickPicks: picks,
                           selects,
                       };
-            el.setPointerCapture(ev.pointerId);
+            capture();
             return;
         }
         if (editable) {
@@ -3621,7 +3708,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                     pointerId: ev.pointerId,
                     moved: false,
                 };
-                el.setPointerCapture(ev.pointerId);
+                capture();
                 return;
             }
         }
@@ -3650,7 +3737,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                     : null;
             if (extension) {
                 gesture = { kind: "extension", pointerId: ev.pointerId, gesture: extension };
-                el.setPointerCapture(ev.pointerId);
+                capture();
                 return;
             }
             if (textIntent(x, y, ev) && !border) {
@@ -3680,7 +3767,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                               delta: { x: 0, y: 0 },
                           };
             }
-            el.setPointerCapture(ev.pointerId);
+            capture();
             return;
         }
         // A press on bare canvas (not over the current selection) is routed to a
@@ -3716,7 +3803,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                   ? { kind: "text", granularity: granularityFor(chainClick(x, y)), global: false, selects: true }
                   : { kind: "object", mode: selectModeFor(ev) };
             gesture = touchScrollGesture(ev, x, y, tap);
-            el.setPointerCapture(ev.pointerId);
+            capture();
             return;
         }
         // A press in the text being typed into a cell places the caret in it, a
@@ -3724,7 +3811,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         // double press on a cell edits its contents, the caret where it fell.
         if (hitCellEntry(hit)) {
             gesture = textGesture(x, y, ev, false);
-            el.setPointerCapture(ev.pointerId);
+            capture();
             return;
         }
         if (st.docType === "spreadsheet" && st.activeCell?.entry != null) hooks.commitCellEntry?.();
@@ -3742,7 +3829,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 extend: ev.shiftKey,
                 moved: false,
             };
-            el.setPointerCapture(ev.pointerId);
+            capture();
             return;
         }
         if (textIntent(x, y, ev)) {
@@ -3751,12 +3838,12 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             // flowing cross-object flavor is the view-mode tool above. A press
             // inside a table cell is the same gesture (see `textGesture`).
             gesture = textGesture(x, y, ev, false);
-            el.setPointerCapture(ev.pointerId);
+            capture();
             return;
         }
         if (hitTextMarkup(hit) && selectModeFor(ev) === "replace") {
             gesture = markupGesture(x, y, ev);
-            el.setPointerCapture(ev.pointerId);
+            capture();
             return;
         }
         // A double press on a blank slide shape whose pick hasn't drawn its box
@@ -3764,7 +3851,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         const entry = doublePressTextGesture(x, y, ev);
         if (entry) {
             gesture = entry;
-            el.setPointerCapture(ev.pointerId);
+            capture();
             return;
         }
         gesture = {
@@ -3778,7 +3865,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         };
         updateMarquee(x, y, x, y);
         // Capture so move/up keep arriving if the pointer leaves the canvas.
-        el.setPointerCapture(ev.pointerId);
+        capture();
     }
 
     /**
@@ -3883,6 +3970,10 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             hooks.pointerMove(x, y);
         }
         if (gesture && ev.pointerId === gesture.pointerId) {
+            if (gesture.kind === "held") {
+                gesture.move = ev;
+                return;
+            }
             const { x, y } = localPoint(ev);
             // Keep the latest pointer position so the Shift key handlers can
             // re-project a resize / re-snap a rotation with no pointer movement.
@@ -4071,6 +4162,10 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
      */
     function onPointerUp(ev: PointerEvent): void {
         if (!gesture || ev.pointerId !== gesture.pointerId) return;
+        if (gesture.kind === "held") {
+            gesture.up = ev;
+            return;
+        }
         const { x, y } = localPoint(ev);
         lastPointerX = x;
         lastPointerY = y;
@@ -4303,9 +4398,12 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
 
     /**
      * A release ending a press that didn't drag, on an annotation: report it to
-     * {@link CanvasHooks.annotationClick} ahead of the canvas's own handling.
+     * {@link CanvasHooks.annotationClick} ahead of the canvas's own handling —
+     * a held press's once the engine has said what it landed on
+     * ({@link holdPress}).
      */
     function onClickRelease(ev: PointerEvent): void {
+        if (gesture?.kind === "held" && ev.pointerId === gesture.pointerId) return;
         const from = clickFrom;
         clickFrom = null;
         if (!from || ev.button !== 0) return;

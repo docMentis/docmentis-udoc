@@ -99,6 +99,13 @@ listed once, by package. Its major and minor version are those of the
   without a name does, so `patchPageAnnotation` and the other page-annotation
   calls find it. It had none, so a call naming `null` found the first
   annotation on the page without a name, not the one drawn.
+- A tap on a touch screen, or a click with no pause after the pointer
+  reached the spot, as browser automation sends one, does what a click does
+  there: on a PDF form field's widget it opens the field's input or toggles
+  its check box, and in edit mode on text it drops a caret. It acted as if it
+  had landed on nothing, because the canvas knew what was under the pointer
+  only once a hover had asked the engine; such a press now waits for the
+  engine's answer.
 
 ## [0.8.27] - 2026-11-30
 
