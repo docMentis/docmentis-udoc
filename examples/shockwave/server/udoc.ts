@@ -164,7 +164,8 @@ interface Maker {
 /**
  * A udoc-server for each tenant over its documents, opening them under
  * `UDOC_LICENSE` and `UDOC_DOMAIN` when they're set, as udoc-server's own
- * command does; without them, usage is free and metered.
+ * command does; without them, free usage, which requires online authorization
+ * and anonymous usage reporting.
  */
 export async function createUdoc(db: DatabaseSync): Promise<Udoc> {
     const license = process.env.UDOC_LICENSE;

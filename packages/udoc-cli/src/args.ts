@@ -49,8 +49,8 @@ Options:
       --version     show the version
 
 Environment:
-  UDOC_LICENSE      commercial license key; without one, usage is metered and
-                    each document opened needs a permit from docMentis
+  UDOC_LICENSE      commercial license key; without one, free usage, which
+                    requires online authorization and anonymous usage reporting
   UDOC_DOMAIN       the domain that license is issued for
 `;
 

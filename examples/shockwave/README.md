@@ -36,14 +36,14 @@ engine's JavaScript from when they were built: after the engine's rebuilt
 `npm run build` then `npm start` serves the built app from the backend alone,
 at http://127.0.0.1:5281.
 
-| Setting              | Default | What it is                                                                                   |
-| -------------------- | ------- | -------------------------------------------------------------------------------------------- |
-| `SHOCKWAVE_PORT`     | `5281`  | The backend's port.                                                                          |
-| `SHOCKWAVE_WEB_PORT` | `5280`  | Where Vite serves the pages in development.                                                  |
-| `SHOCKWAVE_DATA`     | `data/` | The database, and the documents udoc-server keeps.                                           |
-| `UDOC_LICENSE`       | none    | A docMentis license key for the backend's udoc-node; without one, usage is free and metered. |
-| `UDOC_DOMAIN`        | none    | The domain that license is issued for.                                                       |
-| `SHOCKWAVE_SEED`     | all     | `users` seeds Larchmere and its users alone, with no library, collections or deal room.      |
+| Setting              | Default | What it is                                                                                                                                       |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SHOCKWAVE_PORT`     | `5281`  | The backend's port.                                                                                                                              |
+| `SHOCKWAVE_WEB_PORT` | `5280`  | Where Vite serves the pages in development.                                                                                                      |
+| `SHOCKWAVE_DATA`     | `data/` | The database, and the documents udoc-server keeps.                                                                                               |
+| `UDOC_LICENSE`       | none    | A docMentis license key for the backend's udoc-node; without one, free usage, which requires online authorization and anonymous usage reporting. |
+| `UDOC_DOMAIN`        | none    | The domain that license is issued for.                                                                                                           |
+| `SHOCKWAVE_SEED`     | all     | `users` seeds Larchmere and its users alone, with no library, collections or deal room.                                                          |
 
 To start over from the seed, stop shockwave and run `npm run shockwave:clear`
 from the repo's root (`npm run clear` here), which deletes its data.

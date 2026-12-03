@@ -85,9 +85,10 @@ rejects with a `UDocError` whose `code` is `"unsupported"`.
 
 ## License key
 
-Both packages work without a license key, as free usage. Free usage is metered,
-so the engine has to be able to reach `https://www.docmentis.com`. With a
-commercial license, pass its key when you create the viewer:
+Free usage requires online authorization and anonymous usage reporting. No
+license key is required, but the engine has to be able to reach
+`https://www.docmentis.com`. With a commercial license, pass its key when you
+create the viewer:
 
 <<< @/snippets/quick-start/license.ts
 

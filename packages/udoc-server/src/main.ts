@@ -38,8 +38,9 @@ const USAGE = `Usage: udoc-server [--config <path>] [--port <n>] [--host <addres
                               finish (default 32)
 
 Environment:
-  UDOC_LICENSE                commercial license key; without one, usage is
-                              metered and each session opened needs a permit
+  UDOC_LICENSE                commercial license key; without one, free usage,
+                              which requires online authorization and anonymous
+                              usage reporting
   UDOC_DOMAIN                 the domain that license is issued for
 `;
 

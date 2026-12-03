@@ -63,8 +63,8 @@ allowed as a frame, as Canva needs `www.canva.com` and Google `docs.google.com`.
 3. If none does, the engine opens it.
 
 `openRemote` and `openLocal` open documents the engine keeps, so they never ask
-an extension document. Opening an extension document is licensed and metered
-as any other open is.
+an extension document. Opening an extension document is licensed as any other
+open is: free usage authorizes it online and reports it anonymously.
 
 ## Write one
 

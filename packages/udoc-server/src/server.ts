@@ -48,7 +48,7 @@ import type { At, DocumentStore } from "./store.ts";
 /**
  * Options for {@link createUDocServer}: where the documents are kept, how the
  * server keeps sessions over them, and the engine's, as a `UDocNode` takes
- * them — the license, and whether usage is metered, among them. The server
+ * them — the license, and whether usage is reported, among them. The server
  * opens each document on an engine of its own, built from these. Only `store`
  * is required; every other field says its default.
  */
