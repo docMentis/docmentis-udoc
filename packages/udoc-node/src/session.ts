@@ -494,7 +494,7 @@ export class UDocSession {
      * step that {@link patchSince} then carries to a peer: the edits a host
      * makes on its own, such as `{ automation: { applyData: { data } } }`,
      * which fills a template's binding places from `data` and makes it an instance
-     * of it, or fills an instance again. Resolves with what the command did —
+     * of it, or fills an instance again, and needs `automation`. Resolves with what the command did —
      * a `UDocOutcome`: what it inserted, deleted, reordered or changed, the ids
      * it minted — or `undefined` where it found nothing to act on. Rejects with
      * `notEntitled` where the license, or the permit, doesn't entitle the

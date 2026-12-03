@@ -6,6 +6,19 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Changed
+
+- Making a template and filling one need a feature of their own,
+  `automation`, in place of `editing`: making a document a template or plain
+  again, giving it sample data, and filling a template or refreshing an
+  instance (`{ automation: … }` commands). Placing binding places is still
+  `editing`. A license lists `automation` beside `editing`, or alone to fill
+  templates without editing, and `editing` no longer includes it: a key
+  issued before this release needs `automation` added to keep making and
+  filling templates. Without it, these commands reject with `notEntitled`.
+
 ### udoc-viewer and udoc-editor
 
 #### Changed
@@ -33,6 +46,13 @@ listed once, by package. Its major and minor version are those of the
   an empty one deletes the matches. In review mode they are tracked changes.
   `replaceMatches` does the same with matches from `search` or `find`.
 
+#### Changed
+
+- The Automation tab is offered only to a session entitled to `automation`.
+  Without it, the Data panel shows a template's or an instance's data read
+  only, and `generateToBytes` rejects with `notEntitled` before making a
+  copy.
+
 ### udoc-server
 
 #### Added
@@ -42,6 +62,12 @@ listed once, by package. Its major and minor version are those of the
   with `createUDocServer`. The engine honors it only with a license
   (`UDOC_LICENSE`), and ignores it in free usage. A value other than `1`,
   `true`, `0` or `false` stops the server from starting.
+
+#### Changed
+
+- `POST /documents/:id/fill` and `POST …/instances` answer `403 notEntitled`
+  when the server's license, or its permit, doesn't entitle it to
+  `automation`.
 
 ### udoc-cli
 

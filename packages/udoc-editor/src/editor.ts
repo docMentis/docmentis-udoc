@@ -131,12 +131,19 @@ export class UDocEditor extends UDocBase<UDocEditorEvents> {
      * the template it came from, and carries none of its history.
      *
      * Rejects with an `invalidRequest` `UDocError` when the open document isn't
-     * a template.
+     * a template, and with a `notEntitled` one, before any copy is made, when
+     * the license, or with none the permit, doesn't entitle the session to
+     * `automation`.
      */
     async generateToBytes(data: BindingData, options: GenerateOptions = {}): Promise<Uint8Array> {
         const state = this.shell.getState();
         if (state.automation === null || !("template" in state.automation.role)) {
             throw new UDocError("invalidRequest", "generateToBytes: the open document isn't a template");
+        }
+        if (!state.features.includes("automation")) {
+            throw new UDocError("notEntitled", "generateToBytes: Not entitled to automation", {
+                feature: "automation",
+            });
         }
         const source =
             (state.sourceFormat as FileFormat | null) ?? (state.docType === "wordprocessing" ? "docx" : "pptx");

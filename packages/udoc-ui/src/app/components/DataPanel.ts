@@ -26,8 +26,8 @@
 // A value is given as its input is left, or Enter is pressed in it, while edit
 // mode is on: to a template's sample data, one undo step; to an instance's
 // data as the panel holds it, which its Refresh fills it with, nothing filled
-// till then. In view mode, and while a stand-in shows in the document's place, the
-// form is read only. The form is drawn again whenever what it shows changes, or a group is
+// till then. In view mode, while a stand-in shows in the document's place, and
+// in a session not entitled to `automation`, the form is read only. The form is drawn again whenever what it shows changes, or a group is
 // folded or unfolded, the control in use kept focused.
 
 import type { Automation, BindingData, BindingError, BindingReport, BindingSchema } from "@docmentis/udoc-wasm";
@@ -79,8 +79,9 @@ interface DataPanelSlice {
     /** An instance's data as the panel holds it, where it differs from what
      *  the instance was last filled with. */
     draft: BindingData | null;
-    /** Whether the data can be edited: edit mode is on, and no stand-in shows
-     *  in the document's place. */
+    /** Whether the data can be edited: edit mode is on, no stand-in shows in
+     *  the document's place, and the session is entitled to `automation`,
+     *  which giving a template sample data and refreshing an instance need. */
     editable: boolean;
 }
 
@@ -690,7 +691,7 @@ export function createDataPanel(i18n: I18n, callbacks: DataPanelCallbacks) {
             bindings: s.dataBindings,
             automation: s.automation,
             draft: s.dataDraft,
-            editable: s.mode !== VIEW_MODE && !s.standIn,
+            editable: s.mode !== VIEW_MODE && !s.standIn && s.features.includes("automation"),
         });
         show(select(store.getState()));
         unsubscribe = subscribeSelector(store, select, show, {

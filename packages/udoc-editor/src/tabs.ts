@@ -468,12 +468,15 @@ const AUTOMATION_COMMANDS = [
  * alone — then Refresh, an instance's, each but Binding Markup named beside
  * its icon. Picked, it stays open over every selection the deck's own tabs open
  * for, as a template is written by selecting text and shapes on it; a tab
- * ahead of it holds for each of those, so no selection opens it.
+ * ahead of it holds for each of those, so no selection opens it. Offered only
+ * to a session entitled to `automation`, which making a template and filling
+ * one need.
  */
 const PRESENTATION_AUTOMATION_TAB: EditTab = {
     id: "automation",
     label: "ribbon.automation",
     icon: ICON_TAB_AUTOMATION,
+    feature: "automation",
     commands: AUTOMATION_COMMANDS,
     opensFor: onDeck,
     staysOpen: true,
