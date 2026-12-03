@@ -5,12 +5,18 @@
 // context under a header for the page (or sheet) it starts on. Enter runs a new
 // query, or steps to the next match of the one already run (Shift+Enter, the
 // previous); choosing a result makes it current, and the view goes to it.
+//
+// Where an extension's mode can type over the matches — edit mode's, in a Word
+// document or a deck — a Replace field under the query, with Replace, which
+// types it over the current match and goes on to the next (Enter), and Replace
+// All, over every match as one undo step (Ctrl+Enter).
 
 import type { SearchMatch } from "@docmentis/udoc-wasm";
 import type { Store } from "../../framework/index.js";
 import { on, subscribeSelector } from "../../framework/index.js";
 import type { Action } from "../actions.js";
-import { ICON_CHEVRON_DOWN, ICON_CHEVRON_UP, ICON_CLEAR, ICON_SEARCH } from "../icons.js";
+import { ICON_CHEVRON_DOWN, ICON_CHEVRON_UP, ICON_CLEAR } from "../icons.js";
+import { createButton, nameShortcut } from "./controls.js";
 import type { UIState } from "../state.js";
 import { profileFor } from "../profiles.js";
 import type { DocProfile } from "../profiles.js";
@@ -24,6 +30,13 @@ export interface SearchPanelCallbacks {
     /** Hide the line from the current match to its result, or show it again:
      *  the current result chosen again. */
     toggleTether: () => void;
+    /** Whether Replace and Replace All are offered in `state`. */
+    replaces: (state: UIState) => boolean;
+    /** Type the Replace field's text over the current match, then make the
+     *  next current. */
+    replace: () => void;
+    /** Type the Replace field's text over every match, as one undo step. */
+    replaceAll: () => void;
 }
 
 interface SearchPanelSlice {
@@ -41,9 +54,13 @@ interface SearchPanelSlice {
     planeNames: readonly string[];
     /** What a page is called — "Slide" in a deck — for a match's group. */
     pageNoun: DocProfile["pageNoun"];
+    /** Whether the Replace field and its buttons show. */
+    replaces: boolean;
+    replacement: string;
+    replaced: number | null;
 }
 
-function selectSlice(state: UIState): SearchPanelSlice {
+function selectSlice(state: UIState, replaces: (state: UIState) => boolean): SearchPanelSlice {
     const profile = profileFor(state.docType);
     return {
         query: state.searchQuery,
@@ -57,6 +74,9 @@ function selectSlice(state: UIState): SearchPanelSlice {
         bySheet: profile.sheetTabs,
         planeNames: state.planeNames,
         pageNoun: profile.pageNoun,
+        replaces: replaces(state),
+        replacement: state.searchReplacement,
+        replaced: state.searchReplaced,
     };
 }
 
@@ -72,7 +92,10 @@ function sliceEqual(a: SearchPanelSlice, b: SearchPanelSlice): boolean {
         a.running === b.running &&
         a.bySheet === b.bySheet &&
         a.planeNames === b.planeNames &&
-        a.pageNoun === b.pageNoun
+        a.pageNoun === b.pageNoun &&
+        a.replaces === b.replaces &&
+        a.replacement === b.replacement &&
+        a.replaced === b.replaced
     );
 }
 
@@ -85,9 +108,6 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
 
     const inputWrapper = document.createElement("div");
     inputWrapper.className = "udoc-search-panel__input-wrapper";
-    const inputIcon = document.createElement("span");
-    inputIcon.className = "udoc-search-panel__input-icon";
-    inputIcon.innerHTML = ICON_SEARCH;
     const input = document.createElement("input");
     input.className = "udoc-search-panel__input";
     input.type = "text";
@@ -99,7 +119,7 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
     clearBtn.innerHTML = ICON_CLEAR;
     clearBtn.title = i18n.t("search.clear");
     clearBtn.setAttribute("aria-label", i18n.t("search.clear"));
-    inputWrapper.append(inputIcon, input, clearBtn);
+    inputWrapper.append(input, clearBtn);
 
     const caseBtn = document.createElement("button");
     caseBtn.type = "button";
@@ -120,6 +140,28 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
     regexBtn.title = i18n.t("search.regex");
     regexBtn.setAttribute("aria-label", i18n.t("search.regex"));
     header.append(inputWrapper, caseBtn, fuzzyBtn, regexBtn);
+
+    const replaceRow = document.createElement("div");
+    replaceRow.className = "udoc-search-panel__replace";
+    const replaceWrapper = document.createElement("div");
+    replaceWrapper.className = "udoc-search-panel__input-wrapper";
+    const replaceInput = document.createElement("input");
+    replaceInput.className = "udoc-search-panel__input";
+    replaceInput.type = "text";
+    replaceInput.placeholder = i18n.t("search.replacePlaceholder");
+    replaceInput.setAttribute("aria-label", i18n.t("search.replaceLabel"));
+    replaceWrapper.append(replaceInput);
+    const replaceBtn = createButton({ text: i18n.t("search.replace"), label: i18n.t("search.replace") });
+    replaceBtn.title = i18n.t("search.replaceTooltip");
+    const replaceAllBtn = createButton({
+        text: i18n.t("search.replaceAll"),
+        label: i18n.t("search.replaceAll"),
+        shortcut: nameShortcut({ key: "Enter" }, i18n),
+    });
+    const replaceActions = document.createElement("div");
+    replaceActions.className = "udoc-search-panel__replace-actions";
+    replaceActions.append(replaceBtn, replaceAllBtn);
+    replaceRow.append(replaceWrapper, replaceActions);
 
     const nav = document.createElement("div");
     nav.className = "udoc-search-panel__nav";
@@ -149,7 +191,7 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
     results.setAttribute("role", "listbox");
     results.setAttribute("aria-label", i18n.t("search.results"));
 
-    el.append(header, nav, results);
+    el.append(header, replaceRow, nav, results);
 
     let unsubRender: (() => void) | null = null;
     const unsubEvents: Array<() => void> = [];
@@ -210,6 +252,12 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
         prevBtn.disabled = slice.matches.length === 0;
         nextBtn.disabled = slice.matches.length === 0;
 
+        replaceRow.hidden = !slice.replaces;
+        if (document.activeElement !== replaceInput && replaceInput.value !== slice.replacement) {
+            replaceInput.value = slice.replacement;
+        }
+        enableReplace();
+
         const count = slice.matches.length;
         if (count > 0) {
             status.textContent = i18n.t(slice.running ? "search.statusRunning" : "search.status", {
@@ -220,6 +268,8 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
             status.textContent = i18n.t("search.searching");
         } else if (slice.invalidPattern) {
             status.textContent = i18n.t("search.invalidPattern");
+        } else if (slice.replaced !== null) {
+            status.textContent = i18n.plural("search.replaced", slice.replaced);
         } else {
             status.textContent = slice.query ? i18n.t("search.noResults") : "";
         }
@@ -245,6 +295,15 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
         }
     }
 
+    // Replace and Replace All need a query, run or only typed: Replace finds a
+    // query typed but not run, and Replace All runs it and waits for it, so
+    // neither needs a match found yet.
+    function enableReplace(): void {
+        const query = storeRef?.getState().searchQuery ?? "";
+        replaceBtn.disabled = query === "" && input.value === "";
+        replaceAllBtn.disabled = replaceBtn.disabled;
+    }
+
     function run(): void {
         const state = storeRef?.getState();
         if (!state) return;
@@ -253,6 +312,19 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
             fuzzy: state.searchFuzzy,
             regex: state.searchRegex,
         });
+    }
+
+    /** Replace: a query typed but not run is found first, its first match
+     *  made current for the next Replace to type over. */
+    function replace(store: Store<UIState, Action>): void {
+        if (input.value !== store.getState().searchQuery) run();
+        else callbacks.replace();
+    }
+
+    /** Replace All: a query typed but not run runs first. */
+    function replaceAll(store: Store<UIState, Action>): void {
+        if (input.value !== store.getState().searchQuery) run();
+        callbacks.replaceAll();
     }
 
     function mount(container: HTMLElement, store: Store<UIState, Action>): void {
@@ -301,9 +373,25 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
             }),
             on(prevBtn, "click", () => store.dispatch({ type: "SEARCH_PREV" })),
             on(nextBtn, "click", () => store.dispatch({ type: "SEARCH_NEXT" })),
+            on(input, "input", enableReplace),
+            on(replaceInput, "input", () =>
+                store.dispatch({ type: "SET_SEARCH_REPLACEMENT", text: replaceInput.value }),
+            ),
+            on(replaceInput, "keydown", (e: KeyboardEvent) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (e.ctrlKey || e.metaKey) replaceAll(store);
+                    else replace(store);
+                } else if (e.key === "Escape") {
+                    store.dispatch({ type: "CLOSE_PANEL" });
+                }
+            }),
+            on(replaceBtn, "click", () => replace(store)),
+            on(replaceAllBtn, "click", () => replaceAll(store)),
         );
-        applyState(selectSlice(store.getState()));
-        unsubRender = subscribeSelector(store, selectSlice, applyState, { equality: sliceEqual });
+        const select = (state: UIState) => selectSlice(state, callbacks.replaces);
+        applyState(select(store.getState()));
+        unsubRender = subscribeSelector(store, select, applyState, { equality: sliceEqual });
         requestAnimationFrame(() => input.focus({ preventScroll: true }));
     }
 

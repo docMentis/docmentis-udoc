@@ -431,6 +431,17 @@ export const ar: Messages = {
     "search.invalidPattern": "تعبير نمطي غير صالح",
     "search.page": "صفحة {page}",
     "search.slide": "شريحة {page}",
+    "search.replacePlaceholder": "استبدال بـ",
+    "search.replaceLabel": "نص الاستبدال",
+    "search.replace": "استبدال",
+    "search.replaceTooltip": "استبدال (Enter)",
+    "search.replaceAll": "استبدال الكل",
+    "search.replaced.zero": "لم تُستبدل أي نتيجة",
+    "search.replaced.one": "تم استبدال نتيجة واحدة",
+    "search.replaced.two": "تم استبدال نتيجتين",
+    "search.replaced.few": "تم استبدال {count} نتائج",
+    "search.replaced.many": "تم استبدال {count} نتيجة",
+    "search.replaced.other": "تم استبدال {count} نتيجة",
 
     // Comments panel
     "comments.page": "صفحة {page}",

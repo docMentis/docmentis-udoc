@@ -425,6 +425,13 @@ export const de: Messages = {
     "search.invalidPattern": "Ungültiger regulärer Ausdruck",
     "search.page": "Seite {page}",
     "search.slide": "Folie {page}",
+    "search.replacePlaceholder": "Ersetzen durch",
+    "search.replaceLabel": "Ersetzungstext",
+    "search.replace": "Ersetzen",
+    "search.replaceTooltip": "Ersetzen (Eingabe)",
+    "search.replaceAll": "Alle ersetzen",
+    "search.replaced.one": "{count} Treffer ersetzt",
+    "search.replaced.other": "{count} Treffer ersetzt",
 
     // Comments panel
     "comments.page": "Seite {page}",

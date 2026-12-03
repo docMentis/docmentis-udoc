@@ -808,6 +808,24 @@ export interface Messages {
     "search.page": string;
     /** Slide {page} */
     "search.slide": string;
+    /** Replace with — the Replace field's placeholder, in edit mode */
+    "search.replacePlaceholder": string;
+    /** Replacement text */
+    "search.replaceLabel": string;
+    /** Replace — type the replacement over the current match */
+    "search.replace": string;
+    /** Replace (Enter) */
+    "search.replaceTooltip": string;
+    /** Replace All — type the replacement over every match */
+    "search.replaceAll": string;
+    "search.replaced.zero"?: string;
+    /** Replaced {count} match — what Replace All did */
+    "search.replaced.one"?: string;
+    "search.replaced.two"?: string;
+    "search.replaced.few"?: string;
+    "search.replaced.many"?: string;
+    /** Replaced {count} matches */
+    "search.replaced.other": string;
 
     // Comments panel
     /** Page {page} */

@@ -6,7 +6,8 @@ shell does on its own is all a viewer does. Each member exists for a piece of
 edit mode: its mode and its tab strips, the page controls and the mode switch,
 the formatting marks, a deck's Slide tab, an image's Image tab, a PDF's Page tab, the Text,
 Shape and Object tabs' tools, the context menu and the clipboard, the ruler, shape placement,
-the rotation and geometry grips, and a word document's drawing drags.
+the rotation and geometry grips, a word document's drawing drags, and the
+Search panel's Replace.
 
 ## What the shell lends
 
@@ -52,6 +53,13 @@ Where the extension decides in the shell's place, the shell asks it:
 - `pressSelection` — a plain press on the selection's body, off any text in
   it, offered ahead of the canvas's move or text gesture: edit mode's drag of a
   word document's drawing, through its text or across the page.
+- `replacesSearchMatches` / `replaceSearchMatches` — whether the Search panel
+  shows its Replace row, which it asks in a mode other than view with no
+  checkpoint open, and the replacement typed over the matches its Replace and
+  Replace All hand it, one undo step. The shell waits for a search an edit
+  set off to finish first, so the matches are the document's as it is; the
+  extension replaces back to front in one worker message, which an undo
+  group, the engine's, makes one step.
 
 ## Modes
 

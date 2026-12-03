@@ -429,6 +429,15 @@ export const ru: Messages = {
     "search.invalidPattern": "Недопустимое регулярное выражение",
     "search.page": "Страница {page}",
     "search.slide": "Слайд {page}",
+    "search.replacePlaceholder": "Заменить на",
+    "search.replaceLabel": "Текст замены",
+    "search.replace": "Заменить",
+    "search.replaceTooltip": "Заменить (Enter)",
+    "search.replaceAll": "Заменить все",
+    "search.replaced.one": "Заменено {count} совпадение",
+    "search.replaced.few": "Заменено {count} совпадения",
+    "search.replaced.many": "Заменено {count} совпадений",
+    "search.replaced.other": "Заменено {count} совпадения",
 
     // Comments panel
     "comments.page": "Страница {page}",

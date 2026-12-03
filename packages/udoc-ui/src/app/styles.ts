@@ -3799,21 +3799,11 @@ export const uiStyles = css`
     .udoc-ui-root .udoc-search-panel__input-wrapper--invalid:focus-within {
         border-color: var(--udoc-color-error);
     }
-    .udoc-ui-root .udoc-search-panel__input-icon {
-        display: flex;
-        align-items: center;
-        padding: 0 6px 0 8px;
-        color: var(--udoc-color-on-surface-variant);
-    }
-    .udoc-ui-root .udoc-search-panel__input-icon svg {
-        width: var(--udoc-inline-glyph);
-        height: var(--udoc-inline-glyph);
-    }
     .udoc-ui-root .udoc-search-panel__input {
         flex: 1;
         border: none;
         outline: none;
-        padding: 6px 8px 6px 0;
+        padding: 6px 8px;
         font-size: 13px;
         min-width: 0;
         background: transparent;
@@ -3866,6 +3856,28 @@ export const uiStyles = css`
         background-color: var(--udoc-color-primary);
         color: var(--udoc-color-on-primary);
         border-color: var(--udoc-color-primary);
+    }
+    /* Replace, in an extension's mode: its field under the query's, the
+       buttons under it at the end. */
+    .udoc-ui-root .udoc-search-panel__replace {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 0 12px 8px;
+    }
+    .udoc-ui-root .udoc-search-panel__replace[hidden] {
+        display: none;
+    }
+    /* No glyph leads the field: its text starts where the query's does. */
+    .udoc-ui-root .udoc-search-panel__replace-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 6px;
+    }
+    /* Outlined as the toggles are, beside which a ghost button reads as text. */
+    .udoc-ui-root .udoc-search-panel__replace-actions .udoc-btn {
+        border: 1px solid var(--udoc-color-outline);
+        background-color: var(--udoc-color-surface-container-high);
     }
     .udoc-ui-root .udoc-search-panel__nav {
         display: flex;

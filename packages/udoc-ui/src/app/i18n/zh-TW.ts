@@ -421,6 +421,12 @@ export const zhTW: Messages = {
     "search.invalidPattern": "無效的規則運算式",
     "search.page": "第 {page} 頁",
     "search.slide": "投影片 {page}",
+    "search.replacePlaceholder": "取代為",
+    "search.replaceLabel": "取代文字",
+    "search.replace": "取代",
+    "search.replaceTooltip": "取代 (Enter)",
+    "search.replaceAll": "全部取代",
+    "search.replaced.other": "已取代 {count} 處",
 
     // Comments panel
     "comments.page": "第 {page} 頁",

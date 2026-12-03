@@ -1,6 +1,6 @@
 import { UDocBase, UDocError } from "@docmentis/udoc-ui";
 import type { FileFormat, LocalCollaborationServiceOptions, UDocEvents, UDocOptions } from "@docmentis/udoc-ui";
-import type { BindingData } from "@docmentis/udoc-wasm";
+import type { BindingData, SearchMatch } from "@docmentis/udoc-wasm";
 import { filledCopy, instanceFormat } from "./automation-copy.js";
 import { createAs, startLocalCollaborationService, subscribeSelector } from "@docmentis/udoc-ui/internal";
 import type { UIShell } from "@docmentis/udoc-ui/internal";
@@ -8,6 +8,7 @@ import { editMode } from "./edit-mode.js";
 import type { EditMode } from "./edit-mode.js";
 import type { Messages } from "./i18n/index.js";
 import type { EditorMode } from "./mode.js";
+import { replacesIn } from "./replace.js";
 import { WRAPPER_VERSION } from "./version.js";
 import { startRenderWorker } from "./worker/worker-source.js";
 import { EDITOR_WRAPPER } from "./wrapper.js";
@@ -159,6 +160,26 @@ export class UDocEditor extends UDocBase<UDocEditorEvents> {
      */
     insertImage(bytes: Uint8Array, contentType: string): Promise<void> {
         return this.#editMode.insertImage(bytes, contentType);
+    }
+
+    /**
+     * Type `text` over each of `matches` — from {@link search} or {@link find}
+     * — as one undo step, and resolve with how many it typed over: what the
+     * Search panel's Replace All does with every match. Each replacement takes
+     * the format of the first character it replaces, an empty `text` deletes
+     * the matches, and in `"review"` mode they are tracked changes.
+     *
+     * A match names where its text was when it was found, so search again
+     * after an edit: a match the document no longer holds, or whose text can't
+     * be edited, is passed over. Rejects with an `unsupported` `UDocError` for
+     * a document other than a Word document or a PowerPoint deck.
+     */
+    async replaceMatches(matches: readonly SearchMatch[], text: string): Promise<number> {
+        const { status, docType } = this.shell.getState();
+        if (status === "ready" && !replacesIn(docType)) {
+            throw new UDocError("unsupported", `replaceMatches: a "${docType}" document takes no replacements`);
+        }
+        return this.#editMode.replaceMatches(matches, text);
     }
 
     /**

@@ -426,6 +426,13 @@ export const en: Messages = {
     "search.invalidPattern": "Invalid regular expression",
     "search.page": "Page {page}",
     "search.slide": "Slide {page}",
+    "search.replacePlaceholder": "Replace with",
+    "search.replaceLabel": "Replacement text",
+    "search.replace": "Replace",
+    "search.replaceTooltip": "Replace (Enter)",
+    "search.replaceAll": "Replace All",
+    "search.replaced.one": "Replaced {count} match",
+    "search.replaced.other": "Replaced {count} matches",
 
     // Comments panel
     "comments.page": "Page {page}",

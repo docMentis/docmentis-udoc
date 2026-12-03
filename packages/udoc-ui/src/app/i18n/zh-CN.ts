@@ -421,6 +421,12 @@ export const zhCN: Messages = {
     "search.invalidPattern": "无效的正则表达式",
     "search.page": "第 {page} 页",
     "search.slide": "第 {page} 张幻灯片",
+    "search.replacePlaceholder": "替换为",
+    "search.replaceLabel": "替换文本",
+    "search.replace": "替换",
+    "search.replaceTooltip": "替换 (Enter)",
+    "search.replaceAll": "全部替换",
+    "search.replaced.other": "已替换 {count} 处",
 
     // Comments panel
     "comments.page": "第 {page} 页",

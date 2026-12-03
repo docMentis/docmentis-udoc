@@ -1,8 +1,13 @@
 // Edit mode's requests, answered on the render worker beside the engine's own.
 import type { WorkerHandler } from "@docmentis/udoc-ui/worker";
-import { PLACEHOLDER_FRAME_DASH, PLACEHOLDER_FRAME_WIDTH, Transferring } from "@docmentis/udoc-ui/worker";
+import {
+    PLACEHOLDER_FRAME_DASH,
+    PLACEHOLDER_FRAME_WIDTH,
+    Transferring,
+    taggedSelectionEdit,
+} from "@docmentis/udoc-ui/worker";
 import type { ThemePalette } from "@docmentis/udoc-ui/internal";
-import type { EditRequest } from "./protocol.js";
+import type { EditRequest, ReplacedMatches } from "./protocol.js";
 
 /** A handler for each of edit mode's requests, by type. */
 type EditHandlers = { readonly [T in EditRequest["type"]]: WorkerHandler<Extract<EditRequest, { type: T }>> };
@@ -166,6 +171,45 @@ export const EDIT_HANDLERS: EditHandlers = {
             // caret in its first cell, which re-posts as the selection.
             session.insertTable(worker.viewer, request.rows, request.columns);
             return worker.committed(session);
+        },
+    },
+    replaceMatches: {
+        handle({ locations, text }, worker): ReplacedMatches {
+            const { session, viewer } = worker;
+            if (!session) throw new Error("engine worker: replaceMatches before open");
+            // Typed over as the keyboard types over a selection; typing
+            // nothing types nothing, so an empty replacement deletes.
+            const edit = taggedSelectionEdit(
+                text === ""
+                    ? { family: "text", kind: "deleteText", forward: true }
+                    : { family: "text", kind: "insertText", text },
+                session.docType(),
+            );
+            // The last first, so each match before it stays where the search
+            // found it, all in one undo group. A match the engine won't select
+            // or edit is passed over; with none typed over, the first refusal
+            // is the reply.
+            let replaced = 0;
+            let refused: unknown = null;
+            session.beginUndoGroup();
+            try {
+                for (let i = locations.length - 1; i >= 0; i--) {
+                    const selection = session.searchMatchSelection(locations[i]!);
+                    if (!selection) continue;
+                    try {
+                        session.setSelection(viewer, selection);
+                        session.executeOnSelection(viewer, edit);
+                        replaced++;
+                    } catch (error) {
+                        refused ??= error;
+                    }
+                }
+            } finally {
+                session.endUndoGroup();
+            }
+            const layout = worker.committed(session);
+            if (replaced === 0 && refused !== null) throw refused;
+            return { replaced, layout };
         },
     },
     moveDrawingPreview: {

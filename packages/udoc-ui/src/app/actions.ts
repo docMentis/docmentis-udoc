@@ -366,5 +366,9 @@ export type Action =
     | { type: "SET_NAVIGATION_SCROLL_ALIGNMENT"; alignment: ScrollAlignment }
     // Drop the search: no query, no matches
     | { type: "CLEAR_SEARCH" }
+    // What the Search panel's Replace field holds
+    | { type: "SET_SEARCH_REPLACEMENT"; text: string }
+    // Replace All typed over `count` matches, which the panel says
+    | { type: "SEARCH_REPLACED"; count: number }
     // Developer options (More menu → "Developer" dialog)
     | { type: "SET_DEVELOPER_OPTION"; key: keyof DeveloperOptions; value: boolean };

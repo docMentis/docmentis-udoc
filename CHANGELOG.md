@@ -6,6 +6,25 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-viewer and udoc-editor
+
+#### Changed
+
+- The Search panel's search field has no magnifier icon.
+
+### udoc-editor
+
+#### Added
+
+- Find and replace: in a Word document or a PowerPoint deck, edit and review
+  mode's Search panel has a Replace row under the search field. Replace
+  (Enter in the Replace field) types the replacement over the current match
+  and moves to the next, and Replace All (Ctrl+Enter, Cmd+Enter on macOS)
+  types it over every match as one undo step, then says how many it replaced.
+  Each replacement takes the format of the first character it replaces, and
+  an empty one deletes the matches. In review mode they are tracked changes.
+  `replaceMatches` does the same with matches from `search` or `find`.
+
 ## [0.8.29] - 2026-12-02
 
 Built on `@docmentis/udoc-wasm` 0.8.32.

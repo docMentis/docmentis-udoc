@@ -1157,6 +1157,9 @@ export interface WorkerHandler<R extends ExtensionRequest = ExtensionRequest> {
 // The line of an empty placeholder's frame, for a product's handler to hand the
 // engine — from here, as importing the UI would bundle it into the worker.
 export { PLACEHOLDER_FRAME_DASH, PLACEHOLDER_FRAME_WIDTH } from "../placeholder-frame.js";
+// A selection edit tagged for the open doc type, for a product's handler that
+// edits the selection as the engine's own `executeOnSelection` does.
+export { taggedSelectionEdit } from "./selection-edit-wire.js";
 
 /** A reply whose buffers move to the main thread rather than being copied. */
 export class Transferring {

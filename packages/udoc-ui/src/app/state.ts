@@ -934,6 +934,12 @@ export interface UIState {
     navigationScrollAlignment: ScrollAlignment;
     /** Whether the search is still finding matches. */
     searchRunning: boolean;
+    /** What the Search panel's Replace field holds, typed over a match by
+     *  Replace and over every match by Replace All. */
+    searchReplacement: string;
+    /** How many matches the last Replace All typed over, which the panel says
+     *  until the search changes; null for none since. */
+    searchReplaced: number | null;
 
     // --- Viewport (document space) ---------------------------------------
     /** Document-space scroll offset of the viewport's top-left. */
@@ -1335,6 +1341,8 @@ export const initialState: UIState = {
     searchScrollAlignment: "nearest",
     navigationScrollAlignment: "top",
     searchRunning: false,
+    searchReplacement: "",
+    searchReplaced: null,
 
     scrollX: 0,
     scrollY: 0,

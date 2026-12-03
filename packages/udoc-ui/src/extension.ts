@@ -1,6 +1,6 @@
 // What a package built on udoc-ui adds to the shell, handed to `createAs`. A
 // package that hands none gets the shell as it is.
-import type { Feature, RevisionGroup, ShapePreview, UDocType } from "@docmentis/udoc-wasm";
+import type { Feature, RevisionGroup, SearchMatch, ShapePreview, UDocType } from "@docmentis/udoc-wasm";
 import type { Store } from "./framework/index.js";
 import type { Action } from "./app/actions.js";
 import type { ClipboardCopy } from "./app/clipboard.js";
@@ -85,6 +85,20 @@ export interface UIExtension {
      * extension's modes, as the panel draws its cards.
      */
     revisionActions(state: UIState): readonly RevisionAction[];
+    /**
+     * Whether the Search panel offers Replace and Replace All in `state`: for
+     * a document whose matches the extension can type over. Asked only in the
+     * extension's modes.
+     */
+    replacesSearchMatches(state: UIState): boolean;
+    /**
+     * Type `text` over each of `matches` — over its first character's format,
+     * an empty `text` deleting it — as one undo step: the Search panel's
+     * Replace, with the current match, and Replace All, with every one.
+     * Resolves with how many it typed over; a match the document no longer
+     * holds is passed over.
+     */
+    replaceSearchMatches(matches: readonly SearchMatch[], text: string): Promise<number>;
     /**
      * A press on the label of the thumbnails' run `id`, one of
      * `UIState.slideBindingRuns`, its label's box `anchor` in the viewport —

@@ -378,6 +378,26 @@ async function editing() {
         await ui.removePageAnnotation(0, added.name);
         expect(!(await ui.getPageAnnotations(0)).some((a) => a.name === added.name), "still on the page");
     });
+    await check("editor: replaceMatches types over every match, and one undo puts them back", async () => {
+        await ui.open(await read("/docx/nasa-artemis-status-report.docx"), { filename: "report.docx" });
+        const count = async (query) => (await ui.find(query, { caseSensitive: true })).length;
+        const found = await ui.find("Artemis", { caseSensitive: true });
+        expect(found.length > 1, `${found.length} matches`);
+        const replaced = await ui.replaceMatches(found, "Project Zephyr");
+        expect(replaced === found.length, `${replaced} of ${found.length} replaced`);
+        expect((await count("Artemis")) === 0, `${await count("Artemis")} matches left`);
+        expect((await count("Project Zephyr")) === found.length, `${await count("Project Zephyr")} replacements`);
+        await ui.undo();
+        expect((await count("Artemis")) === found.length, `${await count("Artemis")} matches after one undo`);
+    });
+    await check("editor: replaceMatches rejects on a PDF", async () => {
+        await ui.open(await read(SHORT_PDF), { filename: "short.pdf" });
+        const code = await ui.replaceMatches(await ui.find("Hubble"), "x").then(
+            () => "nothing: it resolved",
+            (error) => error.code ?? error.message,
+        );
+        expect(code === "unsupported", `it rejected with ${code}`);
+    });
     await check("editor: insertImage selects the picture on a slide", async () => {
         await ui.open(await read("/pptx/james-webb-space-telescope.pptx"), { filename: "deck.pptx" });
         await ui.insertImage(await read(IMAGE), "image/png");

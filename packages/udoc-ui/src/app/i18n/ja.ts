@@ -423,6 +423,12 @@ export const ja: Messages = {
     "search.invalidPattern": "無効な正規表現",
     "search.page": "{page}ページ",
     "search.slide": "スライド {page}",
+    "search.replacePlaceholder": "置換後の文字列",
+    "search.replaceLabel": "置換後のテキスト",
+    "search.replace": "置換",
+    "search.replaceTooltip": "置換 (Enter)",
+    "search.replaceAll": "すべて置換",
+    "search.replaced.other": "{count} 件を置換しました",
 
     // Comments panel
     "comments.page": "{page}ページ",

@@ -1656,6 +1656,10 @@ export function mountUIShell(
             search: (query, options) => void search(query, options).catch(() => undefined),
             clear: () => clearSearch(),
             toggleTether: () => searchTether?.toggle(),
+            // The extension's, in its modes: a viewer replaces nothing.
+            replaces: (state) => replacesSearchMatches(state),
+            replace: () => void replaceSearchMatch(),
+            replaceAll: () => void replaceAllSearchMatches(),
         },
         {
             onChoose: (group) => void chooseRevisionGroup(group),
@@ -3531,7 +3535,15 @@ export function mountUIShell(
         }
     }
 
-    async function runSearch(): Promise<readonly SearchMatch[]> {
+    // The search's latest run, which a replace waits for.
+    let searchRun: Promise<readonly SearchMatch[]> = Promise.resolve([]);
+
+    function runSearch(): Promise<readonly SearchMatch[]> {
+        searchRun = findSearchMatches();
+        return searchRun;
+    }
+
+    async function findSearchMatches(): Promise<readonly SearchMatch[]> {
         const run = ++searchGeneration;
         const state = store.getState();
         const query = state.searchQuery;
@@ -3591,6 +3603,81 @@ export function mountUIShell(
     function clearSearch(): void {
         ++searchGeneration;
         store.dispatch({ type: "CLEAR_SEARCH" });
+    }
+
+    // Whether the Search panel offers Replace and Replace All in `state`: in
+    // the extension's modes, with a document open it can type over the matches
+    // of.
+    function replacesSearchMatches(state: UIState): boolean {
+        return (
+            extension !== null &&
+            state.mode !== VIEW_MODE &&
+            state.status === "ready" &&
+            !openedCheckpoint &&
+            extension.replacesSearchMatches(state)
+        );
+    }
+
+    // Let the search settle: a run going is waited for, and one waiting for
+    // the next frame after an edit runs now, so the matches name the document
+    // as it stands — a match found before an edit may no longer be where it
+    // says.
+    async function settleSearch(): Promise<void> {
+        for (;;) {
+            if (searchRerun !== null) {
+                cancelAnimationFrame(searchRerun);
+                searchRerun = null;
+                runSearch().catch(() => undefined);
+            }
+            const run = searchRun;
+            await run.catch(() => undefined);
+            if (run === searchRun && searchRerun === null) return;
+        }
+    }
+
+    // Replace and Replace All, one at a time: a press while one is typing is
+    // dropped.
+    let replacing = false;
+
+    // Replace: type the Replace field's text over the current match, one undo
+    // step, then make the match after it current and go to it — the one in
+    // its place once the search has run again, or past it where the
+    // replacement is a match itself, round to the first after the last.
+    async function replaceSearchMatch(): Promise<void> {
+        if (extension === null || replacing) return;
+        replacing = true;
+        try {
+            await settleSearch();
+            const before = store.getState();
+            const index = before.searchActiveIndex;
+            const match = before.searchMatches[index];
+            if (!match || !replacesSearchMatches(before)) return;
+            await extension.replaceSearchMatches([match], before.searchReplacement);
+            await settleSearch();
+            const { searchQuery, searchMatches } = store.getState();
+            if (searchQuery !== before.searchQuery || searchMatches.length === 0) return;
+            const next = searchMatches.length < before.searchMatches.length ? index : index + 1;
+            store.dispatch({ type: "SET_SEARCH_ACTIVE_INDEX", index: next < searchMatches.length ? next : 0 });
+        } finally {
+            replacing = false;
+        }
+    }
+
+    // Replace All: type the Replace field's text over every match, one undo
+    // step — waiting for a search still running, so none is left out — and
+    // say how many.
+    async function replaceAllSearchMatches(): Promise<void> {
+        if (extension === null || replacing) return;
+        replacing = true;
+        try {
+            await settleSearch();
+            const state = store.getState();
+            if (state.searchMatches.length === 0 || !replacesSearchMatches(state)) return;
+            const count = await extension.replaceSearchMatches(state.searchMatches, state.searchReplacement);
+            store.dispatch({ type: "SEARCH_REPLACED", count });
+        } finally {
+            replacing = false;
+        }
     }
 
     // Show only some of the document's pages. The view goes to the page shown

@@ -425,6 +425,14 @@ export const ptBR: Messages = {
     "search.invalidPattern": "Expressão regular inválida",
     "search.page": "Página {page}",
     "search.slide": "Slide {page}",
+    "search.replacePlaceholder": "Substituir por",
+    "search.replaceLabel": "Texto de substituição",
+    "search.replace": "Substituir",
+    "search.replaceTooltip": "Substituir (Enter)",
+    "search.replaceAll": "Substituir Tudo",
+    "search.replaced.one": "{count} resultado substituído",
+    "search.replaced.many": "{count} de resultados substituídos",
+    "search.replaced.other": "{count} resultados substituídos",
 
     // Comments panel
     "comments.page": "Página {page}",

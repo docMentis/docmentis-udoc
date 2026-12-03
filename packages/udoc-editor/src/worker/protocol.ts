@@ -1,6 +1,7 @@
 // The requests edit mode sends its render worker beyond the engine's own —
 // answered by the handlers in handlers.ts, sent by `EditClient`.
-import type { ShapeNode, UDocFragment } from "@docmentis/udoc-wasm";
+import type { SearchMatchLocation, ShapeNode, UDocFragment } from "@docmentis/udoc-wasm";
+import type { DocumentLayout } from "@docmentis/udoc-ui/internal";
 
 /**
  * Set whether content overflowing the page bounds is drawn. When on, an object
@@ -205,6 +206,30 @@ export interface InsertTableRequest {
 }
 
 /**
+ * Type `text` over the text each of `locations` names — search matches'
+ * locations, in document order — the last first, so the ones before it stay
+ * where the search found them: each selected and typed over as the keyboard
+ * types over a selection, in its first character's format, an empty `text`
+ * deleting it. One undo step for them all. A location the document no longer
+ * holds, or whose text the engine won't edit, is passed over. A committing
+ * edit, so it replies with how many it typed over and the document's layout,
+ * schedules a repaint, and re-posts the selection — a caret after the first
+ * replacement.
+ */
+export interface ReplaceMatchesRequest {
+    type: "replaceMatches";
+    locations: SearchMatchLocation[];
+    text: string;
+}
+
+/** {@link ReplaceMatchesRequest}'s answer. */
+export interface ReplacedMatches {
+    /** How many of the locations were typed over. */
+    replaced: number;
+    layout: DocumentLayout;
+}
+
+/**
  * Where geometry handle `index` of the selection's `handles` would land if it
  * were dragged to `(x, y)` — a point in that handle's **own local space**
  * (document points, the space the streamed handle's `point` is in), not CSS px.
@@ -286,6 +311,7 @@ export type EditRequest =
     | PasteRequest
     | InsertImageRequest
     | InsertTableRequest
+    | ReplaceMatchesRequest
     | SelectionHandlePreviewRequest
     | ShapePreviewRequest
     | MoveDrawingPreviewRequest

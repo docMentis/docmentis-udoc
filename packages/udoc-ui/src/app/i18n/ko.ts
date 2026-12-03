@@ -423,6 +423,12 @@ export const ko: Messages = {
     "search.invalidPattern": "잘못된 정규식",
     "search.page": "{page}페이지",
     "search.slide": "슬라이드 {page}",
+    "search.replacePlaceholder": "바꿀 내용",
+    "search.replaceLabel": "바꿀 텍스트",
+    "search.replace": "바꾸기",
+    "search.replaceTooltip": "바꾸기 (Enter)",
+    "search.replaceAll": "모두 바꾸기",
+    "search.replaced.other": "{count}개를 바꿨습니다",
 
     // Comments panel
     "comments.page": "{page}페이지",

@@ -1,5 +1,6 @@
 // Edit mode: the editor's extension of udoc-ui's shell.
 import { selectionPaint, selectionTextFormat, subscribeSelector } from "@docmentis/udoc-ui/internal";
+import type { SearchMatch } from "@docmentis/udoc-wasm";
 import type { SelectionEdit, UIExtension, UIState } from "@docmentis/udoc-ui/internal";
 import type { UDocEditorOptions } from "./editor.js";
 import { arrangeCommands } from "./arrange.js";
@@ -38,6 +39,7 @@ import { selectionLine } from "./paint.js";
 import { ALL_MODES, editsDocument, extensionModes } from "./mode.js";
 import type { EditorMode } from "./mode.js";
 import { editState, INITIAL_EDIT_STATE, updateEditState } from "./state.js";
+import { replaceMatches, replacesIn } from "./replace.js";
 import { reviewCommands, revisionActions } from "./review.js";
 import { createRuler, RULER_COMMAND, rulerShown, setShowRuler } from "./ruler.js";
 import { selectionRuler } from "./ruler-edits.js";
@@ -63,6 +65,8 @@ export interface EditMode extends UIExtension {
     setMode(mode: EditorMode): void;
     /** Insert an image file as a picture; see `UDocEditor.insertImage`. */
     insertImage(bytes: Uint8Array, contentType: string): Promise<void>;
+    /** Type text over search matches; see `UDocEditor.replaceMatches`. */
+    replaceMatches(matches: readonly SearchMatch[], text: string): Promise<number>;
 }
 
 /**
@@ -573,6 +577,8 @@ export function editMode(options: UDocEditorOptions): EditMode {
         },
         revisionActions: (state) =>
             host && editing(state) && state.docType === "wordprocessing" ? revisionActions(host) : [],
+        replacesSearchMatches: (state) => host !== null && editing(state) && replacesIn(state.docType),
+        replaceSearchMatches: (matches, text) => (host ? replaceMatches(host, matches, text) : Promise.resolve(0)),
         pressSlideBindingRun: (id, anchor) => openSlideBindingPlace(id, anchor),
         guideBand: (state) => (rulerShown(state) ? ruler : null),
         placedShape,
@@ -658,6 +664,9 @@ export function editMode(options: UDocEditorOptions): EditMode {
         },
         insertImage(bytes, contentType) {
             return host ? insertImage(host, bytes, contentType) : Promise.resolve();
+        },
+        replaceMatches(matches, text) {
+            return host ? replaceMatches(host, matches, text) : Promise.resolve(0);
         },
     };
 }

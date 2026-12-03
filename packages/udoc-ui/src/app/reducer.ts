@@ -133,6 +133,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 searchMatches: [],
                 searchActiveIndex: -1,
                 searchRunning: false,
+                searchReplaced: null,
                 status: "loading",
                 error: null,
                 loadProgress: null,
@@ -292,6 +293,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 searchMatches: [],
                 searchActiveIndex: -1,
                 searchRunning: false,
+                searchReplaced: null,
                 status: "empty",
                 error: null,
                 loadProgress: null,
@@ -900,6 +902,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 searchMatches: [],
                 searchActiveIndex: -1,
                 searchRunning: action.query !== "",
+                searchReplaced: null,
             };
 
         case "SEARCH_BATCH": {
@@ -961,7 +964,14 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 searchActiveIndex: -1,
                 searchRunning: false,
                 searchInvalidPattern: false,
+                searchReplaced: null,
             };
+
+        case "SET_SEARCH_REPLACEMENT":
+            return { ...state, searchReplacement: action.text };
+
+        case "SEARCH_REPLACED":
+            return { ...state, searchReplaced: action.count };
 
         case "SET_COMMENT_POPUP":
             return { ...state, commentPopup: { id: action.id, open: action.open } };

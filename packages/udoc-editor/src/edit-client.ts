@@ -4,6 +4,7 @@ import type {
     FontFamily,
     FontFamilySummary,
     ParagraphStyleSummary,
+    SearchMatchLocation,
     ShapeNode,
     ShapePreview,
     UDocFragment,
@@ -16,7 +17,7 @@ import type {
     UIShellHost,
     WorkerClient,
 } from "@docmentis/udoc-ui/internal";
-import type { EditRequest, FontPreviewImage } from "./worker/protocol.js";
+import type { EditRequest, FontPreviewImage, ReplacedMatches } from "./worker/protocol.js";
 
 /** Edit mode's requests of the render worker, over the shell's client. */
 export class EditClient {
@@ -190,6 +191,19 @@ export class EditClient {
      */
     insertTable(rows: number, columns: number): Promise<DocumentLayout> {
         return this.#request({ type: "insertTable", rows, columns });
+    }
+
+    /**
+     * Type `text` over the text each of `locations` names — search matches',
+     * in document order — in its first character's format, an empty `text`
+     * deleting it, as one undo step. A location the document no longer holds,
+     * or whose text the engine won't edit, is passed over. A committing edit,
+     * so it resolves with how many it typed over and the document's new
+     * layout; the selection, a caret after the first replacement, follows via
+     * the client's `onSelection`.
+     */
+    replaceMatches(locations: SearchMatchLocation[], text: string): Promise<ReplacedMatches> {
+        return this.#request({ type: "replaceMatches", locations, text }, { changesDocument: true });
     }
 
     /**

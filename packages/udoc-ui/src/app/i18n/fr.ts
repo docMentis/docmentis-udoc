@@ -425,6 +425,14 @@ export const fr: Messages = {
     "search.invalidPattern": "Expression régulière non valide",
     "search.page": "Page {page}",
     "search.slide": "Diapositive {page}",
+    "search.replacePlaceholder": "Remplacer par",
+    "search.replaceLabel": "Texte de remplacement",
+    "search.replace": "Remplacer",
+    "search.replaceTooltip": "Remplacer (Entrée)",
+    "search.replaceAll": "Tout remplacer",
+    "search.replaced.one": "{count} résultat remplacé",
+    "search.replaced.many": "{count} de résultats remplacés",
+    "search.replaced.other": "{count} résultats remplacés",
 
     // Comments panel
     "comments.page": "Page {page}",
