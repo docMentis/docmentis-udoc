@@ -224,7 +224,7 @@ export type Action =
     // mode- and doc-type-combined visibility to the worker
     | { type: "SET_EXTENSION_STATE"; extension: unknown }
     // Where the view-state controls are docked
-    | { type: "SET_VIEW_CONTROLS_PLACEMENT"; placement: ViewControlsPlacement }
+    | { type: "SET_VIEW_CONTROLS_PLACEMENT"; placement: ViewControlsPlacement | null }
     // How the ribbon's tabs show
     | { type: "SET_RIBBON_TAB_STYLE"; style: RibbonTabStyle }
     // Side panels

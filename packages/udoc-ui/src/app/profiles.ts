@@ -15,7 +15,16 @@
  */
 import { ICON_TAB_ANNOTATE, ICON_TAB_PRESENT, ICON_TAB_REVIEW, ICON_TAB_VIEW } from "./icons.js";
 import { ANNOTATE_COMMANDS, LEFT_PANEL_TABS, RIGHT_PANEL_TABS } from "./state.js";
-import type { CommandId, UIState, LayoutMode, LeftPanelTab, PanelTab, RightPanelTab, ToolbarTab } from "./state.js";
+import type {
+    CommandId,
+    UIState,
+    LayoutMode,
+    LeftPanelTab,
+    PanelTab,
+    RightPanelTab,
+    ToolbarTab,
+    ViewControlsPlacement,
+} from "./state.js";
 import type { Feature, UDocType } from "@docmentis/udoc-wasm";
 
 /**
@@ -185,12 +194,17 @@ export interface DocProfile {
     textEditing: boolean;
     /**
      * Whether the view controls carry page navigation. A page/slide stack
-     * (PDF, PPTX) shows page-nav + zoom in the configured placement. A grid
-     * document (spreadsheet) has no page stack to step through, so it shows
-     * zoom only, pinned to the status bar beside its sheet tabs (see the
-     * shell's placement resolution).
+     * (PDF, PPTX) shows page-nav + zoom. A grid document (spreadsheet) has no
+     * page stack to step through, so it shows zoom only.
      */
     pagedViewControls: boolean;
+    /**
+     * Where the view controls dock when the embedder names no placement: a
+     * grid document's in the status bar, beside its sheet tabs; the rest's
+     * floating over the pages. A placement the embedder names applies to
+     * every doc type.
+     */
+    viewControlsPlacement: ViewControlsPlacement;
     /**
      * Whether the View tab offers Page Layout, the pages paired into spreads. A
      * document read as a book of pages (PDF, Word) does; a deck and an image
@@ -273,6 +287,7 @@ export const FALLBACK_PROFILE: DocProfile = {
     rightPanels: ["search"],
     textEditing: false,
     pagedViewControls: true,
+    viewControlsPlacement: "floating",
     pageArrangement: false,
     viewRotation: false,
     pageGapToggle: false,
@@ -303,6 +318,7 @@ export const IMAGE_PROFILE: DocProfile = {
     // A caret in a shape drawn over a page accepts typing, as on a slide.
     textEditing: true,
     pagedViewControls: true,
+    viewControlsPlacement: "floating",
     pageArrangement: false,
     viewRotation: false,
     pageGapToggle: true,
@@ -328,6 +344,7 @@ export const PORTABLE_PROFILE: DocProfile = {
     // movement and Enter/line-splitting are still deferred, see TODO.md).
     textEditing: true,
     pagedViewControls: true,
+    viewControlsPlacement: "floating",
     pageArrangement: true,
     viewRotation: true,
     pageGapToggle: true,
@@ -354,6 +371,7 @@ export const PRESENTATION_PROFILE: DocProfile = {
     rightPanels: ["search", "comments", "data"],
     textEditing: true,
     pagedViewControls: true,
+    viewControlsPlacement: "floating",
     pageArrangement: false,
     viewRotation: false,
     pageGapToggle: false,
@@ -371,8 +389,9 @@ export const PRESENTATION_PROFILE: DocProfile = {
  * one plane per sheet — so it's the only profile that turns on the bottom
  * sheet-tab bar. Keeps the standard authoring tabs; no page-control overlay
  * (a sheet is a scrolling grid, not a page stack). A grid has no page stack or
- * paged/continuous view, so its view controls are zoom-only, docked in the
- * status bar beside the sheet tabs rather than in a floating page-nav bar.
+ * paged/continuous view, so its view controls are zoom-only, docked by default
+ * in the status bar beside the sheet tabs rather than in a floating page-nav
+ * bar.
  */
 export const SPREADSHEET_PROFILE: DocProfile = {
     viewTabs: [viewTab("spreadsheet")],
@@ -385,6 +404,7 @@ export const SPREADSHEET_PROFILE: DocProfile = {
     rightPanels: ["search", "comments"],
     textEditing: false,
     pagedViewControls: false,
+    viewControlsPlacement: "status-bar",
     pageArrangement: false,
     viewRotation: false,
     pageGapToggle: false,
@@ -416,6 +436,7 @@ export const WORDPROCESSING_PROFILE: DocProfile = {
     rightPanels: ["search", "comments", "revisions", "data"],
     textEditing: true,
     pagedViewControls: true,
+    viewControlsPlacement: "floating",
     pageArrangement: true,
     viewRotation: false,
     pageGapToggle: true,

@@ -30,8 +30,9 @@ const OPTION_GROUPS: OptionGroup[] = [
                 kind: "select",
                 id: "viewControlsPlacement",
                 label: "View Controls",
-                default: "floating",
+                default: "",
                 options: [
+                    { value: "", label: "Default" },
                     { value: "floating", label: "Floating Toolbar" },
                     { value: "top-toolbar", label: "Top Toolbar" },
                     { value: "status-bar", label: "Bottom Toolbar" },
@@ -194,7 +195,8 @@ const optionsModal = new OptionsModal(OPTION_GROUPS, (id, value) => void setOpti
 function setOption(id: string, value: boolean | string): Promise<void> {
     switch (id) {
         case "viewControlsPlacement": {
-            const placement = value as ViewControlsPlacement;
+            // Default, "": the doc type's own placement.
+            const placement = (value || null) as ViewControlsPlacement | null;
             return stage.setOptions({ viewControlsPlacement: placement }, (ed) =>
                 ed.setViewControlsPlacement(placement),
             );

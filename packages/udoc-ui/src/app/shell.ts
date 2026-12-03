@@ -507,8 +507,9 @@ export interface UIShell {
     setWordprocessingView: (view: WordprocessingView) => Promise<void>;
     /** Show the current worksheet as `view`, resolving once a frame shows it. */
     setSheetView: (view: SheetView) => Promise<void>;
-    /** Dock the view-state controls in the top toolbar, the floating bar, or the status bar. */
-    setViewControlsPlacement: (placement: ViewControlsPlacement) => void;
+    /** Dock the view-state controls in the top toolbar, the floating bar, or
+     *  the status bar; `null` docks each doc type's where its profile does. */
+    setViewControlsPlacement: (placement: ViewControlsPlacement | null) => void;
     /** Show the ribbon's tabs by name or by icon. */
     setRibbonTabStyle: (style: RibbonTabStyle) => void;
     /** Close the current document. */
@@ -542,7 +543,7 @@ export interface UIShellOptions {
     enableTextSelection?: boolean;
     enablePointerSharing?: boolean;
     showPeerPointers?: boolean;
-    viewControlsPlacement?: ViewControlsPlacement;
+    viewControlsPlacement?: ViewControlsPlacement | null;
     ribbonTabStyle?: RibbonTabStyle;
     scrollMode?: ScrollMode;
     layoutMode?: LayoutMode;
@@ -1686,15 +1687,14 @@ export function mountUIShell(
     for (const tether of tethers) tether.mount(bodySlot, rightPanelSlot, store);
 
     // Dock the view controls into the host the placement selects, and toggle the
-    // hosts' visibility. `top-toolbar` falls back to `floating` when the top bar
-    // is hidden (chromeless embeds) so the controls stay reachable.
+    // hosts' visibility. With none named, the doc type's own: a spreadsheet's
+    // zoom in the status bar beside its sheet tabs, the rest floating.
+    // `top-toolbar` falls back to `floating` when the top bar is hidden
+    // (chromeless embeds) so the controls stay reachable.
     function resolvePlacement(state: UIState): ViewControlsPlacement {
-        // A grid document (spreadsheet) has zoom-only controls that always pin to
-        // the status bar beside its sheet tabs — never the floating page-nav bar —
-        // so the configured placement doesn't apply.
-        if (!profileFor(state.docType).pagedViewControls) return "status-bar";
-        if (state.viewControlsPlacement === "top-toolbar" && !state.toolbarVisible) return "floating";
-        return state.viewControlsPlacement;
+        const placement = state.viewControlsPlacement ?? profileFor(state.docType).viewControlsPlacement;
+        if (placement === "top-toolbar" && !state.toolbarVisible) return "floating";
+        return placement;
     }
     let mountedPlacement: ViewControlsPlacement | null = null;
     function applyPlacement(placement: ViewControlsPlacement): void {

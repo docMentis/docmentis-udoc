@@ -66,8 +66,11 @@ export type SlideShowFill = "screen" | "window" | "container";
  *
  * - `top-toolbar` — inline in the top command bar's left zone.
  * - `floating` — a bar hovering over the bottom-center of the viewport that
- *   auto-hides when idle (the default).
+ *   auto-hides when idle.
  * - `status-bar` — pinned to the right edge of the bottom status bar.
+ *
+ * Named none, they dock in the status bar for a spreadsheet, beside its sheet
+ * tabs, and float for every other document.
  *
  * When `top-toolbar` is selected but the top toolbar is hidden (chromeless
  * embeds), the controls fall back to `floating` so they stay reachable.
@@ -1120,8 +1123,9 @@ export interface UIState {
      */
     extension: unknown;
 
-    /** Where the view-state controls (page nav + zoom + view mode) are docked. */
-    viewControlsPlacement: ViewControlsPlacement;
+    /** Where the view-state controls (page nav + zoom + view mode) are docked;
+     *  null for the doc type's own (its profile's `viewControlsPlacement`). */
+    viewControlsPlacement: ViewControlsPlacement | null;
 
     /** How the ribbon's tabs show: by name, or by {@link ToolbarTab.icon}. */
     ribbonTabStyle: RibbonTabStyle;
@@ -1384,7 +1388,7 @@ export const initialState: UIState = {
     // The paged ruler is on by default (matching the engine); the host toggles
     // it and it self-suppresses in view mode.
     extension: null,
-    viewControlsPlacement: "floating",
+    viewControlsPlacement: null,
     ribbonTabStyle: "icon",
 
     activePanel: null,

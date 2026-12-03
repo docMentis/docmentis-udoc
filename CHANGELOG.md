@@ -12,6 +12,14 @@ listed once, by package. Its major and minor version are those of the
 
 - The Search panel's search field has no magnifier icon.
 
+#### Fixed
+
+- `viewControlsPlacement` and `setViewControlsPlacement` place a
+  spreadsheet's zoom controls too, which stayed in the status bar beside its
+  sheet tabs whatever they said. Left unset, they still do there, and float
+  for every other document, as before; `setViewControlsPlacement(null)` goes
+  back to that.
+
 ### udoc-editor
 
 #### Added

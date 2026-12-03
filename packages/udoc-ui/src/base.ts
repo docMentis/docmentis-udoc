@@ -221,9 +221,12 @@ export interface UDocOptions {
      *  its name. Default `true`; the people button's menu and
      *  {@link UDocBase.setShowPeerPointers} change it. */
     showPeerPointers?: boolean;
-    /** Where the view controls (page nav + zoom) dock. Default
-     *  `"floating"`; {@link UDocBase.setViewControlsPlacement} changes it. */
-    viewControlsPlacement?: ViewControlsPlacement;
+    /** Where the view controls (page nav + zoom) dock: `"floating"` over the
+     *  pages, `"top-toolbar"` or `"status-bar"`. Default, or `null`, each doc
+     *  type's own — the status bar for a spreadsheet, beside its sheet tabs,
+     *  floating for the rest; {@link UDocBase.setViewControlsPlacement}
+     *  changes it. */
+    viewControlsPlacement?: ViewControlsPlacement | null;
     /** How the ribbon's tabs show: `"icon"`, each as a glyph with its name in
      *  the tooltip, which leaves the toolbar more room; or `"text"`, each under
      *  its name. Default `"icon"`; {@link UDocBase.setRibbonTabStyle} changes
@@ -2483,11 +2486,13 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
 
     /**
      * Dock the view-state controls (page nav + zoom) in the top
-     * toolbar (`"top-toolbar"`), the bottom floating bar (`"floating"`, the
-     * default), or the bottom status bar (`"status-bar"`). The initial value is
-     * set at construction via `viewControlsPlacement`.
+     * toolbar (`"top-toolbar"`), the bottom floating bar (`"floating"`), or
+     * the bottom status bar (`"status-bar"`), for every document; `null`
+     * restores each doc type's own — the status bar for a spreadsheet,
+     * floating for the rest. The initial value is set at construction via
+     * `viewControlsPlacement`.
      */
-    setViewControlsPlacement(placement: ViewControlsPlacement): void {
+    setViewControlsPlacement(placement: ViewControlsPlacement | null): void {
         this.shell.setViewControlsPlacement(placement);
     }
 
