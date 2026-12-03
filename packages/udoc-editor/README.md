@@ -39,7 +39,7 @@ The editing modes and operations available in a session depend on the document f
 
 ## Part of the udoc ecosystem
 
-Use [`@docmentis/udoc-viewer`](https://www.npmjs.com/package/@docmentis/udoc-viewer) for view-only experiences. For persistent shared documents and remote collaboration, pair the editor with [`@docmentis/udoc-server`](https://www.npmjs.com/package/@docmentis/udoc-server).
+Use [`@docmentis/udoc-viewer`](https://www.npmjs.com/package/@docmentis/udoc-viewer) for view-only experiences. For shared documents and remote collaboration, pair the editor with [`@docmentis/udoc-server`](https://www.npmjs.com/package/@docmentis/udoc-server).
 
 ## Licensing
 

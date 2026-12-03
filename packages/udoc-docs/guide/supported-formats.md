@@ -43,6 +43,17 @@ format.
 
 [`@docmentis/udoc-node`](/api/udoc-node/), the `udoc` command line and [`@docmentis/udoc-server`](/api/udoc-server/) open all of these except the video, audio and web formats.
 
+## The `.udoc` format
+
+The viewer, the editor, udoc-node and the `udoc` command line can also save a
+document as a `.udoc` file, with `saveToPackage` or `udoc save`, and open it
+again. udoc-server keeps each version of a document as one.
+
+The `.udoc` format is in beta and still changing: a later release may not open
+a `.udoc` file an earlier one saved. Keep the documents you need in their own
+format, and don't build on udoc-server's versions and branches anything that
+needs them to last across an upgrade.
+
 ## Not supported today
 
 - The binary Office formats of Office 97–2003: `.doc`, `.xls` and `.ppt`.

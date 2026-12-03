@@ -104,8 +104,8 @@ export class UDocEditor extends UDocBase<UDocEditorEvents> {
      * Editors that each {@link open} the same bytes can't collaborate: a
      * document's ids are minted as its parts load, so two editors that load
      * them in a different order hold different ids for the same content. The
-     * service imports the document once, in a worker of its own, and keeps its
-     * udoc package, which every editor opening it shares; then it serves their
+     * service imports the document once, in a worker of its own, and keeps it
+     * in the `.udoc` format, for every editor opening it to share; then it serves their
      * collaboration, as udoc-server serves one for a document it keeps. It ends
      * when the last editor joined to it leaves.
      *

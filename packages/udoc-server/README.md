@@ -31,6 +31,14 @@ curl --data-binary @report.pdf http://127.0.0.1:8080/documents
 
 The service listens on loopback by default and does not provide end-user authentication. **Add authentication, authorization, and appropriate deployment controls before exposing it to users or the public internet.** See the package documentation for configuration, embedding it into an existing Node.js server, and collaboration endpoints.
 
+## Kept documents and upgrades
+
+The server keeps each document's original as uploaded, and its versions and branches as `.udoc` files and edit logs. **The `.udoc` format is in beta and still changing**, so a later release of the server may not open the versions and branches an earlier one kept. Until the format is stable:
+
+- Don't build features that need a document's versions or branches to last, such as an archive of past versions, an audit trail, or a review kept in a branch for later.
+- Keep what must last in the document's own format: `GET /documents/:id/file.docx`, or the document's own extension, saves it as it is now.
+- Before upgrading the server, save the documents you need that way, and import them into a new data directory after.
+
 ## Part of the udoc ecosystem
 
 The server works with [`@docmentis/udoc-editor`](https://www.npmjs.com/package/@docmentis/udoc-editor) for remote collaborative editing and builds on [`@docmentis/udoc-node`](https://www.npmjs.com/package/@docmentis/udoc-node).

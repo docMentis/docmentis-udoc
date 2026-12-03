@@ -59,8 +59,8 @@ export interface UDocNodeOptions {
 
 /** Options for {@link UDocNode.open}. Every field is optional; each says its default. */
 export interface OpenOptions {
-    /** The document's format, which skips detection. Default detected, and a
-     *  `.udoc` zip opens as a package. */
+    /** The document's format, which skips detection. Default detected, a
+     *  `.udoc` file's included. */
     format?: FileFormat;
     /** The character a CSV's fields are split by, `";"`, `"|"`, …. Default
      *  the comma, semicolon, tab or vertical bar that splits the first records

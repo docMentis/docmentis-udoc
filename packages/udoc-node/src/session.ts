@@ -251,9 +251,9 @@ export class UDocSession {
     }
 
     /**
-     * Whether the document was opened from a udoc package rather than
-     * imported from a file — which {@link sourceFormat} alone can't tell,
-     * since a package reports the format it recorded.
+     * Whether the document was opened from a `.udoc` file rather than
+     * imported from one in its own format — which {@link sourceFormat} alone
+     * can't tell, since a `.udoc` file reports the format it recorded.
      */
     get fromPackage(): boolean {
         return this.#opened?.fromPackage ?? false;
@@ -352,10 +352,14 @@ export class UDocSession {
     }
 
     /**
-     * Save the document as a udoc package — the bytes of a `.udoc` zip, which
-     * `UDocNode.open` reopens — a checkpoint when {@link SavePackageOptions}
+     * Save the document in the `.udoc` format — the bytes of a `.udoc` file,
+     * which `UDocNode.open` reopens — a checkpoint when {@link SavePackageOptions}
      * gives a `version`, else a flat baseline. It records the source format,
      * so a reopened package can still be saved back to it.
+     *
+     * The `.udoc` format is in beta and still changing: a later release may
+     * not open a `.udoc` file this one saves. Don't keep one as a document's
+     * record; keep the document in its own format, with {@link saveToBytes}.
      */
     saveToPackage(options?: SavePackageOptions): Promise<Uint8Array>;
     /** @deprecated Pass the version as {@link SavePackageOptions}' `version`: `saveToPackage({ version })`. */

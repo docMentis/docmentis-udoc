@@ -110,6 +110,10 @@ const KEPT_ORIGIN = "udoc-server://kept";
  * (see `documentRoutes`), beneath `options.basePath`. It opens each document on
  * an engine of its own, under the license `options` gives, and the engine is
  * told udoc-server is running it.
+ *
+ * The store keeps each version as a `.udoc` file, a format in beta that is
+ * still changing: a later release may not open what an earlier one kept (see
+ * {@link DocumentStore}).
  */
 export function createUDocServer(options: UDocServerOptions): UDocServer {
     return serverOn(serverEngine(options), options);

@@ -20,6 +20,13 @@ listed once, by package. Its major and minor version are those of the
   fills them again. Binding places fill in the body, in its tables' cells and
   in its text boxes.
 
+#### Changed
+
+- The docs say the `.udoc` format is in beta and still changing: a later
+  release may not open a `.udoc` file an earlier one saved. Keep
+  documents in their own format, and don't rely on udoc-server's versions and
+  branches lasting across an upgrade.
+
 ### udoc-viewer and udoc-editor
 
 #### Added

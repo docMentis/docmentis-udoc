@@ -15,7 +15,7 @@ Use docMentis document capabilities programmatically in Node.js applications and
 
 - **Backend document workflows.** Inspect and process documents inside your existing Node.js application.
 - **Rendering and previews.** Export document pages as images for thumbnails, previews, or other workflows.
-- **Document operations.** Read and save supported document formats, including udoc document packages.
+- **Document operations.** Read and save supported document formats, and `.udoc` files. The `.udoc` format is in beta and still changing, so a later release may not open a `.udoc` file saved today: keep documents in their own format.
 - **Custom integrations.** Build document functionality into your own services and automation tools.
 
 ## Quick start

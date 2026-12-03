@@ -17,6 +17,7 @@ Commands:
   export            export a document as a PDF of its laid-out pages
   save              save a document faithfully, in the format --out's
                     extension names: one of its own (.pdf, .pptx, …), or .udoc
+                    (a beta format: a later release may not open it)
   page-count        print how many pages the document has
 
 The format is detected from the bytes; a .csv, .tsv, .tab, .psv, .txt, .md,

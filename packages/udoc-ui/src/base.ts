@@ -362,8 +362,8 @@ export interface OpenOptions {
      *  `"url"` frames a URL as a web page (`webpageDocument`). Default
      *  detected — an extension document's `canOpen`, then the engine: a CSV, a
      *  TSV, a PSV, a text file or a Markdown file, which has no signature, and
-     *  an HTML file, by the file's name — and a `.udoc` zip opens as a
-     *  package. */
+     *  an HTML file, by the file's name — and a `.udoc` file is detected
+     *  too. */
     format?: FileFormat | (string & {});
     /** The file's name — what {@link UDocBase.download} names the saved
      *  document. Default a `File`'s own name, or a URL's last path segment,
@@ -1464,10 +1464,14 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
-     * Save the open document as a udoc package — the bytes of a `.udoc` zip,
-     * which {@link open} reopens — a checkpoint when {@link SavePackageOptions}
+     * Save the open document in the `.udoc` format — the bytes of a `.udoc`
+     * file, which {@link open} reopens — a checkpoint when {@link SavePackageOptions}
      * gives a `version`, else a flat baseline. It records the source format,
      * so a reopened package can still be saved back to it.
+     *
+     * The `.udoc` format is in beta and still changing: a later release may
+     * not open a `.udoc` file this one saves. Don't keep one as a document's
+     * record; keep the document in its own format, with {@link saveToBytes}.
      */
     saveToPackage(options?: SavePackageOptions): Promise<Uint8Array>;
     /** @deprecated Pass the version as {@link SavePackageOptions}' `version`: `saveToPackage({ version })`. */

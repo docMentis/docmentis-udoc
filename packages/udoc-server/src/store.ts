@@ -54,7 +54,7 @@ export interface Original {
 /** What is kept of one document when it is imported. */
 export interface KeptDocument {
     original: Original;
-    /** Its first version, `v0`, on `main`: the udoc package its import saved. */
+    /** Its first version, `v0`, on `main`: the `.udoc` file its import saved. */
     checkpoint: Uint8Array;
 }
 
@@ -125,7 +125,15 @@ export const KINDS = /[a-z0-9]+(?:-[a-z0-9]+)*/;
 export const PART_ID = /[0-9a-f]+-[0-9a-f]+/;
 export const BLOB_KEY = /[0-9a-f]+/;
 
-/** Where the server keeps each document, by id. */
+/**
+ * Where the server keeps each document, by id: its original as uploaded, and
+ * its versions and branches as `.udoc` files and edit logs.
+ *
+ * The `.udoc` format is in beta and still changing, so a later release may
+ * not open the versions and branches an earlier one kept. Don't rely on
+ * them lasting across an upgrade; keep what must last in the document's own
+ * format, which `GET /documents/:id/file.:format` saves.
+ */
 export interface DocumentStore {
     /** Keep a new document as `id`: its original, and `v0` on `main`. Refused when `id` is already kept. */
     put(id: string, document: KeptDocument): Promise<void>;
@@ -134,7 +142,7 @@ export interface DocumentStore {
     /** Document `id`'s versions, oldest first; none when nothing is kept. */
     getVersions(id: string): Promise<KeptVersion[]>;
     /**
-     * Keep `checkpoint`, the udoc package of document `id`'s version `version`,
+     * Keep `checkpoint`, the `.udoc` file of document `id`'s version `version`,
      * as branch `branch`'s latest, its head its parent. Refused when there is no
      * such branch, or `version` is kept already.
      */

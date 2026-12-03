@@ -27,6 +27,8 @@ udoc save slides.pptx --out slides.udoc
 
 Run `udoc --help` for supported commands and options.
 
+The `.udoc` format is in beta and still changing: a later release may not open a `.udoc` file this release saved. Save the documents you keep in their own format.
+
 ## Where it fits
 
 Choose the CLI for terminal workflows and scripts. To build document operations into your Node.js application, use [`@docmentis/udoc-node`](https://www.npmjs.com/package/@docmentis/udoc-node).
