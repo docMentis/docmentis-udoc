@@ -45,6 +45,6 @@ The server works with [`@docmentis/udoc-editor`](https://www.npmjs.com/package/@
 
 ## Licensing
 
-The server's source code is open source under **MIT OR Apache-2.0**. It uses the proprietary, separately licensed [`@docmentis/udoc-wasm`](https://www.npmjs.com/package/@docmentis/udoc-wasm) engine. Free runtime use requires online authorization; commercial licensing is available for offline use.
+The server's source code is open source under **MIT OR Apache-2.0**. It uses the proprietary, separately licensed [`@docmentis/udoc-wasm`](https://www.npmjs.com/package/@docmentis/udoc-wasm) engine. Free runtime use requires online authorization and anonymous usage reporting; commercial licensing is available for offline use. The `udoc-server` command reads a commercial license from `UDOC_LICENSE` and `UDOC_DOMAIN`, and with one, `UDOC_DISABLE_TELEMETRY=1` stops usage reporting.
 
 [Source and documentation](https://github.com/docMentis/docmentis-udoc)

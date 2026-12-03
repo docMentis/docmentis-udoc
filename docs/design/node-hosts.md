@@ -72,6 +72,11 @@ host sends no browser `Origin`. A server opens a session for every upload and ag
 each time it reopens a kept document, so it reaches the free cap quickly; in practice
 it runs licensed. The CLI and server read the key from
 `UDOC_LICENSE` rather than a flag, so it stays out of the process list.
+`UDOC_DISABLE_TELEMETRY` (`1` or `true`) asks for usage not to be reported,
+which the engine honors only with a license; a value that isn't `1`, `true`,
+`0` or `false` stops the command rather than reporting usage it was meant to
+stop. Both read these through udoc-node's internal
+`engineOptionsFromEnvironment`, so they read them alike.
 
 Because the permit endpoint is production, no test starts a session by default. The
 tests exercise the judgments above the engine instead: `udoc-node` drives a document

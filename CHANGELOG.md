@@ -33,6 +33,25 @@ listed once, by package. Its major and minor version are those of the
   an empty one deletes the matches. In review mode they are tracked changes.
   `replaceMatches` does the same with matches from `search` or `find`.
 
+### udoc-server
+
+#### Added
+
+- The `udoc-server` command reads `UDOC_DISABLE_TELEMETRY`: `1` or `true`
+  stops usage being reported, as `disableTelemetry` does for a server built
+  with `createUDocServer`. The engine honors it only with a license
+  (`UDOC_LICENSE`), and ignores it in free usage. A value other than `1`,
+  `true`, `0` or `false` stops the server from starting.
+
+### udoc-cli
+
+#### Added
+
+- `udoc` reads `UDOC_DISABLE_TELEMETRY`: `1` or `true` stops usage being
+  reported. The engine honors it only with a license (`UDOC_LICENSE`), and
+  ignores it in free usage. A value other than `1`, `true`, `0` or `false`
+  is an error.
+
 ## [0.8.29] - 2026-12-02
 
 Built on `@docmentis/udoc-wasm` 0.8.32.

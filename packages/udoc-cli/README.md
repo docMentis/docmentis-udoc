@@ -35,6 +35,6 @@ Choose the CLI for terminal workflows and scripts. To build document operations 
 
 ## Licensing
 
-The CLI source code is open source under **MIT OR Apache-2.0**. Its underlying [`@docmentis/udoc-wasm`](https://www.npmjs.com/package/@docmentis/udoc-wasm) engine is proprietary and separately licensed. Free use requires online authorization; commercial licensing supports offline use. A commercial license can be supplied using `UDOC_LICENSE` and `UDOC_DOMAIN`.
+The CLI source code is open source under **MIT OR Apache-2.0**. Its underlying [`@docmentis/udoc-wasm`](https://www.npmjs.com/package/@docmentis/udoc-wasm) engine is proprietary and separately licensed. Free use requires online authorization and anonymous usage reporting; commercial licensing supports offline use. A commercial license can be supplied using `UDOC_LICENSE` and `UDOC_DOMAIN`, and with one, `UDOC_DISABLE_TELEMETRY=1` stops usage reporting.
 
 [Source and documentation](https://github.com/docMentis/docmentis-udoc)

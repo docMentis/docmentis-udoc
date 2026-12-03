@@ -4,14 +4,15 @@
 // It runs the wasm engine through `@docmentis/udoc-node`, so it is licensed as
 // any other host is: a key from `UDOC_LICENSE` (for the domain in
 // `UDOC_DOMAIN`), or free usage, which spends a permit per document opened.
+// With a key, `UDOC_DISABLE_TELEMETRY` stops usage being reported.
 
 import { readFile, writeFile } from "node:fs/promises";
 import { extname } from "node:path";
 import process from "node:process";
 
 import { UDocError } from "@docmentis/udoc-node";
-import { createAs } from "@docmentis/udoc-node/internal";
-import type { FileFormat, UDocNodeOptions, UDocSession } from "@docmentis/udoc-node";
+import { createAs, engineOptionsFromEnvironment } from "@docmentis/udoc-node/internal";
+import type { FileFormat, UDocSession } from "@docmentis/udoc-node";
 
 import { USAGE, UsageError, parseInvocation } from "./args.js";
 import type { ExportInvocation, Invocation, PageCountInvocation, RenderInvocation, SaveInvocation } from "./args.js";
@@ -111,7 +112,10 @@ async function pageCount({ input, password, delimiter }: PageCountInvocation): P
 
 async function open(input: string, password: string | undefined, delimiter: string | undefined): Promise<UDocSession> {
     const bytes = await fileIo(readFile(input));
-    const udoc = await createAs(licenseFromEnvironment(), { name: "udoc-cli", version: WRAPPER_VERSION });
+    const udoc = await createAs(engineOptionsFromEnvironment(process.env), {
+        name: "udoc-cli",
+        version: WRAPPER_VERSION,
+    });
     const format = signaturelessFormat(input);
     const session = await udoc.open(bytes, {
         ...(format !== undefined && { format }),
@@ -175,15 +179,6 @@ function fileIo<T>(done: Promise<T>): Promise<T> {
     return done.catch((error: unknown) => {
         throw new UDocError("io", error instanceof Error ? error.message : String(error), undefined, { cause: error });
     });
-}
-
-function licenseFromEnvironment(): Pick<UDocNodeOptions, "license" | "domain"> {
-    const license = process.env["UDOC_LICENSE"];
-    const domain = process.env["UDOC_DOMAIN"];
-    return {
-        ...(license ? { license } : {}),
-        ...(domain ? { domain } : {}),
-    };
 }
 
 main().then(

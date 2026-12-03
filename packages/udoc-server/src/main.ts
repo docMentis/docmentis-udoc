@@ -3,7 +3,8 @@
 //
 // Licensed from the environment like the `udoc` CLI: `UDOC_LICENSE` for the
 // domain in `UDOC_DOMAIN`, or free usage, which spends a permit per session
-// opened — an upload's, and each reopen of a kept document. It listens on
+// opened — an upload's, and each reopen of a kept document. With a key,
+// `UDOC_DISABLE_TELEMETRY` stops usage being reported. It listens on
 // loopback unless told otherwise, because nothing in front of it checks who is
 // asking. Its settings come from its flags, over a TOML config file given with
 // `--config` (see `config.ts`). It is the server's host: its own HTTP server
@@ -15,7 +16,7 @@ import { resolve } from "node:path";
 import process from "node:process";
 import { parseArgs } from "node:util";
 
-import type { UDocNodeOptions } from "@docmentis/udoc-node";
+import { engineOptionsFromEnvironment } from "@docmentis/udoc-node/internal";
 
 import { readConfigFile, settingsOf } from "./config.ts";
 import { failureReply, notFound, refuseUpgrade, writeReply } from "./http.ts";
@@ -42,6 +43,8 @@ Environment:
                               which requires online authorization and anonymous
                               usage reporting
   UDOC_DOMAIN                 the domain that license is issued for
+  UDOC_DISABLE_TELEMETRY      1 or true to stop reporting usage; honored only
+                              with a license, and ignored in free usage
 `;
 
 async function main(): Promise<void> {
@@ -70,7 +73,7 @@ async function main(): Promise<void> {
     );
 
     const server = createUDocServer({
-        ...licenseFromEnvironment(),
+        ...engineOptionsFromEnvironment(process.env),
         store: new DirectoryDocumentStore(dataDir),
         sessionTimeoutMs: sessionTimeout * 1000,
         sessionPool,
@@ -94,15 +97,6 @@ async function main(): Promise<void> {
     };
     process.once("SIGINT", stop);
     process.once("SIGTERM", stop);
-}
-
-function licenseFromEnvironment(): Pick<UDocNodeOptions, "license" | "domain"> {
-    const license = process.env["UDOC_LICENSE"];
-    const domain = process.env["UDOC_DOMAIN"];
-    return {
-        ...(license ? { license } : {}),
-        ...(domain ? { domain } : {}),
-    };
 }
 
 main().catch((error: unknown) => {

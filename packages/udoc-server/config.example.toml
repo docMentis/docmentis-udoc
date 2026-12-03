@@ -6,6 +6,7 @@
 #
 # The license is not a setting: udoc-server reads it from the environment
 # (UDOC_LICENSE, for the domain in UDOC_DOMAIN), so this file can be committed.
+# So is whether a licensed server reports usage: UDOC_DISABLE_TELEMETRY=1 stops it.
 
 # The address to bind. Loopback by default: udoc-server does no authentication,
 # so put it behind whatever authenticates your users before exposing it.
