@@ -50,6 +50,13 @@ listed once, by package. Its major and minor version are those of the
   Changes records no binding place edit, so these commands are off while it
   is on.
 
+#### Fixed
+
+- In a Word table's cell, clicking a content control that shows its
+  placeholder text selects the placeholder, so typing fills the control, and
+  a click at a control's edge puts the caret on the side clicked, as they do
+  in the body.
+
 ### udoc-node
 
 #### Changed
