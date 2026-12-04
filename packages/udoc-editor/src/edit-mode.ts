@@ -7,7 +7,13 @@ import { arrangeCommands } from "./arrange.js";
 import { automationCommands, bindingKind, bindingPlacesOfKind } from "./automation.js";
 import type { BindingPlaceEditing } from "./automation.js";
 import { mountGenerate } from "./automation-generate.js";
-import { alternativeId, isAlternative, listChoice, mountBindingPlaces } from "./automation-binding-places.js";
+import {
+    alternativeId,
+    isAlternative,
+    listChoice,
+    listRowChoice,
+    mountBindingPlaces,
+} from "./automation-binding-places.js";
 import type { CurrentBindingPlace, BindingPlaces } from "./automation-binding-places.js";
 import { createBindingPlacePopover } from "./components/BindingPlacePopover.js";
 import type { BindingPlacePopover, ListedChoice } from "./components/BindingPlacePopover.js";
@@ -265,6 +271,98 @@ export function editMode(options: UDocEditorOptions): EditMode {
     let bindingPlaces: BindingPlaces | null = null;
     let slideBindings: SlideBindings | null = null;
     let bindingPlacePopover: BindingPlacePopover | null = null;
+    // A row binding place's popover, or an option's or otherwise's of a choice
+    // of rows, from its binding bar: bound otherwise as rows, and unbound but
+    // for an option or an otherwise, which go with their choice. A choice's,
+    // an option's and an otherwise's list the choice's parts as a choice of
+    // slides' do: every part shows, so the one listed shown is the one the
+    // selection is in, and picking another selects its rows; each is added
+    // and taken out as an edit of the table, one undo step.
+    const openRowBindingPlace = (bindingPlace: CurrentBindingPlace, item: DOMRect): void => {
+        const mounted = host;
+        if (!mounted || !bindingPlacePopover) return;
+        const popover = bindingPlacePopover;
+        const done = () => mounted.focusClipboardSink();
+        const { id, binding } = bindingPlace.geometry;
+        const alternative = isAlternative(binding);
+        const lists = alternative || "choice" in binding;
+        let choiceId: string | null = null;
+        // The choice as it now is, shown as the selection is in it, or as
+        // `here` says.
+        const listed = async (
+            here = bindingPlaces?.atCaret().map(({ geometry }) => geometry.id) ?? [],
+        ): Promise<ListedChoice | null> => {
+            if (!lists) return null;
+            const found = await listRowChoice(mounted, id, here);
+            choiceId = found?.choice ?? null;
+            return found?.listed ?? null;
+        };
+        // An edit of the table, one undo step, and the choice listed again.
+        const edit = async (made: SelectionEdit): Promise<ListedChoice | null> => {
+            await mounted.commit(() => mounted.client.executeOnSelection(made));
+            bindingPlaces?.refresh();
+            return listed();
+        };
+        void listed().then((choice) =>
+            popover.open({
+                binding,
+                anchor: item,
+                whole: true,
+                choice,
+                // Every part shows: picking one selects its rows.
+                onShow: async (shown) => {
+                    const part = alternativeId("option" in shown ? shown.option : shown.otherwise);
+                    const selection = await mounted.client.bindingPlaceSelection({ rows: { id: part } });
+                    if (selection) mounted.client.setSelection(selection);
+                    return listed([part]);
+                },
+                onAddOption: (option) =>
+                    choiceId === null
+                        ? Promise.resolve(null)
+                        : edit({ family: "table", kind: "insertRowBindingOption", choice: choiceId, binding: option }),
+                onAddOtherwise: () =>
+                    choiceId === null
+                        ? Promise.resolve(null)
+                        : edit({ family: "table", kind: "insertRowBindingOtherwise", choice: choiceId }),
+                onRemoveAlternative: async (removed) => {
+                    const part = alternativeId("option" in removed ? removed.option : removed.otherwise);
+                    const choice = await edit(
+                        "option" in removed
+                            ? { family: "table", kind: "deleteRowBindingOption", option: part }
+                            : { family: "table", kind: "deleteRowBindingOtherwise", otherwise: part },
+                    );
+                    // The part the popover is for gone with it, it closes.
+                    return part === id ? null : choice;
+                },
+                // A place bound by another binding of its kind, an option kept
+                // for other values; an otherwise has nothing to bind.
+                onApply: async (applied) => {
+                    if ("otherwise" in applied) return done();
+                    await mounted.commit(() =>
+                        mounted.client.executeOnSelection({
+                            family: "table",
+                            kind: "rebindRows",
+                            bindingPlace: id,
+                            binding: applied,
+                        }),
+                    );
+                    done();
+                },
+                onRemove: alternative
+                    ? null
+                    : () =>
+                          mounted
+                              .commit(() =>
+                                  mounted.client.executeOnSelection({
+                                      family: "table",
+                                      kind: "unbindRows",
+                                      bindingPlace: id,
+                                  }),
+                              )
+                              .then(done),
+            }),
+        );
+    };
     // A binding place's popover, from its binding bar: a template's binding
     // places alone are edited.
     const openBindingPlace = (bindingPlace: CurrentBindingPlace, item: DOMRect): void => {
@@ -272,6 +370,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
         if (!mounted || !bindingPlacePopover) return;
         const automation = mounted.store.getState().automation;
         if (automation === null || !("template" in automation.role)) return;
+        if (bindingPlace.geometry.level === "rows") return openRowBindingPlace(bindingPlace, item);
         const popover = bindingPlacePopover;
         const done = () => mounted.focusClipboardSink();
         const id = bindingPlace.geometry.id;
@@ -418,7 +517,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
         bindingPlacePopover.open({
             binding: target.binding,
             anchor,
-            slides: true,
+            whole: true,
             choice: listed(),
             // Every part shows: picking one goes to its slides, selected.
             onShow: async (shown) => {

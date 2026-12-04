@@ -27,8 +27,14 @@
 // the bars inside it, the brackets reaching up so their top ticks touch them.
 // Unlike the thumbnails', those bars show for the current slide alone, so
 // nothing makes room for them.
-// A Word document holds no slide binding places, and no shape a binding makes
-// one: its binding places are its text's.
+// A row binding place covers whole rows of a table, and is drawn as a slide
+// binding place is: a tall [ and ] beside its rows, 5px clear of the table's
+// edges, one around another 5px further out, a choice of rows' options and
+// otherwise each with its own inside its choice, as every one shows. Its bar
+// stands on its opening bracket as a binding place in text's does, for each
+// one the selection is in.
+// A Word document holds no slide or row binding places, and no shape a
+// binding makes one: its binding places are its text's.
 // None of it is the document's — it is drawn over the canvas, under the
 // selection, and takes no press but the bars'. It is the document's binding markup,
 // which Binding Markup shows or hides: a template shows it until it's hidden,
@@ -65,6 +71,7 @@ import type {
 import type { ListedAlternative, ListedChoice } from "./components/BindingPlacePopover.js";
 import { bindingPlacesOf } from "./caret-binding-places.js";
 import type { EditHost } from "./edit-client.js";
+import { rowRings } from "./row-binding-rings.js";
 import { slideBindingRuns } from "./slide-binding-runs.js";
 import type { I18n, MessageKey } from "./i18n/index.js";
 import { bindingMarkupShown, editState } from "./state.js";
@@ -105,8 +112,10 @@ export interface SlideBindingPlaceSource {
 export interface BindingPlaceGeometry {
     readonly id: string;
     readonly binding: Binding;
-    /** Within a paragraph, around whole paragraphs, or a shape. */
-    readonly level: "span" | "block" | "shape";
+    /** Within a paragraph, around whole paragraphs, a shape, or whole rows of
+     *  a table — a row binding place, or a choice of rows' option or
+     *  otherwise. */
+    readonly level: "span" | "block" | "shape" | "rows";
     readonly quads: readonly SelectionQuad[];
     /** For the option or otherwise a choice shows, the choice's id; absent for
      *  a binding place. */
@@ -126,10 +135,12 @@ function bindingPlaceGeometry(
 ): BindingPlaceGeometry[] {
     const { bindingPlace, binding, quads, shown } = geometry;
     if ("shape" in bindingPlace) return [{ id: bindingPlace.shape.id, binding, level: "shape", quads }];
+    // A row binding place, and each part of a choice of rows, its own: every
+    // one shows.
+    if ("rows" in bindingPlace) return [{ id: bindingPlace.rows.id, binding, level: "rows", quads }];
     // A slide binding place covers its slides whole: it shows in the
-    // thumbnail strip, and no slide's geometry holds it. Nor does a row
-    // binding place's yet.
-    if ("slides" in bindingPlace || "rows" in bindingPlace) return [];
+    // thumbnail strip, and no slide's geometry holds it.
+    if ("slides" in bindingPlace) return [];
     const { id, level } = bindingPlace.text;
     const place: BindingPlaceGeometry = { id, binding, level, quads };
     if (!shown) return [place];
@@ -177,6 +188,42 @@ export async function listChoice(host: EditHost, choice: string, page: number): 
             : { otherwise: shown.otherwise.id }
         : null;
     return { options, otherwise, shown: listed ?? first };
+}
+
+/** The choice of rows `id` is, or is an option or the otherwise of, as the
+ *  popover lists it: its options and its otherwise, from its entry in the
+ *  deck's binding report, and as shown — every part shows — the one of them
+ *  among `here`, the binding places the selection is in, else the one `id`
+ *  names, else its first. Null where `id` is in no choice of rows. */
+export async function listRowChoice(
+    host: EditHost,
+    id: string,
+    here: readonly string[],
+): Promise<{ choice: string; listed: ListedChoice } | null> {
+    const report = await host.client.automationBindings();
+    const place = report?.entries
+        .map((entry) => ("place" in entry ? entry.place : null))
+        .find(
+            (place) =>
+                place !== null &&
+                "rows" in place.bindingPlace &&
+                "choice" in place.binding &&
+                (place.bindingPlace.rows.id === id ||
+                    (place.options ?? []).some((option) => alternativeId(option.id) === id) ||
+                    (place.otherwise !== undefined && alternativeId(place.otherwise) === id)),
+        );
+    if (!place || !("rows" in place.bindingPlace)) return null;
+    const options = place.options ?? [];
+    const otherwise = place.otherwise ?? null;
+    const parts: ListedAlternative[] = [
+        ...options.map(({ id }) => ({ option: id })),
+        ...(otherwise ? [{ otherwise }] : []),
+    ];
+    const partId = (part: ListedAlternative) => alternativeId("option" in part ? part.option : part.otherwise);
+    const shown =
+        parts.find((part) => here.includes(partId(part))) ?? parts.find((part) => partId(part) === id) ?? parts[0];
+    if (!shown) return null;
+    return { choice: place.bindingPlace.rows.id, listed: { options, otherwise, shown } };
 }
 
 export interface BindingPlaces {
@@ -435,6 +482,7 @@ export function mountBindingPlaces(
         for (const view of frame.views) {
             const at = (p: Point) => ({ x: view.x + p.x * frame.scale, y: view.y + p.y * frame.scale });
             const geometries = geometryOf(view.index);
+            const rings = rowRings(geometries, view.index);
             // A choice draws as the option it shows, which holds all it shows
             // and comes next: the choice's brackets would only stand on the
             // option's. The option stands out where the choice does, and the
@@ -448,15 +496,20 @@ export function mountBindingPlaces(
                 const isCurrent = isMarked || hovered.has(geometry.id) || !!choice?.isCurrent;
                 const held = choice;
                 choice = null;
+                // A choice of rows shows every part, each inside it: it has
+                // brackets of its own.
                 const next = geometries[index + 1];
-                if (isChoice(geometry.binding) && next && isAlternative(next.binding)) {
+                if (geometry.level !== "rows" && isChoice(geometry.binding) && next && isAlternative(next.binding)) {
                     choice = { id: geometry.id, isMarked, isCurrent };
                     continue;
                 }
+                const corners = quads.flatMap((quad) => quad.points.map(at));
                 const [open, close] =
                     geometry.level === "span"
                         ? spanBrackets(quads[0]!.points.map(at), quads.at(-1)!.points.map(at))
-                        : blockBrackets(quads.flatMap((quad) => quad.points.map(at)));
+                        : geometry.level === "rows"
+                          ? rowBrackets(corners, rings.get(geometry.id) ?? 0)
+                          : blockBrackets(corners);
                 for (const bracket of [open, close]) brackets.push({ ...bracket, current: isCurrent });
                 const opening = brackets.length - 2;
                 opened.set(`${view.index}:${geometry.id}`, opening);
@@ -711,6 +764,10 @@ function caretPoint(selection: SelectionGeometry | null): { page: number; point:
         const [a, , c] = quad.points;
         return { page: quad.page, point: { x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 } };
     }
+    // A block of a table's cells, or its whole rows, before the frame holding
+    // it.
+    const cell = selection?.cells[0];
+    if (cell) return boxCenter(cell);
     const object = selection?.objects[0];
     return object ? boxCenter(object) : null;
 }
@@ -821,6 +878,23 @@ function blockBrackets(corners: Point[]): [BracketShape, BracketShape] {
     return [
         { top: { x: left, y: top }, bottom: { x: left, y: bottom }, inward: { x: 1, y: 0 }, side: "open" },
         { top: { x: right, y: top }, bottom: { x: right, y: bottom }, inward: { x: -1, y: 0 }, side: "close" },
+    ];
+}
+
+/** A row binding place's brackets: a [ and a ] as tall as its rows, beside
+ *  the table, `ring` rings of row binding places inside it standing between
+ *  them and its rows — as far out as a slide binding place's around its
+ *  slide. */
+function rowBrackets(corners: Point[], ring: number): [BracketShape, BracketShape] {
+    const [open, close] = blockBrackets(corners);
+    const gap = bracketGap(ring);
+    return [
+        { ...open, top: { x: open.top.x - gap, y: open.top.y }, bottom: { x: open.bottom.x - gap, y: open.bottom.y } },
+        {
+            ...close,
+            top: { x: close.top.x + gap, y: close.top.y },
+            bottom: { x: close.bottom.x + gap, y: close.bottom.y },
+        },
     ];
 }
 

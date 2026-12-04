@@ -129,25 +129,32 @@ function madeIn(binding: Binding, around: readonly CurrentBindingPlace[]): Bindi
 
 /** Make a binding place of the selection binding `binding`, one undo step —
  *  of the run of the slides selected, where `slides` says the binding binds
- *  them and they take it; of the whole shapes selected, where `shapes` says so;
- *  else of the text selected — then open its popover for the author to bind it
- *  as they mean. */
+ *  them and they take it; of the run of a table's whole rows selected, where
+ *  `rows` says so; of the whole shapes selected, where `shapes` says so; else
+ *  of the text selected — then open its popover for the author to bind it as
+ *  they mean. */
 async function insertBinding(
     host: EditHost,
     bindingPlaces: BindingPlaceEditing,
     binding: Binding,
-    { shapes, slides }: Takes,
+    { shapes, slides, rows }: Takes,
 ): Promise<void> {
-    if (slides && allowsEdit(host.store.getState().selectionCaps, "slide.bindSlides")) {
+    const caps = host.store.getState().selectionCaps;
+    if (slides && allowsEdit(caps, "slide.bindSlides")) {
         const before = bindingPlaces.slideBindingPlaces();
         await host.commit(() => host.client.executeOnSelection({ family: "slide", kind: "bindSlides", binding }));
         await bindingPlaces.editSlides(binding, before);
         return;
     }
+    if (rows && allowsEdit(caps, "table.bindRows")) {
+        await host.commit(() => host.client.executeOnSelection({ family: "table", kind: "bindRows", binding }));
+        await bindingPlaces.edit(binding);
+        return;
+    }
     const made = madeIn(binding, bindingPlaces.around());
     // A shape takes a condition alone, so far.
     const shapeBinding: ShapeBinding | null = "condition" in made ? { condition: made.condition } : null;
-    const ofShapes = shapes && allowsEdit(host.store.getState().selectionCaps, "shape.bindShapes");
+    const ofShapes = shapes && allowsEdit(caps, "shape.bindShapes");
     await host.commit(() =>
         host.client.executeOnSelection(
             ofShapes && shapeBinding
@@ -158,17 +165,19 @@ async function insertBinding(
     await bindingPlaces.edit(made);
 }
 
-/** What a binding binds beside text: whole shapes, and whole slides. */
+/** What a binding binds beside text: whole shapes, whole slides, and whole
+ *  rows of a table. */
 interface Takes {
     readonly shapes: boolean;
     readonly slides: boolean;
+    readonly rows: boolean;
 }
 
 /** The command making a binding place of the selection binding `binding`,
  *  labelled `label` beside `icon`: live in a template, wherever its text takes
  *  a binding place, a caret or a range in a shape's text or a table's cell, and
- *  where `takes` says the binding binds whole shapes, or whole slides, for the
- *  ones selected. */
+ *  where `takes` says the binding binds whole shapes, whole slides, or whole
+ *  rows of a table, for the ones selected. */
 function insertCommand(
     host: () => EditHost | null,
     bindingPlaces: () => BindingPlaceEditing | null,
@@ -176,7 +185,7 @@ function insertCommand(
     label: MessageKey,
     icon: string,
     binding: Binding,
-    takes: Takes = { shapes: false, slides: false },
+    takes: Takes = { shapes: false, slides: false, rows: false },
 ): CommandDef<MessageKey> {
     return {
         id,
@@ -196,7 +205,8 @@ function insertCommand(
             template(c) &&
             (allowsTextEdit(c.selection, "bind") ||
                 (takes.shapes && allowsEdit(c.selection, "shape.bindShapes")) ||
-                (takes.slides && allowsEdit(c.selection, "slide.bindSlides"))),
+                (takes.slides && allowsEdit(c.selection, "slide.bindSlides")) ||
+                (takes.rows && allowsEdit(c.selection, "table.bindRows"))),
     };
 }
 
@@ -228,8 +238,8 @@ export function automationCommands(
             enabledWhen: (c) => c.ready && automates(c.docType) && (c.automation === null || isTemplate(c.automation)),
         },
         // Variable, Repeat, Condition and Choice, each named beside its icon;
-        // Repeat, Condition and Choice bind whole slides too, and Condition
-        // whole shapes.
+        // Repeat, Condition and Choice bind whole slides and whole rows too,
+        // and Condition whole shapes.
         insertVariable: insertCommand(
             host,
             bindingPlaces,
@@ -245,7 +255,7 @@ export function automationCommands(
             "command.insertRepeat",
             ICON_INSERT_REPEAT,
             NEW_REPEAT,
-            { shapes: false, slides: true },
+            { shapes: false, slides: true, rows: true },
         ),
         insertCondition: insertCommand(
             host,
@@ -254,7 +264,7 @@ export function automationCommands(
             "command.insertCondition",
             ICON_INSERT_CONDITION,
             NEW_CONDITION,
-            { shapes: true, slides: true },
+            { shapes: true, slides: true, rows: true },
         ),
         insertChoice: insertCommand(
             host,
@@ -263,7 +273,7 @@ export function automationCommands(
             "command.insertChoice",
             ICON_INSERT_CHOICE,
             NEW_CHOICE,
-            { shapes: false, slides: true },
+            { shapes: false, slides: true, rows: true },
         ),
         // Then Binding Markup, and Data, which shows or hides the panel
         // holding a template's or an instance's data, as the Review tab's

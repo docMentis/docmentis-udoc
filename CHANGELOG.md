@@ -6,6 +6,18 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-editor
+
+#### Added
+
+- Row binding places: in a PowerPoint template, whole rows of a table
+  selected are made a repeat, a condition or a choice by the Automation tab's
+  Repeat, Condition and Choice, as whole slides are. Each shows as a [ and a ]
+  beside its rows, one inside another a step further in, and a choice's
+  options and otherwise each their own inside it. A binding bar names each one
+  the selection is in, and its popover binds it otherwise, takes it away, and
+  adds and removes a choice's options and otherwise.
+
 ## [0.8.30] - 2026-12-03
 
 Built on `@docmentis/udoc-wasm` 0.8.33.
