@@ -1,14 +1,12 @@
 {
     "name": "@docmentis/udoc-ui",
     "version": "0.8.29",
-    "description": "Shared document UI foundation for the docMentis viewer and editor.",
+    "description": "Shared open-source document UI foundation powering the docMentis Viewer and Editor.",
     "keywords": [
-        "document-viewer",
-        "document-editor",
         "docmentis",
         "udoc",
-        "webassembly",
-        "wasm"
+        "document-ui",
+        "ui-components"
     ],
     "homepage": "https://www.docmentis.com",
     "license": "MIT OR Apache-2.0",

@@ -1,24 +1,28 @@
 # @docmentis/udoc-ui
 
-**The shared document UI foundation for docMentis viewer and editor.**
+**The shared UI foundation for docMentis Viewer and Editor.**
 
-This package contains the common interface and integration foundation used by [`@docmentis/udoc-viewer`](https://www.npmjs.com/package/@docmentis/udoc-viewer) and [`@docmentis/udoc-editor`](https://www.npmjs.com/package/@docmentis/udoc-editor).
+This open-source package provides the common document interface, interaction components, and integration infrastructure used by the docMentis Viewer and Editor. It runs on the shared docMentis document engine.
 
-It is a supporting package within the udoc ecosystem, **not a standalone document viewer or editor**. If you're embedding documents in an application, start with udoc-viewer or udoc-editor instead.
+## Use Viewer or Editor
 
-[![npm version](https://img.shields.io/npm/v/@docmentis/udoc-ui)](https://www.npmjs.com/package/@docmentis/udoc-ui)
-[![license](https://img.shields.io/npm/l/@docmentis/udoc-ui)](https://github.com/docMentis/docmentis-udoc#open-source-packages-shared-runtime)
+This is a supporting package, not a standalone product or a general-purpose UI library. For application integration, use:
 
-**[Docs](https://www.docmentis.com/docs)** · **[API Reference](https://www.docmentis.com/docs/api/Common)** · **[Changelog](https://github.com/docMentis/docmentis-udoc/blob/main/CHANGELOG.md)** · **[Report Issue](https://github.com/docMentis/docmentis-udoc/issues)**
+| Package                                                                        | Purpose                    |
+| ------------------------------------------------------------------------------ | -------------------------- |
+| [@docmentis/udoc-viewer](https://www.npmjs.com/package/@docmentis/udoc-viewer) | View, present & interact   |
+| [@docmentis/udoc-editor](https://www.npmjs.com/package/@docmentis/udoc-editor) | Edit, review & collaborate |
 
----
+Direct integration with `udoc-ui` is not recommended. Its internal interfaces may change as the Viewer and Editor evolve. Use the public APIs and customization options exposed by those products, and let them manage their compatible dependency versions.
 
 ## Development
 
-The source is maintained in the [docMentis udoc monorepo](https://github.com/docMentis/docmentis-udoc). See that repository for development instructions.
+The source is maintained in the [docMentis udoc monorepo](https://github.com/docMentis/docmentis-udoc). See the root README for development and contribution instructions.
 
 ## Licensing
 
-This package's source code is available under **MIT OR Apache-2.0**. It depends on the separately licensed, proprietary [`@docmentis/udoc-wasm`](https://www.npmjs.com/package/@docmentis/udoc-wasm) runtime.
+This package is open source under your choice of MIT or Apache-2.0. It depends on the separately licensed, proprietary, free-to-use [@docmentis/udoc-wasm](https://www.npmjs.com/package/@docmentis/udoc-wasm) document engine.
 
-Its `dist` also bundles [Video.js](https://videojs.org) and the libraries it plays streams and video sites with, each under its own license — Apache-2.0, MIT or BSD-3-Clause — listed with their license texts in `dist/THIRD-PARTY-NOTICES.md`.
+The distribution also includes Video.js and related media libraries under their respective open-source licenses. See `dist/THIRD-PARTY-NOTICES.md` for details and license texts. Its icons are Google's Material Symbols, under Apache-2.0, credited in `dist/app/icons.js`.
+
+[Website](https://www.docmentis.com/) · [Documentation](https://www.docmentis.com/docs) · [UI customization](https://www.docmentis.com/docs/guide/customize-the-ui) · [Licensing](https://www.docmentis.com/licensing)
