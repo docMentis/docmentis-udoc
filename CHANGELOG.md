@@ -64,6 +64,20 @@ listed once, by package. Its major and minor version are those of the
   rejected with `invalidRequest`, saying the document wasn't a template,
   until the editor had read the document again a moment later.
 
+### udoc-cli
+
+#### Added
+
+- `udoc` reads `UDOC_DISABLE_TELEMETRY`: `1` or `true` stops usage being
+  reported. The engine honors it only with a license (`UDOC_LICENSE`), and
+  ignores it in free usage. A value other than `1`, `true`, `0` or `false`
+  is an error.
+
+#### Fixed
+
+- `udoc --help` lists `.eml` among the extensions a file's format is read
+  from, as it already was. It left `.eml` out.
+
 ### udoc-server
 
 #### Added
@@ -79,20 +93,6 @@ listed once, by package. Its major and minor version are those of the
 - `POST /documents/:id/fill` and `POST …/instances` answer `403 notEntitled`
   when the server's license, or its permit, doesn't entitle it to
   `automation`.
-
-### udoc-cli
-
-#### Added
-
-- `udoc` reads `UDOC_DISABLE_TELEMETRY`: `1` or `true` stops usage being
-  reported. The engine honors it only with a license (`UDOC_LICENSE`), and
-  ignores it in free usage. A value other than `1`, `true`, `0` or `false`
-  is an error.
-
-#### Fixed
-
-- `udoc --help` lists `.eml` among the extensions a file's format is read
-  from, as it already was. It left `.eml` out.
 
 ## [0.8.29] - 2026-12-02
 
