@@ -389,6 +389,7 @@ export const zhCN: Messages = {
     "data.remove": "删除",
     "data.error.conflictingType": "在别处被用作其他类型",
     "data.error.separatorsOnSlides": "幻灯片不使用分隔符",
+    "data.error.separatorsOnRows": "表格行不使用分隔符",
     "data.bindingPlaces.other": "在 {count} 处使用",
     "data.items.other": "{count} 项",
     "data.other": "其他…",

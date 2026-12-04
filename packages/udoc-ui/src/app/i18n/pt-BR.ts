@@ -391,6 +391,7 @@ export const ptBR: Messages = {
     "data.remove": "Remover",
     "data.error.conflictingType": "Usado como outro tipo em outro lugar",
     "data.error.separatorsOnSlides": "Slides não levam separadores",
+    "data.error.separatorsOnRows": "Linhas de tabela não levam separadores",
     "data.bindingPlaces.one": "Usado em {count} lugar",
     "data.bindingPlaces.other": "Usado em {count} lugares",
     "data.items.one": "{count} item",

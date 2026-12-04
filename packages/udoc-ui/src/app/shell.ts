@@ -1677,7 +1677,8 @@ export function mountUIShell(
                         if (!("place" in entry)) return [];
                         const { bindingPlace } = entry.place;
                         if ("text" in bindingPlace) return [bindingPlace.text.id];
-                        return ["shape" in bindingPlace ? bindingPlace.shape.id : bindingPlace.slides.id];
+                        if ("shape" in bindingPlace) return [bindingPlace.shape.id];
+                        return ["slides" in bindingPlace ? bindingPlace.slides.id : bindingPlace.rows.id];
                     }),
                 }),
             onSampleData: setSampleData,

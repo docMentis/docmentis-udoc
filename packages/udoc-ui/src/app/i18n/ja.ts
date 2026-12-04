@@ -391,6 +391,7 @@ export const ja: Messages = {
     "data.remove": "削除",
     "data.error.conflictingType": "別の場所で別の型として使われています",
     "data.error.separatorsOnSlides": "スライドには区切り文字を使えません",
+    "data.error.separatorsOnRows": "表の行には区切り文字を使えません",
     "data.bindingPlaces.other": "{count} か所で使用",
     "data.items.other": "{count} 件",
     "data.other": "その他…",

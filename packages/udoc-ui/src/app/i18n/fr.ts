@@ -391,6 +391,7 @@ export const fr: Messages = {
     "data.remove": "Supprimer",
     "data.error.conflictingType": "Utilisé ailleurs comme un autre type",
     "data.error.separatorsOnSlides": "Les diapositives ne prennent pas de séparateurs",
+    "data.error.separatorsOnRows": "Les lignes d’un tableau ne prennent pas de séparateurs",
     "data.bindingPlaces.one": "Utilisé à {count} endroit",
     "data.bindingPlaces.other": "Utilisé à {count} endroits",
     "data.items.one": "{count} élément",

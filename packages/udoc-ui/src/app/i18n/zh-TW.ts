@@ -389,6 +389,7 @@ export const zhTW: Messages = {
     "data.remove": "移除",
     "data.error.conflictingType": "在別處被用作其他類型",
     "data.error.separatorsOnSlides": "投影片不使用分隔符號",
+    "data.error.separatorsOnRows": "表格列不使用分隔符號",
     "data.bindingPlaces.other": "在 {count} 處使用",
     "data.items.other": "{count} 項",
     "data.other": "其他…",

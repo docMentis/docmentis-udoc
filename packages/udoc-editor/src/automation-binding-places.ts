@@ -127,8 +127,9 @@ function bindingPlaceGeometry(
     const { bindingPlace, binding, quads, shown } = geometry;
     if ("shape" in bindingPlace) return [{ id: bindingPlace.shape.id, binding, level: "shape", quads }];
     // A slide binding place covers its slides whole: it shows in the
-    // thumbnail strip, and no slide's geometry holds it.
-    if ("slides" in bindingPlace) return [];
+    // thumbnail strip, and no slide's geometry holds it. Nor does a row
+    // binding place's yet.
+    if ("slides" in bindingPlace || "rows" in bindingPlace) return [];
     const { id, level } = bindingPlace.text;
     const place: BindingPlaceGeometry = { id, binding, level, quads };
     if (!shown) return [place];
@@ -145,9 +146,10 @@ function bindingPlaceGeometry(
     ];
 }
 
-/** The id of a choice's option or otherwise, in text or of slides. */
+/** The id of a choice's option or otherwise, in text, of slides or of rows. */
 export function alternativeId(alternative: BindingOptionRef | BindingOtherwiseRef): string {
-    return "text" in alternative ? alternative.text.id : alternative.slides.id;
+    if ("text" in alternative) return alternative.text.id;
+    return "slides" in alternative ? alternative.slides.id : alternative.rows.id;
 }
 
 /** The choice in text `choice` names, as the popover lists it: its options,

@@ -389,6 +389,7 @@ export const ar: Messages = {
     "data.remove": "إزالة",
     "data.error.conflictingType": "مستخدم بنوع آخر في مكان آخر",
     "data.error.separatorsOnSlides": "الشرائح لا تأخذ فواصل",
+    "data.error.separatorsOnRows": "صفوف الجدول لا تأخذ فواصل",
     "data.bindingPlaces.zero": "غير مستخدم",
     "data.bindingPlaces.one": "مستخدم في موضع واحد",
     "data.bindingPlaces.two": "مستخدم في موضعين",

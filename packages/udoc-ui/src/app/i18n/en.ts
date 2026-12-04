@@ -392,6 +392,7 @@ export const en: Messages = {
     "data.remove": "Remove",
     "data.error.conflictingType": "Used as another type elsewhere",
     "data.error.separatorsOnSlides": "Slides take no separators",
+    "data.error.separatorsOnRows": "Table rows take no separators",
     "data.bindingPlaces.one": "Used in {count} place",
     "data.bindingPlaces.other": "Used in {count} places",
     "data.items.one": "{count} item",

@@ -733,6 +733,8 @@ export interface Messages {
     "data.error.conflictingType": string;
     /** Slides take no separators — a repeat over slides with a join or a last, which nothing between two slides takes */
     "data.error.separatorsOnSlides": string;
+    /** Table rows take no separators — a repeat over a table's rows with a join or a last, which nothing between two rows takes */
+    "data.error.separatorsOnRows": string;
     "data.bindingPlaces.zero"?: string;
     /** Used in {count} place — a name's count of the binding places that bind it, as its tooltip
      *  says it */

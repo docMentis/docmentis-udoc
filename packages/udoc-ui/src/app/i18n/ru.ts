@@ -391,6 +391,7 @@ export const ru: Messages = {
     "data.remove": "Удалить",
     "data.error.conflictingType": "В другом месте используется как другой тип",
     "data.error.separatorsOnSlides": "У слайдов не бывает разделителей",
+    "data.error.separatorsOnRows": "У строк таблицы не бывает разделителей",
     "data.bindingPlaces.one": "Используется в {count} месте",
     "data.bindingPlaces.few": "Используется в {count} местах",
     "data.bindingPlaces.many": "Используется в {count} местах",

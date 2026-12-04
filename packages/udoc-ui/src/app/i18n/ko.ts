@@ -391,6 +391,7 @@ export const ko: Messages = {
     "data.remove": "제거",
     "data.error.conflictingType": "다른 곳에서 다른 형식으로 사용됩니다",
     "data.error.separatorsOnSlides": "슬라이드에는 구분 기호를 쓸 수 없습니다",
+    "data.error.separatorsOnRows": "표의 행에는 구분 기호를 쓸 수 없습니다",
     "data.bindingPlaces.other": "{count}곳에서 사용",
     "data.items.other": "항목 {count}개",
     "data.other": "기타…",

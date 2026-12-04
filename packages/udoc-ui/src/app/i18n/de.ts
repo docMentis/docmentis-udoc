@@ -391,6 +391,7 @@ export const de: Messages = {
     "data.remove": "Entfernen",
     "data.error.conflictingType": "An anderer Stelle als anderer Typ verwendet",
     "data.error.separatorsOnSlides": "Folien haben keine Trennzeichen",
+    "data.error.separatorsOnRows": "Tabellenzeilen haben keine Trennzeichen",
     "data.bindingPlaces.one": "An {count} Stelle verwendet",
     "data.bindingPlaces.other": "An {count} Stellen verwendet",
     "data.items.one": "{count} Eintrag",
