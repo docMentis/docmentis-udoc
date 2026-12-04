@@ -89,6 +89,11 @@ listed once, by package. Its major and minor version are those of the
   ignores it in free usage. A value other than `1`, `true`, `0` or `false`
   is an error.
 
+#### Fixed
+
+- `udoc --help` lists `.eml` among the extensions a file's format is read
+  from, as it already was. It left `.eml` out.
+
 ## [0.8.29] - 2026-12-02
 
 Built on `@docmentis/udoc-wasm` 0.8.32.

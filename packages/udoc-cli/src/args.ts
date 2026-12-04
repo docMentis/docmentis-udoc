@@ -21,7 +21,7 @@ Commands:
   page-count        print how many pages the document has
 
 The format is detected from the bytes; a .csv, .tsv, .tab, .psv, .txt, .md,
-.markdown, .html or .htm's from its extension.
+.markdown, .html, .htm or .eml's from its extension.
 Counting pages and exporting lay out the whole document; rendering lays it out
 only as far as the page asked for.
 
