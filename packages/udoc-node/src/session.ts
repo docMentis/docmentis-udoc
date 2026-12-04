@@ -431,8 +431,8 @@ export class UDocSession {
 
     /**
      * Export the whole document as `format`, `"pdf"` — a rendering of its
-     * laid-out pages, fixed and one-way. Rejects `unsupported` for a
-     * spreadsheet, whose sheets have no print pages yet.
+     * laid-out pages, fixed and one-way. A spreadsheet prints: every sheet
+     * goes in, a worksheet on paper as Excel's Page Layout view lays it out.
      */
     exportToBytes(format: ExportFormat): Promise<Uint8Array> {
         return this.#call((id) => ({ id, type: "exportToBytes", format }));

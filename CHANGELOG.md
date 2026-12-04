@@ -18,6 +18,10 @@ listed once, by package. Its major and minor version are those of the
   templates without editing, and `editing` no longer includes it: a key
   issued before this release needs `automation` added to keep making and
   filling templates. Without it, these commands reject with `notEntitled`.
+- The API reference says `exportToBytes("pdf")` exports a spreadsheet, as it
+  already does: every sheet goes in, a worksheet on paper as Excel's Page
+  Layout view lays it out. It said a spreadsheet was refused with
+  `unsupported`, and udoc-server's `layout/pages.pdf` with a `422`.
 
 ### udoc-viewer and udoc-editor
 

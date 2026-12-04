@@ -137,7 +137,6 @@ class FakeSession {
     }
     async exportToBytes(format: ExportFormat): Promise<Uint8Array> {
         this.exports.push(format);
-        if (this.docType === "spreadsheet") throw new UDocError("unsupported", "its sheets have no print pages");
         return bytesOf("%PDF");
     }
     /** Whether the engine can't write over the original, as a PDF that needs a password. */

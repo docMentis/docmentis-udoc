@@ -1564,9 +1564,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * laid-out pages as the document now stands, fixed and one-way, unlike
      * {@link saveToBytes}, whose bytes reopen as the same document. Every page
      * is composed first, and the fonts it names fetched, so none is drawn in a
-     * stand-in. Rejects with no document open, and with a
-     * `UDocError` whose `code` is `"unsupported"` for a spreadsheet, whose
-     * sheets have no print pages yet.
+     * stand-in. A spreadsheet prints: every sheet goes in, a worksheet on paper
+     * as Excel's Page Layout view lays it out. Rejects with no document open.
      */
     exportToBytes(format: ExportFormat): Promise<Uint8Array> {
         return this.shell.exportToBytes(format);

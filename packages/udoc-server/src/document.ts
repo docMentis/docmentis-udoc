@@ -251,8 +251,9 @@ export function documentRoutes({
 
     /**
      * The branch exported as a PDF of its laid-out pages: a rendering, fixed and
-     * one-way, apart from the copy `file.pdf` saves of a PDF. A spreadsheet,
-     * whose sheets have no print pages yet, `422 unsupported`.
+     * one-way, apart from the copy `file.pdf` saves of a PDF. A spreadsheet
+     * prints: every sheet goes in, a worksheet on paper as Excel's Page Layout
+     * view lays it out.
      */
     async function pages({ params }: RouteRequest): Promise<Reply> {
         const pdf = await sessions.use(keyOf(params), (session) => session.exportToBytes("pdf"));
