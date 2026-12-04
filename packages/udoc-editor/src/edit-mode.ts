@@ -1,6 +1,6 @@
 // Edit mode: the editor's extension of udoc-ui's shell.
 import { selectionPaint, selectionTextFormat, subscribeSelector } from "@docmentis/udoc-ui/internal";
-import type { SearchMatch } from "@docmentis/udoc-wasm";
+import type { Automation, SearchMatch } from "@docmentis/udoc-wasm";
 import type { SelectionEdit, UIExtension, UIState } from "@docmentis/udoc-ui/internal";
 import type { UDocEditorOptions } from "./editor.js";
 import { arrangeCommands } from "./arrange.js";
@@ -67,6 +67,10 @@ export interface EditMode extends UIExtension {
     insertImage(bytes: Uint8Array, contentType: string): Promise<void>;
     /** Type text over search matches; see `UDocEditor.replaceMatches`. */
     replaceMatches(matches: readonly SearchMatch[], text: string): Promise<number>;
+    /** The open document's automation part, read from the engine as it stands
+     *  now — not the store's copy, which the shell reads again only once an
+     *  open or an edit is done; see `UDocEditor.generateToBytes`. */
+    automation(): Promise<Automation | null>;
 }
 
 /**
@@ -667,6 +671,9 @@ export function editMode(options: UDocEditorOptions): EditMode {
         },
         replaceMatches(matches, text) {
             return host ? replaceMatches(host, matches, text) : Promise.resolve(0);
+        },
+        automation() {
+            return host ? host.client.automation() : Promise.resolve(null);
         },
     };
 }

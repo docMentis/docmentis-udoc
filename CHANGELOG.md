@@ -53,6 +53,13 @@ listed once, by package. Its major and minor version are those of the
   only, and `generateToBytes` rejects with `notEntitled` before making a
   copy.
 
+#### Fixed
+
+- `generateToBytes` fills a template called straight after `open` resolves,
+  or straight after the edit that makes the document a template, where it
+  rejected with `invalidRequest`, saying the document wasn't a template,
+  until the editor had read the document again a moment later.
+
 ### udoc-server
 
 #### Added

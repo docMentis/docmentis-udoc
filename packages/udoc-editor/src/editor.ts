@@ -136,10 +136,14 @@ export class UDocEditor extends UDocBase<UDocEditorEvents> {
      * `automation`.
      */
     async generateToBytes(data: BindingData, options: GenerateOptions = {}): Promise<Uint8Array> {
-        const state = this.shell.getState();
-        if (state.automation === null || !("template" in state.automation.role)) {
+        // Asked of the engine, not read from the store: the shell reads its
+        // copy again only once an open or an edit is done, so a call straight
+        // after either would find the document as it was before.
+        const automation = this.shell.getState().status === "ready" ? await this.#editMode.automation() : null;
+        if (automation === null || !("template" in automation.role)) {
             throw new UDocError("invalidRequest", "generateToBytes: the open document isn't a template");
         }
+        const state = this.shell.getState();
         if (!state.features.includes("automation")) {
             throw new UDocError("notEntitled", "generateToBytes: Not entitled to automation", {
                 feature: "automation",

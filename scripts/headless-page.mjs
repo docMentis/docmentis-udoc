@@ -406,6 +406,69 @@ async function editing() {
     ui.destroy();
 }
 
+/** A Word template's tags, the data that fills them, and the text that makes. */
+const TEMPLATE_TAGS =
+    'Proposal for {{customer.name}}: {{#member in team join ", "}}{{member.name}} ({{member.role}}){{/member}}';
+const TEMPLATE_DATA = {
+    customer: { name: "Acme" },
+    team: [
+        { name: "Paula Ortiz", role: "Director" },
+        { name: "Ryan Brooks", role: "Analyst" },
+    ],
+};
+const TEMPLATE_FILLED = "Proposal for Acme: Paula Ortiz (Director), Ryan Brooks (Analyst)";
+
+/** Open the report in `ui` and make it a template, its document number the tags. */
+async function makeTemplate(ui) {
+    await ui.open(await read("/docx/nasa-artemis-status-report.docx"), { filename: "report.docx" });
+    const found = await ui.find("ESDMD-2024-0042", { caseSensitive: true });
+    expect(found.length === 1, `${found.length} matches for the document number`);
+    await ui.replaceMatches(found, TEMPLATE_TAGS);
+    await ui.execute({ automation: "makeTemplate" });
+}
+
+/** Whether the Word document in `bytes` reads as the template filled. */
+async function filledIn(bytes) {
+    const reader = await UDocEditor.create(null);
+    try {
+        await reader.open(bytes, { filename: "proposal.docx" });
+        return new TextDecoder().decode(await reader.saveToBytes({ format: "txt" })).includes(TEMPLATE_FILLED);
+    } finally {
+        reader.destroy();
+    }
+}
+
+/** generateToBytes, called straight after what makes the document a template:
+ *  the edit, and the open. */
+async function templates() {
+    await check("editor: generateToBytes fills a template straight after it is made", async () => {
+        const ui = await UDocEditor.create(null);
+        try {
+            await makeTemplate(ui);
+            expect(await filledIn(await ui.generateToBytes(TEMPLATE_DATA)), "the instance isn't filled in");
+        } finally {
+            ui.destroy();
+        }
+    });
+    await check("editor: generateToBytes fills a template straight after it opens", async () => {
+        const author = await UDocEditor.create(null);
+        let template;
+        try {
+            await makeTemplate(author);
+            template = await author.saveToBytes();
+        } finally {
+            author.destroy();
+        }
+        const ui = await UDocEditor.create(null);
+        try {
+            await ui.open(template, { filename: "proposal-template.docx" });
+            expect(await filledIn(await ui.generateToBytes(TEMPLATE_DATA)), "the instance isn't filled in");
+        } finally {
+            ui.destroy();
+        }
+    });
+}
+
 /** A teardown ends what's in flight: the caller hears, and nothing goes uncaught. */
 async function destroyedAtOnce(Class, label) {
     const bytes = await read(SHORT_PDF);
@@ -461,6 +524,7 @@ window.runHeadless = async () => {
         await destroyedAtOnce(Class, label);
     }
     await editing();
+    await templates();
     await collaboration();
     return results;
 };
