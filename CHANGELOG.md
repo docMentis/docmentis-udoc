@@ -18,6 +18,14 @@ listed once, by package. Its major and minor version are those of the
   the selection is in, and its popover binds it otherwise, takes it away, and
   adds and removes a choice's options and otherwise.
 
+#### Fixed
+
+- A binding place bound otherwise in its popover — a new path, say — shows
+  its new binding at once: its binding bar names it, and its placeholder
+  prompts for it. The bar went on naming the old binding until the caret
+  moved into another binding place, and the placeholder showed the old
+  prompt until its text was edited.
+
 ## [0.8.30] - 2026-12-03
 
 Built on `@docmentis/udoc-wasm` 0.8.33.

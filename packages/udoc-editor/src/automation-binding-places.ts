@@ -581,7 +581,9 @@ export function mountBindingPlaces(
             }),
         ];
         if (bars.length > 0) {
-            const key = bars.map((bar) => `${bar.id}:${bar.strong}:${bar.current}`).join();
+            // What the bars name and how they look: a binding place rebound
+            // keeps its id but names its new binding.
+            const key = JSON.stringify(bars.map((bar) => [bar.id, bar.label, bar.strong, bar.current]));
             out.push({
                 key: "bars",
                 x: 0,
