@@ -1,6 +1,6 @@
 {
     "name": "@docmentis/udoc-ui",
-    "version": "0.8.30",
+    "version": "0.8.31",
     "description": "Shared open-source document UI foundation powering the docMentis Viewer and Editor.",
     "keywords": [
         "docmentis",

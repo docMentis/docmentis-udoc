@@ -1,6 +1,6 @@
 {
     "name": "@docmentis/udoc-server",
-    "version": "0.8.30",
+    "version": "0.8.31",
     "description": "Self-hosted document server for PDF, Word, PowerPoint, Excel, and more. Document streaming, persistent storage, real-time collaboration, versioning, branching, merging, rendering, and document automation.",
     "keywords": [
         "document-server",
@@ -86,7 +86,7 @@
         "clean": "rm -rf dist"
     },
     "dependencies": {
-        "@docmentis/udoc-node": "0.8.30",
+        "@docmentis/udoc-node": "0.8.31",
         "smol-toml": "^1.9.0",
         "ws": "^8.21.3",
         "yauzl": "^3.4.0"
