@@ -659,6 +659,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
                 preview,
                 () => void automationGenerate?.open(),
                 () => void automationGenerate?.refresh(),
+                i18n.locale,
             ),
         },
         spacing: (state) => (showPageControls && pageControlsShown(state) ? PAGE_CONTROLS_SPACING : null),

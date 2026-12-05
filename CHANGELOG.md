@@ -30,6 +30,10 @@ listed once, by package. Its major and minor version are those of the
   what follows the item: "Item 1", "Item 2" and "Item 3" for a list of text,
   and "Name 1" for the first fund's name. Every item was the same, "Items" or
   "Funds Name".
+- A repeat the Automation tab's Repeat makes within a paragraph separates its
+  items as a list in the editor's language does: "A, B and C" in English,
+  "A、B和C" in Chinese. Its popover changes or clears them. It ran its items
+  together. A repeat around whole paragraphs still takes no separators.
 
 #### Fixed
 

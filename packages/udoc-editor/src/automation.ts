@@ -7,7 +7,9 @@
 // engine choosing a span or a block by the selection, Condition of whole
 // shapes selected too, and Repeat, Condition and Choice of the run of whole
 // slides selected — and open its popover on a path made up for the author
-// to type over, a variable inside a repeat's its item; Data, which shows or
+// to type over, a variable inside a repeat's its item, and a repeat within a
+// paragraph separating its items as a list in the UI's language does
+// (list-separators.ts); Data, which shows or
 // hides the right panel's Data tab, what the text binds; Preview, which
 // shows the template filled with its sample data in place of it, or the
 // template again (automation-preview.ts); Generate, which fills a copy of the
@@ -22,6 +24,7 @@ import type { CurrentBindingPlace } from "./automation-binding-places.js";
 import type { AutomationPreview } from "./automation-preview.js";
 import type { EditHost } from "./edit-client.js";
 import type { MessageKey } from "./i18n/index.js";
+import { listSeparators } from "./list-separators.js";
 import {
     ICON_DATA_PANEL,
     ICON_GENERATE,
@@ -40,7 +43,14 @@ import { bindingMarkupShown, editState, updateEditState } from "./state.js";
 const NEW_VARIABLE: Binding = { variable: { path: "value" } };
 
 /** A repeat, its item `item` over `items`. */
-const NEW_REPEAT: Binding = { repeat: { item: "item", path: "items" } };
+const NEW_REPEAT = { repeat: { item: "item", path: "items" } } satisfies Binding;
+
+/** A repeat made in text: within a paragraph, its items separated as a list
+ *  in `locale` separates them — "A, B and C" — which the engine drops from one
+ *  made around whole paragraphs. Slides and rows take no separators. */
+function newRepeatInText(locale: string): Binding {
+    return { repeat: { ...NEW_REPEAT.repeat, ...listSeparators(locale) } };
+}
 
 /** A condition on `flag`. */
 const NEW_CONDITION: Binding = { condition: { not: false, path: "flag" } };
@@ -131,13 +141,14 @@ function madeIn(binding: Binding, around: readonly CurrentBindingPlace[]): Bindi
  *  of the run of the slides selected, where `slides` says the binding binds
  *  them and they take it; of the run of a table's whole rows selected, where
  *  `rows` says so; of the whole shapes selected, where `shapes` says so; else
- *  of the text selected — then open its popover for the author to bind it as
- *  they mean. */
+ *  of the text selected, binding `inText` — then open its popover for the
+ *  author to bind it as they mean. */
 async function insertBinding(
     host: EditHost,
     bindingPlaces: BindingPlaceEditing,
     binding: Binding,
     { shapes, slides, rows }: Takes,
+    inText: Binding,
 ): Promise<void> {
     const caps = host.store.getState().selectionCaps;
     if (slides && allowsEdit(caps, "slide.bindSlides")) {
@@ -151,7 +162,7 @@ async function insertBinding(
         await bindingPlaces.edit(binding);
         return;
     }
-    const made = madeIn(binding, bindingPlaces.around());
+    const made = madeIn(inText, bindingPlaces.around());
     // A shape takes a condition alone, so far.
     const shapeBinding: ShapeBinding | null = "condition" in made ? { condition: made.condition } : null;
     const ofShapes = shapes && allowsEdit(caps, "shape.bindShapes");
@@ -174,10 +185,11 @@ interface Takes {
 }
 
 /** The command making a binding place of the selection binding `binding`,
- *  labelled `label` beside `icon`: live in a template, wherever its text takes
- *  a binding place, a caret or a range in a shape's text or a table's cell, and
- *  where `takes` says the binding binds whole shapes, whole slides, or whole
- *  rows of a table, for the ones selected. */
+ *  or of its text `inText`, labelled `label` beside `icon`: live in a
+ *  template, wherever its text takes a binding place, a caret or a range in a
+ *  shape's text or a table's cell, and where `takes` says the binding binds
+ *  whole shapes, whole slides, or whole rows of a table, for the ones
+ *  selected. */
 function insertCommand(
     host: () => EditHost | null,
     bindingPlaces: () => BindingPlaceEditing | null,
@@ -186,6 +198,7 @@ function insertCommand(
     icon: string,
     binding: Binding,
     takes: Takes = { shapes: false, slides: false, rows: false },
+    inText: Binding = binding,
 ): CommandDef<MessageKey> {
     return {
         id,
@@ -198,7 +211,7 @@ function insertCommand(
             press: () => {
                 const mounted = host();
                 const editing = bindingPlaces();
-                if (mounted && editing) void insertBinding(mounted, editing, binding, takes);
+                if (mounted && editing) void insertBinding(mounted, editing, binding, takes, inText);
             },
         },
         enabledWhen: (c) =>
@@ -210,13 +223,15 @@ function insertCommand(
     };
 }
 
-/** The Automation tab's commands, over the shell `host` lends once mounted. */
+/** The Automation tab's commands, over the shell `host` lends once mounted,
+ *  in the UI's language `locale`. */
 export function automationCommands(
     host: () => EditHost | null,
     bindingPlaces: () => BindingPlaceEditing | null,
     preview: AutomationPreview,
     generate: () => void,
     refresh: () => void,
+    locale: string,
 ): Readonly<Record<string, CommandDef<MessageKey>>> {
     return {
         // Template, named beside its icon: pressed for a template, and live for
@@ -239,7 +254,7 @@ export function automationCommands(
         },
         // Variable, Repeat, Condition and Choice, each named beside its icon;
         // Repeat, Condition and Choice bind whole slides and whole rows too,
-        // and Condition whole shapes.
+        // and Condition whole shapes; Repeat in text separates its items.
         insertVariable: insertCommand(
             host,
             bindingPlaces,
@@ -256,6 +271,7 @@ export function automationCommands(
             ICON_INSERT_REPEAT,
             NEW_REPEAT,
             { shapes: false, slides: true, rows: true },
+            newRepeatInText(locale),
         ),
         insertCondition: insertCommand(
             host,
