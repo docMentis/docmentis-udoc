@@ -7,7 +7,7 @@ import type { Tool } from "./tool.ts";
 const echo = defineTool({
     name: "echo",
     description: "Says back the text it's given. It reads and changes nothing.",
-    input: z.object({ text: z.string().describe("The text to say back.") }),
+    input: z.strictObject({ text: z.string().describe("The text to say back.") }),
     readOnly: true,
     docTypes: ["image", "portable", "presentation", "spreadsheet", "wordprocessing"],
     run: (_session, { text }) => ({ text }),

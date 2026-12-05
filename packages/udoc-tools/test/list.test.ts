@@ -17,6 +17,7 @@ test("a document's tools come with their input as JSON Schema", () => {
                 type: "object",
                 properties: { text: { type: "string", description: "The text to say back." } },
                 required: ["text"],
+                additionalProperties: false,
             },
             readOnly: true,
         },

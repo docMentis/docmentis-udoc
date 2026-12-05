@@ -22,8 +22,8 @@ const tools = listTools("presentation");
 
 // In the worker that holds the session: run a call.
 const result = await callTool(session, call.name, call.input);
-// result.text for a model, result.data for a program, and result.isError
-// when the tool did nothing, with result.text saying why.
+// result.text for the model, and result.isError when the tool did nothing,
+// with result.text saying why.
 ```
 
 A viewer lists the tools with `{ readOnly: true }`, so it offers only those that

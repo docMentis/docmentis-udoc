@@ -35,13 +35,19 @@ test("no document open is told as such", async () => {
     });
 });
 
+// The wording is zod's, so these check what it says rather than how.
 test("input its schema doesn't take is refused, saying where", async () => {
-    assert.deepEqual(await callTool(sessionOf("presentation"), "echo", { text: 1 }), {
-        text: "✖ Invalid input: expected string, received number\n  → at text",
-        isError: true,
-    });
-    assert.deepEqual(await callTool(sessionOf("presentation"), "echo", "Q3"), {
-        text: "✖ Invalid input: expected object, received string",
-        isError: true,
-    });
+    const wrongType = await callTool(sessionOf("presentation"), "echo", { text: 1 });
+    assert.equal(wrongType.isError, true);
+    assert.match(wrongType.text, /string/);
+    assert.match(wrongType.text, /\btext\b/);
+    const notObject = await callTool(sessionOf("presentation"), "echo", "Q3");
+    assert.equal(notObject.isError, true);
+    assert.match(notObject.text, /object/);
+});
+
+test("a key its schema doesn't name is refused, not dropped", async () => {
+    const result = await callTool(sessionOf("presentation"), "echo", { text: "Q3", txet: "Q4" });
+    assert.equal(result.isError, true);
+    assert.match(result.text, /\btxet\b/);
 });

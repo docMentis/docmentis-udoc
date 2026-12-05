@@ -7,7 +7,10 @@ export interface Tool<Input extends z.ZodObject = z.ZodObject> {
     readonly name: string;
     /** What it does and when to use it, written for the model. */
     readonly description: string;
-    /** Its input. A call's input is checked against it before `run`. */
+    /**
+     * Its input, a `z.strictObject`, so a key the model gets wrong is refused
+     * rather than dropped. A call's input is checked against it before `run`.
+     */
     readonly input: Input;
     /** Whether it only reads the document. */
     readonly readOnly: boolean;

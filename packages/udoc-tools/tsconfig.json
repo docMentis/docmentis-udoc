@@ -6,8 +6,8 @@
         "declaration": true,
         "declarationMap": true,
         "sourceMap": true,
-        // Loaded by udoc-node's worker thread as it is, on Node's module rules,
-        // and bundled into udoc-ui's Web Worker, whose bundler takes them too.
+        // For udoc-node's worker thread to load as it is, on Node's module
+        // rules, and udoc-ui's Web Worker to bundle, whose bundler takes them too.
         // No Node globals: the base's `types: []` keeps them out.
         "module": "NodeNext",
         "moduleResolution": "NodeNext",
