@@ -85,6 +85,6 @@
         "clean": "rm -rf dist"
     },
     "dependencies": {
-        "@docmentis/udoc-wasm": "0.8.33"
+        "@docmentis/udoc-wasm": "0.8.34"
     }
 }
