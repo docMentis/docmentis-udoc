@@ -28,7 +28,8 @@ import type {
     PresentationBindingOptionRef,
     PresentationBindingOtherwiseRef,
 } from "@docmentis/udoc-wasm";
-import { alternativeId, bindingPlaceLabel } from "../automation-binding-places.js";
+import { alternativeId } from "../automation-binding-places.js";
+import { bindingPlaceLabel } from "../binding-place-label.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import { ICON_REMOVE_BINDING_PLACE } from "../icons.js";
 

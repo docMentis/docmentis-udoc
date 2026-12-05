@@ -8,7 +8,8 @@
 // document's: a deck whose binding markup is hidden brackets nothing.
 import { subscribeSelector } from "@docmentis/udoc-ui/internal";
 import type { Binding, SlideBindingRange } from "@docmentis/udoc-wasm";
-import { bindingPlaceLabel, bindingPlacesShown } from "./automation-binding-places.js";
+import { bindingPlacesShown } from "./automation-binding-places.js";
+import { bindingPlaceLabel } from "./binding-place-label.js";
 import { slideBindingRuns } from "./slide-binding-runs.js";
 import type { EditHost } from "./edit-client.js";
 import type { I18n } from "./i18n/index.js";

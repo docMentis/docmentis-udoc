@@ -18,6 +18,14 @@ listed once, by package. Its major and minor version are those of the
   the selection is in, and its popover binds it otherwise, takes it away, and
   adds and removes a choice's options and otherwise.
 
+#### Changed
+
+- A binding bar, and the prompt an empty binding place shows, name its kind
+  as the Automation tab does, then what it binds as its tag writes it:
+  `Repeat · fund in funds`, `Condition · not closed`, `Choice · rating`,
+  `Option · "low" "high"`. The prompt said "If", "If not", "Choose" and
+  "When", and the bar wrote ∈ and ¬ for `in` and `not`.
+
 #### Fixed
 
 - A binding place bound otherwise in its popover — a new path, say — shows

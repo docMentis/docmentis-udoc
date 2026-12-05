@@ -73,7 +73,8 @@ import { bindingPlacesOf } from "./caret-binding-places.js";
 import type { EditHost } from "./edit-client.js";
 import { rowRings } from "./row-binding-rings.js";
 import { slideBindingRuns } from "./slide-binding-runs.js";
-import type { I18n, MessageKey } from "./i18n/index.js";
+import { bindingPlaceLabel } from "./binding-place-label.js";
+import type { I18n } from "./i18n/index.js";
 import { bindingMarkupShown, editState } from "./state.js";
 
 const OVERLAY_ID = "udoc:binding-places";
@@ -258,14 +259,6 @@ export function bindingPlacesShown(host: EditHost): boolean {
     return bindingMarkupShown(state);
 }
 
-/** The kind a binding place's binding bar names, and what follows it: its path,
- *  a repeat's item over its path, an option's values. */
-export function bindingPlaceLabel(binding: Binding, i18n: I18n): string {
-    const [kind, detail] = bindingPlaceParts(binding);
-    const name = i18n.t(kind);
-    return detail === "" ? name : `${name} · ${detail}`;
-}
-
 /** Whether `binding` is a choice's, which shows one of its options or its
  *  otherwise. */
 function isChoice(binding: Binding): boolean {
@@ -278,18 +271,6 @@ export function isAlternative(
     binding: Binding,
 ): binding is { option: BindingOption } | { otherwise: BindingOtherwise } {
     return "option" in binding || "otherwise" in binding;
-}
-
-function bindingPlaceParts(binding: Binding): [MessageKey, string] {
-    if ("otherwise" in binding) return ["bindingPlace.otherwise", ""];
-    if ("variable" in binding) return ["bindingPlace.variable", binding.variable.path];
-    if ("repeat" in binding) return ["bindingPlace.repeat", `${binding.repeat.item} ∈ ${binding.repeat.path}`];
-    if ("condition" in binding) {
-        const { not, path } = binding.condition;
-        return ["bindingPlace.condition", not ? `¬ ${path}` : path];
-    }
-    if ("choice" in binding) return ["bindingPlace.choice", binding.choice.path];
-    return ["bindingPlace.when", binding.option.values.map((value) => `"${value}"`).join(", ")];
 }
 
 /** Draw the open deck's binding places, and keep the binding place the caret is
