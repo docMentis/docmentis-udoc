@@ -1,0 +1,19 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "outDir": "dist",
+        "rootDir": "src",
+        "declaration": true,
+        "declarationMap": true,
+        "sourceMap": true,
+        // Loaded by udoc-node's worker thread as it is, on Node's module rules,
+        // and bundled into udoc-ui's Web Worker, whose bundler takes them too.
+        // No Node globals: the base's `types: []` keeps them out.
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext",
+        // A module names a sibling by the `.ts` file that is there, which
+        // `node --test` loads as it is; the build rewrites each to `.js`.
+        "rewriteRelativeImportExtensions": true
+    },
+    "include": ["src"]
+}

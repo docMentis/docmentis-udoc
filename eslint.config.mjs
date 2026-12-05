@@ -78,6 +78,31 @@ export default tseslint.config(
         },
     },
 
+    // udoc-tools runs inside the hosts' workers, so it reaches none of the
+    // hosts: only the engine.
+    {
+        files: ["packages/udoc-tools/**/*.ts"],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            group: [
+                                "@docmentis/udoc-*",
+                                "!@docmentis/udoc-wasm",
+                                "!@docmentis/udoc-wasm/*",
+                                "!@docmentis/udoc-tools",
+                                "!@docmentis/udoc-tools/*",
+                            ],
+                            message: "udoc-tools runs inside the hosts; it imports none of them, only the engine.",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+
     // Worker/Node config files, the tests, and the Node packages run outside
     // the browser.
     {

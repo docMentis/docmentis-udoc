@@ -6,7 +6,8 @@ Guidance for Claude Code when working in this repo.
 
 `docmentis-udoc` holds the open-source TypeScript packages of docMentis udoc:
 the web viewer and editor, `udoc-ui` they are built on, the Node hosts
-(`udoc-node`, `udoc-cli`, `udoc-server`), the demo `udoc-demo` and the private
+(`udoc-node`, `udoc-cli`, `udoc-server`), `udoc-tools` that an AI agent or a
+script reads and edits a document with, the demo `udoc-demo` and the private
 `udoc-docs`. The repo is public and dual-licensed MIT OR Apache-2.0.
 
 The engine they run on is not here. The Rust crates and
@@ -63,6 +64,8 @@ udoc-ui's generated engine version and the CDN URLs the docs write out.
 - Every package except `udoc-docs` is published, with its own copy of
   `LICENSE-MIT` and `LICENSE-APACHE` listed in its `files`, and a
   `repository` naming this repo, which npm's provenance checks.
+  `udoc-tools` is marked `private` until it has tools and its npm
+  placeholder ([`docs/design/releasing.md`](docs/design/releasing.md)).
 - `udoc-demo` is published built, its `dist/`, without the engine: its host
   serves `@docmentis/udoc-wasm` beside it, in `udoc-wasm/`. docmentis-site
   installs it and serves it at `/demo/`, its viewer demo opening `?mode=view`

@@ -1,0 +1,55 @@
+{
+    "name": "@docmentis/udoc-tools",
+    "version": "0.8.31",
+    "private": true,
+    "description": "Tools for AI agents and scripts to read and edit udoc documents: each a name, a description and a JSON Schema, run on an open document's session.",
+    "keywords": [
+        "ai",
+        "agent",
+        "llm",
+        "tool-calling",
+        "tools",
+        "mcp",
+        "document-editing",
+        "docmentis",
+        "udoc"
+    ],
+    "homepage": "https://github.com/docMentis/docmentis-udoc/tree/main/packages/udoc-tools",
+    "bugs": {
+        "url": "https://github.com/docMentis/docmentis-udoc/issues"
+    },
+    "license": "MIT OR Apache-2.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/docMentis/docmentis-udoc.git",
+        "directory": "packages/udoc-tools"
+    },
+    "type": "module",
+    "sideEffects": false,
+    "files": [
+        "dist",
+        "LICENSE-MIT",
+        "LICENSE-APACHE"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        }
+    },
+    "scripts": {
+        "dev": "tsc -p tsconfig.json --watch",
+        "build": "npm run clean && tsc -p tsconfig.json",
+        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+        "test": "node --test",
+        "clean": "rm -rf dist"
+    },
+    "dependencies": {
+        "@docmentis/udoc-wasm": "0.8.34"
+    }
+}
