@@ -6,6 +6,24 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Added
+
+- Filling a template fills the row binding places in its tables: a repeat
+  around whole rows writes them once for each item, a condition while its
+  value holds, and a choice the rows its value picks, each row's text filled
+  from the item it was written for. An instance keeps the rows it was filled
+  from, so a refresh writes them again.
+- A Word template's content controls around whole rows of a table, tagged
+  with a binding, open as row binding places, a repeat as Word's repeating
+  section, and save as them.
+
+#### Fixed
+
+- Filling a template fills a table inside a Word table's cell, its rows and
+  its text, which kept the template's.
+
 ### udoc-editor
 
 #### Added
@@ -51,6 +69,14 @@ listed once, by package. Its major and minor version are those of the
   prompts for it. The bar went on naming the old binding until the caret
   moved into another binding place, and the placeholder showed the old
   prompt until its text was edited.
+- A caret in a PowerPoint table's cell has a binding bar for each binding
+  place in the cell's text, as in a shape's text and a Word table's cell, and
+  a click on an empty variable's placeholder there puts the caret in it. The
+  cell showed no bar for them.
+- An edit inside a table in a Word table's cell, or a drawing in one, is
+  kept. It was lost, and a save went without it.
+- Accepting a tracked deletion of a row's first cell in a Word table gives
+  its width to the cell after it, as Word does. That cell kept its own width.
 
 ## [0.8.30] - 2026-12-03
 
