@@ -5,35 +5,27 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { listIn } from "../src/list.ts";
-import { setText, tools } from "./stand-ins.ts";
+import { listTools } from "../src/list.ts";
 
-test("a doc type gets its own tools, as definitions only", () => {
-    assert.deepEqual(listIn(tools, "presentation", {}), [
+test("a document's tools come with their input as JSON Schema", () => {
+    assert.deepEqual(listTools("presentation"), [
         {
-            name: "get_outline",
-            description: "The deck's slides.",
-            inputSchema: { type: "object", properties: {} },
-            outputSchema: { type: "object", properties: { slides: { type: "array" } } },
+            name: "echo",
+            description: "Says back the text it's given. It reads and changes nothing.",
+            inputSchema: {
+                $schema: "https://json-schema.org/draft/2020-12/schema",
+                type: "object",
+                properties: { text: { type: "string", description: "The text to say back." } },
+                required: ["text"],
+            },
             readOnly: true,
         },
-        {
-            name: "set_text",
-            description: "Replace a shape's text.",
-            inputSchema: setText.inputSchema,
-            readOnly: false,
-        },
     ]);
-    assert.deepEqual(
-        listIn(tools, "wordprocessing", {}).map(({ name }) => name),
-        ["set_text"],
-    );
-    assert.deepEqual(listIn(tools, "spreadsheet", {}), []);
 });
 
-test("a document open read-only gets only the tools that read", () => {
+test("a document open read-only keeps the tools that only read", () => {
     assert.deepEqual(
-        listIn(tools, "presentation", { readOnly: true }).map(({ name }) => name),
-        ["get_outline"],
+        listTools("portable", { readOnly: true }).map(({ name }) => name),
+        ["echo"],
     );
 });

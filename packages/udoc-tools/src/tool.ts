@@ -1,53 +1,35 @@
 import type { UDocType, WasmSession } from "@docmentis/udoc-wasm";
+import type * as z from "zod";
 
-import type { ObjectSchema } from "./schema.ts";
-
-/**
- * A tool as its callers see it: what a model is told about it, or a program
- * reads, before calling it. It has the shape of an entry in MCP's tool list;
- * the Claude API's `tools` take the same, with `inputSchema` named
- * `input_schema`.
- */
-export interface ToolDefinition {
-    /** The name a call gives the tool: lowercase words joined by `_`. */
+/** A tool. It runs in the worker that holds the session. */
+export interface Tool<Input extends z.ZodObject = z.ZodObject> {
+    /** Its name: lowercase words joined by `_`. */
     readonly name: string;
-    /** What the tool does and when to use it, written for the model that calls it. */
+    /** What it does and when to use it, written for the model. */
     readonly description: string;
-    /** The input the tool takes: a JSON object. */
-    readonly inputSchema: ObjectSchema;
-    /** What the `data` of the tool's result holds, when it has any. */
-    readonly outputSchema?: ObjectSchema;
-    /**
-     * Whether the tool only reads the document. For a document open read-only,
-     * as in the viewer, a host lists only these.
-     */
+    /** Its input. A call's input is checked against it before `run`. */
+    readonly input: Input;
+    /** Whether it only reads the document. */
     readonly readOnly: boolean;
+    /** The doc types it works on. */
+    readonly docTypes: readonly UDocType[];
+    run(session: WasmSession, input: z.infer<Input>): ToolResult | Promise<ToolResult>;
 }
 
-/** What a call to a tool returns. */
+/** What a call returns. */
 export interface ToolResult {
-    /** What the tool did or found, as text for a model to read. */
+    /** For the model to read. */
     readonly text: string;
-    /** The same as data, as the tool's `outputSchema` describes it, for a program to read. */
-    readonly data?: Readonly<Record<string, unknown>>;
-    /** Set when the tool did nothing: `text` says why, and what to do instead. */
+    /** Set when the tool did nothing; `text` says why. */
     readonly isError?: boolean;
 }
 
-/**
- * A tool: its definition, the doc types it works on, and what runs it, in the
- * worker that holds the session. `run` gets input its schema has checked.
- */
-export interface Tool extends ToolDefinition {
-    readonly docTypes: readonly UDocType[];
-    run(session: WasmSession, input: Record<string, unknown>): ToolResult | Promise<ToolResult>;
+/** Types a tool's `run` by its `input`. */
+export function defineTool<Input extends z.ZodObject>(tool: Tool<Input>): Tool<Input> {
+    return tool;
 }
 
-/**
- * A failure a tool reports instead of a result, worded so a model can act on
- * it: what was wrong, and what to do instead. The caller gets it as a result
- * with `isError` set. Anything else a tool throws is a fault, thrown on.
- */
+/** A failure for the model to act on. The caller gets it as a result with `isError` set. */
 export class ToolError extends Error {
     constructor(message: string) {
         super(message);
