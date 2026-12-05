@@ -20,6 +20,15 @@ listed once, by package. Its major and minor version are those of the
 
 #### Changed
 
+- Select ▸ Row, Column and Table select every cell of the rows, the columns or
+  the table the selection is in, shown as any block of cells is, with no bar
+  outside the table. They selected whole rows, columns or the table, marked by
+  bars. A Word table's row that starts or ends short of the table's edge is
+  still selected whole, and copies as a row.
+- Delete and Cut on cells selected in a table clear their text, however many
+  rows or columns they cover, as Word and PowerPoint do. They deleted whole
+  rows or columns, and the table when all of it was selected; the Table tab's
+  Delete Rows, Delete Columns and Delete Table still do.
 - A binding bar, and the prompt an empty binding place shows, name its kind
   as the Automation tab does, then what it binds as its tag writes it:
   `Repeat · fund in funds`, `Condition · not closed`, `Choice · rating`,

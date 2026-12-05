@@ -184,8 +184,8 @@ export const GRID_CONTEXT_MENU: readonly MenuItem<MessageKey>[] = [
 
 /**
  * The context menu as it reads over a **table** — the rows above plus the
- * Select fly-out that widens the pick to whole rows, whole columns, or the
- * whole table.
+ * Select fly-out that widens the pick to every cell of its rows, its columns,
+ * or the table.
  *
  * A separate list rather than a conditional row, because the condition is not a
  * property of the selection: it is *where the right-click landed*, which the

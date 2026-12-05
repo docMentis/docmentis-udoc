@@ -34,10 +34,10 @@ import { editsDocument } from "./mode.js";
  *
  * A range of text deletes as text, in a workbook's cell being typed into
  * too, and objects, annotations, shapes, slides, sections or pages selected
- * whole delete as they are. A selection in a table deletes what it selects,
- * as Delete does: cells their text, whole rows or columns those tracks, the
- * whole table the table. A caret only copies: the shape or table holding it
- * keeps its own delete live, but a cut of what is in it must not take it.
+ * whole delete as they are. A block of cells in a table loses its text, as
+ * Delete does, whatever rows, columns or table it covers. A caret only copies:
+ * the shape or table holding it keeps its own delete live, but a cut of what
+ * is in it must not take it.
  * Nor does anything selected in a workbook's grid delete —
  * Excel's cut moves cells when they are pasted, and clears nothing before:
  * their cut marks them instead (see `createClipboard`) — nor, yet, its

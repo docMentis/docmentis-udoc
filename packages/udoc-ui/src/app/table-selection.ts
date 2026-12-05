@@ -1,50 +1,10 @@
-// What Delete and Cut take out of a table, as Word and PowerPoint cut it,
-// by the innermost `TableSelection`: `Cells` their text, `Rows` or `Columns`
-// those tracks, `All` the table. Pure but for `deleteTableSelection`, which
-// issues the one edit the selection calls for.
-import type { ShapeSelection, TableSelection, TextSelection, UDocSelection, UDocType } from "@docmentis/udoc-wasm";
-import { allowsTableEdit } from "../geometry.js";
-import type { DocumentLayout, SelectionCapabilities } from "../geometry.js";
+// What Delete and Cut take out of a table, as Word and PowerPoint cut it: a
+// block of cells loses its text, whatever rows, columns or table it covers.
+// Deleting the table itself is the Table tab's, through `deleteTable`. Pure but
+// for `deleteTable` and `deleteTableSelection`, which issue the edits.
+import type { TextSelection, UDocSelection, UDocType } from "@docmentis/udoc-wasm";
+import type { DocumentLayout } from "../geometry.js";
 import type { WorkerClient } from "../worker/WorkerClient.js";
-
-/** The innermost `TableSelection` of cells, rows, columns or the whole table
- *  that `selection` holds — through a caret in a cell, a table in a shape or a
- *  shape in text — or `null` where it holds none: a caret or a range of text,
- *  in a cell too, is none. */
-export function innerTableSelection(selection: UDocSelection): TableSelection | null {
-    if ("presentation" in selection) {
-        const deck = selection.presentation;
-        return typeof deck === "object" && "shapes" in deck ? inShapeSelection(deck.shapes.selection) : null;
-    }
-    if ("image" in selection) {
-        const image = selection.image;
-        return typeof image === "object" && "shapes" in image ? inShapeSelection(image.shapes.selection) : null;
-    }
-    if ("wordprocessing" in selection) {
-        const word = selection.wordprocessing;
-        if (typeof word !== "object") return null;
-        if ("sectionText" in word) return inTextSelection(word.sectionText.selection);
-        if ("headerText" in word) return inTextSelection(word.headerText.selection);
-        if ("footerText" in word) return inTextSelection(word.footerText.selection);
-    }
-    return null;
-}
-
-function inShapeSelection(selection: ShapeSelection): TableSelection | null {
-    if ("shapeTable" in selection) return inTableSelection(selection.shapeTable[1]);
-    if ("shapeText" in selection) return inTextSelection(selection.shapeText[1]);
-    return null;
-}
-
-function inTextSelection(selection: TextSelection): TableSelection | null {
-    if ("table" in selection) return inTableSelection(selection.table.table);
-    if ("drawing" in selection) return inShapeSelection(selection.drawing.shape);
-    return null;
-}
-
-function inTableSelection(table: TableSelection): TableSelection | null {
-    return "cellText" in table ? inTextSelection(table.cellText.text) : table;
-}
 
 /** The one position the innermost table `text` is in takes in its story, as a
  *  range over it — what a delete of that table deletes. `null` outside a table. */
@@ -108,21 +68,11 @@ export async function deleteTable({ client, commit, docType }: TableDeleteHost):
 }
 
 /**
- * Delete what the innermost `TableSelection` selects, as Delete and Cut take
- * it: `Cells` lose their text, `Rows` or `Columns` go — the table where they
- * are all of it, since a table with none is no table — and `All` takes the
- * table. `capabilities` are the selection's, which say whether its rows or
- * columns may go.
+ * Delete what the innermost block of cells selects, as Delete and Cut take it
+ * in Word and PowerPoint: its cells lose their text and the table keeps every
+ * row and column, even where the block covers whole rows, whole columns or the
+ * table. Removing those is the Table tab's.
  */
-export async function deleteTableSelection(host: TableDeleteHost, capabilities: SelectionCapabilities): Promise<void> {
-    const selection = await host.client.selection();
-    const table = selection && innerTableSelection(selection);
-    if (!table) return;
-    const { client, commit } = host;
-    if ("cells" in table) return commit(() => client.executeOnSelection({ family: "table", kind: "clearCellText" }));
-    if ("rows" in table && allowsTableEdit(capabilities, "deleteRows"))
-        return commit(() => client.executeOnSelection({ family: "table", kind: "deleteRows" }));
-    if ("columns" in table && allowsTableEdit(capabilities, "deleteColumns"))
-        return commit(() => client.executeOnSelection({ family: "table", kind: "deleteColumns" }));
-    return deleteTable(host);
+export function deleteTableSelection({ client, commit }: TableDeleteHost): Promise<void> {
+    return commit(() => client.executeOnSelection({ family: "table", kind: "clearCellText" }));
 }

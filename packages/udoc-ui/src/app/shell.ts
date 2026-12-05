@@ -4246,11 +4246,11 @@ export function mountUIShell(
         // delete live while it holds a caret — it moves and restyles with one
         // in it — but deleting what is selected in it must not take it.
         if (allowsTextEdit(state.selectionCaps, "deleteText")) return deleteSelectionText(true);
-        // A selection in a table deletes what it selects — cells their text,
-        // whole rows or columns those tracks, the whole table the table — and
-        // never the frame holding it.
+        // A block of cells in a table loses its text, whatever rows, columns or
+        // table it covers — rows, columns and the table go from the Table tab —
+        // and never takes the frame holding it.
         if (allowsTableEdit(state.selectionCaps, "clearCellText"))
-            return deleteTableSelection({ client, commit, docType: state.docType }, state.selectionCaps);
+            return deleteTableSelection({ client, commit, docType: state.docType });
         if (shapeDocType()) edit = { family: "shape", kind: "deleteShapes" };
         else if (annotationsSelected()) edit = { family: "annotation", kind: "deleteAnnotations" };
         else edit = { family: "object", kind: "deleteObjects" };

@@ -747,8 +747,7 @@ function caretPoint(selection: SelectionGeometry | null): { page: number; point:
         const [a, , c] = quad.points;
         return { page: quad.page, point: { x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 } };
     }
-    // A block of a table's cells, or its whole rows, before the frame holding
-    // it.
+    // A block of a table's cells, before the frame holding it.
     const cell = selection?.cells[0];
     if (cell) return boxCenter(cell);
     const object = selection?.objects[0];

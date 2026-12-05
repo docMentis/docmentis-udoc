@@ -37,8 +37,6 @@ import type {
     SelectionBox,
     SelectionQuad,
     SelectionHandle,
-    SelectionTrackBand,
-    SelectionTracks,
     HeaderBands,
     SelectionGeometry,
     PeerSelectionGeometry,
@@ -377,16 +375,7 @@ export function pagesOnScreen(views: readonly PageView[], width: number, height:
 // parallelogram, so rotation and skew render correctly. A text highlight is a
 // `SelectionQuad` instead — four corners already on the page — since the text
 // under it may be bent by a warp, which no parallelogram follows.
-export type {
-    SelectionBox,
-    SelectionQuad,
-    SelectionHandle,
-    SelectionTrackBand,
-    SelectionTracks,
-    HeaderBands,
-    SelectionGeometry,
-    PeerSelectionGeometry,
-};
+export type { SelectionBox, SelectionQuad, SelectionHandle, HeaderBands, SelectionGeometry, PeerSelectionGeometry };
 
 // What a dragged selection snaps to — the engine's declarations, in the same
 // page-local points: the sides and centre lines of the page and of every other
