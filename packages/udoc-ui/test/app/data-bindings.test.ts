@@ -59,14 +59,19 @@ test("filling in makes up what the sample data lacks: a title, a choice's first 
                 rating: { text: { values: ["low", "high"] } },
                 vip: "bool",
                 funds: { array: { item: { object: { properties: { fund_name: { text: { values: [] } } } } } } },
+                items: { array: { item: { text: { values: [] } } } },
+                notes: { array: {} },
             },
         },
     };
+    // In an array's item, a title after the item, numbered.
     assert.deepEqual(filledInSample(undefined, schema), {
         customer: { name: "Customer Name" },
         rating: "low",
         vip: true,
-        funds: [{ fund_name: "Funds Fund Name" }, { fund_name: "Funds Fund Name" }, { fund_name: "Funds Fund Name" }],
+        funds: [{ fund_name: "Fund Name 1" }, { fund_name: "Fund Name 2" }, { fund_name: "Fund Name 3" }],
+        items: ["Item 1", "Item 2", "Item 3"],
+        notes: ["Item 1", "Item 2", "Item 3"],
     });
     // What it holds stays, an empty text, false and an empty array among it;
     // its items are filled in as made-up items are.
@@ -76,7 +81,9 @@ test("filling in makes up what the sample data lacks: a title, a choice's first 
             customer: { name: "" },
             rating: "low",
             vip: false,
-            funds: [{ fund_name: "Funds Fund Name" }, { fund_name: "Alpha" }],
+            funds: [{ fund_name: "Fund Name 1" }, { fund_name: "Alpha" }],
+            items: ["Item 1", "Item 2", "Item 3"],
+            notes: ["Item 1", "Item 2", "Item 3"],
         },
     );
     assert.deepEqual(filledInSample({ funds: [] }, schema).funds, []);

@@ -93,16 +93,31 @@ function titleOf(path: SamplePath): string {
         .join(" ");
 }
 
-/** A value made up for what `schema` holds at `path`: text its path's title,
- *  or a choice's first value; `true`, so what a condition holds shows; three
- *  items; an object of a value for each of its properties. */
+/** The text made up for `path`: its names' title — "Customer Name" — or in an
+ *  array's item, the title of the names after the item and the item's number,
+ *  so each item reads apart: "Name 1" for the first fund's name, and "Item 1"
+ *  for the first of an array of text. */
+function madeUpText(path: SamplePath): string {
+    let item = -1;
+    path.forEach((step, at) => {
+        if (typeof step === "number") item = at;
+    });
+    if (item < 0) return titleOf(path);
+    const number = (path[item] as number) + 1;
+    return `${titleOf(path.slice(item + 1)) || "Item"} ${number}`;
+}
+
+/** A value made up for what `schema` holds at `path`: text its title
+ *  ({@link madeUpText}), or a choice's first value; `true`, so what a
+ *  condition holds shows; three items; an object of a value for each of its
+ *  properties. */
 function madeUpSample(schema: BindingSchema, path: SamplePath): BindingValue {
     if (schema === "bool") return true;
-    if ("text" in schema) return schema.text.values[0] ?? titleOf(path);
+    if ("text" in schema) return schema.text.values[0] ?? madeUpText(path);
     if ("array" in schema) {
         const item = schema.array.item;
         return Array.from({ length: MADE_UP_ITEMS }, (_, index) =>
-            item === undefined ? titleOf(path) : madeUpSample(item, [...path, index]),
+            item === undefined ? madeUpText([...path, index]) : madeUpSample(item, [...path, index]),
         );
     }
     const object: BindingData = {};
@@ -114,7 +129,8 @@ function madeUpSample(schema: BindingSchema, path: SamplePath): BindingValue {
 
 /** `sample`, a template's sample data, with a value made up for each name
  *  `schema` holds that it lacks — what the Data panel's Fill In writes into
- *  it: text its path's title, or a choice's first value; `true`; three items;
+ *  it: text its title, numbered in an array's item ({@link madeUpText}), or a
+ *  choice's first value; `true`; three items;
  *  an object a value for each of its properties. Its own values are kept, an
  *  empty text or an empty array among them, and its arrays' items as many as
  *  it holds, each filled in as a made-up item is. */

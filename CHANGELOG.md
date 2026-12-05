@@ -25,6 +25,11 @@ listed once, by package. Its major and minor version are those of the
   `Repeat · fund in funds`, `Condition · not closed`, `Choice · rating`,
   `Option · "low" "high"`. The prompt said "If", "If not", "Choose" and
   "When", and the bar wrote ∈ and ¬ for `in` and `not`.
+- The Data panel's Generate Sample Data, and Preview where the sample data
+  lacks a value, number what they make up for each item of a list, titled by
+  what follows the item: "Item 1", "Item 2" and "Item 3" for a list of text,
+  and "Name 1" for the first fund's name. Every item was the same, "Items" or
+  "Funds Name".
 
 #### Fixed
 
