@@ -1,12 +1,14 @@
 import type { UDocType, WasmSession } from "@docmentis/udoc-wasm";
 
+import { callIn } from "./call.ts";
 import { TOOLS } from "./catalog.ts";
-import { callIn, listIn } from "./run.ts";
-import type { ToolListOptions } from "./run.ts";
+import { listIn } from "./list.ts";
+import type { ToolListOptions } from "./list.ts";
 import type { ToolDefinition, ToolResult } from "./tool.ts";
 
-export type { JsonSchema, ObjectSchema, ToolDefinition, ToolResult } from "./tool.ts";
-export type { ToolListOptions } from "./run.ts";
+export type { ToolListOptions } from "./list.ts";
+export type { JsonSchema, ObjectSchema } from "./schema.ts";
+export type { ToolDefinition, ToolResult } from "./tool.ts";
 
 /**
  * The tools for a document of `docType`: what a host gives a model, as the

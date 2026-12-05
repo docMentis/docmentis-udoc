@@ -1,4 +1,27 @@
-import type { JsonSchema } from "./tool.ts";
+/**
+ * A JSON Schema, in the part of the standard the tools use: what a tool takes,
+ * and what the data of its result holds. A call's input is checked against its
+ * tool's schema before the tool runs.
+ */
+export interface JsonSchema {
+    readonly type?: "object" | "array" | "string" | "number" | "integer" | "boolean" | "null";
+    readonly description?: string;
+    /** An object's properties, each by its name. */
+    readonly properties?: Readonly<Record<string, JsonSchema>>;
+    /** The properties an object must have. */
+    readonly required?: readonly string[];
+    /** `false` when an object may have no property but its `properties`. */
+    readonly additionalProperties?: boolean;
+    /** What each of an array's items is. */
+    readonly items?: JsonSchema;
+    /** The values allowed, when only these are. */
+    readonly enum?: readonly (string | number | boolean | null)[];
+}
+
+/** The JSON Schema of an object, which a tool's input and its result's data are. */
+export interface ObjectSchema extends JsonSchema {
+    readonly type: "object";
+}
 
 /**
  * What is wrong with `value` as `schema` describes it, in words a model can act

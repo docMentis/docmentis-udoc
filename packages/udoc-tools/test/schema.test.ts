@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { problemWith } from "../src/schema.ts";
-import type { ObjectSchema } from "../src/tool.ts";
+import type { ObjectSchema } from "../src/schema.ts";
 
 const schema: ObjectSchema = {
     type: "object",
