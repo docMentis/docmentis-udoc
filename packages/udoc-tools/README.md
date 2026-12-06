@@ -20,11 +20,15 @@ import { callTool, listTools } from "@docmentis/udoc-tools";
 // Anywhere: the tools to tell a model about.
 const tools = listTools("presentation");
 
-// In the worker that holds the session: run a call.
-const result = await callTool(session, call.name, call.input);
-// result.text for the model, and result.isError when the tool did nothing,
-// with result.text saying why.
+// In the worker that holds the session: run a call. It returns what the tool
+// returns, typed by its name.
+const { text } = await callTool(session, "echo", { text: "Hello" });
 ```
+
+Each tool declares its input and its output, and the list gives both as JSON
+Schema. A call that fails rejects with a `UDocError` saying why: no document
+open, no such tool, input its schema rejects, or the tool failing. A host hands
+the model the output as JSON, or the error's message, marked as an error.
 
 A viewer lists the tools with `{ readOnly: true }`, so it offers only those that
 read. That decides what is offered, and refuses nothing.

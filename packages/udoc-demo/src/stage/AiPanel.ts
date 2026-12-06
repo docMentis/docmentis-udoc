@@ -132,17 +132,16 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
             const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
             for (const block of message.content) {
                 if (block.type !== "tool_use") continue;
-                const result = await editor.callTool(block.name, block.input);
-                say(
-                    result.isError ? "tool failed" : "tool",
-                    `${block.name} ${JSON.stringify(block.input)}\n${result.text}`,
-                );
-                results.push({
-                    type: "tool_result",
-                    tool_use_id: block.id,
-                    content: result.text,
-                    is_error: result.isError === true,
-                });
+                let content: string;
+                let failed = false;
+                try {
+                    content = JSON.stringify(await editor.callTool(block.name, block.input));
+                } catch (error) {
+                    content = error instanceof Error ? error.message : String(error);
+                    failed = true;
+                }
+                say(failed ? "tool failed" : "tool", `${block.name} ${JSON.stringify(block.input)}\n${content}`);
+                results.push({ type: "tool_result", tool_use_id: block.id, content, is_error: failed });
             }
             messages.push({ role: "user", content: results });
         }

@@ -6,7 +6,8 @@
 // worker.
 
 import type { PerfSummary } from "../performance/index.js";
-import type { ToolListOptions, ToolResult } from "@docmentis/udoc-tools";
+import type { ToolListOptions } from "@docmentis/udoc-tools";
+import type { UDocErrorCode, UDocErrorDetail } from "@docmentis/udoc-wasm/error";
 import type {
     AcroFormField,
     ActionHideTarget,
@@ -2362,14 +2363,18 @@ export interface CallToolRequest {
     input: unknown;
 }
 
+/** What a tool call came to: what the tool returned, or why it failed. */
+export type CallToolOutcome =
+    | { output: unknown }
+    | { error: { code: UDocErrorCode; message: string; detail?: UDocErrorDetail } };
+
 /**
- * What a tool call did: its result, and the document's layout when the tool
- * changed the document, which it did as a committing edit does.
+ * What a tool call did. A tool that fails replies as any failed request does,
+ * but for one that edits the document, which may have edited it before it
+ * failed: that replies with why, and, either way, with the document's layout,
+ * as a committing edit does.
  */
-export interface CallToolReply {
-    result: ToolResult;
-    layout?: DocumentLayout;
-}
+export type CallToolReply = CallToolOutcome & { layout?: DocumentLayout };
 
 /**
  * Serialize the session's CRDT for sync with a peer. Replies with the bytes

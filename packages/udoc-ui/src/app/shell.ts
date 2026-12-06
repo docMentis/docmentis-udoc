@@ -1,5 +1,5 @@
 import { UDocError } from "@docmentis/udoc-wasm/error";
-import type { ToolDefinition, ToolListOptions, ToolResult } from "@docmentis/udoc-tools";
+import type { ToolDefinition, ToolListOptions } from "@docmentis/udoc-tools";
 
 import { localCollaborationService } from "../worker/LocalCollaborationService.js";
 import type { WorkerClient } from "../worker/WorkerClient.js";
@@ -320,7 +320,7 @@ export interface UIShell {
     /** The udoc-tools tools for the document, as `options` asks; none with none open. */
     listTools: (options: ToolListOptions) => Promise<ToolDefinition[]>;
     /** Run a udoc-tools tool on the document; one that edits it is a committing edit. */
-    callTool: (name: string, input: unknown) => Promise<ToolResult>;
+    callTool: (name: string, input: unknown) => Promise<unknown>;
     /** Serialize the CRDT for sync with a peer (an opaque blob for {@link merge}). */
     snapshot: () => Promise<Uint8Array>;
     /** Save the open document as `format`, else its source format, faithfully — the bytes reopen as the same document; a `strategy` other than `"rewrite"` writes over the original; without one, the engine's for the format; a CSV split by `delimiter`, else the one it was opened with. */
@@ -3143,10 +3143,11 @@ export function mountUIShell(
 
     // Run a udoc-tools tool on the document. One that edited it is followed by
     // what follows any edit.
-    async function callTool(name: string, input: unknown): Promise<ToolResult> {
-        const { result, layout } = await client.callTool(name, input);
-        if (layout) edited(layout);
-        return result;
+    async function callTool(name: string, input: unknown): Promise<unknown> {
+        const reply = await client.callTool(name, input);
+        if (reply.layout) edited(reply.layout);
+        if ("error" in reply) throw new UDocError(reply.error.code, reply.error.message, reply.error.detail);
+        return reply.output;
     }
 
     // Insert a drawn annotation: build it (the canvas mapped the gesture into

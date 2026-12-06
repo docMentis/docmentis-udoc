@@ -1,42 +1,45 @@
 import type { WasmSession } from "@docmentis/udoc-wasm";
+import { UDocError } from "@docmentis/udoc-wasm/error";
 import * as z from "zod";
 
 import { TOOLS } from "./catalog.ts";
-import { ToolError } from "./tool.ts";
-import type { ToolResult } from "./tool.ts";
+import type { ToolInput, ToolOutput } from "./catalog.ts";
 
 /**
- * Run the tool `name` on the document `session` holds, with the `input` a model
- * or a program gave it. Runs where the session is, in its worker.
+ * Runs the tool `name` on the document `session` holds, with `input` from a
+ * model or a program, in the worker that holds the session. Resolves with what
+ * the tool returns, checked against its output schema, or rejects with a
+ * `UDocError` saying why: no document open, no such tool, input its schema
+ * rejects, or the tool failing.
  *
- * A failure the caller can act on comes back as a result with `isError` set,
- * its `text` saying what was wrong: no such tool for the document, input its
- * schema doesn't take, or what the tool itself found wrong. Anything else, such
- * as the engine failing, is thrown.
- *
- * A tool edits through the session as any edit does, so after one that writes,
- * the host does what it does after an edit.
+ * After a tool that writes, the host does what it does after an edit.
  */
-export async function callTool(session: WasmSession, name: string, input: unknown): Promise<ToolResult> {
+export async function callTool<Name extends string>(
+    session: WasmSession,
+    name: Name,
+    input: ToolInput<Name>,
+): Promise<ToolOutput<Name>> {
     const docType = session.docType();
-    if (docType === undefined) return failure("No document is open.");
+    if (docType === undefined) throw new UDocError("invalidRequest", "No document is open.");
     const available = TOOLS.filter((tool) => tool.docTypes.includes(docType));
     const tool = available.find((candidate) => candidate.name === name);
     if (tool === undefined) {
         const names = available.map((candidate) => `\`${candidate.name}\``);
         const offered = names.length === 0 ? "It has none." : `Its tools are ${names.join(", ")}.`;
-        return failure(`There is no tool \`${name}\` for this document. ${offered}`);
+        throw new UDocError("notFound", `There is no tool \`${name}\` for this document. ${offered}`);
     }
     const parsed = tool.input.safeParse(input);
-    if (!parsed.success) return failure(z.prettifyError(parsed.error));
+    if (!parsed.success) throw new UDocError("invalidRequest", z.prettifyError(parsed.error));
+    let output: unknown;
     try {
-        return await tool.run(session, parsed.data);
+        output = await tool.run(session, parsed.data);
     } catch (error) {
-        if (error instanceof ToolError) return failure(error.message);
-        throw error;
+        throw UDocError.from(error);
     }
-}
-
-function failure(text: string): ToolResult {
-    return { text, isError: true };
+    const checked = tool.output.safeParse(output);
+    if (!checked.success) {
+        const why = z.prettifyError(checked.error);
+        throw new UDocError("internal", `The tool \`${name}\` returned what its output schema doesn't take: ${why}`);
+    }
+    return checked.data as ToolOutput<Name>;
 }

@@ -3,7 +3,7 @@ import type { Wrapper } from "./worker/WorkerClient.js";
 import type { WasmLocateOptions } from "./worker/wasm-loader.js";
 import type { UIExtension } from "./extension.js";
 import { UDocError } from "@docmentis/udoc-wasm/error";
-import type { ToolDefinition, ToolListOptions, ToolResult } from "@docmentis/udoc-tools";
+import type { ToolDefinition, ToolInput, ToolListOptions, ToolOutput } from "@docmentis/udoc-tools";
 import { mountUIShell } from "./app/shell.js";
 import type { UIShell } from "./app/shell.js";
 import type { RemoteCheckpointResponse } from "./app/remote.js";
@@ -1146,15 +1146,16 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
 
     /**
      * Call the tool `name` of `@docmentis/udoc-tools` on the open document,
-     * with the `input` a model or a program gave it: one of those
-     * {@link listTools} lists. Resolves with the tool's result, its
-     * `isError` set when the call did nothing, its `text` saying why. A tool
-     * that edits the document does so as {@link execute} does, so the edit
-     * undoes, saves and reaches collaborators as any other. Rejects with no
-     * document open.
+     * with `input`: one of those {@link listTools} lists. Resolves with what
+     * the tool returns, typed by its name when that's written in the call, in
+     * which case a name no tool has doesn't compile. Rejects with a
+     * `UDocError` saying why when the call fails: no document open, no such
+     * tool, input its schema rejects, or the tool failing. A tool that edits
+     * the document does so as {@link execute} does, so the edit undoes, saves
+     * and reaches collaborators as any other.
      */
-    callTool(name: string, input: unknown): Promise<ToolResult> {
-        return this.shell.callTool(name, input);
+    callTool<Name extends string>(name: Name, input: ToolInput<Name>): Promise<ToolOutput<Name>> {
+        return this.shell.callTool(name, input) as Promise<ToolOutput<Name>>;
     }
 
     // --- Page annotations (the calls of @docmentis/udoc-viewer 0.7) ----------------

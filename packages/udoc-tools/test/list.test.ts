@@ -7,7 +7,7 @@ import { test } from "node:test";
 
 import { listTools } from "../src/list.ts";
 
-test("a document's tools come with their input as JSON Schema", () => {
+test("a document's tools come with their input and output as JSON Schema", () => {
     assert.deepEqual(listTools("presentation"), [
         {
             name: "echo",
@@ -16,6 +16,13 @@ test("a document's tools come with their input as JSON Schema", () => {
                 $schema: "https://json-schema.org/draft/2020-12/schema",
                 type: "object",
                 properties: { text: { type: "string", description: "The text to say back." } },
+                required: ["text"],
+                additionalProperties: false,
+            },
+            outputSchema: {
+                $schema: "https://json-schema.org/draft/2020-12/schema",
+                type: "object",
+                properties: { text: { type: "string", description: "The text it was given." } },
                 required: ["text"],
                 additionalProperties: false,
             },

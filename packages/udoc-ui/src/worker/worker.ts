@@ -32,6 +32,7 @@ import { defaultDpiForDocType, defaultFitForDocType, defaultScrollModeForDocType
 import type {
     AnchorShift,
     BindingEntry,
+    CallToolOutcome,
     CallToolReply,
     ExtensionRequest,
     FormWidget,
@@ -3177,14 +3178,25 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "callTool": {
                 if (!session) throw new Error("engine worker: callTool before open");
-                const result = await callTool(session, msg.name, msg.input);
-                // A call that did something, of a tool that isn't read only,
-                // edited the document: what follows an `execute` follows it.
-                const wrote =
-                    !result.isError &&
-                    !listTools(session.docType()!, { readOnly: true }).some((tool) => tool.name === msg.name);
-                if (!wrote) {
-                    reply(id, { result } satisfies CallToolReply);
+                // A tool that edits the document may have edited it even when
+                // it then fails: what follows an `execute` follows its call
+                // either way, so the view keeps up with what it did.
+                const docType = session.docType();
+                const writes =
+                    docType !== undefined &&
+                    listTools(docType).some((tool) => tool.name === msg.name && !tool.readOnly);
+                let outcome: CallToolOutcome;
+                try {
+                    outcome = { output: await callTool(session, msg.name, msg.input) };
+                } catch (error) {
+                    const failure = UDocError.from(error);
+                    // A crash took the session with it, leaving nothing to lay out.
+                    if (!writes || failure.code === "crashed") throw failure;
+                    const { code, message, detail } = failure;
+                    outcome = { error: { code, message, ...(detail && { detail }) } };
+                }
+                if (!writes) {
+                    reply(id, outcome satisfies CallToolReply);
                     break;
                 }
                 const layout = layoutOf(session);
@@ -3193,7 +3205,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 emitPlanes(session);
                 scheduleFrame();
                 startComposeAhead(session);
-                reply(id, { result, layout } satisfies CallToolReply);
+                reply(id, { ...outcome, layout } satisfies CallToolReply);
                 break;
             }
             case "snapshot": {

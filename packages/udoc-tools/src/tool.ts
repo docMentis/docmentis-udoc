@@ -2,9 +2,13 @@ import type { UDocType, WasmSession } from "@docmentis/udoc-wasm";
 import type * as z from "zod";
 
 /** A tool. It runs in the worker that holds the session. */
-export interface Tool<Input extends z.ZodObject = z.ZodObject> {
+export interface Tool<
+    Name extends string = string,
+    Input extends z.ZodObject = z.ZodObject,
+    Output extends z.ZodObject = z.ZodObject,
+> {
     /** Its name: lowercase words joined by `_`. */
-    readonly name: string;
+    readonly name: Name;
     /** What it does and when to use it, written for the model. */
     readonly description: string;
     /**
@@ -12,30 +16,24 @@ export interface Tool<Input extends z.ZodObject = z.ZodObject> {
      * rather than dropped. A call's input is checked against it before `run`.
      */
     readonly input: Input;
+    /** What it returns: an object, as MCP's structured output is. */
+    readonly output: Output;
     /** Whether it only reads the document. */
     readonly readOnly: boolean;
     /** The doc types it works on. */
     readonly docTypes: readonly UDocType[];
-    run(session: WasmSession, input: z.infer<Input>): ToolResult | Promise<ToolResult>;
+    /**
+     * Runs the tool on the session, with its checked input. Resolves with its
+     * output, or rejects with a `UDocError` saying why it failed, its code for
+     * a program to branch on; anything else it throws reaches the caller as an
+     * `internal` one.
+     */
+    run(session: WasmSession, input: z.infer<Input>): Promise<z.infer<Output>>;
 }
 
-/** What a call returns. */
-export interface ToolResult {
-    /** For the model to read. */
-    readonly text: string;
-    /** Set when the tool did nothing; `text` says why. */
-    readonly isError?: boolean;
-}
-
-/** Types a tool's `run` by its `input`. */
-export function defineTool<Input extends z.ZodObject>(tool: Tool<Input>): Tool<Input> {
+/** Types a tool's `run` by its `input` and `output`, and keeps its name's type. */
+export function defineTool<Name extends string, Input extends z.ZodObject, Output extends z.ZodObject>(
+    tool: Tool<Name, Input, Output>,
+): Tool<Name, Input, Output> {
     return tool;
-}
-
-/** A failure for the model to act on. The caller gets it as a result with `isError` set. */
-export class ToolError extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = "ToolError";
-    }
 }
