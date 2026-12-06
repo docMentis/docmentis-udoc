@@ -52,6 +52,14 @@ listed once, by package. Its major and minor version are those of the
 
 ### udoc-viewer and udoc-editor
 
+#### Added
+
+- `listTools()` lists the tools of `@docmentis/udoc-tools` for the open
+  document, to hand an AI agent, and `callTool(name, input)` runs one on it,
+  as the agent or a script calls it. A tool that edits the document does so
+  as `execute` does, so its edit undoes, saves and reaches collaborators as
+  any other.
+
 #### Changed
 
 - Download gives the file the document was opened from, byte for byte, until

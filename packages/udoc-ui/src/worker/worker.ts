@@ -32,6 +32,7 @@ import { defaultDpiForDocType, defaultFitForDocType, defaultScrollModeForDocType
 import type {
     AnchorShift,
     BindingEntry,
+    CallToolReply,
     ExtensionRequest,
     FormWidget,
     HistoryOp,
@@ -81,6 +82,7 @@ import type {
 import { UDocError } from "@docmentis/udoc-wasm/error";
 import { addFormatWasmFor, formatWasmUrl } from "@docmentis/udoc-wasm/format-wasm";
 import type { FormatWasmLocation } from "@docmentis/udoc-wasm/format-wasm";
+import { callTool, listTools } from "@docmentis/udoc-tools";
 import type { AcroForm, UDocCommand, UDocOutcome } from "@docmentis/udoc-wasm";
 import { createLanes } from "./lanes.js";
 import type { Job, Task } from "./lanes.js";
@@ -3164,6 +3166,34 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 scheduleFrame();
                 startComposeAhead(session);
                 reply(id, outcome ? { ...layout, outcome } : layout);
+                break;
+            }
+            case "listTools": {
+                // None with no document open, as with an extension document's
+                // session, which opens nothing.
+                const docType = session?.docType();
+                reply(id, docType === undefined ? [] : listTools(docType, msg.options));
+                break;
+            }
+            case "callTool": {
+                if (!session) throw new Error("engine worker: callTool before open");
+                const result = await callTool(session, msg.name, msg.input);
+                // A call that did something, of a tool that isn't read only,
+                // edited the document: what follows an `execute` follows it.
+                const wrote =
+                    !result.isError &&
+                    !listTools(session.docType()!, { readOnly: true }).some((tool) => tool.name === msg.name);
+                if (!wrote) {
+                    reply(id, { result } satisfies CallToolReply);
+                    break;
+                }
+                const layout = layoutOf(session);
+                emitSelection(false);
+                emitHistory();
+                emitPlanes(session);
+                scheduleFrame();
+                startComposeAhead(session);
+                reply(id, { result, layout } satisfies CallToolReply);
                 break;
             }
             case "snapshot": {

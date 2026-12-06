@@ -4,9 +4,10 @@
 // An example is an app of its own, which installs @docmentis/udoc-viewer and
 // @docmentis/udoc-editor from npm. Here each one is copied out of the repo, so
 // that nothing resolves through the workspace's node_modules, and installed
-// with udoc-ui, the viewer and the editor packed from this checkout in npm's
-// place; the engine, @docmentis/udoc-wasm, comes from npm at the version they
-// pin. It is built for production, served, and opened in headless Chromium.
+// with udoc-tools, udoc-ui, the viewer and the editor packed from this
+// checkout in npm's place; the engine, @docmentis/udoc-wasm, comes from npm
+// at the version they pin. It is built for production, served, and opened in
+// headless Chromium.
 // It passes when the viewer and the editor each show a rendered page, with no
 // console error, no uncaught error and no failed request: the bundler kept the
 // engine's binary, its fonts and the workers where the packages find them.
@@ -38,7 +39,7 @@ import { root } from "./packages.mjs";
 const examples = join(root, "examples");
 
 /** What an example installs of this checkout's, packed. */
-const PACKED = ["@docmentis/udoc-ui", "@docmentis/udoc-viewer", "@docmentis/udoc-editor"];
+const PACKED = ["@docmentis/udoc-tools", "@docmentis/udoc-ui", "@docmentis/udoc-viewer", "@docmentis/udoc-editor"];
 
 /**
  * What examples/ holds that isn't an integration recipe: shockwave, an app with

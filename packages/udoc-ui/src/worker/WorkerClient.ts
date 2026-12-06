@@ -75,12 +75,14 @@ import type {
     WordprocessingOutline,
 } from "@docmentis/udoc-wasm";
 import { UDocError } from "@docmentis/udoc-wasm/error";
+import type { ToolDefinition, ToolListOptions } from "@docmentis/udoc-tools";
 import type {
     AnchorShift,
     BindingEntry,
     BindingOptionRef,
     BindingOtherwiseRef,
     BindingPlaceRef,
+    CallToolReply,
     FormWidget,
     MediaFile,
     PageAnnotations,
@@ -1222,6 +1224,25 @@ export class WorkerClient {
      */
     async execute(command: UDocCommand): Promise<DocumentLayout> {
         return (await this.#send({ type: "execute", command })) as DocumentLayout;
+    }
+
+    /** The udoc-tools tools for the open document, as `options` asks; none with none open. */
+    async listTools(options: ToolListOptions): Promise<ToolDefinition[]> {
+        return (await this.#send({ type: "listTools", options })) as ToolDefinition[];
+    }
+
+    /**
+     * Run the udoc-tools tool `name` with `input`. Only a call that edited the
+     * document replies with a layout, so only that one drops the thumbnails,
+     * as {@link execute} does.
+     */
+    async callTool(name: string, input: unknown): Promise<CallToolReply> {
+        const reply = (await this.#send({ type: "callTool", name, input })) as CallToolReply;
+        if (reply.layout) {
+            this.invalidateThumbnails();
+            for (const listener of this.#documentChangedListeners) listener();
+        }
+        return reply;
     }
 
     /**

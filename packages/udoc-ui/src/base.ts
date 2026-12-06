@@ -3,6 +3,7 @@ import type { Wrapper } from "./worker/WorkerClient.js";
 import type { WasmLocateOptions } from "./worker/wasm-loader.js";
 import type { UIExtension } from "./extension.js";
 import { UDocError } from "@docmentis/udoc-wasm/error";
+import type { ToolDefinition, ToolListOptions, ToolResult } from "@docmentis/udoc-tools";
 import { mountUIShell } from "./app/shell.js";
 import type { UIShell } from "./app/shell.js";
 import type { RemoteCheckpointResponse } from "./app/remote.js";
@@ -1130,6 +1131,30 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      */
     execute(command: UDocCommand): Promise<UDocOutcome | undefined> {
         return this.shell.execute(command);
+    }
+
+    /**
+     * The tools of `@docmentis/udoc-tools` for the open document, to hand a
+     * model or a program: each a name, a description written for a model, and
+     * the JSON Schema of its input, for {@link callTool}. `readOnly` lists only
+     * those that only read. None with no document open, or with one the engine
+     * doesn't open, such as a web page.
+     */
+    listTools(options: ToolListOptions = {}): Promise<ToolDefinition[]> {
+        return this.shell.listTools(options);
+    }
+
+    /**
+     * Call the tool `name` of `@docmentis/udoc-tools` on the open document,
+     * with the `input` a model or a program gave it: one of those
+     * {@link listTools} lists. Resolves with the tool's result, its
+     * `isError` set when the call did nothing, its `text` saying why. A tool
+     * that edits the document does so as {@link execute} does, so the edit
+     * undoes, saves and reaches collaborators as any other. Rejects with no
+     * document open.
+     */
+    callTool(name: string, input: unknown): Promise<ToolResult> {
+        return this.shell.callTool(name, input);
     }
 
     // --- Page annotations (the calls of @docmentis/udoc-viewer 0.7) ----------------

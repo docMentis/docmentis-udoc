@@ -1,4 +1,5 @@
 import { UDocError } from "@docmentis/udoc-wasm/error";
+import type { ToolDefinition, ToolListOptions, ToolResult } from "@docmentis/udoc-tools";
 
 import { localCollaborationService } from "../worker/LocalCollaborationService.js";
 import type { WorkerClient } from "../worker/WorkerClient.js";
@@ -316,6 +317,10 @@ export interface UIShell {
     getCellRects: (range: string) => Promise<{ range: string; rects: { page: number; rect: PageRect }[] }>;
     /** Execute an arbitrary, doc-type-tagged {@link UDocCommand} — the single write seam; a committing edit, resolving with what the command did. */
     execute: (command: UDocCommand) => Promise<UDocOutcome | undefined>;
+    /** The udoc-tools tools for the document, as `options` asks; none with none open. */
+    listTools: (options: ToolListOptions) => Promise<ToolDefinition[]>;
+    /** Run a udoc-tools tool on the document; one that edits it is a committing edit. */
+    callTool: (name: string, input: unknown) => Promise<ToolResult>;
     /** Serialize the CRDT for sync with a peer (an opaque blob for {@link merge}). */
     snapshot: () => Promise<Uint8Array>;
     /** Save the open document as `format`, else its source format, faithfully — the bytes reopen as the same document; a `strategy` other than `"rewrite"` writes over the original; without one, the engine's for the format; a CSV split by `delimiter`, else the one it was opened with. */
@@ -2871,7 +2876,11 @@ export function mountUIShell(
     async function commit(run: () => Promise<DocumentLayout>): Promise<void> {
         if (store.getState().status !== "ready") return;
         if (openedCheckpoint) throw new Error("the open document is a checkpoint, which can't be edited");
-        const layout = await run();
+        edited(await run());
+    }
+
+    /** What follows an edit the document's `layout` came back from. */
+    function edited(layout: DocumentLayout): void {
         store.dispatch({
             type: "DOC_RELAYOUT",
             pageCount: layout.pageCount ?? null,
@@ -3130,6 +3139,14 @@ export function mountUIShell(
             return layout;
         });
         return outcome;
+    }
+
+    // Run a udoc-tools tool on the document. One that edited it is followed by
+    // what follows any edit.
+    async function callTool(name: string, input: unknown): Promise<ToolResult> {
+        const { result, layout } = await client.callTool(name, input);
+        if (layout) edited(layout);
+        return result;
     }
 
     // Insert a drawn annotation: build it (the canvas mapped the gesture into
@@ -5181,6 +5198,8 @@ export function mountUIShell(
         getCellRects,
         clearSelection,
         execute,
+        listTools: (options) => client.listTools(options),
+        callTool,
         snapshot,
         saveToBytes,
         saveToPackage,

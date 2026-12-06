@@ -6,6 +6,7 @@
 // worker.
 
 import type { PerfSummary } from "../performance/index.js";
+import type { ToolListOptions, ToolResult } from "@docmentis/udoc-tools";
 import type {
     AcroFormField,
     ActionHideTarget,
@@ -2343,6 +2344,34 @@ export interface ExecuteRequest {
 }
 
 /**
+ * List the udoc-tools tools for the session's document, as `options` asks.
+ * Replies with their definitions, none with no document open.
+ */
+export interface ListToolsRequest {
+    type: "listTools";
+    options: ToolListOptions;
+}
+
+/**
+ * Run the udoc-tools tool `name` on the session with `input`, as a model or a
+ * program called it. Replies with a {@link CallToolReply}.
+ */
+export interface CallToolRequest {
+    type: "callTool";
+    name: string;
+    input: unknown;
+}
+
+/**
+ * What a tool call did: its result, and the document's layout when the tool
+ * changed the document, which it did as a committing edit does.
+ */
+export interface CallToolReply {
+    result: ToolResult;
+    layout?: DocumentLayout;
+}
+
+/**
  * Serialize the session's CRDT for sync with a peer. Replies with the bytes
  * (an `ArrayBuffer`) to feed another session's {@link MergeRequest}.
  */
@@ -2792,6 +2821,8 @@ export type WorkerRequest =
     | CopyRequest
     | PlainTextRequest
     | ExecuteRequest
+    | ListToolsRequest
+    | CallToolRequest
     | ExecuteOnSelectionRequest
     | MoveToCellRequest
     | MoveToRevisionGroupRequest
