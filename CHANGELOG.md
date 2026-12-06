@@ -59,7 +59,10 @@ listed once, by package. Its major and minor version are those of the
   as the agent or a script calls it, resolving with what the tool returns,
   typed by its name, and rejecting with a `ToolError`, exported, for the
   tool's own failure. A tool that edits the document does so as `execute`
-  does, so its edit undoes, saves and reaches collaborators as any other.
+  does, so its edit undoes, saves and reaches collaborators as any other. The
+  first tool, `find_text`, finds text in a PDF, a presentation, a Word
+  document or a workbook: each match with its page, or in a workbook its sheet
+  and its cell, and the words around it.
 
 #### Changed
 
@@ -85,7 +88,8 @@ listed once, by package. Its major and minor version are those of the
 - `UDocSession.listTools()` lists the tools of `@docmentis/udoc-tools` for
   the document, and `callTool(name, input)` runs one on it, resolving with
   what the tool returns, typed by its name, and rejecting with a `ToolError`,
-  exported, for the tool's own failure, as the viewer and the editor do.
+  exported, for the tool's own failure, as the viewer and the editor do, with
+  their tools: `find_text` so far.
 
 ### udoc-demo
 

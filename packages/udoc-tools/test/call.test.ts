@@ -1,35 +1,47 @@
 /**
  * Calling a tool: the call reaching its tool and resolving with what it
  * returns, and each failure rejected, its message saying why. The session is
- * a stand-in that knows only its doc type, so no engine is loaded.
+ * a stand-in that knows only its doc type and the one match its search finds,
+ * so no engine is loaded.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { UDocType, WasmSession } from "@docmentis/udoc-wasm";
+import type { SearchBatch, UDocType, WasmSession } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../src/call.ts";
 
 function sessionOf(docType: UDocType | undefined): WasmSession {
-    return { docType: () => docType } as unknown as WasmSession;
+    const batch: SearchBatch = {
+        matches: [
+            { location: { start: [0], end: [0] }, plane: 0, page: 2, quads: [], context: ["The ", "Q3 Results", ""] },
+        ],
+        next: null,
+    };
+    return { docType: () => docType, search: () => batch } as unknown as WasmSession;
 }
 
 test("a call returns what its tool returns, typed by the tool's name", async () => {
-    const { text } = await callTool(sessionOf("presentation"), "echo", { text: "Q3 Results" });
-    assert.equal(text, "Q3 Results");
+    const { matches, more } = await callTool(sessionOf("presentation"), "find_text", { query: "Q3 Results" });
+    assert.deepEqual(matches, [{ page: 3, before: "The ", text: "Q3 Results", after: "" }]);
+    assert.equal(more, false);
 });
 
 test("a tool the document doesn't have is refused, naming those it has", async () => {
     // @ts-expect-error: no tool has the name, which the types know too.
     await assert.rejects(callTool(sessionOf("presentation"), "add_chart", {}), {
         code: "notFound",
-        message: "There is no tool `add_chart` for this document. Its tools are `echo`.",
+        message: "There is no tool `add_chart` for this document. Its tools are `find_text`.",
+    });
+    await assert.rejects(callTool(sessionOf("image"), "find_text", { query: "Q3" }), {
+        code: "notFound",
+        message: "There is no tool `find_text` for this document. It has none.",
     });
 });
 
 test("no document open is told as such", async () => {
-    await assert.rejects(callTool(sessionOf(undefined), "echo", { text: "" }), {
+    await assert.rejects(callTool(sessionOf(undefined), "find_text", { query: "Q3" }), {
         code: "invalidRequest",
         message: "No document is open.",
     });
@@ -37,18 +49,21 @@ test("no document open is told as such", async () => {
 
 // A model's call, its tool named only at run time, so its input is unchecked
 // until the call checks it.
-const echo: string = "echo";
+const findText: string = "find_text";
 
 // The wording is zod's, so these check what it says rather than how.
 test("input its schema doesn't take is refused, saying where", async () => {
-    await assert.rejects(callTool(sessionOf("presentation"), echo, { text: 1 }), (error: Error) => {
+    await assert.rejects(callTool(sessionOf("presentation"), findText, { query: 1 }), (error: Error) => {
         assert.match(error.message, /string/);
-        assert.match(error.message, /\btext\b/);
+        assert.match(error.message, /\bquery\b/);
         return true;
     });
-    await assert.rejects(callTool(sessionOf("presentation"), echo, "Q3"), /object/);
+    await assert.rejects(callTool(sessionOf("presentation"), findText, "Q3"), /object/);
 });
 
 test("a key its schema doesn't name is refused, not dropped", async () => {
-    await assert.rejects(callTool(sessionOf("presentation"), echo, { text: "Q3", txet: "Q4" }), /\btxet\b/);
+    await assert.rejects(
+        callTool(sessionOf("presentation"), findText, { query: "Q3", caseSensitve: true }),
+        /\bcaseSensitve\b/,
+    );
 });

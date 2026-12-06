@@ -77,17 +77,23 @@ test(
         const session = await udoc.open(onePagePdf());
         try {
             const tools = await session.listTools();
-            assert.ok(tools.some((tool) => tool.name === "echo"));
-            const { text } = await session.callTool("echo", { text: "Q3 Results" });
-            assert.equal(text, "Q3 Results");
+            assert.deepEqual(
+                tools.map(({ name }) => name),
+                ["find_text"],
+            );
+            // The page is blank, so the search finds nothing there.
+            assert.deepEqual(await session.callTool("find_text", { query: "Q3 Results" }), {
+                matches: [],
+                more: false,
+            });
             const addChart: string = "add_chart";
             await assert.rejects(session.callTool(addChart, {}), (error: Error) => {
                 assert.ok(error instanceof UDocError);
                 assert.equal(error.code, "notFound");
                 return true;
             });
-            const echo: string = "echo";
-            await assert.rejects(session.callTool(echo, { text: 1 }), (error: Error) => {
+            const findText: string = "find_text";
+            await assert.rejects(session.callTool(findText, { query: 1 }), (error: Error) => {
                 assert.ok(error instanceof UDocError);
                 assert.equal(error.code, "invalidRequest");
                 return true;

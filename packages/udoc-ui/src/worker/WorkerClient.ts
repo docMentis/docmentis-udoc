@@ -1232,13 +1232,13 @@ export class WorkerClient {
     }
 
     /**
-     * Run the udoc-tools tool `name` with `input`. Only a call of a tool that
-     * edits the document replies with a layout, so only that one drops the
-     * thumbnails, as {@link execute} does, even when the tool failed.
+     * Run the udoc-tools tool `name` with `input`. A call of a tool that edits
+     * the document drops the thumbnails, as {@link execute} does, even when the
+     * tool failed.
      */
     async callTool(name: string, input: unknown): Promise<CallToolReply> {
         const reply = (await this.#send({ type: "callTool", name, input })) as CallToolReply;
-        if (reply.layout) {
+        if (!reply.readOnly) {
             this.invalidateThumbnails();
             for (const listener of this.#documentChangedListeners) listener();
         }

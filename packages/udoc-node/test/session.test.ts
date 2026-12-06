@@ -199,8 +199,8 @@ test("a tool's call goes to the thread as it is, and comes back as its output or
     // Named only at run time, as a model's call names its tool.
     const addChart: string = "add_chart";
     const listed = session.listTools({ readOnly: true });
-    const called = session.callTool("echo", { text: "Q3 Results" });
-    const stale = session.callTool("echo", { text: "Q3" });
+    const called = session.callTool("find_text", { query: "Q3 Results" });
+    const stale = session.callTool("find_text", { query: "Q3" });
     const missing = session.callTool(addChart, {});
     assert.deepEqual(
         thread.posted.map((request) => request.type),
@@ -210,11 +210,11 @@ test("a tool's call goes to the thread as it is, and comes back as its output or
     assert.ok(list?.type === "listTools");
     assert.deepEqual(list.options, { readOnly: true });
     assert.ok(call?.type === "callTool");
-    assert.equal(call.name, "echo");
-    assert.deepEqual(call.input, { text: "Q3 Results" });
-    const tools = [{ name: "echo", description: "Says back the text it's given.", readOnly: true }];
+    assert.equal(call.name, "find_text");
+    assert.deepEqual(call.input, { query: "Q3 Results" });
+    const tools = [{ name: "find_text", description: "Finds text in the document.", readOnly: true }];
     thread.reply({ id: thread.posted[0]!.id, ok: true, result: tools as never });
-    thread.reply({ id: thread.posted[1]!.id, ok: true, result: { output: { text: "Q3 Results" } } });
+    thread.reply({ id: thread.posted[1]!.id, ok: true, result: { output: { matches: [], more: false } } });
     thread.reply({
         id: thread.posted[2]!.id,
         ok: true,
@@ -226,7 +226,7 @@ test("a tool's call goes to the thread as it is, and comes back as its output or
         failure: { code: "notFound", message: "There is no tool `add_chart` for this document." },
     });
     assert.deepEqual(await listed, tools);
-    assert.deepEqual(await called, { text: "Q3 Results" });
+    assert.deepEqual(await called, { matches: [], more: false });
     await assert.rejects(stale, (error: Error) => {
         assert.ok(error instanceof ToolError);
         assert.equal(error.code, "stale");

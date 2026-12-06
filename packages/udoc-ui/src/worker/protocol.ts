@@ -2366,15 +2366,17 @@ export interface CallToolRequest {
 /**
  * What a tool call did: what the tool returned; its own failure, to be thrown
  * as a `ToolError` again; or, for a tool that edits the document, which may
- * have edited it before it failed, any other failure, as a `UDocError`. A tool
- * that edits the document replies with its layout too, as a committing edit
- * does. Any other failure replies as any failed request does.
+ * have edited it before it failed, any other failure, as a `UDocError`. Any
+ * other failure replies as any failed request does. It comes with the layout
+ * after it, since even a tool that only reads may lay pages out, as a search
+ * does, and with whether the tool only reads, so the host knows if it was an
+ * edit.
  */
 export type CallToolReply = (
     | { output: unknown }
     | { toolError: { code: string; message: string } }
     | { error: { code: UDocErrorCode; message: string; detail?: UDocErrorDetail } }
-) & { layout?: DocumentLayout };
+) & { layout: DocumentLayout; readOnly: boolean };
 
 /**
  * Serialize the session's CRDT for sync with a peer. Replies with the bytes

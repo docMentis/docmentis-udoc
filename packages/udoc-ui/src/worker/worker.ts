@@ -3179,37 +3179,36 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 if (!session) throw new Error("engine worker: callTool before open");
                 // A tool that edits the document may have edited it even when
                 // it then fails: what follows an `execute` follows its call
-                // either way, so the view keeps up with what it did.
+                // either way, so the view keeps up with what it did. Any tool
+                // may lay pages out, as a search does, so the layout after it
+                // goes back with every call.
                 const docType = session.docType();
                 const writes =
                     docType !== undefined &&
                     listTools(docType).some((tool) => tool.name === msg.name && !tool.readOnly);
-                let body: CallToolReply;
-                try {
-                    body = { output: await callTool(session, msg.name, msg.input) };
-                } catch (error) {
-                    if (error instanceof ToolError) {
+                const body = await callTool(session, msg.name, msg.input).then(
+                    (output) => ({ output }),
+                    (error: unknown) => {
                         // The tool's own failure crosses as itself, with its code.
-                        body = { toolError: { code: error.code, message: error.message } };
-                    } else {
+                        if (error instanceof ToolError) {
+                            return { toolError: { code: error.code, message: error.message } };
+                        }
                         const failure = UDocError.from(error);
                         // A crash took the session with it, leaving nothing to lay out.
                         if (!writes || failure.code === "crashed") throw failure;
                         const { code, message, detail } = failure;
-                        body = { error: { code, message, ...(detail && { detail }) } };
-                    }
-                }
-                if (!writes) {
-                    reply(id, body);
-                    break;
-                }
+                        return { error: { code, message, ...(detail && { detail }) } };
+                    },
+                );
                 const layout = layoutOf(session);
-                emitSelection(false);
-                emitHistory();
-                emitPlanes(session);
-                scheduleFrame();
-                startComposeAhead(session);
-                reply(id, { ...body, layout } satisfies CallToolReply);
+                if (writes) {
+                    emitSelection(false);
+                    emitHistory();
+                    emitPlanes(session);
+                    scheduleFrame();
+                    startComposeAhead(session);
+                }
+                reply(id, { ...body, layout, readOnly: !writes } satisfies CallToolReply);
                 break;
             }
             case "snapshot": {

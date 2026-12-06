@@ -1,20 +1,11 @@
-import * as z from "zod";
+import type * as z from "zod";
 
-import { defineTool } from "./tool.ts";
 import type { Tool } from "./tool.ts";
+import { findText } from "./tools/find-text.ts";
+import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 
-/** A placeholder until the first real tools: says back the text it's given. */
-const echo = defineTool({
-    name: "echo",
-    description: "Says back the text it's given. It reads and changes nothing.",
-    input: z.strictObject({ text: z.string().describe("The text to say back.") }),
-    output: z.object({ text: z.string().describe("The text it was given.") }),
-    readOnly: true,
-    docTypes: ["image", "portable", "presentation", "spreadsheet", "wordprocessing"],
-    run: async (_session, { text }) => ({ text }),
-});
-
-const CATALOG = [echo] as const;
+/** Every tool, in the order a model is given them. */
+const CATALOG = [findText, spreadsheetFindText] as const;
 
 /**
  * Every tool, for every doc type. A name may recur across doc types, each with

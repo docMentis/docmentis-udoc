@@ -9,8 +9,9 @@ document, and runs a call in the worker that holds the document's session. A
 tool edits through the session as any edit does, so its edits undo, save and
 reach collaborators like any other.
 
-Not published yet, and it has no tools yet: this is its core, which lists the
-tools, checks a call's input against its schema, and runs it.
+Not published yet. Its one tool so far is `find_text`, which finds text in the
+document: each match with its page, or in a workbook its sheet and its cell,
+and the words around it.
 
 ## In a host
 
@@ -22,7 +23,7 @@ const tools = listTools("presentation");
 
 // In the worker that holds the session: run a call. It returns what the tool
 // returns, typed by its name.
-const { text } = await callTool(session, "echo", { text: "Hello" });
+const { matches, more } = await callTool(session, "find_text", { query: "Q3 Results" });
 ```
 
 Each tool declares its input and its output, and the list gives both as JSON
