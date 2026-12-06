@@ -2,7 +2,8 @@
 //   edit   — a single editor host
 //   view   — a single viewer host (no authoring)
 //   coedit — two editor hosts, CRDT-synced, 50/50
-//   ai     — editor (left) + the AI panel, coming soon (right), 50/50
+//   ai     — editor (left) + the AI panel (right), 50/50, and the AI's own
+//            editor, headless, CRDT-synced with the user's
 export type Mode = "edit" | "view" | "ai" | "coedit";
 
 export const MODES: { id: Mode; label: string; icon: "edit" | "view" | "sparkle" | "coedit" }[] = [

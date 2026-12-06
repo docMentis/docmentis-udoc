@@ -77,6 +77,14 @@ listed once, by package. Its major and minor version are those of the
 - The viewer downloads a document opened from a `.udoc` package, which keeps
   no original file. Its download failed.
 
+### udoc-demo
+
+#### Added
+
+- Co-edit with AI chats with Claude, on the visitor's own Claude API key,
+  which reads and edits the document through its own editor, co-editing with
+  the visitor's.
+
 ## [0.8.32] - 2026-12-06
 
 Built on `@docmentis/udoc-wasm` 0.8.35.

@@ -1,11 +1,154 @@
+import Anthropic from "@anthropic-ai/sdk";
+import type { UDocBase } from "@docmentis/udoc-editor";
 import { h, svg } from "../dom.js";
 import { ICONS } from "../icons.js";
 
+/** Where the visitor's API key is kept: this tab's session storage, gone with the tab. */
+const KEY_ITEM = "udoc-demo:anthropic-api-key";
+
+const SYSTEM =
+    "You co-edit a document with the person you're talking to. Your tools read and edit your own copy of it, " +
+    "kept in step with theirs, so they see each edit as you make it. Keep your replies short.";
+
 /**
- * The AI panel for the Co-edit with AI demo mode — a placeholder until the
- * assistant lands. Demo code, not part of the editor.
+ * The AI panel for the Co-edit with AI demo mode: a chat with Claude, on the
+ * visitor's own API key, that reads and edits the document with the tools
+ * `ai`, the AI's own editor, lists and calls. Demo code, not part of the editor.
  */
-export function aiPanel(): HTMLElement {
+export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
+    const log = h("div", { class: "chat-log" });
+    const input = h("textarea", { class: "chat-input", rows: 3, placeholder: "Ask Claude about the document" });
+    const send = h("button", { class: "chat-send", type: "submit" }, "Send");
+    const chat = h("form", { class: "chat-form" }, input, send);
+    const keyInput = h("input", {
+        class: "chat-input",
+        type: "password",
+        placeholder: "sk-ant-…",
+        autocomplete: "off",
+    });
+    const keyForm = h(
+        "form",
+        { class: "chat-form chat-key" },
+        h("p", {}, "Claude runs on your own Claude API key. It stays in this tab and goes only to the Claude API."),
+        keyInput,
+        h("button", { class: "chat-send", type: "submit" }, "Start"),
+    );
+    /** The conversation so far, as the Claude API takes it. */
+    const messages: Anthropic.Beta.BetaMessageParam[] = [];
+
+    function say(kind: string, text: string): HTMLElement {
+        const line = h("div", { class: `chat-msg ${kind}` }, text);
+        log.appendChild(line);
+        log.scrollTop = log.scrollHeight;
+        return line;
+    }
+
+    function showForm(): void {
+        const key = sessionStorage.getItem(KEY_ITEM);
+        keyForm.hidden = key !== null;
+        chat.hidden = key === null;
+    }
+
+    keyForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const key = keyInput.value.trim();
+        if (!key) return;
+        sessionStorage.setItem(KEY_ITEM, key);
+        keyInput.value = "";
+        showForm();
+        input.focus();
+    });
+
+    input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+            event.preventDefault();
+            chat.requestSubmit();
+        }
+    });
+
+    chat.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text || send.disabled) return;
+        input.value = "";
+        say("user", text);
+        send.disabled = true;
+        // A turn that fails leaves no trace in the conversation, which the
+        // next request must send whole and valid.
+        const start = messages.length;
+        try {
+            messages.push({ role: "user", content: text });
+            await converse(await ai);
+        } catch (error) {
+            messages.length = start;
+            if (error instanceof Anthropic.AuthenticationError) {
+                sessionStorage.removeItem(KEY_ITEM);
+                showForm();
+            }
+            say("note", error instanceof Error ? error.message : String(error));
+        } finally {
+            send.disabled = false;
+        }
+    });
+
+    /** Ask Claude, run the tools it calls on `editor`, and repeat until it has answered. */
+    async function converse(editor: UDocBase): Promise<void> {
+        const client = new Anthropic({ apiKey: sessionStorage.getItem(KEY_ITEM), dangerouslyAllowBrowser: true });
+        const tools = await editor.listTools();
+        for (;;) {
+            const reply = say("assistant", "");
+            const stream = client.beta.messages.stream({
+                model: "claude-opus-5-5",
+                max_tokens: 64000,
+                system: SYSTEM,
+                tools: tools.map(({ name, description, inputSchema }) => ({
+                    name,
+                    description,
+                    input_schema: inputSchema,
+                    eager_input_streaming: true,
+                })),
+                messages,
+                cache_control: { type: "ephemeral" },
+                betas: ["server-side-fallback-2026-07-01"],
+                fallbacks: "default",
+            });
+            stream.on("text", (delta) => {
+                reply.textContent += delta;
+                log.scrollTop = log.scrollHeight;
+            });
+            const message = await stream.finalMessage().finally(() => {
+                if (!reply.textContent) reply.remove();
+            });
+            if (message.stop_reason !== "end_turn" && message.stop_reason !== "tool_use") {
+                throw new Error(
+                    message.stop_reason === "refusal"
+                        ? "Claude declined to answer that."
+                        : `Claude stopped early (${message.stop_reason}).`,
+                );
+            }
+            messages.push({ role: "assistant", content: message.content });
+            if (message.stop_reason === "end_turn") return;
+
+            const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+            for (const block of message.content) {
+                if (block.type !== "tool_use") continue;
+                const result = await editor.callTool(block.name, block.input);
+                say(
+                    result.isError ? "tool failed" : "tool",
+                    `${block.name} ${JSON.stringify(block.input)}\n${result.text}`,
+                );
+                results.push({
+                    type: "tool_result",
+                    tool_use_id: block.id,
+                    content: result.text,
+                    is_error: result.isError === true,
+                });
+            }
+            messages.push({ role: "user", content: results });
+        }
+    }
+
+    showForm();
     const head = h(
         "div",
         { class: "chat-head" },
@@ -16,5 +159,5 @@ export function aiPanel(): HTMLElement {
             h("span", { class: "chat-title" }, "AI Assistant"),
         ),
     );
-    return h("div", { class: "chat-panel" }, head, h("div", { class: "chat-soon" }, "Coming soon"));
+    return h("div", { class: "chat-panel" }, head, log, keyForm, chat);
 }

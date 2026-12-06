@@ -37,6 +37,7 @@
         "@docmentis/udoc-wasm": "0.8.35"
     },
     "devDependencies": {
+        "@anthropic-ai/sdk": "^1.17.0",
         "@docmentis/udoc-editor": "*",
         "@docmentis/udoc-viewer": "*"
     }

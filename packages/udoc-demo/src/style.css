@@ -558,7 +558,7 @@ body {
     overflow: hidden;
 }
 
-/* ---- AI panel (coming soon) ---------------------------------------------- */
+/* ---- AI panel -------------------------------------------------------------- */
 .chat-panel {
     flex: 1;
     min-width: 0;
@@ -587,13 +587,92 @@ body {
     font-weight: 700;
     color: var(--text);
 }
-.chat-soon {
+.chat-log {
     flex: 1;
+    min-height: 0;
+    overflow-y: auto;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
     font-size: 13px;
+    line-height: 1.5;
+}
+.chat-msg {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--text);
+}
+.chat-msg.user {
+    align-self: flex-end;
+    max-width: 85%;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-text);
+}
+/* Claude's reply, before its first word. */
+.chat-msg.assistant:empty::after {
+    content: "…";
     color: var(--text-muted);
+}
+.chat-msg.tool,
+.chat-msg.note {
+    padding: 6px 10px;
+    border-left: 2px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+}
+.chat-msg.tool {
+    font-family: ui-monospace, monospace;
+}
+.chat-msg.failed,
+.chat-msg.note {
+    border-left-color: var(--pdf);
+}
+.chat-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+}
+.chat-form[hidden] {
+    display: none;
+}
+.chat-key p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+.chat-input {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    resize: none;
+}
+.chat-send {
+    align-self: flex-end;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.chat-send:hover {
+    background: var(--accent-hover);
+}
+.chat-send:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 
 /* ---- options modal -------------------------------------------------------- */

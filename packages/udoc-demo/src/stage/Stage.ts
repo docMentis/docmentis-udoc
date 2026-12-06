@@ -17,8 +17,9 @@ const ENGINE: WasmLocateOptions = import.meta.env.PROD ? { baseUrl: "./udoc-wasm
  * The stage: everything to the right of the sidebar. Owns the editor host(s)
  * and rebuilds the body whenever the mode or open document changes — one
  * viewer for View, one editor for Edit, two synced editors for Co-edit, and for
- * Co-edit with AI the user's editor beside the AI panel (coming soon). Hosts
- * are always framed with the viewer-demo padding + shadow (square corners).
+ * Co-edit with AI the user's editor beside the AI panel, the AI's own editor
+ * headless behind it. Hosts are always framed with the viewer-demo padding +
+ * shadow (square corners).
  */
 export class Stage {
     readonly el: HTMLElement;
@@ -107,17 +108,21 @@ export class Stage {
             hosts.push(host);
             body.appendChild(h("div", { class: "editor-pane" }, host));
         }
-        if (this.#mode === "ai") body.appendChild(aiPanel());
 
         this.el.replaceChildren(body);
 
         const options = this.#options;
-        const create = (host: HTMLElement): Promise<UDocBase> =>
+        const create = (host: HTMLElement | null): Promise<UDocBase> =>
             this.#mode === "view" ? UDocViewer.create(host, options) : UDocEditor.create(host, options);
+        // Co-edit with AI adds the AI's own editor, headless: it edits the
+        // user's document as Co-edit's second editor does, through the
+        // collaboration, on what the AI panel's tools call.
+        const creating = (this.#mode === "ai" ? [...hosts, null] : hosts).map(create);
+        if (this.#mode === "ai") body.appendChild(aiPanel(creating[1]!));
 
         let editors: UDocBase[];
         try {
-            editors = await Promise.all(hosts.map(create));
+            editors = await Promise.all(creating);
         } catch (err) {
             if (gen !== this.#gen) return;
             const what = this.#mode === "view" ? "viewer" : "editor";
@@ -147,16 +152,17 @@ export class Stage {
     }
 
     /**
-     * Open `doc` in `editors`, from its source. The two editors of Co-edit open
-     * it through a local collaboration service instead — each opening the
-     * bytes itself would mint ids of its own — and this resolves with its id.
+     * Open `doc` in `editors`, from its source. The two editors of Co-edit,
+     * and the user's and the AI's of Co-edit with AI, open it through a local
+     * collaboration service instead — each opening the bytes itself would
+     * mint ids of its own — and this resolves with its id.
      */
     async #openIn(editors: UDocBase[], doc: OpenDoc): Promise<string | undefined> {
         // A web page or an online video has nothing to co-edit: each editor
-        // of Co-edit opens it.
-        if (this.#mode !== "coedit" || doc.viewOnly) {
+        // opens it, but for the AI's, which, headless, has nowhere to show it.
+        if ((this.#mode !== "coedit" && this.#mode !== "ai") || doc.viewOnly) {
             await Promise.all(
-                editors.map((ed) =>
+                (this.#mode === "ai" ? editors.slice(0, 1) : editors).map((ed) =>
                     ed.open(doc.source, { filename: doc.name, ...(doc.format && { format: doc.format }) }),
                 ),
             ).catch(openFailed);
@@ -197,7 +203,7 @@ export class Stage {
         this.#teardownSync = null;
         if (service === undefined) return;
         const offs = editors.flatMap((ed, i) => {
-            const name = COEDIT_NAMES[i]!;
+            const name = this.#mode === "ai" && i === 1 ? AI_NAME : COEDIT_NAMES[i]!;
             const listening = [
                 ed.on("collaboration:joined", () => console.info(`udoc: ${name} joined the collaboration`)),
                 ed.on("collaboration:interrupted", ({ code, reason }) =>
@@ -226,6 +232,9 @@ export class Stage {
 
 /** Co-edit's editors' names, in the order the stage builds them: the user's first. */
 const COEDIT_NAMES = ["Alex", "Robin"];
+
+/** The AI's editor's name in Co-edit with AI, which the user's shows on its selection. */
+const AI_NAME = "Claude";
 
 /**
  * What covers the stage while Co-edit prepares its document: a running bar,
