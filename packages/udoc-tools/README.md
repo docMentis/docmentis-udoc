@@ -26,9 +26,11 @@ const { text } = await callTool(session, "echo", { text: "Hello" });
 ```
 
 Each tool declares its input and its output, and the list gives both as JSON
-Schema. A call that fails rejects with a `UDocError` saying why: no document
-open, no such tool, input its schema rejects, or the tool failing. A host hands
-the model the output as JSON, or the error's message, marked as an error.
+Schema. A call that fails rejects: with a `ToolError` for the tool's own
+failure, its code one the tool declares in its `errors`, and with a `UDocError`
+otherwise, saying why: no document open, no such tool, input its schema
+rejects, or the engine failing. A host hands the model the output as JSON, or
+the error's message, marked as an error.
 
 A viewer lists the tools with `{ readOnly: true }`, so it offers only those that
 read. That decides what is offered, and refuses nothing.

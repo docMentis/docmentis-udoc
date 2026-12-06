@@ -2363,16 +2363,20 @@ export interface CallToolRequest {
     input: unknown;
 }
 
-/** What a tool call came to: what the tool returned, or why it failed. */
+/**
+ * What a tool call came to: what the tool returned, the tool's own failure, to
+ * be thrown as a `ToolError` again, or another failure, as a `UDocError`.
+ */
 export type CallToolOutcome =
     | { output: unknown }
+    | { toolError: { code: string; message: string } }
     | { error: { code: UDocErrorCode; message: string; detail?: UDocErrorDetail } };
 
 /**
- * What a tool call did. A tool that fails replies as any failed request does,
- * but for one that edits the document, which may have edited it before it
- * failed: that replies with why, and, either way, with the document's layout,
- * as a committing edit does.
+ * What a tool call did. A failure that isn't the tool's own replies as any
+ * failed request does, but for a tool that edits the document, which may have
+ * edited it before it failed: that replies with why, and, either way, with the
+ * document's layout, as a committing edit does.
  */
 export type CallToolReply = CallToolOutcome & { layout?: DocumentLayout };
 

@@ -43,3 +43,10 @@ export type ToolOutput<Name extends string> = string extends Name
     : Name extends ToolName
       ? z.output<ToolNamed<Name>["output"]>
       : never;
+
+/** The codes of the `ToolError`s the tool `Name` rejects with: `string` for a name known only at run time. */
+export type ToolErrorCode<Name extends string> = string extends Name
+    ? string
+    : Name extends ToolName
+      ? NonNullable<ToolNamed<Name>["errors"]>[number]
+      : never;

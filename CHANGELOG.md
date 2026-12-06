@@ -57,7 +57,8 @@ listed once, by package. Its major and minor version are those of the
 - `listTools()` lists the tools of `@docmentis/udoc-tools` for the open
   document, to hand an AI agent, and `callTool(name, input)` runs one on it,
   as the agent or a script calls it, resolving with what the tool returns,
-  typed by its name. A tool that edits the document does so as `execute`
+  typed by its name, and rejecting with a `ToolError`, exported, for the
+  tool's own failure. A tool that edits the document does so as `execute`
   does, so its edit undoes, saves and reaches collaborators as any other.
 
 #### Changed

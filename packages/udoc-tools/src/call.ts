@@ -3,14 +3,16 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 import * as z from "zod";
 
 import { TOOLS } from "./catalog.ts";
+import { ToolError } from "./error.ts";
 import type { ToolInput, ToolOutput } from "./catalog.ts";
 
 /**
  * Runs the tool `name` on the document `session` holds, with `input` from a
  * model or a program, in the worker that holds the session. Resolves with what
- * the tool returns, checked against its output schema, or rejects with a
- * `UDocError` saying why: no document open, no such tool, input its schema
- * rejects, or the tool failing.
+ * the tool returns, checked against its output schema. Rejects with a
+ * `ToolError` for the tool's own failure, its code one the tool declares, and
+ * with a `UDocError` otherwise, saying why: no document open, no such tool,
+ * input its schema rejects, or the engine failing.
  *
  * After a tool that writes, the host does what it does after an edit.
  */
@@ -34,7 +36,14 @@ export async function callTool<Name extends string>(
     try {
         output = await tool.run(session, parsed.data);
     } catch (error) {
-        throw UDocError.from(error);
+        if (!(error instanceof ToolError)) throw UDocError.from(error);
+        if (tool.errors?.includes(error.code)) throw error;
+        throw new UDocError(
+            "internal",
+            `The tool \`${name}\` failed with \`${error.code}\`, which it doesn't declare: ${error.message}`,
+            undefined,
+            { cause: error },
+        );
     }
     const checked = tool.output.safeParse(output);
     if (!checked.success) {

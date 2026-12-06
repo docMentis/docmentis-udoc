@@ -1,5 +1,6 @@
 import { UDocError } from "@docmentis/udoc-wasm/error";
 import type { ToolDefinition, ToolListOptions } from "@docmentis/udoc-tools";
+import { ToolError } from "@docmentis/udoc-tools/error";
 
 import { localCollaborationService } from "../worker/LocalCollaborationService.js";
 import type { WorkerClient } from "../worker/WorkerClient.js";
@@ -3146,6 +3147,7 @@ export function mountUIShell(
     async function callTool(name: string, input: unknown): Promise<unknown> {
         const reply = await client.callTool(name, input);
         if (reply.layout) edited(reply.layout);
+        if ("toolError" in reply) throw new ToolError(reply.toolError.code, reply.toolError.message);
         if ("error" in reply) throw new UDocError(reply.error.code, reply.error.message, reply.error.detail);
         return reply.output;
     }

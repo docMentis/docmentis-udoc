@@ -47,6 +47,8 @@ export type { Messages } from "./app/i18n/index.js";
 // The error every failure is reported as.
 export { UDocError } from "@docmentis/udoc-wasm/error";
 export type { UDocErrorCode, UDocErrorDetail } from "@docmentis/udoc-wasm/error";
+// A tool's own failure, which `callTool` rejects with.
+export { ToolError } from "@docmentis/udoc-tools/error";
 export type { WasmLocateOptions } from "./worker/wasm-loader.js";
 
 // The view's geometry, as the calls and overlay sources take and give it.

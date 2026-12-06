@@ -83,7 +83,7 @@ import type {
 import { UDocError } from "@docmentis/udoc-wasm/error";
 import { addFormatWasmFor, formatWasmUrl } from "@docmentis/udoc-wasm/format-wasm";
 import type { FormatWasmLocation } from "@docmentis/udoc-wasm/format-wasm";
-import { callTool, listTools } from "@docmentis/udoc-tools";
+import { callTool, listTools, ToolError } from "@docmentis/udoc-tools";
 import type { AcroForm, UDocCommand, UDocOutcome } from "@docmentis/udoc-wasm";
 import { createLanes } from "./lanes.js";
 import type { Job, Task } from "./lanes.js";
@@ -3189,11 +3189,16 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 try {
                     outcome = { output: await callTool(session, msg.name, msg.input) };
                 } catch (error) {
-                    const failure = UDocError.from(error);
-                    // A crash took the session with it, leaving nothing to lay out.
-                    if (!writes || failure.code === "crashed") throw failure;
-                    const { code, message, detail } = failure;
-                    outcome = { error: { code, message, ...(detail && { detail }) } };
+                    if (error instanceof ToolError) {
+                        // The tool's own failure crosses as itself, with its code.
+                        outcome = { toolError: { code: error.code, message: error.message } };
+                    } else {
+                        const failure = UDocError.from(error);
+                        // A crash took the session with it, leaving nothing to lay out.
+                        if (!writes || failure.code === "crashed") throw failure;
+                        const { code, message, detail } = failure;
+                        outcome = { error: { code, message, ...(detail && { detail }) } };
+                    }
                 }
                 if (!writes) {
                     reply(id, outcome satisfies CallToolReply);

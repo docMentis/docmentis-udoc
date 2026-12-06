@@ -1149,8 +1149,10 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * with `input`: one of those {@link listTools} lists. Resolves with what
      * the tool returns, typed by its name when that's written in the call, in
      * which case a name no tool has doesn't compile. Rejects with a
-     * `UDocError` saying why when the call fails: no document open, no such
-     * tool, input its schema rejects, or the tool failing. A tool that edits
+     * {@link ToolError} for the tool's own failure, its code one the tool
+     * declares, and with a `UDocError` otherwise, saying why: no document
+     * open, no such tool, input its schema rejects, or the engine failing. A
+     * tool that edits
      * the document does so as {@link execute} does, so the edit undoes, saves
      * and reaches collaborators as any other.
      */

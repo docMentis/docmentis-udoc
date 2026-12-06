@@ -6,6 +6,7 @@ export interface Tool<
     Name extends string = string,
     Input extends z.ZodObject = z.ZodObject,
     Output extends z.ZodObject = z.ZodObject,
+    Code extends string = string,
 > {
     /** Its name: lowercase words joined by `_`. */
     readonly name: Name;
@@ -18,22 +19,30 @@ export interface Tool<
     readonly input: Input;
     /** What it returns: an object, as MCP's structured output is. */
     readonly output: Output;
+    /**
+     * The codes of the `ToolError`s it rejects with, its own failures, such as
+     * `stale` for text that changed since it was read.
+     */
+    readonly errors?: readonly Code[];
     /** Whether it only reads the document. */
     readonly readOnly: boolean;
     /** The doc types it works on. */
     readonly docTypes: readonly UDocType[];
     /**
      * Runs the tool on the session, with its checked input. Resolves with its
-     * output, or rejects with a `UDocError` saying why it failed, its code for
-     * a program to branch on; anything else it throws reaches the caller as an
-     * `internal` one.
+     * output, or rejects with a `ToolError` for one of its own failures, its
+     * code one of its `errors`. Anything else it throws reaches the caller as
+     * a `UDocError`: one it threw as it is, anything else as an `internal` one.
      */
     run(session: WasmSession, input: z.infer<Input>): Promise<z.infer<Output>>;
 }
 
-/** Types a tool's `run` by its `input` and `output`, and keeps its name's type. */
-export function defineTool<Name extends string, Input extends z.ZodObject, Output extends z.ZodObject>(
-    tool: Tool<Name, Input, Output>,
-): Tool<Name, Input, Output> {
+/** Types a tool's `run` by its `input` and `output`, and keeps the types of its name and its `errors`. */
+export function defineTool<
+    Name extends string,
+    Input extends z.ZodObject,
+    Output extends z.ZodObject,
+    Code extends string = never,
+>(tool: Tool<Name, Input, Output, Code>): Tool<Name, Input, Output, Code> {
     return tool;
 }
