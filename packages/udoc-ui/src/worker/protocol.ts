@@ -2364,21 +2364,17 @@ export interface CallToolRequest {
 }
 
 /**
- * What a tool call came to: what the tool returned, the tool's own failure, to
- * be thrown as a `ToolError` again, or another failure, as a `UDocError`.
+ * What a tool call did: what the tool returned; its own failure, to be thrown
+ * as a `ToolError` again; or, for a tool that edits the document, which may
+ * have edited it before it failed, any other failure, as a `UDocError`. A tool
+ * that edits the document replies with its layout too, as a committing edit
+ * does. Any other failure replies as any failed request does.
  */
-export type CallToolOutcome =
+export type CallToolReply = (
     | { output: unknown }
     | { toolError: { code: string; message: string } }
-    | { error: { code: UDocErrorCode; message: string; detail?: UDocErrorDetail } };
-
-/**
- * What a tool call did. A failure that isn't the tool's own replies as any
- * failed request does, but for a tool that edits the document, which may have
- * edited it before it failed: that replies with why, and, either way, with the
- * document's layout, as a committing edit does.
- */
-export type CallToolReply = CallToolOutcome & { layout?: DocumentLayout };
+    | { error: { code: UDocErrorCode; message: string; detail?: UDocErrorDetail } }
+) & { layout?: DocumentLayout };
 
 /**
  * Serialize the session's CRDT for sync with a peer. Replies with the bytes

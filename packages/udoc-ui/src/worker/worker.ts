@@ -32,7 +32,6 @@ import { defaultDpiForDocType, defaultFitForDocType, defaultScrollModeForDocType
 import type {
     AnchorShift,
     BindingEntry,
-    CallToolOutcome,
     CallToolReply,
     ExtensionRequest,
     FormWidget,
@@ -3185,23 +3184,23 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 const writes =
                     docType !== undefined &&
                     listTools(docType).some((tool) => tool.name === msg.name && !tool.readOnly);
-                let outcome: CallToolOutcome;
+                let body: CallToolReply;
                 try {
-                    outcome = { output: await callTool(session, msg.name, msg.input) };
+                    body = { output: await callTool(session, msg.name, msg.input) };
                 } catch (error) {
                     if (error instanceof ToolError) {
                         // The tool's own failure crosses as itself, with its code.
-                        outcome = { toolError: { code: error.code, message: error.message } };
+                        body = { toolError: { code: error.code, message: error.message } };
                     } else {
                         const failure = UDocError.from(error);
                         // A crash took the session with it, leaving nothing to lay out.
                         if (!writes || failure.code === "crashed") throw failure;
                         const { code, message, detail } = failure;
-                        outcome = { error: { code, message, ...(detail && { detail }) } };
+                        body = { error: { code, message, ...(detail && { detail }) } };
                     }
                 }
                 if (!writes) {
-                    reply(id, outcome satisfies CallToolReply);
+                    reply(id, body);
                     break;
                 }
                 const layout = layoutOf(session);
@@ -3210,7 +3209,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 emitPlanes(session);
                 scheduleFrame();
                 startComposeAhead(session);
-                reply(id, { ...outcome, layout } satisfies CallToolReply);
+                reply(id, { ...body, layout } satisfies CallToolReply);
                 break;
             }
             case "snapshot": {
