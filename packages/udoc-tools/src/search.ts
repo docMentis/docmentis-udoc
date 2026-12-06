@@ -1,4 +1,4 @@
-import type { SearchMatch, SearchOptions, WasmSession } from "@docmentis/udoc-wasm";
+import type { SearchContinuation, SearchMatch, SearchOptions, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 /** What a search takes: its query, and the engine's `SearchOptions`. */
@@ -24,8 +24,8 @@ export const searchInput = z.strictObject({
 /** The most matches a search gives back: enough to act on, few enough to read. */
 const LIMIT = 100;
 
-/** The session's own viewer, which every session has. */
-const VIEWER = 0;
+/** The session's own viewer, which every session has: the one tools search and select in. */
+export const VIEWER = 0;
 
 /**
  * The first matches of `input`'s query in the whole document, in document
@@ -39,4 +39,17 @@ export function search(
     // One batch holds up to 1000 matches, more than are ever given back.
     const batch = session.search(VIEWER, query, options satisfies SearchOptions);
     return { matches: batch.matches.slice(0, LIMIT), more: batch.matches.length > LIMIT || batch.next !== null };
+}
+
+/** Every match of `input`'s query in the whole document, in document order. */
+export function searchAll(session: WasmSession, input: z.output<typeof searchInput>): SearchMatch[] {
+    const { query, ...options } = input;
+    const matches: SearchMatch[] = [];
+    let from: SearchContinuation | null = null;
+    do {
+        const batch = session.search(VIEWER, query, options satisfies SearchOptions, undefined, from);
+        matches.push(...batch.matches);
+        from = batch.next;
+    } while (from !== null);
+    return matches;
 }

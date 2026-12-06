@@ -2,10 +2,11 @@ import type * as z from "zod";
 
 import type { Tool } from "./tool.ts";
 import { findText } from "./tools/find-text.ts";
+import { replaceText } from "./tools/replace-text.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 
 /** Every tool, in the order a model is given them. */
-const CATALOG = [findText, spreadsheetFindText] as const;
+const CATALOG = [findText, spreadsheetFindText, replaceText] as const;
 
 /**
  * Every tool, for every doc type. A name may recur across doc types, each with

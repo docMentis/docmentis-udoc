@@ -22,7 +22,10 @@ test("a document's tools come with their input and output as JSON Schema", () =>
     const tools = listTools("presentation");
     assert.deepEqual(
         tools.map(({ name, readOnly }) => ({ name, readOnly })),
-        [{ name: "find_text", readOnly: true }],
+        [
+            { name: "find_text", readOnly: true },
+            { name: "replace_text", readOnly: false },
+        ],
     );
     const { inputSchema, outputSchema } = tools[0]!;
     assert.equal(inputSchema.$schema, "https://json-schema.org/draft/2020-12/schema");
@@ -58,7 +61,7 @@ test("a document with no text has no tool to find it", () => {
 
 test("a document open read-only keeps the tools that only read", () => {
     assert.deepEqual(
-        listTools("portable", { readOnly: true }).map(({ name }) => name),
+        listTools("presentation", { readOnly: true }).map(({ name }) => name),
         ["find_text"],
     );
 });

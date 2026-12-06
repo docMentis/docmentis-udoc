@@ -9,9 +9,12 @@ document, and runs a call in the worker that holds the document's session. A
 tool edits through the session as any edit does, so its edits undo, save and
 reach collaborators like any other.
 
-Not published yet. Its one tool so far is `find_text`, which finds text in the
-document: each match with its page, or in a workbook its sheet and its cell,
-and the words around it.
+Not published yet. Its tools so far:
+
+- `find_text` finds text in the document: each match with its page, or in a
+  workbook its sheet and its cell, and the words around it.
+- `replace_text` types new text over every match in a presentation or a Word
+  document, as the editor's Replace All does, as one step to undo.
 
 ## In a host
 
