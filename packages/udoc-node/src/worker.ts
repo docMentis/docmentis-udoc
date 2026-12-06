@@ -20,6 +20,7 @@ import {
     startSession,
 } from "@docmentis/udoc-wasm";
 import type { UrlFont, WasmSession } from "@docmentis/udoc-wasm";
+import { callTool, listTools, ToolError } from "@docmentis/udoc-tools";
 import { addFormatWasmFor, formatWasmUrl } from "@docmentis/udoc-wasm/format-wasm";
 import { bundledFontUrls, bundledFormatWasmUrls, bundledGeographyUrl } from "@docmentis/udoc-wasm/meta-url";
 
@@ -214,6 +215,17 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 return { id, ok: true, result: undefined };
             case "execute":
                 return { id, ok: true, result: opened().execute(request.command) };
+            case "listTools":
+                return { id, ok: true, result: listTools(opened().docType()!, request.options) };
+            case "callTool":
+                try {
+                    return { id, ok: true, result: { output: await callTool(opened(), request.name, request.input) } };
+                } catch (error) {
+                    // The tool's own failure crosses as itself, with its code;
+                    // any other, as any failure does.
+                    if (!(error instanceof ToolError)) throw error;
+                    return { id, ok: true, result: { toolError: { code: error.code, message: error.message } } };
+                }
             // A deck's or a Word document's automation, read from its model:
             // none for a plain one or any other document.
             case "automation": {

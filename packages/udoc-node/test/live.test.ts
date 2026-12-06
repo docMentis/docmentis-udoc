@@ -63,3 +63,37 @@ test(
         assert.equal((await session.closed).message, "the session is closed");
     },
 );
+
+test(
+    "live: a document's tools list, and one runs on it, checking its input",
+    { skip: !process.env["UDOC_LIVE_ENGINE"] && "set UDOC_LIVE_ENGINE=1 to start a real session" },
+    async () => {
+        const license = process.env["UDOC_LICENSE"];
+        const domain = process.env["UDOC_DOMAIN"];
+        const udoc = await UDocNode.create({
+            ...(license ? { license } : {}),
+            ...(domain ? { domain } : {}),
+        });
+        const session = await udoc.open(onePagePdf());
+        try {
+            const tools = await session.listTools();
+            assert.ok(tools.some((tool) => tool.name === "echo"));
+            const { text } = await session.callTool("echo", { text: "Q3 Results" });
+            assert.equal(text, "Q3 Results");
+            const addChart: string = "add_chart";
+            await assert.rejects(session.callTool(addChart, {}), (error: Error) => {
+                assert.ok(error instanceof UDocError);
+                assert.equal(error.code, "notFound");
+                return true;
+            });
+            const echo: string = "echo";
+            await assert.rejects(session.callTool(echo, { text: 1 }), (error: Error) => {
+                assert.ok(error instanceof UDocError);
+                assert.equal(error.code, "invalidRequest");
+                return true;
+            });
+        } finally {
+            await session.close();
+        }
+    },
+);

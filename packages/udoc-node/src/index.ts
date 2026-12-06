@@ -5,6 +5,8 @@ export type { RemoteCheckpointResponse, SaveOptions, SavePackageOptions, UDocSes
 // The error every failure is reported as.
 export { UDocError } from "@docmentis/udoc-wasm/error";
 export type { UDocErrorCode, UDocErrorDetail } from "@docmentis/udoc-wasm/error";
+// A tool's own failure, which `UDocSession.callTool` rejects with.
+export { ToolError } from "@docmentis/udoc-tools/error";
 // A document in and out: what it opened as, and the formats it saves and
 // exports to.
 export type { ExportFormat, FileFormat, PageExportFormat, SaveStrategy, UDocType } from "@docmentis/udoc-wasm";

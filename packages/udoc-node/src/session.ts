@@ -1,9 +1,9 @@
 // A session — one open document: the handle an embedder holds, over the worker
 // thread that runs it.
 //
-// The one sibling it imports at runtime is `@docmentis/udoc-wasm/error`, which
-// loads no engine, so the tests can load it straight from `src` (see
-// `tsconfig.test.json`).
+// The siblings it imports at runtime are `@docmentis/udoc-wasm/error` and
+// `@docmentis/udoc-tools/error`, which load no engine, so the tests can load it
+// straight from `src` (see `tsconfig.test.json`).
 
 import { MessageChannel, Worker } from "node:worker_threads";
 import type { MessagePort, TransferListItem } from "node:worker_threads";
@@ -26,6 +26,8 @@ import type {
 } from "@docmentis/udoc-wasm";
 import { UDocError } from "@docmentis/udoc-wasm/error";
 import type { UDocErrorCode } from "@docmentis/udoc-wasm/error";
+import type { ToolDefinition, ToolInput, ToolListOptions, ToolOutput } from "@docmentis/udoc-tools";
+import { ToolError } from "@docmentis/udoc-tools/error";
 
 import type { FontCache } from "./font-cache.js";
 import type {
@@ -512,6 +514,32 @@ export class UDocSession {
      */
     execute(command: UDocCommand): Promise<UDocOutcome | undefined> {
         return this.#call((id) => ({ id, type: "execute", command }));
+    }
+
+    /**
+     * The tools of `@docmentis/udoc-tools` for the document, to hand a model or
+     * a program: each one's name, a description written for the model, and the
+     * JSON Schema of its input and of its output, for {@link callTool}.
+     * `readOnly` lists only those that only read.
+     */
+    listTools(options: ToolListOptions = {}): Promise<ToolDefinition[]> {
+        return this.#call((id) => ({ id, type: "listTools", options }));
+    }
+
+    /**
+     * Call the tool `name` of `@docmentis/udoc-tools` on the document, with
+     * `input`: one of those {@link listTools} lists. Resolves with what the
+     * tool returns, typed by its name when that's written in the call, in
+     * which case a name no tool has doesn't compile. Rejects with a
+     * `ToolError` for the tool's own failure, its code one the tool declares,
+     * and with a {@link UDocError} otherwise, saying why: no such tool, input
+     * its schema rejects, or the engine failing. A tool that edits the
+     * document does so as {@link execute} does.
+     */
+    async callTool<Name extends string>(name: Name, input: ToolInput<Name>): Promise<ToolOutput<Name>> {
+        const result = await this.#call((id) => ({ id, type: "callTool", name, input }));
+        if ("toolError" in result) throw new ToolError(result.toolError.code, result.toolError.message);
+        return result.output as ToolOutput<Name>;
     }
 
     /**

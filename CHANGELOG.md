@@ -78,6 +78,15 @@ listed once, by package. Its major and minor version are those of the
 - The viewer downloads a document opened from a `.udoc` package, which keeps
   no original file. Its download failed.
 
+### udoc-node
+
+#### Added
+
+- `UDocSession.listTools()` lists the tools of `@docmentis/udoc-tools` for
+  the document, and `callTool(name, input)` runs one on it, resolving with
+  what the tool returns, typed by its name, and rejecting with a `ToolError`,
+  exported, for the tool's own failure, as the viewer and the editor do.
+
 ### udoc-demo
 
 #### Added

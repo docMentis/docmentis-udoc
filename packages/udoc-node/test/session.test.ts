@@ -12,6 +12,7 @@ import { EventEmitter } from "node:events";
 import { test } from "node:test";
 import type { Worker } from "node:worker_threads";
 
+import { ToolError } from "@docmentis/udoc-tools/error";
 import { UDocError } from "@docmentis/udoc-wasm/error";
 
 import { UDocSession } from "../src/session.ts";
@@ -190,4 +191,52 @@ test("an unlock tells the doc type and format an encrypted package's bytes didn'
     assert.equal(session.docType, "wordprocessing");
     assert.equal(session.sourceFormat, "docx");
     assert.equal(session.needsPassword, false);
+});
+
+test("a tool's call goes to the thread as it is, and comes back as its output or its failure", async () => {
+    const thread = new FakeThread();
+    const session = sessionOn(thread);
+    // Named only at run time, as a model's call names its tool.
+    const addChart: string = "add_chart";
+    const listed = session.listTools({ readOnly: true });
+    const called = session.callTool("echo", { text: "Q3 Results" });
+    const stale = session.callTool("echo", { text: "Q3" });
+    const missing = session.callTool(addChart, {});
+    assert.deepEqual(
+        thread.posted.map((request) => request.type),
+        ["listTools", "callTool", "callTool", "callTool"],
+    );
+    const [list, call] = thread.posted;
+    assert.ok(list?.type === "listTools");
+    assert.deepEqual(list.options, { readOnly: true });
+    assert.ok(call?.type === "callTool");
+    assert.equal(call.name, "echo");
+    assert.deepEqual(call.input, { text: "Q3 Results" });
+    const tools = [{ name: "echo", description: "Says back the text it's given.", readOnly: true }];
+    thread.reply({ id: thread.posted[0]!.id, ok: true, result: tools as never });
+    thread.reply({ id: thread.posted[1]!.id, ok: true, result: { output: { text: "Q3 Results" } } });
+    thread.reply({
+        id: thread.posted[2]!.id,
+        ok: true,
+        result: { toolError: { code: "stale", message: "The text changed since it was read." } },
+    });
+    thread.reply({
+        id: thread.posted[3]!.id,
+        ok: false,
+        failure: { code: "notFound", message: "There is no tool `add_chart` for this document." },
+    });
+    assert.deepEqual(await listed, tools);
+    assert.deepEqual(await called, { text: "Q3 Results" });
+    await assert.rejects(stale, (error: Error) => {
+        assert.ok(error instanceof ToolError);
+        assert.equal(error.code, "stale");
+        assert.equal(error.message, "The text changed since it was read.");
+        return true;
+    });
+    await assert.rejects(missing, (error: Error) => {
+        assert.ok(error instanceof UDocError);
+        assert.equal(error.code, "notFound");
+        return true;
+    });
+    assert.equal(await isClosed(session), false, "a tool's failure leaves the session open");
 });

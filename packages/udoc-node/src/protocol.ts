@@ -2,6 +2,7 @@
 
 import type { MessagePort } from "node:worker_threads";
 
+import type { ToolDefinition, ToolListOptions } from "@docmentis/udoc-tools";
 import type {
     Automation,
     BindingReport,
@@ -99,6 +100,8 @@ export type WorkerRequest =
     | { id: number; type: "presence" }
     | { id: number; type: "mergePresence"; presence: Uint8Array }
     | { id: number; type: "execute"; command: UDocCommand }
+    | { id: number; type: "listTools"; options: ToolListOptions }
+    | { id: number; type: "callTool"; name: string; input: unknown }
     | { id: number; type: "automation" }
     | { id: number; type: "bindings" };
 
@@ -143,6 +146,12 @@ export interface WorkerResult {
     presence: Uint8Array;
     mergePresence: undefined;
     execute: UDocOutcome | undefined;
+    listTools: ToolDefinition[];
+    /**
+     * What the tool returned, or its own failure, to be thrown as a
+     * `ToolError` again. Any other failure replies as a failed request does.
+     */
+    callTool: { output: unknown } | { toolError: { code: string; message: string } };
     automation: Automation | undefined;
     bindings: BindingReport<PresentationBindingEntry | WordprocessingBindingEntry> | undefined;
 }
