@@ -13,13 +13,15 @@ import type { MessagePort } from "node:worker_threads";
 import {
     UDocError,
     createFontFetchMemory,
+    detectFormat,
     fetchFontBinaries,
     initSync,
     officeCompatibleFontsAt,
     startSession,
 } from "@docmentis/udoc-wasm";
 import type { UrlFont, WasmSession } from "@docmentis/udoc-wasm";
-import { bundledFontUrls, bundledGeographyUrl } from "@docmentis/udoc-wasm/meta-url";
+import { addFormatWasmFor, formatWasmUrl } from "@docmentis/udoc-wasm/format-wasm";
+import { bundledFontUrls, bundledFormatWasmUrls, bundledGeographyUrl } from "@docmentis/udoc-wasm/meta-url";
 
 import { blockingFetch } from "./blocking-fetch.js";
 import type {
@@ -102,6 +104,8 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 // as bytes, before the document opens.
                 for (const bytes of await officeCompatibleFonts()) session.registerLocalFont(bytes);
                 if (request.type === "open") {
+                    // A format the main wasm leaves out opens in its format wasm.
+                    await addFormatWasmFor(session, request.format ?? detectFormat(request.bytes), readFormatWasm);
                     session.open(request.bytes, {
                         format: request.format ?? null,
                         delimiter: request.delimiter ?? null,
@@ -134,16 +138,20 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 }
                 return { id, ok: true, result: s.firstUncomposedPage(VIEWER) };
             }
-            case "saveToBytes":
+            case "saveToBytes": {
+                const s = opened();
+                // A format the main wasm leaves out saves in its format wasm.
+                await addFormatWasmFor(s, request.format, readFormatWasm);
                 return {
                     id,
                     ok: true,
-                    result: opened().saveToBytes({
+                    result: s.saveToBytes({
                         format: request.format,
                         strategy: request.strategy ?? null,
                         delimiter: request.delimiter ?? null,
                     }),
                 };
+            }
             case "saveToPackage":
                 return { id, ok: true, result: opened().saveToPackage({ version: request.version ?? null }) };
             case "exportToBytes": {
@@ -248,6 +256,12 @@ function opened(): WasmSession {
         throw new UDocError("passwordRequired", "the document needs a password: authenticate it first");
     }
     return session;
+}
+
+/** The format wasm `name`'s binary, read from beside the main wasm — a
+ *  `file:` URL under Node. */
+function readFormatWasm(name: string): Promise<Uint8Array> {
+    return readFile(new URL(formatWasmUrl(bundledFormatWasmUrls, name)));
 }
 
 /** The office-compatible fonts `@docmentis/udoc-wasm` ships, read from its

@@ -75,6 +75,7 @@ import type {
     WordprocessingBindingOtherwiseRef,
     WordprocessingBindingPlaceRef,
 } from "@docmentis/udoc-wasm";
+import type { FormatWasmLocation } from "@docmentis/udoc-wasm/format-wasm";
 import type {
     GridCellSelectOptions,
     ContentPadding,
@@ -107,6 +108,9 @@ export interface InitRequest {
     type: "init";
     /** URL of the `.wasm` binary, for the glue the worker is bundled with. */
     wasmUrl: string;
+    /** Where the format wasms are, beside that binary: each loaded the first
+     *  time a document opens or saves in a format the main wasm leaves out. */
+    formatWasms: FormatWasmLocation;
     /** Where the office-compatible fonts are, beside that binary. */
     fonts: FontLocation;
     /** URL of the countries a region map draws where its file carries no

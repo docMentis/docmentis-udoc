@@ -54,6 +54,7 @@ import type {
 } from "./protocol.js";
 import initEngine, {
     createFontFetchMemory,
+    detectFormat,
     fetchFontBinaries,
     guessCsvDelimiter,
     startSession,
@@ -78,6 +79,8 @@ import type {
     WasmSession,
 } from "@docmentis/udoc-wasm";
 import { UDocError } from "@docmentis/udoc-wasm/error";
+import { addFormatWasmFor, formatWasmUrl } from "@docmentis/udoc-wasm/format-wasm";
+import type { FormatWasmLocation } from "@docmentis/udoc-wasm/format-wasm";
 import type { AcroForm, UDocCommand, UDocOutcome } from "@docmentis/udoc-wasm";
 import { createLanes } from "./lanes.js";
 import type { Job, Task } from "./lanes.js";
@@ -98,6 +101,10 @@ let fonts: FontLocation | null = null;
 // The URL of the countries a region map draws where its file carries no
 // geography, beside that binary too, as `init` gave it.
 let geography: string | undefined;
+// Where the format wasms are, beside that binary too, as `init` gave it: each
+// loaded the first time a document opens or saves in a format the main wasm
+// leaves out.
+let formatWasms: FormatWasmLocation = {};
 // The Google font families offered to every session, where the host's
 // `googleFontFamilies` replaced the catalog `startSession` offers (`[]` with Google
 // Fonts off); `undefined` keeps that catalog.
@@ -1718,6 +1725,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 await initEngine({ module_or_path: msg.wasmUrl });
                 fonts = msg.fonts;
                 geography = msg.geography;
+                formatWasms = msg.formatWasms;
                 if (msg.googleFontFamilies) googleFontFamilies = msg.googleFontFamilies;
                 googleFontEndpoint = msg.googleFontEndpoint;
                 if (msg.enableCanvasFonts) canvasText = await createCanvasText();
@@ -1910,6 +1918,14 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             case "open":
             case "openRemote": {
                 if (!session) throw new Error(`engine worker: ${msg.type} before start`);
+                // A format the main wasm leaves out opens in its format wasm,
+                // added — and loaded, the first time — before anything else of
+                // the open happens.
+                if (msg.type === "open") {
+                    await addFormatWasmFor(session, msg.format ?? detectFormat(new Uint8Array(msg.bytes)), (name) =>
+                        formatWasmUrl(formatWasms, name),
+                    );
+                }
                 // Hold the first paint until the host applies this document's
                 // spacing (see `awaitingSpacing`).
                 awaitingSpacing = true;
@@ -3160,6 +3176,8 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "saveToBytes": {
                 if (!session) throw new Error("engine worker: saveToBytes before open");
+                // A format the main wasm leaves out saves in its format wasm.
+                await addFormatWasmFor(session, msg.format, (name) => formatWasmUrl(formatWasms, name));
                 // Out of wasm memory into a standalone, transferable buffer.
                 const buffer = session
                     .saveToBytes({

@@ -2518,6 +2518,7 @@ export class WorkerClient {
         return this.#send({
             type: "init",
             wasmUrl: candidate.wasmUrl,
+            formatWasms: candidate.formatWasms,
             fonts: candidate.fonts,
             geography: candidate.geography,
             ...(this.#googleFontFamilies ? { googleFontFamilies: this.#googleFontFamilies } : {}),

@@ -17,9 +17,11 @@
 // them in its own session instead, sends them on as it does a patch, and hands
 // them to a client that opens or joins (the core design's opaque parts).
 
-import initEngine, { startSession } from "@docmentis/udoc-wasm";
+import initEngine, { detectFormat, startSession } from "@docmentis/udoc-wasm";
 import type { FontLocation, WasmSession } from "@docmentis/udoc-wasm";
 import { UDocError } from "@docmentis/udoc-wasm/error";
+import { addFormatWasmFor, formatWasmUrl } from "@docmentis/udoc-wasm/format-wasm";
+import type { FormatWasmLocation } from "@docmentis/udoc-wasm/format-wasm";
 
 import { JOIN, OPAQUE_PARTS, PATCH, PRESENCE } from "../app/collaboration.js";
 import type { LocalServiceDocument, LocalServiceOutbound, LocalServiceRequestEnvelope } from "./protocol.js";
@@ -36,6 +38,8 @@ const CLOSE_DID_NOT_MERGE = 1008;
 
 /** Where the office-compatible fonts are, beside the binary `init` loaded — null until it has. */
 let fonts: FontLocation | null = null;
+/** Where the format wasms are, beside that binary, as `init` gave it. */
+let formatWasms: FormatWasmLocation = {};
 let session: WasmSession | null = null;
 /** The document's udoc package, saved once it was imported. */
 let documentPackage: Uint8Array | null = null;
@@ -53,13 +57,19 @@ async function handle(msg: LocalServiceRequestEnvelope): Promise<void> {
             case "init": {
                 await initEngine({ module_or_path: msg.wasmUrl });
                 fonts = msg.fonts;
+                formatWasms = msg.formatWasms;
                 reply(id, undefined);
                 break;
             }
             case "start": {
                 if (!fonts) throw new Error("local collaboration service: start before init");
                 session = await startSession(msg.config, fonts);
-                session.open(new Uint8Array(msg.bytes), { format: msg.format ?? null });
+                const bytes = new Uint8Array(msg.bytes);
+                // A format the main wasm leaves out opens in its format wasm.
+                await addFormatWasmFor(session, msg.format ?? detectFormat(bytes), (name) =>
+                    formatWasmUrl(formatWasms, name),
+                );
+                session.open(bytes, { format: msg.format ?? null });
                 documentPackage = session.saveToPackage();
                 reply(id, undefined);
                 break;
