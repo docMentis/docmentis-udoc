@@ -9,8 +9,8 @@ import { defineTool } from "../tool.ts";
  * All does: a PDF's text is drawn, edited as objects rather than as text, and a
  * workbook's is in its cells' values.
  */
-export const replaceText = defineTool({
-    name: "replace_text",
+export const findAndReplaceText = defineTool({
+    name: "find_and_replace_text",
     description:
         "Replaces text in the document: every match of the query, as `find_text` finds them, typed over with " +
         "`replacement` in the format of the match's first character, all as one step to undo. Returns how many " +

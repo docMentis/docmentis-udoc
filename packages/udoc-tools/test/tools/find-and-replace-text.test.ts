@@ -1,5 +1,5 @@
 /**
- * `replace_text`: every match typed over, the last first, as one step to undo,
+ * `find_and_replace_text`: every match typed over, the last first, as one step to undo,
  * and, live, what it does to the demo's samples.
  */
 
@@ -58,7 +58,7 @@ function documentOf(
 
 test("every match is typed over, the last first, as one step to undo", async () => {
     const { session, log } = documentOf("presentation", [3, 5, 8]);
-    const output = await callTool(session, "replace_text", { query: "Q3", replacement: "Q4" });
+    const output = await callTool(session, "find_and_replace_text", { query: "Q3", replacement: "Q4" });
     assert.deepEqual(output, { replaced: 3 });
     const edit = { presentation: { common: { text: { insertText: { text: "Q4" } } } } };
     assert.deepEqual(log, ["begin", ["typed over", 8, edit], ["typed over", 5, edit], ["typed over", 3, edit], "end"]);
@@ -66,7 +66,7 @@ test("every match is typed over, the last first, as one step to undo", async () 
 
 test("an empty replacement deletes each match", async () => {
     const { session, log } = documentOf("wordprocessing", [3]);
-    await callTool(session, "replace_text", { query: "Q3", replacement: "" });
+    await callTool(session, "find_and_replace_text", { query: "Q3", replacement: "" });
     assert.deepEqual(log[1], [
         "typed over",
         3,
@@ -77,12 +77,14 @@ test("an empty replacement deletes each match", async () => {
 test("a match the engine won't select or edit is passed over", async () => {
     const refuse = (at: number) => (at === 3 ? "select" : at === 5 ? "edit" : null);
     const { session } = documentOf("presentation", [3, 5, 8], refuse);
-    assert.deepEqual(await callTool(session, "replace_text", { query: "Q3", replacement: "Q4" }), { replaced: 1 });
+    assert.deepEqual(await callTool(session, "find_and_replace_text", { query: "Q3", replacement: "Q4" }), {
+        replaced: 1,
+    });
 });
 
 test("with none replaced, the engine's refusal fails the call, the undo group ended", async () => {
     const { session, log } = documentOf("presentation", [3, 5], () => "edit");
-    await assert.rejects(callTool(session, "replace_text", { query: "Q3", replacement: "Q4" }), {
+    await assert.rejects(callTool(session, "find_and_replace_text", { query: "Q3", replacement: "Q4" }), {
         name: "UDocError",
         code: "notEntitled",
         message: "Editing needs a license.",
@@ -92,16 +94,21 @@ test("with none replaced, the engine's refusal fails the call, the undo group en
 
 test("no match replaces nothing", async () => {
     const { session } = documentOf("presentation", []);
-    assert.deepEqual(await callTool(session, "replace_text", { query: "Q3", replacement: "Q4" }), { replaced: 0 });
+    assert.deepEqual(await callTool(session, "find_and_replace_text", { query: "Q3", replacement: "Q4" }), {
+        replaced: 0,
+    });
 });
 
 test("live: a Word document's every match is replaced, and one undo puts them back", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
         const count = async (query: string) => (await callTool(session, "find_text", { query })).matches.length;
         assert.equal(await count("Artemis"), 32);
-        assert.deepEqual(await callTool(session, "replace_text", { query: "Artemis", replacement: "Zephyr" }), {
-            replaced: 32,
-        });
+        assert.deepEqual(
+            await callTool(session, "find_and_replace_text", { query: "Artemis", replacement: "Zephyr" }),
+            {
+                replaced: 32,
+            },
+        );
         assert.equal(await count("Artemis"), 0);
         assert.equal(await count("Zephyr"), 32);
         session.undo();
@@ -116,12 +123,12 @@ test("live: a presentation's matches are replaced as asked, an empty replacement
             (await callTool(session, "find_text", { query, caseSensitive: true })).matches;
         const capitalized = (await find("Telescope")).length;
         const replace = { query: "Telescope", caseSensitive: true, replacement: "Observatory" };
-        assert.deepEqual(await callTool(session, "replace_text", replace), { replaced: capitalized });
+        assert.deepEqual(await callTool(session, "find_and_replace_text", replace), { replaced: capitalized });
         assert.equal((await find("Telescope")).length, 0);
         assert.ok((await find("telescope")).length > 0, "the lowercase ones are left");
         const acronyms = (await find(" (JWST)")).length;
         assert.ok(acronyms > 0);
-        assert.deepEqual(await callTool(session, "replace_text", { query: " (JWST)", replacement: "" }), {
+        assert.deepEqual(await callTool(session, "find_and_replace_text", { query: " (JWST)", replacement: "" }), {
             replaced: acronyms,
         });
         assert.equal((await find("(JWST)")).length, 0);

@@ -13,8 +13,8 @@ Not published yet. Its tools so far:
 
 - `find_text` finds text in the document: each match with its page, or in a
   workbook its sheet and its cell, and the words around it.
-- `replace_text` types new text over every match in a presentation or a Word
-  document, as the editor's Replace All does, as one step to undo.
+- `find_and_replace_text` types new text over every match in a presentation or
+  a Word document, as the editor's Replace All does, as one step to undo.
 
 ## In a host
 

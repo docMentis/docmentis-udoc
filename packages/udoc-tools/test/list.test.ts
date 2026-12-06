@@ -24,7 +24,7 @@ test("a document's tools come with their input and output as JSON Schema", () =>
         tools.map(({ name, readOnly }) => ({ name, readOnly })),
         [
             { name: "find_text", readOnly: true },
-            { name: "replace_text", readOnly: false },
+            { name: "find_and_replace_text", readOnly: false },
         ],
     );
     const { inputSchema, outputSchema } = tools[0]!;
