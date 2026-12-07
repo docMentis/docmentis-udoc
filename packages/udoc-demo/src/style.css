@@ -700,6 +700,53 @@ body {
 .chat-msg.tool {
     font-family: ui-monospace, monospace;
 }
+/* A tool call, folded to one line: a chevron, its name and its input. */
+.chat-tool-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+}
+.chat-tool-head::-webkit-details-marker {
+    display: none;
+}
+.chat-tool-head:hover {
+    color: var(--text);
+}
+.chat-tool-head svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    transition: transform 0.15s;
+}
+.chat-msg.tool[open] > .chat-tool-head svg {
+    transform: rotate(90deg);
+}
+.chat-tool-name {
+    flex: none;
+    color: var(--text);
+}
+.chat-tool-input {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.chat-msg.tool[open] > .chat-tool-head .chat-tool-input {
+    visibility: hidden;
+}
+.chat-tool-body {
+    max-height: 320px;
+    margin: 6px 0 0;
+    padding: 6px 8px;
+    overflow: auto;
+    border-radius: 4px;
+    background: var(--surface-2);
+    font: inherit;
+    white-space: pre-wrap;
+}
 .chat-msg.failed,
 .chat-msg.note {
     border-left-color: var(--pdf);

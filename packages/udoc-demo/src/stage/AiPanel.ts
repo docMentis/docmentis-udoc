@@ -57,6 +57,28 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
         return line;
     }
 
+    /**
+     * A tool call, folded to its name and input on one line; unfolded, its
+     * input and what it gave back, or its error, in full.
+     */
+    function sayTool(name: string, input: unknown, content: string, failed: boolean): void {
+        const call = h(
+            "details",
+            { class: failed ? "chat-msg tool failed" : "chat-msg tool" },
+            h(
+                "summary",
+                { class: "chat-tool-head" },
+                svg(ICONS.chevronRight),
+                h("span", { class: "chat-tool-name" }, name),
+                h("span", { class: "chat-tool-input" }, JSON.stringify(input)),
+            ),
+            h("pre", { class: "chat-tool-body" }, JSON.stringify(input, null, 2)),
+            h("pre", { class: "chat-tool-body" }, failed ? content : pretty(content)),
+        );
+        log.appendChild(call);
+        log.scrollTop = log.scrollHeight;
+    }
+
     function showForm(): void {
         const key = sessionStorage.getItem(KEY_ITEM);
         keyForm.hidden = key !== null;
@@ -164,7 +186,7 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
                     content = error instanceof Error ? error.message : String(error);
                     failed = true;
                 }
-                say(failed ? "tool failed" : "tool", `${block.name} ${JSON.stringify(block.input)}\n${content}`);
+                sayTool(block.name, block.input, content, failed);
                 results.push({ type: "tool_result", tool_use_id: block.id, content, is_error: failed });
             }
             messages.push({ role: "user", content: results });
@@ -183,4 +205,9 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
         ),
     );
     return h("div", { class: "chat-panel" }, head, log, keyForm, chat);
+}
+
+/** `json` laid out to read, two spaces an indent. */
+function pretty(json: string): string {
+    return JSON.stringify(JSON.parse(json), null, 2);
 }

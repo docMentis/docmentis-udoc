@@ -114,7 +114,8 @@ listed once, by package. Its major and minor version are those of the
 
 - Co-edit with AI chats with Claude, on the visitor's own Claude API key,
   which reads and edits the document through its own editor, co-editing with
-  the visitor's. Its replies show formatted, from their markdown.
+  the visitor's. Its replies show formatted, from their markdown, and each
+  tool call it makes folds to a line.
 
 ## [0.8.32] - 2026-12-06
 
