@@ -222,9 +222,9 @@ function capital(text: string): string {
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The text of each cell of `table`, row by row. */
-export function tableText(table: Table): string[][] {
-    return rowsOf(table.rows).map(({ cells }) => cells.map(storyText));
+/** The text of each cell of `table`, row by row, as `text` reads each: as {@link storyText} does by default. */
+export function tableText(table: Table, text: (story: TextStory) => string = storyText): string[][] {
+    return rowsOf(table.rows).map(({ cells }) => cells.map((cell) => text(cell)));
 }
 
 /** The rows of `rows`, those inside a content control or custom XML among them. A data binding's rows aren't read. */

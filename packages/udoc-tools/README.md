@@ -30,6 +30,12 @@ Not published yet. Its tools so far:
 - `render_slides` draws a range of slides as pictures, PNGs 1,024 pixels on
   their long side, ten at most a call, for the model to see how they look:
   their colors and pictures, how shapes sit together, whether text fits.
+- `read_document`, in a Word document, reads a range of its body's blocks,
+  all by default, numbered through it in reading order: each paragraph's
+  text, with its tracked changes made, and the paragraph style it's in, each
+  table's cells, and the pictures and text boxes in the text, with their ids,
+  sizes and alternative text. It stops short of a size limit and says where
+  to go on. It doesn't read headers, footers, footnotes or comments.
 - `find_text` finds text in the document: each match with its page, or in a
   workbook its sheet and its cell, and the words around it.
 - `list_comments`, in a presentation, lists the comment threads on its slides,

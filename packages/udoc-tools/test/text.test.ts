@@ -7,12 +7,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { TextSelection, TextSpan, UDocSelection } from "@docmentis/udoc-wasm";
+import type { TextBlock, TextSelection, TextSpan, UDocSelection } from "@docmentis/udoc-wasm";
 
 import { shapesOf } from "../src/shapes.ts";
-import { commentedText, occurrences, selectedText, storyText, storyUnits } from "../src/text.ts";
+import {
+    commentedText,
+    drawingsIn,
+    flowOf,
+    occurrences,
+    paragraphText,
+    readText,
+    selectedText,
+    storyText,
+    storyUnits,
+} from "../src/text.ts";
 import { live, withSample } from "./live.ts";
-import { story } from "./model.ts";
+import { paragraph, story } from "./model.ts";
 
 /** A range from `anchor` to `focus`. */
 function range(anchor: number, focus: number): TextSelection {
@@ -84,6 +94,48 @@ test("text is found where it occurs, a paragraph's end a line's, as the offsets 
     assert.deepEqual(occurrences(marked, "B"), []);
     assert.equal(commentedText(marked, "c1"), "😀 b");
     assert.equal(commentedText(marked, "c2"), undefined);
+});
+
+test("a document reads with its tracked changes made, a page break as a form feed, unlike the engine's count", () => {
+    const spans = [
+        { regular: { text: "was " } },
+        {
+            revision: {
+                revision: { deletion: {} },
+                spans: [{ regular: { text: "old" } }, { drawing: { id: "gone" } }],
+            },
+        },
+        { revision: { revision: { insertion: {} }, spans: [{ regular: { text: "new" } }] } },
+        { revision: { revision: { moveFrom: {} }, spans: [{ regular: { text: "moved" } }] } },
+        { break: { kind: "page" } },
+        { break: { kind: "line" } },
+        { control: { spans: [{ drawing: { id: "kept" } }] } },
+    ] as unknown as TextSpan[];
+    const changed = story(spans, "end");
+    assert.equal(storyText(changed), "was oldnewmoved\n\n\nend");
+    assert.equal(readText(changed), "was new\f\n\nend");
+    const [first] = changed.blocks;
+    assert.ok(first && "paragraph" in first);
+    assert.equal(paragraphText(first.paragraph), "was new\f\n");
+    assert.deepEqual(
+        drawingsIn(first.paragraph.spans).map(({ id }) => id),
+        ["kept"],
+    );
+});
+
+test("a story's flow is its paragraphs and tables in reading order, those in what holds blocks too", () => {
+    const blocks = [
+        paragraph("a"),
+        { control: { blocks: [{ table: { table: {} } }] } },
+        { customXml: { blocks: [paragraph("b")] } },
+        { binding: { repeat: { blocks: [paragraph("c")] } } },
+        { binding: { choice: { options: [{ blocks: [paragraph("d")] }], otherwise: { blocks: [paragraph("e")] } } } },
+        { binding: { condition: { blocks: [paragraph("f")] } } },
+    ] as unknown as TextBlock[];
+    assert.deepEqual(
+        [...flowOf(blocks)].map((block) => ("table" in block ? "table" : paragraphText(block.paragraph))),
+        ["a", "table", "b", "c", "d", "e", "f"],
+    );
 });
 
 test("live: the text a selection selects is the text the engine copies of it", live, async () => {

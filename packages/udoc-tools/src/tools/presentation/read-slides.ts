@@ -1,7 +1,7 @@
-import type { ShapeGraphicData, ShapeNode, ShapeNonVisualProperties, ShapeTree } from "@docmentis/udoc-wasm";
+import type { ShapeNode, ShapeNonVisualProperties, ShapeTree } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
-import { shapesOf } from "../../shapes.ts";
+import { anyShape, kindOf, SHAPE_KINDS, type ShapeKind, shapesOf } from "../../shapes.ts";
 import { tableText } from "../../table.ts";
 import { storyText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
@@ -11,25 +11,11 @@ import { layoutNames, slideHead } from "./slides.ts";
 /** The most characters of slides one call gives back, as JSON: some 15,000 tokens. */
 const LIMIT = 60_000;
 
-const kinds = [
-    "shape",
-    "picture",
-    "media",
-    "table",
-    "chart",
-    "diagram",
-    "object",
-    "model",
-    "group",
-    "connector",
-    "other",
-] as const;
-
 /** A shape as read: what it is, where it stands and what it says. */
 export interface ShapeRead extends Partial<Box> {
     id: string;
     name: string;
-    kind: (typeof kinds)[number];
+    kind: ShapeKind;
     placeholder?: string;
     hidden?: true;
     text?: string;
@@ -42,7 +28,7 @@ const shape = z.object({
     id: z.string().describe("Its id."),
     name: z.string().describe("Its name, such as `Title 1`. Empty for a shape without one."),
     kind: z
-        .enum(kinds)
+        .enum(SHAPE_KINDS)
         .describe(
             "What it is: `shape` for a text box, a placeholder or a drawn shape; `media` for a video or a sound; " +
                 "`diagram` for a SmartArt graphic; `object` for an embedded one; `model` for a 3D model.",
@@ -159,23 +145,12 @@ export const presentationReadSlides = defineTool({
 
 /** `node`, read: what it is, where `place` puts it, what it says, and a group's shapes. */
 function read(node: ShapeNode, place: Place): ShapeRead {
-    if ("group" in node) {
-        const { id, nonVisual, children } = node.group;
-        return { ...head(id, nonVisual, "group", place), shapes: children.map((child) => read(child, place)) };
-    }
-    if ("shape" in node) {
-        const { id, nonVisual, textBody } = node.shape;
-        const text = textBody ? storyText(textBody.story) : "";
-        return { ...head(id, nonVisual, "shape", place), ...(text.trim() ? { text } : {}) };
-    }
-    if ("picture" in node) {
-        const { id, nonVisual } = node.picture;
-        return head(id, nonVisual, nonVisual.media ? "media" : "picture", place);
-    }
-    if ("connector" in node) return head(node.connector.id, node.connector.nonVisual, "connector", place);
-    const { id, nonVisual, graphic } = node.graphicFrame;
-    if ("table" in graphic) return { ...head(id, nonVisual, "table", place), table: tableText(graphic.table) };
-    return head(id, nonVisual, graphicKind(graphic), place);
+    const { id, nonVisual, textBody, graphic } = anyShape(node);
+    const shape = head(id, nonVisual, kindOf(node), place);
+    if ("group" in node) return { ...shape, shapes: node.group.children.map((child) => read(child, place)) };
+    if (graphic && "table" in graphic) return { ...shape, table: tableText(graphic.table) };
+    const text = textBody ? storyText(textBody.story) : "";
+    return text.trim() ? { ...shape, text } : shape;
 }
 
 /**
@@ -193,15 +168,6 @@ function head(id: string, nonVisual: ShapeNonVisualProperties, kind: ShapeRead["
         ...(nonVisual.hidden ? {} : place(id)),
         ...(alt ? { alt } : {}),
     };
-}
-
-/** What a graphic frame holds, other than a table. */
-function graphicKind(graphic: ShapeGraphicData): ShapeRead["kind"] {
-    if ("chart" in graphic || "chartEx" in graphic) return "chart";
-    if ("diagram" in graphic) return "diagram";
-    if ("oleObject" in graphic) return "object";
-    if ("model3d" in graphic) return "model";
-    return "other";
 }
 
 /** A slide's speaker notes: the text of its notes' body placeholders. */

@@ -6,12 +6,14 @@
 import type {
     Affine,
     CommentAt,
+    ParagraphStyleSummary,
     Rect,
     ShapeNode,
     ShapePlaceholderType,
     ShapeTree,
     SlideCommentAnchor,
     Table,
+    TextBlock,
     TextSpan,
     TextStory,
     UDocCommand,
@@ -157,6 +159,37 @@ export function slidesSession(slides: StandInSlide[], size?: { width: number; he
         docType: () => "presentation",
         presentation: { model, layout },
         mintId: () => `id${++minted}`,
+    } as unknown as WasmSession;
+}
+
+/** A paragraph of `text`, its spans or the text of one, in the paragraph style `style` where it names one. */
+export function paragraph(text: string | TextSpan[], style?: string): TextBlock {
+    return {
+        paragraph: {
+            properties: { props: style ? [{ styleRef: style }] : [] },
+            spans: typeof text === "string" ? [{ regular: { text } }] : text,
+        },
+    } as unknown as TextBlock;
+}
+
+/**
+ * A stand-in session on a Word document whose body's sections hold
+ * `sections`' blocks, in order, with `styles` its paragraph styles.
+ */
+export function documentSession(sections: TextBlock[][], styles: ParagraphStyleSummary[] = []): WasmSession {
+    const model = {
+        root: { sectionIds: () => sections.map((_, index) => `section${index}`) },
+        section: (id: string) => ({
+            story: () => {
+                const blocks = sections[Number(id.replace("section", ""))];
+                return blocks && { id: `${id}-story`, blocks };
+            },
+        }),
+    };
+    return {
+        docType: () => "wordprocessing",
+        wordprocessing: { model },
+        paragraphStyleSummaries: () => styles,
     } as unknown as WasmSession;
 }
 

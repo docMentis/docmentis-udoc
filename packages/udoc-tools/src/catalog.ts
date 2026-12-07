@@ -34,6 +34,7 @@ import { redo } from "./tools/redo.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
 import { undo } from "./tools/undo.ts";
+import { wordprocessingReadDocument } from "./tools/wordprocessing/read-document.ts";
 
 /** Every tool, in the order a model is given them: what's open, then what's in it, then the rest. */
 const CATALOG = [
@@ -44,6 +45,7 @@ const CATALOG = [
     presentationListSlides,
     presentationReadSlides,
     presentationRenderSlides,
+    wordprocessingReadDocument,
     findText,
     spreadsheetFindText,
     presentationListComments,

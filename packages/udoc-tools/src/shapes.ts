@@ -19,6 +19,52 @@ export interface AnyShape {
     readonly graphic?: ShapeGraphicData;
 }
 
+/** What a shape is, as a read tool tells it. */
+export const SHAPE_KINDS = [
+    "shape",
+    "picture",
+    "media",
+    "table",
+    "chart",
+    "diagram",
+    "object",
+    "model",
+    "group",
+    "connector",
+    "other",
+] as const;
+
+/** What a shape is: one of {@link SHAPE_KINDS}. */
+export type ShapeKind = (typeof SHAPE_KINDS)[number];
+
+/**
+ * What `node` is: `shape` for a text box, a placeholder or a drawn shape,
+ * `media` for a video or a sound, `diagram` for a SmartArt graphic, `object`
+ * for an embedded one, `model` for a 3D model.
+ */
+export function kindOf(node: ShapeNode): ShapeKind {
+    if ("shape" in node) return "shape";
+    if ("group" in node) return "group";
+    if ("picture" in node) return node.picture.nonVisual.media ? "media" : "picture";
+    if ("connector" in node) return "connector";
+    const { graphic } = node.graphicFrame;
+    if ("table" in graphic) return "table";
+    if ("chart" in graphic || "chartEx" in graphic) return "chart";
+    if ("diagram" in graphic) return "diagram";
+    if ("oleObject" in graphic) return "object";
+    if ("model3d" in graphic) return "model";
+    return "other";
+}
+
+/** `node`, whatever its kind, as a shape: none but a shape's has text. */
+export function anyShape(node: ShapeNode): AnyShape {
+    if ("shape" in node) return node.shape;
+    if ("group" in node) return { ...node.group, textBody: null };
+    if ("picture" in node) return { ...node.picture, textBody: null };
+    if ("connector" in node) return { ...node.connector, textBody: null };
+    return { ...node.graphicFrame, textBody: null };
+}
+
 /** Each shape in `tree`, in tree order, each group before what's in it: the root's children and theirs. */
 export function* shapesOf(tree: ShapeTree): Generator<AnyShape> {
     if ("group" in tree.root) yield* within(tree.root.group.children);
@@ -26,13 +72,8 @@ export function* shapesOf(tree: ShapeTree): Generator<AnyShape> {
 
 function* within(nodes: readonly ShapeNode[]): Generator<AnyShape> {
     for (const node of nodes) {
-        if ("shape" in node) yield node.shape;
-        else if ("group" in node) {
-            yield { ...node.group, textBody: null };
-            yield* within(node.group.children);
-        } else if ("picture" in node) yield { ...node.picture, textBody: null };
-        else if ("connector" in node) yield { ...node.connector, textBody: null };
-        else yield { ...node.graphicFrame, textBody: null };
+        yield anyShape(node);
+        if ("group" in node) yield* within(node.group.children);
     }
 }
 

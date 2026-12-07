@@ -74,7 +74,10 @@ listed once, by package. Its major and minor version are those of the
   stand on the slide as laid out and their text, a table's cells and a
   picture's alternative text, and its speaker notes, and `render_slides`
   draws a range of slides as pictures, PNGs 1,024 pixels on their long side,
-  for the agent to see how they look; `find_text` finds text in a PDF, a
+  for the agent to see how they look; in a Word document, `read_document`
+  reads a range of its body's paragraphs and tables in reading order: each
+  paragraph's text and style, a table's cells and the pictures in the text;
+  `find_text` finds text in a PDF, a
   presentation, a Word document or a workbook, each match with its page, or in
   a workbook its sheet and its cell, and the words around it; in a
   presentation, `list_comments` lists the comment threads on its slides, each
@@ -130,8 +133,8 @@ listed once, by package. Its major and minor version are those of the
   resolving with what the tool returns, typed by its name, and rejecting with
   a `ToolError`, exported, for the tool's own failure, as the viewer and the
   editor do, with their tools: `get_editor_state`, `get_structure`,
-  `list_slides`, `read_slides`, `render_slides`, `find_text`,
-  `list_comments`, `find_and_replace_text`, `set_shape_text`,
+  `list_slides`, `read_slides`, `render_slides`, `read_document`,
+  `find_text`, `list_comments`, `find_and_replace_text`, `set_shape_text`,
   `set_text_format`, `set_table_cells`, `add_table_rows`,
   `add_table_columns`, `delete_table_rows`, `delete_table_columns`,
   `set_shape_box`, `delete_shapes`, `set_shapes_hidden`, `add_slide`,

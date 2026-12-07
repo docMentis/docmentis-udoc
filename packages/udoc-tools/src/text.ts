@@ -2,8 +2,10 @@ import type {
     TextBlock,
     TextCharacterProperties,
     TextCommand,
+    TextDrawing,
     TextFragment,
     TextParagraph,
+    TextRevision,
     TextSelection,
     TextSpan,
     TextStory,
@@ -34,6 +36,56 @@ export function storyText(story: TextStory): string {
 export function storyEnd(story: TextStory): number {
     const units = storyUnits(story);
     return endsWithMark(story.blocks) ? units.length - 1 : units.length;
+}
+
+/**
+ * `story`'s text as {@link storyText} reads it, but as a document's reader
+ * reads it: with its tracked changes made, short of what a change deletes or
+ * moves away from where it was, and a page break a form feed, `\f`, not a
+ * line's end. Not the engine's count: an offset doesn't index it.
+ */
+export function readText(story: TextStory): string {
+    const { units } = walk(story, true);
+    return (endsWithMark(story.blocks) ? units.slice(0, -1) : units).join("");
+}
+
+/** `paragraph`'s text, short of its end, as {@link readText} reads a story's. */
+export function paragraphText(paragraph: TextParagraph): string {
+    const walked = walking(true);
+    countSpans(paragraph.spans, walked);
+    return walked.units.join("");
+}
+
+/** The drawings in `spans`, in order, a picture or a shape in the text, short of those a tracked change deletes. */
+export function drawingsIn(spans: readonly TextSpan[]): TextDrawing[] {
+    const drawings = [];
+    for (const span of leavesOf(spans, true)) if ("drawing" in span) drawings.push(span.drawing);
+    return drawings;
+}
+
+/** A paragraph or a table of a story's flow. */
+export type FlowBlock = Extract<TextBlock, { paragraph: unknown }> | Extract<TextBlock, { table: unknown }>;
+
+/**
+ * The paragraphs and tables of `blocks`, in reading order: those in a content
+ * control, custom XML or a data binding too, in place of what holds them.
+ */
+export function* flowOf(blocks: readonly TextBlock[]): Generator<FlowBlock> {
+    for (const block of blocks) {
+        if ("paragraph" in block || "table" in block) yield block;
+        else if ("control" in block) yield* flowOf(block.control.blocks ?? []);
+        else if ("customXml" in block) yield* flowOf(block.customXml.blocks ?? []);
+        else {
+            const binding = block.binding;
+            if ("choice" in binding) {
+                const { options = [], otherwise } = binding.choice;
+                for (const option of options) yield* flowOf(option.blocks ?? []);
+                yield* flowOf(otherwise?.blocks ?? []);
+            } else {
+                yield* flowOf(("repeat" in binding ? binding.repeat : binding.condition).blocks ?? []);
+            }
+        }
+    }
 }
 
 /** `text` on one line: its words, between single spaces. */
@@ -130,15 +182,23 @@ function paragraphsIn(blocks: readonly TextBlock[]): TextParagraph[] {
     });
 }
 
-/** What a walk through a story gathers: its units, and the unit each comment's marks are, by its id. */
+/**
+ * What a walk through a story gathers: its units, and the unit each comment's
+ * marks are, by its id; and whether it reads it as {@link readText} does.
+ */
 interface Walk {
     readonly units: string[];
     readonly starts: Map<string, number>;
     readonly ends: Map<string, number>;
+    readonly reading: boolean;
 }
 
-function walk(story: TextStory): Walk {
-    const walked: Walk = { units: [], starts: new Map(), ends: new Map() };
+function walking(reading: boolean): Walk {
+    return { units: [], starts: new Map(), ends: new Map(), reading };
+}
+
+function walk(story: TextStory, reading = false): Walk {
+    const walked = walking(reading);
     countBlocks(story.blocks, walked);
     return walked;
 }
@@ -154,34 +214,23 @@ function endsWithMark(blocks: readonly TextBlock[]): boolean {
 }
 
 function countBlocks(blocks: readonly TextBlock[], walked: Walk): void {
-    const { units } = walked;
-    for (const block of blocks) {
-        if ("paragraph" in block) {
-            const { spans, end } = block.paragraph;
-            countSpans(spans, walked);
-            // A paragraph ends with its mark unless it says it has none.
-            if (end !== "none") units.push("\n");
-        } else if ("table" in block) units.push("");
-        else if ("control" in block) countBlocks(block.control.blocks ?? [], walked);
-        else if ("customXml" in block) countBlocks(block.customXml.blocks ?? [], walked);
-        else {
-            const binding = block.binding;
-            if ("choice" in binding) {
-                const { options = [], otherwise } = binding.choice;
-                for (const option of options) countBlocks(option.blocks ?? [], walked);
-                countBlocks(otherwise?.blocks ?? [], walked);
-            } else {
-                countBlocks(("repeat" in binding ? binding.repeat : binding.condition).blocks ?? [], walked);
-            }
+    for (const block of flowOf(blocks)) {
+        if ("table" in block) {
+            walked.units.push("");
+            continue;
         }
+        const { spans, end } = block.paragraph;
+        countSpans(spans, walked);
+        // A paragraph ends with its mark unless it says it has none.
+        if (end !== "none") walked.units.push("\n");
     }
 }
 
 function countSpans(spans: readonly TextSpan[], walked: Walk): void {
     const { units } = walked;
-    for (const span of spans) {
+    for (const span of leavesOf(spans, walked.reading)) {
         if ("regular" in span) units.push(...span.regular.text);
-        else if ("break" in span) units.push("\n");
+        else if ("break" in span) units.push(walked.reading && span.break.kind === "page" ? "\f" : "\n");
         else if ("tab" in span) units.push("\t");
         else if ("simpleField" in span) units.push(span.simpleField.result ?? "");
         else if ("commentRangeStart" in span) {
@@ -190,21 +239,39 @@ function countSpans(spans: readonly TextSpan[], walked: Walk): void {
         } else if ("commentRangeEnd" in span) {
             walked.ends.set(span.commentRangeEnd.comment, units.length);
             units.push("");
-        } else if ("control" in span) countSpans(span.control.spans ?? [], walked);
-        else if ("customXml" in span) countSpans(span.customXml.spans ?? [], walked);
-        else if ("smartTag" in span) countSpans(span.smartTag.spans ?? [], walked);
-        else if ("revision" in span) countSpans(span.revision.spans ?? [], walked);
-        else if ("binding" in span) {
+        } else units.push("");
+    }
+}
+
+/**
+ * The spans of `spans` that hold no others, in order: those in a content
+ * control, custom XML, a smart tag, a tracked change or a data binding too,
+ * in place of what holds them. Where `made`, with the tracked changes made:
+ * none a change deletes, or moves away from where it was.
+ */
+function* leavesOf(spans: readonly TextSpan[], made: boolean): Generator<TextSpan> {
+    for (const span of spans) {
+        if ("control" in span) yield* leavesOf(span.control.spans ?? [], made);
+        else if ("customXml" in span) yield* leavesOf(span.customXml.spans ?? [], made);
+        else if ("smartTag" in span) yield* leavesOf(span.smartTag.spans ?? [], made);
+        else if ("revision" in span) {
+            if (!made || !removes(span.revision.revision)) yield* leavesOf(span.revision.spans ?? [], made);
+        } else if ("binding" in span) {
             const binding = span.binding;
             if ("choice" in binding) {
                 const { options = [], otherwise } = binding.choice;
-                for (const option of options) countSpans(option.spans ?? [], walked);
-                countSpans(otherwise?.spans ?? [], walked);
+                for (const option of options) yield* leavesOf(option.spans ?? [], made);
+                yield* leavesOf(otherwise?.spans ?? [], made);
             } else {
                 const inner =
                     "variable" in binding ? binding.variable : "repeat" in binding ? binding.repeat : binding.condition;
-                countSpans(inner.spans ?? [], walked);
+                yield* leavesOf(inner.spans ?? [], made);
             }
-        } else units.push("");
+        } else yield span;
     }
+}
+
+/** Whether `revision` takes its text away from where it is: a deletion, or a move's source. */
+function removes(revision: TextRevision): boolean {
+    return "deletion" in revision || "moveFrom" in revision;
 }
