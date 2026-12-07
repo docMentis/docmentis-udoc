@@ -15,7 +15,7 @@ export const redo = defineTool({
     }),
     readOnly: false,
     // Where the tools edit.
-    docTypes: ["presentation", "wordprocessing"],
+    docTypes: ["presentation", "wordprocessing", "spreadsheet"],
     run: async (session) => {
         if (!session.canRedo()) return { redone: false };
         session.redo();

@@ -88,12 +88,12 @@ listed once, by package. Its major and minor version are those of the
   `find_text` finds text in a PDF, a presentation, a Word document or a
   workbook, each match with its page and the words around it, and its address,
   or in a workbook its sheet and its cell; `list_comments` lists the comment
-  threads in a presentation or a Word document, each with its replies and what
-  it's on, the text it's on quoted with its address; `find_and_replace_text`
-  types new text over every match in a presentation or a Word document, as
-  Replace All does, as one step to undo, leaving the selection as it was,
-  and leaving a match no address reaches, such as one in a Word document's
-  header, but counting it;
+  threads in a presentation, a Word document or a workbook, each with its
+  replies and what it's on, the text it's on quoted with its address or the
+  cell it's on; `find_and_replace_text` types new text over every match in a
+  presentation or a Word document, as Replace All does, as one step to undo,
+  leaving the selection as it was, and leaving a match no address reaches,
+  such as one in a Word document's header, but counting it;
   `insert_text`, `delete_text` and `replace_text` insert, delete and replace
   text at an address as paragraphs, as pasting and typing over it do, each in
   the format where it goes or, in a Word document, the style it names;
@@ -118,15 +118,15 @@ listed once, by package. Its major and minor version are those of the
   copy, move, delete and hide slides, and `set_slides_layout` puts slides on
   another layout; `add_comment`, `add_comment_reply`, `set_comment_resolved`
   and `delete_comments` comment on text, or in a presentation on a slide or a
-  shape, answer a thread, resolve it and delete comments; and in a
-  presentation or a Word document `undo` and `redo` undo and redo the editor's
-  own edits a step at a time, as its Undo and Redo do, never another
-  collaborator's. Text is addressed by what holds it, a slide's shape, its
-  speaker notes, a section of a Word document, a table cell or a text box, and
-  the engine's own pointers into it, `start` and `end`, as the reads and
-  `find_text` give them, with a `quote` of the text meant there: a tool checks
-  it before it changes anything, finding it again where a collaborator's edit
-  has moved it.
+  shape, or in a workbook on a cell, answer a thread, resolve it and delete
+  comments; and in a presentation, a Word document or a workbook `undo` and
+  `redo` undo and redo the editor's own edits a step at a time, as its Undo
+  and Redo do, never another collaborator's. Text is addressed by what holds
+  it, a slide's shape, its speaker notes, a section of a Word document, a
+  table cell or a text box, and the engine's own pointers into it, `start`
+  and `end`, as the reads and `find_text` give them, with a `quote` of the
+  text meant there: a tool checks it before it changes anything, finding it
+  again where a collaborator's edit has moved it.
 - `toolContent(output)` turns what a tool returned into content for a
   model, as MCP's and the Claude API's tool results take it: its JSON as
   text, each picture in it, such as `render_slides` gives, marked there and

@@ -27,6 +27,7 @@ import { presentationShapes } from "./tools/presentation/shapes.ts";
 import { presentationTable } from "./tools/presentation/table.ts";
 import { presentationText } from "./tools/presentation/text.ts";
 import { redo } from "./tools/redo.ts";
+import { spreadsheetComments } from "./tools/spreadsheet/comments.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
 import { spreadsheetGetStructure } from "./tools/spreadsheet/get-structure.ts";
@@ -61,6 +62,7 @@ const CATALOG = [
     spreadsheetFindText,
     listComments(presentationComments),
     listComments(wordprocessingComments),
+    listComments(spreadsheetComments),
     ...textTools(presentationText),
     ...textTools(wordprocessingText),
     setParagraphStyle(wordprocessingText),
@@ -77,6 +79,7 @@ const CATALOG = [
     presentationSetSlidesLayout,
     ...commentTools(presentationComments),
     ...commentTools(wordprocessingComments),
+    ...commentTools(spreadsheetComments),
     undo,
     redo,
 ] as const;

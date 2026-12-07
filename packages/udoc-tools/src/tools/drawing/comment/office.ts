@@ -25,7 +25,7 @@ export interface OfficeComments<
     On extends z.ZodRawShape = z.ZodRawShape,
 > {
     /** Its doc type. */
-    readonly docType: "presentation" | "wordprocessing";
+    readonly docType: "presentation" | "wordprocessing" | "spreadsheet";
     /** The fields of a tool's input that say where comments are: none where the document holds them all. */
     readonly address: Address;
     /** Where comments are, as a description says it: `on a slide`, or nothing. */

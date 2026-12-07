@@ -49,10 +49,10 @@ Not published yet. Its tools so far:
 - `find_text` finds text in the document: each match with its page and the
   words around it, and in a presentation or a Word document its address, or
   in a workbook its sheet and its cell.
-- `list_comments`, in a presentation or a Word document, lists the comment
-  threads, each with who wrote it, when, what it says, what it's on, the text
-  it's on quoted with its address, and its replies. Resolved threads are left
-  out unless asked for.
+- `list_comments`, in a presentation, a Word document or a workbook, lists
+  the comment threads, each with who wrote it, when, what it says, what it's
+  on, the text it's on quoted with its address or the cell it's on, and its
+  replies. Resolved threads are left out unless asked for.
 - `find_and_replace_text` types new text over every match in a presentation or
   a Word document, as the editor's Replace All does, as one step to undo,
   leaving the selection as it was. A match no address reaches, such as one
@@ -110,13 +110,15 @@ Not published yet. Its tools so far:
   tool's, is one step to undo.
 - `add_comment` leaves a comment, signed with the agent's name, for the people
   working on the document to see and answer: in a presentation on a slide, a
-  shape or text in a shape, and in a Word document on text at an address.
+  shape or text in a shape, in a Word document on text at an address, and in
+  a workbook on a cell, by its sheet's name and its A1 address.
   `add_comment_reply` answers a thread, `set_comment_resolved` resolves one or
   opens it again, and `delete_comments` deletes comments, a thread's replies
   with it.
-- `undo` and `redo`, in a presentation or a Word document, undo the editor's
-  last edit and redo it, a step at a time, as its Undo and Redo do: only the
-  edits made in the editor the tools work in, never another collaborator's.
+- `undo` and `redo`, in a presentation, a Word document or a workbook, undo
+  the editor's last edit and redo it, a step at a time, as its Undo and Redo
+  do: only the edits made in the editor the tools work in, never another
+  collaborator's.
 
 Others edit the document as the model works, and its parts load as a tool
 first needs them, so a tool's description says what it costs and what can

@@ -20,8 +20,8 @@ import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
 import { documentSession, executing, paragraph, story } from "../../model.ts";
 
-/** The threads Word's `list_comments` lists, by their text, as presentations' aren't by slide. */
-type Threads = Exclude<ToolOutput<"list_comments">["threads"][number], { n: number }>[];
+/** The threads Word's `list_comments` lists, by their text, as presentations' aren't by slide nor workbooks' by sheet. */
+type Threads = Exclude<ToolOutput<"list_comments">["threads"][number], { n: number } | { sheet: string }>[];
 
 /** `text`, comment `id`'s marks around it. */
 function marked(id: string, text: string): TextSpan[] {

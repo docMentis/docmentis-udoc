@@ -15,7 +15,7 @@ export const undo = defineTool({
     }),
     readOnly: false,
     // Where the tools edit.
-    docTypes: ["presentation", "wordprocessing"],
+    docTypes: ["presentation", "wordprocessing", "spreadsheet"],
     run: async (session) => {
         if (!session.canUndo()) return { undone: false };
         session.undo();
