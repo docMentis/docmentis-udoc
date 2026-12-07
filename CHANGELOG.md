@@ -92,22 +92,25 @@ listed once, by package. Its major and minor version are those of the
   it's on, the text it's on quoted with its address; `find_and_replace_text`
   types new text over every match in a presentation or a Word document, as
   Replace All does, as one step to undo, leaving the selection as it was;
-  `set_text` sets text at an address, all of it or part, a paragraph per line,
-  in the format of the text it replaces, and `set_text_format` sets how it
-  looks, as the Text tab does; in a Word document, `set_paragraph_style` puts
-  paragraphs in a paragraph style, as the style gallery does, and
-  `add_paragraphs` and `delete_paragraphs` add paragraphs, each in a style,
-  and delete paragraphs and tables whole; in a presentation, `set_table_cells`
-  sets a table's cells' text, `add_table_rows`, `add_table_columns`,
-  `delete_table_rows` and `delete_table_columns` add and delete a table's rows
-  and columns, `set_shape_box` moves, sizes and turns a shape to a box as
-  `read_slides` gives one, a shape in a group too, `delete_shapes` and
-  `set_shapes_hidden` delete and hide shapes, `add_slide` adds a slide on a
-  slide layout, its placeholders empty to fill, `duplicate_slides`,
-  `move_slides`, `delete_slides` and `set_slides_hidden` copy, move, delete
-  and hide slides, and `set_slides_layout` puts slides on another layout;
-  `add_comment`, `add_comment_reply`, `set_comment_resolved` and
-  `delete_comments` comment on text, or in a presentation on a slide or a
+  `insert_text`, `delete_text` and `replace_text` insert, delete and replace
+  text at an address as paragraphs, as pasting and typing over it do, each in
+  the format where it goes or, in a Word document, the style it names;
+  `patch_character_properties` and `patch_paragraph_properties` set the
+  properties given of text and its paragraphs, as the Text tab sets each,
+  `clear_character_properties` and `clear_paragraph_properties` take them back
+  to what the text inherits, and `indent_paragraphs` indents or outdents
+  paragraphs; in a Word document, `set_paragraph_style` puts paragraphs in a
+  paragraph style, as the style gallery does; in a presentation,
+  `set_table_cells` sets a table's cells' text, `add_table_rows`,
+  `add_table_columns`, `delete_table_rows` and `delete_table_columns` add and
+  delete a table's rows and columns, `set_shape_box` moves, sizes and turns a
+  shape to a box as `read_slides` gives one, a shape in a group too,
+  `delete_shapes` and `set_shapes_hidden` delete and hide shapes, `add_slide`
+  adds a slide on a slide layout, its placeholders empty to fill,
+  `duplicate_slides`, `move_slides`, `delete_slides` and `set_slides_hidden`
+  copy, move, delete and hide slides, and `set_slides_layout` puts slides on
+  another layout; `add_comment`, `add_comment_reply`, `set_comment_resolved`
+  and `delete_comments` comment on text, or in a presentation on a slide or a
   shape, answer a thread, resolve it and delete comments; and in a
   presentation or a Word document `undo` and `redo` undo and redo the editor's
   own edits a step at a time, as its Undo and Redo do, never another
@@ -149,19 +152,20 @@ listed once, by package. Its major and minor version are those of the
   a `ToolError`, exported, for the tool's own failure, as the viewer and the
   editor do, with their tools: `get_editor_state`, `get_structure`,
   `list_slides`, `read_slides`, `render_slides`, `read_document`,
-  `find_text`, `list_comments`, `find_and_replace_text`, `set_text`,
-  `set_text_format`, `set_paragraph_style`, `add_paragraphs`,
-  `delete_paragraphs`, `set_table_cells`, `add_table_rows`,
-  `add_table_columns`, `delete_table_rows`, `delete_table_columns`,
-  `set_shape_box`, `delete_shapes`, `set_shapes_hidden`, `add_slide`,
-  `duplicate_slides`, `move_slides`, `delete_slides`, `set_slides_hidden`,
-  `set_slides_layout`, `add_comment`, `add_comment_reply`,
-  `set_comment_resolved`, `delete_comments`, `undo` and `redo` so far.
-  `context` gives what the session doesn't know: `{ fileName, agentName }`,
-  the name of the document's file, which `get_editor_state` tells the model,
-  and the agent's, which its comments are signed with. `toolContent(output)`
-  turns what a tool returned into content for a model, its pictures as
-  images.
+  `find_text`, `list_comments`, `find_and_replace_text`, `insert_text`,
+  `delete_text`, `replace_text`, `patch_character_properties`,
+  `clear_character_properties`, `patch_paragraph_properties`,
+  `clear_paragraph_properties`, `indent_paragraphs`, `set_paragraph_style`,
+  `set_table_cells`, `add_table_rows`, `add_table_columns`,
+  `delete_table_rows`, `delete_table_columns`, `set_shape_box`,
+  `delete_shapes`, `set_shapes_hidden`, `add_slide`, `duplicate_slides`,
+  `move_slides`, `delete_slides`, `set_slides_hidden`, `set_slides_layout`,
+  `add_comment`, `add_comment_reply`, `set_comment_resolved`,
+  `delete_comments`, `undo` and `redo` so far. `context` gives what the
+  session doesn't know: `{ fileName, agentName }`, the name of the document's
+  file, which `get_editor_state` tells the model, and the agent's, which its
+  comments are signed with. `toolContent(output)` turns what a tool returned
+  into content for a model, its pictures as images.
 
 ### udoc-demo
 

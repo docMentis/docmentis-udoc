@@ -66,7 +66,11 @@ test("live: a slide put on another layout, its new placeholders filled, and undo
             placeholders.map(({ placeholder, text }) => [placeholder, text]),
             [["title", undefined]],
         );
-        await callTool(session, "set_text", { slide: before.id, shape: placeholders[0]!.id, text: "Overview" });
+        await callTool(session, "replace_text", {
+            slide: before.id,
+            shape: placeholders[0]!.id,
+            paragraphs: [{ text: "Overview" }],
+        });
         const after = await read();
         assert.equal(after.layout, "Title Only");
         assert.equal(after.shapes.length, before.shapes.length + 1);

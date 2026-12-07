@@ -10,8 +10,7 @@ import type {
 } from "@docmentis/udoc-wasm";
 
 import { ToolError } from "./error.ts";
-import { rewriting, selectedText, storyText, occurrences } from "./text.ts";
-import { type FormatProperties, patches } from "./text-format.ts";
+import { rewriting, selectedText, storyText } from "./text.ts";
 
 /** A row of a table: its id, and its cells' text, column by column. */
 export interface Row {
@@ -131,39 +130,6 @@ export function cellsSet(
         const cell = { row: id, column: columnAt(grid, column) };
         return { editCellText: { cell, command: rewriting(stories[column - 1], text) } };
     });
-}
-
-/**
- * The commands setting `properties` on `cells`: each whole, its paragraphs'
- * ends too, as a cell selected is; or with `text`, each place it occurs in
- * them. With how many places they format.
- */
-export function cellsFormatted(
-    cells: readonly { ref: TableCellRef; story: TextStory }[],
-    text: string | undefined,
-    properties: FormatProperties,
-): { commands: TableCommand[]; formatted: number } {
-    if (text === undefined) {
-        const refs = cells.map(({ ref }) => ref);
-        const { characters, paragraphs } = properties;
-        const commands: TableCommand[] = [];
-        if (characters.length > 0) {
-            commands.push({ patchCellCharacterProperties: { cells: refs, properties: { props: characters } } });
-        }
-        if (paragraphs.length > 0) {
-            commands.push({ patchCellParagraphProperties: { cells: refs, properties: { props: paragraphs } } });
-        }
-        return { commands, formatted: refs.length };
-    }
-    const commands: TableCommand[] = [];
-    let formatted = 0;
-    for (const { ref, story } of cells) {
-        for (const range of occurrences(story, text)) {
-            for (const command of patches(range, properties)) commands.push({ editCellText: { cell: ref, command } });
-            formatted++;
-        }
-    }
-    return { commands, formatted };
 }
 
 /**

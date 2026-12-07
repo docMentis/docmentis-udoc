@@ -27,31 +27,27 @@ import { presentationReadSlides } from "./tools/presentation/read-slides.ts";
 import { presentationRenderSlides } from "./tools/presentation/render-slides.ts";
 import { presentationSetCommentResolved } from "./tools/presentation/set-comment-resolved.ts";
 import { presentationSetShapeBox } from "./tools/presentation/set-shape-box.ts";
-import { presentationSetText } from "./tools/presentation/set-text.ts";
 import { presentationSetShapesHidden } from "./tools/presentation/set-shapes-hidden.ts";
 import { presentationSetSlidesHidden } from "./tools/presentation/set-slides-hidden.ts";
 import { presentationSetSlidesLayout } from "./tools/presentation/set-slides-layout.ts";
 import { presentationSetTableCells } from "./tools/presentation/set-table-cells.ts";
-import { presentationSetTextFormat } from "./tools/presentation/set-text-format.ts";
+import { presentationText } from "./tools/presentation/text.ts";
 import { redo } from "./tools/redo.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
 import { spreadsheetGetStructure } from "./tools/spreadsheet/get-structure.ts";
+import { setParagraphStyle, textTools } from "./tools/text/index.ts";
 import { undo } from "./tools/undo.ts";
 import { wordprocessingAddCommentReply } from "./tools/wordprocessing/add-comment-reply.ts";
 import { wordprocessingAddComment } from "./tools/wordprocessing/add-comment.ts";
-import { wordprocessingAddParagraphs } from "./tools/wordprocessing/add-paragraphs.ts";
 import { wordprocessingDeleteComments } from "./tools/wordprocessing/delete-comments.ts";
-import { wordprocessingDeleteParagraphs } from "./tools/wordprocessing/delete-paragraphs.ts";
 import { wordprocessingFindText } from "./tools/wordprocessing/find-text.ts";
 import { wordprocessingGetEditorState } from "./tools/wordprocessing/get-editor-state.ts";
 import { wordprocessingGetStructure } from "./tools/wordprocessing/get-structure.ts";
 import { wordprocessingListComments } from "./tools/wordprocessing/list-comments.ts";
 import { wordprocessingReadDocument } from "./tools/wordprocessing/read-document.ts";
 import { wordprocessingSetCommentResolved } from "./tools/wordprocessing/set-comment-resolved.ts";
-import { wordprocessingSetParagraphStyle } from "./tools/wordprocessing/set-paragraph-style.ts";
-import { wordprocessingSetTextFormat } from "./tools/wordprocessing/set-text-format.ts";
-import { wordprocessingSetText } from "./tools/wordprocessing/set-text.ts";
+import { wordprocessingText } from "./tools/wordprocessing/text.ts";
 
 /** Every tool, in the order a model is given them: what's open, then what's in it, then the rest. */
 const CATALOG = [
@@ -75,13 +71,9 @@ const CATALOG = [
     presentationListComments,
     wordprocessingListComments,
     findAndReplaceText,
-    presentationSetText,
-    wordprocessingSetText,
-    wordprocessingAddParagraphs,
-    wordprocessingDeleteParagraphs,
-    presentationSetTextFormat,
-    wordprocessingSetTextFormat,
-    wordprocessingSetParagraphStyle,
+    ...textTools(presentationText),
+    ...textTools(wordprocessingText),
+    setParagraphStyle(wordprocessingText),
     presentationSetTableCells,
     presentationAddTableRows,
     presentationAddTableColumns,

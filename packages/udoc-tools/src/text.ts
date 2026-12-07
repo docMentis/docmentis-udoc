@@ -207,31 +207,6 @@ export function rewriting(story: TextStory | undefined, text: string): TextComma
 }
 
 /**
- * Replacing `range` of `story` with `text`, a paragraph per line, in the
- * format of the text where it starts: its first character's, else the
- * character's before it, and its paragraph's. The engine keeps the paragraph
- * at each end of what's replaced, so a line's end splits the paragraph, and
- * the last line joins what follows. Empty `text` deletes it.
- */
-export function replacing(
-    story: TextStory,
-    range: { start: TextStoryPointer; end: TextStoryPointer },
-    text: string,
-): TextCommand {
-    const lines = text.replace(/\r\n?/gu, "\n").split("\n");
-    const { paragraph, characters } = formatAt(story, range.start.offset);
-    const mark = paragraph?.end !== undefined && paragraph.end !== "none" ? paragraph.end.mark.properties : characters;
-    const blocks: TextBlock[] = lines.map((line) => ({
-        paragraph: {
-            properties: paragraph?.properties ?? { props: [] },
-            end: { mark: { properties: mark } },
-            spans: line ? [{ regular: { properties: characters, text: line } }] : [],
-        },
-    }));
-    return { replaceText: { range, fragment: { blocks: text === "" ? [] : blocks } } };
-}
-
-/**
  * The format at `offset` of `story`: its paragraph's, and its character's,
  * else the one's before it in the paragraph, else its paragraph mark's.
  */

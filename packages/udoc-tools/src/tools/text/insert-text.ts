@@ -1,0 +1,71 @@
+import type { TextStory } from "@docmentis/udoc-wasm";
+import * as z from "zod";
+
+import { capital, range, rangeIn } from "../../address.ts";
+import { partOf, written } from "../../edit.ts";
+import { ToolError } from "../../error.ts";
+import { defineTool } from "../../tool.ts";
+import {
+    type OfficeText,
+    type OfficeTextAt,
+    RANGE_ERRORS,
+    type Written,
+    addressIn,
+    linesOf,
+    paragraphsIn,
+    partSaid,
+    rangeGivenIn,
+    rewritingAll,
+    splicing,
+} from "./office.ts";
+
+/** Paragraphs inserted into a text of an Office document, as pasting them does: the engine's `replaceText` at a place. */
+export function insertText<Address extends z.ZodRawShape, Paragraph extends { text: z.ZodString }, Code extends string>(
+    office: OfficeText<Address, Paragraph, Code>,
+) {
+    return defineTool({
+        name: "insert_text",
+        description:
+            "Inserts paragraphs into a text, as one step to undo, as pasting them does: at the end of " +
+            `${partSaid(office)}, or at its start with \`before\`, in ${office.where}; at the end of all of it ` +
+            "where none of them is given. The first paragraph joins the paragraph there and each after it starts " +
+            "one of its own, the last joining what follows, so to add paragraphs after a paragraph, insert at its " +
+            "end, the first of them empty. They take the format where they go" +
+            (office.style
+                ? ", and a paragraph's `style` puts the paragraph it ends up in in that style, as the style " +
+                  "gallery does."
+                : ".") +
+            (office.docType === "presentation" ? " A shape without text, such as a drawn rectangle, gets it." : "") +
+            ` Returns where the text inserted is. ${office.written}`.trimEnd(),
+        input: z.strictObject({
+            ...office.address,
+            ...range,
+            before: z.boolean().default(false).describe("At the start of the text meant, rather than at its end."),
+            paragraphs: paragraphsIn(office),
+        }),
+        output: written,
+        errors: [...office.errors, ...RANGE_ERRORS, ...(office.style ? (["no_style"] as const) : [])],
+        readOnly: false,
+        docTypes: [office.docType],
+        run: async (session, input) => {
+            const at = office.textAt(session, addressIn(office, input));
+            const given = rangeGivenIn(input);
+            const { paragraphs, before } = input as unknown as { paragraphs: Written[]; before: boolean };
+            const lines = linesOf(paragraphs);
+            if (!at.story) {
+                if (partOf(given))
+                    throw new ToolError("no_text", `${capital(at.name)} is empty: insert into all of it.`);
+                return rewritingAll(session, office, at, lines);
+            }
+            const found = rangeIn(at.story, at.name, given);
+            const place = before ? found.start : found.end;
+            return splicing(
+                session,
+                office,
+                at as OfficeTextAt & { story: TextStory },
+                { start: place, end: place },
+                lines,
+            );
+        },
+    });
+}

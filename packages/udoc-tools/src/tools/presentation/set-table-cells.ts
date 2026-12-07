@@ -9,7 +9,7 @@ export const presentationSetTableCells = defineTool({
     name: "set_table_cells",
     description:
         "Sets the text of a table's cells, as one step to undo: each cell's replaced by its `text`, a paragraph " +
-        "per line, in the format of the one in its place, as set_text keeps it. Rows and columns count from " +
+        "per line, in the format of the one in its place, as replace_text keeps it. Rows and columns count from " +
         "1, as read_slides gives the table's cells. Returns what every cell says after. add_table_rows and " +
         "add_table_columns make room for more.",
     input: z.strictObject({

@@ -56,22 +56,29 @@ Not published yet. Its tools so far:
 - `find_and_replace_text` types new text over every match in a presentation or
   a Word document, as the editor's Replace All does, as one step to undo,
   leaving the selection as it was.
-- `set_text`, in a presentation or a Word document, sets text at an address,
-  all of it or part, a paragraph per line. In a presentation, all of a shape's
-  text keeps each paragraph's format, in order: its bullet, level and
+- `insert_text`, `delete_text` and `replace_text`, in a presentation or a
+  Word document, insert, delete and replace text at an address, as pasting
+  and typing over it do: paragraphs, the first joining the text before them
+  and the last the text after, in the format where they go. Given no range,
+  `replace_text` rewrites all of a shape's or a cell's text, each paragraph
+  keeping the format of the one in its place: its bullet, level and
   alignment, and its first character's font, size and color; a shape without
-  text, such as a drawn rectangle, gets it. Part of a text takes the format
-  where it starts.
-- `set_text_format` sets how text at an address looks: bold, italic,
-  underline, strikethrough, size, typeface and color, a theme's or `#RRGGBB`,
-  and its paragraphs' alignment, bullets or numbers, and list level, as the
-  editor's Text tab sets each. In a presentation it formats a table's cells
-  too, by row and column.
-- `set_paragraph_style`, `add_paragraphs` and `delete_paragraphs`, in a Word
-  document, put the paragraphs at an address in a paragraph style, such as
-  `heading 2` or `List Bullet`, as the editor's style gallery does; add
-  paragraphs, each in a style, after a paragraph or before it; and delete the
-  paragraphs and tables at an address whole.
+  text, such as a drawn rectangle, gets it. In a Word document a paragraph
+  can name its paragraph style. `delete_text` deletes paragraphs and tables
+  whole, a range running over them.
+- `patch_character_properties` and `patch_paragraph_properties` set the
+  properties given of text at an address, keeping the rest, as the editor's
+  Text tab sets each: bold, italic, underline, strikethrough, size, typeface,
+  color and highlight, a theme's or `#RRGGBB`, capitals and small capitals,
+  superscript and subscript, letter spacing and a link; and its paragraphs'
+  alignment, bullets or numbers, list level, indents, spacing before and
+  after and line spacing, and in a Word document how they break across
+  pages. `clear_character_properties` and `clear_paragraph_properties` take
+  them back to what the text inherits, and `indent_paragraphs` indents or
+  outdents paragraphs, a list's by a level.
+- `set_paragraph_style`, in a Word document, puts the paragraphs at an
+  address in a paragraph style, such as `heading 2` or `List Bullet`, as the
+  editor's style gallery does.
 - `set_table_cells` sets a table's cells' text, each in the format it had.
   `add_table_rows` and `add_table_columns` add empty ones where they're asked
   for, formatted as those beside them, as the editor's Insert buttons do, and
@@ -81,7 +88,8 @@ Not published yet. Its tools so far:
   isn't given. `delete_shapes` deletes shapes, and `set_shapes_hidden` hides
   them or shows them again.
 - `add_slide` adds a slide on the slide layout named, with the layout's
-  placeholders, empty, for `set_text` to fill, as the editor's New Slide does.
+  placeholders, empty, for `replace_text` to fill, as the editor's New Slide
+  does.
   `duplicate_slides`, `move_slides`, `delete_slides` and `set_slides_hidden`
   copy, move, delete, and hide slides or show them again, by their ids, and
   `set_slides_layout` puts slides on another layout, their placeholders

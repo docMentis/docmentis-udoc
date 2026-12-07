@@ -157,7 +157,7 @@ export function sectionTexts(
 }
 
 /** How a table is deleted whole, which deleting its last row or column won't do. */
-const deleting = "delete_paragraphs deletes the table, as a block of the text";
+const deleting = "delete_text deletes the table, its range running over it";
 
 /**
  * The address of the text `selection` selects, and the range it runs between:
