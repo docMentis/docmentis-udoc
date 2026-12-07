@@ -91,33 +91,3 @@ function countSpans(spans: readonly TextSpan[], units: string[]): void {
         } else units.push("");
     }
 }
-
-/** `text` on one line: its words, between single spaces. */
-export function oneLine(text: string): string {
-    return text.split(/\s+/u).filter(Boolean).join(" ");
-}
-
-/** A Chinese, Japanese or Korean ideograph, or Japanese kana. */
-const IDEOGRAPH = /[぀-ヿ㐀-䶿一-鿿豈-﫿\u{20000}-\u{2ffff}]/u;
-
-/**
- * How many words `text` holds, as a word count in Word counts them: the runs
- * between spaces, and each ideograph on its own, since those scripts don't
- * put spaces between words.
- */
-export function countWords(text: string): number {
-    let words = 0;
-    let inWord = false;
-    for (const character of text) {
-        if (IDEOGRAPH.test(character)) {
-            words++;
-            inWord = false;
-        } else if (/\s/u.test(character)) {
-            inWord = false;
-        } else if (!inWord) {
-            words++;
-            inWord = true;
-        }
-    }
-    return words;
-}

@@ -1,7 +1,7 @@
 /**
  * Reading a story's text as the engine counts it: one entry per offset, so a
- * selection's offsets index it; read as a reader reads it, on one line, and
- * its words counted as Word counts them.
+ * selection's offsets index it; and, live, a selection's text checked against
+ * what the engine copies of it.
  */
 
 import assert from "node:assert/strict";
@@ -10,7 +10,7 @@ import { test } from "node:test";
 import type { TextSelection, TextSpan, UDocSelection } from "@docmentis/udoc-wasm";
 
 import { shapesOf } from "../src/shapes.ts";
-import { countWords, oneLine, selectedText, storyText, storyUnits } from "../src/text.ts";
+import { selectedText, storyText, storyUnits } from "../src/text.ts";
 import { live, withSample } from "./live.ts";
 import { story } from "./model.ts";
 
@@ -60,20 +60,6 @@ test("a selection's text is what's between its ends, either way round, and nothi
         selectedText(twoParagraphs, { table: { story: "story", offset: 0, table: {} } } as unknown as TextSelection),
         "",
     );
-});
-
-test("text on one line is its words between single spaces", () => {
-    assert.equal(oneLine("Q3\nResults \u000b 2026 "), "Q3 Results 2026");
-    assert.equal(oneLine(" \n "), "");
-});
-
-test("words are the runs between spaces, and each ideograph", () => {
-    assert.equal(countWords("Revenue grew 12%,\nbeating plan."), 5);
-    assert.equal(countWords(""), 0);
-    // Four ideographs and one Latin run.
-    assert.equal(countWords("季度收入 Q3"), 5);
-    // Kana counts as a word per character too.
-    assert.equal(countWords("こんにちは"), 5);
 });
 
 test("live: the text a selection selects is the text the engine copies of it", live, async () => {

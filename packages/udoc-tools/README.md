@@ -16,11 +16,9 @@ Not published yet. Its tools so far:
   on and what they've selected, told by slide number, shape name and text, what the
   person means by "this"; in a workbook the sheet and the cells, by A1
   address; in a PDF, a Word document or an image, the page.
-- `get_structure`, in a presentation, lists its slides in order, each with its
-  number, id, title and slide layout, whether it's hidden, how many words its
-  speaker notes hold and how many comment threads on it are open, with the
-  presentation's sections, custom shows and slide size, read from each slide's
-  model. It reads every slide, laying none out.
+- `get_structure`, in a presentation, lists its slides in order, by number and
+  id, with its sections, custom shows, slide size and whether it's a template.
+  It reads the presentation's root alone, no slide, so it's quick at any size.
 - `find_text` finds text in the document: each match with its page, or in a
   workbook its sheet and its cell, and the words around it.
 - `find_and_replace_text` types new text over every match in a presentation or
