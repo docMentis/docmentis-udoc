@@ -6,6 +6,10 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+## [0.8.32] - 2026-12-06
+
+Built on `@docmentis/udoc-wasm` 0.8.35.
+
 ### All packages
 
 #### Fixed
