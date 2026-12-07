@@ -4,21 +4,32 @@ import type { Tool } from "./tool.ts";
 import { findText } from "./tools/find-text.ts";
 import { findAndReplaceText } from "./tools/find-and-replace-text.ts";
 import { getEditorState } from "./tools/get-editor-state.ts";
+import { presentationAddCommentReply } from "./tools/presentation/add-comment-reply.ts";
+import { presentationAddComment } from "./tools/presentation/add-comment.ts";
 import { presentationAddSlide } from "./tools/presentation/add-slide.ts";
+import { presentationAddTableColumns } from "./tools/presentation/add-table-columns.ts";
+import { presentationAddTableRows } from "./tools/presentation/add-table-rows.ts";
+import { presentationDeleteComments } from "./tools/presentation/delete-comments.ts";
 import { presentationDeleteShapes } from "./tools/presentation/delete-shapes.ts";
 import { presentationDeleteSlides } from "./tools/presentation/delete-slides.ts";
+import { presentationDeleteTableColumns } from "./tools/presentation/delete-table-columns.ts";
+import { presentationDeleteTableRows } from "./tools/presentation/delete-table-rows.ts";
 import { presentationDuplicateSlides } from "./tools/presentation/duplicate-slides.ts";
 import { presentationGetEditorState } from "./tools/presentation/get-editor-state.ts";
 import { presentationGetStructure } from "./tools/presentation/get-structure.ts";
+import { presentationListComments } from "./tools/presentation/list-comments.ts";
 import { presentationListSlides } from "./tools/presentation/list-slides.ts";
 import { presentationMoveSlides } from "./tools/presentation/move-slides.ts";
 import { presentationReadSlides } from "./tools/presentation/read-slides.ts";
 import { presentationRenderSlides } from "./tools/presentation/render-slides.ts";
+import { presentationSetCommentResolved } from "./tools/presentation/set-comment-resolved.ts";
 import { presentationSetShapeBox } from "./tools/presentation/set-shape-box.ts";
 import { presentationSetShapeText } from "./tools/presentation/set-shape-text.ts";
 import { presentationSetShapesHidden } from "./tools/presentation/set-shapes-hidden.ts";
 import { presentationSetSlidesHidden } from "./tools/presentation/set-slides-hidden.ts";
 import { presentationSetSlidesLayout } from "./tools/presentation/set-slides-layout.ts";
+import { presentationSetTableCells } from "./tools/presentation/set-table-cells.ts";
+import { presentationSetTextFormat } from "./tools/presentation/set-text-format.ts";
 import { redo } from "./tools/redo.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
@@ -35,8 +46,15 @@ const CATALOG = [
     presentationRenderSlides,
     findText,
     spreadsheetFindText,
+    presentationListComments,
     findAndReplaceText,
     presentationSetShapeText,
+    presentationSetTextFormat,
+    presentationSetTableCells,
+    presentationAddTableRows,
+    presentationAddTableColumns,
+    presentationDeleteTableRows,
+    presentationDeleteTableColumns,
     presentationSetShapeBox,
     presentationDeleteShapes,
     presentationSetShapesHidden,
@@ -46,6 +64,10 @@ const CATALOG = [
     presentationDeleteSlides,
     presentationSetSlidesHidden,
     presentationSetSlidesLayout,
+    presentationAddComment,
+    presentationAddCommentReply,
+    presentationSetCommentResolved,
+    presentationDeleteComments,
     undo,
     redo,
 ] as const;

@@ -2,8 +2,9 @@ import type { UDocType, WasmSession } from "@docmentis/udoc-wasm";
 import type * as z from "zod";
 
 /**
- * What the host knows of the document that its session doesn't, which a tool
- * may tell the model. Each is left out where the host doesn't know it.
+ * What the host knows that the document's session doesn't, of the document
+ * and of the agent calling the tools, which a tool may tell the model or
+ * write. Each is left out where the host doesn't know it.
  */
 export interface ToolContext {
     /**
@@ -11,6 +12,11 @@ export interface ToolContext {
      * such as `Q3 review.pptx`.
      */
     readonly fileName?: string;
+    /**
+     * The name the agent calling the tools goes by, such as `Claude`: what the
+     * comments it writes are signed with. `AI` where it's left out.
+     */
+    readonly agentName?: string;
 }
 
 /** A tool. It runs in the worker that holds the session. */

@@ -32,6 +32,10 @@ Not published yet. Its tools so far:
   their colors and pictures, how shapes sit together, whether text fits.
 - `find_text` finds text in the document: each match with its page, or in a
   workbook its sheet and its cell, and the words around it.
+- `list_comments`, in a presentation, lists the comment threads on its slides,
+  oldest first, each with who wrote it, when, what it says, what it's on: the
+  slide, a shape, or text in a shape, quoted; and its replies. Resolved
+  threads are left out unless asked for.
 - `find_and_replace_text` types new text over every match in a presentation or
   a Word document, as the editor's Replace All does, as one step to undo,
   leaving the selection as it was.
@@ -39,6 +43,15 @@ Not published yet. Its tools so far:
   line, each paragraph in the format of the one in its place: its bullet,
   level and alignment, and its first character's font, size and color. A
   shape without text, such as a drawn rectangle, gets it.
+- `set_text_format` sets how text looks: bold, italic, underline,
+  strikethrough, size, typeface and color, a theme's or `#RRGGBB`, and its
+  paragraphs' alignment, bullets or numbers, and list level, as the editor's
+  Text tab sets each. It formats all of a shape's text, each place a given
+  text occurs in it, or a table's cells, by row and column.
+- `set_table_cells` sets a table's cells' text, each in the format it had.
+  `add_table_rows` and `add_table_columns` add empty ones where they're asked
+  for, formatted as those beside them, as the editor's Insert buttons do, and
+  `delete_table_rows` and `delete_table_columns` delete them.
 - `set_shape_box` moves, sizes and turns a shape to a box as `read_slides`
   gives one, in points on the slide, a shape in a group too, keeping what it
   isn't given. `delete_shapes` deletes shapes, and `set_shapes_hidden` hides
@@ -50,6 +63,11 @@ Not published yet. Its tools so far:
   by their ids, and `set_slides_layout` puts slides on another layout, their
   placeholders following it, as the editor's Layout menu does. Each edit,
   like every tool's, is one step to undo.
+- `add_comment` leaves a comment on a slide, on a shape, or on text in a shape
+  it quotes, signed with the agent's name, for the people working on the
+  presentation to see and answer. `add_comment_reply` answers a thread,
+  `set_comment_resolved` resolves one or opens it again, and
+  `delete_comments` deletes comments, a thread's replies with it.
 - `undo` and `redo`, in a presentation or a Word document, undo the editor's
   last edit and redo it, a step at a time, as its Undo and Redo do: only the
   edits made in the editor the tools work in, never another collaborator's.
@@ -70,9 +88,11 @@ const tools = listTools("presentation");
 // returns, typed by its name.
 const { matches, more } = await callTool(session, "find_text", { query: "Q3 Results" });
 
-// What the host knows of the document that the session doesn't goes with the
-// call, for a tool to tell the model.
-const state = await callTool(session, "get_editor_state", {}, { fileName: "Q3 review.pptx" });
+// What the host knows that the session doesn't goes with the call: the name
+// of the document's file, for a tool to tell the model, and the name of the
+// agent, which its comments are signed with.
+const context = { fileName: "Q3 review.pptx", agentName: "Claude" };
+const state = await callTool(session, "get_editor_state", {}, context);
 ```
 
 Each tool declares its input and its output, and the list gives both as JSON

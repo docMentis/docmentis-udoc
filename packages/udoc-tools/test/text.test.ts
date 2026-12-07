@@ -10,7 +10,7 @@ import { test } from "node:test";
 import type { TextSelection, TextSpan, UDocSelection } from "@docmentis/udoc-wasm";
 
 import { shapesOf } from "../src/shapes.ts";
-import { selectedText, storyText, storyUnits } from "../src/text.ts";
+import { commentedText, occurrences, selectedText, storyText, storyUnits } from "../src/text.ts";
 import { live, withSample } from "./live.ts";
 import { story } from "./model.ts";
 
@@ -60,6 +60,30 @@ test("a selection's text is what's between its ends, either way round, and nothi
         selectedText(twoParagraphs, { table: { story: "story", offset: 0, table: {} } } as unknown as TextSelection),
         "",
     );
+});
+
+test("text is found where it occurs, a paragraph's end a line's, as the offsets it runs between", () => {
+    // 😀 is one offset; a comment's marks are one each, and read as nothing.
+    const spans = [
+        { regular: { text: "a " } },
+        { commentRangeStart: { comment: "c1" } },
+        { regular: { text: "😀 b" } },
+        { commentRangeEnd: { comment: "c1" } },
+        { simpleField: { result: "12" } },
+    ] as unknown as TextSpan[];
+    const marked = story(spans, "b a");
+    assert.deepEqual(occurrences(marked, "b"), [
+        { start: 5, end: 6 },
+        { start: 9, end: 10 },
+    ]);
+    // Across a mark, a field read whole, a paragraph's end.
+    assert.deepEqual(occurrences(marked, "a 😀"), [{ start: 0, end: 4 }]);
+    assert.deepEqual(occurrences(marked, "2\nb"), [{ start: 7, end: 10 }]);
+    // As written, none overlapping.
+    assert.deepEqual(occurrences(story("aaa"), "aa"), [{ start: 0, end: 2 }]);
+    assert.deepEqual(occurrences(marked, "B"), []);
+    assert.equal(commentedText(marked, "c1"), "😀 b");
+    assert.equal(commentedText(marked, "c2"), undefined);
 });
 
 test("live: the text a selection selects is the text the engine copies of it", live, async () => {

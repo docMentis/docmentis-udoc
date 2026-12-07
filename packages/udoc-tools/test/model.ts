@@ -5,15 +5,19 @@
 
 import type {
     Affine,
+    CommentAt,
     Rect,
     ShapeNode,
     ShapePlaceholderType,
     ShapeTree,
+    SlideCommentAnchor,
     Table,
     TextSpan,
     TextStory,
     UDocCommand,
     UDocOutcome,
+    UDocSelection,
+    UDocSelectionEdit,
     WasmSession,
 } from "@docmentis/udoc-wasm";
 
@@ -93,6 +97,8 @@ export interface StandInSlide {
     placements?: Record<string, [Rect, Affine]>;
     /** Whether it fails to lay out. */
     unlaid?: boolean;
+    /** Its comments, each at its anchor, where it has any. */
+    comments?: CommentAt<SlideCommentAnchor>[];
 }
 
 /**
@@ -119,6 +125,12 @@ export function slidesSession(slides: StandInSlide[], size?: { width: number; he
         slide: (id: string) => ({
             show: () => !slide(id).hidden,
             slideLayoutId: () => slide(id).layout ?? "content",
+            comments: {
+                dump: () => {
+                    const { comments } = slide(id);
+                    return comments && { id: `${id}-comments`, comments };
+                },
+            },
         }),
         shapeTree: (container: { slide: string } | { notes: string }) => ({
             dump: () => {
@@ -139,24 +151,63 @@ export function slidesSession(slides: StandInSlide[], size?: { width: number; he
             }),
         }),
     };
-    return { docType: () => "presentation", presentation: { model, layout } } as unknown as WasmSession;
+    // Ids minted in turn: `id1`, `id2`, ….
+    let minted = 0;
+    return {
+        docType: () => "presentation",
+        presentation: { model, layout },
+        mintId: () => `id${++minted}`,
+    } as unknown as WasmSession;
+}
+
+/** An edit made on what was selected, as the stand-in logs it. */
+export interface SelectedEdit {
+    selection: UDocSelection | undefined;
+    edit: UDocSelectionEdit;
 }
 
 /**
  * `session`, executing each command by `execute`, which may change what the
  * session reads, and giving back what it returns: nothing by default. Each
- * command is logged in `commands`.
+ * command is logged in `commands`, and in `steps` by the step it undoes in:
+ * those in an undo group one step, any other its own. Each edit on the
+ * selection is logged in `selected`, with what was selected, which starts as
+ * `selection`.
  */
 export function executing(
     session: WasmSession,
     execute: (command: UDocCommand) => UDocOutcome | undefined = () => undefined,
-): { session: WasmSession; commands: UDocCommand[] } {
+    selection?: UDocSelection,
+): { session: WasmSession; commands: UDocCommand[]; steps: UDocCommand[][]; selected: SelectedEdit[] } {
     const commands: UDocCommand[] = [];
+    const steps: UDocCommand[][] = [];
+    const selected: SelectedEdit[] = [];
+    let group: UDocCommand[] | undefined;
+    let current = selection;
     Object.assign(session, {
         execute: (command: UDocCommand) => {
             commands.push(command);
+            if (group) group.push(command);
+            else steps.push([command]);
             return execute(command);
         },
+        beginUndoGroup: () => {
+            group = [];
+        },
+        endUndoGroup: () => {
+            if (group && group.length > 0) steps.push(group);
+            group = undefined;
+        },
+        selection: () => current,
+        setSelection: (_viewer: number, to: UDocSelection) => {
+            current = to;
+        },
+        clearSelection: () => {
+            current = undefined;
+        },
+        executeOnSelection: (_viewer: number, edit: UDocSelectionEdit) => {
+            selected.push({ selection: current, edit });
+        },
     });
-    return { session, commands };
+    return { session, commands, steps, selected };
 }

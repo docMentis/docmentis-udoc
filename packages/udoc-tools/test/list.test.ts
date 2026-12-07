@@ -29,8 +29,15 @@ test("a document's tools come with their input and output as JSON Schema", () =>
             { name: "read_slides", readOnly: true },
             { name: "render_slides", readOnly: true },
             { name: "find_text", readOnly: true },
+            { name: "list_comments", readOnly: true },
             { name: "find_and_replace_text", readOnly: false },
             { name: "set_shape_text", readOnly: false },
+            { name: "set_text_format", readOnly: false },
+            { name: "set_table_cells", readOnly: false },
+            { name: "add_table_rows", readOnly: false },
+            { name: "add_table_columns", readOnly: false },
+            { name: "delete_table_rows", readOnly: false },
+            { name: "delete_table_columns", readOnly: false },
             { name: "set_shape_box", readOnly: false },
             { name: "delete_shapes", readOnly: false },
             { name: "set_shapes_hidden", readOnly: false },
@@ -40,6 +47,10 @@ test("a document's tools come with their input and output as JSON Schema", () =>
             { name: "delete_slides", readOnly: false },
             { name: "set_slides_hidden", readOnly: false },
             { name: "set_slides_layout", readOnly: false },
+            { name: "add_comment", readOnly: false },
+            { name: "add_comment_reply", readOnly: false },
+            { name: "set_comment_resolved", readOnly: false },
+            { name: "delete_comments", readOnly: false },
             { name: "undo", readOnly: false },
             { name: "redo", readOnly: false },
         ],
@@ -85,6 +96,14 @@ test("every document says who's in it, and one with no text has no tool to find 
 test("a document open read-only keeps the tools that only read", () => {
     assert.deepEqual(
         listTools("presentation", { readOnly: true }).map(({ name }) => name),
-        ["get_editor_state", "get_structure", "list_slides", "read_slides", "render_slides", "find_text"],
+        [
+            "get_editor_state",
+            "get_structure",
+            "list_slides",
+            "read_slides",
+            "render_slides",
+            "find_text",
+            "list_comments",
+        ],
     );
 });

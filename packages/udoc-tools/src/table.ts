@@ -3,7 +3,7 @@ import type { Table, TableCell, TableCellRef, TableRow, TableSelection, TextStor
 import { selectedText, storyText } from "./text.ts";
 
 /** A row of a table: its id, and its cells' text, column by column. */
-interface Row {
+export interface Row {
     readonly id: string;
     readonly cells: readonly TextStory[];
 }
@@ -39,6 +39,14 @@ export function tableSelectionText(table: Table, selection: TableSelection): str
                 .join("\t"),
         )
         .join("\n");
+}
+
+/**
+ * `table`'s grid: its rows, as `tableText` reads them, and the id of each of
+ * its columns, in order.
+ */
+export function tableGrid(table: Table): { rows: Row[]; columns: string[] } {
+    return { rows: rowsOf(table.rows), columns: table.columns.map(({ id }) => id) };
 }
 
 /** The text of each cell of `table`, row by row. */

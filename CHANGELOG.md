@@ -55,8 +55,9 @@ listed once, by package. Its major and minor version are those of the
 #### Added
 
 - `listTools()` lists the tools of `@docmentis/udoc-tools` for the open
-  document, to hand an AI agent, and `callTool(name, input)` runs one on it,
-  as the agent or a script calls it, resolving with what the tool returns,
+  document, to hand an AI agent, and `callTool(name, input, context)` runs one
+  on it, as the agent or a script calls it, `context`'s `agentName` the name
+  its comments are signed with, resolving with what the tool returns,
   typed by its name, and rejecting with a `ToolError`, exported, for the
   tool's own failure. A tool that edits the document does so as `execute`
   does, so its edit undoes, saves and reaches collaborators as any other. The
@@ -75,19 +76,29 @@ listed once, by package. Its major and minor version are those of the
   draws a range of slides as pictures, PNGs 1,024 pixels on their long side,
   for the agent to see how they look; `find_text` finds text in a PDF, a
   presentation, a Word document or a workbook, each match with its page, or in
-  a workbook its sheet and its cell, and the words around it; `find_and_replace_text` types new text over every
+  a workbook its sheet and its cell, and the words around it; in a
+  presentation, `list_comments` lists the comment threads on its slides, each
+  with its replies and what it's on, the text it's on quoted;
+  `find_and_replace_text` types new text over every
   match in a presentation or a Word document, as Replace All does, as one step
   to undo, leaving the selection as it was; in a presentation,
   `set_shape_text` sets a shape's text, each paragraph in the format of the
-  one in its place, `set_shape_box` moves, sizes and turns a shape to a box
-  as `read_slides` gives one, a shape in a group too, `delete_shapes` and
-  `set_shapes_hidden` delete and hide shapes, `add_slide` adds a slide on a
-  slide layout, its placeholders empty to fill, `duplicate_slides`,
-  `move_slides`, `delete_slides` and `set_slides_hidden` copy, move, delete
-  and hide slides, and `set_slides_layout` puts slides on another layout;
-  and in a presentation or a Word document `undo` and `redo` undo and redo the
-  editor's own edits a step at a time, as its Undo and Redo do, never another
-  collaborator's.
+  one in its place, `set_text_format` sets how its text looks, all of it,
+  where a given text occurs in it, or a table's cells, as the Text tab does,
+  `set_table_cells` sets a table's cells' text, `add_table_rows`,
+  `add_table_columns`, `delete_table_rows` and `delete_table_columns` add and
+  delete a table's rows and columns, `set_shape_box` moves, sizes and turns
+  a shape to a box as `read_slides` gives one, a shape in a group too,
+  `delete_shapes` and `set_shapes_hidden` delete and hide shapes,
+  `add_slide` adds a slide on a slide layout, its placeholders empty to fill,
+  `duplicate_slides`, `move_slides`, `delete_slides` and `set_slides_hidden`
+  copy, move, delete and hide slides, `set_slides_layout` puts slides on
+  another layout, and
+  `add_comment`, `add_comment_reply`, `set_comment_resolved` and
+  `delete_comments` comment on a slide, a shape or text in it, answer a
+  thread, resolve it and delete comments; and in a presentation or a Word
+  document `undo` and `redo` undo and redo the editor's own edits a step at a
+  time, as its Undo and Redo do, never another collaborator's.
 - `toolContent(output)` turns what a tool returned into content for a
   model, as MCP's and the Claude API's tool results take it: its JSON as
   text, each picture in it, such as `render_slides` gives, marked there and
@@ -120,13 +131,18 @@ listed once, by package. Its major and minor version are those of the
   a `ToolError`, exported, for the tool's own failure, as the viewer and the
   editor do, with their tools: `get_editor_state`, `get_structure`,
   `list_slides`, `read_slides`, `render_slides`, `find_text`,
-  `find_and_replace_text`, `set_shape_text`, `set_shape_box`,
-  `delete_shapes`, `set_shapes_hidden`, `add_slide`, `duplicate_slides`,
-  `move_slides`, `delete_slides`, `set_slides_hidden`, `set_slides_layout`,
-  `undo` and `redo` so far. `context` gives what the
-  session doesn't know: `{ fileName }`, the name of the document's file, which
-  `get_editor_state` tells the model. `toolContent(output)` turns what a tool
-  returned into content for a model, its pictures as images.
+  `list_comments`, `find_and_replace_text`, `set_shape_text`,
+  `set_text_format`, `set_table_cells`, `add_table_rows`,
+  `add_table_columns`, `delete_table_rows`, `delete_table_columns`,
+  `set_shape_box`, `delete_shapes`, `set_shapes_hidden`, `add_slide`,
+  `duplicate_slides`, `move_slides`, `delete_slides`, `set_slides_hidden`,
+  `set_slides_layout`, `add_comment`, `add_comment_reply`,
+  `set_comment_resolved`, `delete_comments`, `undo` and `redo` so far.
+  `context` gives what the session doesn't know: `{ fileName, agentName }`,
+  the name of the document's file, which `get_editor_state` tells the model,
+  and the agent's, which its comments are signed with. `toolContent(output)`
+  turns what a tool returned into content for a model, its pictures as
+  images.
 
 ### udoc-demo
 
@@ -136,7 +152,8 @@ listed once, by package. Its major and minor version are those of the
   which reads and edits the document through its own editor, co-editing with
   the visitor's. Its replies show formatted, from their markdown, and each
   tool call it makes folds to a line, unfolding to its input, its output and
-  the slides it drew, which Claude sees as pictures.
+  the slides it drew, which Claude sees as pictures. The comments it leaves
+  are signed Claude.
 
 ## [0.8.32] - 2026-12-06
 

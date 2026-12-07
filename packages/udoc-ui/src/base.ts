@@ -3,7 +3,7 @@ import type { Wrapper } from "./worker/WorkerClient.js";
 import type { WasmLocateOptions } from "./worker/wasm-loader.js";
 import type { UIExtension } from "./extension.js";
 import { UDocError } from "@docmentis/udoc-wasm/error";
-import type { ToolDefinition, ToolInput, ToolListOptions, ToolOutput } from "@docmentis/udoc-tools";
+import type { ToolContext, ToolDefinition, ToolInput, ToolListOptions, ToolOutput } from "@docmentis/udoc-tools";
 import { mountUIShell } from "./app/shell.js";
 import type { UIShell } from "./app/shell.js";
 import type { RemoteCheckpointResponse } from "./app/remote.js";
@@ -1146,18 +1146,22 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
 
     /**
      * Call the tool `name` of `@docmentis/udoc-tools` on the open document,
-     * with `input`: one of those {@link listTools} lists. Resolves with what
-     * the tool returns, typed by its name when that's written in the call, in
-     * which case a name no tool has doesn't compile. Rejects with a
-     * {@link ToolError} for the tool's own failure, its code one the tool
-     * declares, and with a `UDocError` otherwise, saying why: no document
-     * open, no such tool, input its schema rejects, or the engine failing. A
-     * tool that edits
-     * the document does so as {@link execute} does, so the edit undoes, saves
-     * and reaches collaborators as any other.
+     * with `input`: one of those {@link listTools} lists. `context` names the
+     * agent calling it, whose name what it writes is signed with, such as its
+     * comments. Resolves with what the tool returns, typed by its name when
+     * that's written in the call, in which case a name no tool has doesn't
+     * compile. Rejects with a {@link ToolError} for the tool's own failure, its
+     * code one the tool declares, and with a `UDocError` otherwise, saying why:
+     * no document open, no such tool, input its schema rejects, or the engine
+     * failing. A tool that edits the document does so as {@link execute} does,
+     * so the edit undoes, saves and reaches collaborators as any other.
      */
-    callTool<Name extends string>(name: Name, input: ToolInput<Name>): Promise<ToolOutput<Name>> {
-        return this.shell.callTool(name, input) as Promise<ToolOutput<Name>>;
+    callTool<Name extends string>(
+        name: Name,
+        input: ToolInput<Name>,
+        context: Pick<ToolContext, "agentName"> = {},
+    ): Promise<ToolOutput<Name>> {
+        return this.shell.callTool(name, input, context) as Promise<ToolOutput<Name>>;
     }
 
     // --- Page annotations (the calls of @docmentis/udoc-viewer 0.7) ----------------

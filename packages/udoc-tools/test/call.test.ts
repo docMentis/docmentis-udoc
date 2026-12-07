@@ -34,9 +34,12 @@ test("a tool the document doesn't have is refused, naming those it has", async (
         code: "notFound",
         message:
             "There is no tool `add_chart` for this document. Its tools are `get_editor_state`, `get_structure`, " +
-            "`list_slides`, `read_slides`, `render_slides`, `find_text`, `find_and_replace_text`, `set_shape_text`, " +
-            "`set_shape_box`, `delete_shapes`, `set_shapes_hidden`, `add_slide`, `duplicate_slides`, `move_slides`, " +
-            "`delete_slides`, `set_slides_hidden`, `set_slides_layout`, `undo`, `redo`.",
+            "`list_slides`, `read_slides`, `render_slides`, `find_text`, `list_comments`, `find_and_replace_text`, " +
+            "`set_shape_text`, `set_text_format`, `set_table_cells`, `add_table_rows`, `add_table_columns`, " +
+            "`delete_table_rows`, `delete_table_columns`, `set_shape_box`, `delete_shapes`, `set_shapes_hidden`, " +
+            "`add_slide`, `duplicate_slides`, `move_slides`, `delete_slides`, `set_slides_hidden`, " +
+            "`set_slides_layout`, `add_comment`, `add_comment_reply`, `set_comment_resolved`, `delete_comments`, " +
+            "`undo`, `redo`.",
     });
     await assert.rejects(callTool(sessionOf("image"), "find_text", { query: "Q3" }), {
         code: "notFound",

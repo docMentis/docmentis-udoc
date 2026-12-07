@@ -529,8 +529,9 @@ export class UDocSession {
     /**
      * Call the tool `name` of `@docmentis/udoc-tools` on the document, with
      * `input`: one of those {@link listTools} lists. `context` is what you know
-     * of the document that the session doesn't, such as the name of its file,
-     * which `get_editor_state` tells the model. Resolves with what the tool
+     * that the session doesn't: the name of the document's file, which
+     * `get_editor_state` tells the model, and the name of the agent calling
+     * it, which its comments are signed with. Resolves with what the tool
      * returns, typed by its name when that's written in the call, in which
      * case a name no tool has doesn't compile. Rejects with a `ToolError` for
      * the tool's own failure, its code one the tool declares, and with a

@@ -192,7 +192,7 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
                 let failed = false;
                 try {
                     // Its pictures given as pictures, which Claude sees.
-                    content = toolContent(await editor.callTool(block.name, block.input));
+                    content = toolContent(await editor.callTool(block.name, block.input, { agentName: "Claude" }));
                 } catch (error) {
                     content = [{ type: "text", text: error instanceof Error ? error.message : String(error) }];
                     failed = true;
