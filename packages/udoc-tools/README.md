@@ -30,7 +30,8 @@ Not published yet. Its tools so far:
 - `find_text` finds text in the document: each match with its page, or in a
   workbook its sheet and its cell, and the words around it.
 - `find_and_replace_text` types new text over every match in a presentation or
-  a Word document, as the editor's Replace All does, as one step to undo.
+  a Word document, as the editor's Replace All does, as one step to undo,
+  leaving the selection as it was.
 
 Others edit the document as the model works, and its parts load as a tool
 first needs them, so a tool's description says what it costs and what can

@@ -76,7 +76,7 @@ listed once, by package. Its major and minor version are those of the
   workbook, each match with its page, or in a workbook its sheet and its cell,
   and the words around it; `find_and_replace_text` types new text over every
   match in a presentation or a Word document, as Replace All does, as one step
-  to undo.
+  to undo, leaving the selection as it was.
 
 #### Changed
 

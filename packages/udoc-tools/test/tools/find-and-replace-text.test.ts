@@ -1,6 +1,6 @@
 /**
  * `find_and_replace_text`: every match typed over, the last first, as one step to undo,
- * and, live, what it does to the demo's samples.
+ * the selection left as it was, and, live, what it does to the demo's samples.
  */
 
 import assert from "node:assert/strict";
@@ -31,6 +31,7 @@ function documentOf(
         quads: [],
         context: ["", "Q3", ""],
     });
+    // What's selected before the call: nothing.
     let selected = -1;
     const session = {
         docType: () => docType,
@@ -43,8 +44,10 @@ function documentOf(
         },
         searchMatchSelection: ({ start: [at] }: SearchMatch["location"]) =>
             refuse(at!) === "select" ? undefined : { [docType]: { at } },
+        selection: () => ({ [docType]: { at: selected } }),
         setSelection: (_viewer: number, selection: { [docType: string]: { at: number } }) => {
             selected = selection[docType]!.at;
+            if (selected === -1) log.push("selection put back");
         },
         executeOnSelection: (_viewer: number, edit: unknown) => {
             if (refuse(selected) === "edit") throw new UDocError("notEntitled", "Editing needs a license.");
@@ -61,7 +64,14 @@ test("every match is typed over, the last first, as one step to undo", async () 
     const output = await callTool(session, "find_and_replace_text", { query: "Q3", replacement: "Q4" });
     assert.deepEqual(output, { replaced: 3 });
     const edit = { presentation: { common: { text: { insertText: { text: "Q4" } } } } };
-    assert.deepEqual(log, ["begin", ["typed over", 8, edit], ["typed over", 5, edit], ["typed over", 3, edit], "end"]);
+    assert.deepEqual(log, [
+        "begin",
+        ["typed over", 8, edit],
+        ["typed over", 5, edit],
+        ["typed over", 3, edit],
+        "end",
+        "selection put back",
+    ]);
 });
 
 test("an empty replacement deletes each match", async () => {
@@ -89,7 +99,7 @@ test("with none replaced, the engine's refusal fails the call, the undo group en
         code: "notEntitled",
         message: "Editing needs a license.",
     });
-    assert.deepEqual(log, ["begin", "end"]);
+    assert.deepEqual(log, ["begin", "end", "selection put back"]);
 });
 
 test("no match replaces nothing", async () => {
@@ -114,6 +124,22 @@ test("live: a Word document's every match is replaced, and one undo puts them ba
         session.undo();
         assert.equal(await count("Artemis"), 32);
         assert.equal(await count("Zephyr"), 0);
+    });
+});
+
+test("live: what the person has selected stays selected", live, async () => {
+    await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
+        const options = { caseSensitive: false, fuzzy: false, regex: false };
+        const [first] = session.search(0, "status", options).matches;
+        const selected = session.searchMatchSelection(first!.location)!;
+        session.setSelection(0, selected);
+        assert.deepEqual(
+            await callTool(session, "find_and_replace_text", { query: "Artemis", replacement: "Zephyr" }),
+            {
+                replaced: 32,
+            },
+        );
+        assert.deepEqual(session.selection(), selected);
     });
 });
 

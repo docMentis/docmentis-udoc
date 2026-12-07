@@ -13,8 +13,8 @@ export const findAndReplaceText = defineTool({
     name: "find_and_replace_text",
     description:
         "Replaces text in the document: every match of the query, as `find_text` finds them, typed over with " +
-        "`replacement` in the format of the match's first character, all as one step to undo. Returns how many " +
-        "it replaced.",
+        "`replacement` in the format of the match's first character, all as one step to undo. It leaves the " +
+        "selection as it was. Returns how many it replaced.",
     input: searchInput.extend({
         replacement: z.string().describe("The text to put in place of each match. Empty deletes them."),
     }),
@@ -27,15 +27,19 @@ export const findAndReplaceText = defineTool({
         // The last first, so each match before it stays where the search found
         // it, all in one undo group. A match the engine won't select or edit is
         // passed over; with none typed over, the first refusal is the failure.
+        // Each match is selected only to type over it: what was selected
+        // before is selected again after, as an `execute` leaves it, so the
+        // person, or whoever else the session is, keeps their selection.
+        const selection = session.selection();
         let replaced = 0;
         let refused: unknown = null;
         session.beginUndoGroup();
         try {
             for (let i = matches.length - 1; i >= 0; i--) {
-                const selection = session.searchMatchSelection(matches[i]!.location);
-                if (!selection) continue;
+                const match = session.searchMatchSelection(matches[i]!.location);
+                if (!match) continue;
                 try {
-                    session.setSelection(VIEWER, selection);
+                    session.setSelection(VIEWER, match);
                     session.executeOnSelection(VIEWER, edit);
                     replaced++;
                 } catch (error) {
@@ -44,6 +48,7 @@ export const findAndReplaceText = defineTool({
             }
         } finally {
             session.endUndoGroup();
+            if (selection) session.setSelection(VIEWER, selection);
         }
         if (replaced === 0 && refused !== null) throw refused;
         return { replaced };
