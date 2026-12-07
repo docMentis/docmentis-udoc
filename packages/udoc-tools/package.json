@@ -44,6 +44,10 @@
         "./error": {
             "types": "./dist/error.d.ts",
             "import": "./dist/error.js"
+        },
+        "./content": {
+            "types": "./dist/content.d.ts",
+            "import": "./dist/content.js"
         }
     },
     "scripts": {

@@ -8,6 +8,7 @@ import { presentationGetEditorState } from "./tools/presentation/get-editor-stat
 import { presentationGetStructure } from "./tools/presentation/get-structure.ts";
 import { presentationListSlides } from "./tools/presentation/list-slides.ts";
 import { presentationReadSlides } from "./tools/presentation/read-slides.ts";
+import { presentationRenderSlides } from "./tools/presentation/render-slides.ts";
 import { redo } from "./tools/redo.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
@@ -21,6 +22,7 @@ const CATALOG = [
     presentationGetStructure,
     presentationListSlides,
     presentationReadSlides,
+    presentationRenderSlides,
     findText,
     spreadsheetFindText,
     findAndReplaceText,

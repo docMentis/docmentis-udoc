@@ -49,6 +49,9 @@ export { UDocError } from "@docmentis/udoc-wasm/error";
 export type { UDocErrorCode, UDocErrorDetail } from "@docmentis/udoc-wasm/error";
 // A tool's own failure, which `callTool` rejects with.
 export { ToolError } from "@docmentis/udoc-tools/error";
+// What a tool returned, as content for a model: its text, and its pictures.
+export { toolContent } from "@docmentis/udoc-tools/content";
+export type { ToolContent, ToolImage } from "@docmentis/udoc-tools/content";
 export type { WasmLocateOptions } from "./worker/wasm-loader.js";
 
 // The view's geometry, as the calls and overlay sources take and give it.

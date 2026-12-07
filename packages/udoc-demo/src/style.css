@@ -737,6 +737,13 @@ body {
 .chat-msg.tool[open] > .chat-tool-head .chat-tool-input {
     visibility: hidden;
 }
+.chat-tool-image {
+    display: block;
+    max-width: 100%;
+    margin-top: 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
 .chat-tool-body {
     max-height: 320px;
     margin: 6px 0 0;

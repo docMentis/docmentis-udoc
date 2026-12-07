@@ -71,14 +71,19 @@ listed once, by package. Its major and minor version are those of the
   whether it's hidden, and `read_slides` reads a range of slides: each one's
   shapes back to front, with their names, kinds, placeholders, where they
   stand on the slide as laid out and their text, a table's cells and a
-  picture's alternative text, and its speaker notes;
-  `find_text` finds text in a PDF, a presentation, a Word document or a
+  picture's alternative text, and its speaker notes, and `render_slides`
+  draws a range of slides as pictures, PNGs 1,024 pixels on their long side,
+  for the agent to see how they look; `find_text` finds text in a PDF, a presentation, a Word document or a
   workbook, each match with its page, or in a workbook its sheet and its cell,
   and the words around it; `find_and_replace_text` types new text over every
   match in a presentation or a Word document, as Replace All does, as one step
   to undo, leaving the selection as it was; and there `undo` and `redo` undo
   and redo the editor's own edits a step at a time, as its Undo and Redo do,
   never another collaborator's.
+- `toolContent(output)` turns what a tool returned into content for a
+  model, as MCP's and the Claude API's tool results take it: its JSON as
+  text, each picture in it, such as `render_slides` gives, marked there and
+  given as an image after it.
 
 #### Changed
 
@@ -106,10 +111,11 @@ listed once, by package. Its major and minor version are those of the
   resolving with what the tool returns, typed by its name, and rejecting with
   a `ToolError`, exported, for the tool's own failure, as the viewer and the
   editor do, with their tools: `get_editor_state`, `get_structure`,
-  `list_slides`, `read_slides`, `find_text`, `find_and_replace_text`, `undo`
-  and `redo` so far. `context` gives what the
+  `list_slides`, `read_slides`, `render_slides`, `find_text`,
+  `find_and_replace_text`, `undo` and `redo` so far. `context` gives what the
   session doesn't know: `{ fileName }`, the name of the document's file, which
-  `get_editor_state` tells the model.
+  `get_editor_state` tells the model. `toolContent(output)` turns what a tool
+  returned into content for a model, its pictures as images.
 
 ### udoc-demo
 
@@ -118,7 +124,8 @@ listed once, by package. Its major and minor version are those of the
 - Co-edit with AI chats with Claude, on the visitor's own Claude API key,
   which reads and edits the document through its own editor, co-editing with
   the visitor's. Its replies show formatted, from their markdown, and each
-  tool call it makes folds to a line.
+  tool call it makes folds to a line, unfolding to its input, its output and
+  the slides it drew, which Claude sees as pictures.
 
 ## [0.8.32] - 2026-12-06
 

@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import type { UDocBase } from "@docmentis/udoc-editor";
+import { toolContent } from "@docmentis/udoc-editor";
+import type { ToolContent, UDocBase } from "@docmentis/udoc-editor";
 import MarkdownIt from "markdown-it";
 import { h, svg } from "../dom.js";
 import { ICONS } from "../icons.js";
@@ -59,9 +60,18 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
 
     /**
      * A tool call, folded to its name and input on one line; unfolded, its
-     * input and what it gave back, or its error, in full.
+     * input and what it gave back, its pictures among it, or its error, in full.
      */
-    function sayTool(name: string, input: unknown, content: string, failed: boolean): void {
+    function sayTool(name: string, input: unknown, content: ToolContent[], failed: boolean): void {
+        const parts = content.map((part, index) =>
+            part.type === "image"
+                ? h("img", {
+                      class: "chat-tool-image",
+                      src: `data:${part.mimeType};base64,${part.data}`,
+                      alt: `image ${index}`,
+                  })
+                : h("pre", { class: "chat-tool-body" }, failed ? part.text : pretty(part.text)),
+        );
         const call = h(
             "details",
             { class: failed ? "chat-msg tool failed" : "chat-msg tool" },
@@ -73,7 +83,7 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
                 h("span", { class: "chat-tool-input" }, JSON.stringify(input)),
             ),
             h("pre", { class: "chat-tool-body" }, JSON.stringify(input, null, 2)),
-            h("pre", { class: "chat-tool-body" }, failed ? content : pretty(content)),
+            ...parts,
         );
         log.appendChild(call);
         log.scrollTop = log.scrollHeight;
@@ -178,16 +188,22 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
             const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
             for (const block of message.content) {
                 if (block.type !== "tool_use") continue;
-                let content: string;
+                let content: ToolContent[];
                 let failed = false;
                 try {
-                    content = JSON.stringify(await editor.callTool(block.name, block.input));
+                    // Its pictures given as pictures, which Claude sees.
+                    content = toolContent(await editor.callTool(block.name, block.input));
                 } catch (error) {
-                    content = error instanceof Error ? error.message : String(error);
+                    content = [{ type: "text", text: error instanceof Error ? error.message : String(error) }];
                     failed = true;
                 }
                 sayTool(block.name, block.input, content, failed);
-                results.push({ type: "tool_result", tool_use_id: block.id, content, is_error: failed });
+                results.push({
+                    type: "tool_result",
+                    tool_use_id: block.id,
+                    content: content.map(blockOf),
+                    is_error: failed,
+                });
             }
             messages.push({ role: "user", content: results });
         }
@@ -210,4 +226,11 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
 /** `json` laid out to read, two spaces an indent. */
 function pretty(json: string): string {
     return JSON.stringify(JSON.parse(json), null, 2);
+}
+
+/** `part` of what a tool gave back, as the Claude API takes it in a tool result. */
+function blockOf(part: ToolContent): Anthropic.Beta.BetaTextBlockParam | Anthropic.Beta.BetaImageBlockParam {
+    if (part.type === "text") return { type: "text", text: part.text };
+    const mediaType = part.mimeType as Anthropic.Beta.BetaBase64ImageSource["media_type"];
+    return { type: "image", source: { type: "base64", media_type: mediaType, data: part.data } };
 }

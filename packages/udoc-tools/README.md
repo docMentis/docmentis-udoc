@@ -26,7 +26,10 @@ Not published yet. Its tools so far:
   position, size and rotation on the slide as laid out, its text, a table's
   cells, a picture's alternative text and a group's shapes, and the slide's
   speaker notes. It stops short of a size limit and says where to go on. It
-  doesn't say yet how shapes look.
+  doesn't say how shapes look.
+- `render_slides` draws a range of slides as pictures, PNGs 1,024 pixels on
+  their long side, ten at most a call, for the model to see how they look:
+  their colors and pictures, how shapes sit together, whether text fits.
 - `find_text` finds text in the document: each match with its page, or in a
   workbook its sheet and its cell, and the words around it.
 - `find_and_replace_text` types new text over every match in a presentation or
@@ -63,6 +66,20 @@ failure, its code one the tool declares in its `errors`, and with a `UDocError`
 otherwise, saying why: no document open, no such tool, input its schema
 rejects, or the engine failing. A host hands the model the output as JSON, or
 the error's message, marked as an error.
+
+An output can hold pictures, as `render_slides`'s does: `{ type: "image",
+mimeType, data }`, the data base64, as MCP gives an image. `toolContent(output)`
+turns an output into content for the model, as MCP's and the Claude API's tool
+results take it: the output's JSON as text, each picture marked there
+`[image N]`, then the pictures as images.
+
+```ts
+import { toolContent } from "@docmentis/udoc-tools";
+
+const content = toolContent(await callTool(session, "render_slides", { from: 2, to: 2 }));
+// [{ type: "text", text: '{"slides":[{"n":2,"id":"…","image":"[image 1]"}]}' },
+//  { type: "image", mimeType: "image/png", data: "iVBORw0…" }]
+```
 
 A viewer lists the tools with `{ readOnly: true }`, so it offers only those that
 read. That decides what is offered, and refuses nothing.
