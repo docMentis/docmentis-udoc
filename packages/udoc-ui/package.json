@@ -53,7 +53,7 @@
         "clean": "rm -rf dist"
     },
     "dependencies": {
-        "@docmentis/udoc-wasm": "0.8.34"
+        "@docmentis/udoc-wasm": "0.8.35"
     },
     "devDependencies": {
         "@videojs/hlsjs-video": "10.2.0",
