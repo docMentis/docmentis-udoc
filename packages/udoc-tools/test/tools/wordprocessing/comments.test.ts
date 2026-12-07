@@ -14,16 +14,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Comment, TextBlock, TextSpan, UDocCommand, UDocOutcome } from "@docmentis/udoc-wasm";
-import type * as z from "zod";
-
 import { callTool } from "../../../src/call.ts";
+import type { ToolOutput } from "../../../src/catalog.ts";
 import { ToolError } from "../../../src/error.ts";
-import type { wordprocessingListComments } from "../../../src/tools/wordprocessing/list-comments.ts";
 import { live, withSample } from "../../live.ts";
 import { documentSession, executing, paragraph, story } from "../../model.ts";
 
-/** The threads Word's `list_comments` lists, which presentations' has others of. */
-type Threads = z.output<typeof wordprocessingListComments.output>["threads"];
+/** The threads Word's `list_comments` lists, by their text, as presentations' aren't by slide. */
+type Threads = Exclude<ToolOutput<"list_comments">["threads"][number], { n: number }>[];
 
 /** `text`, comment `id`'s marks around it. */
 function marked(id: string, text: string): TextSpan[] {
@@ -211,7 +209,7 @@ test("what isn't there is refused before anything is edited", async () => {
     await refused(
         callTool(session, "delete_comments", { comments: ["onYear", "x", "y"] }),
         "no_comment",
-        /^The document has no comment with the id x, y\.$/u,
+        /^The document has no comment with the id x, y: list_comments gives them\.$/u,
     );
     assert.deepEqual(commands, []);
 });

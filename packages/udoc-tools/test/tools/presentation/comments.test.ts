@@ -23,16 +23,14 @@ import type {
     UDocOutcome,
 } from "@docmentis/udoc-wasm";
 
-import type * as z from "zod";
-
 import { callTool } from "../../../src/call.ts";
+import type { ToolOutput } from "../../../src/catalog.ts";
 import { ToolError } from "../../../src/error.ts";
-import type { presentationListComments } from "../../../src/tools/presentation/list-comments.ts";
 import { live, withSample } from "../../live.ts";
 import { executing, shape, slidesSession, story } from "../../model.ts";
 
-/** The threads presentation's `list_comments` lists, which Word's has others of. */
-type Threads = z.output<typeof presentationListComments.output>["threads"];
+/** The threads presentation's `list_comments` lists, by slide, as Word's aren't. */
+type Threads = Extract<ToolOutput<"list_comments">["threads"][number], { n: number }>[];
 
 /** Comment `id`, saying `text`, at `anchor`, with what else it has. */
 function comment(
@@ -244,7 +242,7 @@ test("comments are deleted each once, and what isn't there is refused before any
     await refused(
         callTool(session, "delete_comments", { slide: "s2", comments: ["done", "x", "y"] }),
         "no_comment",
-        "id x, y\\.$",
+        "id x, y: list_comments gives them\\.$",
     );
     await refused(
         callTool(session, "add_comment_reply", { slide: "s1", comment: "onSlide", text: "?" }),
