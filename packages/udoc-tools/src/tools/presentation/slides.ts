@@ -65,3 +65,33 @@ export function insertedSlides(outcome: UDocOutcome | undefined): string[] {
     const edited = outcome.presentation.slideEdited.outcome;
     return "slidesInserted" in edited ? edited.slidesInserted.ids : [];
 }
+
+/**
+ * The id of the slide layout named `name`, matched as written or else in any
+ * case: where two slide masters each have one, the one in the slide master of
+ * slide `along`'s. Rejects with a `no_layout` `ToolError` where none is named so.
+ */
+export function layoutNamed(session: WasmSession, name: string, along: string | undefined): string {
+    const masters = session.presentation.model.slideMasters.summary();
+    const layouts = masters.flatMap(({ slideLayouts }) => slideLayouts.map((layout) => ({ ...layout, slideLayouts })));
+    const fold = (text: string) => text.trim().toLowerCase();
+    let named = layouts.filter((layout) => layout.name === name);
+    if (named.length === 0)
+        named = layouts.filter((layout) => layout.name !== null && fold(layout.name) === fold(name));
+    if (named.length === 0) {
+        throw new ToolError(
+            "no_layout",
+            `No slide layout is named \`${name}\`. The presentation's slide layouts: ${layoutList(session)}.`,
+        );
+    }
+    const its = along !== undefined ? session.presentation.model.slide(along).slideLayoutId() : undefined;
+    return (named.find(({ slideLayouts }) => slideLayouts.some(({ id }) => id === its)) ?? named[0]!).id;
+}
+
+/** The names of the presentation's slide layouts, each once, for a model to choose from. */
+export function layoutList(session: WasmSession): string {
+    const names = session.presentation.model.slideMasters
+        .summary()
+        .flatMap(({ slideLayouts }) => slideLayouts.flatMap(({ name }) => (name ? [name] : [])));
+    return [...new Set(names)].map((name) => `\`${name}\``).join(", ");
+}

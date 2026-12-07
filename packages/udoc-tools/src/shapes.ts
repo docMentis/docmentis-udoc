@@ -1,4 +1,11 @@
-import type { ShapeGraphicData, ShapeNode, ShapeNonVisualProperties, ShapeTree, TextBody } from "@docmentis/udoc-wasm";
+import type {
+    ShapeGraphicData,
+    ShapeGroup,
+    ShapeNode,
+    ShapeNonVisualProperties,
+    ShapeTree,
+    TextBody,
+} from "@docmentis/udoc-wasm";
 
 /**
  * A shape in a shape tree, whatever its kind: its id, its non-visual
@@ -27,4 +34,28 @@ function* within(nodes: readonly ShapeNode[]): Generator<AnyShape> {
         else if ("connector" in node) yield { ...node.connector, textBody: null };
         else yield { ...node.graphicFrame, textBody: null };
     }
+}
+
+/** The id of the shape `node` is, whatever its kind. */
+export function shapeIdOf(node: ShapeNode): string {
+    if ("shape" in node) return node.shape.id;
+    if ("group" in node) return node.group.id;
+    if ("picture" in node) return node.picture.id;
+    if ("connector" in node) return node.connector.id;
+    return node.graphicFrame.id;
+}
+
+/**
+ * The shape `id` among `group`'s and those of the groups in it, with the
+ * groups it's in, outermost first, `group` the first of them.
+ */
+export function findShape(group: ShapeGroup, id: string): { node: ShapeNode; groups: ShapeGroup[] } | undefined {
+    for (const node of group.children) {
+        if (shapeIdOf(node) === id) return { node, groups: [group] };
+        if ("group" in node) {
+            const found = findShape(node.group, id);
+            if (found) return { node: found.node, groups: [group, ...found.groups] };
+        }
+    }
+    return undefined;
 }

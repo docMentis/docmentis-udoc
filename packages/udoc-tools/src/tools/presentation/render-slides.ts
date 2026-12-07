@@ -2,15 +2,13 @@ import * as z from "zod";
 
 import { png, pngOutput } from "../../image.ts";
 import { defineTool } from "../../tool.ts";
+import { SLIDES } from "./place.ts";
 
 /** The pixels on a picture's long side. */
 const SIZE = 1024;
 
 /** The most slides one call renders. */
 const LIMIT = 10;
-
-/** The plane of a presentation's slides: a page per slide, in slide order. */
-const SLIDES = 0;
 
 /** Slides as they look. */
 export const presentationRenderSlides = defineTool({

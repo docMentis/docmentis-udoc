@@ -13,7 +13,7 @@ import * as z from "zod";
 import { ToolError } from "../../error.ts";
 import { storyEnd } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
-import { slideNamed } from "./slides.ts";
+import { shapeOn } from "./shapes.ts";
 
 /** A shape's text, set: what it said replaced whole, each paragraph in the format of the one it takes the place of. */
 export const presentationSetShapeText = defineTool({
@@ -34,10 +34,7 @@ export const presentationSetShapeText = defineTool({
     readOnly: false,
     docTypes: ["presentation"],
     run: async (session, { slide, shape, text }) => {
-        slideNamed(session, slide);
-        const tree = session.presentation.model.shapeTree({ slide }).dump();
-        const node = tree && "group" in tree.root ? find(tree.root.group.children, shape) : undefined;
-        if (!node) throw new ToolError("no_shape", `Slide ${slide} has no shape with the id ${shape}.`);
+        const { node } = shapeOn(session, slide, shape);
         if (!("shape" in node)) throw new ToolError("no_text", `Shape ${shape} ${textless(node)}`);
         const lines = text.replace(/\r\n?/gu, "\n").split("\n");
         const story = node.shape.textBody?.story;
@@ -91,26 +88,6 @@ function paragraphsIn(blocks: readonly TextBlock[]): TextParagraph[] {
         if ("customXml" in block) return paragraphsIn(block.customXml.blocks ?? []);
         return [];
     });
-}
-
-/** The shape `id` among `nodes` and the groups' in them. */
-function find(nodes: readonly ShapeNode[], id: string): ShapeNode | undefined {
-    for (const node of nodes) {
-        if (idOf(node) === id) return node;
-        if ("group" in node) {
-            const found = find(node.group.children, id);
-            if (found) return found;
-        }
-    }
-    return undefined;
-}
-
-function idOf(node: ShapeNode): string {
-    if ("shape" in node) return node.shape.id;
-    if ("group" in node) return node.group.id;
-    if ("picture" in node) return node.picture.id;
-    if ("connector" in node) return node.connector.id;
-    return node.graphicFrame.id;
 }
 
 /** Why `node`, which has no text body, has no text, after its name. */

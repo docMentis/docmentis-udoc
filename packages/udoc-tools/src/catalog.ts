@@ -5,6 +5,7 @@ import { findText } from "./tools/find-text.ts";
 import { findAndReplaceText } from "./tools/find-and-replace-text.ts";
 import { getEditorState } from "./tools/get-editor-state.ts";
 import { presentationAddSlide } from "./tools/presentation/add-slide.ts";
+import { presentationDeleteShapes } from "./tools/presentation/delete-shapes.ts";
 import { presentationDeleteSlides } from "./tools/presentation/delete-slides.ts";
 import { presentationDuplicateSlides } from "./tools/presentation/duplicate-slides.ts";
 import { presentationGetEditorState } from "./tools/presentation/get-editor-state.ts";
@@ -13,8 +14,11 @@ import { presentationListSlides } from "./tools/presentation/list-slides.ts";
 import { presentationMoveSlides } from "./tools/presentation/move-slides.ts";
 import { presentationReadSlides } from "./tools/presentation/read-slides.ts";
 import { presentationRenderSlides } from "./tools/presentation/render-slides.ts";
+import { presentationSetShapeBox } from "./tools/presentation/set-shape-box.ts";
 import { presentationSetShapeText } from "./tools/presentation/set-shape-text.ts";
+import { presentationSetShapesHidden } from "./tools/presentation/set-shapes-hidden.ts";
 import { presentationSetSlidesHidden } from "./tools/presentation/set-slides-hidden.ts";
+import { presentationSetSlidesLayout } from "./tools/presentation/set-slides-layout.ts";
 import { redo } from "./tools/redo.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
@@ -33,11 +37,15 @@ const CATALOG = [
     spreadsheetFindText,
     findAndReplaceText,
     presentationSetShapeText,
+    presentationSetShapeBox,
+    presentationDeleteShapes,
+    presentationSetShapesHidden,
     presentationAddSlide,
     presentationDuplicateSlides,
     presentationMoveSlides,
     presentationDeleteSlides,
     presentationSetSlidesHidden,
+    presentationSetSlidesLayout,
     undo,
     redo,
 ] as const;

@@ -39,11 +39,17 @@ Not published yet. Its tools so far:
   line, each paragraph in the format of the one in its place: its bullet,
   level and alignment, and its first character's font, size and color. A
   shape without text, such as a drawn rectangle, gets it.
+- `set_shape_box` moves, sizes and turns a shape to a box as `read_slides`
+  gives one, in points on the slide, a shape in a group too, keeping what it
+  isn't given. `delete_shapes` deletes shapes, and `set_shapes_hidden` hides
+  them or shows them again.
 - `add_slide` adds a slide on the slide layout named, with the layout's
   placeholders, empty, for `set_shape_text` to fill, as the editor's New Slide
   does. `duplicate_slides`, `move_slides`, `delete_slides` and
   `set_slides_hidden` copy, move, delete, and hide slides or show them again,
-  by their ids. Each edit, like every tool's, is one step to undo.
+  by their ids, and `set_slides_layout` puts slides on another layout, their
+  placeholders following it, as the editor's Layout menu does. Each edit,
+  like every tool's, is one step to undo.
 - `undo` and `redo`, in a presentation or a Word document, undo the editor's
   last edit and redo it, a step at a time, as its Undo and Redo do: only the
   edits made in the editor the tools work in, never another collaborator's.

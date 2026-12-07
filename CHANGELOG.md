@@ -79,9 +79,12 @@ listed once, by package. Its major and minor version are those of the
   match in a presentation or a Word document, as Replace All does, as one step
   to undo, leaving the selection as it was; in a presentation,
   `set_shape_text` sets a shape's text, each paragraph in the format of the
-  one in its place, `add_slide` adds a slide on a slide layout, its
-  placeholders empty to fill, and `duplicate_slides`, `move_slides`,
-  `delete_slides` and `set_slides_hidden` copy, move, delete and hide slides;
+  one in its place, `set_shape_box` moves, sizes and turns a shape to a box
+  as `read_slides` gives one, a shape in a group too, `delete_shapes` and
+  `set_shapes_hidden` delete and hide shapes, `add_slide` adds a slide on a
+  slide layout, its placeholders empty to fill, `duplicate_slides`,
+  `move_slides`, `delete_slides` and `set_slides_hidden` copy, move, delete
+  and hide slides, and `set_slides_layout` puts slides on another layout;
   and in a presentation or a Word document `undo` and `redo` undo and redo the
   editor's own edits a step at a time, as its Undo and Redo do, never another
   collaborator's.
@@ -117,9 +120,10 @@ listed once, by package. Its major and minor version are those of the
   a `ToolError`, exported, for the tool's own failure, as the viewer and the
   editor do, with their tools: `get_editor_state`, `get_structure`,
   `list_slides`, `read_slides`, `render_slides`, `find_text`,
-  `find_and_replace_text`, `set_shape_text`, `add_slide`, `duplicate_slides`,
-  `move_slides`, `delete_slides`, `set_slides_hidden`, `undo` and `redo` so
-  far. `context` gives what the
+  `find_and_replace_text`, `set_shape_text`, `set_shape_box`,
+  `delete_shapes`, `set_shapes_hidden`, `add_slide`, `duplicate_slides`,
+  `move_slides`, `delete_slides`, `set_slides_hidden`, `set_slides_layout`,
+  `undo` and `redo` so far. `context` gives what the
   session doesn't know: `{ fileName }`, the name of the document's file, which
   `get_editor_state` tells the model. `toolContent(output)` turns what a tool
   returned into content for a model, its pictures as images.
