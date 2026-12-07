@@ -35,11 +35,15 @@ export function tableSelectionText(table: Table, selection: TableSelection): str
         .map(({ cells }) =>
             cells
                 .slice(left, right + 1)
-                // A cell's text ends with its last paragraph's end.
-                .map((story) => storyText(story).replace(/\n$/u, ""))
+                .map(storyText)
                 .join("\t"),
         )
         .join("\n");
+}
+
+/** The text of each cell of `table`, row by row. */
+export function tableText(table: Table): string[][] {
+    return rowsOf(table.rows).map(({ cells }) => cells.map(storyText));
 }
 
 /** The rows of `rows`, those inside a content control or custom XML among them. A data binding's rows aren't read. */

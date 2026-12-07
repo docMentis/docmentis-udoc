@@ -13,9 +13,15 @@ export function storyUnits(story: TextStory): string[] {
     return units;
 }
 
-/** `story`'s text, as a reader reads it. */
+/** `story`'s text, as a reader reads it, and as the engine copies it: short of its last paragraph's end. */
 export function storyText(story: TextStory): string {
-    return storyUnits(story).join("");
+    const units = storyUnits(story);
+    return (endsWithMark(story.blocks) ? units.slice(0, -1) : units).join("");
+}
+
+/** `text` on one line: its words, between single spaces. */
+export function oneLine(text: string): string {
+    return text.split(/\s+/u).filter(Boolean).join(" ");
 }
 
 /**

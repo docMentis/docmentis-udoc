@@ -67,7 +67,11 @@ listed once, by package. Its major and minor version are those of the
   address, and elsewhere the page; in a presentation, `get_structure` lists
   its slides in order, by number and id, with its sections, custom shows,
   slide size and whether it's a template, from its root alone, reading no
-  slide; `find_text` finds text in a PDF, a presentation, a Word document or a
+  slide, `list_slides` lists each slide with its title, its slide layout and
+  whether it's hidden, and `read_slides` reads a range of slides: each one's
+  shapes back to front, with their names, kinds, placeholders and text, a
+  table's cells and a picture's alternative text, and its speaker notes;
+  `find_text` finds text in a PDF, a presentation, a Word document or a
   workbook, each match with its page, or in a workbook its sheet and its cell,
   and the words around it; `find_and_replace_text` types new text over every
   match in a presentation or a Word document, as Replace All does, as one step

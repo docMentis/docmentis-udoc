@@ -19,6 +19,13 @@ Not published yet. Its tools so far:
 - `get_structure`, in a presentation, lists its slides in order, by number and
   id, with its sections, custom shows, slide size and whether it's a template.
   It reads the presentation's root alone, no slide, so it's quick at any size.
+- `list_slides`, in a presentation, lists every slide with its number, id,
+  title and slide layout, and whether it's hidden: its table of contents.
+- `read_slides` reads a range of slides, all by default: each slide's shapes
+  back to front, by name and kind, with the placeholder each fills, its text, a
+  table's cells, a picture's alternative text and a group's shapes, and the
+  slide's speaker notes. It stops short of a size limit and says where to go
+  on. It doesn't say yet where shapes sit or how they look.
 - `find_text` finds text in the document: each match with its page, or in a
   workbook its sheet and its cell, and the words around it.
 - `find_and_replace_text` types new text over every match in a presentation or

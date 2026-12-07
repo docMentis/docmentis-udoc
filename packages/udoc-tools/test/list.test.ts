@@ -25,6 +25,8 @@ test("a document's tools come with their input and output as JSON Schema", () =>
         [
             { name: "get_editor_state", readOnly: true },
             { name: "get_structure", readOnly: true },
+            { name: "list_slides", readOnly: true },
+            { name: "read_slides", readOnly: true },
             { name: "find_text", readOnly: true },
             { name: "find_and_replace_text", readOnly: false },
         ],
@@ -70,6 +72,6 @@ test("every document says who's in it, and one with no text has no tool to find 
 test("a document open read-only keeps the tools that only read", () => {
     assert.deepEqual(
         listTools("presentation", { readOnly: true }).map(({ name }) => name),
-        ["get_editor_state", "get_structure", "find_text"],
+        ["get_editor_state", "get_structure", "list_slides", "read_slides", "find_text"],
     );
 });
