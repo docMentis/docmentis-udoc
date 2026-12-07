@@ -29,6 +29,8 @@ test("a document's tools come with their input and output as JSON Schema", () =>
             { name: "read_slides", readOnly: true },
             { name: "find_text", readOnly: true },
             { name: "find_and_replace_text", readOnly: false },
+            { name: "undo", readOnly: false },
+            { name: "redo", readOnly: false },
         ],
     );
     const { inputSchema, outputSchema } = tools.find(({ name }) => name === "find_text")!;

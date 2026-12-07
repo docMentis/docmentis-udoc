@@ -76,7 +76,9 @@ listed once, by package. Its major and minor version are those of the
   workbook, each match with its page, or in a workbook its sheet and its cell,
   and the words around it; `find_and_replace_text` types new text over every
   match in a presentation or a Word document, as Replace All does, as one step
-  to undo, leaving the selection as it was.
+  to undo, leaving the selection as it was; and there `undo` and `redo` undo
+  and redo the editor's own edits a step at a time, as its Undo and Redo do,
+  never another collaborator's.
 
 #### Changed
 
@@ -104,7 +106,8 @@ listed once, by package. Its major and minor version are those of the
   resolving with what the tool returns, typed by its name, and rejecting with
   a `ToolError`, exported, for the tool's own failure, as the viewer and the
   editor do, with their tools: `get_editor_state`, `get_structure`,
-  `find_text` and `find_and_replace_text` so far. `context` gives what the
+  `list_slides`, `read_slides`, `find_text`, `find_and_replace_text`, `undo`
+  and `redo` so far. `context` gives what the
   session doesn't know: `{ fileName }`, the name of the document's file, which
   `get_editor_state` tells the model.
 

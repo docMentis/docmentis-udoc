@@ -32,6 +32,9 @@ Not published yet. Its tools so far:
 - `find_and_replace_text` types new text over every match in a presentation or
   a Word document, as the editor's Replace All does, as one step to undo,
   leaving the selection as it was.
+- `undo` and `redo`, in a presentation or a Word document, undo the editor's
+  last edit and redo it, a step at a time, as its Undo and Redo do: only the
+  edits made in the editor the tools work in, never another collaborator's.
 
 Others edit the document as the model works, and its parts load as a tool
 first needs them, so a tool's description says what it costs and what can

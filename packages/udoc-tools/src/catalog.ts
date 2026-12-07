@@ -8,8 +8,10 @@ import { presentationGetEditorState } from "./tools/presentation/get-editor-stat
 import { presentationGetStructure } from "./tools/presentation/get-structure.ts";
 import { presentationListSlides } from "./tools/presentation/list-slides.ts";
 import { presentationReadSlides } from "./tools/presentation/read-slides.ts";
+import { redo } from "./tools/redo.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
+import { undo } from "./tools/undo.ts";
 
 /** Every tool, in the order a model is given them: what's open, then what's in it, then the rest. */
 const CATALOG = [
@@ -22,6 +24,8 @@ const CATALOG = [
     findText,
     spreadsheetFindText,
     findAndReplaceText,
+    undo,
+    redo,
 ] as const;
 
 /**
