@@ -65,11 +65,10 @@ listed once, by package. Its major and minor version are those of the
   presentation the slide they're on and what they've selected, told by slide
   number, shape name and text, in a workbook the sheet and the cells, by A1
   address, and elsewhere the page; in a presentation, `get_structure` lists
-  its slides, each with its
-  title, its slide layout, whether it's hidden, how many words its speaker
-  notes hold and how many comment threads on it are open, with the deck's
-  sections, custom shows and slide size, reading every slide but laying none
-  out; `find_text` finds text in a PDF, a presentation, a Word document or a
+  its slides, each with its title, its slide layout, whether it's hidden, how
+  many words its speaker notes hold and how many comment threads on it are
+  open, with the presentation's sections, custom shows and slide size,
+  reading every slide but laying none out; `find_text` finds text in a PDF, a presentation, a Word document or a
   workbook, each match with its page, or in a workbook its sheet and its cell,
   and the words around it; `find_and_replace_text` types new text over every
   match in a presentation or a Word document, as Replace All does, as one step

@@ -1,8 +1,8 @@
 /**
- * `get_structure` in a deck, read from the raw model: each slide by its number
- * and id, saying only what it has; the sections and custom shows by slide
- * number; whether the deck is a template; and, live, the structure of the
- * demo's sample deck.
+ * `get_structure` in a presentation, read from the raw model: each slide by its
+ * number and id, saying only what it has; the sections and custom shows by
+ * slide number; whether the presentation is a template; and, live, the
+ * structure of the demo's sample presentation.
  */
 
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
 import { group, shape, shapeTree } from "../../model.ts";
 
-/** A slide as the stand-in deck holds it. */
+/** A slide as the stand-in presentation holds it. */
 interface Slide {
     id: string;
     /** Its title placeholder's paragraphs, where it has one. */
@@ -28,8 +28,8 @@ interface Slide {
     comments?: Pick<Comment, "replyTo" | "status">[];
 }
 
-/** A stand-in session on a deck of `slides`, in their order. */
-function deck(
+/** A stand-in session on a presentation of `slides`, in their order. */
+function presentationOf(
     slides: Slide[],
     more: {
         sections?: Omit<SlideSection, "id">[];
@@ -113,7 +113,7 @@ test("a slide says only what it has", async () => {
         comments: [{}, { replyTo: "0-1" }, { status: "resolved" }, { status: "active" }],
     };
     const { slides } = await callTool(
-        deck([{ id: "a" }, full, { id: "c", layout: "unnamed", title: [" "] }]),
+        presentationOf([{ id: "a" }, full, { id: "c", layout: "unnamed", title: [" "] }]),
         "get_structure",
         {},
     );
@@ -125,7 +125,7 @@ test("a slide says only what it has", async () => {
 });
 
 test("sections run from their first slide to their last, and custom shows list theirs by number", async () => {
-    const session = deck(
+    const session = presentationOf(
         ["a", "b", "c", "d"].map((id) => ({ id })),
         {
             sections: [
@@ -146,23 +146,23 @@ test("sections run from their first slide to their last, and custom shows list t
     assert.deepEqual(customShows, [{ name: "Short", slides: [4, 1] }]);
 });
 
-test("a template or an instance says so, and a plain deck says nothing of either", async () => {
+test("a template or an instance says so, and a plain presentation says nothing of either", async () => {
     const as = async (role?: AutomationRole) =>
-        (await callTool(deck([], role && { role }), "get_structure", {})).template;
+        (await callTool(presentationOf([], role && { role }), "get_structure", {})).template;
     assert.equal(await as({ template: { id: "t" } }), "template");
     assert.equal(await as({ instance: { template: "t" } }), "instance");
     assert.equal(await as(), undefined);
 });
 
-test("a deck with nothing but slides leaves out what it lacks", async () => {
-    assert.deepEqual(await callTool(deck([{ id: "a" }]), "get_structure", {}), {
+test("a presentation with nothing but slides leaves out what it lacks", async () => {
+    assert.deepEqual(await callTool(presentationOf([{ id: "a" }]), "get_structure", {}), {
         slides: [{ n: 1, id: "a", layout: "Title and Content" }],
     });
-    const sized = await callTool(deck([], { size: { width: 960, height: 540 } }), "get_structure", {});
+    const sized = await callTool(presentationOf([], { size: { width: 960, height: 540 } }), "get_structure", {});
     assert.deepEqual(sized, { slideSize: { width: 960, height: 540 }, slides: [] });
 });
 
-test("live: the sample deck's slides, every one on its Blank layout", live, async () => {
+test("live: the sample presentation's slides, every one on its Blank layout", live, async () => {
     await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
         const structure = await callTool(session, "get_structure", {});
         const ids = session.presentation.model.root.slideIds();

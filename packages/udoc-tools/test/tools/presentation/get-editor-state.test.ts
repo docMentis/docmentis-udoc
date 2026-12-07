@@ -1,9 +1,9 @@
 /**
- * `get_editor_state` in a deck: the document as the session and the host know
- * it, and each collaborator by the slide they're on and what they've selected,
- * told by slide numbers, section and shape names and text, read from the raw
- * shape tree; and, live, a collaborator's selection as another session shares
- * it.
+ * `get_editor_state` in a presentation: the document as the session and the
+ * host know it, and each collaborator by the slide they're on and what they've
+ * selected, told by slide numbers, section and shape names and text, read from
+ * the raw shape tree; and, live, a collaborator's selection as another session
+ * shares it.
  */
 
 import assert from "node:assert/strict";
@@ -22,21 +22,24 @@ import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
 import { shape, shapeTree, tableFrame } from "../../model.ts";
 
-/** Someone else in the deck: their name, their selection and where their pointer is, each where they've shared it. */
+/**
+ * Someone else in the presentation: their name, their selection and where
+ * their pointer is, each where they've shared it.
+ */
 interface Someone {
     name?: string;
     selection?: PresentationSelection;
     pointer?: { plane: number; page: number };
 }
 
-/** The planes of a deck, by number: three with a page per slide, then the slide masters'. */
+/** The planes of a presentation, by number: three with a page per slide, then the slide masters'. */
 const PLANES = ["slides", "notesPages", "notesText", "slideMasters"];
 
 /**
- * A stand-in session on a deck of four slides, `a` to `d`, in two sections,
- * with `others` in it, whose shape trees `trees` gives.
+ * A stand-in session on a presentation of four slides, `a` to `d`, in two
+ * sections, with `others` in it, whose shape trees `trees` gives.
  */
-function deckWith(
+function presentationWith(
     others: Someone[],
     trees: (container: ShapeContainerRef) => ShapeTree | undefined = () => undefined,
     { format }: { format?: string } = { format: "pptx" },
@@ -73,15 +76,15 @@ function deckWith(
 
 /** What `get_editor_state` tells of `others`. */
 async function collaborators(others: Someone[], trees?: (container: ShapeContainerRef) => ShapeTree | undefined) {
-    return (await callTool(deckWith(others, trees), "get_editor_state", {})).collaborators;
+    return (await callTool(presentationWith(others, trees), "get_editor_state", {})).collaborators;
 }
 
 test("the document is told by its type, its format and the file name the host gave", async () => {
-    assert.deepEqual(await callTool(deckWith([]), "get_editor_state", {}, { fileName: "Q3 review.pptx" }), {
+    assert.deepEqual(await callTool(presentationWith([]), "get_editor_state", {}, { fileName: "Q3 review.pptx" }), {
         document: { type: "presentation", format: "pptx", fileName: "Q3 review.pptx" },
         collaborators: [],
     });
-    assert.deepEqual((await callTool(deckWith([], undefined, {}), "get_editor_state", {})).document, {
+    assert.deepEqual((await callTool(presentationWith([], undefined, {}), "get_editor_state", {})).document, {
         type: "presentation",
     });
 });

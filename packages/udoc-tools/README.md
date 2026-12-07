@@ -19,8 +19,8 @@ Not published yet. Its tools so far:
 - `get_structure`, in a presentation, lists its slides in order, each with its
   number, id, title and slide layout, whether it's hidden, how many words its
   speaker notes hold and how many comment threads on it are open, with the
-  deck's sections, custom shows and slide size, read from each slide's model.
-  It reads every slide, laying none out.
+  presentation's sections, custom shows and slide size, read from each slide's
+  model. It reads every slide, laying none out.
 - `find_text` finds text in the document: each match with its page, or in a
   workbook its sheet and its cell, and the words around it.
 - `find_and_replace_text` types new text over every match in a presentation or

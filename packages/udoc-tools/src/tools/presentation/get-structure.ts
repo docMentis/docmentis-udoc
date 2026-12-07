@@ -5,16 +5,16 @@ import { shapesOf } from "../../shapes.ts";
 import { countWords, oneLine, storyText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 
-/** A deck's structure: its slides in order, each summarized, and what groups and plays them. */
+/** A presentation's structure: its slides in order, each summarized, and what groups and plays them. */
 export const presentationGetStructure = defineTool({
     name: "get_structure",
     description:
-        "Gives the deck's structure without its content: every slide in order, with its number, id, title and " +
-        "layout, whether it's hidden, how many words its speaker notes hold and how many comment threads on it " +
-        "are open; and the slide size, the sections, the custom shows, and whether the deck is a template. Use it " +
-        "to find your way around the deck. It reads every slide, so on a large deck it takes a while: call it " +
-        "when you need the whole deck, and again only when the deck may have changed. Others may be adding, " +
-        "moving and deleting slides as you work, which changes a slide's number but never its id.",
+        "Gives the presentation's structure without its content: every slide in order, with its number, id, title " +
+        "and layout, whether it's hidden, how many words its speaker notes hold and how many comment threads on it " +
+        "are open; and the slide size, the sections, the custom shows, and whether the presentation is a template. " +
+        "Use it to find your way around the presentation. It reads every slide, so on a large presentation it takes " +
+        "a while: call it when you need the whole presentation, and again only when it may have changed. Others may " +
+        "be adding, moving and deleting slides as you work, which changes a slide's number but never its id.",
     input: z.strictObject({}),
     output: z.object({
         slideSize: z
@@ -25,8 +25,8 @@ export const presentationGetStructure = defineTool({
             .enum(["template", "instance"])
             .optional()
             .describe(
-                "`template` for a deck that makes other decks, its bindings filled in from data; `instance` for " +
-                    "a deck made from one. Absent for a plain deck.",
+                "`template` for a presentation that makes other presentations, its bindings filled in from data; " +
+                    "`instance` for a presentation made from one. Absent for a plain presentation.",
             ),
         sections: z
             .array(
@@ -37,7 +37,7 @@ export const presentationGetStructure = defineTool({
                 }),
             )
             .optional()
-            .describe("The sections the slides are grouped in, in order. Absent for a deck without sections."),
+            .describe("The sections the slides are grouped in, in order. Absent for a presentation without sections."),
         customShows: z
             .array(
                 z.object({
@@ -47,8 +47,8 @@ export const presentationGetStructure = defineTool({
             )
             .optional()
             .describe(
-                "Named orders of some of the slides, which a slide show can show instead of the whole deck. " +
-                    "Absent for a deck without any.",
+                "Named orders of some of the slides, which a slide show can show instead of the whole " +
+                    "presentation. Absent for a presentation without any.",
             ),
         slides: z.array(
             z.object({

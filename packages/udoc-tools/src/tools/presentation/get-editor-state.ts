@@ -46,7 +46,7 @@ const selected = z.union([
 /** The one doc type this `get_editor_state` is for. */
 const TYPES = ["presentation"] as const;
 
-/** Who else is in the deck, where and on what; and what's open. */
+/** Who else is in the presentation, where and on what; and what's open. */
 export const presentationGetEditorState = defineTool({
     name: "get_editor_state",
     description: editorStateDescription(
