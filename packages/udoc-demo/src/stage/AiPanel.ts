@@ -1,10 +1,24 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { UDocBase } from "@docmentis/udoc-editor";
+import MarkdownIt from "markdown-it";
 import { h, svg } from "../dom.js";
 import { ICONS } from "../icons.js";
 
 /** Where the visitor's API key is kept: this tab's session storage, gone with the tab. */
 const KEY_ITEM = "udoc-demo:anthropic-api-key";
+
+/**
+ * Claude's replies, which are markdown. HTML in them stays text, as
+ * markdown-it leaves it by default, and a link goes only where a link should,
+ * never to a script.
+ */
+const markdown = new MarkdownIt({ linkify: true });
+// A link opens beside the demo, not over it.
+markdown.renderer.rules["link_open"] = (tokens, index, options, _env, self) => {
+    tokens[index]!.attrSet("target", "_blank");
+    tokens[index]!.attrSet("rel", "noopener noreferrer");
+    return self.renderToken(tokens, index, options);
+};
 
 const SYSTEM =
     "You co-edit a document with the person you're talking to. Your tools read and edit your own copy of it, " +
@@ -97,6 +111,15 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
         const tools = await editor.listTools();
         for (;;) {
             const reply = say("assistant", "");
+            // The reply so far, rendered at most once a frame as it streams in.
+            let text = "";
+            let frame = 0;
+            const render = () => {
+                cancelAnimationFrame(frame);
+                frame = 0;
+                reply.innerHTML = markdown.render(text);
+                log.scrollTop = log.scrollHeight;
+            };
             const stream = client.beta.messages.stream({
                 model: "claude-opus-5-5",
                 max_tokens: 64000,
@@ -113,11 +136,12 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
                 fallbacks: "default",
             });
             stream.on("text", (delta) => {
-                reply.textContent += delta;
-                log.scrollTop = log.scrollHeight;
+                text += delta;
+                frame ||= requestAnimationFrame(render);
             });
             const message = await stream.finalMessage().finally(() => {
-                if (!reply.textContent) reply.remove();
+                if (text) render();
+                else reply.remove();
             });
             if (message.stop_reason !== "end_turn" && message.stop_reason !== "tool_use") {
                 throw new Error(

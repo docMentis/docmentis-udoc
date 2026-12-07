@@ -616,6 +616,80 @@ body {
     content: "…";
     color: var(--text-muted);
 }
+/* Claude's reply, rendered from its markdown. */
+.chat-msg.assistant {
+    white-space: normal;
+}
+.chat-msg.assistant :is(p, ul, ol, pre, blockquote, table) {
+    margin: 0 0 8px;
+}
+.chat-msg.assistant :is(h1, h2, h3, h4, h5, h6) {
+    margin: 12px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+.chat-msg.assistant h1 {
+    font-size: 15px;
+}
+.chat-msg.assistant h2 {
+    font-size: 14px;
+}
+.chat-msg.assistant > :first-child {
+    margin-top: 0;
+}
+.chat-msg.assistant > :last-child {
+    margin-bottom: 0;
+}
+.chat-msg.assistant :is(ul, ol) {
+    padding-left: 20px;
+}
+.chat-msg.assistant li > :is(ul, ol) {
+    margin: 2px 0 0;
+}
+.chat-msg.assistant li + li {
+    margin-top: 2px;
+}
+.chat-msg.assistant code {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+}
+.chat-msg.assistant pre {
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    overflow-x: auto;
+}
+.chat-msg.assistant pre code {
+    padding: 0;
+    background: none;
+}
+.chat-msg.assistant blockquote {
+    padding-left: 10px;
+    border-left: 2px solid var(--border);
+    color: var(--text-muted);
+}
+.chat-msg.assistant table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+.chat-msg.assistant :is(th, td) {
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    text-align: left;
+}
+.chat-msg.assistant a {
+    color: var(--accent);
+}
+.chat-msg.assistant hr {
+    margin: 10px 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+}
 .chat-msg.tool,
 .chat-msg.note {
     padding: 6px 10px;
