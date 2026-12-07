@@ -13,20 +13,21 @@ format.
 | Word                        | `.docx`, `.docm`, `.dotx`, `.dotm`                                                                        | ✓¹   | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | PowerPoint                  | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`                                                      | ✓¹   | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | Excel                       | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`                                                                        | ✓¹   | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
+| Excel 97–2003               | `.xls`                                                                                                    | ✓¹   | ✓²   | PDF,&nbsp;SVG,&nbsp;PNG |
 | Plain text                  | `.txt`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | Markdown                    | `.md`, `.markdown`                                                                                        | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | HTML                        | `.html`, `.htm`                                                                                           | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| Email                       | `.eml`                                                                                                    | ✓    | ✓²   | PDF,&nbsp;SVG,&nbsp;PNG |
+| Email                       | `.eml`                                                                                                    | ✓    | ✓³   | PDF,&nbsp;SVG,&nbsp;PNG |
 | CSV                         | `.csv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | TSV                         | `.tsv`, `.tab`                                                                                            | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | PSV                         | `.psv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| JPEG                        | `.jpg`, `.jpeg`                                                                                           | ✓    | ✓³   | PDF,&nbsp;SVG,&nbsp;PNG |
+| JPEG                        | `.jpg`, `.jpeg`                                                                                           | ✓    | ✓⁴   | PDF,&nbsp;SVG,&nbsp;PNG |
 | PNG                         | `.png`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| GIF                         | `.gif`                                                                                                    | ✓    | ✓³   | PDF,&nbsp;SVG,&nbsp;PNG |
+| GIF                         | `.gif`                                                                                                    | ✓    | ✓⁴   | PDF,&nbsp;SVG,&nbsp;PNG |
 | BMP                         | `.bmp`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| TIFF                        | `.tif`, `.tiff`                                                                                           | ✓    | ✓³   | PDF,&nbsp;SVG,&nbsp;PNG |
-| WebP                        | `.webp`                                                                                                   | ✓    | ✓³   | PDF,&nbsp;SVG,&nbsp;PNG |
-| SVG, EMF, WMF               | `.svg`, `.emf`, `.wmf`                                                                                    | ✓    | ✓⁴   | PDF,&nbsp;SVG,&nbsp;PNG |
+| TIFF                        | `.tif`, `.tiff`                                                                                           | ✓    | ✓⁴   | PDF,&nbsp;SVG,&nbsp;PNG |
+| WebP                        | `.webp`                                                                                                   | ✓    | ✓⁴   | PDF,&nbsp;SVG,&nbsp;PNG |
+| SVG, EMF, WMF               | `.svg`, `.emf`, `.wmf`                                                                                    | ✓    | ✓⁵   | PDF,&nbsp;SVG,&nbsp;PNG |
 | Video and audio             | `.mp4`, `.m4v`, `.mov`, `.webm`, `.mp3`, `.m4a`, `.aac`, `.wav`, `.ogg`, `.oga`, `.ogv`, `.opus`, `.flac` | ✓    | —    | —                       |
 | HLS streams                 | `.m3u8`                                                                                                   | ✓    | —    | —                       |
 | YouTube, Vimeo              | Link                                                                                                      | ✓    | —    | —                       |
@@ -35,9 +36,12 @@ format.
 | Web pages                   | Any URL, with `format: "url"`                                                                             | ✓    | —    | —                       |
 
 1. Password-protected Word, PowerPoint and Excel files don't open yet.
-2. An email saves as Word, text, Markdown or HTML, not `.eml`.
-3. An animated GIF or WebP, or a CMYK JPEG or TIFF, can't be saved once edited.
-4. An SVG, EMF or WMF can't be saved once edited.
+2. An Excel 97–2003 workbook saves as `.xlsx`, not `.xls`. Its charts,
+   drawings and comments don't open yet, nor does a workbook from Excel 95
+   or earlier.
+3. An email saves as Word, text, Markdown or HTML, not `.eml`.
+4. An animated GIF or WebP, or a CMYK JPEG or TIFF, can't be saved once edited.
+5. An SVG, EMF or WMF can't be saved once edited.
 
 [Extension documents](./extension-documents) describes the video, audio and web formats, and how to add your own.
 
@@ -56,7 +60,7 @@ needs them to last across an upgrade.
 
 ## Not supported today
 
-- The binary Office formats of Office 97–2003: `.doc`, `.xls` and `.ppt`.
+- The binary Word and PowerPoint formats of Office 97–2003: `.doc` and `.ppt`.
 - OpenDocument files (`.odt`, `.ods`, `.odp`) and RTF.
 - HEIC, AVIF, ICO, TGA, PPM, HDR, EXR and QOI images.
 - MKV, AVI and WMV video, and DASH streams.

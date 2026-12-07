@@ -6,6 +6,17 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Added
+
+- Excel 97–2003 workbooks (`.xls`) open, with their values, formulas, cell
+  formats, row heights and column widths, merged cells, frozen panes and
+  defined names. They are read in a wasm of their own, which loads only when
+  one opens. A workbook saves as `.xlsx`, not `.xls`. A password-protected
+  one, or one from Excel 95 or earlier, doesn't open yet, and its charts,
+  drawings and comments aren't read yet.
+
 ## [0.8.32] - 2026-12-06
 
 Built on `@docmentis/udoc-wasm` 0.8.35.

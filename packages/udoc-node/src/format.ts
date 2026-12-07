@@ -28,6 +28,7 @@ const FILE_FORMATS = {
     xlsm: true,
     xltx: true,
     xltm: true,
+    xls: true,
     csv: true,
     tsv: true,
     psv: true,

@@ -81,12 +81,12 @@ The Node package processes the native document formats supported by the shared e
 | PDF                   | `.pdf`                                               |
 | Word                  | `.docx`, `.docm`, `.dotx`, `.dotm`                   |
 | PowerPoint            | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm` |
-| Excel                 | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`                   |
+| Excel                 | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`           |
 | Text and tabular data | `.txt`, `.md`, `.html`, `.csv`, `.tsv`, `.psv`       |
 | Email                 | `.eml`                                               |
 | Images and graphics   | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF       |
 
-The docMentis ecosystem supports 50+ formats, including browser-side media and web extensions. Those extensions are not native Node processing formats. Editing, native saving and export capabilities vary by format. Legacy binary Office files (`.doc`, `.ppt`, `.xls`) are not supported.
+The docMentis ecosystem supports 50+ formats, including browser-side media and web extensions. Those extensions are not native Node processing formats. Editing, native saving and export capabilities vary by format. An Excel 97–2003 `.xls` opens and saves as `.xlsx`; legacy binary Word and PowerPoint files (`.doc`, `.ppt`) are not supported.
 
 See [Supported formats](https://www.docmentis.com/docs/guide/supported-formats) and the [Node API reference](https://www.docmentis.com/docs/api/udoc-node) for details.
 
