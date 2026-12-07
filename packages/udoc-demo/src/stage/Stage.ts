@@ -5,6 +5,7 @@ import { h } from "../dom.js";
 import type { Theme } from "../theme.js";
 import type { Mode, OpenDoc } from "../types.js";
 import { aiPanel } from "./AiPanel.js";
+import { chatResizer } from "./ChatResizer.js";
 
 /**
  * Where the engine is. A build leaves it out (see `vite.config.ts`) for its
@@ -100,7 +101,11 @@ export class Stage {
         const isSplit = this.#mode === "ai" || this.#mode === "coedit";
         // hosts[0] is always the user's editor; Co-edit adds a second.
         const hosts: HTMLElement[] = [];
-        const body = h("div", { class: isSplit ? "stage-split" : "stage-single" });
+        // Co-edit splits the stage in half, its two editors alike; Co-edit
+        // with AI gives the document the room, the AI panel docked beside it.
+        const body = h("div", {
+            class: isSplit ? (this.#mode === "ai" ? "stage-split stage-ai" : "stage-split") : "stage-single",
+        });
 
         const visibleHostCount = this.#mode === "coedit" ? 2 : 1;
         for (let i = 0; i < visibleHostCount; i++) {
@@ -118,7 +123,10 @@ export class Stage {
         // user's document as Co-edit's second editor does, through the
         // collaboration, on what the AI panel's tools call.
         const creating = (this.#mode === "ai" ? [...hosts, null] : hosts).map(create);
-        if (this.#mode === "ai") body.appendChild(aiPanel(creating[1]!));
+        if (this.#mode === "ai") {
+            const panel = aiPanel(creating[1]!);
+            body.append(chatResizer(body, panel), panel);
+        }
 
         let editors: UDocBase[];
         try {

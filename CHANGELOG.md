@@ -172,7 +172,9 @@ listed once, by package. Its major and minor version are those of the
   the visitor's. Its replies show formatted, from their markdown, and each
   tool call it makes folds to a line, unfolding to its input, its output and
   the slides it drew, which Claude sees as pictures. The comments it leaves
-  are signed Claude.
+  are signed Claude. The document takes the room, the chat docked beside it
+  at 400 pixels, wider or narrower by dragging the bar between them, or its
+  arrow keys, and kept so for the next visit; a double click puts it back.
 
 ## [0.8.32] - 2026-12-06
 

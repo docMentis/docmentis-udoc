@@ -559,9 +559,51 @@ body {
 }
 
 /* ---- AI panel -------------------------------------------------------------- */
+/* Co-edit with AI: the document takes the room, the AI panel docked beside it
+   at a width the bar between them sets, its gap the bar's own. Neither gets
+   too narrow to use: the panel 300px, the document 360px, which the panel
+   gives way to. */
+.stage-ai {
+    gap: 0;
+}
+.stage-ai.resizing {
+    cursor: col-resize;
+    user-select: none;
+}
+.split-handle {
+    flex: 0 0 24px;
+    position: relative;
+    cursor: col-resize;
+    touch-action: none;
+}
+.split-handle:focus-visible {
+    outline: none;
+}
+/* A line down its middle, where it's pointed at, dragged or focused. */
+.split-handle::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 11px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+.split-handle:hover::after {
+    transition-delay: 0.1s;
+}
+.split-handle:hover::after,
+.split-handle:focus-visible::after,
+.stage-ai.resizing .split-handle::after {
+    opacity: 1;
+}
 .chat-panel {
-    flex: 1;
-    min-width: 0;
+    flex: 0 0 var(--chat-width, 400px);
+    min-width: 300px;
+    max-width: calc(100% - 384px);
     display: flex;
     flex-direction: column;
     background: var(--surface);
@@ -1009,6 +1051,18 @@ body {
     }
     .stage-split {
         flex-direction: column;
+    }
+    /* Stacked, the panel takes the lower part, its width the stage's. */
+    .stage-ai {
+        gap: 24px;
+    }
+    .split-handle {
+        display: none;
+    }
+    .chat-panel {
+        flex: 0 0 45%;
+        min-width: 0;
+        max-width: none;
     }
 }
 /* A phone has no room for even the active label: icons only. */
