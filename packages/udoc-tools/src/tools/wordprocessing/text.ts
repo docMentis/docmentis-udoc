@@ -1,8 +1,9 @@
+import type { UDocSelection, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { pageParagraphProperties, paragraphProperties } from "../../text-properties.ts";
-import type { OfficeText } from "../text/office.ts";
-import { sectionAddress, sectionTextAt } from "./address.ts";
+import type { OfficeText } from "../drawing/text/office.ts";
+import { sectionAddress, sectionAddressOf, sectionTextAt } from "./address.ts";
 import { paragraphStyle } from "./styles.ts";
 
 /** A paragraph a tool writes in a Word document: its text, and its style. */
@@ -37,6 +38,8 @@ export const wordprocessingText = {
     whole: (address: { table?: string | undefined; drawing?: string | undefined }) =>
         address.table !== undefined || address.drawing !== undefined,
     style: paragraphStyle,
+    addressOf: (session: WasmSession, selection: UDocSelection) =>
+        "wordprocessing" in selection ? sectionAddressOf(session, selection.wordprocessing) : undefined,
 } as const satisfies OfficeText<
     typeof sectionAddress,
     typeof paragraph,

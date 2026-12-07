@@ -12,9 +12,8 @@ import * as z from "zod";
 
 import { type Range, type TextAt, ordered } from "../../address.ts";
 import { ToolError } from "../../error.ts";
-import { findShape } from "../../shapes.ts";
+import { findShape, textless } from "../../shapes.ts";
 import { cellNumbers, cellsAt, gridOf } from "../../table.ts";
-import { textless } from "./shapes.ts";
 import { slideNamed } from "./slides.ts";
 
 /**

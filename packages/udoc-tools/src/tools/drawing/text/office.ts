@@ -4,14 +4,15 @@ import type {
     TextStory,
     TextStoryPointer,
     UDocCommand,
+    UDocSelection,
     WasmSession,
 } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
-import { type Range, type RangeGiven, type TextAt, capital, rangeIn } from "../../address.ts";
-import { executeAll } from "../../edit.ts";
-import { ToolError } from "../../error.ts";
-import { formatAt, rewriting, storyEnd } from "../../text.ts";
+import { type Range, type RangeGiven, type TextAt, capital, rangeIn } from "../../../address.ts";
+import { executeAll } from "../../../edit.ts";
+import { ToolError } from "../../../error.ts";
+import { formatAt, rewriting, storyEnd } from "../../../text.ts";
 
 /**
  * How an Office document of one doc type names its texts, which the text
@@ -57,6 +58,12 @@ export interface OfficeText<
      * styles. Rejects with a `no_style` `ToolError` for one it hasn't.
      */
     style?(session: WasmSession, name: string): string;
+    /**
+     * The address of the text `selection` selects, and the range it runs
+     * between, as a search match's selection gives it. Undefined for one no
+     * address names, such as a header's text.
+     */
+    addressOf(session: WasmSession, selection: UDocSelection): (z.output<z.ZodObject<Address>> & Range) | undefined;
 }
 
 /** A text an address names, and for a shape without text, the command giving it some. */
@@ -156,14 +163,31 @@ export function splicing(
     range: Range,
     lines: readonly Written[],
 ): Range {
+    const { commands, written } = splice(session, office, at, range, lines);
+    executeAll(session, commands);
+    return written;
+}
+
+/**
+ * The commands writing `lines` in place of `range` of `at`'s text, as
+ * `splicing` writes them, and where they'll be. Rejects as `office.style`
+ * does.
+ */
+export function splice(
+    session: WasmSession,
+    office: OfficeText,
+    at: OfficeTextAt & { readonly story: TextStory },
+    range: Range,
+    lines: readonly Written[],
+): { commands: UDocCommand[]; written: Range } {
     const styles = stylesOf(session, office, lines);
     const fragment = { blocks: lines.length === 1 && lines[0]!.text === "" ? [] : blocksAt(at.story, range, lines) };
     const start = range.start.offset;
-    executeAll(session, [
+    const commands = [
         at.edit({ replaceText: { range, fragment } }),
         ...restyling(start, lines, styles).map((command) => at.edit(command)),
-    ]);
-    return { start: range.start, end: atOffset(range.start, start + lengthOf(lines)) };
+    ];
+    return { commands, written: { start: range.start, end: atOffset(range.start, start + lengthOf(lines)) } };
 }
 
 /**

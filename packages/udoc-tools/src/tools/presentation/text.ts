@@ -1,8 +1,9 @@
+import type { UDocSelection, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { paragraphProperties } from "../../text-properties.ts";
-import type { OfficeText } from "../text/office.ts";
-import { slideAddress, slideTextAt } from "./address.ts";
+import type { OfficeText } from "../drawing/text/office.ts";
+import { slideAddress, slideAddressOf, slideTextAt } from "./address.ts";
 
 /**
  * How a presentation names its texts for the text tools: a shape's, on a
@@ -21,9 +22,18 @@ export const presentationText = {
     paragraphProperties,
     textAt: slideTextAt,
     whole: () => true,
+    addressOf,
 } as const satisfies OfficeText<
     typeof slideAddress,
     { text: z.ZodString },
     "no_slide" | "no_shape" | "no_text" | "no_table" | "no_cell",
     typeof paragraphProperties
 >;
+
+/** The address of the text `selection` selects in a shape on a slide or in its notes, and its range. */
+function addressOf(session: WasmSession, selection: UDocSelection) {
+    if (!("presentation" in selection)) return undefined;
+    const { presentation } = selection;
+    if (typeof presentation !== "object" || !("shapes" in presentation)) return undefined;
+    return slideAddressOf(session, presentation.shapes.container, presentation.shapes.selection);
+}

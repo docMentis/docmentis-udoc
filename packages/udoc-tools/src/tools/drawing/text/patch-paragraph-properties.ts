@@ -1,8 +1,8 @@
 import * as z from "zod";
 
-import { range } from "../../address.ts";
-import { defineTool } from "../../tool.ts";
-import { type ParagraphGiven, givesProperty, paragraphPatch } from "../../text-properties.ts";
+import { range } from "../../../address.ts";
+import { defineTool } from "../../../tool.ts";
+import { type ParagraphGiven, givesProperty, paragraphPatch } from "../../../text-properties.ts";
 import { type OfficeText, RANGE_ERRORS, paragraphsSaid, propertiesAt } from "./office.ts";
 
 /** Paragraph properties set on the paragraphs of a text of an Office document, the rest kept: the engine's `patchParagraphProperties`. */

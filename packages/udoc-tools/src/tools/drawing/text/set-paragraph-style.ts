@@ -1,9 +1,9 @@
 import * as z from "zod";
 
-import { range } from "../../address.ts";
-import { partOf } from "../../edit.ts";
-import { ToolError } from "../../error.ts";
-import { defineTool } from "../../tool.ts";
+import { range } from "../../../address.ts";
+import { partOf } from "../../../edit.ts";
+import { ToolError } from "../../../error.ts";
+import { defineTool } from "../../../tool.ts";
 import { type OfficeText, RANGE_ERRORS, addressIn, paragraphsSaid, propertiesAt, rangeGivenIn } from "./office.ts";
 
 /** The paragraphs of a text of an Office document put in a paragraph style: the engine's `applyParagraphStyle`. */

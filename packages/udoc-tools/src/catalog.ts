@@ -1,21 +1,18 @@
 import type * as z from "zod";
 
 import type { Tool } from "./tool.ts";
+import { shapeTools } from "./tools/drawing/shape/index.ts";
+import { tableTools } from "./tools/drawing/table/index.ts";
+import { setParagraphStyle, textTools } from "./tools/drawing/text/index.ts";
 import { findText } from "./tools/find-text.ts";
-import { findAndReplaceText } from "./tools/find-and-replace-text.ts";
 import { getEditorState } from "./tools/get-editor-state.ts";
 import { imageGetStructure } from "./tools/image/get-structure.ts";
 import { portableGetStructure } from "./tools/portable/get-structure.ts";
 import { presentationAddCommentReply } from "./tools/presentation/add-comment-reply.ts";
 import { presentationAddComment } from "./tools/presentation/add-comment.ts";
 import { presentationAddSlide } from "./tools/presentation/add-slide.ts";
-import { presentationAddTableColumns } from "./tools/presentation/add-table-columns.ts";
-import { presentationAddTableRows } from "./tools/presentation/add-table-rows.ts";
 import { presentationDeleteComments } from "./tools/presentation/delete-comments.ts";
-import { presentationDeleteShapes } from "./tools/presentation/delete-shapes.ts";
 import { presentationDeleteSlides } from "./tools/presentation/delete-slides.ts";
-import { presentationDeleteTableColumns } from "./tools/presentation/delete-table-columns.ts";
-import { presentationDeleteTableRows } from "./tools/presentation/delete-table-rows.ts";
 import { presentationDuplicateSlides } from "./tools/presentation/duplicate-slides.ts";
 import { presentationFindText } from "./tools/presentation/find-text.ts";
 import { presentationGetEditorState } from "./tools/presentation/get-editor-state.ts";
@@ -27,16 +24,15 @@ import { presentationReadSlides } from "./tools/presentation/read-slides.ts";
 import { presentationRenderSlides } from "./tools/presentation/render-slides.ts";
 import { presentationSetCommentResolved } from "./tools/presentation/set-comment-resolved.ts";
 import { presentationSetShapeBox } from "./tools/presentation/set-shape-box.ts";
-import { presentationSetShapesHidden } from "./tools/presentation/set-shapes-hidden.ts";
 import { presentationSetSlidesHidden } from "./tools/presentation/set-slides-hidden.ts";
 import { presentationSetSlidesLayout } from "./tools/presentation/set-slides-layout.ts";
-import { presentationSetTableCells } from "./tools/presentation/set-table-cells.ts";
+import { presentationShapes } from "./tools/presentation/shapes.ts";
+import { presentationTable } from "./tools/presentation/table.ts";
 import { presentationText } from "./tools/presentation/text.ts";
 import { redo } from "./tools/redo.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
 import { spreadsheetGetStructure } from "./tools/spreadsheet/get-structure.ts";
-import { setParagraphStyle, textTools } from "./tools/text/index.ts";
 import { undo } from "./tools/undo.ts";
 import { wordprocessingAddCommentReply } from "./tools/wordprocessing/add-comment-reply.ts";
 import { wordprocessingAddComment } from "./tools/wordprocessing/add-comment.ts";
@@ -47,6 +43,8 @@ import { wordprocessingGetStructure } from "./tools/wordprocessing/get-structure
 import { wordprocessingListComments } from "./tools/wordprocessing/list-comments.ts";
 import { wordprocessingReadDocument } from "./tools/wordprocessing/read-document.ts";
 import { wordprocessingSetCommentResolved } from "./tools/wordprocessing/set-comment-resolved.ts";
+import { wordprocessingShapes } from "./tools/wordprocessing/shapes.ts";
+import { wordprocessingTable } from "./tools/wordprocessing/table.ts";
 import { wordprocessingText } from "./tools/wordprocessing/text.ts";
 
 /** Every tool, in the order a model is given them: what's open, then what's in it, then the rest. */
@@ -70,18 +68,14 @@ const CATALOG = [
     spreadsheetFindText,
     presentationListComments,
     wordprocessingListComments,
-    findAndReplaceText,
     ...textTools(presentationText),
     ...textTools(wordprocessingText),
     setParagraphStyle(wordprocessingText),
-    presentationSetTableCells,
-    presentationAddTableRows,
-    presentationAddTableColumns,
-    presentationDeleteTableRows,
-    presentationDeleteTableColumns,
+    ...tableTools(presentationTable),
+    ...tableTools(wordprocessingTable),
     presentationSetShapeBox,
-    presentationDeleteShapes,
-    presentationSetShapesHidden,
+    ...shapeTools(presentationShapes),
+    ...shapeTools(wordprocessingShapes),
     presentationAddSlide,
     presentationDuplicateSlides,
     presentationMoveSlides,

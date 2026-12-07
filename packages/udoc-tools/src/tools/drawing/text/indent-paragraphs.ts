@@ -1,7 +1,7 @@
 import * as z from "zod";
 
-import { range } from "../../address.ts";
-import { defineTool } from "../../tool.ts";
+import { range } from "../../../address.ts";
+import { defineTool } from "../../../tool.ts";
 import { type OfficeText, RANGE_ERRORS, paragraphsSaid, propertiesAt } from "./office.ts";
 
 /** The paragraphs of a text of an Office document indented or outdented by levels: the engine's `indentParagraphs`. */

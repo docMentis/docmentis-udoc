@@ -1,8 +1,8 @@
 import * as z from "zod";
 
-import { range } from "../../address.ts";
-import { defineTool } from "../../tool.ts";
-import { type ParagraphName, paragraphKeys } from "../../text-properties.ts";
+import { range } from "../../../address.ts";
+import { defineTool } from "../../../tool.ts";
+import { type ParagraphName, paragraphKeys } from "../../../text-properties.ts";
 import { type OfficeText, RANGE_ERRORS, paragraphsSaid, propertiesAt } from "./office.ts";
 
 /** Paragraph properties of the paragraphs of a text of an Office document taken back to what they inherit: the engine's `clearParagraphProperties`. */

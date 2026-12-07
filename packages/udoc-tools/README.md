@@ -55,7 +55,8 @@ Not published yet. Its tools so far:
   out unless asked for.
 - `find_and_replace_text` types new text over every match in a presentation or
   a Word document, as the editor's Replace All does, as one step to undo,
-  leaving the selection as it was.
+  leaving the selection as it was. A match no address reaches, such as one
+  in a Word document's header, is left as it was, and counted.
 - `insert_text`, `delete_text` and `replace_text`, in a presentation or a
   Word document, insert, delete and replace text at an address, as pasting
   and typing over it do: paragraphs, the first joining the text before them
@@ -79,14 +80,26 @@ Not published yet. Its tools so far:
 - `set_paragraph_style`, in a Word document, puts the paragraphs at an
   address in a paragraph style, such as `heading 2` or `List Bullet`, as the
   editor's style gallery does.
-- `set_table_cells` sets a table's cells' text, each in the format it had.
-  `add_table_rows` and `add_table_columns` add empty ones where they're asked
-  for, formatted as those beside them, as the editor's Insert buttons do, and
+- `set_table_cells`, in a presentation or a Word document, sets a table's
+  cells' text, each in the format it had. `add_table_rows` and
+  `add_table_columns` add empty ones where they're asked for, formatted as
+  those beside them, as the editor's Insert buttons do, and
   `delete_table_rows` and `delete_table_columns` delete them.
+  `patch_cell_character_properties` and `patch_cell_paragraph_properties` set
+  the properties given of all the text in a table's cells, whole rows or
+  columns of them or every one, as the editor's Text tab does with the cells
+  selected.
 - `set_shape_box` moves, sizes and turns a shape to a box as `read_slides`
   gives one, in points on the slide, a shape in a group too, keeping what it
-  isn't given. `delete_shapes` deletes shapes, and `set_shapes_hidden` hides
-  them or shows them again.
+  isn't given. `delete_shapes` deletes shapes, `set_shapes_hidden` hides them
+  or shows them again, `set_shapes_fill` fills them with a color or with
+  none, `patch_shapes_line` sets their outline's color, width and dash,
+  keeping what it isn't given, and `patch_shapes_text_body_properties` sets
+  how their text sits in them: top to bottom, its distance from each edge,
+  whether it wraps and what gives where it outgrows its shape. In a Word
+  document these but `set_shape_box` work on the drawings in a section's
+  text, by the ids `read_document` gives them: its pictures, text boxes and
+  shapes, a drawing deleted with the place it takes in the text.
 - `add_slide` adds a slide on the slide layout named, with the layout's
   placeholders, empty, for `replace_text` to fill, as the editor's New Slide
   does.

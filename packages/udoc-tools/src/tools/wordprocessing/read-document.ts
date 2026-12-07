@@ -35,7 +35,7 @@ interface BlockRead {
 }
 
 const drawing = z.object({
-    id: z.string().describe("Its id, a text box's address's `drawing`."),
+    id: z.string().describe("Its id: a text box's address's `drawing`, and one of the shape tools' `drawings`."),
     name: z.string().describe("Its name, such as `Picture 1`. Empty for one without."),
     kind: z
         .enum(SHAPE_KINDS)

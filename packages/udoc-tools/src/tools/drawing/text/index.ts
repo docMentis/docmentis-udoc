@@ -3,6 +3,7 @@ import type * as z from "zod";
 import { clearCharacterProperties } from "./clear-character-properties.ts";
 import { clearParagraphProperties } from "./clear-paragraph-properties.ts";
 import { deleteText } from "./delete-text.ts";
+import { findAndReplaceText } from "./find-and-replace-text.ts";
 import { indentParagraphs } from "./indent-paragraphs.ts";
 import { insertText } from "./insert-text.ts";
 import type { OfficeText } from "./office.ts";
@@ -15,15 +16,20 @@ export { setParagraphStyle } from "./set-paragraph-style.ts";
 /**
  * The text tools of an Office document of `office`'s doc type, one for each
  * of the engine's text commands an agent edits text with, each defined once
- * for every doc type: `replaceText` as `insert_text`, `delete_text` and
- * `replace_text`, then the character and paragraph properties patched and
- * cleared, and the paragraphs indented. `set_paragraph_style`, the
- * `applyParagraphStyle` of a document with styles, is its own.
+ * for every doc type: `replaceText` as `find_and_replace_text`,
+ * `insert_text`, `delete_text` and `replace_text`, then the character and
+ * paragraph properties patched and cleared, and the paragraphs indented.
+ * `set_paragraph_style`, the `applyParagraphStyle` of a document with
+ * styles, is its own.
  */
-export function textTools<Address extends z.ZodRawShape, Paragraph extends { text: z.ZodString }, Code extends string>(
-    office: OfficeText<Address, Paragraph, Code>,
-) {
+export function textTools<
+    Address extends z.ZodRawShape,
+    Paragraph extends { text: z.ZodString },
+    Code extends string,
+    Properties extends z.ZodRawShape,
+>(office: OfficeText<Address, Paragraph, Code, Properties>) {
     return [
+        findAndReplaceText(office),
         insertText(office),
         deleteText(office),
         replaceText(office),

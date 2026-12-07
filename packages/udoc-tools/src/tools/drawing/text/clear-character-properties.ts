@@ -1,8 +1,8 @@
 import * as z from "zod";
 
-import { range } from "../../address.ts";
-import { defineTool } from "../../tool.ts";
-import { CHARACTER_NAMES, characterKeys } from "../../text-properties.ts";
+import { range } from "../../../address.ts";
+import { defineTool } from "../../../tool.ts";
+import { CHARACTER_NAMES, characterKeys } from "../../../text-properties.ts";
 import { type OfficeText, RANGE_ERRORS, partSaid, propertiesAt } from "./office.ts";
 
 /** Character properties of a text of an Office document taken back to what it inherits: the engine's `clearCharacterProperties`. */

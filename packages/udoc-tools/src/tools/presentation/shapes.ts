@@ -1,7 +1,9 @@
-import type { ShapeGroup, ShapeNode, WasmSession } from "@docmentis/udoc-wasm";
+import type { ShapeCommand, ShapeGroup, ShapeNode, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
+import * as z from "zod";
 
 import { ToolError } from "../../error.ts";
 import { findShape } from "../../shapes.ts";
+import type { OfficeShapes, ShapesAt } from "../drawing/shape/office.ts";
 import { slideNamed } from "./slides.ts";
 
 /**
@@ -18,28 +20,42 @@ export function shapeOn(session: WasmSession, slide: string, id: string): { node
     return found;
 }
 
+/** Where shapes are in a presentation: the slide they're on, and their ids. */
+const address = {
+    slide: z.string().describe("The id of the slide they're on."),
+    shapes: z.array(z.string()).min(1).describe("The shapes' ids, as read_slides gives them."),
+};
+
+/** How a presentation names its shapes for the shape tools: by id, on a slide, a group's too. */
+export const presentationShapes = {
+    docType: "presentation",
+    address,
+    what: "shapes on a slide",
+    hidden: "where read_slides marks it hidden, and the slide show included",
+    errors: ["no_slide", "no_shape"],
+    shapesAt,
+} as const satisfies OfficeShapes<typeof address, "no_slide" | "no_shape">;
+
 /**
- * `ids`, checked against slide `slide`'s shapes, a group's included: each
- * once, in the order given. Rejects as `shapeOn` does, naming every shape the
- * slide hasn't.
+ * Shapes `shapes` on slide `slide`, a group's included, each once, in the
+ * order given. Rejects with a `no_slide` `ToolError` for a slide there isn't,
+ * and a `no_shape` one naming every shape it hasn't.
  */
-export function shapesOn(session: WasmSession, slide: string, ids: readonly string[]): string[] {
+function shapesAt(session: WasmSession, { slide, shapes }: { slide: string; shapes: readonly string[] }): ShapesAt {
     slideNamed(session, slide);
     const tree = session.presentation.model.shapeTree({ slide }).dump();
     const root = tree && "group" in tree.root ? tree.root.group : undefined;
-    const unknown = ids.filter((id) => !root || !findShape(root, id));
+    const found = [...new Set(shapes)].map((id) => ({
+        id,
+        node: root && findShape(root, id)?.node,
+        name: `shape ${id}`,
+    }));
+    const unknown = found.filter(({ node }) => !node).map(({ id }) => id);
     if (unknown.length > 0) {
         throw new ToolError("no_shape", `Slide ${slide} has no shape with the id ${unknown.join(", ")}.`);
     }
-    return [...new Set(ids)];
-}
-
-/** Why `node`, which has no text body, has no text, after its name. */
-export function textless(node: Exclude<ShapeNode, { shape: unknown }>): string {
-    if ("group" in node) return "is a group, which has no text: each shape in it has its own.";
-    if ("picture" in node) return "is a picture, which has no text.";
-    if ("connector" in node) return "is a connector, which has no text.";
-    if ("table" in node.graphicFrame.graphic)
-        return "is a table, whose text is in its cells: set_table_cells sets them.";
-    return "is a chart, a diagram or another graphic, which has no text of its own.";
+    const edit = (command: ShapeCommand): UDocCommand => ({
+        presentation: { editShape: { container: { slide }, command } },
+    });
+    return { trees: [{ shapes: found as { id: string; node: ShapeNode; name: string }[], edit }] };
 }

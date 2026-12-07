@@ -1,8 +1,8 @@
 import * as z from "zod";
 
-import { range } from "../../address.ts";
-import { defineTool } from "../../tool.ts";
-import { type CharacterGiven, characterPatch, characterProperties, givesProperty } from "../../text-properties.ts";
+import { range } from "../../../address.ts";
+import { defineTool } from "../../../tool.ts";
+import { type CharacterGiven, characterPatch, characterProperties, givesProperty } from "../../../text-properties.ts";
 import { type OfficeText, RANGE_ERRORS, partSaid, propertiesAt } from "./office.ts";
 
 /** Character properties set on a text of an Office document, the rest kept: the engine's `patchCharacterProperties`. */

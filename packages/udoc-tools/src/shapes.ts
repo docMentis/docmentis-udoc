@@ -100,3 +100,13 @@ export function findShape(group: ShapeGroup, id: string): { node: ShapeNode; gro
     }
     return undefined;
 }
+
+/** Why `node`, which has no text body, has no text, after its name. */
+export function textless(node: Exclude<ShapeNode, { shape: unknown }>): string {
+    if ("group" in node) return "is a group, which has no text: each shape in it has its own.";
+    if ("picture" in node) return "is a picture, which has no text.";
+    if ("connector" in node) return "is a connector, which has no text.";
+    if ("table" in node.graphicFrame.graphic)
+        return "is a table, whose text is in its cells: set_table_cells sets them.";
+    return "is a chart, a diagram or another graphic, which has no text of its own.";
+}

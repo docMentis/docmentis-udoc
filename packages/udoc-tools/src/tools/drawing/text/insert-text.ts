@@ -1,10 +1,10 @@
 import type { TextStory } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
-import { capital, range, rangeIn } from "../../address.ts";
-import { partOf, written } from "../../edit.ts";
-import { ToolError } from "../../error.ts";
-import { defineTool } from "../../tool.ts";
+import { capital, range, rangeIn } from "../../../address.ts";
+import { partOf, written } from "../../../edit.ts";
+import { ToolError } from "../../../error.ts";
+import { defineTool } from "../../../tool.ts";
 import {
     type OfficeText,
     type OfficeTextAt,

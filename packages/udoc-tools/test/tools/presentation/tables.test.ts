@@ -1,18 +1,21 @@
 /**
- * The table tools: `set_table_cells` rewrites each cell given, the last text
- * given a cell, as one step; `add_table_rows` and `add_table_columns` select
- * the cell beside where they go and add them as the editor's buttons do, what
- * was selected selected again after; `delete_table_rows` and
- * `delete_table_columns` delete each once, never the whole table; cells,
- * tables and slides there aren't are refused before anything is edited; and,
- * live, a table inserted in the demo's sample presentation filled, grown,
+ * The table tools in a presentation, each the engine's table command it's
+ * named for, run on a table shape: `set_table_cells` rewrites each cell
+ * given, the last text given a cell, as one step; `add_table_rows` and
+ * `add_table_columns` insert rows and columns like those beside them, ids
+ * minted, nothing selected; `delete_table_rows` and `delete_table_columns`
+ * delete each once, never the whole table; the cells' character and paragraph
+ * properties patched, a block of cells or every one; cells, tables and
+ * slides there aren't are refused before anything is edited; and, live, a
+ * table inserted in the demo's sample presentation filled, grown, formatted,
  * shrunk, then undone.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { UDocCommand, UDocSelection } from "@docmentis/udoc-wasm";
+import type { UDocCommand } from "@docmentis/udoc-wasm";
+import { UDocError } from "@docmentis/udoc-wasm/error";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
@@ -25,9 +28,9 @@ const CELLS = [
 ];
 
 /** A stand-in slide `s1` holding table `tbl`, rows `r0`, `r1` and columns `c0`, `c1`, beside a text box. */
-function slideOf(selection?: UDocSelection) {
+function slideOf() {
     const shapes = [tableFrame("tbl", "Table 1", CELLS), shape("box", "TextBox 1", { text: ["Hi"] })];
-    return executing(slidesSession([{ id: "s1", shapes }]), undefined, selection);
+    return executing(slidesSession([{ id: "s1", shapes }]));
 }
 
 /** The table edits `commands` asked for. */
@@ -79,38 +82,114 @@ test("cells are each rewritten, a cell given twice to its last text, all one ste
     assert.equal(steps.length, 1);
 });
 
-test("rows and columns are added beside the cell where they go, selected, and the selection kept", async () => {
-    const before: UDocSelection = { presentation: { slides: { ids: ["s1"] } } };
-    const { session, selected } = slideOf(before);
+test("rows and columns are inserted like those beside them, ids minted, nothing selected", async () => {
+    const { session, commands, selected } = slideOf();
     await callTool(session, "add_table_rows", { slide: "s1", shape: "tbl" });
     await callTool(session, "add_table_rows", { slide: "s1", shape: "tbl", at: 1, count: 2 });
-    await callTool(session, "add_table_rows", { slide: "s1", shape: "tbl", at: 9 });
     await callTool(session, "add_table_columns", { slide: "s1", shape: "tbl", at: 2 });
-    await callTool(session, "add_table_columns", { slide: "s1", shape: "tbl", at: 3, count: 3 });
-    const cell = (row: string, column: string) => ({
-        presentation: {
-            shapes: {
-                container: { slide: "s1" },
-                selection: {
-                    shapeTable: ["tbl", { cells: { table: "table", anchor: { row, column }, focus: { row, column } } }],
-                },
+    await callTool(session, "add_table_columns", { slide: "s1", shape: "tbl", at: 9, count: 2 });
+    const empty = (story: string) => ({
+        body: {
+            story: {
+                id: story,
+                blocks: [
+                    {
+                        paragraph: {
+                            properties: { props: [] },
+                            end: { mark: { properties: { props: [] } } },
+                            spans: [],
+                        },
+                    },
+                ],
             },
         },
     });
-    const on = (edit: unknown) => ({ presentation: { common: { table: edit } } });
-    assert.deepEqual(selected, [
-        { selection: cell("r1", "c0"), edit: on({ createRows: { before: false, count: 1 } }) },
-        { selection: cell("r0", "c0"), edit: on({ createRows: { before: true, count: 2 } }) },
-        { selection: cell("r1", "c0"), edit: on({ createRows: { before: false, count: 1 } }) },
-        { selection: cell("r0", "c1"), edit: on({ createColumns: { before: true, count: 1 } }) },
-        { selection: cell("r0", "c1"), edit: on({ createColumns: { before: false, count: 3 } }) },
+    const row = (id: string, ...stories: string[]) => ({
+        id,
+        cells: stories.map((story) => ({ regular: empty(story) })),
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(tableEdits(commands))), [
+        // After the last row, like it.
+        { id: "tbl", command: { insertRows: { parent: null, index: 2, rows: [row("id1", "id2", "id3")] } } },
+        // Before the first, like it.
+        {
+            id: "tbl",
+            command: {
+                insertRows: { parent: null, index: 0, rows: [row("id4", "id5", "id6"), row("id7", "id8", "id9")] },
+            },
+        },
+        // Before the second column, as wide, a cell in each row like the second's.
+        {
+            id: "tbl",
+            command: {
+                insertColumns: {
+                    index: 1,
+                    columns: [{ id: "id10", width: 1 }],
+                    cells: [[empty("id11")], [empty("id12")]],
+                },
+            },
+        },
+        // After the last.
+        {
+            id: "tbl",
+            command: {
+                insertColumns: {
+                    index: 2,
+                    columns: [
+                        { id: "id13", width: 1 },
+                        { id: "id14", width: 1 },
+                    ],
+                    cells: [
+                        [empty("id15"), empty("id16")],
+                        [empty("id17"), empty("id18")],
+                    ],
+                },
+            },
+        },
     ]);
-    assert.deepEqual(session.selection(), before);
+    assert.deepEqual(selected, []);
+});
 
-    // With nothing selected before, nothing is after.
-    const none = slideOf();
-    await callTool(none.session, "add_table_rows", { slide: "s1", shape: "tbl" });
-    assert.equal(none.session.selection(), undefined);
+test("the cells' character and paragraph properties are patched, of a block of cells or every one", async () => {
+    const { session, commands } = slideOf();
+    await callTool(session, "patch_cell_character_properties", { slide: "s1", shape: "tbl", rows: [1], bold: true });
+    await callTool(session, "patch_cell_paragraph_properties", {
+        slide: "s1",
+        shape: "tbl",
+        columns: [2, 2],
+        align: "right",
+    });
+    await callTool(session, "patch_cell_character_properties", { slide: "s1", shape: "tbl", size: 12 });
+    const cell = (row: string, column: string) => ({ row, column });
+    assert.deepEqual(tableEdits(commands), [
+        {
+            id: "tbl",
+            command: {
+                patchCellCharacterProperties: {
+                    cells: [cell("r0", "c0"), cell("r0", "c1")],
+                    properties: { props: [{ bold: true }] },
+                },
+            },
+        },
+        {
+            id: "tbl",
+            command: {
+                patchCellParagraphProperties: {
+                    cells: [cell("r0", "c1"), cell("r1", "c1")],
+                    properties: { props: [{ align: "right" }] },
+                },
+            },
+        },
+        {
+            id: "tbl",
+            command: {
+                patchCellCharacterProperties: {
+                    cells: [cell("r0", "c0"), cell("r0", "c1"), cell("r1", "c0"), cell("r1", "c1")],
+                    properties: { props: [{ size: 12 }] },
+                },
+            },
+        },
+    ]);
 });
 
 test("rows and columns are deleted each once, never every one", async () => {
@@ -124,10 +203,10 @@ test("rows and columns are deleted each once, never every one", async () => {
 });
 
 test("a cell, a table or a slide there isn't is refused, and nothing is edited", async () => {
-    const { session, commands, selected } = slideOf();
+    const { session, commands } = slideOf();
     const refused = async (call: Promise<unknown>, code: string, message: string) => {
         await assert.rejects(call, (error: unknown) => {
-            assert.ok(error instanceof ToolError);
+            assert.ok(error instanceof ToolError || error instanceof UDocError, String(error));
             assert.equal(error.code, code);
             assert.match(error.message, new RegExp(message, "u"));
             return true;
@@ -166,8 +245,17 @@ test("a cell, a table or a slide there isn't is refused, and nothing is edited",
     );
     await refused(callTool(session, "add_table_columns", { slide: "s1", shape: "x" }), "no_shape", "id x");
     await refused(callTool(session, "delete_table_rows", { slide: "s9", shape: "tbl", rows: [1] }), "no_slide", "`s9`");
+    await refused(
+        callTool(session, "patch_cell_character_properties", { slide: "s1", shape: "tbl", rows: [3], bold: true }),
+        "no_cell",
+        "no row 3",
+    );
+    await refused(
+        callTool(session, "patch_cell_paragraph_properties", { slide: "s1", shape: "tbl" }),
+        "invalidRequest",
+        "at least one property",
+    );
     assert.deepEqual(commands, []);
-    assert.deepEqual(selected, []);
 });
 
 test("live: a table filled, grown and shrunk, each one step, then undone", live, async () => {
@@ -207,6 +295,24 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
         const grown = (await table())!;
         assert.ok(grown.width! > inserted.width! && grown.height! > inserted.height!);
         assert.deepEqual(session.selection(), unselected, "nothing selected, as before");
+        await callTool(session, "patch_cell_character_properties", { slide, shape, rows: [1], bold: true });
+        const header = () => {
+            const tree = session.presentation.model.shapeTree({ slide }).dump()!;
+            const frame =
+                "group" in tree.root &&
+                tree.root.group.children.find((node) => "graphicFrame" in node && node.graphicFrame.id === shape);
+            assert.ok(frame && "graphicFrame" in frame && "table" in frame.graphicFrame.graphic);
+            const [first] = frame.graphicFrame.graphic.table.rows;
+            assert.ok(first && "regular" in first);
+            return first.regular.cells.map((cell) => {
+                assert.ok("regular" in cell);
+                const [block] = cell.regular.body.story.blocks;
+                assert.ok(block && "paragraph" in block);
+                const [span] = block.paragraph.spans;
+                return span && "regular" in span ? span.regular.properties.props : undefined;
+            });
+        };
+        assert.deepEqual(header()[1], [{ bold: true }], "`Instrument` made bold");
 
         await callTool(session, "delete_table_rows", { slide, shape, rows: [2, 3] });
         assert.deepEqual((await callTool(session, "delete_table_columns", { slide, shape, columns: [1, 4] })).table, [
@@ -215,7 +321,7 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
         ]);
 
         // One step each, back to the table as inserted.
-        for (let i = 0; i < 5; i++) await callTool(session, "undo", {});
+        for (let i = 0; i < 6; i++) await callTool(session, "undo", {});
         assert.deepEqual((await table())!.table, [
             ["", "", ""],
             ["", "", ""],

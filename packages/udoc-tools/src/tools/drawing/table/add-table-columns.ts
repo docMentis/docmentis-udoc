@@ -1,0 +1,39 @@
+import * as z from "zod";
+
+import { columnsInserted } from "../../../table.ts";
+import { defineTool } from "../../../tool.ts";
+import { type OfficeTable, minting, tableIn, tableNow, textNow } from "./office.ts";
+
+/** Empty columns added to a table, as the editor's Insert Left and Insert Right add them. */
+export function addTableColumns<Address extends z.ZodRawShape, Code extends string, Properties extends z.ZodRawShape>(
+    office: OfficeTable<Address, Code, Properties>,
+) {
+    return defineTool({
+        name: "add_table_columns",
+        description:
+            "Adds empty columns to a table, as one step to undo, as the editor's Insert Left and Insert Right do: " +
+            "each like the column they're added beside, as wide and its cells formatted as that column's, and the " +
+            "table grows wider to hold them. Returns what every cell says after: set_table_cells fills them.",
+        input: z.strictObject({
+            ...office.address,
+            at: z
+                .int()
+                .min(1)
+                .optional()
+                .describe(
+                    "The number the first of them is to have, counting from 1. Absent for after the last column.",
+                ),
+            count: z.int().min(1).max(100).default(1).describe("How many to add."),
+        }),
+        output: tableNow(office),
+        errors: [...office.errors],
+        readOnly: false,
+        docTypes: [office.docType],
+        run: async (session, input) => {
+            const table = tableIn(session, office, input);
+            const { at, count } = input as unknown as { at?: number; count: number };
+            session.execute(table.edit(columnsInserted(table, at, count, minting(session))));
+            return textNow(session, office, input);
+        },
+    });
+}

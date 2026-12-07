@@ -1,9 +1,9 @@
 import * as z from "zod";
 
-import { pointer, range, rangeIn } from "../../address.ts";
-import { partOf } from "../../edit.ts";
-import { ToolError } from "../../error.ts";
-import { defineTool } from "../../tool.ts";
+import { pointer, range, rangeIn } from "../../../address.ts";
+import { partOf } from "../../../edit.ts";
+import { ToolError } from "../../../error.ts";
+import { defineTool } from "../../../tool.ts";
 import { type OfficeText, RANGE_ERRORS, addressIn, keepingLast, partSaid, rangeGivenIn, storyOf } from "./office.ts";
 
 /** Text deleted from a text of an Office document: the engine's `replaceText` with nothing. */

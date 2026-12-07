@@ -253,7 +253,7 @@ function paragraphs(story: TextStory | undefined, lines: readonly string[]): Tex
 const UNFORMATTED: TextCharacterProperties = { props: [] };
 
 /** The paragraphs in `blocks`, in order, those in a content control or custom XML too. */
-function paragraphsIn(blocks: readonly TextBlock[]): TextParagraph[] {
+export function paragraphsIn(blocks: readonly TextBlock[]): TextParagraph[] {
     return blocks.flatMap((block) => {
         if ("paragraph" in block) return [block.paragraph];
         if ("control" in block) return paragraphsIn(block.control.blocks ?? []);

@@ -3,14 +3,16 @@ import type {
     TableCell,
     TableCellRef,
     TableCommand,
+    TableRegularCell,
+    TableRegularRow,
     TableRow,
     TableSelection,
-    TableSelectionEdit,
+    TextParagraph,
     TextStory,
 } from "@docmentis/udoc-wasm";
 
 import { ToolError } from "./error.ts";
-import { rewriting, selectedText, storyText } from "./text.ts";
+import { paragraphsIn, rewriting, selectedText, storyText } from "./text.ts";
 
 /** A row of a table: its id, and its cells' text, column by column. */
 export interface Row {
@@ -133,31 +135,171 @@ export function cellsSet(
 }
 
 /**
- * Where `count` empty rows go to be numbered from `at`, counting from 1, or
- * after the last for none: the cell beside them to select, and the edit that
- * adds them there, as the editor's Insert Above and Insert Below do.
+ * The command adding `count` empty rows to `grid`, to be numbered from `at`,
+ * counting from 1, or after the last for none: each like the row they go
+ * beside, its height and its cells' format, as the editor's Insert Above and
+ * Insert Below add them. Each row's id and each cell's text's are minted by
+ * `mint`.
  */
-export function rowsAdded(grid: TableGrid, at: number | undefined, count: number): Insertion {
+export function rowsInserted(grid: TableGrid, at: number | undefined, count: number, mint: () => string): TableCommand {
     const index = Math.min((at ?? Infinity) - 1, grid.rows.length);
     // Above the row they're to take the place of, or below the last.
     const before = index < grid.rows.length;
-    const row = rowAt(grid, before ? index + 1 : grid.rows.length);
-    return { cell: { row: row.id, column: columnAt(grid, 1) }, edit: { createRows: { before, count } } };
+    const beside = rowAt(grid, before ? index + 1 : grid.rows.length);
+    // In the list of rows it's in: a content control's, say.
+    const slot = slotOf(grid.table.rows, beside.id, null)!;
+    const rows = Array.from({ length: count }, () => emptyRowLike(slot.row, mint));
+    return { insertRows: { parent: slot.parent, index: before ? slot.index : slot.index + 1, rows } };
 }
 
-/** Where `count` empty columns go to be numbered from `at`, as `rowsAdded` says of rows. */
-export function columnsAdded(grid: TableGrid, at: number | undefined, count: number): Insertion {
+/**
+ * The command adding `count` empty columns to `grid`, to be numbered from
+ * `at`, as `rowsInserted` adds rows: each as wide as the column they go
+ * beside, and each of its cells like that column's cell in its row.
+ */
+export function columnsInserted(
+    grid: TableGrid,
+    at: number | undefined,
+    count: number,
+    mint: () => string,
+): TableCommand {
     const index = Math.min((at ?? Infinity) - 1, grid.columns.length);
     // Left of the column they're to take the place of, or right of the last.
     const before = index < grid.columns.length;
-    const column = columnAt(grid, before ? index + 1 : grid.columns.length);
-    return { cell: { row: rowAt(grid, 1).id, column }, edit: { createColumns: { before, count } } };
+    const track = before ? index : grid.columns.length - 1;
+    columnAt(grid, track + 1);
+    const { width } = grid.table.columns[track]!;
+    const columns = Array.from({ length: count }, () => ({ id: mint(), width }));
+    // A cell for each row of the grid, a data binding's too, as the engine counts them.
+    const cells = [...gridRowsOf(grid.table.rows)].map((row) => {
+        const like = gridCellsOf(row.cells)[track - (row.properties?.gridBefore ?? 0)];
+        return Array.from({ length: count }, () =>
+            like
+                ? { ...emptyCellLike(like, mint()), ...(like.vertical ? { vertical: like.vertical } : {}) }
+                : emptyCell(mint()),
+        );
+    });
+    return { insertColumns: { index: before ? track : track + 1, columns, cells } };
 }
 
-/** Rows or columns to add: the cell to select, and the edit on it. */
-export interface Insertion {
-    readonly cell: TableCellRef;
-    readonly edit: TableSelectionEdit;
+/**
+ * The cells of `grid` in rows `rows` and columns `columns`, counting from 1:
+ * every row's for no `rows`, and every column's for no `columns`. Rejects as
+ * `rowAt` and `columnAt` do.
+ */
+export function cellRefs(grid: TableGrid, rows?: readonly number[], columns?: readonly number[]): TableCellRef[] {
+    const rowIds = rows ? [...new Set(rows.map((n) => rowAt(grid, n).id))] : grid.rows.map(({ id }) => id);
+    const columnIds = columns ? [...new Set(columns.map((n) => columnAt(grid, n)))] : grid.columns;
+    return rowIds.flatMap((row) => columnIds.map((column) => ({ row, column })));
+}
+
+/** An empty row like `row`, its id minted by `mint`: its properties, and a cell like each of its own, each merged across as it is. */
+function emptyRowLike(row: TableRegularRow, mint: () => string): TableRegularRow {
+    // Not what records a change, or where the row sits in the table, or its extensions, which can name it.
+    const kept = without(row.properties ?? {}, ["conditional", "propertiesChange", "extensionList"]);
+    const properties = kept.exception ? { ...kept, exception: without(kept.exception, ["propertiesChange"]) } : kept;
+    return {
+        id: mint(),
+        ...(Object.keys(properties).length > 0 ? { properties } : {}),
+        cells: gridCellsOf(row.cells).map((cell) => ({
+            regular: { ...emptyCellLike(cell, mint()), ...(cell.horizontal ? { horizontal: cell.horizontal } : {}) },
+        })),
+    };
+}
+
+/**
+ * An empty cell like `cell`, its text's id `story`: its properties, its text
+ * body's, and an empty paragraph like its first.
+ */
+function emptyCellLike(cell: TableRegularCell, story: string): TableRegularCell {
+    const properties = without(cell.properties ?? {}, ["conditional", "propertiesChange", "extensionList"]);
+    const first = paragraphsIn(cell.body.story.blocks).find(({ end }) => end !== "none");
+    return {
+        ...(Object.keys(properties).length > 0 ? { properties } : {}),
+        body: {
+            properties: cell.body.properties,
+            ...(cell.body.listStyle ? { listStyle: cell.body.listStyle } : {}),
+            story: { id: story, blocks: [{ paragraph: first ? emptyParagraphLike(first) : EMPTY_PARAGRAPH }] },
+        },
+    };
+}
+
+/** An empty cell, its text's id `story`, where there's none to take after. */
+function emptyCell(story: string): TableRegularCell {
+    return { body: { properties: {}, story: { id: story, blocks: [{ paragraph: EMPTY_PARAGRAPH }] } } };
+}
+
+/** An empty paragraph like `paragraph`: its properties and its mark's, without what records a change. */
+function emptyParagraphLike(paragraph: TextParagraph): TextParagraph {
+    // An end left out is a mark of no properties.
+    const mark = paragraph.end !== undefined && paragraph.end !== "none" ? paragraph.end.mark.properties.props : [];
+    return {
+        properties: { props: paragraph.properties.props },
+        end: { mark: { properties: { props: mark } } },
+        spans: [],
+    };
+}
+
+const EMPTY_PARAGRAPH: TextParagraph = {
+    properties: { props: [] },
+    end: { mark: { properties: { props: [] } } },
+    spans: [],
+};
+
+/** `value` without `keys`. */
+function without<T extends object, K extends keyof T>(value: T, keys: readonly K[]): Omit<T, K> {
+    return Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key as K))) as Omit<T, K>;
+}
+
+/**
+ * Where row `id` is among `rows`, held by `parent`, or by what holds the list
+ * of rows it's in, however deep: that list's holder, the row's index in it,
+ * and the row.
+ */
+function slotOf(
+    rows: readonly TableRow[],
+    id: string,
+    parent: string | null,
+): { parent: string | null; index: number; row: TableRegularRow } | undefined {
+    for (const [index, row] of rows.entries()) {
+        if ("regular" in row && row.regular.id === id) return { parent, index, row: row.regular };
+        for (const [list, held] of listsOf(row)) {
+            const found = slotOf(held, id, list);
+            if (found) return found;
+        }
+    }
+    return undefined;
+}
+
+/** The rows of the grid `rows` hold, in order, however deep, a data binding's too, as the engine counts them. */
+function* gridRowsOf(rows: readonly TableRow[]): Generator<TableRegularRow> {
+    for (const row of rows) {
+        if ("regular" in row) yield row.regular;
+        else for (const [, held] of listsOf(row)) yield* gridRowsOf(held);
+    }
+}
+
+/** The lists of rows `row` holds, each by the id of what holds it: none for a regular row. */
+function listsOf(row: TableRow): [string, readonly TableRow[]][] {
+    if ("control" in row) return [[row.control.id, row.control.rows ?? []]];
+    if ("customXml" in row) return [[row.customXml.id, row.customXml.rows ?? []]];
+    if (!("binding" in row)) return [];
+    const { binding } = row;
+    if ("repeat" in binding) return [[binding.repeat.id, binding.repeat.rows ?? []]];
+    if ("condition" in binding) return [[binding.condition.id, binding.condition.rows ?? []]];
+    const { options = [], otherwise } = binding.choice;
+    const lists: [string, readonly TableRow[]][] = options.map((option) => [option.id, option.rows ?? []]);
+    if (otherwise) lists.push([otherwise.id, otherwise.rows ?? []]);
+    return lists;
+}
+
+/** The cells of `cells`, in the grid's order, those in a content control or custom XML among them. */
+function gridCellsOf(cells: readonly TableCell[]): TableRegularCell[] {
+    return cells.flatMap((cell): TableRegularCell[] => {
+        if ("regular" in cell) return [cell.regular];
+        if ("control" in cell) return gridCellsOf(cell.control.cells ?? []);
+        return gridCellsOf(cell.customXml.cells ?? []);
+    });
 }
 
 /**

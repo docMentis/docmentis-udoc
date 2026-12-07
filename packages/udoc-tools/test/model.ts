@@ -7,6 +7,7 @@ import type {
     Affine,
     Comment,
     CommentAt,
+    PaintLine,
     ParagraphStyleSummary,
     Rect,
     ShapeNode,
@@ -38,7 +39,8 @@ export function story(...paragraphs: (string | TextSpan[])[]): TextStory {
 
 /**
  * A shape: its id and name, the placeholder it fills, the paragraphs of its
- * text, or none for no text body, and whether it's hidden.
+ * text, or none for no text body, whether it's hidden, and the line it sets
+ * of its own, where it's given one.
  */
 export function shape(
     id: string,
@@ -47,13 +49,20 @@ export function shape(
         placeholder,
         text,
         hidden = false,
-    }: { placeholder?: ShapePlaceholderType; text?: (string | TextSpan[])[]; hidden?: boolean } = {},
+        line,
+    }: {
+        placeholder?: ShapePlaceholderType;
+        text?: (string | TextSpan[])[];
+        hidden?: boolean;
+        line?: PaintLine | null;
+    } = {},
 ): ShapeNode {
     return {
         shape: {
             id,
             nonVisual: { name, placeholder: placeholder ? { kind: placeholder } : null, hidden },
             textBody: text ? { story: story(...text) } : null,
+            ...(line !== undefined ? { properties: { line } } : {}),
         },
     } as unknown as ShapeNode;
 }
@@ -68,14 +77,19 @@ export function shapeTree(...children: ShapeNode[]): ShapeTree {
     return { root: group("root", "", ...children) } as ShapeTree;
 }
 
-/** A table of `rows`, each cell's text one paragraph: rows `r0`…, columns `c0`…. */
+/** A table of `rows`, each cell's text one paragraph, of no properties: rows `r0`…, columns `c0`…. */
 export function table(rows: string[][]): Table {
+    const cell = (text: string) => {
+        const { id, blocks } = story(text);
+        const paragraphs = blocks.map((block) => ({
+            paragraph: { ...(block as { paragraph: object }).paragraph, properties: { props: [] } },
+        }));
+        return { regular: { body: { story: { id, blocks: paragraphs } } } };
+    };
     return {
         id: "table",
         columns: (rows[0] ?? []).map((_, index) => ({ id: `c${index}`, width: 1 })),
-        rows: rows.map((cells, index) => ({
-            regular: { id: `r${index}`, cells: cells.map((text) => ({ regular: { body: { story: story(text) } } })) },
-        })),
+        rows: rows.map((cells, index) => ({ regular: { id: `r${index}`, cells: cells.map(cell) } })),
     } as unknown as Table;
 }
 
