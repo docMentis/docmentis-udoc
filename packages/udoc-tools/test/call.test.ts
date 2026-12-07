@@ -47,7 +47,7 @@ test("a tool the document doesn't have is refused, naming those it has", async (
     });
     await assert.rejects(callTool(sessionOf("image"), "find_text", { query: "Q3" }), {
         code: "notFound",
-        message: "There is no tool `find_text` for this document. Its tools are `get_editor_state`.",
+        message: "There is no tool `find_text` for this document. Its tools are `get_editor_state`, `get_structure`.",
     });
 });
 

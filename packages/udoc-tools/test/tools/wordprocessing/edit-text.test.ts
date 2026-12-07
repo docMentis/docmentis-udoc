@@ -285,7 +285,7 @@ test("live: a paragraph's words replaced, restyled and formatted, a cell's text 
         assert.equal(edited.style, "heading 2");
         assert.equal(now.blocks.find(({ table }) => table === tabled.table)!.cells![1]![3], "Done");
         // The words set are bold, and those before them aren't.
-        const story = session.wordprocessing.model.section(section).story()!;
+        const story = session.wordprocessing.model.root.section(section).story()!;
         const bold = (offset: number) =>
             formatAt(story, offset).characters.props.some((property) => "bold" in property && property.bold);
         assert.deepEqual(

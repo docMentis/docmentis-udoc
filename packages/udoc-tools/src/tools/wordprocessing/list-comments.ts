@@ -56,7 +56,7 @@ export const wordprocessingListComments = defineTool({
         const marked = new Map<string, Marked>();
         const { model } = session.wordprocessing;
         for (const [index, section] of model.root.sectionIds().entries()) {
-            const body = model.section(section).story();
+            const body = model.root.section(section).story();
             if (!body) continue;
             for (const [place, { address, story }] of sectionTexts(section, body).entries()) {
                 const ranges = commentedRanges(story);

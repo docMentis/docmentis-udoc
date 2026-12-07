@@ -42,7 +42,7 @@ export interface SectionAddress {
 
 /** The story of section `section`'s body. Rejects with a `no_section` `ToolError` for a section there isn't. */
 export function sectionStory(session: WasmSession, section: string): TextStory {
-    const story = session.wordprocessing.model.section(section).story();
+    const story = session.wordprocessing.model.root.section(section).story();
     if (!story) {
         throw new ToolError(
             "no_section",
@@ -172,7 +172,7 @@ export function sectionAddressOf(
     if (selection === "none" || !("sectionText" in selection)) return undefined;
     const { section, selection: text } = selection.sectionText;
     if ("range" in text) return { section, ...ordered(text.range.anchor, text.range.focus) };
-    const body = session.wordprocessing.model.section(section).story();
+    const body = session.wordprocessing.model.root.section(section).story();
     if (!body) return undefined;
     if ("table" in text) {
         const { table } = text.table;

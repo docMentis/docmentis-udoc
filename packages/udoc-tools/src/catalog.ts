@@ -4,6 +4,8 @@ import type { Tool } from "./tool.ts";
 import { findText } from "./tools/find-text.ts";
 import { findAndReplaceText } from "./tools/find-and-replace-text.ts";
 import { getEditorState } from "./tools/get-editor-state.ts";
+import { imageGetStructure } from "./tools/image/get-structure.ts";
+import { portableGetStructure } from "./tools/portable/get-structure.ts";
 import { presentationAddCommentReply } from "./tools/presentation/add-comment-reply.ts";
 import { presentationAddComment } from "./tools/presentation/add-comment.ts";
 import { presentationAddSlide } from "./tools/presentation/add-slide.ts";
@@ -34,6 +36,7 @@ import { presentationSetTextFormat } from "./tools/presentation/set-text-format.
 import { redo } from "./tools/redo.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
+import { spreadsheetGetStructure } from "./tools/spreadsheet/get-structure.ts";
 import { undo } from "./tools/undo.ts";
 import { wordprocessingAddCommentReply } from "./tools/wordprocessing/add-comment-reply.ts";
 import { wordprocessingAddComment } from "./tools/wordprocessing/add-comment.ts";
@@ -42,6 +45,7 @@ import { wordprocessingDeleteComments } from "./tools/wordprocessing/delete-comm
 import { wordprocessingDeleteParagraphs } from "./tools/wordprocessing/delete-paragraphs.ts";
 import { wordprocessingFindText } from "./tools/wordprocessing/find-text.ts";
 import { wordprocessingGetEditorState } from "./tools/wordprocessing/get-editor-state.ts";
+import { wordprocessingGetStructure } from "./tools/wordprocessing/get-structure.ts";
 import { wordprocessingListComments } from "./tools/wordprocessing/list-comments.ts";
 import { wordprocessingReadDocument } from "./tools/wordprocessing/read-document.ts";
 import { wordprocessingSetCommentResolved } from "./tools/wordprocessing/set-comment-resolved.ts";
@@ -55,7 +59,11 @@ const CATALOG = [
     presentationGetEditorState,
     wordprocessingGetEditorState,
     spreadsheetGetEditorState,
+    portableGetStructure,
     presentationGetStructure,
+    wordprocessingGetStructure,
+    spreadsheetGetStructure,
+    imageGetStructure,
     presentationListSlides,
     presentationReadSlides,
     presentationRenderSlides,

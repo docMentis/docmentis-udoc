@@ -86,7 +86,7 @@ test("a tool's name is one tool for each doc type, with what it returns there", 
 test("every document says who's in it, and one with no text has no tool to find it", () => {
     assert.deepEqual(
         listTools("image").map(({ name }) => name),
-        ["get_editor_state"],
+        ["get_editor_state", "get_structure"],
     );
     for (const docType of ["portable", "presentation", "spreadsheet", "wordprocessing"] as const) {
         assert.equal(listTools(docType)[0]?.name, "get_editor_state", docType);

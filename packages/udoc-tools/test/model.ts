@@ -185,14 +185,16 @@ export function documentSession(
 ): WasmSession {
     let minted = 0;
     const model = {
-        root: { sectionIds: () => sections.map((_, index) => `section${index}`) },
+        root: {
+            sectionIds: () => sections.map((_, index) => `section${index}`),
+            section: (id: string) => ({
+                story: () => {
+                    const blocks = sections[Number(id.replace("section", ""))];
+                    return blocks && { id: `${id}-story`, blocks };
+                },
+            }),
+        },
         comments: { dump: () => ({ id: "comments", comments }) },
-        section: (id: string) => ({
-            story: () => {
-                const blocks = sections[Number(id.replace("section", ""))];
-                return blocks && { id: `${id}-story`, blocks };
-            },
-        }),
     };
     return {
         docType: () => "wordprocessing",

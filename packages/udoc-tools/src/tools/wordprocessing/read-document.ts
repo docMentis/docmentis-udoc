@@ -131,7 +131,7 @@ export const wordprocessingReadDocument = defineTool({
         let size = 0;
         let read = 0;
         for (const [index, section] of ids.slice(first).entries()) {
-            const story = model.section(section).story();
+            const story = model.root.section(section).story();
             if (!story) continue;
             const blocks: BlockRead[] = [];
             const offset = index === 0 && from !== undefined ? from.start.offset : 0;

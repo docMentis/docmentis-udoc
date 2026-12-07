@@ -73,7 +73,7 @@ function tell(session: WasmSession, selection: WordprocessingSelection): z.outpu
     }
     // Cells or a drawing selected whole.
     const { section, selection: inside } = selection.sectionText;
-    const body = session.wordprocessing.model.section(section).story();
+    const body = session.wordprocessing.model.root.section(section).story();
     if ("table" in inside) {
         const { table } = inside.table;
         const id = "cells" in table ? table.cells.table : table.cellText.table;
@@ -101,7 +101,7 @@ function across(
     const parts = [];
     for (let index = ids.indexOf(first.section); index >= 0 && index <= ids.indexOf(last.section); index++) {
         const id = ids[index]!;
-        const units = readUnits(model.section(id).story() ?? { id, blocks: [] });
+        const units = readUnits(model.root.section(id).story() ?? { id, blocks: [] });
         const from = id === first.section ? first.pos : 0;
         const to = id === last.section ? last.pos : units.length;
         parts.push(units.slice(from, to).join(""));

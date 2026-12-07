@@ -66,51 +66,57 @@ listed once, by package. Its major and minor version are those of the
   what they've selected: in a presentation the slide they're on and the
   shapes or text selected, told by slide number, shape name and text, in a
   Word document the page and the text selected, text with its address, in a
-  workbook the sheet and the cells, by A1 address, and elsewhere the page; in
-  a presentation, `get_structure` lists its slides in order, by number and
-  id, with its sections, custom shows, slide size and whether it's a
-  template, from its root alone, reading no slide, `list_slides` lists each
-  slide with its title, its slide layout and whether it's hidden, and
-  `read_slides` reads a range of slides: each one's shapes back to front,
-  with their names, kinds, placeholders, where they stand on the slide as
-  laid out and their text, a table's cells and a picture's alternative text,
-  and its speaker notes, and `render_slides` draws a range of slides as
-  pictures, PNGs 1,024 pixels on their long side, for the agent to see how
-  they look; in a Word document, `read_document` reads its body section by
-  section, from a place in it: each paragraph and table with where it is,
-  each paragraph's text and style, a table's id and cells, and the pictures
-  and text boxes in the text; `find_text` finds text in a PDF, a
-  presentation, a Word document or a workbook, each match with its page and
-  the words around it, and its address, or in a workbook its sheet and its
-  cell; `list_comments` lists the comment threads in a presentation or a
-  Word document, each with its replies and what it's on, the text it's on
-  quoted with its address; `find_and_replace_text` types new text over every
-  match in a presentation or a Word document, as Replace All does, as one
-  step to undo, leaving the selection as it was; `set_text` sets text at an
-  address, all of it or part, a paragraph per line, in the format of the
-  text it replaces, and `set_text_format` sets how it looks, as the Text tab
-  does; in a Word document, `set_paragraph_style` puts paragraphs in a
-  paragraph style, as the style gallery does, and `add_paragraphs` and
-  `delete_paragraphs` add paragraphs, each in a style, and delete paragraphs
-  and tables whole; in a presentation, `set_table_cells` sets a table's
-  cells' text, `add_table_rows`, `add_table_columns`, `delete_table_rows` and
-  `delete_table_columns` add and delete a table's rows and columns,
-  `set_shape_box` moves, sizes and turns a shape to a box as `read_slides`
-  gives one, a shape in a group too, `delete_shapes` and `set_shapes_hidden`
-  delete and hide shapes, `add_slide` adds a slide on a slide layout, its
-  placeholders empty to fill, `duplicate_slides`, `move_slides`,
-  `delete_slides` and `set_slides_hidden` copy, move, delete and hide slides,
-  and `set_slides_layout` puts slides on another layout; `add_comment`,
-  `add_comment_reply`, `set_comment_resolved` and `delete_comments` comment
-  on text, or in a presentation on a slide or a shape, answer a thread,
-  resolve it and delete comments; and in a presentation or a Word document
-  `undo` and `redo` undo and redo the editor's own edits a step at a time, as
-  its Undo and Redo do, never another collaborator's. Text is addressed by
-  what holds it, a slide's shape, its speaker notes, a section of a Word
-  document, a table cell or a text box, and the engine's own pointers into
-  it, `start` and `end`, as the reads and `find_text` give them, with a
-  `quote` of the text meant there: a tool checks it before it changes
-  anything, finding it again where a collaborator's edit has moved it.
+  workbook the sheet and the cells, by A1 address, and elsewhere the page;
+  `get_structure` gives the document's structure from its root, reading
+  none of its content: a presentation's slides in order, by number and id,
+  with its sections, custom shows and slide size, a Word document's
+  sections, each with how it starts, its pages' size, margins and columns
+  and its headers and footers, and, from either one's automation, whether
+  it's a template or an instance made from one, a workbook's sheets and the
+  names it defines, a PDF's page count and whether it has bookmarks, a form,
+  layers or tags, and an image's pages with their sizes; in a presentation,
+  `list_slides` lists each slide with its title, its slide layout and
+  whether it's hidden, and `read_slides` reads a range of slides: each one's
+  shapes back to front, with their names, kinds, placeholders, where they
+  stand on the slide as laid out and their text, a table's cells and a
+  picture's alternative text, and its speaker notes, and `render_slides`
+  draws a range of slides as pictures, PNGs 1,024 pixels on their long
+  side, for the agent to see how they look; in a Word document,
+  `read_document` reads its body section by section, from a place in it: each
+  paragraph and table with where it is, each paragraph's text and style, a
+  table's id and cells, and the pictures and text boxes in the text;
+  `find_text` finds text in a PDF, a presentation, a Word document or a
+  workbook, each match with its page and the words around it, and its address,
+  or in a workbook its sheet and its cell; `list_comments` lists the comment
+  threads in a presentation or a Word document, each with its replies and what
+  it's on, the text it's on quoted with its address; `find_and_replace_text`
+  types new text over every match in a presentation or a Word document, as
+  Replace All does, as one step to undo, leaving the selection as it was;
+  `set_text` sets text at an address, all of it or part, a paragraph per line,
+  in the format of the text it replaces, and `set_text_format` sets how it
+  looks, as the Text tab does; in a Word document, `set_paragraph_style` puts
+  paragraphs in a paragraph style, as the style gallery does, and
+  `add_paragraphs` and `delete_paragraphs` add paragraphs, each in a style,
+  and delete paragraphs and tables whole; in a presentation, `set_table_cells`
+  sets a table's cells' text, `add_table_rows`, `add_table_columns`,
+  `delete_table_rows` and `delete_table_columns` add and delete a table's rows
+  and columns, `set_shape_box` moves, sizes and turns a shape to a box as
+  `read_slides` gives one, a shape in a group too, `delete_shapes` and
+  `set_shapes_hidden` delete and hide shapes, `add_slide` adds a slide on a
+  slide layout, its placeholders empty to fill, `duplicate_slides`,
+  `move_slides`, `delete_slides` and `set_slides_hidden` copy, move, delete
+  and hide slides, and `set_slides_layout` puts slides on another layout;
+  `add_comment`, `add_comment_reply`, `set_comment_resolved` and
+  `delete_comments` comment on text, or in a presentation on a slide or a
+  shape, answer a thread, resolve it and delete comments; and in a
+  presentation or a Word document `undo` and `redo` undo and redo the editor's
+  own edits a step at a time, as its Undo and Redo do, never another
+  collaborator's. Text is addressed by what holds it, a slide's shape, its
+  speaker notes, a section of a Word document, a table cell or a text box, and
+  the engine's own pointers into it, `start` and `end`, as the reads and
+  `find_text` give them, with a `quote` of the text meant there: a tool checks
+  it before it changes anything, finding it again where a collaborator's edit
+  has moved it.
 - `toolContent(output)` turns what a tool returned into content for a
   model, as MCP's and the Claude API's tool results take it: its JSON as
   text, each picture in it, such as `render_slides` gives, marked there and

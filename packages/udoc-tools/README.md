@@ -18,9 +18,16 @@ Not published yet. Its tools so far:
   document the page they're on and the text selected; text selected with its
   address. In a workbook it's the sheet and the cells, by A1 address, and in a
   PDF or an image the page.
-- `get_structure`, in a presentation, lists its slides in order, by number and
-  id, with its sections, custom shows, slide size and whether it's a template.
-  It reads the presentation's root alone, no slide, so it's quick at any size.
+- `get_structure` gives the document's structure without its content, from
+  its root, so it's quick at any size: in a presentation its slides in
+  order, by number and id, with its sections, custom shows and slide size; in
+  a Word document its body's sections in order, each with how it starts, its
+  pages' size, margins and columns, and its headers and footers; in either,
+  from its automation too, whether it's a template or an instance made from
+  one, with the template's id and whether it holds data; in a workbook its
+  sheets in tab order, hidden ones said, and the names it defines; in a PDF
+  how many pages it has, and whether it has bookmarks, a form, layers and
+  tags; and in an image its pages, with their sizes in pixels.
 - `list_slides`, in a presentation, lists every slide with its number, id,
   title and slide layout, and whether it's hidden: its table of contents.
 - `read_slides` reads a range of slides, all by default: each slide's shapes
