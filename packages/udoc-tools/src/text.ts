@@ -19,6 +19,16 @@ export function storyText(story: TextStory): string {
     return (endsWithMark(story.blocks) ? units.slice(0, -1) : units).join("");
 }
 
+/**
+ * Where `story`'s text ends, as the engine counts it: short of its last
+ * paragraph's end, which stays when all of its text is replaced, as it does
+ * when all of it is selected and typed over.
+ */
+export function storyEnd(story: TextStory): number {
+    const units = storyUnits(story);
+    return endsWithMark(story.blocks) ? units.length - 1 : units.length;
+}
+
 /** `text` on one line: its words, between single spaces. */
 export function oneLine(text: string): string {
     return text.split(/\s+/u).filter(Boolean).join(" ");
@@ -33,11 +43,9 @@ export function oneLine(text: string): string {
 export function selectedText(story: TextStory, selection: TextSelection): string {
     if (!("range" in selection)) return "";
     const { anchor, focus } = selection.range;
-    const units = storyUnits(story);
-    const last = endsWithMark(story.blocks) ? units.length - 1 : units.length;
     const from = Math.min(anchor.offset, focus.offset);
-    const to = Math.min(Math.max(anchor.offset, focus.offset), last);
-    return units.slice(from, to).join("");
+    const to = Math.min(Math.max(anchor.offset, focus.offset), storyEnd(story));
+    return storyUnits(story).slice(from, to).join("");
 }
 
 /** Whether the last of `blocks` is a paragraph that ends with its mark. */

@@ -1,4 +1,6 @@
-import type { WasmSession } from "@docmentis/udoc-wasm";
+import type { UDocOutcome, WasmSession } from "@docmentis/udoc-wasm";
+
+import { ToolError } from "../../error.ts";
 
 /** What every slide's entry says of it, whatever else a tool tells of it. */
 export interface SlideHead {
@@ -27,4 +29,39 @@ export function slideHead(
     const slide = session.presentation.model.slide(id);
     const layout = layouts.get(slide.slideLayoutId());
     return { n, id, ...(layout !== undefined ? { layout } : {}), ...(!slide.show() ? { hidden: true as const } : {}) };
+}
+
+/**
+ * `ids`, checked against the presentation's slides: each once, in the order
+ * given. Rejects with a `no_slide` `ToolError` naming those no slide has.
+ */
+export function slidesNamed(session: WasmSession, ids: readonly string[]): string[] {
+    const slides = new Set(session.presentation.model.root.slideIds());
+    const unknown = ids.filter((id) => !slides.has(id));
+    if (unknown.length > 0) {
+        const named = unknown.map((id) => `\`${id}\``).join(", ");
+        throw new ToolError(
+            "no_slide",
+            `No slide has the id ${named}: it may have been deleted. list_slides gives each slide's.`,
+        );
+    }
+    return [...new Set(ids)];
+}
+
+/** `id`, checked against the presentation's slides, as `slidesNamed` checks it. */
+export function slideNamed(session: WasmSession, id: string): string {
+    return slidesNamed(session, [id])[0]!;
+}
+
+/** Each of `ids` with its number, as the presentation now orders them. */
+export function numbered(session: WasmSession, ids: readonly string[]): { n: number; id: string }[] {
+    const order = session.presentation.model.root.slideIds();
+    return ids.map((id) => ({ n: order.indexOf(id) + 1, id }));
+}
+
+/** The ids of the slides an edit's `outcome` says it inserted, in order: none for another edit's. */
+export function insertedSlides(outcome: UDocOutcome | undefined): string[] {
+    if (!outcome || !("presentation" in outcome) || !("slideEdited" in outcome.presentation)) return [];
+    const edited = outcome.presentation.slideEdited.outcome;
+    return "slidesInserted" in edited ? edited.slidesInserted.ids : [];
 }

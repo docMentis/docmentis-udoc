@@ -35,6 +35,15 @@ Not published yet. Its tools so far:
 - `find_and_replace_text` types new text over every match in a presentation or
   a Word document, as the editor's Replace All does, as one step to undo,
   leaving the selection as it was.
+- `set_shape_text`, in a presentation, sets a shape's text, a paragraph per
+  line, each paragraph in the format of the one in its place: its bullet,
+  level and alignment, and its first character's font, size and color. A
+  shape without text, such as a drawn rectangle, gets it.
+- `add_slide` adds a slide on the slide layout named, with the layout's
+  placeholders, empty, for `set_shape_text` to fill, as the editor's New Slide
+  does. `duplicate_slides`, `move_slides`, `delete_slides` and
+  `set_slides_hidden` copy, move, delete, and hide slides or show them again,
+  by their ids. Each edit, like every tool's, is one step to undo.
 - `undo` and `redo`, in a presentation or a Word document, undo the editor's
   last edit and redo it, a step at a time, as its Undo and Redo do: only the
   edits made in the editor the tools work in, never another collaborator's.

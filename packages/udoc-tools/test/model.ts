@@ -12,6 +12,8 @@ import type {
     Table,
     TextSpan,
     TextStory,
+    UDocCommand,
+    UDocOutcome,
     WasmSession,
 } from "@docmentis/udoc-wasm";
 
@@ -138,4 +140,23 @@ export function slidesSession(slides: StandInSlide[], size?: { width: number; he
         }),
     };
     return { docType: () => "presentation", presentation: { model, layout } } as unknown as WasmSession;
+}
+
+/**
+ * `session`, executing each command by `execute`, which may change what the
+ * session reads, and giving back what it returns: nothing by default. Each
+ * command is logged in `commands`.
+ */
+export function executing(
+    session: WasmSession,
+    execute: (command: UDocCommand) => UDocOutcome | undefined = () => undefined,
+): { session: WasmSession; commands: UDocCommand[] } {
+    const commands: UDocCommand[] = [];
+    Object.assign(session, {
+        execute: (command: UDocCommand) => {
+            commands.push(command);
+            return execute(command);
+        },
+    });
+    return { session, commands };
 }
