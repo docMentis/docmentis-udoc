@@ -6,6 +6,41 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Fixed
+
+- A scanned PDF whose pages are Group 3 fax (CCITT) images shows them where
+  the image data has end-of-line codes its parameters don't declare. Its pages
+  were blank.
+- Cells merged down a Word table's rows lay out right where the table breaks
+  across pages or columns, and after an edit moves them: their text stays
+  inside the merged cell, which it could run past; a row that ends one merge
+  and starts another leaves no gap under it; and a row starting a merge that
+  is too tall for a page, and may not break, is cut at the page's foot rather
+  than running off it.
+
+### udoc-editor
+
+#### Changed
+
+- Undo takes back a run of typing, or of deleting at the caret, in one step.
+  Moving the caret, switching between typing and deleting, or any other edit
+  starts the next step. It took back one character at a time.
+- Formatting or deleting many paragraphs of a long Word document at once,
+  with changes tracked or not, takes about half the time it did, and so does
+  undoing it.
+
+#### Fixed
+
+- A double or triple press in a table cell's text selects the word or the
+  paragraph, in Word documents, decks and image documents, as it does in a
+  shape's text.
+- In a Word text box, inline or floating, a drag or a Shift press selects
+  text, the pointer past the box's edge too, a double or triple press selects
+  a word or a paragraph, and a click on an empty variable's placeholder takes
+  it whole, as in a table cell.
+
 ## [0.8.31] - 2026-12-04
 
 Built on `@docmentis/udoc-wasm` 0.8.34.
