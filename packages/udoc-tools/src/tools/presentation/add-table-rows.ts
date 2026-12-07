@@ -1,7 +1,8 @@
 import * as z from "zod";
 
+import { rowsAdded } from "../../table.ts";
 import { defineTool } from "../../tool.ts";
-import { columnAt, onCell, rowAt, tableNow, tableOn, textNow } from "./tables.ts";
+import { onCell, tableNow, tableOn, textNow } from "./tables.ts";
 
 /** Empty rows added to a table, as the editor's Insert Above and Insert Below add them. */
 export const presentationAddTableRows = defineTool({
@@ -25,11 +26,7 @@ export const presentationAddTableRows = defineTool({
     docTypes: ["presentation"],
     run: async (session, { slide, shape, at, count }) => {
         const table = tableOn(session, slide, shape);
-        const index = Math.min((at ?? Infinity) - 1, table.rows.length);
-        // Above the row they're to take the place of, or below the last.
-        const before = index < table.rows.length;
-        const row = rowAt(table, before ? index + 1 : table.rows.length);
-        onCell(session, table, { row: row.id, column: columnAt(table, 1) }, { createRows: { before, count } });
+        onCell(session, table, rowsAdded(table, at, count));
         return textNow(session, table);
     },
 });

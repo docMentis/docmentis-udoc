@@ -1,70 +1,16 @@
-import type {
-    PaintColor,
-    PaintSchemeColor,
-    TextCharacterProperty,
-    TextCommand,
-    TextParagraphProperty,
-    UDocCommand,
-} from "@docmentis/udoc-wasm";
+import type { UDocCommand } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { ToolError } from "../../error.ts";
+import { cellsAt, cellsFormatted } from "../../table.ts";
 import { occurrences, storyUnits } from "../../text.ts";
+import { NO_FORMAT, formatProperties, givesFormat, patches, textFormat } from "../../text-format.ts";
 import { defineTool } from "../../tool.ts";
 import { shapeOn, textless } from "./shapes.ts";
-import { cellsAt, editing, tableOn } from "./tables.ts";
-
-/** The theme's colors a color can name, which change as the theme does. */
-const THEME_COLORS = [
-    "text1",
-    "text2",
-    "background1",
-    "background2",
-    "accent1",
-    "accent2",
-    "accent3",
-    "accent4",
-    "accent5",
-    "accent6",
-    "hyperlink",
-] as const satisfies readonly PaintSchemeColor[];
-
-const COLOR = new RegExp(`^(#[0-9a-fA-F]{6}|${THEME_COLORS.join("|")})$`, "u");
-
-/** What a format sets of its text's characters. */
-const characterFormat = {
-    bold: z.boolean().optional().describe("Bold, or not."),
-    italic: z.boolean().optional().describe("Italic, or not."),
-    underline: z.boolean().optional().describe("Underlined with a single line, or not."),
-    strikethrough: z.boolean().optional().describe("Struck through, or not."),
-    size: z.number().min(1).max(4000).optional().describe("Its size, in points."),
-    font: z.string().min(1).optional().describe("Its typeface, by name, such as `Calibri`."),
-    color: z
-        .string()
-        .regex(COLOR, { message: `A color is \`#RRGGBB\` or a theme's: ${THEME_COLORS.join(", ")}.` })
-        .optional()
-        .describe(
-            "Its color: `#RRGGBB`, or one of the theme's, which change as it does: `text1`, `text2`, " +
-                "`background1`, `background2`, `accent1` to `accent6` and `hyperlink`.",
-        ),
-};
-
-/** What a format sets of its text's paragraphs. */
-const paragraphFormat = {
-    align: z.enum(["left", "center", "right", "justify"]).optional().describe("How its paragraphs line up."),
-    list: z.enum(["bullets", "numbers", "none"]).optional().describe("Its paragraphs bulleted, numbered, or neither."),
-    level: z
-        .int()
-        .min(1)
-        .max(9)
-        .optional()
-        .describe("Its paragraphs' list level, 1 the outermost: how far in each sits, and the bullet it takes."),
-};
+import { editing, tableOn } from "./tables.ts";
 
 /** Where to read text to match. */
 const READ = "read_slides gives text as it reads, a line per paragraph.";
-
-const FORMATS = [...Object.keys(characterFormat), ...Object.keys(paragraphFormat)];
 
 /** A format set on a shape's text, some of it, or a table's cells. */
 export const presentationSetTextFormat = defineTool({
@@ -89,12 +35,9 @@ export const presentationSetTextFormat = defineTool({
                 ),
             row: z.int().min(1).optional().describe("A table's: only the cells in this row, counting from 1."),
             column: z.int().min(1).optional().describe("A table's: only the cells in this column, counting from 1."),
-            ...characterFormat,
-            ...paragraphFormat,
+            ...textFormat,
         })
-        .refine((input) => FORMATS.some((format) => format in input), {
-            message: `Give at least one format to set: ${FORMATS.map((format) => `\`${format}\``).join(", ")}.`,
-        }),
+        .refine(givesFormat, { message: NO_FORMAT }),
     output: z.object({
         formatted: z
             .int()
@@ -105,49 +48,18 @@ export const presentationSetTextFormat = defineTool({
     readOnly: false,
     docTypes: ["presentation"],
     run: async (session, { slide, shape, text, row, column, ...format }) => {
-        const characters = characterProperties(format);
-        const paragraphs = paragraphProperties(format);
-        const patching = (range: { start: number; end: number }) => patches(range, characters, paragraphs);
+        const properties = formatProperties(format);
         const { node } = shapeOn(session, slide, shape);
         const commands: UDocCommand[] = [];
         let formatted = 0;
         if ("graphicFrame" in node && "table" in node.graphicFrame.graphic) {
             const table = tableOn(session, slide, shape);
-            const cells = cellsAt(table, row, column);
-            if (text === undefined) {
-                // Each cell whole, its paragraphs' ends too, as a cell selected is.
-                const refs = cells.map(({ ref }) => ref);
-                if (characters.length > 0) {
-                    commands.push(
-                        editing(table, {
-                            patchCellCharacterProperties: { cells: refs, properties: { props: characters } },
-                        }),
-                    );
-                }
-                if (paragraphs.length > 0) {
-                    commands.push(
-                        editing(table, {
-                            patchCellParagraphProperties: { cells: refs, properties: { props: paragraphs } },
-                        }),
-                    );
-                }
-                formatted = refs.length;
-            } else {
-                for (const { ref, story } of cells) {
-                    for (const range of occurrences(story, text)) {
-                        for (const command of patching(range)) {
-                            commands.push(editing(table, { editCellText: { cell: ref, command } }));
-                        }
-                        formatted++;
-                    }
-                }
-                if (formatted === 0) {
-                    throw new ToolError(
-                        "no_match",
-                        `Table ${shape}'s cells don't say \`${text}\`, as written. ${READ}`,
-                    );
-                }
+            const cells = cellsFormatted(cellsAt(table, row, column), text, properties);
+            if (text !== undefined && cells.formatted === 0) {
+                throw new ToolError("no_match", `Table ${shape}'s cells don't say \`${text}\`, as written. ${READ}`);
             }
+            commands.push(...cells.commands.map((command) => editing(table, command)));
+            formatted = cells.formatted;
         } else {
             if (row !== undefined || column !== undefined) {
                 throw new ToolError("no_table", `Shape ${shape} isn't a table: \`row\` and \`column\` are a table's.`);
@@ -164,7 +76,7 @@ export const presentationSetTextFormat = defineTool({
                 throw new ToolError("no_match", `Shape ${shape}'s text doesn't say \`${text}\`, as written. ${READ}`);
             }
             for (const range of ranges) {
-                for (const command of patching(range)) {
+                for (const command of patches(range, properties)) {
                     commands.push({
                         presentation: {
                             editShape: { container: { slide }, command: { editShapeText: { id: shape, command } } },
@@ -183,55 +95,3 @@ export const presentationSetTextFormat = defineTool({
         return { formatted };
     },
 });
-
-type Format = {
-    [Key in keyof typeof characterFormat | keyof typeof paragraphFormat]?: z.infer<
-        (typeof characterFormat & typeof paragraphFormat)[Key]
-    >;
-};
-
-/** The character properties `format` sets, as the editor's Text tab sets each. */
-function characterProperties(format: Format): TextCharacterProperty[] {
-    const set: TextCharacterProperty[] = [];
-    if (format.bold !== undefined) set.push({ bold: format.bold });
-    if (format.italic !== undefined) set.push({ italic: format.italic });
-    // Off is the explicit none, which overrides an underline the text inherits.
-    if (format.underline !== undefined) set.push({ underline: { style: format.underline ? "single" : "none" } });
-    if (format.strikethrough !== undefined) set.push({ strike: format.strikethrough });
-    if (format.size !== undefined) set.push({ size: format.size });
-    if (format.font !== undefined) set.push({ fontLatin: { named: { name: format.font } } });
-    if (format.color !== undefined) set.push({ fill: { solid: paint(format.color) } });
-    return set;
-}
-
-/** The paragraph properties `format` sets, as the editor's Text tab sets each. */
-function paragraphProperties(format: Format): TextParagraphProperty[] {
-    const set: TextParagraphProperty[] = [];
-    if (format.align !== undefined) set.push({ align: format.align });
-    // No list is the explicit none, which overrides the bullets a placeholder gives.
-    if (format.list === "none") set.push({ numbering: "none" });
-    if (format.list === "bullets") set.push({ numbering: { inline: { format: { bullet: "•" }, textPattern: "" } } });
-    if (format.list === "numbers") set.push({ numbering: { inline: { format: "decimal", textPattern: "%1." } } });
-    if (format.level !== undefined) set.push({ level: format.level - 1 });
-    return set;
-}
-
-/** The text commands setting `characters` and `paragraphs` over `range`: none for what's empty. */
-function patches(
-    range: { start: number; end: number },
-    characters: TextCharacterProperty[],
-    paragraphs: TextParagraphProperty[],
-): TextCommand[] {
-    return [
-        ...(characters.length > 0 ? [{ patchCharacterProperties: { range, properties: { props: characters } } }] : []),
-        ...(paragraphs.length > 0 ? [{ patchParagraphProperties: { range, properties: { props: paragraphs } } }] : []),
-    ];
-}
-
-/** `color`, `#RRGGBB` or a theme's color's name, as a paint's color. */
-function paint(color: string): PaintColor {
-    const hex = /^#([0-9a-f]{6})$/iu.exec(color);
-    if (!hex) return { base: { scheme: color as PaintSchemeColor }, transforms: [] };
-    const rgb = Number.parseInt(hex[1]!, 16);
-    return { base: { sRgb: { r: rgb >> 16, g: (rgb >> 8) & 0xff, b: rgb & 0xff } }, transforms: [] };
-}

@@ -1,8 +1,8 @@
 import * as z from "zod";
 
-import { ToolError } from "../../error.ts";
+import { columnsDeleted } from "../../table.ts";
 import { defineTool } from "../../tool.ts";
-import { columnAt, editing, tableNow, tableOn, textNow } from "./tables.ts";
+import { executeAll, tableNow, tableOn, textNow } from "./tables.ts";
 
 /** Columns deleted from a table. */
 export const presentationDeleteTableColumns = defineTool({
@@ -22,14 +22,7 @@ export const presentationDeleteTableColumns = defineTool({
     docTypes: ["presentation"],
     run: async (session, { slide, shape, columns }) => {
         const table = tableOn(session, slide, shape);
-        const ids = [...new Set(columns.map((n) => columnAt(table, n)))];
-        if (ids.length === table.columns.length) {
-            throw new ToolError(
-                "whole_table",
-                `That's every column of table ${shape}: a table keeps at least one. delete_shapes deletes the table.`,
-            );
-        }
-        session.execute(editing(table, { deleteColumns: { columns: ids } }));
+        executeAll(session, table, [columnsDeleted(table, columns)]);
         return textNow(session, table);
     },
 });

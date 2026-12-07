@@ -1,8 +1,8 @@
 import * as z from "zod";
 
-import { ToolError } from "../../error.ts";
+import { rowsDeleted } from "../../table.ts";
 import { defineTool } from "../../tool.ts";
-import { editing, rowAt, tableNow, tableOn, textNow } from "./tables.ts";
+import { executeAll, tableNow, tableOn, textNow } from "./tables.ts";
 
 /** Rows deleted from a table. */
 export const presentationDeleteTableRows = defineTool({
@@ -22,14 +22,7 @@ export const presentationDeleteTableRows = defineTool({
     docTypes: ["presentation"],
     run: async (session, { slide, shape, rows }) => {
         const table = tableOn(session, slide, shape);
-        const ids = [...new Set(rows.map((n) => rowAt(table, n).id))];
-        if (ids.length === table.rows.length) {
-            throw new ToolError(
-                "whole_table",
-                `That's every row of table ${shape}: a table keeps at least one. delete_shapes deletes the table.`,
-            );
-        }
-        session.execute(editing(table, { deleteRows: { rows: ids } }));
+        executeAll(session, table, [rowsDeleted(table, rows)]);
         return textNow(session, table);
     },
 });

@@ -1,11 +1,11 @@
 import type { SlideCommentPlace, UDocOutcome, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { draft } from "../../comments.ts";
 import { ToolError } from "../../error.ts";
 import { shapesOf } from "../../shapes.ts";
 import { occurrences } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
-import { draft } from "./comments.ts";
 import { shapeOn } from "./shapes.ts";
 import { slideNamed } from "./slides.ts";
 

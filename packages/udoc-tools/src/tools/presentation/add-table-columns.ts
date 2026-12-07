@@ -1,7 +1,8 @@
 import * as z from "zod";
 
+import { columnsAdded } from "../../table.ts";
 import { defineTool } from "../../tool.ts";
-import { columnAt, onCell, rowAt, tableNow, tableOn, textNow } from "./tables.ts";
+import { onCell, tableNow, tableOn, textNow } from "./tables.ts";
 
 /** Empty columns added to a table, as the editor's Insert Left and Insert Right add them. */
 export const presentationAddTableColumns = defineTool({
@@ -26,11 +27,7 @@ export const presentationAddTableColumns = defineTool({
     docTypes: ["presentation"],
     run: async (session, { slide, shape, at, count }) => {
         const table = tableOn(session, slide, shape);
-        const index = Math.min((at ?? Infinity) - 1, table.columns.length);
-        // Left of the column they're to take the place of, or right of the last.
-        const before = index < table.columns.length;
-        const column = columnAt(table, before ? index + 1 : table.columns.length);
-        onCell(session, table, { row: rowAt(table, 1).id, column }, { createColumns: { before, count } });
+        onCell(session, table, columnsAdded(table, at, count));
         return textNow(session, table);
     },
 });

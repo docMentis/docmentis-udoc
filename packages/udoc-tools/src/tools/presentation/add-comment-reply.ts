@@ -1,7 +1,8 @@
 import * as z from "zod";
 
+import { draft } from "../../comments.ts";
 import { defineTool } from "../../tool.ts";
-import { draft, threadOf } from "./comments.ts";
+import { threadOf } from "./comments.ts";
 
 /** A reply to a comment thread on a slide. */
 export const presentationAddCommentReply = defineTool({

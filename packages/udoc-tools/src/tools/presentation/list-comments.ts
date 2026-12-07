@@ -1,20 +1,11 @@
-import type { Comment, ShapeTree } from "@docmentis/udoc-wasm";
+import type { ShapeTree } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { commentRead, commentSaid, madeAt } from "../../comments.ts";
 import { findShape } from "../../shapes.ts";
-import { commentedText, storyText } from "../../text.ts";
+import { commentedText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 import { commentsOn } from "./comments.ts";
-
-const said = {
-    id: z.string().describe("Its id."),
-    author: z.string().describe("Who wrote it, by the name they go by. Empty for a comment without one."),
-    created: z
-        .string()
-        .optional()
-        .describe("When, as ISO 8601, with their offset from UTC where it's known. Absent where it isn't."),
-    text: z.string().describe("What it says, a line per paragraph."),
-};
 
 /** The comment threads on a presentation's slides, each with its replies. */
 export const presentationListComments = defineTool({
@@ -32,14 +23,14 @@ export const presentationListComments = defineTool({
             z.object({
                 n: z.int().min(1).describe("The number of the slide it's on, counting from 1."),
                 slide: z.string().describe("The id of the slide it's on."),
-                ...said,
+                ...commentSaid,
                 resolved: z.literal(true).optional().describe("Present for a resolved thread."),
                 shape: z
                     .string()
                     .optional()
                     .describe("The id of the shape it's on. Absent for a thread on the slide itself."),
                 quote: z.string().optional().describe("The text it's on, in that shape. Absent for one on all of it."),
-                replies: z.array(z.object(said)).describe("Its replies, oldest first."),
+                replies: z.array(z.object(commentSaid)).describe("Its replies, oldest first."),
             }),
         ),
     }),
@@ -53,7 +44,7 @@ export const presentationListComments = defineTool({
             if (comments.length === 0) continue;
             let tree: ShapeTree | undefined;
             const opening = comments.filter(({ comment }) => comment.replyTo === undefined);
-            for (const { anchor, comment } of opening.sort((a, b) => time(a.comment) - time(b.comment))) {
+            for (const { anchor, comment } of opening.sort((a, b) => madeAt(a.comment) - madeAt(b.comment))) {
                 const done = comment.status === "resolved" || comment.status === "closed";
                 if (done && !resolved) continue;
                 const shape = "shape" in anchor ? anchor.shape.shape : "text" in anchor ? anchor.text.shape : undefined;
@@ -68,34 +59,18 @@ export const presentationListComments = defineTool({
                 const replies = comments
                     .filter((reply) => reply.comment.replyTo === comment.id)
                     .map((reply) => reply.comment)
-                    .sort((a, b) => time(a) - time(b));
+                    .sort((a, b) => madeAt(a) - madeAt(b));
                 threads.push({
                     n: index + 1,
                     slide,
-                    ...read(comment),
+                    ...commentRead(comment),
                     ...(done ? { resolved: true as const } : {}),
                     ...(shape !== undefined ? { shape } : {}),
                     ...(quote ? { quote } : {}),
-                    replies: replies.map(read),
+                    replies: replies.map(commentRead),
                 });
             }
         }
         return { threads };
     },
 });
-
-/** What `comment` says, by whom, and when. */
-function read(comment: Comment): z.infer<z.ZodObject<typeof said>> {
-    return {
-        id: comment.id,
-        author: comment.author.name,
-        ...(comment.created !== undefined ? { created: comment.created } : {}),
-        text: storyText(comment.body).trim(),
-    };
-}
-
-/** When `comment` was made, to order comments by: one without a time before those with. */
-function time(comment: Comment): number {
-    const made = comment.created !== undefined ? Date.parse(comment.created) : Number.NaN;
-    return Number.isNaN(made) ? -Infinity : made;
-}
