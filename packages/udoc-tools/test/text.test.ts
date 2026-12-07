@@ -34,7 +34,7 @@ test("each offset is a character, a paragraph's end, a break, a tab, or what the
         { regular: { text: "Slide " } },
         { simpleField: { result: "3" } },
         { tab: {} },
-        { revision: { spans: [{ regular: { text: "new" } }] } },
+        { revision: { revision: { insertion: {} }, spans: [{ regular: { text: "new" } }] } },
         { break: {} },
         { bookmarkStart: {} },
         { simpleField: {} },
@@ -126,11 +126,18 @@ test("a document reads with its tracked changes made, a page break as a form fee
 test("a story's flow is its paragraphs and tables in reading order, those in what holds blocks too", () => {
     const blocks = [
         paragraph("a"),
-        { control: { blocks: [{ table: { table: {} } }] } },
-        { customXml: { blocks: [paragraph("b")] } },
-        { binding: { repeat: { blocks: [paragraph("c")] } } },
-        { binding: { choice: { options: [{ blocks: [paragraph("d")] }], otherwise: { blocks: [paragraph("e")] } } } },
-        { binding: { condition: { blocks: [paragraph("f")] } } },
+        { control: { control: { id: "control" }, blocks: [{ table: { table: {} } }] } },
+        { customXml: { customXml: { id: "xml" }, blocks: [paragraph("b")] } },
+        { binding: { repeat: { binding: { id: "repeat" }, blocks: [paragraph("c")] } } },
+        {
+            binding: {
+                choice: {
+                    options: [{ binding: { id: "option" }, blocks: [paragraph("d")] }],
+                    otherwise: { binding: { id: "otherwise" }, blocks: [paragraph("e")] },
+                },
+            },
+        },
+        { binding: { condition: { binding: { id: "condition" }, blocks: [paragraph("f")] } } },
     ] as unknown as TextBlock[];
     assert.deepEqual(
         [...flowOf(blocks)].map((block) => ("table" in block ? "table" : paragraphText(block.paragraph))),

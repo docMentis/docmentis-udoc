@@ -1,6 +1,8 @@
 /**
- * `find_text` in a document laid out in pages: what it asks the engine, how
- * many matches it gives back, and, live, what it finds in the demo's samples.
+ * `find_text` in a PDF, whose text is in pages, not in a text an address
+ * names: what it asks the engine, how many matches it gives back, and, live,
+ * what it finds in the demo's sample. Presentations and Word documents have
+ * their own, which give each match's address.
  */
 
 import assert from "node:assert/strict";
@@ -23,7 +25,7 @@ function searching(count: number, next = false): { session: WasmSession; asked: 
         context: ["", "Q3", ""],
     });
     const session = {
-        docType: () => "presentation",
+        docType: () => "portable",
         search: (...args: unknown[]) => {
             asked.push(args);
             const matches = Array.from({ length: count }, (_, page) => match(page));
@@ -63,29 +65,6 @@ test("live: text is found on a PDF's pages", live, async () => {
         assert.equal(matches.length, 26);
         assert.equal(more, false);
         assert.deepEqual(matches[0], { page: 1, before: "", text: "Hubble", after: " Space Telescope –…" });
-    });
-});
-
-test("live: text is found on a presentation's slides, its letter case as asked", live, async () => {
-    await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
-        const { matches } = await callTool(session, "find_text", { query: "telescope" });
-        assert.equal(matches.length, 7);
-        assert.deepEqual(matches.slice(0, 3), [
-            { page: 1, before: "Space ", text: "Telescope", after: "" },
-            { page: 1, before: "…most powerful space ", text: "telescope", after: " ever built" },
-            { page: 2, before: "…James Webb Space ", text: "Telescope", after: " (JWST) is a…" },
-        ]);
-        const exact = await callTool(session, "find_text", { query: "telescope", caseSensitive: true });
-        assert.ok(exact.matches.length > 0 && exact.matches.length < 7);
-        assert.ok(exact.matches.every(({ text }) => text === "telescope"));
-    });
-});
-
-test("live: text is found on a Word document's pages, at most 100 of it", live, async () => {
-    await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const { matches } = await callTool(session, "find_text", { query: "Artemis" });
-        assert.equal(matches.length, 32);
-        assert.deepEqual(matches[0], { page: 1, before: "", text: "Artemis", after: " Program" });
         const many = await callTool(session, "find_text", { query: "e" });
         assert.equal(many.matches.length, 100);
         assert.equal(many.more, true);
@@ -93,8 +72,8 @@ test("live: text is found on a Word document's pages, at most 100 of it", live, 
 });
 
 test("live: a regular expression the engine can't read is refused, saying why", live, async () => {
-    await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        await assert.rejects(callTool(session, "find_text", { query: "Artemis (", regex: true }), (error: Error) => {
+    await withSample("pdf/nasa-hubble-fact-sheet-mission-operations.pdf", async (session) => {
+        await assert.rejects(callTool(session, "find_text", { query: "Hubble (", regex: true }), (error: Error) => {
             assert.ok(error instanceof UDocError);
             assert.equal(error.code, "invalidRequest");
             return true;

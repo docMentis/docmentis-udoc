@@ -1,10 +1,11 @@
 /**
- * `set_text_format`: each format given set as the editor's Text tab sets it,
- * on all of a shape's text, its last paragraph's end too, or each place
- * `text` occurs; a table's cells whole, by row and column, or where `text`
- * occurs in them; all one step; what isn't there to format refused before
- * anything is edited; and, live, a text box of the demo's sample
- * presentation formatted, then undone.
+ * `set_text_format` in a presentation: each format given set as the editor's
+ * Text tab sets it, on all of a shape's text, its last paragraph's end too,
+ * or the part between `start` and `end` or that `quote` says; a table's
+ * cells whole, by row and column, or where `quote` says in them, and a cell's
+ * text; all one step; what isn't there to format refused before anything is
+ * edited; and, live, a text box of the demo's sample presentation formatted,
+ * then undone.
  */
 
 import assert from "node:assert/strict";
@@ -109,14 +110,23 @@ test("each format is set over all of a shape's text, its last paragraph's end to
     assert.equal(steps.length, 1);
 });
 
-test("with `text`, each place it occurs; a paragraph format sets the paragraphs it's in", async () => {
+test("part of the text, by its range or its quote; a paragraph format sets the paragraphs it's in", async () => {
     const { session, commands } = slideOf();
-    const set = { slide: "s1", shape: "box", text: "2021" } as const;
-    assert.deepEqual(await callTool(session, "set_text_format", { ...set, color: "accent2", underline: true }), {
-        formatted: 2,
-    });
-    await callTool(session, "set_text_format", { ...set, text: "in 2021\n2021", list: "numbers" });
-    await callTool(session, "set_text_format", { ...set, list: "none" });
+    // `Launch in 2021\n2021 to 2041\n`: the second paragraph runs from 15.
+    const set = { slide: "s1", shape: "box" } as const;
+    const second = { start: { offset: 15 }, end: { offset: 27 } };
+    assert.deepEqual(
+        await callTool(session, "set_text_format", {
+            ...set,
+            ...second,
+            quote: "2021",
+            color: "accent2",
+            underline: true,
+        }),
+        { formatted: 1 },
+    );
+    await callTool(session, "set_text_format", { ...set, quote: "in 2021\n2021", list: "numbers" });
+    await callTool(session, "set_text_format", { ...set, start: { offset: 15 }, list: "none" });
     const characters = {
         props: [
             { underline: { style: "single" } },
@@ -125,7 +135,6 @@ test("with `text`, each place it occurs; a paragraph format sets the paragraphs 
     };
     const text = (command: unknown) => ({ editShapeText: { id: "box", command } });
     assert.deepEqual(edits(commands), [
-        text({ patchCharacterProperties: { range: { start: 10, end: 14 }, properties: characters } }),
         text({ patchCharacterProperties: { range: { start: 15, end: 19 }, properties: characters } }),
         text({
             patchParagraphProperties: {
@@ -134,15 +143,12 @@ test("with `text`, each place it occurs; a paragraph format sets the paragraphs 
             },
         }),
         text({
-            patchParagraphProperties: { range: { start: 10, end: 14 }, properties: { props: [{ numbering: "none" }] } },
-        }),
-        text({
-            patchParagraphProperties: { range: { start: 15, end: 19 }, properties: { props: [{ numbering: "none" }] } },
+            patchParagraphProperties: { range: { start: 15, end: 28 }, properties: { props: [{ numbering: "none" }] } },
         }),
     ]);
 });
 
-test("a table's cells are set whole by row and column, or where `text` occurs in them", async () => {
+test("a table's cells are set whole by row and column, or where `quote` says in them, and a cell's text", async () => {
     const { session, commands } = slideOf();
     const set = { slide: "s1", shape: "tbl" } as const;
     assert.deepEqual(await callTool(session, "set_text_format", { ...set, row: 1, bold: true, align: "right" }), {
@@ -150,7 +156,11 @@ test("a table's cells are set whole by row and column, or where `text` occurs in
     });
     assert.deepEqual(await callTool(session, "set_text_format", { ...set, column: 2, italic: true }), { formatted: 2 });
     assert.deepEqual(await callTool(session, "set_text_format", { ...set, align: "left" }), { formatted: 4 });
-    assert.deepEqual(await callTool(session, "set_text_format", { ...set, text: "2021", size: 9 }), { formatted: 2 });
+    assert.deepEqual(await callTool(session, "set_text_format", { ...set, quote: "2021", size: 9 }), { formatted: 2 });
+    assert.deepEqual(
+        await callTool(session, "set_text_format", { ...set, row: 2, column: 2, quote: "Launch", underline: true }),
+        { formatted: 1 },
+    );
     const cell = (row: number, column: number) => ({ row: `r${row}`, column: `c${column}` });
     const table = (command: unknown) => ({ editShapeTable: { id: "tbl", command } });
     const all = [cell(0, 0), cell(0, 1), cell(1, 0), cell(1, 1)];
@@ -184,6 +194,17 @@ test("a table's cells are set whole by row and column, or where `text` occurs in
                 command: { patchCharacterProperties: { range: { start: 10, end: 14 }, properties: size } },
             },
         }),
+        table({
+            editCellText: {
+                cell: cell(1, 1),
+                command: {
+                    patchCharacterProperties: {
+                        range: { start: 0, end: 6 },
+                        properties: { props: [{ underline: { style: "single" } }] },
+                    },
+                },
+            },
+        }),
     ]);
 });
 
@@ -199,19 +220,29 @@ test("what isn't there to format, or no format, is refused, and nothing is edite
     };
     const set = { slide: "s1", bold: true } as const;
     await refused(
-        callTool(session, "set_text_format", { ...set, shape: "box", text: "2022" }),
+        callTool(session, "set_text_format", { ...set, shape: "box", quote: "2022" }),
         "no_match",
         "^Shape box's text doesn't say `2022`, as written",
     );
     await refused(
-        callTool(session, "set_text_format", { ...set, shape: "tbl", text: "launch" }),
+        callTool(session, "set_text_format", { ...set, shape: "tbl", quote: "launch" }),
         "no_match",
         "^Table tbl's cells don't say `launch`",
     );
     await refused(callTool(session, "set_text_format", { ...set, shape: "tbl", column: 3 }), "no_cell", "no column 3");
     await refused(callTool(session, "set_text_format", { ...set, shape: "box", row: 1 }), "no_table", "isn't a table");
     await refused(callTool(session, "set_text_format", { ...set, shape: "photo" }), "no_text", "is a picture");
-    await refused(callTool(session, "set_text_format", { ...set, shape: "rect" }), "no_text", "set_shape_text gives");
+    await refused(
+        callTool(session, "set_text_format", { ...set, shape: "box", quote: "2021" }),
+        "ambiguous",
+        "says `2021` 2 times",
+    );
+    await refused(
+        callTool(session, "set_text_format", { ...set, shape: "tbl", start: { offset: 0 } }),
+        "no_cell",
+        "give its `row` and `column`",
+    );
+    await refused(callTool(session, "set_text_format", { ...set, shape: "rect" }), "no_text", "set_text gives");
     await refused(callTool(session, "set_text_format", { ...set, shape: "x" }), "no_shape", "id x");
     await refused(
         callTool(session, "set_text_format", { slide: "s1", shape: "box" }),
@@ -241,7 +272,7 @@ test("live: a text box's text formatted, some of it, then undone", live, async (
         const was = story();
         const set = { slide: slide.id, shape: box.id };
         await callTool(session, "set_text_format", { ...set, size: 14, color: "accent2", align: "center" });
-        assert.deepEqual(await callTool(session, "set_text_format", { ...set, text: "beryllium", bold: true }), {
+        assert.deepEqual(await callTool(session, "set_text_format", { ...set, quote: "beryllium", bold: true }), {
             formatted: 1,
         });
 

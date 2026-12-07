@@ -92,6 +92,13 @@ export function columnAt(grid: TableGrid, n: number): string {
     return column;
 }
 
+/** Where cell `ref` of `grid` is: its row and its column, counting from 1. Undefined for a cell `grid` hasn't. */
+export function cellNumbers(grid: TableGrid, ref: TableCellRef): { row: number; column: number } | undefined {
+    const row = grid.rows.findIndex(({ id }) => id === ref.row) + 1;
+    const column = grid.columns.indexOf(ref.column) + 1;
+    return row > 0 && column > 0 ? { row, column } : undefined;
+}
+
 /**
  * The cells of `grid` in row `row` and column `column`, counting from 1:
  * every row's for no `row`, and every column's for no `column`. Rejects as

@@ -1,8 +1,9 @@
 /**
  * The comment tools: `list_comments` lists threads oldest first, each with
- * its replies and what it's on, the text it's on quoted, resolved ones left
- * out unless asked for; `add_comment` opens a thread on the slide, a shape,
- * or the first place text occurs, signed with the agent's name;
+ * its replies and what it's on, the text it's on quoted with where it is,
+ * resolved ones left out unless asked for; `add_comment` opens a thread on
+ * the slide, a shape, or text in one by its range or its quote, a quote
+ * alone in the first shape that says it, signed with the agent's name;
  * `add_comment_reply` and `set_comment_resolved` act on a reply's thread;
  * `delete_comments` refuses ids the slide hasn't; and, live, a thread of
  * each kind added to the demo's sample presentation, answered, resolved and
@@ -22,10 +23,16 @@ import type {
     UDocOutcome,
 } from "@docmentis/udoc-wasm";
 
+import type * as z from "zod";
+
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
+import type { presentationListComments } from "../../../src/tools/presentation/list-comments.ts";
 import { live, withSample } from "../../live.ts";
 import { executing, shape, slidesSession, story } from "../../model.ts";
+
+/** The threads presentation's `list_comments` lists, which Word's has others of. */
+type Threads = z.output<typeof presentationListComments.output>["threads"];
 
 /** Comment `id`, saying `text`, at `anchor`, with what else it has. */
 function comment(
@@ -109,6 +116,8 @@ test("threads are listed oldest first, with their replies and what they're on, r
         ...said("quoted", "Was it 2021?", "2026-12-07T09:00:00Z"),
         shape: "box",
         quote: "2021",
+        start: { offset: 11 },
+        end: { offset: 15 },
         replies: [],
     };
     const onSlide = {
@@ -132,7 +141,7 @@ test("threads are listed oldest first, with their replies and what they're on, r
     });
 });
 
-test("a comment goes on the slide, a shape, or the first place its quote occurs, signed by the agent", async () => {
+test("a comment goes on the slide, a shape, or text in one, by its range or its quote, signed by the agent", async () => {
     const { session, commands } = presentation();
     const added = [
         await callTool(session, "add_comment", { slide: "s2", text: "Whole slide" }),
@@ -147,8 +156,15 @@ test("a comment goes on the slide, a shape, or the first place its quote occurs,
         // `2021` runs from offset 11, after the mark of the comment already on it.
         await callTool(session, "add_comment", { slide: "s2", text: "Year", quote: "2021" }),
         await callTool(session, "add_comment", { slide: "s2", text: "Word", shape: "box", quote: "Launch" }),
+        await callTool(session, "add_comment", {
+            slide: "s2",
+            text: "Range",
+            shape: "box",
+            start: { offset: 7 },
+            end: { offset: 9 },
+        }),
     ];
-    assert.deepEqual(added, [{ id: "id1" }, { id: "id2" }, { id: "id3" }, { id: "id4" }]);
+    assert.deepEqual(added, [{ id: "id1" }, { id: "id2" }, { id: "id3" }, { id: "id4" }, { id: "id5" }]);
     const inserted = commands.map((command) => {
         const { insertComment } = editOf(command) as {
             insertComment: {
@@ -177,6 +193,11 @@ test("a comment goes on the slide, a shape, or the first place its quote occurs,
             { text: { shape: "box", range: { start: { offset: 0 }, end: { offset: 6 } } } },
             { name: "AI" },
             xhtml("<p>Word</p>"),
+        ],
+        [
+            { text: { shape: "box", range: { start: { offset: 7 }, end: { offset: 9 } } } },
+            { name: "AI" },
+            xhtml("<p>Range</p>"),
         ],
     ]);
 });
@@ -234,13 +255,23 @@ test("comments are deleted each once, and what isn't there is refused before any
     await refused(callTool(session, "add_comment", { slide: "s2", text: "?", shape: "x" }), "no_shape", "id x");
     await refused(
         callTool(session, "add_comment", { slide: "s2", text: "?", quote: "2022" }),
-        "no_quote",
+        "no_match",
         "^No shape on slide s2 says `2022`",
     );
     await refused(
         callTool(session, "add_comment", { slide: "s1", text: "?", shape: "other", quote: "launch" }),
-        "no_quote",
+        "no_match",
         "^Shape other's text doesn't say `launch`, as written",
+    );
+    await refused(
+        callTool(session, "add_comment", { slide: "s2", text: "?", start: { offset: 0 }, end: { offset: 2 } }),
+        "no_shape",
+        "give the shape's id as `shape`",
+    );
+    await refused(
+        callTool(session, "add_comment", { slide: "s2", text: "?", shape: "box", end: { offset: 99 } }),
+        "bad_range",
+        "^Shape box's text runs from 0 to 17: 0 to 99",
     );
     assert.deepEqual(commands, []);
 });
@@ -266,7 +297,7 @@ test("live: threads added, answered, resolved and deleted, then undone", live, a
         await callTool(session, "add_comment_reply", { slide: slide.id, comment: reply.id, text: "Done" }, claude);
         await callTool(session, "set_comment_resolved", { slide: slide.id, comment: onShape.id });
 
-        const open = (await callTool(session, "list_comments", {})).threads;
+        const open = (await callTool(session, "list_comments", {})).threads as Threads;
         assert.deepEqual(
             open.map(({ n, id, author, text, shape, quote, replies }) => ({
                 n,

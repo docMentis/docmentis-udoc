@@ -5,6 +5,7 @@
 
 import type {
     Affine,
+    Comment,
     CommentAt,
     ParagraphStyleSummary,
     Rect,
@@ -174,11 +175,18 @@ export function paragraph(text: string | TextSpan[], style?: string): TextBlock 
 
 /**
  * A stand-in session on a Word document whose body's sections hold
- * `sections`' blocks, in order, with `styles` its paragraph styles.
+ * `sections`' blocks, in order, with `styles` its paragraph styles and
+ * `comments` its comments, which mints ids `id1`….
  */
-export function documentSession(sections: TextBlock[][], styles: ParagraphStyleSummary[] = []): WasmSession {
+export function documentSession(
+    sections: TextBlock[][],
+    styles: ParagraphStyleSummary[] = [],
+    comments: Comment[] = [],
+): WasmSession {
+    let minted = 0;
     const model = {
         root: { sectionIds: () => sections.map((_, index) => `section${index}`) },
+        comments: { dump: () => ({ id: "comments", comments }) },
         section: (id: string) => ({
             story: () => {
                 const blocks = sections[Number(id.replace("section", ""))];
@@ -190,6 +198,7 @@ export function documentSession(sections: TextBlock[][], styles: ParagraphStyleS
         docType: () => "wordprocessing",
         wordprocessing: { model },
         paragraphStyleSummaries: () => styles,
+        mintId: () => `id${++minted}`,
     } as unknown as WasmSession;
 }
 

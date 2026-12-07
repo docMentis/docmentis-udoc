@@ -1,12 +1,14 @@
 import type { PresentationSelection, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { pointer } from "../../address.ts";
 import { editorState, editorStateDescription, editorStateOutput } from "../../editor-state.ts";
 import { shapesOf } from "../../shapes.ts";
 import type { AnyShape } from "../../shapes.ts";
 import { tableSelectionText } from "../../table.ts";
 import { selectedText, storyText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
+import { slideAddressOf } from "./address.ts";
 
 /** The most characters of selected text given back: enough to see what it is, the rest a read away. */
 const EXCERPT = 300;
@@ -23,6 +25,12 @@ const notes = z
 
 const excerpt = `at most ${EXCERPT} characters of it, cut short with …`;
 
+/** Where in its text a selection runs: what an editing tool's address takes, with the slide's and the shape's ids. */
+const at = {
+    start: pointer.optional().describe("Where the text selected starts, an address's `start`."),
+    end: pointer.optional().describe("Where it ends, an address's `end`: its start, for a caret."),
+};
+
 const selected = z.union([
     z.object({ slides: z.array(z.int().min(1)).describe("Whole slides, by number.") }),
     z.object({ sections: z.array(z.string()).describe("Whole sections, by name, with their slides.") }),
@@ -34,11 +42,15 @@ const selected = z.union([
     z.object({
         textIn: shape.describe("A shape whose text they're in."),
         notes,
+        ...at,
         text: z.string().describe(`The text selected, ${excerpt}. Empty for a caret, where text they type goes.`),
     }),
     z.object({
         cellsIn: shape.describe("A table some of whose cells they've selected, or text in one."),
         notes,
+        row: z.int().min(1).optional().describe("The row of the cell whose text they're in, counting from 1."),
+        column: z.int().min(1).optional().describe("Its column, counting from 1."),
+        ...at,
         text: z.string().describe(`The text selected, ${excerpt}: a tab between cells and a line between rows.`),
     }),
 ]);
@@ -50,8 +62,9 @@ const TYPES = ["presentation"] as const;
 export const presentationGetEditorState = defineTool({
     name: "get_editor_state",
     description: editorStateDescription(
-        "the slide they're on and what they've selected, by slide number, shape name and text. What they've " +
-            'selected is what they mean by "this" or "here".',
+        "the slide they're on and what they've selected, by slide number, shape name and text, and for text, " +
+            'where it is, as the editing tools take it. What they\'ve selected is what they mean by "this" or ' +
+            '"here".',
     ),
     input: z.strictObject({}),
     output: editorStateOutput(TYPES, "`pptx`, say, or `potx` for a template", {
@@ -126,14 +139,23 @@ function tell(
     if (first === undefined) return { slide };
     const named = ({ id, nonVisual }: AnyShape) => ({ id, name: nonVisual.name });
     const at = "notes" in container ? { notes: true as const } : {};
+    // Where text selected is, as an address gives it: its range, and a cell's row and column.
+    const address = slideAddressOf(session, container, inside);
+    const where = address
+        ? {
+              ...("row" in address ? { row: address.row, column: address.column } : {}),
+              start: address.start,
+              end: address.end,
+          }
+        : {};
     if ("shapeText" in inside) {
         const text = first.textBody ? cut(selectedText(first.textBody.story, inside.shapeText[1])) : "";
-        return { slide, selected: { textIn: named(first), ...at, text } };
+        return { slide, selected: { textIn: named(first), ...at, ...where, text } };
     }
     if ("shapeTable" in inside) {
         const table = first.graphic && "table" in first.graphic ? first.graphic.table : undefined;
         const text = table ? cut(tableSelectionText(table, inside.shapeTable[1])) : "";
-        return { slide, selected: { cellsIn: named(first), ...at, text } };
+        return { slide, selected: { cellsIn: named(first), ...at, ...where, text } };
     }
     const text = cut(found.flatMap(({ textBody }) => (textBody ? [storyText(textBody.story)] : [])).join("\n"));
     return { slide, selected: { shapes: found.map(named), ...at, ...(text ? { text } : {}) } };

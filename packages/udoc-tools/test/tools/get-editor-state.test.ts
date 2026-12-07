@@ -1,7 +1,8 @@
 /**
- * `get_editor_state` in a document laid out in pages, a PDF, a Word document
- * or an image: what's open, and each collaborator by the page their pointer is
- * on; and, live, a collaborator in a PDF as another session shares them.
+ * `get_editor_state` in a PDF or an image, whose text the tools don't edit:
+ * what's open, and each collaborator by the page their pointer is on; and,
+ * live, a collaborator in a PDF as another session shares them.
+ * Presentations, Word documents and workbooks have their own.
  */
 
 import assert from "node:assert/strict";
@@ -40,8 +41,8 @@ test("the document is told by its type, its format and the file name the host ga
         await callTool(documentWith("portable", "pdf", []), "get_editor_state", {}, { fileName: "fact sheet.pdf" }),
         { document: { type: "portable", format: "pdf", fileName: "fact sheet.pdf" }, collaborators: [] },
     );
-    assert.deepEqual(await callTool(documentWith("wordprocessing", undefined, []), "get_editor_state", {}), {
-        document: { type: "wordprocessing" },
+    assert.deepEqual(await callTool(documentWith("image", undefined, []), "get_editor_state", {}), {
+        document: { type: "image" },
         collaborators: [],
     });
 });

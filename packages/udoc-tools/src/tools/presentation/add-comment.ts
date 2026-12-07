@@ -1,12 +1,14 @@
 import type { SlideCommentPlace, UDocOutcome, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { type RangeGiven, range, rangeIn } from "../../address.ts";
 import { draft } from "../../comments.ts";
+import { partOf } from "../../edit.ts";
 import { ToolError } from "../../error.ts";
 import { shapesOf } from "../../shapes.ts";
 import { occurrences } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
-import { shapeOn } from "./shapes.ts";
+import { shapeIn, slideTextAt } from "./address.ts";
 import { slideNamed } from "./slides.ts";
 
 /** A comment thread opened on a slide, a shape on it, or text in a shape. */
@@ -14,28 +16,22 @@ export const presentationAddComment = defineTool({
     name: "add_comment",
     description:
         "Leaves a comment on a slide, as one step to undo, signed with your name: on the slide, on a shape with " +
-        "`shape`, or on text in a shape with `quote`. The people working on the presentation see it beside the " +
-        "slide, and answer it there. Comment to ask or suggest where you'd rather not change it yourself. " +
-        "Returns its id.",
+        "`shape`, or on text in a shape, between `start` and `end` or that `quote` says, as read_slides or " +
+        "find_text gives it; `quote` alone finds the first shape that says it. The people working on the " +
+        "presentation see it beside the slide, and answer it there. Comment to ask or suggest where you'd " +
+        "rather not change it yourself. Returns its id.",
     input: z.strictObject({
         slide: z.string().describe("The id of the slide it's on."),
         text: z.string().min(1).describe("What it says, a line per paragraph."),
         shape: z.string().optional().describe("The id of the shape it's on. Absent for the slide itself."),
-        quote: z
-            .string()
-            .min(1)
-            .optional()
-            .describe(
-                "Text it's on, as read_slides gives it, matched as written: where it first occurs in `shape`, or " +
-                    "without `shape`, in the first of the slide's shapes that says it.",
-            ),
+        ...range,
     }),
     output: z.object({ id: z.string().describe("The comment's id.") }),
-    errors: ["no_slide", "no_shape", "no_quote"],
+    errors: ["no_slide", "no_shape", "no_text", "bad_range", "no_match", "ambiguous", "stale"],
     readOnly: false,
     docTypes: ["presentation"],
-    run: async (session, { slide, text, shape, quote }, context) => {
-        const place = placing(session, slide, shape, quote);
+    run: async (session, { slide, text, shape, start, end, quote }, context) => {
+        const place = placing(session, slide, shape, { start, end, quote });
         const comment = draft(session, context, text);
         const outcome = session.execute({ presentation: { insertComment: { slide, place, comment } } });
         if (!inserted(outcome)) throw new Error(`The engine wrote no comment on slide ${slide}.`);
@@ -44,27 +40,36 @@ export const presentationAddComment = defineTool({
 });
 
 /**
- * Where on slide `slide` a thread goes: on text `quote` says, in shape `shape`
- * or the first that says it; on shape `shape`; or on the slide. Rejects with a
- * `no_slide`, `no_shape` or `no_quote` `ToolError` for what isn't there.
+ * Where on slide `slide` a thread goes: on the text `given` means in shape
+ * `shape`, or without one, in the first shape that says its quote; on shape
+ * `shape`; or on the slide. Rejects as `slideTextAt` and `rangeIn` do.
  */
-function placing(session: WasmSession, slide: string, shape?: string, quote?: string): SlideCommentPlace {
-    if (shape !== undefined) shapeOn(session, slide, shape);
-    else slideNamed(session, slide);
-    if (quote === undefined) return shape !== undefined ? { shape: { shape } } : { slide: {} };
-    const tree = session.presentation.model.shapeTree({ slide }).dump();
-    for (const { id, textBody } of tree ? shapesOf(tree) : []) {
-        if ((shape !== undefined && id !== shape) || !textBody) continue;
-        const [first] = occurrences(textBody.story, quote);
-        if (first) {
-            return { text: { shape: id, range: { start: { offset: first.start }, end: { offset: first.end } } } };
+function placing(session: WasmSession, slide: string, shape: string | undefined, given: RangeGiven): SlideCommentPlace {
+    if (shape === undefined) {
+        slideNamed(session, slide);
+        if (given.start !== undefined || given.end !== undefined) {
+            throw new ToolError("no_shape", "`start` and `end` are in a shape's text: give the shape's id as `shape`.");
         }
+        if (given.quote === undefined) return { slide: {} };
+        const tree = session.presentation.model.shapeTree({ slide }).dump();
+        const saying = [...(tree ? shapesOf(tree) : [])].find(
+            ({ textBody }) => textBody && occurrences(textBody.story, given.quote!).length > 0,
+        );
+        if (!saying) {
+            throw new ToolError(
+                "no_match",
+                `No shape on slide ${slide} says \`${given.quote}\`, as written. Quote it as read_slides gives it.`,
+            );
+        }
+        shape = saying.id;
     }
-    const where = shape !== undefined ? `Shape ${shape}'s text doesn't say` : `No shape on slide ${slide} says`;
-    throw new ToolError(
-        "no_quote",
-        `${where} \`${quote}\`, as written. read_slides gives text as it reads, a line per paragraph.`,
-    );
+    if (!partOf(given)) {
+        shapeIn(session, { slide }, shape);
+        return { shape: { shape } };
+    }
+    const at = slideTextAt(session, { slide, shape });
+    if (!at.story) throw new ToolError("no_text", `Shape ${shape} has no text to comment on.`);
+    return { text: { shape, range: rangeIn(at.story, at.name, given) } };
 }
 
 /** Whether `outcome` says a comment was inserted. */

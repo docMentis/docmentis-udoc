@@ -13,7 +13,7 @@ export const presentationSetSlidesLayout = defineTool({
         "placeholders follow it: each that holds something takes the new layout's place for it, an empty one is " +
         "replaced, a place left over gets an empty placeholder, and one with no place on the new layout stays, " +
         "at its own size, pushed to the slide's nearer side. Nothing but placeholders moves, and nothing is lost. " +
-        "Returns each slide's placeholders after, to fill new ones with set_shape_text.",
+        "Returns each slide's placeholders after, to fill new ones with set_text.",
     input: z.strictObject({
         slides: z.array(z.string()).min(1).describe("The ids of the slides, as list_slides gives them."),
         layout: z

@@ -3,7 +3,7 @@ import * as z from "zod";
 import { search, searchInput } from "../search.ts";
 import { defineTool } from "../tool.ts";
 
-/** Finds text in a document laid out in pages: a PDF, a presentation's slides, a Word document. */
+/** Finds text in a PDF, by page: the doc types whose text an address doesn't name. */
 export const findText = defineTool({
     name: "find_text",
     description:
@@ -13,7 +13,7 @@ export const findText = defineTool({
     output: z.object({
         matches: z.array(
             z.object({
-                page: z.int().min(1).describe("The page it's on, counting from 1: its slide, in a presentation."),
+                page: z.int().min(1).describe("The page it's on, counting from 1."),
                 before: z.string().describe("The words before it."),
                 text: z.string().describe("The text matched."),
                 after: z.string().describe("The words after it."),
@@ -22,7 +22,7 @@ export const findText = defineTool({
         more: z.boolean().describe("Whether there are more matches than these."),
     }),
     readOnly: true,
-    docTypes: ["portable", "presentation", "wordprocessing"],
+    docTypes: ["portable"],
     run: async (session, input) => {
         const { matches, more } = search(session, input);
         return {

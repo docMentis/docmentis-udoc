@@ -31,7 +31,7 @@ test("a document's tools come with their input and output as JSON Schema", () =>
             { name: "find_text", readOnly: true },
             { name: "list_comments", readOnly: true },
             { name: "find_and_replace_text", readOnly: false },
-            { name: "set_shape_text", readOnly: false },
+            { name: "set_text", readOnly: false },
             { name: "set_text_format", readOnly: false },
             { name: "set_table_cells", readOnly: false },
             { name: "add_table_rows", readOnly: false },

@@ -1,97 +1,65 @@
-import type { UDocCommand } from "@docmentis/udoc-wasm";
+import type { ShapeContainerRef, UDocCommand } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { range } from "../../address.ts";
+import { executeAll, formatting } from "../../edit.ts";
 import { ToolError } from "../../error.ts";
-import { cellsAt, cellsFormatted } from "../../table.ts";
-import { occurrences, storyUnits } from "../../text.ts";
-import { NO_FORMAT, formatProperties, givesFormat, patches, textFormat } from "../../text-format.ts";
+import { cellsAt, cellsFormatted, gridOf } from "../../table.ts";
+import { NO_FORMAT, formatProperties, givesFormat, textFormat } from "../../text-format.ts";
 import { defineTool } from "../../tool.ts";
-import { shapeOn, textless } from "./shapes.ts";
-import { editing, tableOn } from "./tables.ts";
+import { shapeIn, slideAddress, slideTextAt } from "./address.ts";
 
-/** Where to read text to match. */
-const READ = "read_slides gives text as it reads, a line per paragraph.";
-
-/** A format set on a shape's text, some of it, or a table's cells. */
+/** A format set on text at an address, or on a table's cells. */
 export const presentationSetTextFormat = defineTool({
     name: "set_text_format",
     description:
-        "Sets how a shape's text looks, as one step to undo: each of its formats that's given, on all of its text " +
-        "or, with `text`, each place that text occurs in it, and the rest as it was. A paragraph format, `align`, " +
-        "`list` and `level`, sets the paragraphs that text is in. In a table, it sets the cells in `row` and " +
-        "`column`, every cell for neither. A typeface the document hasn't used shows in a stand-in until it " +
-        "loads. Returns how many places it formatted. render_slides shows how it looks.",
-    input: z
-        .strictObject({
-            slide: z.string().describe("The id of the slide the shape is on."),
-            shape: z.string().describe("The shape's id."),
-            text: z
-                .string()
-                .min(1)
-                .optional()
-                .describe(
-                    "Only this text, each place it occurs, as read_slides gives it, a line per paragraph, matched " +
-                        "as written. Absent for all of it.",
-                ),
-            row: z.int().min(1).optional().describe("A table's: only the cells in this row, counting from 1."),
-            column: z.int().min(1).optional().describe("A table's: only the cells in this column, counting from 1."),
-            ...textFormat,
-        })
-        .refine(givesFormat, { message: NO_FORMAT }),
+        "Sets how text looks, as one step to undo: each of its formats that's given, and the rest as it was. It " +
+        "formats a shape's text, a table cell's with `row` and `column`, or the speaker notes' with `notes`: all " +
+        "of it, or the part between `start` and `end` or that `quote` says, as read_slides or find_text gives " +
+        "it. A paragraph format, `align`, `list` and `level`, sets the paragraphs that text is in. A table with " +
+        "`row` alone, `column` alone or neither formats each cell in it, each place `quote` says in them where " +
+        "it's given. A typeface the document hasn't used shows in a stand-in until it loads. Returns how many " +
+        "places it formatted. render_slides shows how it looks.",
+    input: z.strictObject({ ...slideAddress, ...range, ...textFormat }).refine(givesFormat, { message: NO_FORMAT }),
     output: z.object({
-        formatted: z
-            .int()
-            .min(0)
-            .describe("How many places it formatted: each place `text` occurs, else the shape's text or each cell."),
+        formatted: z.int().min(0).describe("How many places it formatted: one, or each cell, or each place in them."),
     }),
-    errors: ["no_slide", "no_shape", "no_text", "no_table", "no_cell", "no_match"],
+    errors: ["no_slide", "no_shape", "no_text", "no_table", "no_cell", "bad_range", "no_match", "ambiguous", "stale"],
     readOnly: false,
     docTypes: ["presentation"],
-    run: async (session, { slide, shape, text, row, column, ...format }) => {
+    run: async (session, input) => {
+        const { slide, notes, shape, row, column, start, end, quote, ...format } = input;
         const properties = formatProperties(format);
-        const { node } = shapeOn(session, slide, shape);
-        const commands: UDocCommand[] = [];
-        let formatted = 0;
-        if ("graphicFrame" in node && "table" in node.graphicFrame.graphic) {
-            const table = tableOn(session, slide, shape);
-            const cells = cellsFormatted(cellsAt(table, row, column), text, properties);
-            if (text !== undefined && cells.formatted === 0) {
-                throw new ToolError("no_match", `Table ${shape}'s cells don't say \`${text}\`, as written. ${READ}`);
+        const address = { slide, notes, shape, row, column };
+        let commands: UDocCommand[];
+        let formatted = 1;
+        const container: ShapeContainerRef = notes ? { notes: slide } : { slide };
+        const { node } = shapeIn(session, container, shape);
+        const table =
+            "graphicFrame" in node && "table" in node.graphicFrame.graphic
+                ? node.graphicFrame.graphic.table
+                : undefined;
+        if (table && (row === undefined || column === undefined)) {
+            // Cells of a table, each place in them a quote says.
+            if (start !== undefined || end !== undefined) {
+                throw new ToolError(
+                    "no_cell",
+                    "`start` and `end` are in one cell's text: give its `row` and `column`.",
+                );
             }
-            commands.push(...cells.commands.map((command) => editing(table, command)));
+            const grid = gridOf(table, `table ${shape}`, "delete_shapes deletes the table");
+            const cells = cellsFormatted(cellsAt(grid, row, column), quote, properties);
+            if (quote !== undefined && cells.formatted === 0) {
+                throw new ToolError("no_match", `Table ${shape}'s cells don't say \`${quote}\`, as written.`);
+            }
+            commands = cells.commands.map((command) => ({
+                presentation: { editShape: { container, command: { editShapeTable: { id: shape, command } } } },
+            }));
             formatted = cells.formatted;
         } else {
-            if (row !== undefined || column !== undefined) {
-                throw new ToolError("no_table", `Shape ${shape} isn't a table: \`row\` and \`column\` are a table's.`);
-            }
-            if (!("shape" in node)) throw new ToolError("no_text", `Shape ${shape} ${textless(node)}`);
-            const story = node.shape.textBody?.story;
-            if (!story) {
-                throw new ToolError("no_text", `Shape ${shape} has no text to format: set_shape_text gives it some.`);
-            }
-            // All of it, its last paragraph's end too, as all of it selected is.
-            const ranges =
-                text === undefined ? [{ start: 0, end: storyUnits(story).length }] : occurrences(story, text);
-            if (ranges.length === 0) {
-                throw new ToolError("no_match", `Shape ${shape}'s text doesn't say \`${text}\`, as written. ${READ}`);
-            }
-            for (const range of ranges) {
-                for (const command of patches(range, properties)) {
-                    commands.push({
-                        presentation: {
-                            editShape: { container: { slide }, command: { editShapeText: { id: shape, command } } },
-                        },
-                    });
-                }
-            }
-            formatted = ranges.length;
+            commands = formatting(slideTextAt(session, address), { start, end, quote }, properties);
         }
-        session.beginUndoGroup();
-        try {
-            for (const command of commands) session.execute(command);
-        } finally {
-            session.endUndoGroup();
-        }
+        executeAll(session, commands);
         return { formatted };
     },
 });

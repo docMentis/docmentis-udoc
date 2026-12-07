@@ -1,9 +1,11 @@
-import type { ParagraphStyleSummary, TextDrawing, TextParagraph, WasmSession } from "@docmentis/udoc-wasm";
+import type { ParagraphStyleSummary, TextDrawing, TextParagraph, TextStoryPointer } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { pointer } from "../../address.ts";
+import { ToolError } from "../../error.ts";
 import { anyShape, kindOf, SHAPE_KINDS, type ShapeKind } from "../../shapes.ts";
 import { tableText } from "../../table.ts";
-import { drawingsIn, type FlowBlock, readText, flowOf, paragraphText } from "../../text.ts";
+import { blocksOf, drawingsIn, type PlacedBlock, paragraphText, readText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 
 /** The most characters of blocks one call gives back, as JSON: some 15,000 tokens. */
@@ -20,18 +22,20 @@ interface DrawingRead {
     alt?: string;
 }
 
-/** A block of the body, as read: a paragraph, or a table. */
+/** A block of a section's body, as read: a paragraph, or a table. */
 interface BlockRead {
-    n: number;
     kind: "paragraph" | "table";
+    start: TextStoryPointer;
+    end: TextStoryPointer;
     style?: string;
     text?: string;
-    table?: string[][];
+    table?: string;
+    cells?: string[][];
     drawings?: DrawingRead[];
 }
 
 const drawing = z.object({
-    id: z.string().describe("Its id."),
+    id: z.string().describe("Its id, a text box's address's `drawing`."),
     name: z.string().describe("Its name, such as `Picture 1`. Empty for one without."),
     kind: z
         .enum(SHAPE_KINDS)
@@ -42,80 +46,116 @@ const drawing = z.object({
     alt: z.string().optional().describe("Its alternative text, which describes a picture to who can't see it."),
 });
 
+/** Where a read starts, or goes on from. */
+const place = z.strictObject({
+    section: z.string().describe("The id of the section."),
+    start: pointer.describe("A place in its text: the read starts with the block it's in."),
+});
+
 /** What a Word document's body holds: its paragraphs and tables, in reading order. */
 export const wordprocessingReadDocument = defineTool({
     name: "read_document",
     description:
-        "Reads the body of the document, blocks `from` to `to`, all of them by default: each paragraph's text " +
-        "and the paragraph style it's in, such as `heading 1`, each table's cells, and the pictures and text " +
-        "boxes in the text. Blocks are numbered through the body in reading order, a paragraph or a whole table " +
-        "each, and `count` says how many there are. Text reads with its tracked changes made. It doesn't read " +
-        "headers, footers, footnotes or comments, or say how text looks beyond its style. On a large document " +
-        "it stops short to keep its answer short, and `next` says where to go on: find_text finds the text you " +
-        "need. Others may be editing as you read, which can change what a block holds, and its number.",
+        "Reads the body of the document, section by section, from its start or `from` a place in it: each " +
+        "paragraph's text and the paragraph style it's in, such as `heading 1`, each table's cells, and the " +
+        "pictures and text boxes in the text. Each paragraph and table comes with the `start` and `end` of " +
+        "where it is in its section's text: with the section's id, the address the editing tools take, as " +
+        "find_text gives one for each match. Text reads with its tracked changes made. It doesn't read headers, " +
+        "footers, footnotes or comments, or say how text looks beyond its style. On a large document it stops " +
+        "short to keep its answer short, and `next` says where to go on: find_text finds the text you need. " +
+        "Others may be editing as you read, which moves what follows their edit, so an edit quotes what it " +
+        "means to change.",
     input: z.strictObject({
-        from: z.int().min(1).default(1).describe("The number of the first block to read."),
-        to: z.int().min(1).optional().describe("The number of the last block to read. Absent for the last of all."),
-    }),
-    output: z.object({
-        count: z.int().min(0).describe("How many blocks the body has."),
-        blocks: z.array(
-            z.object({
-                n: z.int().min(1).describe("Its number, counting from 1 through the body in reading order."),
-                kind: z.enum(["paragraph", "table"]).describe("What it is."),
-                style: z
-                    .string()
-                    .optional()
-                    .describe(
-                        "The name of the paragraph style a paragraph is in, such as `heading 1` or `List Bullet`. " +
-                            "Absent for one in the document's default style.",
-                    ),
-                text: z
-                    .string()
-                    .optional()
-                    .describe(
-                        "A paragraph's text, empty for an empty paragraph. A line break is a line's end, a page " +
-                            "break a form feed, `\\f`.",
-                    ),
-                table: z.array(z.array(z.string())).optional().describe("A table's cells' text, row by row."),
-                drawings: z
-                    .array(drawing)
-                    .optional()
-                    .describe("The pictures and shapes in a paragraph's text, in order. Absent for one without."),
-            }),
-        ),
-        next: z
-            .int()
-            .min(1)
+        from: place
             .optional()
             .describe(
-                "The number of the next block to read, where this stopped short of `to` to keep its answer " +
-                    "short: read again from it. Absent where it read through `to`.",
+                "Where to start: `next` from a read that stopped short, or a place find_text gives. Absent for the start.",
             ),
     }),
+    output: z.object({
+        sections: z.array(
+            z.object({
+                section: z.string().describe("Its id, every address in it starts with."),
+                blocks: z
+                    .array(
+                        z.object({
+                            kind: z.enum(["paragraph", "table"]).describe("What it is."),
+                            start: pointer.describe("Where it starts in its section's text."),
+                            end: pointer.describe("Where it ends: a paragraph's, short of its end."),
+                            style: z
+                                .string()
+                                .optional()
+                                .describe(
+                                    "The name of the paragraph style a paragraph is in, such as `heading 1` or " +
+                                        "`List Bullet`. Absent for one in the document's default style.",
+                                ),
+                            text: z
+                                .string()
+                                .optional()
+                                .describe(
+                                    "A paragraph's text, empty for an empty paragraph. A line break is a line's end, " +
+                                        "a page break a form feed, `\\f`.",
+                                ),
+                            table: z.string().optional().describe("A table's id, a cell's address's `table`."),
+                            cells: z
+                                .array(z.array(z.string()))
+                                .optional()
+                                .describe("A table's cells' text, row by row: a cell's address's `row` and `column`."),
+                            drawings: z
+                                .array(drawing)
+                                .optional()
+                                .describe(
+                                    "The pictures and shapes in a paragraph's text, in order. Absent for one without.",
+                                ),
+                        }),
+                    )
+                    .describe("Its paragraphs and tables, in reading order."),
+            }),
+        ),
+        next: place
+            .optional()
+            .describe("Where to go on, where this stopped short to keep its answer short: read again `from` it."),
+    }),
+    errors: ["no_section"],
     readOnly: true,
     docTypes: ["wordprocessing"],
-    run: async (session, { from, to }) => {
-        const flow = bodyOf(session);
-        const last = Math.min(to ?? flow.length, flow.length);
-        const named = styleNames(session.paragraphStyleSummaries());
-        const blocks = [];
-        let size = 0;
-        for (let n = from; n <= last; n++) {
-            const block = read(flow[n - 1]!, n, named);
-            size += JSON.stringify(block).length;
-            // Always at least one block, however much it holds.
-            if (size > LIMIT && blocks.length > 0) return { count: flow.length, blocks, next: n };
-            blocks.push(block);
+    run: async (session, { from }) => {
+        const { model } = session.wordprocessing;
+        const ids = model.root.sectionIds();
+        const first = from === undefined ? 0 : ids.indexOf(from.section);
+        if (first < 0) {
+            throw new ToolError("no_section", `The document has no section with the id ${from!.section}.`);
         }
-        return { count: flow.length, blocks };
+        const named = styleNames(session.paragraphStyleSummaries());
+        const sections: { section: string; blocks: BlockRead[] }[] = [];
+        let size = 0;
+        let read = 0;
+        for (const [index, section] of ids.slice(first).entries()) {
+            const story = model.section(section).story();
+            if (!story) continue;
+            const blocks: BlockRead[] = [];
+            const offset = index === 0 && from !== undefined ? from.start.offset : 0;
+            for (const placed of blocksOf(story)) {
+                if (!reaches(placed, offset)) continue;
+                const block = blockRead(placed, named);
+                size += JSON.stringify(block).length;
+                // Always at least one block, however much it holds.
+                if (size > LIMIT && read > 0) {
+                    if (blocks.length > 0) sections.push({ section, blocks });
+                    return { sections, next: { section, start: placed.start } };
+                }
+                blocks.push(block);
+                read++;
+            }
+            if (blocks.length > 0) sections.push({ section, blocks });
+        }
+        return { sections };
     },
 });
 
-/** The paragraphs and tables of the document's body, section by section, in reading order. */
-function bodyOf(session: WasmSession): FlowBlock[] {
-    const { model } = session.wordprocessing;
-    return model.root.sectionIds().flatMap((id) => [...flowOf(model.section(id).story()?.blocks ?? [])]);
+/** Whether `placed` is at `offset` or past it: a paragraph through its end, a table short of the block after. */
+function reaches({ block, end }: PlacedBlock, offset: number): boolean {
+    return "table" in block ? end.offset > offset : end.offset >= offset;
 }
 
 /** Each paragraph style's name by its id, but the default style's, which a paragraph in it isn't said to be in. */
@@ -123,15 +163,19 @@ function styleNames(styles: readonly ParagraphStyleSummary[]): Map<string, strin
     return new Map(styles.map((style) => [style.id, style.default ? undefined : style.name]));
 }
 
-/** `block`, numbered `n`, read: a paragraph's style, text and drawings, or a table's cells. */
-function read(block: FlowBlock, n: number, named: Map<string, string | undefined>): BlockRead {
-    if ("table" in block) return { n, kind: "table", table: tableText(block.table.table, readText) };
+/** `placed`, read: where it is, and a paragraph's style, text and drawings, or a table's id and cells. */
+function blockRead({ block, start, end }: PlacedBlock, named: Map<string, string | undefined>): BlockRead {
+    if ("table" in block) {
+        const { table } = block.table;
+        return { kind: "table", start, end, table: table.id, cells: tableText(table, readText) };
+    }
     const { paragraph } = block;
     const style = styleOf(paragraph, named);
     const drawings = drawingsIn(paragraph.spans).map(drawingRead);
     return {
-        n,
         kind: "paragraph",
+        start,
+        end,
         ...(style !== undefined ? { style } : {}),
         text: paragraphText(paragraph),
         ...(drawings.length > 0 ? { drawings } : {}),

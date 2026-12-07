@@ -2,7 +2,7 @@
  * Calling a tool: the call reaching its tool and resolving with what it
  * returns, and each failure rejected, its message saying why. The session is
  * a stand-in that knows only its doc type and the one match its search finds,
- * so no engine is loaded.
+ * in no text it can select, so no engine is loaded.
  */
 
 import assert from "node:assert/strict";
@@ -19,7 +19,11 @@ function sessionOf(docType: UDocType | undefined): WasmSession {
         ],
         next: null,
     };
-    return { docType: () => docType, search: () => batch } as unknown as WasmSession;
+    return {
+        docType: () => docType,
+        search: () => batch,
+        searchMatchSelection: () => undefined,
+    } as unknown as WasmSession;
 }
 
 test("a call returns what its tool returns, typed by the tool's name", async () => {
@@ -35,7 +39,7 @@ test("a tool the document doesn't have is refused, naming those it has", async (
         message:
             "There is no tool `add_chart` for this document. Its tools are `get_editor_state`, `get_structure`, " +
             "`list_slides`, `read_slides`, `render_slides`, `find_text`, `list_comments`, `find_and_replace_text`, " +
-            "`set_shape_text`, `set_text_format`, `set_table_cells`, `add_table_rows`, `add_table_columns`, " +
+            "`set_text`, `set_text_format`, `set_table_cells`, `add_table_rows`, `add_table_columns`, " +
             "`delete_table_rows`, `delete_table_columns`, `set_shape_box`, `delete_shapes`, `set_shapes_hidden`, " +
             "`add_slide`, `duplicate_slides`, `move_slides`, `delete_slides`, `set_slides_hidden`, " +
             "`set_slides_layout`, `add_comment`, `add_comment_reply`, `set_comment_resolved`, `delete_comments`, " +

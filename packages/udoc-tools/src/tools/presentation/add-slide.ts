@@ -10,7 +10,7 @@ export const presentationAddSlide = defineTool({
     name: "add_slide",
     description:
         "Adds a slide, as one step to undo, as the editor's New Slide does: built on a slide layout, with the " +
-        "layout's placeholders for its title, its body and the like, empty, for set_shape_text to fill. The " +
+        "layout's placeholders for its title, its body and the like, empty, for set_text to fill. The " +
         "slides from where it goes on move down one. Returns its number, its id and its placeholders.",
     input: z.strictObject({
         at: z.int().min(1).optional().describe("The number it's to have. Absent for after the last slide."),

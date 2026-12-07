@@ -105,7 +105,7 @@ test("whole sections are told by name, the collaborator on their first slide", a
     ]);
 });
 
-test("text in a shape is told by the shape's name and the text, and the notes it's in", async () => {
+test("text in a shape is told by the shape's name, the text and where it is, and the notes it's in", async () => {
     const asked: ShapeContainerRef[] = [];
     const selection: ShapeSelection = {
         shapeText: ["notes-body", { range: { story: "s", anchor: { offset: 0 }, focus: { offset: 2 } } }],
@@ -128,12 +128,18 @@ test("text in a shape is told by the shape's name and the text, and the notes it
         {
             name: "Alice",
             slide: 2,
-            selected: { textIn: { id: "notes-body", name: "Notes Placeholder 2" }, notes: true, text: "Q3" },
+            selected: {
+                textIn: { id: "notes-body", name: "Notes Placeholder 2" },
+                notes: true,
+                start: { offset: 0 },
+                end: { offset: 2 },
+                text: "Q3",
+            },
         },
     ]);
 });
 
-test("whole shapes are told by name, with their text cut short; a table's cells by its name and their text", async () => {
+test("whole shapes are told by name, with their text cut short; a table's cells by its name and their text, a cell's text by where it is", async () => {
     const on = (selection: ShapeSelection): PresentationSelection => ({
         shapes: { container: { slide: "d" }, selection },
     });
@@ -164,6 +170,20 @@ test("whole shapes are told by name, with their text cut short; a table's cells 
                     ],
                 }),
             },
+            {
+                selection: on({
+                    shapeTable: [
+                        "table",
+                        {
+                            cellText: {
+                                table: "table",
+                                cell: { row: "r1", column: "c1" },
+                                text: { range: { story: "s", anchor: { offset: 2 }, focus: { offset: 0 } } },
+                            },
+                        },
+                    ],
+                }),
+            },
         ],
         () => tree,
     );
@@ -180,6 +200,17 @@ test("whole shapes are told by name, with their text cut short; a table's cells 
         },
         { slide: 4, selected: { shapes: [{ id: "picture", name: "Picture 2" }] } },
         { slide: 4, selected: { cellsIn: { id: "table", name: "Table 3" }, text: "Q3\t12" } },
+        {
+            slide: 4,
+            selected: {
+                cellsIn: { id: "table", name: "Table 3" },
+                row: 2,
+                column: 2,
+                start: { offset: 0 },
+                end: { offset: 2 },
+                text: "12",
+            },
+        },
     ]);
 });
 
@@ -204,42 +235,46 @@ test("a selection on a slide deleted since, or of shapes gone, tells nothing", a
     ]);
 });
 
-test("live: a collaborator's selection in a shape's text is told by the shape and the text", live, async () => {
-    await withSample("pptx/james-webb-space-telescope.pptx", async (alice) => {
-        await withSample("pptx/james-webb-space-telescope.pptx", async (agent) => {
-            const match = alice
-                .search(0, "James Webb Space Telescope", { caseSensitive: true, fuzzy: false, regex: false })
-                .matches.find(({ page }) => page === 1);
-            assert.ok(match, "the second slide names the telescope");
-            const selection = alice.searchMatchSelection(match.location);
-            assert.ok(selection && "presentation" in selection);
-            const { presentation } = selection;
-            assert.ok(typeof presentation === "object" && "shapes" in presentation);
-            const inside = presentation.shapes.selection;
-            assert.ok("shapeText" in inside, JSON.stringify(inside));
-            alice.setUserInfo("Alice");
-            alice.setSelection(0, selection);
-            agent.mergePresence(alice.presence());
+test(
+    "live: a collaborator's selection in a shape's text is told by the shape, the text and its range",
+    live,
+    async () => {
+        await withSample("pptx/james-webb-space-telescope.pptx", async (alice) => {
+            await withSample("pptx/james-webb-space-telescope.pptx", async (agent) => {
+                const match = alice
+                    .search(0, "James Webb Space Telescope", { caseSensitive: true, fuzzy: false, regex: false })
+                    .matches.find(({ page }) => page === 1);
+                assert.ok(match, "the second slide names the telescope");
+                const selection = alice.searchMatchSelection(match.location);
+                assert.ok(selection && "presentation" in selection);
+                const { presentation } = selection;
+                assert.ok(typeof presentation === "object" && "shapes" in presentation);
+                const inside = presentation.shapes.selection;
+                assert.ok("shapeText" in inside, JSON.stringify(inside));
+                alice.setUserInfo("Alice");
+                alice.setSelection(0, selection);
+                agent.mergePresence(alice.presence());
 
-            const state = await callTool(agent, "get_editor_state", {}, { fileName: "webb.pptx" });
-            assert.deepEqual(state.document, { type: "presentation", format: "pptx", fileName: "webb.pptx" });
-            const [collaborator, ...others] = state.collaborators;
-            assert.deepEqual(others, []);
-            assert.ok(
-                collaborator &&
-                    "selected" in collaborator &&
-                    collaborator.selected &&
-                    "textIn" in collaborator.selected,
-                JSON.stringify(collaborator),
-            );
-            const { textIn } = collaborator.selected;
-            assert.deepEqual(collaborator, {
-                name: "Alice",
-                slide: 2,
-                selected: { textIn, text: "James Webb Space Telescope" },
+                const state = await callTool(agent, "get_editor_state", {}, { fileName: "webb.pptx" });
+                assert.deepEqual(state.document, { type: "presentation", format: "pptx", fileName: "webb.pptx" });
+                const [collaborator, ...others] = state.collaborators;
+                assert.deepEqual(others, []);
+                assert.ok(
+                    collaborator &&
+                        "selected" in collaborator &&
+                        collaborator.selected &&
+                        "textIn" in collaborator.selected,
+                    JSON.stringify(collaborator),
+                );
+                const { textIn } = collaborator.selected;
+                assert.deepEqual(collaborator, {
+                    name: "Alice",
+                    slide: 2,
+                    selected: { textIn, start: { offset: 4 }, end: { offset: 30 }, text: "James Webb Space Telescope" },
+                });
+                assert.equal(textIn.id, inside.shapeText[0]);
+                assert.match(textIn.name, /\S/);
             });
-            assert.equal(textIn.id, inside.shapeText[0]);
-            assert.match(textIn.name, /\S/);
         });
-    });
-});
+    },
+);

@@ -9,6 +9,7 @@ import type {
     TextSelection,
     TextSpan,
     TextStory,
+    TextStoryPointer,
 } from "@docmentis/udoc-wasm";
 
 /**
@@ -39,13 +40,21 @@ export function storyEnd(story: TextStory): number {
 }
 
 /**
- * `story`'s text as {@link storyText} reads it, but as a document's reader
- * reads it: with its tracked changes made, short of what a change deletes or
- * moves away from where it was, and a page break a form feed, `\f`, not a
- * line's end. Not the engine's count: an offset doesn't index it.
+ * `story`'s text as a document's reader reads it, one entry for each of its
+ * offsets, as {@link storyUnits} counts them: with its tracked changes made,
+ * what a change deletes or moves away reading as nothing, and a page break a
+ * form feed, `\f`, not a line's end. A tool's quote is matched against it.
+ */
+export function readUnits(story: TextStory): string[] {
+    return walk(story, true).units;
+}
+
+/**
+ * `story`'s text as {@link readUnits} reads it, short of its last paragraph's
+ * end, as {@link storyText} is.
  */
 export function readText(story: TextStory): string {
-    const { units } = walk(story, true);
+    const units = readUnits(story);
     return (endsWithMark(story.blocks) ? units.slice(0, -1) : units).join("");
 }
 
@@ -59,7 +68,7 @@ export function paragraphText(paragraph: TextParagraph): string {
 /** The drawings in `spans`, in order, a picture or a shape in the text, short of those a tracked change deletes. */
 export function drawingsIn(spans: readonly TextSpan[]): TextDrawing[] {
     const drawings = [];
-    for (const span of leavesOf(spans, true)) if ("drawing" in span) drawings.push(span.drawing);
+    for (const [span, gone] of leavesOf(spans)) if ("drawing" in span && !gone) drawings.push(span.drawing);
     return drawings;
 }
 
@@ -71,21 +80,45 @@ export type FlowBlock = Extract<TextBlock, { paragraph: unknown }> | Extract<Tex
  * control, custom XML or a data binding too, in place of what holds them.
  */
 export function* flowOf(blocks: readonly TextBlock[]): Generator<FlowBlock> {
-    for (const block of blocks) {
-        if ("paragraph" in block || "table" in block) yield block;
-        else if ("control" in block) yield* flowOf(block.control.blocks ?? []);
-        else if ("customXml" in block) yield* flowOf(block.customXml.blocks ?? []);
-        else {
-            const binding = block.binding;
-            if ("choice" in binding) {
-                const { options = [], otherwise } = binding.choice;
-                for (const option of options) yield* flowOf(option.blocks ?? []);
-                yield* flowOf(otherwise?.blocks ?? []);
-            } else {
-                yield* flowOf(("repeat" in binding ? binding.repeat : binding.condition).blocks ?? []);
-            }
-        }
-    }
+    for (const [block] of marked(blocks, undefined)) yield block;
+}
+
+/**
+ * A block of a story's flow, where it is: a paragraph from its first offset
+ * to its end, short of its mark, or a table, the one offset it takes; and the
+ * innermost markup it's in, a content control, say, which a pointer at its
+ * edge names to be inside it.
+ */
+export interface PlacedBlock {
+    readonly block: FlowBlock;
+    readonly start: TextStoryPointer;
+    readonly end: TextStoryPointer;
+}
+
+/** The drawings in `story`'s flow, in reading order, each with the offset it takes: a picture or a shape in the text. */
+export function drawingsOf(story: TextStory): { drawing: TextDrawing; offset: number }[] {
+    return walk(story).drawings;
+}
+
+/** The blocks of `story`'s flow, in reading order, each where it is. */
+export function blocksOf(story: TextStory): PlacedBlock[] {
+    return walk(story).blocks;
+}
+
+/** The block of `story`'s flow `offset` is in, or at the end of: its last for an offset past them all. */
+export function blockAt(story: TextStory, offset: number): PlacedBlock | undefined {
+    const blocks = blocksOf(story);
+    return blocks[indexAt(blocks, offset)];
+}
+
+/**
+ * The index of the block of `blocks`, a flow's, `offset` is in: a paragraph
+ * through its end, a table short of the block after it; their last for an
+ * offset past them all, and -1 for none.
+ */
+export function indexAt(blocks: readonly PlacedBlock[], offset: number): number {
+    const index = blocks.findIndex(({ block, end }) => ("table" in block ? offset < end.offset : offset <= end.offset));
+    return index < 0 ? blocks.length - 1 : index;
 }
 
 /** `text` on one line: its words, between single spaces. */
@@ -112,19 +145,40 @@ export function selectedText(story: TextStory, selection: TextSelection): string
  * marks bracket. Undefined for a comment without marks in it.
  */
 export function commentedText(story: TextStory, comment: string): string | undefined {
-    const { units, starts, ends } = walk(story);
-    const [start, end] = [starts.get(comment), ends.get(comment)];
-    return start !== undefined && end !== undefined ? units.slice(start + 1, end).join("") : undefined;
+    const range = commentedRange(story, comment);
+    return range && readUnits(story).slice(range.start, range.end).join("");
+}
+
+/** The offsets comment `comment`'s marks in `story` bracket, between them. Undefined for a comment without marks in it. */
+export function commentedRange(story: TextStory, comment: string): { start: number; end: number } | undefined {
+    return commentedRanges(story).get(comment);
+}
+
+/** The offsets each comment's marks in `story` bracket, between them, by the comment's id. */
+export function commentedRanges(story: TextStory): Map<string, { start: number; end: number }> {
+    const { starts, ends } = walk(story);
+    const ranges = new Map<string, { start: number; end: number }>();
+    for (const [comment, start] of starts) {
+        const end = ends.get(comment);
+        if (end !== undefined) ranges.set(comment, { start: start + 1, end });
+    }
+    return ranges;
 }
 
 /**
- * Each place `text` occurs in `story`, as a reader reads it, a paragraph's end
- * a line's: the offsets it runs between, in order, none overlapping. Matched
- * as written.
+ * Each place `text` occurs in `story`, as {@link readUnits} reads it, a
+ * paragraph's end a line's, between offsets `within` where it's given: the
+ * offsets it runs between, in order, none overlapping. Matched as written.
  */
-export function occurrences(story: TextStory, text: string): { start: number; end: number }[] {
+export function occurrences(
+    story: TextStory,
+    text: string,
+    within?: { start: number; end: number },
+): { start: number; end: number }[] {
     if (text === "") return [];
-    const units = storyUnits(story);
+    const all = readUnits(story);
+    const from = within?.start ?? 0;
+    const units = within ? all.slice(from, within.end) : all;
     // The offset each character of the text read is at.
     const owner: number[] = [];
     units.forEach((unit, offset) => {
@@ -133,7 +187,7 @@ export function occurrences(story: TextStory, text: string): { start: number; en
     const read = units.join("");
     const found = [];
     for (let at = read.indexOf(text); at >= 0; at = read.indexOf(text, at + text.length)) {
-        found.push({ start: owner[at]!, end: owner[at + text.length - 1]! + 1 });
+        found.push({ start: from + owner[at]!, end: from + owner[at + text.length - 1]! + 1 });
     }
     return found;
 }
@@ -150,6 +204,57 @@ export function rewriting(story: TextStory | undefined, text: string): TextComma
     const end = story ? storyEnd(story) : 0;
     const fragment: TextFragment = text === "" ? { blocks: [] } : { blocks: paragraphs(story, lines) };
     return { replaceText: { range: { start: { offset: 0 }, end: { offset: end } }, fragment } };
+}
+
+/**
+ * Replacing `range` of `story` with `text`, a paragraph per line, in the
+ * format of the text where it starts: its first character's, else the
+ * character's before it, and its paragraph's. The engine keeps the paragraph
+ * at each end of what's replaced, so a line's end splits the paragraph, and
+ * the last line joins what follows. Empty `text` deletes it.
+ */
+export function replacing(
+    story: TextStory,
+    range: { start: TextStoryPointer; end: TextStoryPointer },
+    text: string,
+): TextCommand {
+    const lines = text.replace(/\r\n?/gu, "\n").split("\n");
+    const { paragraph, characters } = formatAt(story, range.start.offset);
+    const mark = paragraph?.end !== undefined && paragraph.end !== "none" ? paragraph.end.mark.properties : characters;
+    const blocks: TextBlock[] = lines.map((line) => ({
+        paragraph: {
+            properties: paragraph?.properties ?? { props: [] },
+            end: { mark: { properties: mark } },
+            spans: line ? [{ regular: { properties: characters, text: line } }] : [],
+        },
+    }));
+    return { replaceText: { range, fragment: { blocks: text === "" ? [] : blocks } } };
+}
+
+/**
+ * The format at `offset` of `story`: its paragraph's, and its character's,
+ * else the one's before it in the paragraph, else its paragraph mark's.
+ */
+export function formatAt(
+    story: TextStory,
+    offset: number,
+): { paragraph: TextParagraph | undefined; characters: TextCharacterProperties } {
+    const placed = blockAt(story, offset);
+    if (!placed || !("paragraph" in placed.block)) return { paragraph: undefined, characters: UNFORMATTED };
+    const { paragraph } = placed.block;
+    let at = placed.start.offset;
+    let before: TextCharacterProperties | undefined;
+    for (const [span] of leavesOf(paragraph.spans)) {
+        const length = "regular" in span ? Array.from(span.regular.text).length : 1;
+        if ("regular" in span) {
+            if (offset >= at && offset < at + length) return { paragraph, characters: span.regular.properties };
+            if (at < offset) before = span.regular.properties;
+            else if (before === undefined) return { paragraph, characters: span.regular.properties };
+        }
+        at += length;
+    }
+    const mark = paragraph.end !== undefined && paragraph.end !== "none" ? paragraph.end.mark.properties : undefined;
+    return { paragraph, characters: before ?? mark ?? UNFORMATTED };
 }
 
 /** `lines` as paragraphs, each in the format of `story`'s paragraph in its place, the last in its last's. */
@@ -183,23 +288,39 @@ function paragraphsIn(blocks: readonly TextBlock[]): TextParagraph[] {
 }
 
 /**
- * What a walk through a story gathers: its units, and the unit each comment's
- * marks are, by its id; and whether it reads it as {@link readText} does.
+ * What a walk through a story gathers: its units, as the engine counts them
+ * or, `reading`, as a reader reads them; the unit each comment's marks are, by
+ * its id; and the blocks of its flow, each where it is.
  */
 interface Walk {
     readonly units: string[];
     readonly starts: Map<string, number>;
     readonly ends: Map<string, number>;
+    readonly blocks: PlacedBlock[];
+    readonly drawings: { drawing: TextDrawing; offset: number }[];
     readonly reading: boolean;
 }
 
 function walking(reading: boolean): Walk {
-    return { units: [], starts: new Map(), ends: new Map(), reading };
+    return { units: [], starts: new Map(), ends: new Map(), blocks: [], drawings: [], reading };
 }
 
 function walk(story: TextStory, reading = false): Walk {
     const walked = walking(reading);
-    countBlocks(story.blocks, walked);
+    for (const [block, markup] of marked(story.blocks, undefined)) {
+        const at = (offset: number): TextStoryPointer => (markup !== undefined ? { offset, markup } : { offset });
+        const start = walked.units.length;
+        if ("table" in block) {
+            walked.units.push("");
+            walked.blocks.push({ block, start: at(start), end: at(start + 1) });
+            continue;
+        }
+        const { spans, end } = block.paragraph;
+        countSpans(spans, walked);
+        walked.blocks.push({ block, start: at(start), end: at(walked.units.length) });
+        // A paragraph ends with its mark unless it says it has none.
+        if (end !== "none") walked.units.push("\n");
+    }
     return walked;
 }
 
@@ -213,61 +334,77 @@ function endsWithMark(blocks: readonly TextBlock[]): boolean {
     return false;
 }
 
-function countBlocks(blocks: readonly TextBlock[], walked: Walk): void {
-    for (const block of flowOf(blocks)) {
-        if ("table" in block) {
-            walked.units.push("");
-            continue;
+/**
+ * The paragraphs and tables of `blocks`, in reading order, each with the
+ * innermost markup it's in, `markup` where it's in none of `blocks`' own: a
+ * content control, custom XML, or a data binding's place.
+ */
+function* marked(blocks: readonly TextBlock[], markup: string | undefined): Generator<[FlowBlock, string | undefined]> {
+    for (const block of blocks) {
+        if ("paragraph" in block || "table" in block) yield [block, markup];
+        else if ("control" in block) yield* marked(block.control.blocks ?? [], block.control.control.id);
+        else if ("customXml" in block) yield* marked(block.customXml.blocks ?? [], block.customXml.customXml.id);
+        else {
+            const binding = block.binding;
+            if ("choice" in binding) {
+                const { options = [], otherwise } = binding.choice;
+                for (const option of options) yield* marked(option.blocks ?? [], option.binding.id);
+                if (otherwise) yield* marked(otherwise.blocks ?? [], otherwise.binding.id);
+            } else {
+                const place = "repeat" in binding ? binding.repeat : binding.condition;
+                yield* marked(place.blocks ?? [], place.binding.id);
+            }
         }
-        const { spans, end } = block.paragraph;
-        countSpans(spans, walked);
-        // A paragraph ends with its mark unless it says it has none.
-        if (end !== "none") walked.units.push("\n");
     }
 }
 
 function countSpans(spans: readonly TextSpan[], walked: Walk): void {
-    const { units } = walked;
-    for (const span of leavesOf(spans, walked.reading)) {
-        if ("regular" in span) units.push(...span.regular.text);
-        else if ("break" in span) units.push(walked.reading && span.break.kind === "page" ? "\f" : "\n");
-        else if ("tab" in span) units.push("\t");
-        else if ("simpleField" in span) units.push(span.simpleField.result ?? "");
+    const { units, reading } = walked;
+    for (const [span, gone] of leavesOf(spans)) {
+        // What a tracked change takes away reads as nothing, its count kept.
+        const blank = reading && gone;
+        if ("regular" in span) for (const character of span.regular.text) units.push(blank ? "" : character);
+        else if ("break" in span) units.push(blank ? "" : reading && span.break.kind === "page" ? "\f" : "\n");
+        else if ("tab" in span) units.push(blank ? "" : "\t");
+        else if ("simpleField" in span) units.push(blank ? "" : (span.simpleField.result ?? ""));
         else if ("commentRangeStart" in span) {
             walked.starts.set(span.commentRangeStart.comment, units.length);
             units.push("");
         } else if ("commentRangeEnd" in span) {
             walked.ends.set(span.commentRangeEnd.comment, units.length);
             units.push("");
-        } else units.push("");
+        } else {
+            if ("drawing" in span) walked.drawings.push({ drawing: span.drawing, offset: units.length });
+            units.push("");
+        }
     }
 }
 
 /**
- * The spans of `spans` that hold no others, in order: those in a content
- * control, custom XML, a smart tag, a tracked change or a data binding too,
- * in place of what holds them. Where `made`, with the tracked changes made:
- * none a change deletes, or moves away from where it was.
+ * The spans of `spans` that hold no others, in order, each with whether a
+ * tracked change takes it away, deleting it or moving it from where it is:
+ * those in a content control, custom XML, a smart tag, a tracked change or a
+ * data binding too, in place of what holds them.
  */
-function* leavesOf(spans: readonly TextSpan[], made: boolean): Generator<TextSpan> {
+function* leavesOf(spans: readonly TextSpan[], gone = false): Generator<[TextSpan, boolean]> {
     for (const span of spans) {
-        if ("control" in span) yield* leavesOf(span.control.spans ?? [], made);
-        else if ("customXml" in span) yield* leavesOf(span.customXml.spans ?? [], made);
-        else if ("smartTag" in span) yield* leavesOf(span.smartTag.spans ?? [], made);
+        if ("control" in span) yield* leavesOf(span.control.spans ?? [], gone);
+        else if ("customXml" in span) yield* leavesOf(span.customXml.spans ?? [], gone);
+        else if ("smartTag" in span) yield* leavesOf(span.smartTag.spans ?? [], gone);
         else if ("revision" in span) {
-            if (!made || !removes(span.revision.revision)) yield* leavesOf(span.revision.spans ?? [], made);
+            yield* leavesOf(span.revision.spans ?? [], gone || removes(span.revision.revision));
         } else if ("binding" in span) {
             const binding = span.binding;
             if ("choice" in binding) {
                 const { options = [], otherwise } = binding.choice;
-                for (const option of options) yield* leavesOf(option.spans ?? [], made);
-                yield* leavesOf(otherwise?.spans ?? [], made);
+                for (const option of options) yield* leavesOf(option.spans ?? [], gone);
+                yield* leavesOf(otherwise?.spans ?? [], gone);
             } else {
                 const inner =
                     "variable" in binding ? binding.variable : "repeat" in binding ? binding.repeat : binding.condition;
-                yield* leavesOf(inner.spans ?? [], made);
+                yield* leavesOf(inner.spans ?? [], gone);
             }
-        } else yield span;
+        } else yield [span, gone];
     }
 }
 

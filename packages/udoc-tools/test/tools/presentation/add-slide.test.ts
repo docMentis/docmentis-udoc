@@ -107,7 +107,7 @@ test("live: a slide added on a layout, filled, and undone", live, async () => {
         );
         for (const { id, placeholder } of added.shapes) {
             const text = placeholder === "title" ? "Next steps" : "Plan\nBuild";
-            await callTool(session, "set_shape_text", { slide: added.id, shape: id, text });
+            await callTool(session, "set_text", { slide: added.id, shape: id, text });
         }
         const [slide] = (await callTool(session, "read_slides", { from: 3, to: 3 })).slides;
         assert.equal(slide!.id, added.id);
