@@ -1,6 +1,18 @@
 import type { UDocType, WasmSession } from "@docmentis/udoc-wasm";
 import type * as z from "zod";
 
+/**
+ * What the host knows of the document that its session doesn't, which a tool
+ * may tell the model. Each is left out where the host doesn't know it.
+ */
+export interface ToolContext {
+    /**
+     * The name of the file the document was opened from, or last saved as,
+     * such as `Q3 review.pptx`.
+     */
+    readonly fileName?: string;
+}
+
 /** A tool. It runs in the worker that holds the session. */
 export interface Tool<
     Name extends string = string,
@@ -29,12 +41,13 @@ export interface Tool<
     /** The doc types it works on. */
     readonly docTypes: readonly UDocType[];
     /**
-     * Runs the tool on the session, with its checked input. Resolves with its
+     * Runs the tool on the session, with its checked input and what the host
+     * knows of the document. Resolves with its
      * output, or rejects with a `ToolError` for one of its own failures, its
      * code one of its `errors`. Anything else it throws reaches the caller as
      * a `UDocError`: one it threw as it is, anything else as an `internal` one.
      */
-    run(session: WasmSession, input: z.infer<Input>): Promise<z.infer<Output>>;
+    run(session: WasmSession, input: z.infer<Input>, context: ToolContext): Promise<z.infer<Output>>;
 }
 
 /** Types a tool's `run` by its `input` and `output`, and keeps the types of its name and its `errors`. */

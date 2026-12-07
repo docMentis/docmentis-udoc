@@ -219,7 +219,11 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 return { id, ok: true, result: listTools(opened().docType()!, request.options) };
             case "callTool":
                 try {
-                    return { id, ok: true, result: { output: await callTool(opened(), request.name, request.input) } };
+                    return {
+                        id,
+                        ok: true,
+                        result: { output: await callTool(opened(), request.name, request.input, request.context) },
+                    };
                 } catch (error) {
                     // The tool's own failure crosses as itself, with its code;
                     // any other, as any failure does.

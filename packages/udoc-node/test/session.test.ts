@@ -193,6 +193,15 @@ test("an unlock tells the doc type and format an encrypted package's bytes didn'
     assert.equal(session.needsPassword, false);
 });
 
+test("what the host knows of the document goes to the thread with the call", async () => {
+    const thread = new FakeThread();
+    const session = sessionOn(thread);
+    void session.callTool("get_editor_state", {}, { fileName: "Q3 review.pptx" });
+    const [call] = thread.posted;
+    assert.ok(call?.type === "callTool");
+    assert.deepEqual(call.context, { fileName: "Q3 review.pptx" });
+});
+
 test("a tool's call goes to the thread as it is, and comes back as its output or its failure", async () => {
     const thread = new FakeThread();
     const session = sessionOn(thread);
@@ -212,6 +221,7 @@ test("a tool's call goes to the thread as it is, and comes back as its output or
     assert.ok(call?.type === "callTool");
     assert.equal(call.name, "find_text");
     assert.deepEqual(call.input, { query: "Q3 Results" });
+    assert.deepEqual(call.context, {}, "a call that gives no context gives an empty one");
     const tools = [{ name: "find_text", description: "Finds text in the document.", readOnly: true }];
     thread.reply({ id: thread.posted[0]!.id, ok: true, result: tools as never });
     thread.reply({ id: thread.posted[1]!.id, ok: true, result: { output: { matches: [], more: false } } });

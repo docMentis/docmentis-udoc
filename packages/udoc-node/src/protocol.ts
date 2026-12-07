@@ -2,7 +2,7 @@
 
 import type { MessagePort } from "node:worker_threads";
 
-import type { ToolDefinition, ToolListOptions } from "@docmentis/udoc-tools";
+import type { ToolContext, ToolDefinition, ToolListOptions } from "@docmentis/udoc-tools";
 import type {
     Automation,
     BindingReport,
@@ -101,7 +101,7 @@ export type WorkerRequest =
     | { id: number; type: "mergePresence"; presence: Uint8Array }
     | { id: number; type: "execute"; command: UDocCommand }
     | { id: number; type: "listTools"; options: ToolListOptions }
-    | { id: number; type: "callTool"; name: string; input: unknown }
+    | { id: number; type: "callTool"; name: string; input: unknown; context: ToolContext }
     | { id: number; type: "automation" }
     | { id: number; type: "bindings" };
 

@@ -3186,7 +3186,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 const writes =
                     docType !== undefined &&
                     listTools(docType).some((tool) => tool.name === msg.name && !tool.readOnly);
-                const body = await callTool(session, msg.name, msg.input).then(
+                const body = await callTool(session, msg.name, msg.input, msg.context).then(
                     (output) => ({ output }),
                     (error: unknown) => {
                         // The tool's own failure crosses as itself, with its code.

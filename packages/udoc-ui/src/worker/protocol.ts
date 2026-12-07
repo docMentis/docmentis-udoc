@@ -6,7 +6,7 @@
 // worker.
 
 import type { PerfSummary } from "../performance/index.js";
-import type { ToolListOptions } from "@docmentis/udoc-tools";
+import type { ToolContext, ToolListOptions } from "@docmentis/udoc-tools";
 import type { UDocErrorCode, UDocErrorDetail } from "@docmentis/udoc-wasm/error";
 import type {
     AcroFormField,
@@ -2355,12 +2355,14 @@ export interface ListToolsRequest {
 
 /**
  * Run the udoc-tools tool `name` on the session with `input`, as a model or a
- * program called it. Replies with a {@link CallToolReply}.
+ * program called it, and `context`, what the host knows of the document that
+ * the session doesn't. Replies with a {@link CallToolReply}.
  */
 export interface CallToolRequest {
     type: "callTool";
     name: string;
     input: unknown;
+    context: ToolContext;
 }
 
 /**

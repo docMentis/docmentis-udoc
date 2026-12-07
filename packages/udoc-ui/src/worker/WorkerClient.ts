@@ -75,7 +75,7 @@ import type {
     WordprocessingOutline,
 } from "@docmentis/udoc-wasm";
 import { UDocError } from "@docmentis/udoc-wasm/error";
-import type { ToolDefinition, ToolListOptions } from "@docmentis/udoc-tools";
+import type { ToolContext, ToolDefinition, ToolListOptions } from "@docmentis/udoc-tools";
 import type {
     AnchorShift,
     BindingEntry,
@@ -1232,12 +1232,12 @@ export class WorkerClient {
     }
 
     /**
-     * Run the udoc-tools tool `name` with `input`. A call of a tool that edits
-     * the document drops the thumbnails, as {@link execute} does, even when the
-     * tool failed.
+     * Run the udoc-tools tool `name` with `input`, and `context`, what the host
+     * knows of the document. A call of a tool that edits the document drops
+     * the thumbnails, as {@link execute} does, even when the tool failed.
      */
-    async callTool(name: string, input: unknown): Promise<CallToolReply> {
-        const reply = (await this.#send({ type: "callTool", name, input })) as CallToolReply;
+    async callTool(name: string, input: unknown, context: ToolContext): Promise<CallToolReply> {
+        const reply = (await this.#send({ type: "callTool", name, input, context })) as CallToolReply;
         if (!reply.readOnly) {
             this.invalidateThumbnails();
             for (const listener of this.#documentChangedListeners) listener();

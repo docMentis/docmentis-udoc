@@ -3,10 +3,22 @@ import type * as z from "zod";
 import type { Tool } from "./tool.ts";
 import { findText } from "./tools/find-text.ts";
 import { findAndReplaceText } from "./tools/find-and-replace-text.ts";
+import { getEditorState } from "./tools/get-editor-state.ts";
+import { presentationGetEditorState } from "./tools/presentation/get-editor-state.ts";
+import { presentationGetStructure } from "./tools/presentation/get-structure.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
+import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
 
-/** Every tool, in the order a model is given them. */
-const CATALOG = [findText, spreadsheetFindText, findAndReplaceText] as const;
+/** Every tool, in the order a model is given them: what's open, then what's in it, then the rest. */
+const CATALOG = [
+    getEditorState,
+    presentationGetEditorState,
+    spreadsheetGetEditorState,
+    presentationGetStructure,
+    findText,
+    spreadsheetFindText,
+    findAndReplaceText,
+] as const;
 
 /**
  * Every tool, for every doc type. A name may recur across doc types, each with

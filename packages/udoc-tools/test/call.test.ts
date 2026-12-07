@@ -32,11 +32,13 @@ test("a tool the document doesn't have is refused, naming those it has", async (
     // @ts-expect-error: no tool has the name, which the types know too.
     await assert.rejects(callTool(sessionOf("presentation"), "add_chart", {}), {
         code: "notFound",
-        message: "There is no tool `add_chart` for this document. Its tools are `find_text`, `find_and_replace_text`.",
+        message:
+            "There is no tool `add_chart` for this document. Its tools are `get_editor_state`, `get_structure`, " +
+            "`find_text`, `find_and_replace_text`.",
     });
     await assert.rejects(callTool(sessionOf("image"), "find_text", { query: "Q3" }), {
         code: "notFound",
-        message: "There is no tool `find_text` for this document. It has none.",
+        message: "There is no tool `find_text` for this document. Its tools are `get_editor_state`.",
     });
 });
 

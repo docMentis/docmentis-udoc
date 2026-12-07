@@ -60,11 +60,20 @@ listed once, by package. Its major and minor version are those of the
   typed by its name, and rejecting with a `ToolError`, exported, for the
   tool's own failure. A tool that edits the document does so as `execute`
   does, so its edit undoes, saves and reaches collaborators as any other. The
-  tools so far: `find_text` finds text in a PDF, a presentation, a Word
-  document or a workbook, each match with its page, or in a workbook its sheet
-  and its cell, and the words around it; `find_and_replace_text` types new
-  text over every match in a presentation or a Word document, as Replace All
-  does, as one step to undo.
+  tools so far: `get_editor_state` says what's open, its format and the name
+  it was opened under, and who else is editing it, each where they are: in a
+  presentation the slide they're on and what they've selected, told by slide
+  number, shape name and text, in a workbook the sheet and the cells, by A1
+  address, and elsewhere the page; in a presentation, `get_structure` lists
+  its slides, each with its
+  title, its slide layout, whether it's hidden, how many words its speaker
+  notes hold and how many comment threads on it are open, with the deck's
+  sections, custom shows and slide size, reading every slide but laying none
+  out; `find_text` finds text in a PDF, a presentation, a Word document or a
+  workbook, each match with its page, or in a workbook its sheet and its cell,
+  and the words around it; `find_and_replace_text` types new text over every
+  match in a presentation or a Word document, as Replace All does, as one step
+  to undo.
 
 #### Changed
 
@@ -88,10 +97,13 @@ listed once, by package. Its major and minor version are those of the
 #### Added
 
 - `UDocSession.listTools()` lists the tools of `@docmentis/udoc-tools` for
-  the document, and `callTool(name, input)` runs one on it, resolving with
-  what the tool returns, typed by its name, and rejecting with a `ToolError`,
-  exported, for the tool's own failure, as the viewer and the editor do, with
-  their tools: `find_text` and `find_and_replace_text` so far.
+  the document, and `callTool(name, input, context)` runs one on it,
+  resolving with what the tool returns, typed by its name, and rejecting with
+  a `ToolError`, exported, for the tool's own failure, as the viewer and the
+  editor do, with their tools: `get_editor_state`, `get_structure`,
+  `find_text` and `find_and_replace_text` so far. `context` gives what the
+  session doesn't know: `{ fileName }`, the name of the document's file, which
+  `get_editor_state` tells the model.
 
 ### udoc-demo
 

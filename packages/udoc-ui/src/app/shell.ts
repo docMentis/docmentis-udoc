@@ -3142,11 +3142,13 @@ export function mountUIShell(
         return outcome;
     }
 
-    // Run a udoc-tools tool on the document. One that edits it is followed by
-    // what follows any edit; one that only reads may have laid pages out, as a
-    // search does, so the layout after it is taken up as a search's is.
+    // Run a udoc-tools tool on the document, telling it the name the document
+    // was opened under. One that edits it is followed by what follows any edit;
+    // one that only reads may have laid pages out, as a search does, so the
+    // layout after it is taken up as a search's is.
     async function callTool(name: string, input: unknown): Promise<unknown> {
-        const reply = await client.callTool(name, input);
+        const context = sourceFilename !== undefined ? { fileName: sourceFilename } : {};
+        const reply = await client.callTool(name, input, context);
         if (reply.readOnly) takeLayout(reply.layout);
         else edited(reply.layout);
         if ("toolError" in reply) throw new ToolError(reply.toolError.code, reply.toolError.message);

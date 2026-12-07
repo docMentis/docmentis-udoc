@@ -26,7 +26,7 @@ import type {
 } from "@docmentis/udoc-wasm";
 import { UDocError } from "@docmentis/udoc-wasm/error";
 import type { UDocErrorCode } from "@docmentis/udoc-wasm/error";
-import type { ToolDefinition, ToolInput, ToolListOptions, ToolOutput } from "@docmentis/udoc-tools";
+import type { ToolContext, ToolDefinition, ToolInput, ToolListOptions, ToolOutput } from "@docmentis/udoc-tools";
 import { ToolError } from "@docmentis/udoc-tools/error";
 
 import type { FontCache } from "./font-cache.js";
@@ -528,16 +528,22 @@ export class UDocSession {
 
     /**
      * Call the tool `name` of `@docmentis/udoc-tools` on the document, with
-     * `input`: one of those {@link listTools} lists. Resolves with what the
-     * tool returns, typed by its name when that's written in the call, in
-     * which case a name no tool has doesn't compile. Rejects with a
-     * `ToolError` for the tool's own failure, its code one the tool declares,
-     * and with a {@link UDocError} otherwise, saying why: no such tool, input
-     * its schema rejects, or the engine failing. A tool that edits the
-     * document does so as {@link execute} does.
+     * `input`: one of those {@link listTools} lists. `context` is what you know
+     * of the document that the session doesn't, such as the name of its file,
+     * which `get_editor_state` tells the model. Resolves with what the tool
+     * returns, typed by its name when that's written in the call, in which
+     * case a name no tool has doesn't compile. Rejects with a `ToolError` for
+     * the tool's own failure, its code one the tool declares, and with a
+     * {@link UDocError} otherwise, saying why: no such tool, input its schema
+     * rejects, or the engine failing. A tool that edits the document does so
+     * as {@link execute} does.
      */
-    async callTool<Name extends string>(name: Name, input: ToolInput<Name>): Promise<ToolOutput<Name>> {
-        const result = await this.#call((id) => ({ id, type: "callTool", name, input }));
+    async callTool<Name extends string>(
+        name: Name,
+        input: ToolInput<Name>,
+        context: ToolContext = {},
+    ): Promise<ToolOutput<Name>> {
+        const result = await this.#call((id) => ({ id, type: "callTool", name, input, context }));
         if ("toolError" in result) throw new ToolError(result.toolError.code, result.toolError.message);
         return result.output as ToolOutput<Name>;
     }
