@@ -1,14 +1,16 @@
 /**
  * `read_slides` in a presentation: each slide's shapes back to front, by what
- * they are and what they say, a group's within it, and its speaker notes; the
- * slides of a range; stopping short at its size limit, saying where to go on;
- * and, live, the demo's sample presentation's.
+ * they are and what they say, a group's within it, and its speaker notes;
+ * where each stands on the slide as laid out, turned or mirrored, and none
+ * on a slide that fails to lay out; the slides of a range; stopping short at
+ * its size limit, saying where to go on; and, live, the demo's sample
+ * presentation's.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ShapeNode } from "@docmentis/udoc-wasm";
+import type { Affine, Rect, ShapeNode } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
@@ -89,6 +91,102 @@ test("a slide's shapes are told back to front, by what they are and what they sa
     });
 });
 
+/**
+ * Where the layout puts a shape `width` by `height` at (`x`, `y`), turned
+ * `degrees` clockwise about its center, `mirrored` left to right: as a
+ * presentation places it, its box in its own space and the transform onto the
+ * slide.
+ */
+function placed(x: number, y: number, width: number, height: number, degrees = 0, mirrored = false): [Rect, Affine] {
+    const [cos, sin] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+    const m = mirrored ? -1 : 1;
+    const [cx, cy] = [x + width / 2, y + height / 2];
+    return [
+        { x0: 0, y0: 0, x1: width, y1: height },
+        {
+            scaleX: m * cos,
+            skewY: m * sin,
+            skewX: -sin,
+            scaleY: cos,
+            translateX: cx - (m * cos * width) / 2 + (sin * height) / 2,
+            translateY: cy - (m * sin * width) / 2 - (cos * height) / 2,
+        },
+    ];
+}
+
+test("each shape stands where the slide's layout puts it, in points, turned clockwise about its center", async () => {
+    const session = slidesSession(
+        [
+            {
+                id: "a",
+                shapes: [
+                    shape("title", "Title 1", { placeholder: "title" }),
+                    shape("turned", "Rectangle 2"),
+                    shape("tilted", "Diamond 3"),
+                    shape("mirrored", "Arrow 4"),
+                    shape("both", "Arrow 5"),
+                    shape("line", "Straight Connector 6"),
+                    shape("note", "TextBox 7", { hidden: true }),
+                    group("group", "Group 8", shape("label", "TextBox 9")),
+                ],
+                placements: {
+                    title: placed(36, 20, 648, 60),
+                    turned: placed(10, 20, 100, 50, 90),
+                    tilted: placed(0, 0, 100, 100, 45.04),
+                    mirrored: placed(100, 100, 40, 20, 0, true),
+                    both: placed(100, 200, 40, 20, 30, true),
+                    line: placed(50, 300, 200.04, 0),
+                    group: placed(400, 200, 100, 50),
+                    label: placed(410, 210, 80, 30),
+                },
+            },
+            {
+                id: "b",
+                shapes: [shape("title", "Title 1", { placeholder: "title", text: ["Unlaid"] })],
+                placements: { title: placed(36, 20, 648, 60) },
+                unlaid: true,
+            },
+        ],
+        { width: 720, height: 405 },
+    );
+    const read = await callTool(session, "read_slides", {});
+    assert.deepEqual(read.slideSize, { width: 720, height: 405 });
+    const box = ({
+        id,
+        x,
+        y,
+        width,
+        height,
+        rotation,
+        shapes,
+    }: (typeof read.slides)[number]["shapes"][number]): object => ({
+        id,
+        ...(x !== undefined ? { x, y, width, height } : {}),
+        ...(rotation !== undefined ? { rotation } : {}),
+        ...(shapes ? { shapes: shapes.map(box) } : {}),
+    });
+    assert.deepEqual(read.slides[0]!.shapes.map(box), [
+        { id: "title", x: 36, y: 20, width: 648, height: 60 },
+        { id: "turned", x: 10, y: 20, width: 100, height: 50, rotation: 90 },
+        { id: "tilted", x: 0, y: 0, width: 100, height: 100, rotation: 45 },
+        { id: "mirrored", x: 100, y: 100, width: 40, height: 20 },
+        { id: "both", x: 100, y: 200, width: 40, height: 20, rotation: 30 },
+        { id: "line", x: 50, y: 300, width: 200, height: 0 },
+        { id: "note" },
+        {
+            id: "group",
+            x: 400,
+            y: 200,
+            width: 100,
+            height: 50,
+            shapes: [{ id: "label", x: 410, y: 210, width: 80, height: 30 }],
+        },
+    ]);
+    // A slide that fails to lay out still reads, without positions.
+    assert.deepEqual(read.slides[1]!.shapes.map(box), [{ id: "title" }]);
+    assert.equal(read.slides[1]!.shapes[0]!.text, "Unlaid");
+});
+
 test("a range reads its slides alone, a hidden one and one on an unnamed layout told as such", async () => {
     const session = slidesSession([
         { id: "a" },
@@ -143,5 +241,38 @@ test("live: the sample presentation read whole, and a slide of it alone", live, 
         assert.deepEqual(second.slides, [whole.slides[1]]);
         const texts = second.slides[0]!.shapes.flatMap(({ text }) => (text ? [text] : []));
         assert.ok(texts.includes("MISSION OVERVIEW"), JSON.stringify(texts));
+
+        // Every shape that shows stands where its own transform puts it, or,
+        // a placeholder without one, where its slide layout's does.
+        const { slideSize } = whole;
+        assert.ok(slideSize, "the sample gives its slide size");
+        const tree = session.presentation.model.shapeTree({ slide: second.slides[0]!.id }).dump()!;
+        const top = "group" in tree.root ? tree.root.group.children : [];
+        const transforms = new Map(
+            top.flatMap((node) => {
+                const own = "shape" in node ? node.shape : "picture" in node ? node.picture : undefined;
+                const transform = own?.properties.transform;
+                return own && transform?.offset && transform.extents ? [[own.id, transform] as const] : [];
+            }),
+        );
+        let placed = 0;
+        for (const slide of whole.slides) {
+            for (const shape of slide.shapes) {
+                if (shape.hidden) continue;
+                assert.ok(shape.width !== undefined, `${shape.name} on slide ${slide.n} has a box`);
+                assert.ok(shape.x! < slideSize.width && shape.y! < slideSize.height, JSON.stringify(shape));
+            }
+        }
+        for (const shape of second.slides[0]!.shapes) {
+            const transform = transforms.get(shape.id);
+            if (!transform || shape.kind === "group") continue;
+            const near = (a: number | undefined, b: number) => assert.ok(Math.abs(a! - b) <= 0.05, `${a} ≠ ${b}`);
+            near(shape.x, transform.offset!.x);
+            near(shape.y, transform.offset!.y);
+            near(shape.width, transform.extents!.width);
+            near(shape.height, transform.extents!.height);
+            placed++;
+        }
+        assert.ok(placed > 0, "slide 2 has a shape with its own transform");
     });
 });

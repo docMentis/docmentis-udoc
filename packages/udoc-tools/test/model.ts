@@ -4,6 +4,8 @@
  */
 
 import type {
+    Affine,
+    Rect,
     ShapeNode,
     ShapePlaceholderType,
     ShapeTree,
@@ -85,13 +87,20 @@ export interface StandInSlide {
     shapes?: ShapeNode[];
     /** Its notes' shapes, where it has notes. */
     notes?: ShapeNode[];
+    /** Where its shapes stand when it's laid out, by id: each one's box in its own space, and the transform onto the slide. */
+    placements?: Record<string, [Rect, Affine]>;
+    /** Whether it fails to lay out. */
+    unlaid?: boolean;
 }
 
-/** A stand-in session on a presentation of `slides`, in their order, with what the slide reads give of each. */
-export function slidesSession(slides: StandInSlide[]): WasmSession {
+/**
+ * A stand-in session on a presentation of `slides`, in their order, `size`
+ * points large, with what the slide reads and their layout give of each.
+ */
+export function slidesSession(slides: StandInSlide[], size?: { width: number; height: number }): WasmSession {
     const slide = (id: string) => slides.find((candidate) => candidate.id === id)!;
     const model = {
-        root: { slideIds: () => slides.map(({ id }) => id) },
+        root: { slideIds: () => slides.map(({ id }) => id), slideSize: () => size },
         slideMasters: {
             summary: () => [
                 {
@@ -117,5 +126,16 @@ export function slidesSession(slides: StandInSlide[]): WasmSession {
             },
         }),
     };
-    return { docType: () => "presentation", presentation: { model } } as unknown as WasmSession;
+    // The slides' plane, a page per slide in slide order.
+    const layout = {
+        plane: (plane: number) => ({
+            update: ({ pages }: { pages: { start: number } }) => {
+                if (slides[pages.start]?.unlaid) throw new Error("the slide fails to lay out");
+            },
+            page: (index: number) => ({
+                nodePlacement: (id: string) => (plane === 0 ? slides[index]?.placements?.[id] : undefined),
+            }),
+        }),
+    };
+    return { docType: () => "presentation", presentation: { model, layout } } as unknown as WasmSession;
 }

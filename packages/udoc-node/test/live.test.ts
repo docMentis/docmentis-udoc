@@ -79,7 +79,7 @@ test(
             const tools = await session.listTools();
             assert.deepEqual(
                 tools.map(({ name }) => name),
-                ["find_text"],
+                ["get_editor_state", "find_text"],
             );
             // The page is blank, so the search finds nothing there.
             assert.deepEqual(await session.callTool("find_text", { query: "Q3 Results" }), {
