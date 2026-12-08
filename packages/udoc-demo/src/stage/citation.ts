@@ -21,6 +21,31 @@ const FADE_MS = 600;
 /** The most matches of a part whose place is read, to find the one the source names. */
 const CHECKED = 200;
 
+/** How far, in CSS px, a highlight stands out from its text, and how round its corners are. */
+const PAD = 3;
+const RADIUS = 3;
+
+/**
+ * How near the edges of lines one under another are to be made one, as a
+ * share of the shorter line's height: a step less than this would read as a
+ * notch, not as where a line ends.
+ */
+const SNAP = 0.5;
+
+const SVG = "http://www.w3.org/2000/svg";
+
+/** A point on a page, in its own points, or on screen, in CSS px. */
+interface Point {
+    readonly x: number;
+    readonly y: number;
+}
+
+/** A shape a highlight draws on a page: its corners, in the page's own points, in order round it. */
+interface Shape {
+    readonly page: number;
+    readonly points: readonly Point[];
+}
+
 /** Ends the highlight showing, if one is. */
 let ending: (() => void) | undefined;
 
@@ -93,24 +118,42 @@ function scopeOf(editor: UDocBase, { page, slide }: TextSource): UDocSearchScope
     return undefined;
 }
 
-/** Highlight `quads` in `editor` for a moment, ending the highlight before. */
+/**
+ * Highlight `quads` in `editor` for a moment, ending the highlight before: a
+ * shape around each run of lines, as a selection of text is drawn, not a box
+ * a line.
+ */
 function highlight(editor: UDocBase, quads: readonly SearchQuad[]): void {
     ending?.();
     let fading = false;
     const draw: OverlaySource = (frame) =>
-        quads.flatMap((quad, index) => {
-            const view = frame.views.find(({ index: page }) => page === quad.page);
+        outlines(quads, PAD / frame.scale).flatMap(({ page, points }, index) => {
+            const view = frame.views.find(({ index }) => index === page);
             if (view === undefined) return [];
-            const box = onScreen(view, frame.scale, quad.points);
+            const corners = points.map((point) => onScreen(view, frame.scale, point));
+            const xs = corners.map(({ x }) => x);
+            const ys = corners.map(({ y }) => y);
+            const [x, y] = [Math.min(...xs), Math.min(...ys)];
+            const path = rounded(
+                corners.map((corner) => ({ x: corner.x - x, y: corner.y - y })),
+                RADIUS,
+            );
             return [
                 {
-                    key: `quad:${index}`,
-                    x: box.x,
-                    y: box.y,
-                    create: () => h("div", { class: "citation-highlight" }),
+                    key: `shape:${index}`,
+                    x,
+                    y,
+                    create: () => {
+                        const el = h("div", { class: "citation-highlight" });
+                        const svg = document.createElementNS(SVG, "svg");
+                        svg.append(document.createElementNS(SVG, "path"));
+                        el.append(svg);
+                        return el;
+                    },
                     update: (el: HTMLElement) => {
-                        el.style.width = `${box.width}px`;
-                        el.style.height = `${box.height}px`;
+                        el.style.width = `${Math.max(...xs) - x}px`;
+                        el.style.height = `${Math.max(...ys) - y}px`;
+                        el.querySelector("path")!.setAttribute("d", path);
                         el.classList.toggle("fading", fading);
                     },
                 },
@@ -132,36 +175,171 @@ function highlight(editor: UDocBase, quads: readonly SearchQuad[]): void {
 }
 
 /**
- * Where `points`, in the page's own points, stand on screen on page `view`,
- * shown at `scale` CSS px a point and turned as it's shown: the box around
- * them, in CSS px.
+ * The shapes that highlight `quads`, their corners in their page's own points:
+ * on each page, one around each run of lines one under the next, as a
+ * selection of text is drawn. A line is the quads side by side on it, each
+ * grown by `pad` all round; each line's box reaches to meet the next's halfway
+ * between them, and edges of lines one under another that nearly line up do.
  */
-function onScreen(
-    view: PageView,
-    scale: number,
-    points: readonly { x: number; y: number }[],
-): { x: number; y: number; width: number; height: number } {
+function outlines(quads: readonly SearchQuad[], pad: number): Shape[] {
+    const pages = new Map<number, PageRect[]>();
+    for (const quad of quads) {
+        const { x0, y0, x1, y1 } = bounds([quad]);
+        const boxes = pages.get(quad.page) ?? [];
+        boxes.push({ x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad });
+        pages.set(quad.page, boxes);
+    }
+    return [...pages].flatMap(([page, boxes]) =>
+        runs(lines(boxes))
+            .map((run) => ({ page, points: outline(run) }))
+            .filter(({ points }) => points.length >= 3),
+    );
+}
+
+/** `boxes` joined into lines, top to bottom: boxes at one height, near each other across, are a line. */
+function lines(boxes: readonly PageRect[]): PageRect[] {
+    const lines: PageRect[] = [];
+    for (const box of [...boxes].sort((a, b) => a.y0 + a.y1 - b.y0 - b.y1)) {
+        const index = lines.findIndex((line) => sameLine(line, box));
+        if (index < 0) lines.push(box);
+        else lines[index] = join(lines[index]!, box);
+    }
+    return lines;
+}
+
+/** `lines`, top to bottom, in runs: each line in a run under the one before, near it and across from it. */
+function runs(lines: readonly PageRect[]): PageRect[][] {
+    const runs: PageRect[][] = [];
+    for (const line of lines) {
+        const run = runs.find((run) => follows(run.at(-1)!, line));
+        if (run === undefined) runs.push([line]);
+        else run.push(line);
+    }
+    return runs;
+}
+
+/** Whether `a` and `b` are on one line: more than half the shorter's height shared, and no more than a line's height apart across. */
+function sameLine(a: PageRect, b: PageRect): boolean {
+    const shared = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+    const apart = Math.max(a.x0, b.x0) - Math.min(a.x1, b.x1);
+    return shared > Math.min(height(a), height(b)) / 2 && apart <= Math.max(height(a), height(b));
+}
+
+/** Whether `below` is the line after `above`: lower, no further below it than a line's height, and across from it. */
+function follows(above: PageRect, below: PageRect): boolean {
+    const gap = below.y0 - above.y1;
+    const across = Math.min(above.x1, below.x1) - Math.max(above.x0, below.x0);
+    return below.y0 > above.y0 && below.y1 > above.y1 && gap <= Math.max(height(above), height(below)) && across > 0;
+}
+
+/**
+ * The corners of the shape around `run`, lines one under the next, clockwise
+ * from its top left: down its right side, then back up its left. Each line's
+ * box meets the next's halfway between them.
+ */
+function outline(run: readonly PageRect[]): Point[] {
+    const lefts = lineUp(run, ({ x0 }) => x0, Math.min);
+    const rights = lineUp(run, ({ x1 }) => x1, Math.max);
+    const last = run.length - 1;
+    const tops = run.map(({ y0 }, i) => (i === 0 ? y0 : (run[i - 1]!.y1 + y0) / 2));
+    const bottoms = run.map(({ y1 }, i) => (i === last ? y1 : (y1 + run[i + 1]!.y0) / 2));
+    const side = (xs: number[]) =>
+        xs.flatMap((x, i) => [
+            { x, y: tops[i]! },
+            { x, y: bottoms[i]! },
+        ]);
+    return corners([...side(rights), ...side(lefts).reverse()]);
+}
+
+/**
+ * The `edge` of each of `run`'s lines, one under the next, where each near the
+ * one before, as {@link SNAP} has it, made one edge with it: the furthest out
+ * of them, as `outermost` picks it. Lines that end about alike line up, not
+ * step by a hair.
+ */
+function lineUp(
+    run: readonly PageRect[],
+    edge: (line: PageRect) => number,
+    outermost: (...values: number[]) => number,
+): number[] {
+    const edges = run.map(edge);
+    const near = (i: number) =>
+        Math.abs(edges[i]! - edges[i - 1]!) < Math.min(height(run[i]!), height(run[i - 1]!)) * SNAP;
+    let start = 0;
+    for (let i = 1; i <= run.length; i++) {
+        if (i < run.length && near(i)) continue;
+        edges.fill(outermost(...edges.slice(start, i)), start, i);
+        start = i;
+    }
+    return edges;
+}
+
+/** `points`, a polygon's whose sides run across or down, without the repeats and those partway along a side. */
+function corners(points: readonly Point[]): Point[] {
+    const distinct = points.filter((point, i) => i === 0 || !same(point, points[i - 1]!));
+    const n = distinct.length;
+    return distinct.filter((point, i) => {
+        const before = distinct[(i + n - 1) % n]!;
+        const after = distinct[(i + 1) % n]!;
+        return !(before.x === point.x && point.x === after.x) && !(before.y === point.y && point.y === after.y);
+    });
+}
+
+/** The SVG path of the polygon `points`, each corner rounded to `radius`, or less where a side is short. */
+function rounded(points: readonly Point[], radius: number): string {
+    const n = points.length;
+    const at = ({ x, y }: Point) => `${x.toFixed(2)},${y.toFixed(2)}`;
+    const path = points.map((point, i) => {
+        const before = points[(i + n - 1) % n]!;
+        const after = points[(i + 1) % n]!;
+        const r = Math.min(radius, distance(point, before) / 2, distance(point, after) / 2);
+        return `${i === 0 ? "M" : "L"}${at(toward(point, before, r))}Q${at(point)} ${at(toward(point, after, r))}`;
+    });
+    return `${path.join("")}Z`;
+}
+
+/** Where `point`, in its page's own points, stands on screen on page `view`, shown at `scale` CSS px a point and turned as it's shown. */
+function onScreen(view: PageView, scale: number, { x, y }: Point): Point {
     // The page's own size, in points, before it's turned.
     const turned = view.rotation % 2 === 1;
     const width = (turned ? view.height : view.width) / scale;
     const height = (turned ? view.width : view.height) / scale;
-    const xs: number[] = [];
-    const ys: number[] = [];
-    for (const { x, y } of points) {
-        const [across, down] =
-            view.rotation === 1
-                ? [height - y, x]
-                : view.rotation === 2
-                  ? [width - x, height - y]
-                  : view.rotation === 3
-                    ? [y, width - x]
-                    : [x, y];
-        xs.push(view.x + across * scale);
-        ys.push(view.y + down * scale);
-    }
-    const x = Math.min(...xs);
-    const y = Math.min(...ys);
-    return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+    const [across, down] =
+        view.rotation === 1
+            ? [height - y, x]
+            : view.rotation === 2
+              ? [width - x, height - y]
+              : view.rotation === 3
+                ? [y, width - x]
+                : [x, y];
+    return { x: view.x + across * scale, y: view.y + down * scale };
+}
+
+function join(a: PageRect, b: PageRect): PageRect {
+    return {
+        x0: Math.min(a.x0, b.x0),
+        y0: Math.min(a.y0, b.y0),
+        x1: Math.max(a.x1, b.x1),
+        y1: Math.max(a.y1, b.y1),
+    };
+}
+
+function height({ y0, y1 }: PageRect): number {
+    return y1 - y0;
+}
+
+function same(a: Point, b: Point): boolean {
+    return a.x === b.x && a.y === b.y;
+}
+
+function distance(a: Point, b: Point): number {
+    return Math.hypot(b.x - a.x, b.y - a.y);
+}
+
+/** The point `length` from `from` toward `to`. */
+function toward(from: Point, to: Point, length: number): Point {
+    const ratio = length / distance(from, to);
+    return { x: from.x + (to.x - from.x) * ratio, y: from.y + (to.y - from.y) * ratio };
 }
 
 /** The rect around `quads`, in their page's own points. */
