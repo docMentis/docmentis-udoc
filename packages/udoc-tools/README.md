@@ -182,10 +182,12 @@ const content = toolContent(await callTool(session, "render_slides", { from: 2, 
 //  { type: "image", mimeType: "image/png", data: "iVBORw0…" }]
 ```
 
-The document's text a tool reads comes with where it is: a paragraph
-`read_document` reads, a shape's text `read_slides` reads and a match
-`find_text` finds each have a `source` beside their `text`, a `udoc:text` URI
-naming the story the text is in by id, the range of it, and its page or slide.
+The document's text a tool reads comes with where it is: a paragraph, a text
+box or a table cell `read_document` reads, a shape's text, a table cell or the
+speaker notes `read_slides` reads, and a match `find_text` finds each have a
+`source` beside their `text`, a `udoc:text` URI naming the story the text is in
+by id, the range of it, its page or slide, and whether it's in the slide's
+speaker notes.
 `toolContent` gives each such text as a source a model can cite, `{ type:
 "source", source, title, text }`, after the pictures, marking it in the JSON
 `[source N]`. A host hands the Claude API each as a search result with its

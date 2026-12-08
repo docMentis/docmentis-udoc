@@ -167,7 +167,7 @@ test("live: a Word table filled, grown, formatted and shrunk, each one step, the
         const was = await read();
         const { section } = was;
         const cellsOf = async () => (await read()).blocks.find((block) => block.table === "0-2a")!.cells!;
-        const before = await cellsOf();
+        const before = (await cellsOf()).map((row) => row.map(({ text }) => text));
         assert.deepEqual([before.length, before[0]!.length], [6, 4]);
         const at = { section, table: "0-2a" };
 

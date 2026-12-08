@@ -1,8 +1,9 @@
 /**
  * Where a text a tool read is in the document: the story it's in, by its id,
- * and the range of it, as the engine counts offsets; and the page or the
- * slide it's on, counting from 1. Each is absent where the tool doesn't know
- * it: a PDF's text has no story, and a Word document's reads no page.
+ * and the range of it, as the engine counts offsets; the page or the slide
+ * it's on, counting from 1; and whether it's in the slide's speaker notes.
+ * Each is absent where the tool doesn't know it: a PDF's text has no story,
+ * and a Word document's reads no page.
  */
 export interface TextSource {
     /** The id of the story the text is in: a section's body, a cell's, a shape's. */
@@ -13,17 +14,20 @@ export interface TextSource {
     readonly end?: number | undefined;
     /** The page it's on, counting from 1. */
     readonly page?: number | undefined;
-    /** The slide it's on, counting from 1. */
+    /** The slide it's on, counting from 1, or whose speaker notes it's in. */
     readonly slide?: number | undefined;
+    /** True for text in the slide's speaker notes, which aren't on the slide. */
+    readonly notes?: true | undefined;
 }
 
-/** The URI of a {@link TextSource}: `udoc:text?story=…&start=…&end=…`, with its page or slide. */
+/** The URI of a {@link TextSource}: `udoc:text?story=…&start=…&end=…`, with its page or slide, and `notes=true`. */
 export function sourceUri(source: TextSource): string {
     const params = new URLSearchParams();
     for (const key of KEYS) {
         const value = source[key];
         if (value !== undefined) params.set(key, String(value));
     }
+    if (source.notes) params.set("notes", "true");
     return `${SCHEME}${params}`;
 }
 
@@ -42,12 +46,15 @@ export function parseSource(uri: string): TextSource | undefined {
             return Number.isInteger(value) && value >= 0 ? [[key, value]] : [];
         }),
     ) as Pick<TextSource, "start" | "end" | "page" | "slide">;
-    return { ...(story ? { story } : {}), ...numbers };
+    return { ...(story ? { story } : {}), ...numbers, ...(params.get("notes") === "true" ? { notes: true } : {}) };
 }
 
-/** What a person calls where `source` is: `Slide 2`, `Page 3`, or the document's `Text` where neither is known. */
+/**
+ * What a person calls where `source` is: `Slide 2`, `Slide 2 notes`, `Page 3`,
+ * or the document's `Text` where neither is known.
+ */
 export function sourceTitle(source: TextSource): string {
-    if (source.slide !== undefined) return `Slide ${source.slide}`;
+    if (source.slide !== undefined) return `Slide ${source.slide}${source.notes ? " notes" : ""}`;
     if (source.page !== undefined) return `Page ${source.page}`;
     return "Text";
 }

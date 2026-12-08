@@ -12,6 +12,7 @@ import type {
 } from "@docmentis/udoc-wasm";
 
 import { ToolError } from "./error.ts";
+import { sourceUri, type TextSource } from "./source.ts";
 import { paragraphsIn, rewriting, selectedText, storyText } from "./text.ts";
 
 /** A row of a table: its id, and its cells' text, column by column. */
@@ -340,6 +341,30 @@ function capital(text: string): string {
 /** The text of each cell of `table`, row by row, as `text` reads each: as {@link storyText} does by default. */
 export function tableText(table: Table, text: (story: TextStory) => string = storyText): string[][] {
     return rowsOf(table.rows).map(({ cells }) => cells.map((cell) => text(cell)));
+}
+
+/** A table's cell as a read gives it: its text, and where that is, as a `source`, where it says anything. */
+export interface CellRead {
+    text: string;
+    source?: string;
+}
+
+/**
+ * Each cell of `table`, row by row, as a read gives it: its text, as `text`
+ * reads each, and where it says anything, where that is: the cell's story,
+ * and the rest of `where`, such as the slide the table is on.
+ */
+export function tableCells(
+    table: Table,
+    text: (story: TextStory) => string = storyText,
+    where: TextSource = {},
+): CellRead[][] {
+    return rowsOf(table.rows).map(({ cells }) =>
+        cells.map((story) => {
+            const said = text(story);
+            return said.trim() ? { text: said, source: sourceUri({ ...where, story: story.id }) } : { text: said };
+        }),
+    );
 }
 
 /** The rows of `rows`, those inside a content control or custom XML among them. A data binding's rows aren't read. */

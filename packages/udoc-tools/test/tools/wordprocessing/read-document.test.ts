@@ -3,7 +3,7 @@
  * reading order, section by section, each where it is in its section's text,
  * each paragraph with the style it's in, its text with its tracked changes
  * made and the pictures and text boxes in it, each table with its id and
- * cells; a read from a place, starting with the block it's in; stopping short
+ * cells, each with where its text is; a read from a place, starting with the block it's in; stopping short
  * at its size limit, saying where to go on; and, live, the demo's sample
  * document's.
  */
@@ -14,6 +14,7 @@ import { test } from "node:test";
 import type { ParagraphStyleSummary, ShapeNode, TextBlock, TextSpan } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
+import { parseSource } from "../../../src/source.ts";
 import { live, withSample } from "../../live.ts";
 import { documentSession, paragraph, shape, table } from "../../model.ts";
 
@@ -55,7 +56,7 @@ test("a document's paragraphs and tables are told in reading order, section by s
                     table: {
                         table: table([
                             ["Mission", "Status"],
-                            ["Artemis II", "Ready"],
+                            ["Artemis II", ""],
                         ]),
                     },
                 } as unknown as TextBlock,
@@ -75,6 +76,8 @@ test("a document's paragraphs and tables are told in reading order, section by s
     // Where a paragraph's text is: its section's story, and the range of it.
     const source = (section: string, start: number, end: number) =>
         `udoc:text?story=${section}-story&start=${start}&end=${end}`;
+    // A cell's: its own story, which the test's cells all call `story`.
+    const cell = "udoc:text?story=story";
     assert.deepEqual(await callTool(session, "read_document", {}), {
         sections: [
             {
@@ -123,9 +126,13 @@ test("a document's paragraphs and tables are told in reading order, section by s
                         start: at(0),
                         end: at(1),
                         table: "table",
+                        // An empty cell says nothing, so nothing says where.
                         cells: [
-                            ["Mission", "Status"],
-                            ["Artemis II", "Ready"],
+                            [
+                                { text: "Mission", source: cell },
+                                { text: "Status", source: cell },
+                            ],
+                            [{ text: "Artemis II", source: cell }, { text: "" }],
                         ],
                     },
                     {
@@ -232,7 +239,16 @@ test("live: the sample document's body is read in order, each block where it is"
         assert.ok(blocks.some(({ style }) => style === "List Bullet"));
         const tables = blocks.filter(({ kind }) => kind === "table");
         assert.match(tables[0]?.table ?? "", /\S/);
-        assert.deepEqual(tables[0]?.cells?.[0], ["Mission", "Type", "Key Objectives", "Status"]);
+        const header = tables[0]!.cells![0]!;
+        assert.deepEqual(
+            header.map(({ text }) => text),
+            ["Mission", "Type", "Key Objectives", "Status"],
+        );
+        // Each cell's text is in a story of its own, where find_text finds it.
+        const stories = header.map(({ source }) => parseSource(source!)?.story);
+        assert.equal(new Set(stories).size, 4, JSON.stringify(stories));
+        const found = await callTool(session, "find_text", { query: "Key Objectives" });
+        assert.ok(found.matches.some((match) => "source" in match && parseSource(match.source)?.story === stories[2]));
         const pictures = blocks.flatMap(({ drawings = [] }) => drawings);
         assert.ok(pictures.length >= 3, `${pictures.length} pictures`);
         for (const { kind, width, height } of pictures) {

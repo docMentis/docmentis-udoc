@@ -1,6 +1,7 @@
 /**
  * `read_slides` in a presentation: each slide's shapes back to front, by what
- * they are and what they say, a group's within it, and its speaker notes;
+ * they are and what they say, a group's within it, and its speaker notes,
+ * each text with where it is;
  * where each stands on the slide as laid out, turned or mirrored, and none
  * on a slide that fails to lay out; the slides of a range; stopping short at
  * its size limit, saying where to go on; and, live, the demo's sample
@@ -13,6 +14,7 @@ import { test } from "node:test";
 import type { Affine, Rect, ShapeNode } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
+import { parseSource } from "../../../src/source.ts";
 import { live, withSample } from "../../live.ts";
 import { group, shape, slidesSession, tableFrame } from "../../model.ts";
 
@@ -41,7 +43,7 @@ test("a slide's shapes are told back to front, by what they are and what they sa
                 picture("clip", "Video 6", null, true),
                 tableFrame("table", "Table 7", [
                     ["Quarter", "Revenue"],
-                    ["Q3", "12"],
+                    ["Q3", " "],
                 ]),
                 frame("chart", "Chart 8", { chart: "0-1" }),
                 frame("smart", "Diagram 9", { diagram: {} }),
@@ -80,9 +82,13 @@ test("a slide's shapes are told back to front, by what they are and what they sa
                         id: "table",
                         name: "Table 7",
                         kind: "table",
+                        // A cell that says nothing has nothing to say where.
                         table: [
-                            ["Quarter", "Revenue"],
-                            ["Q3", "12"],
+                            [
+                                { text: "Quarter", source },
+                                { text: "Revenue", source },
+                            ],
+                            [{ text: "Q3", source }, { text: " " }],
                         ],
                     },
                     { id: "chart", name: "Chart 8", kind: "chart" },
@@ -94,10 +100,24 @@ test("a slide's shapes are told back to front, by what they are and what they sa
                         shapes: [{ id: "label", name: "TextBox 11", kind: "shape", text: "Up 4%", source }],
                     },
                 ],
-                notes: "Speak slowly.",
+                notes: { text: "Speak slowly.", source: `${source}&notes=true` },
             },
         ],
     });
+});
+
+test("notes in more than one placeholder are where their slide is, not one story", async () => {
+    const session = slidesSession([
+        {
+            id: "a",
+            notes: [
+                shape("one", "Notes Placeholder 1", { placeholder: "body", text: ["Speak slowly."] }),
+                shape("two", "Notes Placeholder 2", { placeholder: "body", text: ["Then pause."] }),
+            ],
+        },
+    ]);
+    const [slide] = (await callTool(session, "read_slides", {})).slides;
+    assert.deepEqual(slide?.notes, { text: "Speak slowly.\nThen pause.", source: "udoc:text?slide=1&notes=true" });
 });
 
 /**
@@ -250,6 +270,12 @@ test("live: the sample presentation read whole, and a slide of it alone", live, 
         assert.deepEqual(second.slides, [whole.slides[1]]);
         const texts = second.slides[0]!.shapes.flatMap(({ text }) => (text ? [text] : []));
         assert.ok(texts.includes("MISSION OVERVIEW"), JSON.stringify(texts));
+        // Each text is where its story and slide are, as find_text finds it.
+        const title = second.slides[0]!.shapes.find(({ text }) => text === "MISSION OVERVIEW")!;
+        const story = parseSource(title.source!)?.story;
+        assert.deepEqual(parseSource(title.source!), { story, slide: 2 });
+        const found = await callTool(session, "find_text", { query: "MISSION OVERVIEW" });
+        assert.ok(found.matches.some((match) => "source" in match && parseSource(match.source)?.story === story));
 
         // Every shape that shows stands where its own transform puts it, or,
         // a placeholder without one, where its slide layout's does.

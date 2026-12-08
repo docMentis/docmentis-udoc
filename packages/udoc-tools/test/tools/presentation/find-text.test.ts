@@ -96,7 +96,7 @@ test("a match comes with its address: a shape's text, a cell's, or the notes'; n
             shape: "body",
             start: { offset: 4 },
             end: { offset: 6 },
-            source: "udoc:text?story=s&start=4&end=6&slide=1",
+            source: "udoc:text?story=s&start=4&end=6&slide=1&notes=true",
         },
         onSlide,
         onSlide,

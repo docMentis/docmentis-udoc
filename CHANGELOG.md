@@ -86,15 +86,15 @@ listed once, by package. Its major and minor version are those of the
   them, each with the placeholders a slide built on it gets, and
   `read_slides` reads a range of slides: each one's
   shapes back to front, with their names, kinds, placeholders, where they
-  stand on the slide as laid out and their text, with where it is as a
-  `source`, a table's cells and a
-  picture's alternative text, and its speaker notes, and `render_slides`
+  stand on the slide as laid out and their text, a table's cells and a
+  picture's alternative text, and its speaker notes, each text with where it
+  is as a `source`, and `render_slides`
   draws a range of slides as pictures, PNGs 1,024 pixels on their long
   side, for the agent to see how they look; in a Word document,
   `read_document` reads its body section by section, from a place in it: each
   paragraph and table with where it is, each paragraph's text and style, a
   table's id and cells, and the pictures and text boxes in the text, each
-  text with where it is as a `source`;
+  text, a cell's too, with where it is as a `source`;
   `find_text` finds text in a PDF, a presentation, a Word document or a
   workbook, each match with its page and the words around it, and its address
   and its `source`, or in a workbook its sheet and its cell; `list_comments` lists the comment
@@ -146,8 +146,9 @@ listed once, by package. Its major and minor version are those of the
   the Claude API as a search result its replies cite, after a turn's tool
   results, numbering each result's sources on from the last's with
   `toolContent(output, { firstSource })`. A `source` is a
-  `udoc:text` URI naming the story the text is in by id, the range of it, and
-  its page or slide; `parseSource(uri)` reads it, and `textRangeOf(selection)`
+  `udoc:text` URI naming the story the text is in by id, the range of it, its
+  page or slide, and whether it's in the slide's speaker notes;
+  `parseSource(uri)` reads it, and `textRangeOf(selection)`
   gives the text range a selection of any doc type ends in, as
   `searchMatchSelection` makes one of a match, for a host to find a cited text
   again with `find` and show it.
@@ -231,8 +232,9 @@ listed once, by package. Its major and minor version are those of the
 - Claude in Co-edit with AI cites the document: what its reads give comes to
   it as search results, and a reply marks the text it cites with a numbered
   chip. Clicking one brings the cited text into view in the visitor's editor
-  and highlights it for a moment; a chip whose text the document no longer
-  says is struck through.
+  and highlights it for a moment, or, for a slide's speaker notes, opens them
+  under their slide; a chip whose text the document no longer says is struck
+  through.
 
 ## [0.8.32] - 2026-12-06
 

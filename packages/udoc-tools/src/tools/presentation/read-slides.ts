@@ -1,10 +1,10 @@
 import type { ShapeNode, ShapeNonVisualProperties, ShapeTree } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
-import { source } from "../../address.ts";
+import { source, sourcedText } from "../../address.ts";
 import { anyShape, kindOf, SHAPE_KINDS, type ShapeKind, shapesOf } from "../../shapes.ts";
 import { sourceUri } from "../../source.ts";
-import { tableText } from "../../table.ts";
+import { type CellRead, tableCells } from "../../table.ts";
 import { storyText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 import { type Box, type Place, placer } from "./place.ts";
@@ -22,7 +22,7 @@ export interface ShapeRead extends Partial<Box> {
     hidden?: true;
     text?: string;
     source?: string;
-    table?: string[][];
+    table?: CellRead[][];
     alt?: string;
     shapes?: ShapeRead[];
 }
@@ -63,7 +63,10 @@ const shape = z.object({
         .describe("How far it's turned clockwise about its center, in degrees. Absent for one that isn't."),
     text: z.string().optional().describe("Its text, a line per paragraph. Absent for one without text."),
     source: source.optional().describe("Where its text is. Absent for one without text."),
-    table: z.array(z.array(z.string())).optional().describe("A table's cells' text, row by row."),
+    table: z
+        .array(z.array(sourcedText("Its text, a line per paragraph.")))
+        .optional()
+        .describe("A table's cells, row by row, each with its text and where it is."),
     alt: z.string().optional().describe("Its alternative text, which describes a picture to who can't see it."),
     get shapes(): z.ZodOptional<z.ZodArray<z.ZodType<ShapeRead>>> {
         return z
@@ -104,7 +107,9 @@ export const presentationReadSlides = defineTool({
                     .describe("The name of the slide layout it's built on, such as `Title and Content`."),
                 hidden: z.literal(true).optional().describe("Present for a slide the slide show skips."),
                 shapes: z.array(shape).describe("Its shapes, back to front."),
-                notes: z.string().optional().describe("Its speaker notes. Absent for a slide without any."),
+                notes: sourcedText("Their text, a line per paragraph.")
+                    .optional()
+                    .describe("Its speaker notes. Absent for a slide without any."),
             }),
         ),
         next: z
@@ -132,7 +137,7 @@ export const presentationReadSlides = defineTool({
             const id = ids[n - 1]!;
             const tree = model.shapeTree({ slide: id }).dump();
             const place = placer(session, n);
-            const notes = notesOf(model.shapeTree({ notes: id }).dump());
+            const notes = notesOf(model.shapeTree({ notes: id }).dump(), n);
             const slide = {
                 ...slideHead(session, id, n, layouts),
                 shapes:
@@ -156,7 +161,7 @@ function read(node: ShapeNode, place: Place, slide: number): ShapeRead {
     const { id, nonVisual, textBody, graphic } = anyShape(node);
     const shape = head(id, nonVisual, kindOf(node), place);
     if ("group" in node) return { ...shape, shapes: node.group.children.map((child) => read(child, place, slide)) };
-    if (graphic && "table" in graphic) return { ...shape, table: tableText(graphic.table) };
+    if (graphic && "table" in graphic) return { ...shape, table: tableCells(graphic.table, storyText, { slide }) };
     const story = textBody?.story;
     const text = story ? storyText(story) : "";
     return story && text.trim() ? { ...shape, text, source: sourceUri({ story: story.id, slide }) } : shape;
@@ -179,11 +184,18 @@ function head(id: string, nonVisual: ShapeNonVisualProperties, kind: ShapeRead["
     };
 }
 
-/** A slide's speaker notes: the text of its notes' body placeholders. */
-function notesOf(tree: ShapeTree | undefined): string {
-    const texts = [];
+/**
+ * Slide `slide`'s speaker notes, read: the text of its notes' body
+ * placeholders, and where it is: the story of the one that says anything, or
+ * only the slide where more than one does. None where none does.
+ */
+function notesOf(tree: ShapeTree | undefined, slide: number): Required<CellRead> | undefined {
+    const stories = [];
     for (const { nonVisual, textBody } of tree ? shapesOf(tree) : []) {
-        if (nonVisual.placeholder?.kind === "body" && textBody) texts.push(storyText(textBody.story));
+        if (nonVisual.placeholder?.kind === "body" && textBody) stories.push(textBody.story);
     }
-    return texts.join("\n").trim();
+    const text = stories.map(storyText).join("\n").trim();
+    if (!text) return undefined;
+    const saying = stories.filter((story) => storyText(story).trim());
+    return { text, source: sourceUri({ story: saying.length === 1 ? saying[0]!.id : undefined, slide, notes: true }) };
 }

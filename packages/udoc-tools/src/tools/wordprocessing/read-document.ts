@@ -1,11 +1,11 @@
 import type { ParagraphStyleSummary, TextDrawing, TextParagraph, TextStoryPointer } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
-import { pointer, source } from "../../address.ts";
+import { pointer, source, sourcedText } from "../../address.ts";
 import { ToolError } from "../../error.ts";
 import { anyShape, kindOf, SHAPE_KINDS, type ShapeKind } from "../../shapes.ts";
 import { sourceUri } from "../../source.ts";
-import { tableText } from "../../table.ts";
+import { type CellRead, tableCells } from "../../table.ts";
 import { blocksOf, drawingsIn, type PlacedBlock, paragraphText, readText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 
@@ -33,7 +33,7 @@ interface BlockRead {
     text?: string;
     source?: string;
     table?: string;
-    cells?: string[][];
+    cells?: CellRead[][];
     drawings?: DrawingRead[];
 }
 
@@ -103,9 +103,12 @@ export const wordprocessingReadDocument = defineTool({
                             source: source.optional().describe("Where a paragraph's text is."),
                             table: z.string().optional().describe("A table's id, a cell's address's `table`."),
                             cells: z
-                                .array(z.array(z.string()))
+                                .array(z.array(sourcedText("Its text, a line per paragraph.")))
                                 .optional()
-                                .describe("A table's cells' text, row by row: a cell's address's `row` and `column`."),
+                                .describe(
+                                    "A table's cells, row by row, each with its text and where it is: a cell's " +
+                                        "address's `row` and `column`.",
+                                ),
                             drawings: z
                                 .array(drawing)
                                 .optional()
@@ -179,7 +182,7 @@ function blockRead(
 ): BlockRead {
     if ("table" in block) {
         const { table } = block.table;
-        return { kind: "table", start, end, table: table.id, cells: tableText(table, readText) };
+        return { kind: "table", start, end, table: table.id, cells: tableCells(table, readText) };
     }
     const { paragraph } = block;
     const style = styleOf(paragraph, named);

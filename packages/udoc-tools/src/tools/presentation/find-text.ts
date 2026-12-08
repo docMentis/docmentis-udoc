@@ -50,7 +50,13 @@ export const presentationFindText = defineTool({
                         : undefined;
                 const address = shapes && slideAddressOf(session, shapes.container, shapes.selection);
                 const range = textRangeOf(selection);
-                const where = sourceUri({ story: range?.story, start: range?.start, end: range?.end, slide: page + 1 });
+                const where = sourceUri({
+                    story: range?.story,
+                    start: range?.start,
+                    end: range?.end,
+                    slide: page + 1,
+                    notes: address?.notes,
+                });
                 return { page: page + 1, ...address, before, text, source: where, after };
             }),
             more,

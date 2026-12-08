@@ -22,8 +22,21 @@ export const source = z
     .string()
     .describe(
         "Where its text is, for a host to find it again and show it: a `udoc:text` URI naming the story it's " +
-            "in by id, the range of it, and its page or slide, as `parseSource` reads it.",
+            "in by id, the range of it, its page or slide, and whether it's in the slide's speaker notes, as " +
+            "`parseSource` reads it.",
     );
+
+/**
+ * A text a tool gives back, described as `what`, and where it is, beside it:
+ * for a text a tool gives on its own, not as part of something it tells of
+ * more, such as a table's cell.
+ */
+export function sourcedText(what: string) {
+    return z.object({
+        text: z.string().describe(what),
+        source: source.optional().describe("Where its text is. Absent for one that says nothing."),
+    });
+}
 
 /** What a tool takes of where in a text to act: a range of it, and the text it says there. */
 export const range = {

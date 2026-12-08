@@ -446,7 +446,7 @@ test(
                 /^The Artemis program represents NASA's efforts to bring astronauts back to the Moon/u,
             );
             assert.equal(edited.style, "heading 2");
-            assert.equal(now.blocks.find(({ table }) => table === tabled.table)!.cells![1]![3], "Done");
+            assert.equal(now.blocks.find(({ table }) => table === tabled.table)!.cells![1]![3]!.text, "Done");
             // The words replaced are bold, and those before them aren't.
             const story = session.wordprocessing.model.root.section(section).story()!;
             const bold = (offset: number) =>

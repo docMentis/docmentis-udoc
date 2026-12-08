@@ -322,9 +322,10 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
 
         // One step each, back to the table as inserted.
         for (let i = 0; i < 6; i++) await callTool(session, "undo", {});
+        // Empty, each cell's text, with nothing to say where.
         assert.deepEqual((await table())!.table, [
-            ["", "", ""],
-            ["", "", ""],
+            [{ text: "" }, { text: "" }, { text: "" }],
+            [{ text: "" }, { text: "" }, { text: "" }],
         ]);
     });
 });

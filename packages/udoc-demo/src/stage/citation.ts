@@ -54,7 +54,8 @@ let ending: (() => void) | undefined;
  * where the source says it is, or where it's said once if edits have moved
  * it; the first brought into view, and all highlighted for a moment. Demo code,
  * on the editor's public API: `find`, `searchMatchSelection`, `goToRect` and an
- * overlay.
+ * overlay. A slide's speaker notes, which the editor's search doesn't reach,
+ * are shown in its notes panel, on their slide, unchecked and unhighlighted.
  *
  * Resolves false where no part is found: the document no longer says it.
  */
@@ -68,7 +69,7 @@ export async function showSource(editor: UDocBase, source: string, parts: readon
         if (match !== undefined) found.push(match);
     }
     const [first] = found;
-    if (first === undefined) return false;
+    if (first === undefined) return where.notes === true && showNotes(editor, where);
     highlight(
         editor,
         found.flatMap(({ quads }) => quads),
@@ -76,6 +77,14 @@ export async function showSource(editor: UDocBase, source: string, parts: readon
     const onPage = first.quads.filter(({ page }) => page === first.page);
     if (onPage.length > 0) await editor.goToRect(first.page, bounds(onPage), { scrollAlignment: "center" });
     else editor.goToPage(first.page);
+    return true;
+}
+
+/** Show `where`'s slide, its notes panel open: where its speaker notes are. False for a source on no slide. */
+function showNotes(editor: UDocBase, { slide }: TextSource): boolean {
+    if (editor.docType !== "presentation" || slide === undefined) return false;
+    editor.goToPage(slide - 1);
+    editor.openNotesPanel();
     return true;
 }
 
