@@ -16,6 +16,7 @@ import { presentationDuplicateSlides } from "./tools/presentation/duplicate-slid
 import { presentationFindText } from "./tools/presentation/find-text.ts";
 import { presentationGetEditorState } from "./tools/presentation/get-editor-state.ts";
 import { presentationGetStructure } from "./tools/presentation/get-structure.ts";
+import { presentationListSlideLayouts } from "./tools/presentation/list-slide-layouts.ts";
 import { presentationListSlides } from "./tools/presentation/list-slides.ts";
 import { presentationMoveSlides } from "./tools/presentation/move-slides.ts";
 import { presentationReadSlides } from "./tools/presentation/read-slides.ts";
@@ -53,6 +54,7 @@ const CATALOG = [
     spreadsheetGetStructure,
     imageGetStructure,
     presentationListSlides,
+    presentationListSlideLayouts,
     presentationReadSlides,
     presentationRenderSlides,
     wordprocessingReadDocument,

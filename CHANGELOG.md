@@ -76,7 +76,9 @@ listed once, by package. Its major and minor version are those of the
   names it defines, a PDF's page count and whether it has bookmarks, a form,
   layers or tags, and an image's pages with their sizes; in a presentation,
   `list_slides` lists each slide with its title, its slide layout and
-  whether it's hidden, and `read_slides` reads a range of slides: each one's
+  whether it's hidden, `list_slide_layouts` lists its slide layouts by name,
+  slide master by slide master, as `add_slide` and `set_slides_layout` take
+  them, and `read_slides` reads a range of slides: each one's
   shapes back to front, with their names, kinds, placeholders, where they
   stand on the slide as laid out and their text, a table's cells and a
   picture's alternative text, and its speaker notes, and `render_slides`
@@ -162,14 +164,14 @@ listed once, by package. Its major and minor version are those of the
 
 #### Added
 
-- `UDocSession.listTools()` lists the tools of `@docmentis/udoc-tools` for
-  the document, and `callTool(name, input, context)` runs one on it,
-  resolving with what the tool returns, typed by its name, and rejecting with
-  a `ToolError`, exported, for the tool's own failure, as the viewer and the
+- `UDocSession.listTools()` lists the tools of `@docmentis/udoc-tools` for the
+  document, and `callTool(name, input, context)` runs one on it, resolving
+  with what the tool returns, typed by its name, and rejecting with a
+  `ToolError`, exported, for the tool's own failure, as the viewer and the
   editor do, with their tools: `get_editor_state`, `get_structure`,
-  `list_slides`, `read_slides`, `render_slides`, `read_document`,
-  `find_text`, `list_comments`, `find_and_replace_text`, `insert_text`,
-  `delete_text`, `replace_text`, `patch_character_properties`,
+  `list_slides`, `list_slide_layouts`, `read_slides`, `render_slides`,
+  `read_document`, `find_text`, `list_comments`, `find_and_replace_text`,
+  `insert_text`, `delete_text`, `replace_text`, `patch_character_properties`,
   `clear_character_properties`, `patch_paragraph_properties`,
   `clear_paragraph_properties`, `indent_paragraphs`, `set_paragraph_style`,
   `set_table_cells`, `add_table_rows`, `add_table_columns`,
@@ -183,8 +185,7 @@ listed once, by package. Its major and minor version are those of the
   `context` gives what the session doesn't know: `{ fileName, agentName }`,
   the name of the document's file, which `get_editor_state` tells the model,
   and the agent's, which its comments are signed with. `toolContent(output)`
-  turns what a tool returned into content for a model, its pictures as
-  images.
+  turns what a tool returned into content for a model, its pictures as images.
 - `agentBriefing(docType, options)`, `listGuides(docType, options)` and
   `readGuide(name)`: what a model is to know with the tools, and guides to
   doing a kind of task well with them, as the viewer and the editor export

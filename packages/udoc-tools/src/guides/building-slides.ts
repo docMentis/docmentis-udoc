@@ -20,8 +20,8 @@ export const buildingSlides: GuideSource = {
         "Look at the presentation first, with list_slides, and render a slide or two with render_slides, so the " +
             "slides you add look like those it has. Add each with add_slide, on the slide layout that fits what " +
             "it holds: one for a title and points, one that opens a part, one for two sides side by side. Layouts " +
-            "are the presentation's own, by name: list_slides names those its slides are on, and a name that " +
-            "isn't one gets an error that lists them all.",
+            "are the presentation's own, by name: list_slide_layouts lists them, and list_slides the one each " +
+            "slide is on.",
 
         "add_slide gives the new slide's placeholders, empty: fill them with replace_text by their ids, its " +
             "title, then its body, a paragraph a point, and delete a placeholder you don't need with " +

@@ -30,6 +30,9 @@ Not published yet. Its tools so far:
   tags; and in an image its pages, with their sizes in pixels.
 - `list_slides`, in a presentation, lists every slide with its number, id,
   title and slide layout, and whether it's hidden: its table of contents.
+- `list_slide_layouts`, in a presentation, lists its slide layouts by name,
+  slide master by slide master, as the editor's New Slide menu does: those
+  `add_slide` and `set_slides_layout` take. It reads no slide, so it's quick.
 - `read_slides` reads a range of slides, all by default: each slide's shapes
   back to front, by name and kind, with the placeholder each fills, its
   position, size and rotation on the slide as laid out, its text, a table's

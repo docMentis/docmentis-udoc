@@ -18,8 +18,8 @@ export const presentationAddSlide = defineTool({
             .string()
             .optional()
             .describe(
-                "The name of the slide layout to build it on, such as `Title and Content`; list_slides gives each " +
-                    "slide's. Absent for the one the slide before it is built on.",
+                "The name of the slide layout to build it on, such as `Title and Content`, as list_slide_layouts " +
+                    "lists them. Absent for the one the slide before it is built on.",
             ),
     }),
     output: z.object({

@@ -18,7 +18,9 @@ export const presentationSetSlidesLayout = defineTool({
         slides: z.array(z.string()).min(1).describe("The ids of the slides, as list_slides gives them."),
         layout: z
             .string()
-            .describe("The name of the slide layout to put them on, such as `Two Content`, as list_slides gives them."),
+            .describe(
+                "The name of the slide layout to put them on, such as `Two Content`, as list_slide_layouts lists them.",
+            ),
     }),
     output: z.object({
         slides: z.array(
