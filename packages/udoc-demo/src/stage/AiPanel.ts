@@ -1,9 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { agentBriefing, listGuides, readGuide, toolContent } from "@docmentis/udoc-editor";
-import type { Guide, ToolContent, UDocBase, UDocType } from "@docmentis/udoc-editor";
+import type { Guide, ToolContent, ToolSource, UDocBase, UDocType } from "@docmentis/udoc-editor";
 import MarkdownIt from "markdown-it";
 import { h, svg } from "../dom.js";
 import { ICONS } from "../icons.js";
+import { showSource } from "./citation.js";
 
 /** Where the visitor's API key is kept: this tab's session storage, gone with the tab. */
 const KEY_ITEM = "udoc-demo:anthropic-api-key";
@@ -21,11 +22,23 @@ markdown.renderer.rules["link_open"] = (tokens, index, options, _env, self) => {
     return self.renderToken(tokens, index, options);
 };
 
-/** What's the demo's own, after the briefing: whose copy the tools edit, and how long a reply is. */
+/**
+ * What's the demo's own, after the briefing: whose copy the tools edit, how
+ * long a reply is, and the sources the reads give, to cite.
+ */
 const HOST =
     "## In this demo\n\n" +
     "You co-edit the document with the person you're talking to. Your tools read and edit your own copy of it, " +
-    "kept in step with theirs, so they see each edit as you make it. Keep your replies short.";
+    "kept in step with theirs, so they see each edit as you make it. Keep your replies short.\n\n" +
+    "The tools that read the document give the text they read as search results, after all the tool results. " +
+    "A tool's JSON names each where it belongs there, numbered on from one tool result to the next: " +
+    "`[source 1]` for the first search result after them. When you tell the person what the document says, " +
+    "cite the text that says it: they can click a citation to see it in the document.";
+
+/** Where a citation's chip goes in a reply's markdown, as it's rendered: its number between these. */
+const CHIP_OPEN = "\uE000";
+const CHIP_CLOSE = "\uE001";
+const CHIP = /\uE000(\d+)\uE001/g;
 
 /** The demo's own tool, beside the document's: it reads Claude a guide. */
 const READ_GUIDE = "read_guide";
@@ -47,12 +60,17 @@ function guideTool(guides: Guide[]): Anthropic.Beta.BetaTool {
     };
 }
 
+/** A citation of a source a read gave, as Claude makes one. */
+type Citation = Anthropic.Beta.BetaCitationSearchResultLocation;
+
 /**
  * The AI panel for the Co-edit with AI demo mode: a chat with Claude, on the
  * visitor's own API key, that reads and edits the document with the tools
- * `ai`, the AI's own editor, lists and calls. Demo code, not part of the editor.
+ * `ai`, the AI's own editor, lists and calls. A citation in a reply shows the
+ * text it cites in `user`, the person's editor. Demo code, not part of the
+ * editor.
  */
-export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
+export function aiPanel(ai: Promise<UDocBase>, user: Promise<UDocBase>): HTMLElement {
     const log = h("div", { class: "chat-log" });
     const input = h("textarea", { class: "chat-input", rows: 3, placeholder: "Ask Claude about the document" });
     const send = h("button", { class: "chat-send", type: "submit" }, "Send");
@@ -72,6 +90,8 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
     );
     /** The conversation so far, as the Claude API takes it. */
     const messages: Anthropic.Beta.BetaMessageParam[] = [];
+    /** Each reply's citations, its chips numbering them from 1. */
+    const citations = new WeakMap<Element, Citation[]>();
 
     function say(kind: string, text: string): HTMLElement {
         const line = h("div", { class: `chat-msg ${kind}` }, text);
@@ -82,19 +102,35 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
 
     /**
      * A tool call, folded to its name and input on one line; unfolded, its
-     * input and what it gave back, its pictures among it, or its error, in full.
+     * input and what it gave back, its pictures and the sources it read among
+     * it, numbered from `firstSource` as its JSON numbers them, or its error,
+     * in full.
      */
-    function sayTool(name: string, input: unknown, content: ToolContent[], failed: boolean): void {
-        const parts = content.map((part, index) =>
-            part.type === "image"
-                ? h("img", {
-                      class: "chat-tool-image",
-                      src: `data:${part.mimeType};base64,${part.data}`,
-                      alt: `image ${index}`,
-                  })
-                : // A document tool gives back JSON; an error, or a guide's markdown, is shown as it is.
-                  h("pre", { class: "chat-tool-body" }, failed || name === READ_GUIDE ? part.text : pretty(part.text)),
-        );
+    function sayTool(name: string, input: unknown, content: ToolContent[], failed: boolean, firstSource: number): void {
+        const parts = content.flatMap((part, index) => {
+            if (part.type === "image") {
+                return [
+                    h("img", {
+                        class: "chat-tool-image",
+                        src: `data:${part.mimeType};base64,${part.data}`,
+                        alt: `image ${index}`,
+                    }),
+                ];
+            }
+            // The sources, all in one, after the JSON that names them.
+            if (part.type === "source") return [];
+            // A document tool gives back JSON; an error, or a guide's markdown, is shown as it is.
+            return [
+                h("pre", { class: "chat-tool-body" }, failed || name === READ_GUIDE ? part.text : pretty(part.text)),
+            ];
+        });
+        const sources = content.filter((part) => part.type === "source");
+        if (sources.length > 0) {
+            const said = sources.map(
+                ({ title, source, text }, index) => `[source ${firstSource + index}] ${title} · ${source}\n${text}`,
+            );
+            parts.push(h("pre", { class: "chat-tool-body" }, said.join("\n\n")));
+        }
         const call = h(
             "details",
             { class: failed ? "chat-msg tool failed" : "chat-msg tool" },
@@ -126,6 +162,90 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
         keyInput.value = "";
         showForm();
         input.focus();
+    });
+
+    /**
+     * Render `content`, a reply as it streams in, into `reply`: its text as
+     * markdown, each text Claude cites followed by a chip per source it cites,
+     * numbered in the order the reply first cites them.
+     */
+    function renderReply(reply: HTMLElement, content: readonly Anthropic.Beta.BetaContentBlock[]): void {
+        const cited: Citation[] = [];
+        let text = "";
+        for (const block of content) {
+            if (block.type !== "text") continue;
+            const chips = new Set<number>();
+            for (const citation of block.citations ?? []) {
+                if (citation.type !== "search_result_location") continue;
+                const index = cited.findIndex((other) => sameCitation(other, citation));
+                chips.add(index >= 0 ? index : cited.push(citation) - 1);
+            }
+            // Its chips follow what it says, ahead of the space that ends it.
+            const own = block.text.replace(/[\uE000\uE001]/g, "");
+            const end = own.trimEnd().length;
+            text += own.slice(0, end) + [...chips].map((n) => CHIP_OPEN + n + CHIP_CLOSE).join("") + own.slice(end);
+        }
+        reply.innerHTML = markdown
+            .render(text)
+            .replace(
+                CHIP,
+                (_, n: string) => `<button type="button" class="chat-cite" data-cite="${n}">${Number(n) + 1}</button>`,
+            );
+        for (const chip of reply.querySelectorAll<HTMLButtonElement>(".chat-cite")) {
+            const { title, cited_text } = cited[Number(chip.dataset["cite"])]!;
+            chip.title = `${title ?? "Source"}: “${clip(cited_text)}”`;
+        }
+        citations.set(reply, cited);
+    }
+
+    /**
+     * The search result `citation` cites, as the request it was made from gave
+     * it: the conversation's search results counted in order, after its tool
+     * results or in them. None where that's no longer the one it names, as
+     * when a turn that failed has gone from the conversation.
+     */
+    function searchResult(citation: Citation): Anthropic.Beta.BetaSearchResultBlockParam | undefined {
+        let count = 0;
+        for (const { content } of messages) {
+            if (!Array.isArray(content)) continue;
+            for (const block of content) {
+                const parts = block.type === "tool_result" && Array.isArray(block.content) ? block.content : [block];
+                for (const part of parts) {
+                    if (part.type !== "search_result") continue;
+                    if (count++ === citation.search_result_index) {
+                        return part.source === citation.source ? part : undefined;
+                    }
+                }
+            }
+        }
+        return undefined;
+    }
+
+    /**
+     * Show the person, in their editor, the text `citation` cites: the blocks
+     * of its search result it cites, each a paragraph or a line of the text
+     * read. A chip whose text the document no longer says is marked.
+     */
+    async function showCitation(citation: Citation, chip: HTMLElement): Promise<void> {
+        const result = searchResult(citation);
+        const parts = result
+            ? result.content.slice(citation.start_block_index, citation.end_block_index).map(({ text }) => text)
+            : [citation.cited_text];
+        let found = false;
+        try {
+            found = await showSource(await user, citation.source, parts);
+        } catch (error) {
+            console.warn("udoc-demo: couldn't show a citation", error);
+        }
+        chip.classList.toggle("stale", !found);
+        if (!found) chip.title = "The document doesn't say this now";
+    }
+
+    log.addEventListener("click", (event) => {
+        const chip = (event.target as Element).closest<HTMLElement>(".chat-cite");
+        const reply = chip?.closest(".chat-msg");
+        const citation = reply && citations.get(reply)?.[Number(chip!.dataset["cite"])];
+        if (citation) void showCitation(citation, chip!);
     });
 
     input.addEventListener("keydown", (event) => {
@@ -174,12 +294,12 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
         for (;;) {
             const reply = say("assistant", "");
             // The reply so far, rendered at most once a frame as it streams in.
-            let text = "";
+            let content: Anthropic.Beta.BetaContentBlock[] = [];
             let frame = 0;
             const render = () => {
                 cancelAnimationFrame(frame);
                 frame = 0;
-                reply.innerHTML = markdown.render(text);
+                renderReply(reply, content);
                 log.scrollTop = log.scrollHeight;
             };
             const stream = client.beta.messages.stream({
@@ -200,12 +320,16 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
                 betas: ["server-side-fallback-2026-07-01"],
                 fallbacks: "default",
             });
-            stream.on("text", (delta) => {
-                text += delta;
+            // Its text and the citations in it, as each arrives.
+            stream.on("streamEvent", (event, snapshot) => {
+                if (event.type !== "content_block_delta") return;
+                if (event.delta.type !== "text_delta" && event.delta.type !== "citations_delta") return;
+                content = snapshot.content;
                 frame ||= requestAnimationFrame(render);
             });
             const message = await stream.finalMessage().finally(() => {
-                if (text) render();
+                content = stream.currentMessage?.content ?? content;
+                if (content.some((block) => block.type === "text" && block.text)) render();
                 else reply.remove();
             });
             if (message.stop_reason !== "end_turn" && message.stop_reason !== "tool_use") {
@@ -219,8 +343,13 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
             if (message.stop_reason === "end_turn") return;
 
             const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+            // The text the tools read, cited as search results, which the API
+            // takes after the tool results: a tool result that holds one holds
+            // nothing else. The tools' JSON numbers them on across the turn.
+            const sources: Anthropic.Beta.BetaSearchResultBlockParam[] = [];
             for (const block of message.content) {
                 if (block.type !== "tool_use") continue;
+                const firstSource = sources.length + 1;
                 let content: ToolContent[];
                 let failed = false;
                 try {
@@ -234,20 +363,22 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
                                       // Its own headless editor, joined to the user's.
                                       mode: "dedicated",
                                   }),
+                                  { firstSource },
                               );
                 } catch (error) {
                     content = [{ type: "text", text: error instanceof Error ? error.message : String(error) }];
                     failed = true;
                 }
-                sayTool(block.name, block.input, content, failed);
+                sayTool(block.name, block.input, content, failed, firstSource);
                 results.push({
                     type: "tool_result",
                     tool_use_id: block.id,
-                    content: content.map(blockOf),
+                    content: content.flatMap((part) => (part.type === "source" ? [] : [blockOf(part)])),
                     is_error: failed,
                 });
+                for (const part of content) if (part.type === "source") sources.push(searchResultOf(part));
             }
-            messages.push({ role: "user", content: results });
+            messages.push({ role: "user", content: [...results, ...sources] });
         }
     }
 
@@ -270,9 +401,38 @@ function pretty(json: string): string {
     return JSON.stringify(JSON.parse(json), null, 2);
 }
 
-/** `part` of what a tool gave back, as the Claude API takes it in a tool result. */
-function blockOf(part: ToolContent): Anthropic.Beta.BetaTextBlockParam | Anthropic.Beta.BetaImageBlockParam {
+/** `part` of what a tool gave back, its text or a picture, as the Claude API takes it in a tool result. */
+function blockOf(
+    part: Exclude<ToolContent, ToolSource>,
+): Anthropic.Beta.BetaTextBlockParam | Anthropic.Beta.BetaImageBlockParam {
     if (part.type === "text") return { type: "text", text: part.text };
     const mediaType = part.mimeType as Anthropic.Beta.BetaBase64ImageSource["media_type"];
     return { type: "image", source: { type: "base64", media_type: mediaType, data: part.data } };
+}
+
+/** A source a tool read, as a search result Claude can cite: a block per paragraph or line, each what a citation cites whole. */
+function searchResultOf(part: ToolSource): Anthropic.Beta.BetaSearchResultBlockParam {
+    const lines = part.text.split(/[\n\f\v]/).filter((line) => line.trim());
+    return {
+        type: "search_result",
+        source: part.source,
+        title: part.title,
+        content: lines.map((line) => ({ type: "text", text: line })),
+        citations: { enabled: true },
+    };
+}
+
+/** Whether `a` and `b` cite the same blocks of the same search result. */
+function sameCitation(a: Citation, b: Citation): boolean {
+    return (
+        a.search_result_index === b.search_result_index &&
+        a.start_block_index === b.start_block_index &&
+        a.end_block_index === b.end_block_index
+    );
+}
+
+/** `text` on one line, cut short past a hundred and twenty characters. */
+function clip(text: string): string {
+    const line = text.replace(/\s+/g, " ").trim();
+    return line.length > 120 ? `${line.slice(0, 119)}…` : line;
 }

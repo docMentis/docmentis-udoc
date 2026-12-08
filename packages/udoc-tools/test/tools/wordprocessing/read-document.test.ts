@@ -72,23 +72,46 @@ test("a document's paragraphs and tables are told in reading order, section by s
         STYLES,
     );
     const at = (offset: number, markup?: string) => (markup ? { offset, markup } : { offset });
+    // Where a paragraph's text is: its section's story, and the range of it.
+    const source = (section: string, start: number, end: number) =>
+        `udoc:text?story=${section}-story&start=${start}&end=${end}`;
     assert.deepEqual(await callTool(session, "read_document", {}), {
         sections: [
             {
                 section: "section0",
                 blocks: [
-                    { kind: "paragraph", start: at(0), end: at(13), style: "heading 1", text: "Status Report" },
+                    {
+                        kind: "paragraph",
+                        start: at(0),
+                        end: at(13),
+                        style: "heading 1",
+                        text: "Status Report",
+                        source: source("section0", 0, 13),
+                    },
                     // The default style isn't said; a style the document doesn't list is named by its id.
-                    { kind: "paragraph", start: at(14), end: at(19), text: "Plain" },
-                    { kind: "paragraph", start: at(20), end: at(20), text: "" },
+                    {
+                        kind: "paragraph",
+                        start: at(14),
+                        end: at(19),
+                        text: "Plain",
+                        source: source("section0", 14, 19),
+                    },
+                    { kind: "paragraph", start: at(20), end: at(20), text: "", source: source("section0", 20, 20) },
                     // Text deleted still counts, as the engine counts: `Was `, `late`, `on time` and the break.
-                    { kind: "paragraph", start: at(21), end: at(37), text: "Was on time\f" },
+                    {
+                        kind: "paragraph",
+                        start: at(21),
+                        end: at(37),
+                        text: "Was on time\f",
+                        source: source("section0", 21, 37),
+                    },
                     {
                         kind: "paragraph",
                         start: at(38, "control"),
                         end: at(44, "control"),
                         style: "List Bullet",
                         text: "Launch",
+                        source: source("section0", 38, 44),
                     },
                 ],
             },
@@ -111,6 +134,7 @@ test("a document's paragraphs and tables are told in reading order, section by s
                         end: at(11),
                         style: "Caption",
                         text: "Figure 1",
+                        source: source("section1", 1, 11),
                         drawings: [
                             {
                                 id: "d1",
@@ -127,6 +151,8 @@ test("a document's paragraphs and tables are told in reading order, section by s
                                 width: 100,
                                 height: 50.5,
                                 text: "Callout\ntwo",
+                                // A text box's text is all of its story.
+                                source: "udoc:text?story=story",
                             },
                         ],
                     },

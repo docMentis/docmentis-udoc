@@ -16,6 +16,7 @@ import type * as z from "zod";
 import { callTool } from "../../../src/call.ts";
 import type { presentationFindText } from "../../../src/tools/presentation/find-text.ts";
 import { slideTextAt } from "../../../src/tools/presentation/address.ts";
+import { parseSource } from "../../../src/source.ts";
 import { readUnits } from "../../../src/text.ts";
 import { live, withSample } from "../../live.ts";
 import { shape, slidesSession, tableFrame } from "../../model.ts";
@@ -80,15 +81,25 @@ test("a match comes with its address: a shape's text, a cell's, or the notes'; n
     ]);
     const { matches } = await callTool(session, "find_text", { query: "Q3" });
     const said = { page: 1, before: "", text: "Q3", after: "" };
-    const at = { start: { offset: 0 }, end: { offset: 2 } };
+    const at = { start: { offset: 0 }, end: { offset: 2 }, source: "udoc:text?story=s&start=0&end=2&slide=1" };
+    // Outside a text, where it is is its slide.
+    const onSlide = { ...said, source: "udoc:text?slide=1" };
     assert.deepEqual(matches, [
         { ...said, slide: "s1", shape: "title", ...at },
         // A selection made backwards is the same range.
         { ...said, slide: "s1", shape: "title", ...at },
         { ...said, slide: "s1", shape: "table", row: 2, column: 1, ...at },
-        { ...said, slide: "s1", notes: true, shape: "body", start: { offset: 4 }, end: { offset: 6 } },
-        said,
-        said,
+        {
+            ...said,
+            slide: "s1",
+            notes: true,
+            shape: "body",
+            start: { offset: 4 },
+            end: { offset: 6 },
+            source: "udoc:text?story=s&start=4&end=6&slide=1",
+        },
+        onSlide,
+        onSlide,
     ]);
 });
 
@@ -110,6 +121,13 @@ test("live: text is found on a presentation's slides, each match's address sayin
             assert.equal(match.slide, slides[match.page - 1]!.id);
             const { story } = slideTextAt(session, { ...match, slide: match.slide, shape: match.shape });
             assert.equal(readUnits(story!).slice(match.start.offset, match.end.offset).join(""), match.text);
+            // Where it is names the same text, by its story, and the slide.
+            assert.deepEqual(parseSource(match.source), {
+                story: story!.id,
+                start: match.start.offset,
+                end: match.end.offset,
+                slide: match.page,
+            });
         }
         const exact = await callTool(session, "find_text", { query: "telescope", caseSensitive: true });
         assert.ok(exact.matches.length > 0 && exact.matches.length < 7);

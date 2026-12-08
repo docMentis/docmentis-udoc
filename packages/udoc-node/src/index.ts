@@ -7,9 +7,10 @@ export { UDocError } from "@docmentis/udoc-wasm/error";
 export type { UDocErrorCode, UDocErrorDetail } from "@docmentis/udoc-wasm/error";
 // A tool's own failure, which `UDocSession.callTool` rejects with.
 export { ToolError } from "@docmentis/udoc-tools/error";
-// What a tool returned, as content for a model: its text, and its pictures.
-export { toolContent } from "@docmentis/udoc-tools/content";
-export type { ToolContent, ToolImage } from "@docmentis/udoc-tools/content";
+// What a tool returned, as content for a model: its text, its pictures, and
+// the document's text it read, as sources a model cites and a host finds again.
+export { parseSource, textRangeOf, toolContent } from "@docmentis/udoc-tools/content";
+export type { TextSource, ToolContent, ToolContentOptions, ToolImage, ToolSource } from "@docmentis/udoc-tools/content";
 // What a model is to know with the tools, and the guides to doing a task well
 // with them, for a host to give it.
 export { agentBriefing } from "@docmentis/udoc-tools/briefing";

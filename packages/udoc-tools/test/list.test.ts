@@ -91,7 +91,7 @@ test("a tool's name is one tool for each doc type, with what it returns there", 
         const matches = tool!.outputSchema.properties!["matches"] as z.core.JSONSchema.JSONSchema;
         return propertiesOf(matches.items as z.core.JSONSchema.JSONSchema).map(([name]) => name);
     };
-    assert.deepEqual(matchOf("portable"), ["page", "before", "text", "after"]);
+    assert.deepEqual(matchOf("portable"), ["page", "before", "text", "source", "after"]);
     assert.deepEqual(matchOf("spreadsheet"), ["sheet", "cell", "before", "text", "after"]);
 });
 

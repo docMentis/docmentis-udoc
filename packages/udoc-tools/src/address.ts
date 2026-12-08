@@ -14,6 +14,17 @@ export const pointer = z.strictObject({
     markup: z.string().optional().describe("The markup it's in, such as a content control, where it's at its edge."),
 });
 
+/**
+ * Where a text a tool gives back is, beside it, as `sourceUri` writes it:
+ * what `toolContent` gives a model the text as a source with, for it to cite.
+ */
+export const source = z
+    .string()
+    .describe(
+        "Where its text is, for a host to find it again and show it: a `udoc:text` URI naming the story it's " +
+            "in by id, the range of it, and its page or slide, as `parseSource` reads it.",
+    );
+
 /** What a tool takes of where in a text to act: a range of it, and the text it says there. */
 export const range = {
     start: pointer

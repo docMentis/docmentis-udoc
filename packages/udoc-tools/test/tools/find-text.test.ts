@@ -64,7 +64,14 @@ test("live: text is found on a PDF's pages", live, async () => {
         const { matches, more } = await callTool(session, "find_text", { query: "Hubble" });
         assert.equal(matches.length, 26);
         assert.equal(more, false);
-        assert.deepEqual(matches[0], { page: 1, before: "", text: "Hubble", after: " Space Telescope –…" });
+        assert.deepEqual(matches[0], {
+            page: 1,
+            before: "",
+            text: "Hubble",
+            // A PDF's text is in no story: where it is is its page.
+            source: "udoc:text?page=1",
+            after: " Space Telescope –…",
+        });
         const many = await callTool(session, "find_text", { query: "e" });
         assert.equal(many.matches.length, 100);
         assert.equal(many.more, true);

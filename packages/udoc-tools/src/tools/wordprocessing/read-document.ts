@@ -1,9 +1,10 @@
 import type { ParagraphStyleSummary, TextDrawing, TextParagraph, TextStoryPointer } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
-import { pointer } from "../../address.ts";
+import { pointer, source } from "../../address.ts";
 import { ToolError } from "../../error.ts";
 import { anyShape, kindOf, SHAPE_KINDS, type ShapeKind } from "../../shapes.ts";
+import { sourceUri } from "../../source.ts";
 import { tableText } from "../../table.ts";
 import { blocksOf, drawingsIn, type PlacedBlock, paragraphText, readText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
@@ -19,6 +20,7 @@ interface DrawingRead {
     width: number;
     height: number;
     text?: string;
+    source?: string;
     alt?: string;
 }
 
@@ -29,6 +31,7 @@ interface BlockRead {
     end: TextStoryPointer;
     style?: string;
     text?: string;
+    source?: string;
     table?: string;
     cells?: string[][];
     drawings?: DrawingRead[];
@@ -43,6 +46,7 @@ const drawing = z.object({
     width: z.number().describe("Its width, in points, 72 to the inch."),
     height: z.number().describe("Its height, in points."),
     text: z.string().optional().describe("A text box's text, a line per paragraph. Absent for one without text."),
+    source: source.optional().describe("Where a text box's text is. Absent for one without text."),
     alt: z.string().optional().describe("Its alternative text, which describes a picture to who can't see it."),
 });
 
@@ -96,6 +100,7 @@ export const wordprocessingReadDocument = defineTool({
                                     "A paragraph's text, empty for an empty paragraph. A line break is a line's end, " +
                                         "a page break a form feed, `\\f`.",
                                 ),
+                            source: source.optional().describe("Where a paragraph's text is."),
                             table: z.string().optional().describe("A table's id, a cell's address's `table`."),
                             cells: z
                                 .array(z.array(z.string()))
@@ -137,7 +142,7 @@ export const wordprocessingReadDocument = defineTool({
             const offset = index === 0 && from !== undefined ? from.start.offset : 0;
             for (const placed of blocksOf(story)) {
                 if (!reaches(placed, offset)) continue;
-                const block = blockRead(placed, named);
+                const block = blockRead(story.id, placed, named);
                 size += JSON.stringify(block).length;
                 // Always at least one block, however much it holds.
                 if (size > LIMIT && read > 0) {
@@ -163,8 +168,15 @@ function styleNames(styles: readonly ParagraphStyleSummary[]): Map<string, strin
     return new Map(styles.map((style) => [style.id, style.default ? undefined : style.name]));
 }
 
-/** `placed`, read: where it is, and a paragraph's style, text and drawings, or a table's id and cells. */
-function blockRead({ block, start, end }: PlacedBlock, named: Map<string, string | undefined>): BlockRead {
+/**
+ * `placed`, a block of story `story`, read: where it is, and a paragraph's
+ * style, text, where its text is and drawings, or a table's id and cells.
+ */
+function blockRead(
+    story: string,
+    { block, start, end }: PlacedBlock,
+    named: Map<string, string | undefined>,
+): BlockRead {
     if ("table" in block) {
         const { table } = block.table;
         return { kind: "table", start, end, table: table.id, cells: tableText(table, readText) };
@@ -178,6 +190,7 @@ function blockRead({ block, start, end }: PlacedBlock, named: Map<string, string
         end,
         ...(style !== undefined ? { style } : {}),
         text: paragraphText(paragraph),
+        source: sourceUri({ story, start: start.offset, end: end.offset }),
         ...(drawings.length > 0 ? { drawings } : {}),
     };
 }
@@ -191,10 +204,11 @@ function styleOf(paragraph: TextParagraph, named: Map<string, string | undefined
     return undefined;
 }
 
-/** `drawing`, read: what it is, how large, a text box's text and a picture's alt text. */
+/** `drawing`, read: what it is, how large, a text box's text and where it is, and a picture's alt text. */
 function drawingRead({ id, extents, tree }: TextDrawing): DrawingRead {
     const { nonVisual, textBody } = anyShape(tree.root);
-    const text = textBody ? readText(textBody.story) : "";
+    const story = textBody?.story;
+    const text = story ? readText(story) : "";
     const alt = nonVisual.description?.trim();
     return {
         id,
@@ -202,7 +216,7 @@ function drawingRead({ id, extents, tree }: TextDrawing): DrawingRead {
         kind: kindOf(tree.root),
         width: extents.width,
         height: extents.height,
-        ...(text.trim() ? { text } : {}),
+        ...(story && text.trim() ? { text, source: sourceUri({ story: story.id }) } : {}),
         ...(alt ? { alt } : {}),
     };
 }

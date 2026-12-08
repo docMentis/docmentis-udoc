@@ -86,16 +86,18 @@ listed once, by package. Its major and minor version are those of the
   them, each with the placeholders a slide built on it gets, and
   `read_slides` reads a range of slides: each one's
   shapes back to front, with their names, kinds, placeholders, where they
-  stand on the slide as laid out and their text, a table's cells and a
+  stand on the slide as laid out and their text, with where it is as a
+  `source`, a table's cells and a
   picture's alternative text, and its speaker notes, and `render_slides`
   draws a range of slides as pictures, PNGs 1,024 pixels on their long
   side, for the agent to see how they look; in a Word document,
   `read_document` reads its body section by section, from a place in it: each
   paragraph and table with where it is, each paragraph's text and style, a
-  table's id and cells, and the pictures and text boxes in the text;
+  table's id and cells, and the pictures and text boxes in the text, each
+  text with where it is as a `source`;
   `find_text` finds text in a PDF, a presentation, a Word document or a
-  workbook, each match with its page and the words around it, and its address,
-  or in a workbook its sheet and its cell; `list_comments` lists the comment
+  workbook, each match with its page and the words around it, and its address
+  and its `source`, or in a workbook its sheet and its cell; `list_comments` lists the comment
   threads in a presentation, a Word document or a workbook, each with its
   replies and what it's on, the text it's on quoted with its address or the
   cell it's on; `find_and_replace_text` types new text over every match in a
@@ -138,7 +140,17 @@ listed once, by package. Its major and minor version are those of the
 - `toolContent(output)` turns what a tool returned into content for a
   model, as MCP's and the Claude API's tool results take it: its JSON as
   text, each picture in it, such as `render_slides` gives, marked there and
-  given as an image after it.
+  given as an image after it, and each text of the document a read or
+  `find_text` gives with its `source`, marked there and given as a source
+  after it, `{ type: "source", source, title, text }`, which a host hands
+  the Claude API as a search result its replies cite, after a turn's tool
+  results, numbering each result's sources on from the last's with
+  `toolContent(output, { firstSource })`. A `source` is a
+  `udoc:text` URI naming the story the text is in by id, the range of it, and
+  its page or slide; `parseSource(uri)` reads it, and `textRangeOf(selection)`
+  gives the text range a selection of any doc type ends in, as
+  `searchMatchSelection` makes one of a match, for a host to find a cited text
+  again with `find` and show it.
 - `agentBriefing(docType, options)` is what a model is to know with the
   tools `listTools()` lists, given the same options, for its system prompt or
   MCP's `instructions`: that it's working in docMentis, not an office suite;
@@ -193,7 +205,9 @@ listed once, by package. Its major and minor version are those of the
   and the agent's, which its comments are signed with; the agent is always in
   `dedicated` mode, as `get_editor_state` tells it, a session being no one's
   screen. `toolContent(output)`
-  turns what a tool returned into content for a model, its pictures as images.
+  turns what a tool returned into content for a model, its pictures as images
+  and the document's text it read, with its `source`, as sources a model
+  cites; `parseSource(uri)` reads where a source is.
 - `agentBriefing(docType, options)`, `listGuides(docType, options)` and
   `readGuide(name)`: what a model is to know with the tools, and guides to
   doing a kind of task well with them, as the viewer and the editor export
@@ -214,6 +228,11 @@ listed once, by package. Its major and minor version are those of the
 - Claude in Co-edit with AI is briefed on working in docMentis and on the
   document open, and reads a guide before a task one covers, such as
   changing how slides look, with a `read_guide` tool of the demo's own.
+- Claude in Co-edit with AI cites the document: what its reads give comes to
+  it as search results, and a reply marks the text it cites with a numbered
+  chip. Clicking one brings the cited text into view in the visitor's editor
+  and highlights it for a moment; a chip whose text the document no longer
+  says is struck through.
 
 ## [0.8.32] - 2026-12-06
 

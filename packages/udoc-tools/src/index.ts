@@ -1,7 +1,7 @@
 export { agentBriefing } from "./briefing.ts";
 export { callTool } from "./call.ts";
-export { toolContent } from "./content.ts";
-export type { ToolContent, ToolImage } from "./content.ts";
+export { parseSource, textRangeOf, toolContent } from "./content.ts";
+export type { TextSource, ToolContent, ToolContentOptions, ToolImage, ToolSource } from "./content.ts";
 export type { ToolErrorCode, ToolInput, ToolName, ToolOutput } from "./catalog.ts";
 export { ToolError } from "./error.ts";
 export { listGuides, readGuide } from "./guide.ts";

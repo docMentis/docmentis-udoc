@@ -54,6 +54,8 @@ test("a slide's shapes are told back to front, by what they are and what they sa
             ],
         },
     ]);
+    // Where each text is: its shape's story, which the test's shapes all call `story`, and its slide.
+    const source = "udoc:text?story=story&slide=1";
     assert.deepEqual(await callTool(session, "read_slides", {}), {
         slides: [
             {
@@ -61,10 +63,17 @@ test("a slide's shapes are told back to front, by what they are and what they sa
                 id: "a",
                 layout: "Title and Content",
                 shapes: [
-                    { id: "title", name: "Title 1", kind: "shape", placeholder: "title", text: "Q3 Results" },
+                    {
+                        id: "title",
+                        name: "Title 1",
+                        kind: "shape",
+                        placeholder: "title",
+                        text: "Q3 Results",
+                        source,
+                    },
                     { id: "empty", name: "Text Placeholder 2", kind: "shape", placeholder: "body" },
                     { id: "oval", name: "Oval 3", kind: "shape" },
-                    { id: "note", name: "TextBox 4", kind: "shape", hidden: true, text: "Draft\nnot final" },
+                    { id: "note", name: "TextBox 4", kind: "shape", hidden: true, text: "Draft\nnot final", source },
                     { id: "photo", name: "Picture 5", kind: "picture", alt: "A rocket on its pad" },
                     { id: "clip", name: "Video 6", kind: "media" },
                     {
@@ -82,7 +91,7 @@ test("a slide's shapes are told back to front, by what they are and what they sa
                         id: "group",
                         name: "Group 10",
                         kind: "group",
-                        shapes: [{ id: "label", name: "TextBox 11", kind: "shape", text: "Up 4%" }],
+                        shapes: [{ id: "label", name: "TextBox 11", kind: "shape", text: "Up 4%", source }],
                     },
                 ],
                 notes: "Speak slowly.",

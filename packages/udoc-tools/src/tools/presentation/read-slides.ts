@@ -1,7 +1,9 @@
 import type { ShapeNode, ShapeNonVisualProperties, ShapeTree } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { source } from "../../address.ts";
 import { anyShape, kindOf, SHAPE_KINDS, type ShapeKind, shapesOf } from "../../shapes.ts";
+import { sourceUri } from "../../source.ts";
 import { tableText } from "../../table.ts";
 import { storyText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
@@ -19,6 +21,7 @@ export interface ShapeRead extends Partial<Box> {
     placeholder?: string;
     hidden?: true;
     text?: string;
+    source?: string;
     table?: string[][];
     alt?: string;
     shapes?: ShapeRead[];
@@ -59,6 +62,7 @@ const shape = z.object({
         .optional()
         .describe("How far it's turned clockwise about its center, in degrees. Absent for one that isn't."),
     text: z.string().optional().describe("Its text, a line per paragraph. Absent for one without text."),
+    source: source.optional().describe("Where its text is. Absent for one without text."),
     table: z.array(z.array(z.string())).optional().describe("A table's cells' text, row by row."),
     alt: z.string().optional().describe("Its alternative text, which describes a picture to who can't see it."),
     get shapes(): z.ZodOptional<z.ZodArray<z.ZodType<ShapeRead>>> {
@@ -131,7 +135,8 @@ export const presentationReadSlides = defineTool({
             const notes = notesOf(model.shapeTree({ notes: id }).dump());
             const slide = {
                 ...slideHead(session, id, n, layouts),
-                shapes: tree && "group" in tree.root ? tree.root.group.children.map((node) => read(node, place)) : [],
+                shapes:
+                    tree && "group" in tree.root ? tree.root.group.children.map((node) => read(node, place, n)) : [],
                 ...(notes ? { notes } : {}),
             };
             size += JSON.stringify(slide).length;
@@ -143,14 +148,18 @@ export const presentationReadSlides = defineTool({
     },
 });
 
-/** `node`, read: what it is, where `place` puts it, what it says, and a group's shapes. */
-function read(node: ShapeNode, place: Place): ShapeRead {
+/**
+ * `node`, on slide `slide`, read: what it is, where `place` puts it, what it
+ * says and where that is, and a group's shapes.
+ */
+function read(node: ShapeNode, place: Place, slide: number): ShapeRead {
     const { id, nonVisual, textBody, graphic } = anyShape(node);
     const shape = head(id, nonVisual, kindOf(node), place);
-    if ("group" in node) return { ...shape, shapes: node.group.children.map((child) => read(child, place)) };
+    if ("group" in node) return { ...shape, shapes: node.group.children.map((child) => read(child, place, slide)) };
     if (graphic && "table" in graphic) return { ...shape, table: tableText(graphic.table) };
-    const text = textBody ? storyText(textBody.story) : "";
-    return text.trim() ? { ...shape, text } : shape;
+    const story = textBody?.story;
+    const text = story ? storyText(story) : "";
+    return story && text.trim() ? { ...shape, text, source: sourceUri({ story: story.id, slide }) } : shape;
 }
 
 /**

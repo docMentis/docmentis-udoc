@@ -15,6 +15,7 @@ import type * as z from "zod";
 import { callTool } from "../../../src/call.ts";
 import type { wordprocessingFindText } from "../../../src/tools/wordprocessing/find-text.ts";
 import { sectionTextAt } from "../../../src/tools/wordprocessing/address.ts";
+import { parseSource } from "../../../src/source.ts";
 import { readUnits } from "../../../src/text.ts";
 import { live, withSample } from "../../live.ts";
 import { documentSession, paragraph, shape, table } from "../../model.ts";
@@ -86,12 +87,22 @@ test("a match comes with its address: a section's text, a cell's, a text box's; 
     const { matches } = await callTool(session, "find_text", { query: "Q3" });
     const said = { page: 2, before: "", text: "Q3", after: "" };
     const at = { start: { offset: 0 }, end: { offset: 2 } };
+    // Where each is: the story its text is in, the range of it, and its page.
+    const source = "udoc:text?story=s&start=0&end=2&page=2";
     assert.deepEqual(matches, [
-        { ...said, section: "section0", ...at },
-        { ...said, section: "section0", table: "table", row: 2, column: 1, ...at },
-        { ...said, section: "section0", drawing: "box", start: { offset: 3 }, end: { offset: 5 } },
-        said,
-        said,
+        { ...said, section: "section0", ...at, source },
+        { ...said, section: "section0", table: "table", row: 2, column: 1, ...at, source },
+        {
+            ...said,
+            section: "section0",
+            drawing: "box",
+            start: { offset: 3 },
+            end: { offset: 5 },
+            source: "udoc:text?story=s&start=3&end=5&page=2",
+        },
+        // A header's text has no address, but is in a story still.
+        { ...said, source },
+        { ...said, source: "udoc:text?page=2" },
     ]);
 });
 
@@ -107,6 +118,13 @@ test("live: text is found on a Word document's pages, each match's address sayin
             if (match.table !== undefined) cells++;
             const { story } = sectionTextAt(session, { ...match, section: match.section });
             assert.equal(readUnits(story!).slice(match.start.offset, match.end.offset).join(""), match.text);
+            // Where it is names the same text, by its story, and the page.
+            assert.deepEqual(parseSource(match.source), {
+                story: story!.id,
+                start: match.start.offset,
+                end: match.end.offset,
+                page: match.page,
+            });
         }
         assert.ok(cells > 0, "some are in a table's cells");
         const many = await callTool(session, "find_text", { query: "e" });

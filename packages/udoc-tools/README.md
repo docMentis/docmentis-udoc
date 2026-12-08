@@ -182,6 +182,28 @@ const content = toolContent(await callTool(session, "render_slides", { from: 2, 
 //  { type: "image", mimeType: "image/png", data: "iVBORw0…" }]
 ```
 
+The document's text a tool reads comes with where it is: a paragraph
+`read_document` reads, a shape's text `read_slides` reads and a match
+`find_text` finds each have a `source` beside their `text`, a `udoc:text` URI
+naming the story the text is in by id, the range of it, and its page or slide.
+`toolContent` gives each such text as a source a model can cite, `{ type:
+"source", source, title, text }`, after the pictures, marking it in the JSON
+`[source N]`. A host hands the Claude API each as a search result with its
+citations on, a block a line, after all of a turn's tool results, since a tool
+result that holds a search result can hold nothing else; `{ firstSource }`
+numbers a tool result's sources on from the last's. Claude's replies cite
+them. To show the person a cited text, the host reads its source with
+`parseSource(uri)`, finds the text with the viewer's or editor's `find`, and
+takes the match whose `searchMatchSelection` is in the source's story, as
+`textRangeOf(selection)` says, nearest its range: the story's id doesn't change
+as others edit, where a range moves.
+
+```ts
+const read = toolContent(await callTool(session, "read_slides", { from: 2, to: 2 }));
+// [{ type: "text", text: '{"slides":[{"n":2,…,"shapes":[{"id":"…","text":"[source 1]"}]}]}' },
+//  { type: "source", source: "udoc:text?story=0-c4&slide=2", title: "Slide 2", text: "Q3 Results" }]
+```
+
 A viewer lists the tools with `{ readOnly: true }`, so it offers only those that
 read. That decides what is offered, and refuses nothing.
 

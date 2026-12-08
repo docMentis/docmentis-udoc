@@ -732,6 +732,55 @@ body {
     border: 0;
     border-top: 1px solid var(--border);
 }
+/* A citation in Claude's reply: its number, which shows the text it cites in the document. */
+.chat-cite {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    margin-left: 2px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-text);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    vertical-align: 2px;
+    cursor: pointer;
+}
+.chat-cite:hover {
+    background: var(--accent);
+    color: #fff;
+}
+/* A citation whose text the document doesn't say now. */
+.chat-cite.stale {
+    background: var(--surface-2);
+    color: var(--text-muted);
+    text-decoration: line-through;
+}
+/* The text a citation cites, highlighted on its page for a moment. */
+.citation-highlight {
+    border-radius: 2px;
+    background: rgb(255 196 0 / 35%);
+    /* A ring too, which shows on a dark slide as on a white page. */
+    box-shadow: 0 0 0 1.5px rgb(255 170 0 / 90%);
+    pointer-events: none;
+    animation: citation-in 0.25s ease-out;
+    transition: opacity 0.6s;
+}
+.citation-highlight.fading {
+    opacity: 0;
+}
+@keyframes citation-in {
+    from {
+        opacity: 0;
+        transform: scale(1.15);
+    }
+}
 .chat-msg.tool,
 .chat-msg.note {
     padding: 6px 10px;

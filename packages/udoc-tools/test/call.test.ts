@@ -28,7 +28,9 @@ function sessionOf(docType: UDocType | undefined): WasmSession {
 
 test("a call returns what its tool returns, typed by the tool's name", async () => {
     const { matches, more } = await callTool(sessionOf("presentation"), "find_text", { query: "Q3 Results" });
-    assert.deepEqual(matches, [{ page: 3, before: "The ", text: "Q3 Results", after: "" }]);
+    assert.deepEqual(matches, [
+        { page: 3, before: "The ", text: "Q3 Results", source: "udoc:text?slide=3", after: "" },
+    ]);
     assert.equal(more, false);
 });
 

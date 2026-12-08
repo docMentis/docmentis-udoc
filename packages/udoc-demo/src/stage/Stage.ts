@@ -124,7 +124,7 @@ export class Stage {
         // collaboration, on what the AI panel's tools call.
         const creating = (this.#mode === "ai" ? [...hosts, null] : hosts).map(create);
         if (this.#mode === "ai") {
-            const panel = aiPanel(creating[1]!);
+            const panel = aiPanel(creating[1]!, creating[0]!);
             body.append(chatResizer(body, panel), panel);
         }
 

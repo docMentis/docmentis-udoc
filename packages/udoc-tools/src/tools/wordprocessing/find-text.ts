@@ -1,7 +1,8 @@
 import * as z from "zod";
 
-import { pointer } from "../../address.ts";
+import { pointer, source } from "../../address.ts";
 import { search, searchInput } from "../../search.ts";
+import { sourceUri, textRangeOf } from "../../source.ts";
 import { defineTool } from "../../tool.ts";
 import { sectionAddressOf } from "./address.ts";
 
@@ -30,6 +31,7 @@ export const wordprocessingFindText = defineTool({
                 end: pointer.optional().describe("Where it ends in its text."),
                 before: z.string().describe("The words before it."),
                 text: z.string().describe("The text matched."),
+                source: source.describe("Where the text matched is."),
                 after: z.string().describe("The words after it."),
             }),
         ),
@@ -46,7 +48,9 @@ export const wordprocessingFindText = defineTool({
                     selection !== undefined && "wordprocessing" in selection
                         ? sectionAddressOf(session, selection.wordprocessing)
                         : undefined;
-                return { page: page + 1, ...address, before, text, after };
+                const range = textRangeOf(selection);
+                const where = sourceUri({ story: range?.story, start: range?.start, end: range?.end, page: page + 1 });
+                return { page: page + 1, ...address, before, text, source: where, after };
             }),
             more,
         };

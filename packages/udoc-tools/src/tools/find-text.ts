@@ -1,6 +1,8 @@
 import * as z from "zod";
 
+import { source } from "../address.ts";
 import { search, searchInput } from "../search.ts";
+import { sourceUri } from "../source.ts";
 import { defineTool } from "../tool.ts";
 
 /** Finds text in a PDF, by page: the doc types whose text an address doesn't name. */
@@ -16,6 +18,7 @@ export const findText = defineTool({
                 page: z.int().min(1).describe("The page it's on, counting from 1."),
                 before: z.string().describe("The words before it."),
                 text: z.string().describe("The text matched."),
+                source: source.describe("Where the text matched is: its page."),
                 after: z.string().describe("The words after it."),
             }),
         ),
@@ -30,6 +33,7 @@ export const findText = defineTool({
                 page: page + 1,
                 before,
                 text,
+                source: sourceUri({ page: page + 1 }),
                 after,
             })),
             more,
