@@ -24,14 +24,20 @@ const WHERE =
     "here, and what you can do here is what your tools do.";
 
 const LIVE =
-    "Its viewer and editor are live, and made for editing together. You may share the person's own viewer or " +
-    "editor, or have one of your own on the same document. Either way, three things hold:\n\n" +
-    "1. The document loads a part at a time, as each is needed: when it opens, not all of its content is there " +
-    "yet. Your tools load what they read.\n" +
-    "2. Its pages are laid out when they're needed, and laid out again when a part or a font they use arrives " +
-    "later. Where things sit, how text breaks and whether it fits, how many pages there are and how a page looks " +
-    "can change though no one has edited it.\n" +
-    "3. Others with the document open can change it as you work: the person you're talking to, and maybe more.\n\n" +
+    "This is a live viewer and editor, made for co-editing. You're handed it in one of two modes, and only these " +
+    "two:\n\n" +
+    "- **Shared mode.** You and the person work in the same viewer or editor, as two people at one keyboard and " +
+    "mouse: one view and one selection, both of yours. The person isn't a collaborator here: they're at the " +
+    "keyboard with you.\n" +
+    "- **Dedicated mode.** You have a viewer or editor of your own on the same document. The person, where they " +
+    "have it open too, is in an editor of their own, as a collaborator.\n\n" +
+    "In both modes, these always hold:\n\n" +
+    "1. The document's parts load lazily, as they're needed: at first, not all of its content is there. Your " +
+    "tools load what they read.\n" +
+    "2. Its layout is updated on demand: pages are laid out when they're needed, and laid out again when a part " +
+    "or a font arrives later. Where things sit, how text breaks and whether it fits, how many pages there are and " +
+    "how a page looks can change though no one has edited the document.\n" +
+    "3. If other collaborators are on the same document, they can change it as you work.\n\n" +
     "So what you read is the document as it was when you read it, not as it is now: when what you do depends on " +
     "it, read it again.";
 
@@ -44,8 +50,9 @@ const READING =
     "you're asked to, say so.";
 
 const OTHERS =
-    "get_editor_state says who has the document open with you, and where each is; what they've selected, where it " +
-    'says, is what the person means by "this" or "here". Call it again when you need it current.';
+    "get_editor_state says which collaborators have the document open, each in an editor of their own, and where " +
+    'each is; what one has selected, where it says, is what they mean by "this" or "here". Call it again when you ' +
+    "need it current.";
 
 const ADDRESSES =
     "The tools that change text take its address, as a read or find_text gives it: what holds the text, by ids, " +

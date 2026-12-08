@@ -44,11 +44,13 @@ test("every briefing says the document is live: loading, laid out and edited as 
     for (const docType of DOC_TYPES) {
         for (const readOnly of [false, true]) {
             const briefing = agentBriefing(docType, { readOnly });
-            assert.match(briefing, /^# Working in docMentis\n\n[^\n]+\n\nIts viewer and editor are live/u);
-            assert.match(briefing, /share the person's own viewer or editor, or have one of your own/u);
-            assert.match(briefing, /\n1\. The document loads a part at a time/u);
-            assert.match(briefing, /\n2\. Its pages are laid out when they're needed/u);
-            assert.match(briefing, /\n3\. Others with the document open can change it/u);
+            assert.match(briefing, /^# Working in docMentis\n\n[^\n]+\n\nThis is a live viewer and editor/u);
+            assert.match(briefing, /in one of two modes, and only these two:\n\n- \*\*Shared mode\.\*\* /u);
+            assert.match(briefing, /\n- \*\*Dedicated mode\.\*\* You have a viewer or editor of your own/u);
+            assert.match(briefing, /\n\nIn both modes, these always hold:\n\n1\. /u);
+            assert.match(briefing, /\n1\. The document's parts load lazily/u);
+            assert.match(briefing, /\n2\. Its layout is updated on demand/u);
+            assert.match(briefing, /\n3\. If other collaborators are on the same document/u);
         }
     }
 });
