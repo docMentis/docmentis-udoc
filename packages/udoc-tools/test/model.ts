@@ -139,6 +139,21 @@ export function slidesSession(slides: StandInSlide[], size?: { width: number; he
                 },
             ],
         },
+        // `content`'s placeholders: a title and a body, and a date, a footer and a slide number.
+        slideLayout: (id: string) => ({
+            shapeTree: {
+                dump: () =>
+                    id === "content"
+                        ? shapeTree(
+                              shape("lt", "Title 1", { placeholder: "title" }),
+                              shape("lb", "Text Placeholder 2", { placeholder: "body" }),
+                              shape("ld", "Date Placeholder 3", { placeholder: "dateTime" }),
+                              shape("lf", "Footer Placeholder 4", { placeholder: "footer" }),
+                              shape("ln", "Slide Number Placeholder 5", { placeholder: "slideNumber" }),
+                          )
+                        : shapeTree(),
+            },
+        }),
         slide: (id: string) => ({
             show: () => !slide(id).hidden,
             slideLayoutId: () => slide(id).layout ?? "content",

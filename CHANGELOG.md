@@ -78,7 +78,8 @@ listed once, by package. Its major and minor version are those of the
   `list_slides` lists each slide with its title, its slide layout and
   whether it's hidden, `list_slide_layouts` lists its slide layouts by name,
   slide master by slide master, as `add_slide` and `set_slides_layout` take
-  them, and `read_slides` reads a range of slides: each one's
+  them, each with the placeholders a slide built on it gets, and
+  `read_slides` reads a range of slides: each one's
   shapes back to front, with their names, kinds, placeholders, where they
   stand on the slide as laid out and their text, a table's cells and a
   picture's alternative text, and its speaker notes, and `render_slides`

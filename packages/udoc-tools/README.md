@@ -32,7 +32,9 @@ Not published yet. Its tools so far:
   title and slide layout, and whether it's hidden: its table of contents.
 - `list_slide_layouts`, in a presentation, lists its slide layouts by name,
   slide master by slide master, as the editor's New Slide menu does: those
-  `add_slide` and `set_slides_layout` take. It reads no slide, so it's quick.
+  `add_slide` and `set_slides_layout` take, each with the placeholders a slide
+  built on it gets, by kind, such as `title` and `body`, a footer's, a date's
+  and a slide number's left on the layout. It reads no slide, so it's quick.
 - `read_slides` reads a range of slides, all by default: each slide's shapes
   back to front, by name and kind, with the placeholder each fills, its
   position, size and rotation on the slide as laid out, its text, a table's
