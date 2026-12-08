@@ -16,6 +16,11 @@ listed once, by package. Its major and minor version are those of the
   one opens. A workbook saves as `.xlsx`, not `.xls`. A password-protected
   one, or one from Excel 95 or earlier, doesn't open yet, and its charts,
   drawings and comments aren't read yet.
+- PowerPoint 97–2003 presentations (`.ppt`) open, with their masters, layouts,
+  themes, shapes, pictures, tables, text and embedded fonts. They are read in
+  the same wasm as `.xls`. A presentation saves as `.pptx`, not `.ppt`. A
+  password-protected one doesn't open yet, and its notes, comments,
+  animations, transitions, media and embedded objects aren't read yet.
 
 ## [0.8.32] - 2026-12-06
 

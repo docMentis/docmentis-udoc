@@ -24,6 +24,7 @@ const FILE_FORMATS = {
     potm: true,
     ppsx: true,
     ppsm: true,
+    ppt: true,
     xlsx: true,
     xlsm: true,
     xltx: true,

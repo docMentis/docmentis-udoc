@@ -139,7 +139,7 @@ udoc save report.docx --out report.html
 | PDF                                     | `.pdf`                                                     |
 | Image                                   | Its own format                                             |
 
-A CSV, TSV, or PSV saved from a workbook holds its first sheet. An Excel 97–2003 `.xls` saves as `.xlsx`, not `.xls`.
+A CSV, TSV, or PSV saved from a workbook holds its first sheet. An Excel 97–2003 `.xls` saves as `.xlsx`, not `.xls`, and a PowerPoint 97–2003 `.ppt` as `.pptx`, not `.ppt`.
 
 `save` and `export` have different purposes. Saving writes a document representation; exporting to PDF renders its laid-out pages. The CLI is not an arbitrary converter between unrelated document types: `udoc save report.docx --out report.pdf` fails, and `udoc export` makes the PDF.
 
@@ -240,7 +240,7 @@ For high-throughput services or repeated operations on the same open document, c
 | --------------- | ----------------------------------------------------------------- |
 | PDF             | `.pdf`                                                            |
 | Word            | `.docx`, `.docm`, `.dotx`, `.dotm`                                |
-| PowerPoint      | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`              |
+| PowerPoint      | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`, `.ppt`      |
 | Excel           | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`                        |
 | Text and markup | `.txt`, `.md`, `.markdown`, `.html`, `.htm`                       |
 | Email           | `.eml`                                                            |
@@ -252,7 +252,7 @@ The format is read from the file's bytes, except for text, Markdown, HTML, email
 
 The CLI processes native document formats, not the interactive Viewer’s video, audio, web, and third-party extension documents. Input support does not imply that every format can be saved back or converted to every other format. For example, email can be saved as a word-processing representation, not as a new EML message. udoc opens macro-enabled documents but never runs their macros.
 
-Legacy binary Word and PowerPoint formats (`.doc`, `.ppt`), OpenDocument, and RTF are not currently supported. See the [supported formats guide](https://www.docmentis.com/docs/guide/supported-formats) for details and limitations.
+The legacy binary Word format (`.doc`), OpenDocument, and RTF are not currently supported. See the [supported formats guide](https://www.docmentis.com/docs/guide/supported-formats) for details and limitations.
 
 ## Licensing
 

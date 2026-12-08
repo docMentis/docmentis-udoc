@@ -267,6 +267,7 @@ const MEDIA_TYPES: Record<FileFormat, string> = {
     potm: "application/vnd.ms-powerpoint.template.macroEnabled.12",
     ppsx: "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
     ppsm: "application/vnd.ms-powerpoint.slideshow.macroEnabled.12",
+    ppt: "application/vnd.ms-powerpoint",
     xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     xlsm: "application/vnd.ms-excel.sheet.macroEnabled.12",
     xltx: "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
