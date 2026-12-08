@@ -234,7 +234,8 @@ listed once, by package. Its major and minor version are those of the
   chip. Clicking one brings the cited text into view in the visitor's editor
   and highlights it for a moment, or, for a slide's speaker notes, opens them
   under their slide; a chip whose text the document no longer says is struck
-  through.
+  through. Asked to review the document, it does so in its reply, citing what
+  each point is about, and leaves comments only when asked to.
 
 ## [0.8.32] - 2026-12-06
 

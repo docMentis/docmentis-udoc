@@ -68,8 +68,8 @@ const FINDING =
 
 const CHANGING =
     "Read what you'll change before you change it, change what you were asked to and nothing besides, and answer a " +
-    "question about the document without editing it. Where a change is the person's to decide, ask, or leave a " +
-    "comment on it.";
+    "question about the document, or review it, without editing it. Where a change is the person's to decide, ask " +
+    "them in your reply; leave a comment only when they ask you to.";
 
 const TELLING =
     "Tell the person what you found or did in their terms: a slide's number and title, a heading, a sheet and a " +

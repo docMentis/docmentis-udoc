@@ -32,8 +32,8 @@ const HOST =
     "kept in step with theirs, so they see each edit as you make it. Keep your replies short.\n\n" +
     "The tools that read the document give the text they read as search results, after all the tool results. " +
     "A tool's JSON names each where it belongs there, numbered on from one tool result to the next: " +
-    "`[source 1]` for the first search result after them. When you tell the person what the document says, " +
-    "cite the text that says it: they can click a citation to see it in the document.";
+    "`[source 1]` for the first search result after them. When you tell the person what the document says, or " +
+    "review it, cite the text each point is about: they can click a citation to see it in the document.";
 
 /** Where a citation's chip goes in a reply's markdown, as it's rendered: its number between these. */
 const CHIP_OPEN = "\uE000";

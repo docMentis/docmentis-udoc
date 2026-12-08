@@ -16,8 +16,8 @@ export function addComment<
         name: "add_comment",
         description:
             `Leaves a comment, as one step to undo, signed with your name: ${office.commenting} The people ` +
-            "working on the document see it beside what it's on, and answer it there. Comment to ask or suggest " +
-            "where you'd rather not change it yourself. Returns its id.",
+            "working on the document see it beside what it's on, and answer it there. Leave one when you're asked " +
+            "to comment; otherwise ask or suggest in your reply. Returns its id.",
         input: z.strictObject({
             ...office.address,
             ...office.anchor,

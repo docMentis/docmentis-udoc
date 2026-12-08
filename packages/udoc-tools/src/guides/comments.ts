@@ -2,7 +2,8 @@ import type { GuideSource } from "../guide.ts";
 
 export const comments: GuideSource = {
     name: "comments",
-    description: "When you're asked to review the document, or to answer, act on or tidy up its comments.",
+    description:
+        "When you're asked to review the document or comment on it, or to answer, act on or tidy up its comments.",
     docTypes: ["presentation", "wordprocessing", "spreadsheet"],
     readOnly: false,
     text: [
@@ -13,10 +14,15 @@ export const comments: GuideSource = {
 
         "## When to comment",
 
-        "Comment rather than edit where a change is the author's to decide: a question, a suggestion, a doubt " +
-            "about a fact, a review you were asked for. Put a comment on just what it's about, the words or the " +
-            "cell rather than the whole slide or page, and make one point in it, so it can be answered and resolved " +
-            "on its own. After a review, tell the person in a line how many comments you left, and on what.",
+        "Comment when you're asked to: to comment on something, or to review the document in comments. A review " +
+            "you're asked for otherwise goes in your reply, and the document stays as it is: make each point on just " +
+            "what it's about, which you name or quote so the person can find it. They can then ask you to make the " +
+            "changes, or to leave the points as comments. A question or a suggestion you have while doing something " +
+            "else goes in your reply too.",
+
+        "When you comment, put a comment on just what it's about, the words or the cell rather than the whole " +
+            "slide or page, and make one point in it, so it can be answered and resolved on its own. Then tell the " +
+            "person in a line how many comments you left, and on what.",
 
         "## Answering",
 
