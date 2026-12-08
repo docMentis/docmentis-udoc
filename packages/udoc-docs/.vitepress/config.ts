@@ -72,6 +72,12 @@ const base = "/docs/";
 // it and not the copy; the sitemap lists them there too.
 const SITE = `https://www.docmentis.com${base}`;
 
+// A page's address there, from its path under the docs ("api/udoc-viewer/"
+// for a folder's index). A folder's goes without its trailing slash, as the
+// site serves it: the site redirects /docs/api/ to /docs/api, so the slashed
+// address would name a redirect, not the page.
+const pageUrl = (path: string) => new URL(path, SITE).href.replace(/\/$/, "");
+
 const title = "docMentis Docs";
 // The home page's, and any other page's without one of its own.
 const description =
@@ -84,12 +90,15 @@ export default defineConfig({
     base,
     outDir: "dist",
     cleanUrls: true,
-    sitemap: { hostname: SITE },
+    sitemap: {
+        hostname: SITE,
+        transformItems: (items) => items.map((item) => ({ ...item, url: pageUrl(item.url) })),
+    },
     // A page's canonical address, and what a link to it shows where it's
     // shared.
     transformHead({ pageData }) {
         const path = pageData.relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "");
-        const url = new URL(path, SITE).href;
+        const url = pageUrl(path);
         return [
             ["link", { rel: "canonical", href: url }],
             ["meta", { property: "og:type", content: "website" }],
