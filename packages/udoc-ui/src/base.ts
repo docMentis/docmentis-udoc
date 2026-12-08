@@ -1148,7 +1148,11 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * Call the tool `name` of `@docmentis/udoc-tools` on the open document,
      * with `input`: one of those {@link listTools} lists. `context` names the
      * agent calling it, whose name what it writes is signed with, such as its
-     * comments. Resolves with what the tool returns, typed by its name when
+     * comments, and its `mode`, which `get_editor_state` tells it: `shared`
+     * where this is the person's own viewer or editor, which the agent works
+     * with them as two people at one keyboard and mouse, so the selection in
+     * it is theirs both; `dedicated` where it's the agent's own, such as a
+     * headless editor joined to the person's as a collaborator. Resolves with what the tool returns, typed by its name when
      * that's written in the call, in which case a name no tool has doesn't
      * compile. Rejects with a {@link ToolError} for the tool's own failure, its
      * code one the tool declares, and with a `UDocError` otherwise, saying why:
@@ -1159,7 +1163,7 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     callTool<Name extends string>(
         name: Name,
         input: ToolInput<Name>,
-        context: Pick<ToolContext, "agentName"> = {},
+        context: Pick<ToolContext, "agentName" | "mode"> = {},
     ): Promise<ToolOutput<Name>> {
         return this.shell.callTool(name, input, context) as Promise<ToolOutput<Name>>;
     }

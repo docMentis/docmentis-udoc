@@ -17,7 +17,19 @@ export interface ToolContext {
      * comments it writes are signed with. `AI` where it's left out.
      */
     readonly agentName?: string;
+    /**
+     * How the agent is handed the viewer or editor the tools run in, which
+     * `get_editor_state` tells the model: `shared`, the person's own, which
+     * the agent works with them as two people at one keyboard and mouse, one
+     * view and one selection; or `dedicated`, one of the agent's own on the
+     * document, where the person, with it open too, is a collaborator in
+     * theirs.
+     */
+    readonly mode?: EditorMode;
 }
+
+/** The two ways an agent is handed a viewer or editor: the person's own, or one of its own. */
+export type EditorMode = "shared" | "dedicated";
 
 /** A tool. It runs in the worker that holds the session. */
 export interface Tool<

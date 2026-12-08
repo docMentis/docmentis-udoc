@@ -11,6 +11,7 @@ import type { GridCellRef, Peer, SpreadsheetSelection, WasmSession } from "@docm
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
+import { viewing } from "../../model.ts";
 
 /** Someone else in the workbook: their name, their selection and the sheet their pointer is on, each where shared. */
 interface Someone {
@@ -179,4 +180,26 @@ test("live: a collaborator's cells are told by sheet and address", live, async (
             });
         });
     });
+});
+
+test("in shared mode, the editor shared is told as a collaborator is: the sheet in view and the cells selected", async () => {
+    const selection = cells(
+        "actuals",
+        [
+            [
+                ["r2", "c2"],
+                ["r3", "c3"],
+            ],
+        ],
+        ["r2", "c2"],
+    );
+    const session = viewing(workbook([]), { selection: { spreadsheet: selection }, plane: 0 });
+    const { mode, editor, collaborators } = await callTool(session, "get_editor_state", {}, { mode: "shared" });
+    assert.equal(mode, "shared");
+    // The sheet the selection is on, whichever is in view.
+    assert.deepEqual(editor, { sheet: "Actuals", selected: { cells: ["B2:C3"], active: "B2" } });
+    // The person shares the editor: no collaborator.
+    assert.deepEqual(collaborators, []);
+    const viewed = viewing(workbook([]), { plane: 1, page: 0 });
+    assert.deepEqual((await callTool(viewed, "get_editor_state", {}, { mode: "shared" })).editor, { sheet: "Actuals" });
 });

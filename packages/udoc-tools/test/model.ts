@@ -284,3 +284,20 @@ export function executing(
     });
     return { session, commands, steps, selected };
 }
+
+/**
+ * `session` with a view of its own: on page `page` of plane `plane`, `-1` for
+ * none, with `selection` selected in it. The editor an agent in shared mode
+ * works with the person.
+ */
+export function viewing(
+    session: WasmSession,
+    { selection, plane = 0, page = -1 }: { selection?: UDocSelection | undefined; plane?: number; page?: number },
+): WasmSession {
+    return Object.assign(session, {
+        selection: () => selection,
+        currentPlane: () => plane,
+        // [scale, scrollX, scrollY, contentWidth, contentHeight, currentPage]
+        viewState: () => Float64Array.of(1, 0, 0, 0, 0, page),
+    });
+}

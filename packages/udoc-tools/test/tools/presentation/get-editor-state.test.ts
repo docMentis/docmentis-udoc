@@ -20,7 +20,7 @@ import type {
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
-import { shape, shapeTree, tableFrame } from "../../model.ts";
+import { shape, shapeTree, tableFrame, viewing } from "../../model.ts";
 
 /**
  * Someone else in the presentation: their name, their selection and where
@@ -278,3 +278,15 @@ test(
         });
     },
 );
+
+test("in shared mode, the editor shared is told as a collaborator is: the slide in view and what's selected", async () => {
+    const shared = (selection?: PresentationSelection) =>
+        viewing(presentationWith([]), { selection: selection && { presentation: selection }, page: 3 });
+    const told = await callTool(shared({ slides: { ids: ["b"] } }), "get_editor_state", {}, { mode: "shared" });
+    assert.equal(told.mode, "shared");
+    assert.deepEqual(told.editor, { slide: 4, selected: { slides: [2] } });
+    // The person shares the editor: no collaborator.
+    assert.deepEqual(told.collaborators, []);
+    assert.deepEqual((await callTool(shared(), "get_editor_state", {}, { mode: "shared" })).editor, { slide: 4 });
+    assert.equal((await callTool(shared(), "get_editor_state", {}, { mode: "dedicated" })).editor, undefined);
+});

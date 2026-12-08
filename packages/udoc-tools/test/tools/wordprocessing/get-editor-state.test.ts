@@ -14,7 +14,7 @@ import type { Peer, TextBlock, TextSpan, UDocSelection, WasmSession } from "@doc
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
-import { documentSession, paragraph, shape, table } from "../../model.ts";
+import { documentSession, paragraph, shape, table, viewing } from "../../model.ts";
 
 /** Someone else in the document: their name, their selection and the page their pointer is on, each where shared. */
 interface Someone {
@@ -219,4 +219,19 @@ test("live: a collaborator's selection is told by its address and its text", liv
             assert.equal(start.offset - block.start.offset, "1. ".length);
         });
     });
+});
+
+test("in shared mode, the editor shared is told as a collaborator is: the page in view and the text selected", async () => {
+    const session = viewing(documentWith([]), {
+        selection: { wordprocessing: inSection(range(0, 5)) } as UDocSelection,
+    });
+    const { mode, editor, collaborators } = await callTool(session, "get_editor_state", {}, { mode: "shared" });
+    assert.equal(mode, "shared");
+    assert.deepEqual(editor, {
+        selected: { section: "section0", start: { offset: 0 }, end: { offset: 5 }, text: "Hello" },
+    });
+    // The person shares the editor: no collaborator.
+    assert.deepEqual(collaborators, []);
+    const paged = viewing(documentWith([]), { page: 1 });
+    assert.deepEqual((await callTool(paged, "get_editor_state", {}, { mode: "shared" })).editor, { page: 2 });
 });

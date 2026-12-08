@@ -152,9 +152,12 @@ const tools = listTools("presentation");
 const { matches, more } = await callTool(session, "find_text", { query: "Q3 Results" });
 
 // What the host knows that the session doesn't goes with the call: the name
-// of the document's file, for a tool to tell the model, and the name of the
-// agent, which its comments are signed with.
-const context = { fileName: "Q3 review.pptx", agentName: "Claude" };
+// of the document's file, for a tool to tell the model; the name of the
+// agent, which its comments are signed with; and the mode it's in, which
+// get_editor_state tells it: `shared` where it works the person's own viewer
+// or editor with them, as two people at one keyboard and mouse, `dedicated`
+// where it has one of its own.
+const context = { fileName: "Q3 review.pptx", agentName: "Claude", mode: "dedicated" } as const;
 const state = await callTool(session, "get_editor_state", {}, context);
 ```
 

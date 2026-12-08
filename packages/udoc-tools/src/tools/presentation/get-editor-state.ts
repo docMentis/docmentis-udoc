@@ -58,7 +58,7 @@ const selected = z.union([
 /** The one doc type this `get_editor_state` is for. */
 const TYPES = ["presentation"] as const;
 
-/** Who else is in the presentation, where and on what; and what's open. */
+/** What's open, the mode the agent is in, and who's in the presentation, where and on what. */
 export const presentationGetEditorState = defineTool({
     name: "get_editor_state",
     description: editorStateDescription(
@@ -72,23 +72,24 @@ export const presentationGetEditorState = defineTool({
             .int()
             .min(1)
             .optional()
-            .describe("The slide they're on, by number: where their selection is, else their pointer."),
+            .describe(
+                "The slide they're on, by number: where their selection is, else their pointer, " +
+                    "or in the editor you share, the slide in view.",
+            ),
         selected: selected.optional().describe("What they've selected. Absent for nothing."),
     }),
     readOnly: true,
     docTypes: TYPES,
     run: async (session, _input, context) => {
         const numbers = new Map(session.presentation.model.root.slideIds().map((id, index) => [id, index + 1]));
-        return editorState(session, TYPES, context, (selection, pointer) => {
+        return editorState(session, TYPES, context, (selection, at) => {
             const told =
                 selection !== undefined && "presentation" in selection
                     ? tell(session, selection.presentation, numbers)
                     : {};
             // Every plane but the slide masters' has a page per slide, in slide order.
             const pointed =
-                pointer !== undefined && session.planeKind(pointer.plane) !== "slideMasters"
-                    ? pointer.page + 1
-                    : undefined;
+                at !== undefined && session.planeKind(at.plane) !== "slideMasters" ? at.page + 1 : undefined;
             const slide = told.slide ?? pointed ?? told.first;
             return {
                 ...(slide !== undefined ? { slide } : {}),

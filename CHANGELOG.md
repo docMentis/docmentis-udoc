@@ -57,13 +57,18 @@ listed once, by package. Its major and minor version are those of the
 - `listTools()` lists the tools of `@docmentis/udoc-tools` for the open
   document, to hand an AI agent, and `callTool(name, input, context)` runs one
   on it, as the agent or a script calls it, `context`'s `agentName` the name
-  its comments are signed with, resolving with what the tool returns,
-  typed by its name, and rejecting with a `ToolError`, exported, for the
-  tool's own failure. A tool that edits the document does so as `execute`
-  does, so its edit undoes, saves and reaches collaborators as any other. The
-  tools so far: `get_editor_state` says what's open, its format and the name
-  it was opened under, and who else is editing it, each where they are and
-  what they've selected: in a presentation the slide they're on and the
+  its comments are signed with and its `mode` how the agent is handed the
+  viewer or editor: `shared`, the person's own, which the agent works with
+  them as two people at one keyboard and mouse, or `dedicated`, one of its
+  own, such as a headless editor joined to theirs, resolving with what the
+  tool returns, typed by its name, and rejecting with a `ToolError`,
+  exported, for the tool's own failure. A tool that edits the document does
+  so as `execute` does, so its edit undoes, saves and reaches collaborators as
+  any other. The tools so far: `get_editor_state` says what's open, its
+  format and the name it was opened under, the mode the agent is in, in
+  shared mode the editor it shares, where its view is and what's selected in
+  it, and who else is editing it, each in an editor of their own, where they
+  are and what they've selected: in a presentation the slide they're on and the
   shapes or text selected, told by slide number, shape name and text, in a
   Word document the page and the text selected, text with its address, in a
   workbook the sheet and the cells, by A1 address, and elsewhere the page;
@@ -185,7 +190,9 @@ listed once, by package. Its major and minor version are those of the
   `set_comment_resolved`, `delete_comments`, `undo` and `redo` so far.
   `context` gives what the session doesn't know: `{ fileName, agentName }`,
   the name of the document's file, which `get_editor_state` tells the model,
-  and the agent's, which its comments are signed with. `toolContent(output)`
+  and the agent's, which its comments are signed with; the agent is always in
+  `dedicated` mode, as `get_editor_state` tells it, a session being no one's
+  screen. `toolContent(output)`
   turns what a tool returned into content for a model, its pictures as images.
 - `agentBriefing(docType, options)`, `listGuides(docType, options)` and
   `readGuide(name)`: what a model is to know with the tools, and guides to

@@ -8,4 +8,4 @@ export { listGuides, readGuide } from "./guide.ts";
 export type { Guide } from "./guide.ts";
 export { listTools } from "./list.ts";
 export type { ToolDefinition, ToolListOptions } from "./list.ts";
-export type { ToolContext } from "./tool.ts";
+export type { EditorMode, ToolContext } from "./tool.ts";

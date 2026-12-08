@@ -12,6 +12,7 @@ import type { Peer, UDocSelection, UDocType, WasmSession } from "@docmentis/udoc
 
 import { callTool } from "../../src/call.ts";
 import { live, withSample } from "../live.ts";
+import { viewing } from "../model.ts";
 
 /** Someone else in the document: their name, their selection and the page their pointer is on, each where shared. */
 interface Someone {
@@ -55,6 +56,26 @@ test("a collaborator is told by name and the page their pointer is on, not by wh
         {},
     );
     assert.deepEqual(told.collaborators, [{ name: "Alice", page: 3 }, {}, {}]);
+});
+
+test("the mode is told as the host gives it, and in shared mode, the page the editor shared is on", async () => {
+    const pdf = () => viewing(documentWith("portable", "pdf", [{ name: "Alice", page: 0 }]), { page: 4 });
+    assert.deepEqual(await callTool(pdf(), "get_editor_state", {}, { mode: "shared" }), {
+        document: { type: "portable", format: "pdf" },
+        mode: "shared",
+        editor: { page: 5 },
+        // The person shares the editor: no collaborator.
+        collaborators: [{ name: "Alice", page: 1 }],
+    });
+    // The agent's own editor, which no one shares, is told nothing of.
+    assert.deepEqual(await callTool(pdf(), "get_editor_state", {}, { mode: "dedicated" }), {
+        document: { type: "portable", format: "pdf" },
+        mode: "dedicated",
+        collaborators: [{ name: "Alice", page: 1 }],
+    });
+    // A view on no page is on none.
+    const image = viewing(documentWith("image", "png", []), {});
+    assert.deepEqual((await callTool(image, "get_editor_state", {}, { mode: "shared" })).editor, {});
 });
 
 test("live: a collaborator in a PDF is told by name", live, async () => {

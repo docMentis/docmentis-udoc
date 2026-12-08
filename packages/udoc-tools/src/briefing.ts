@@ -50,9 +50,10 @@ const READING =
     "you're asked to, say so.";
 
 const OTHERS =
-    "get_editor_state says which collaborators have the document open, each in an editor of their own, and where " +
-    'each is; what one has selected, where it says, is what they mean by "this" or "here". Call it again when you ' +
-    "need it current.";
+    "get_editor_state says which mode you're in, where it's known. In shared mode, it says what's selected in the " +
+    'editor you share, which is what the person means by "this" or "here". In both, it says which collaborators ' +
+    "have the document open, each in an editor of their own, and where each is; what one has selected, where it " +
+    'says, is what they mean by "this" or "here". Call it again when you need it current.';
 
 const ADDRESSES =
     "The tools that change text take its address, as a read or find_text gives it: what holds the text, by ids, " +

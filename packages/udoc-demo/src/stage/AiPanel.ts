@@ -227,7 +227,13 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
                         block.name === READ_GUIDE
                             ? [{ type: "text", text: readGuide(String((block.input as { name?: unknown }).name)) }]
                             : // Its pictures given as pictures, which Claude sees.
-                              toolContent(await editor.callTool(block.name, block.input, { agentName: "Claude" }));
+                              toolContent(
+                                  await editor.callTool(block.name, block.input, {
+                                      agentName: "Claude",
+                                      // Its own headless editor, joined to the user's.
+                                      mode: "dedicated",
+                                  }),
+                              );
                 } catch (error) {
                     content = [{ type: "text", text: error instanceof Error ? error.message : String(error) }];
                     failed = true;

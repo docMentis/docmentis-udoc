@@ -32,7 +32,7 @@ const selected = z.object({
 /** The one doc type this `get_editor_state` is for. */
 const TYPES = ["wordprocessing"] as const;
 
-/** Who else is in the Word document, where and on what; and what's open. */
+/** What's open, the mode the agent is in, and who's in the Word document, where and on what. */
 export const wordprocessingGetEditorState = defineTool({
     name: "get_editor_state",
     description: editorStateDescription(
@@ -41,7 +41,14 @@ export const wordprocessingGetEditorState = defineTool({
     ),
     input: z.strictObject({}),
     output: editorStateOutput(TYPES, "`docx`, say, or `dotx` for a template", {
-        page: z.int().min(1).optional().describe("The page they're on, counting from 1: where their pointer is."),
+        page: z
+            .int()
+            .min(1)
+            .optional()
+            .describe(
+                "The page they're on, counting from 1: where their pointer is, " +
+                    "or in the editor you share, the page in view.",
+            ),
         selected: selected.optional().describe("What they've selected. Absent for nothing."),
     }),
     readOnly: true,

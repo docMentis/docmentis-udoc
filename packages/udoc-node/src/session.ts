@@ -531,7 +531,10 @@ export class UDocSession {
      * `input`: one of those {@link listTools} lists. `context` is what you know
      * that the session doesn't: the name of the document's file, which
      * `get_editor_state` tells the model, and the name of the agent calling
-     * it, which its comments are signed with. Resolves with what the tool
+     * it, which its comments are signed with. The agent is always in
+     * `dedicated` mode here, as `get_editor_state` tells it: a session is no
+     * one's screen, so it's the agent's own, and the person, joined with an
+     * editor of theirs, is a collaborator. Resolves with what the tool
      * returns, typed by its name when that's written in the call, in which
      * case a name no tool has doesn't compile. Rejects with a `ToolError` for
      * the tool's own failure, its code one the tool declares, and with a
@@ -542,9 +545,10 @@ export class UDocSession {
     async callTool<Name extends string>(
         name: Name,
         input: ToolInput<Name>,
-        context: ToolContext = {},
+        context: Omit<ToolContext, "mode"> = {},
     ): Promise<ToolOutput<Name>> {
-        const result = await this.#call((id) => ({ id, type: "callTool", name, input, context }));
+        const dedicated: ToolContext = { ...context, mode: "dedicated" };
+        const result = await this.#call((id) => ({ id, type: "callTool", name, input, context: dedicated }));
         if ("toolError" in result) throw new ToolError(result.toolError.code, result.toolError.message);
         return result.output as ToolOutput<Name>;
     }

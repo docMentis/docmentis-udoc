@@ -23,7 +23,7 @@ const selected = z.union([
     z.object({ drawings: z.int().min(1).describe("How many charts, pictures and shapes they've selected, whole.") }),
 ]);
 
-/** Who else is in the workbook, on which sheet and which cells; and what's open. */
+/** What's open, the mode the agent is in, and who's in the workbook, on which sheet and which cells. */
 export const spreadsheetGetEditorState = defineTool({
     name: "get_editor_state",
     description: editorStateDescription(
@@ -35,20 +35,23 @@ export const spreadsheetGetEditorState = defineTool({
         sheet: z
             .string()
             .optional()
-            .describe("The sheet they're on, by name: where their selection is, else their pointer."),
+            .describe(
+                "The sheet they're on, by name: where their selection is, else their pointer, " +
+                    "or in the editor you share, the sheet in view.",
+            ),
         selected: selected.optional().describe("What they've selected on it. Absent for nothing."),
     }),
     readOnly: true,
     docTypes: TYPES,
     run: async (session, _input, context) => {
         const names = sheetNames(session);
-        return editorState(session, TYPES, context, (selection, pointer) => {
+        return editorState(session, TYPES, context, (selection, at) => {
             const told =
                 selection !== undefined && "spreadsheet" in selection
                     ? tell(session, selection.spreadsheet, names)
                     : {};
             // A plane is a sheet, in tab order.
-            const sheet = told.sheet ?? (pointer !== undefined ? session.planeName(pointer.plane) : undefined);
+            const sheet = told.sheet ?? (at !== undefined ? session.planeName(at.plane) : undefined);
             return {
                 ...(sheet !== undefined ? { sheet } : {}),
                 ...(told.selected !== undefined ? { selected: told.selected } : {}),

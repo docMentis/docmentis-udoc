@@ -320,8 +320,8 @@ export interface UIShell {
     execute: (command: UDocCommand) => Promise<UDocOutcome | undefined>;
     /** The udoc-tools tools for the document, as `options` asks; none with none open. */
     listTools: (options: ToolListOptions) => Promise<ToolDefinition[]>;
-    /** Run a udoc-tools tool on the document, as the agent `context` names; one that edits it is a committing edit. */
-    callTool: (name: string, input: unknown, context: Pick<ToolContext, "agentName">) => Promise<unknown>;
+    /** Run a udoc-tools tool on the document, as the agent `context` names, in the mode it says; one that edits it is a committing edit. */
+    callTool: (name: string, input: unknown, context: Pick<ToolContext, "agentName" | "mode">) => Promise<unknown>;
     /** Serialize the CRDT for sync with a peer (an opaque blob for {@link merge}). */
     snapshot: () => Promise<Uint8Array>;
     /** Save the open document as `format`, else its source format, faithfully — the bytes reopen as the same document; a `strategy` other than `"rewrite"` writes over the original; without one, the engine's for the format; a CSV split by `delimiter`, else the one it was opened with. */
@@ -3143,13 +3143,18 @@ export function mountUIShell(
     }
 
     // Run a udoc-tools tool on the document, telling it the name the document
-    // was opened under, and the name of the agent `agent` gives. One that edits
-    // it is followed by what follows any edit; one that only reads may have
-    // laid pages out, as a search does, so the layout after it is taken up as a
-    // search's is.
-    async function callTool(name: string, input: unknown, agent: Pick<ToolContext, "agentName">): Promise<unknown> {
+    // was opened under, and the name of the agent and the mode it's in that
+    // `agent` gives. One that edits it is followed by what follows any edit;
+    // one that only reads may have laid pages out, as a search does, so the
+    // layout after it is taken up as a search's is.
+    async function callTool(
+        name: string,
+        input: unknown,
+        agent: Pick<ToolContext, "agentName" | "mode">,
+    ): Promise<unknown> {
         const context: ToolContext = {
             ...(agent.agentName !== undefined ? { agentName: agent.agentName } : {}),
+            ...(agent.mode !== undefined ? { mode: agent.mode } : {}),
             ...(sourceFilename !== undefined ? { fileName: sourceFilename } : {}),
         };
         const reply = await client.callTool(name, input, context);
