@@ -40,6 +40,19 @@ test("a briefing says it's docMentis, then what the document is", () => {
     assert.match(agentBriefing("spreadsheet"), /\n\n## The workbook\n\n/u);
 });
 
+test("every briefing says the document is live: loading, laid out and edited as the agent works", () => {
+    for (const docType of DOC_TYPES) {
+        for (const readOnly of [false, true]) {
+            const briefing = agentBriefing(docType, { readOnly });
+            assert.match(briefing, /^# Working in docMentis\n\n[^\n]+\n\nIts viewer and editor are live/u);
+            assert.match(briefing, /share the person's own viewer or editor, or have one of your own/u);
+            assert.match(briefing, /\n1\. The document loads a part at a time/u);
+            assert.match(briefing, /\n2\. Its pages are laid out when they're needed/u);
+            assert.match(briefing, /\n3\. Others with the document open can change it/u);
+        }
+    }
+});
+
 test("an agent whose tools only read is told it can't change the document", () => {
     const editing = agentBriefing("presentation");
     const reading = agentBriefing("presentation", { readOnly: true });

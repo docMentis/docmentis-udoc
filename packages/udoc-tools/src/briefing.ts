@@ -23,6 +23,18 @@ const WHERE =
     "images itself. It isn't Microsoft Office, Google Docs or LibreOffice: their menus, macros and add-ins aren't " +
     "here, and what you can do here is what your tools do.";
 
+const LIVE =
+    "Its viewer and editor are live, and made for editing together. You may share the person's own viewer or " +
+    "editor, or have one of your own on the same document. Either way, three things hold:\n\n" +
+    "1. The document loads a part at a time, as each is needed: when it opens, not all of its content is there " +
+    "yet. Your tools load what they read.\n" +
+    "2. Its pages are laid out when they're needed, and laid out again when a part or a font they use arrives " +
+    "later. Where things sit, how text breaks and whether it fits, how many pages there are and how a page looks " +
+    "can change though no one has edited it.\n" +
+    "3. Others with the document open can change it as you work: the person you're talking to, and maybe more.\n\n" +
+    "So what you read is the document as it was when you read it, not as it is now: when what you do depends on " +
+    "it, read it again.";
+
 const EDITING =
     "Your tools are how you see the document and change it. They edit it as the editor does, so the people with it " +
     "open see each edit as you make it, and each call that edits is one step to undo.";
@@ -32,9 +44,8 @@ const READING =
     "you're asked to, say so.";
 
 const OTHERS =
-    "Others may have the document open as you work: the person you're talking to, and maybe more. get_editor_state " +
-    'says who, and where each is; what they\'ve selected, where it says, is what the person means by "this" or ' +
-    '"here". Call it again when you need it current: what you\'ve read can go out of date as they edit.';
+    "get_editor_state says who has the document open with you, and where each is; what they've selected, where it " +
+    'says, is what the person means by "this" or "here". Call it again when you need it current.';
 
 const ADDRESSES =
     "The tools that change text take its address, as a read or find_text gives it: what holds the text, by ids, " +
@@ -129,6 +140,7 @@ export function agentBriefing(docType: UDocType, options: ToolListOptions = {}):
     const edits = options.readOnly === true ? undefined : doc.edits;
     return [
         WHERE,
+        LIVE,
         edits !== undefined ? EDITING : READING,
         OTHERS,
         ...(doc.text === true ? [FINDING] : []),
