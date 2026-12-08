@@ -1,0 +1,143 @@
+import type { UDocType } from "@docmentis/udoc-wasm";
+
+import type { ToolListOptions } from "./list.ts";
+
+/** What the briefing says of the documents of a doc type. */
+interface DocBriefing {
+    /** Its heading. */
+    readonly title: string;
+    /** What such a document is, as the tools see it, and what they can't see of it. */
+    readonly about: string;
+    /** What the tools that edit it change, and what they can't yet: absent where none do. */
+    readonly edits?: string;
+    /**
+     * Whether the tools read its text a part at a time, and those that edit it
+     * address it, as read_document and insert_text do.
+     */
+    readonly text?: boolean;
+}
+
+const WHERE =
+    "# Working in docMentis\n\n" +
+    "You're working on a document open in docMentis, an editor that reads and writes Office documents, PDFs and " +
+    "images itself. It isn't Microsoft Office, Google Docs or LibreOffice: their menus, macros and add-ins aren't " +
+    "here, and what you can do here is what your tools do.";
+
+const EDITING =
+    "Your tools are how you see the document and change it. They edit it as the editor does, so the people with it " +
+    "open see each edit as you make it, and each call that edits is one step to undo.";
+
+const READING =
+    "Your tools are how you see the document, and they only read it: you can't change it, or comment on it. When " +
+    "you're asked to, say so.";
+
+const OTHERS =
+    "Others may have the document open as you work: the person you're talking to, and maybe more. get_editor_state " +
+    'says who, and where each is; what they\'ve selected, where it says, is what the person means by "this" or ' +
+    '"here". Call it again when you need it current: what you\'ve read can go out of date as they edit.';
+
+const ADDRESSES =
+    "The tools that change text take its address, as a read or find_text gives it: what holds the text, by ids, " +
+    "which never change as a slide's number or a paragraph's place does; `start` and `end` in it; and `quote`, the " +
+    "text you mean. Give the quote: the tool checks it before it changes anything, finds the text again where " +
+    "others' edits have moved it, and fails where they've changed it. Then read it again, rather than guessing " +
+    "where it went.";
+
+const FINDING =
+    "Find your way before you read it all: get_structure says what the document holds, find_text finds what you're " +
+    "asked about, and on a large document you read the parts you need.";
+
+const CHANGING =
+    "Read what you'll change before you change it, change what you were asked to and nothing besides, and answer a " +
+    "question about the document without editing it. Where a change is the person's to decide, ask, or leave a " +
+    "comment on it.";
+
+const TELLING =
+    "Tell the person what you found or did in their terms: a slide's number and title, a heading, a sheet and a " +
+    "cell, the words quoted. Ids, offsets and tool names mean nothing to them.";
+
+const LIMITS =
+    "Your tools can't open another document, or save, download, print or share this one. Asked for something no " +
+    "tool does, say so plainly, and offer what you can do instead.";
+
+const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
+    presentation: {
+        title: "The presentation",
+        about:
+            "A presentation is slides, each built on a slide layout, whose placeholders, for its title, its body and " +
+            "the like, give the slide's content its place and its text its look. read_slides says what's on a slide " +
+            "and where; only render_slides shows how it looks: its colors, pictures and charts, and whether its text " +
+            "fits.",
+        edits:
+            "You can change its text and how it looks, its tables and its speaker notes; where its shapes are and " +
+            "their size, fill and outline, and hide or delete them; and its slides: add, copy, move, delete and " +
+            "hide them, and put them on another layout. You can't yet add a shape, a picture, a table or a chart, " +
+            "change a slide's background, the theme, the slide master or the layouts, or edit a chart, SmartArt, " +
+            "animations or transitions.",
+        text: true,
+    },
+    wordprocessing: {
+        title: "The document",
+        about:
+            "A Word document's body is sections of paragraphs and tables, with pictures and text boxes in its text. " +
+            "Its paragraph styles make a paragraph a heading, a list item or body text, and read_document says which " +
+            "each is in. read_document doesn't read headers, footers or footnotes, and reads the text with its " +
+            "tracked changes made; nothing shows how its pages look.",
+        edits:
+            "You can change its body's text and how it looks, its paragraphs' styles, its tables' cells, rows and " +
+            "columns, and the pictures, text boxes and shapes in its text: fill, outline, hide or delete them. You " +
+            "can't yet change its headers, footers or footnotes, add a picture, a text box or a table, change a " +
+            "style itself, or accept or reject tracked changes.",
+        text: true,
+    },
+    spreadsheet: {
+        title: "The workbook",
+        about:
+            "A workbook is sheets of cells, a cell named by its sheet and its A1 address, such as `B3`. " +
+            "get_structure gives its sheets and the names it defines, and find_text finds text in its cells, but no " +
+            "tool reads a range of cells yet.",
+        edits:
+            "You can leave comments on its cells and answer them. You can't yet change a cell, a formula, a format " +
+            "or a sheet.",
+    },
+    portable: {
+        title: "The PDF",
+        about:
+            "get_structure says how many pages the PDF has, and whether it has bookmarks, a form, layers and tags; " +
+            "find_text finds its text, with the page each match is on. You can't read a page whole, or see how one " +
+            "looks.",
+    },
+    image: {
+        title: "The image",
+        about: "get_structure gives the image's pages and their sizes in pixels. You can't see the picture itself.",
+    },
+};
+
+/**
+ * What an agent is to know before it calls a tool on a document of `docType`,
+ * for a host to give a model with the tools `listTools` lists, given the same
+ * `options`: that it's in docMentis, not an office suite; how its tools see
+ * the document and change it as others edit it too; and what they can't do
+ * yet, so it says so rather than sending the person elsewhere. It names those
+ * tools alone: `readOnly`'s briefing says the agent can't change the document.
+ *
+ * Markdown, for a system prompt or MCP's `instructions`, to which a host adds
+ * what's its own, such as how long a reply should be. Needs no session.
+ */
+export function agentBriefing(docType: UDocType, options: ToolListOptions = {}): string {
+    const doc = DOCS[docType];
+    const edits = options.readOnly === true ? undefined : doc.edits;
+    return [
+        WHERE,
+        edits !== undefined ? EDITING : READING,
+        OTHERS,
+        ...(doc.text === true ? [FINDING] : []),
+        ...(edits !== undefined && doc.text === true ? [ADDRESSES] : []),
+        ...(edits !== undefined ? [CHANGING] : []),
+        TELLING,
+        LIMITS,
+        `## ${doc.title}`,
+        doc.about,
+        ...(edits !== undefined ? [edits] : []),
+    ].join("\n\n");
+}

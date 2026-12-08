@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { toolContent } from "@docmentis/udoc-editor";
-import type { ToolContent, UDocBase } from "@docmentis/udoc-editor";
+import { agentBriefing, listGuides, readGuide, toolContent } from "@docmentis/udoc-editor";
+import type { Guide, ToolContent, UDocBase, UDocType } from "@docmentis/udoc-editor";
 import MarkdownIt from "markdown-it";
 import { h, svg } from "../dom.js";
 import { ICONS } from "../icons.js";
@@ -21,9 +21,31 @@ markdown.renderer.rules["link_open"] = (tokens, index, options, _env, self) => {
     return self.renderToken(tokens, index, options);
 };
 
-const SYSTEM =
-    "You co-edit a document with the person you're talking to. Your tools read and edit your own copy of it, " +
+/** What's the demo's own, after the briefing: whose copy the tools edit, and how long a reply is. */
+const HOST =
+    "## In this demo\n\n" +
+    "You co-edit the document with the person you're talking to. Your tools read and edit your own copy of it, " +
     "kept in step with theirs, so they see each edit as you make it. Keep your replies short.";
+
+/** The demo's own tool, beside the document's: it reads Claude a guide. */
+const READ_GUIDE = "read_guide";
+
+/** The tool that reads Claude one of `guides`, which its description lists, each with when to read it. */
+function guideTool(guides: Guide[]): Anthropic.Beta.BetaTool {
+    return {
+        name: READ_GUIDE,
+        description:
+            "Reads a guide to doing a kind of task well in docMentis. Read one before a task it covers:\n" +
+            guides.map(({ name, description }) => `- ${name}: ${description}`).join("\n"),
+        input_schema: {
+            type: "object",
+            properties: { name: { type: "string", enum: guides.map(({ name }) => name), description: "Its name." } },
+            required: ["name"],
+            additionalProperties: false,
+        },
+        eager_input_streaming: true,
+    };
+}
 
 /**
  * The AI panel for the Co-edit with AI demo mode: a chat with Claude, on the
@@ -141,6 +163,13 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
     async function converse(editor: UDocBase): Promise<void> {
         const client = new Anthropic({ apiKey: sessionStorage.getItem(KEY_ITEM), dangerouslyAllowBrowser: true });
         const tools = await editor.listTools();
+        // There are tools only for a document the engine opened, so with them the doc type is the engine's.
+        const docType = tools.length > 0 ? (editor.docType as UDocType) : null;
+        const guides = docType !== null ? listGuides(docType) : [];
+        const system = [
+            ...(docType !== null ? [agentBriefing(docType)] : []),
+            HOST + (guides.length > 0 ? ` Before a task a guide covers, read it with ${READ_GUIDE}.` : ""),
+        ].join("\n\n");
         for (;;) {
             const reply = say("assistant", "");
             // The reply so far, rendered at most once a frame as it streams in.
@@ -155,13 +184,16 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
             const stream = client.beta.messages.stream({
                 model: "claude-opus-5-5",
                 max_tokens: 64000,
-                system: SYSTEM,
-                tools: tools.map(({ name, description, inputSchema }) => ({
-                    name,
-                    description,
-                    input_schema: inputSchema,
-                    eager_input_streaming: true,
-                })),
+                system,
+                tools: [
+                    ...tools.map(({ name, description, inputSchema }) => ({
+                        name,
+                        description,
+                        input_schema: inputSchema,
+                        eager_input_streaming: true,
+                    })),
+                    ...(guides.length > 0 ? [guideTool(guides)] : []),
+                ],
                 messages,
                 cache_control: { type: "ephemeral" },
                 betas: ["server-side-fallback-2026-07-01"],
@@ -191,8 +223,11 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
                 let content: ToolContent[];
                 let failed = false;
                 try {
-                    // Its pictures given as pictures, which Claude sees.
-                    content = toolContent(await editor.callTool(block.name, block.input, { agentName: "Claude" }));
+                    content =
+                        block.name === READ_GUIDE
+                            ? [{ type: "text", text: readGuide(String((block.input as { name?: unknown }).name)) }]
+                            : // Its pictures given as pictures, which Claude sees.
+                              toolContent(await editor.callTool(block.name, block.input, { agentName: "Claude" }));
                 } catch (error) {
                     content = [{ type: "text", text: error instanceof Error ? error.message : String(error) }];
                     failed = true;

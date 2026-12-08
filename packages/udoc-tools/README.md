@@ -177,6 +177,40 @@ const content = toolContent(await callTool(session, "render_slides", { from: 2, 
 A viewer lists the tools with `{ readOnly: true }`, so it offers only those that
 read. That decides what is offered, and refuses nothing.
 
+## The briefing and the guides
+
+A tool's description says what that tool does. What the model is to know
+across them comes with them, written for it, in markdown:
+
+- `agentBriefing(docType, options)` is what it's to know before it calls a
+  tool: that it's working in docMentis, not Microsoft Office, Google Docs or
+  LibreOffice; how its tools see the document and change it as others edit it
+  too, addressing text with a `quote`; and what they can't do yet, so it says
+  so rather than sending the person elsewhere. Given the options `listTools`
+  is, it names only the tools listed: `{ readOnly: true }`'s says the model
+  can't change the document. A host gives it as its system prompt, or MCP's
+  `instructions`, and adds what's its own after it.
+- `listGuides(docType, options)` lists guides to doing a kind of task well
+  here, across the tools, each by its name and a line, for the model, on when
+  to read it: `slide-design` before changing how slides look,
+  `building-slides` when making slides from an outline, `word-styles` before
+  adding headings, lists or text to a Word document, and `comments` when
+  reviewing a document or answering its comments. `readGuide(name)` gives
+  one whole. A host offers them as it can offer a model something to read
+  when it needs it: a tool of its own whose description lists them, as the
+  demo's `read_guide`, MCP's resources, or a skill each.
+
+```ts
+import { agentBriefing, listGuides, readGuide } from "@docmentis/udoc-tools";
+
+const system = `${agentBriefing("presentation")}\n\nKeep your replies short.`;
+const guides = listGuides("presentation"); // [{ name: "slide-design", description: "Before you change how slides look: …" }, …]
+const text = readGuide("slide-design"); // "# Slide design\n\n…"
+```
+
+Neither needs a session, and both come from `@docmentis/udoc-tools/briefing`
+and `@docmentis/udoc-tools/guide` without the tools.
+
 ## License
 
 MIT OR Apache-2.0

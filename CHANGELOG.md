@@ -131,6 +131,15 @@ listed once, by package. Its major and minor version are those of the
   model, as MCP's and the Claude API's tool results take it: its JSON as
   text, each picture in it, such as `render_slides` gives, marked there and
   given as an image after it.
+- `agentBriefing(docType, options)` is what a model is to know with the
+  tools `listTools()` lists, given the same options, for its system prompt or
+  MCP's `instructions`: that it's working in docMentis, not an office suite;
+  how its tools see the document and change it as others edit it too; and
+  what they can't do yet, so it says so. `listGuides(docType, options)` lists
+  guides to doing a kind of task well across the tools, `slide-design`,
+  `building-slides`, `word-styles` and `comments` so far, each by its name and
+  when to read it, and `readGuide(name)` gives one whole, for a host to offer
+  the model to read when it needs one. Both are markdown.
 
 #### Changed
 
@@ -176,6 +185,10 @@ listed once, by package. Its major and minor version are those of the
   and the agent's, which its comments are signed with. `toolContent(output)`
   turns what a tool returned into content for a model, its pictures as
   images.
+- `agentBriefing(docType, options)`, `listGuides(docType, options)` and
+  `readGuide(name)`: what a model is to know with the tools, and guides to
+  doing a kind of task well with them, as the viewer and the editor export
+  them.
 
 ### udoc-demo
 
@@ -189,6 +202,9 @@ listed once, by package. Its major and minor version are those of the
   are signed Claude. The document takes the room, the chat docked beside it
   at 400 pixels, wider or narrower by dragging the bar between them, or its
   arrow keys, and kept so for the next visit; a double click puts it back.
+- Claude in Co-edit with AI is briefed on working in docMentis and on the
+  document open, and reads a guide before a task one covers, such as
+  changing how slides look, with a `read_guide` tool of the demo's own.
 
 ## [0.8.32] - 2026-12-06
 

@@ -1,0 +1,53 @@
+/**
+ * The briefing a host gives a model with the tools: one for each doc type,
+ * naming only the tools the model is given with it.
+ */
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { UDocType } from "@docmentis/udoc-wasm";
+
+import { agentBriefing } from "../src/briefing.ts";
+import { listTools } from "../src/list.ts";
+
+const DOC_TYPES: UDocType[] = ["presentation", "wordprocessing", "spreadsheet", "portable", "image"];
+
+/** The tool names `text` mentions: lowercase words joined by `_`. */
+function toolsNamed(text: string): string[] {
+    return [...new Set(text.match(/\b[a-z]+(?:_[a-z]+)+\b/gu) ?? [])];
+}
+
+test("a briefing names only the tools listed with it, editing or reading", () => {
+    for (const docType of DOC_TYPES) {
+        for (const readOnly of [false, true]) {
+            const listed = new Set(listTools(docType, { readOnly }).map((tool) => tool.name));
+            const named = toolsNamed(agentBriefing(docType, { readOnly }));
+            assert.ok(named.length > 0, `${docType} names no tool`);
+            for (const name of named) {
+                assert.ok(listed.has(name), `${docType}${readOnly ? ", reading," : ""} names ${name}, not listed`);
+            }
+        }
+    }
+});
+
+test("a briefing says it's docMentis, then what the document is", () => {
+    const briefing = agentBriefing("presentation");
+    assert.match(briefing, /^# Working in docMentis\n\n/u);
+    assert.match(briefing, /isn't Microsoft Office/u);
+    assert.match(briefing, /\n\n## The presentation\n\n/u);
+    assert.match(agentBriefing("wordprocessing"), /\n\n## The document\n\n/u);
+    assert.match(agentBriefing("spreadsheet"), /\n\n## The workbook\n\n/u);
+});
+
+test("an agent whose tools only read is told it can't change the document", () => {
+    const editing = agentBriefing("presentation");
+    const reading = agentBriefing("presentation", { readOnly: true });
+    assert.match(editing, /how you see the document and change it/u);
+    assert.doesNotMatch(editing, /they only read it/u);
+    assert.match(reading, /they only read it: you can't change it/u);
+    assert.doesNotMatch(reading, /`quote`/u);
+    // A PDF's tools only read, read-only or not.
+    assert.equal(agentBriefing("portable"), agentBriefing("portable", { readOnly: true }));
+    assert.match(agentBriefing("portable"), /they only read it/u);
+});

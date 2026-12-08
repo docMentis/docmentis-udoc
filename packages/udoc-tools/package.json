@@ -48,6 +48,14 @@
         "./content": {
             "types": "./dist/content.d.ts",
             "import": "./dist/content.js"
+        },
+        "./briefing": {
+            "types": "./dist/briefing.d.ts",
+            "import": "./dist/briefing.js"
+        },
+        "./guide": {
+            "types": "./dist/guide.d.ts",
+            "import": "./dist/guide.js"
         }
     },
     "scripts": {

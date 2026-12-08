@@ -52,6 +52,11 @@ export { ToolError } from "@docmentis/udoc-tools/error";
 // What a tool returned, as content for a model: its text, and its pictures.
 export { toolContent } from "@docmentis/udoc-tools/content";
 export type { ToolContent, ToolImage } from "@docmentis/udoc-tools/content";
+// What a model is to know with the tools, and the guides to doing a task well
+// with them, for a host to give it.
+export { agentBriefing } from "@docmentis/udoc-tools/briefing";
+export { listGuides, readGuide } from "@docmentis/udoc-tools/guide";
+export type { Guide } from "@docmentis/udoc-tools/guide";
 export type { WasmLocateOptions } from "./worker/wasm-loader.js";
 
 // The view's geometry, as the calls and overlay sources take and give it.
