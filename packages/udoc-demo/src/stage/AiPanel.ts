@@ -92,7 +92,8 @@ export function aiPanel(ai: Promise<UDocBase>): HTMLElement {
                       src: `data:${part.mimeType};base64,${part.data}`,
                       alt: `image ${index}`,
                   })
-                : h("pre", { class: "chat-tool-body" }, failed ? part.text : pretty(part.text)),
+                : // A document tool gives back JSON; an error, or a guide's markdown, is shown as it is.
+                  h("pre", { class: "chat-tool-body" }, failed || name === READ_GUIDE ? part.text : pretty(part.text)),
         );
         const call = h(
             "details",
