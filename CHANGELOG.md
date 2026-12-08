@@ -21,6 +21,10 @@ listed once, by package. Its major and minor version are those of the
   the same wasm as `.xls`. A presentation saves as `.pptx`, not `.ppt`. A
   password-protected one doesn't open yet, and its notes, comments,
   animations, transitions, media and embedded objects aren't read yet.
+- A Word, PowerPoint or Excel file protected by a password opens once its
+  password is given, as a protected PDF does, and saves in its own format
+  protected by the same password. In udoc-node, one opened with no format
+  has no `docType` or `sourceFormat` until `authenticate` unlocks it.
 
 ## [0.8.32] - 2026-12-06
 

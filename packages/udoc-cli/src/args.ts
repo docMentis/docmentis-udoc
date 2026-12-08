@@ -39,8 +39,9 @@ Options (save):
 
 Options:
       --password <p>
-                    the password a protected PDF opens with: its user or its
-                    owner password
+                    the password a protected document opens with: a Word,
+                    PowerPoint or Excel file's, or a PDF's user or owner
+                    password
       --delimiter <c>
                     the character a .csv's fields are split by: the input's,
                     and for save the output's (default: detected on open, and

@@ -107,8 +107,13 @@ export type WorkerRequest =
  * it came as a package, and whether it needs a password before it can be read.
  */
 export interface Opened {
-    docType: UDocType;
-    /** Absent for a package that recorded none. */
+    /**
+     * Absent only while a DOCX, an XLSX or a PPTX encrypted with a password,
+     * opened with no format, waits for its password: until it is decrypted,
+     * its bytes don't say which it is.
+     */
+    docType?: UDocType;
+    /** Absent for a package that recorded none, or a document with no doc type yet. */
     sourceFormat?: FileFormat;
     fromPackage: boolean;
     needsPassword: boolean;
@@ -120,7 +125,8 @@ export interface Opened {
 export interface WorkerResult {
     open: Opened;
     openRemote: Opened;
-    authenticate: boolean;
+    /** What the document opened as, once unlocked; `null` when the password is refused. */
+    authenticate: Opened | null;
     pageCount: number;
     saveToBytes: Uint8Array;
     saveToPackage: Uint8Array;

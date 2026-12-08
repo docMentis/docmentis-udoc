@@ -193,7 +193,7 @@ For a Word document with collaborative edits, retrieve the current native file:
 curl --fail --output revised.docx "$SERVER/documents/$ID/file.docx"
 ```
 
-Importing detects the format from the file's bytes. Send `?format=csv` (or `tsv`, `psv`, `txt`, `md`, `eml`) for a format that has no signature, and a password-protected PDF's password, percent-encoded, in an `X-UDoc-Password` header; the password isn't kept. A failure answers JSON, `{"error": code, "message": …}`, with an HTTP status. See the [Server API reference](https://www.docmentis.com/docs/api/udoc-server) for the embedding API.
+Importing detects the format from the file's bytes. Send `?format=csv` (or `tsv`, `psv`, `txt`, `md`, `eml`) for a format that has no signature, and a password-protected document's password, percent-encoded, in an `X-UDoc-Password` header; the password isn't kept. A failure answers JSON, `{"error": code, "message": …}`, with an HTTP status. See the [Server API reference](https://www.docmentis.com/docs/api/udoc-server) for the embedding API.
 
 ## Generate documents from templates
 

@@ -123,7 +123,9 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 // Not a second open: the permit was spent on this document by
                 // the open that found it needs a password.
                 if (!session) throw new UDocError("invalidRequest", "no document is open");
-                return { id, ok: true, result: session.authenticate(request.password) };
+                // An encrypted OOXML package tells its doc type and format
+                // only once it is decrypted.
+                return { id, ok: true, result: session.authenticate(request.password) ? openedAs(session) : null };
             case "pageCount": {
                 const s = opened();
                 // Nothing is known about a page until it is composed, so the
@@ -359,13 +361,16 @@ function settleFontFile(answer: FontFileAnswer): void {
 /** What `s`, just opened, opened as. */
 function openedAs(s: WasmSession): Opened {
     const docType = s.docType();
-    if (docType === undefined) throw new UDocError("internal", "the document opened, but its doc type is unknown");
+    const needsPassword = s.needsPassword();
+    if (docType === undefined && !needsPassword) {
+        throw new UDocError("internal", "the document opened, but its doc type is unknown");
+    }
     const sourceFormat = s.sourceFormat();
     return {
-        docType,
+        ...(docType !== undefined ? { docType } : {}),
         ...(sourceFormat !== undefined ? { sourceFormat } : {}),
         fromPackage: s.fromPackage(),
-        needsPassword: s.needsPassword(),
+        needsPassword,
         entitlements: s.entitlements(),
     };
 }

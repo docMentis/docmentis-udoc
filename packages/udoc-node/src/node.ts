@@ -167,8 +167,9 @@ export class UDocNode {
      * it then parses. Rejects with a `UDocError`: a licensing code when the
      * engine refuses, or the engine's own when the bytes don't open.
      *
-     * A PDF that needs a password opens waiting for one: the session's
-     * `needsPassword` says so, and its `authenticate` takes the password.
+     * A PDF, a DOCX, an XLSX or a PPTX that needs a password opens waiting
+     * for one: the session's `needsPassword` says so, and its `authenticate`
+     * takes the password.
      */
     open(bytes: Uint8Array, options?: OpenOptions): Promise<UDocSession>;
     /** @deprecated Pass the format and the delimiter as {@link OpenOptions}: `open(bytes, { format, delimiter })`. */

@@ -156,3 +156,38 @@ test("a command goes to the thread as it is, and a deck's automation and binding
     assert.deepEqual(await read, automation);
     assert.equal(await bindings, undefined);
 });
+
+test("an unlock tells the doc type and format an encrypted package's bytes didn't", async () => {
+    const thread = new FakeThread();
+    const session = sessionOn(thread);
+
+    const refused = session.authenticate("wrong");
+    thread.reply({ id: 1, ok: true, result: null });
+    assert.equal(await refused, false);
+    assert.equal(session.docType, undefined);
+
+    const unlocked = session.authenticate("right");
+    thread.reply({
+        id: 2,
+        ok: true,
+        result: {
+            docType: "wordprocessing",
+            sourceFormat: "docx",
+            fromPackage: false,
+            needsPassword: false,
+            entitlements: {
+                licensed: false,
+                features: [],
+                organization: null,
+                expiresAt: null,
+                attributionHidden: false,
+                telemetryDisabled: false,
+                wasmVersion: "0.0.0",
+            },
+        },
+    });
+    assert.equal(await unlocked, true);
+    assert.equal(session.docType, "wordprocessing");
+    assert.equal(session.sourceFormat, "docx");
+    assert.equal(session.needsPassword, false);
+});

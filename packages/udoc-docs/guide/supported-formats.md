@@ -36,7 +36,9 @@ format.
 | Google Docs, Sheets, Slides | Link                                                                                                      | ✓    | —    | —                       |
 | Web pages                   | Any URL, with `format: "url"`                                                                             | ✓    | —    | —                       |
 
-1. Password-protected Word, PowerPoint and Excel files don't open yet.
+1. A password-protected Word, PowerPoint or Excel file opens once its password
+   is given, and saves protected by the same password. A password-protected
+   PowerPoint 97–2003 or Excel 97–2003 file doesn't open yet.
 2. A PowerPoint 97–2003 presentation saves as `.pptx`, not `.ppt`. Its notes,
    comments, animations, transitions, media and embedded objects don't open
    yet.

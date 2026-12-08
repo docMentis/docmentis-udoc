@@ -83,7 +83,7 @@ No commercial license key is needed to get started. Free use requires online aut
 
 Native document formats are processed by the docMentis engine. Media and web integrations use the Viewer's extension mechanism; they do not necessarily support the same document APIs or export capabilities. You can also integrate your own document types and viewers.
 
-Legacy `.doc`, OpenDocument and RTF are not currently supported. Password-protected PDFs are supported; password-protected Office documents are not currently supported.
+Legacy `.doc`, OpenDocument and RTF are not currently supported. Password-protected PDFs, and Word, PowerPoint and Excel files, are supported; password-protected PowerPoint 97–2003 and Excel 97–2003 files are not currently supported.
 
 See the [complete supported-format matrix](https://www.docmentis.com/docs/guide/supported-formats) and [extension API guide](https://www.docmentis.com/docs/guide/extension-documents) for details.
 

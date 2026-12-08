@@ -237,7 +237,11 @@ export class UDocSession {
         );
     }
 
-    /** The open document's doc type (`"portable"`, `"presentation"`, …). */
+    /**
+     * The open document's doc type (`"portable"`, `"presentation"`, …).
+     * `undefined` until {@link authenticate} unlocks a DOCX, an XLSX or a PPTX
+     * encrypted with a password that was opened with no format.
+     */
     get docType(): UDocType | undefined {
         return this.#opened?.docType;
     }
@@ -261,9 +265,11 @@ export class UDocSession {
 
     /**
      * Whether the document needs a password before it can be read — a PDF
-     * encrypted with a user password. Until {@link authenticate} unlocks it,
-     * every other call rejects; {@link docType} and {@link sourceFormat} are
-     * already known.
+     * encrypted with a user password, or a DOCX, an XLSX or a PPTX encrypted
+     * with one. Until {@link authenticate} unlocks it, every other call
+     * rejects. {@link docType} and {@link sourceFormat} are already known,
+     * except for an encrypted DOCX, XLSX or PPTX opened with no format: they
+     * are known once it is unlocked.
      */
     get needsPassword(): boolean {
         return this.#opened?.needsPassword ?? false;
@@ -281,15 +287,18 @@ export class UDocSession {
 
     /**
      * Unlock the document, which {@link needsPassword needs a password}, with
-     * `password` — its user or its owner password. Resolves `true` once it is
-     * open, and `false` when `password` is refused, the document waiting for
-     * another: try as often as it takes. Not a second open — no further permit
-     * is spent.
+     * `password` — a PDF's user or owner password, or a DOCX's, an XLSX's or a
+     * PPTX's password. Resolves `true` once it is open, and `false` when
+     * `password` is refused, the document waiting for another: try as often
+     * as it takes. Not a second open — no further permit is spent.
+     *
+     * A DOCX, an XLSX or a PPTX opens decrypted, and a save of it in its own
+     * format is encrypted again, under the same password.
      */
     async authenticate(password: string): Promise<boolean> {
-        const unlocked = await this.#call((id) => ({ id, type: "authenticate", password }));
-        if (unlocked && this.#opened) this.#opened.needsPassword = false;
-        return unlocked;
+        const opened = await this.#call((id) => ({ id, type: "authenticate", password }));
+        if (opened) this.#opened = opened;
+        return opened !== null;
     }
 
     /**

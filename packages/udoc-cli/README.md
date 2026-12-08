@@ -77,7 +77,7 @@ Each command reads one document and writes at most one file.
 | `-o`, `--out <file>` | `export`, `render`, `save` | Where to write. Its extension names the format. Required for `export` and `save`; `render` writes `<input-name>_page_<n>.png` without it. An existing file is overwritten. |
 | `-p`, `--page <n>`   | `render`                   | The page to render, counting from 1. Default 1.                                                                                                                            |
 | `-s`, `--scale <s>`  | `render`, to a PNG         | Output pixels per point: 1 is 72 DPI, 2 is 144 DPI. Default 1.                                                                                                             |
-| `--password <p>`     | Every command              | The user or owner password of a protected PDF.                                                                                                                             |
+| `--password <p>`     | Every command              | The password of a protected Word, PowerPoint or Excel file, or a protected PDF's user or owner password.                                                                   |
 | `--delimiter <c>`    | A `.csv`, in or out        | The character a CSV's fields are split by: the input's, which is otherwise detected, and for `save` to a `.csv`, the one written.                                          |
 | `-h`, `--help`       |                            | Print the command and option reference.                                                                                                                                    |
 | `--version`          |                            | Print the CLI's version.                                                                                                                                                   |
@@ -164,17 +164,17 @@ printf 'Pages: %s\n' "$pages"
 
 For a workbook or CSV, `page-count` and `render` cover the first sheet only: its whole grid as one page, or, if that sheet was saved in Page Layout view, the pages of paper it prints on. `export` prints every sheet, so its PDF can have more pages than `page-count` reports.
 
-### Password-protected PDFs
+### Password-protected documents
 
-Supply the password for a PDF you are authorized to open:
+Supply the password for a document you are authorized to open:
 
 ```sh
 udoc render contract.pdf --page 1 --password "$PASSWORD" --out contract.png
 ```
 
-`--password` takes the PDF's user or owner password. A PDF protected by an owner password alone opens without one.
+`--password` takes a Word, PowerPoint or Excel file's password, or a PDF's user or owner password. A PDF protected by an owner password alone opens without one. A Word, PowerPoint or Excel file saved in its own format stays protected by the same password.
 
-Avoid hardcoding passwords in scripts or CI configuration. Command-line arguments may be visible to other processes or recorded in logs; use suitable precautions for sensitive documents. Password-protected Office files are not currently supported.
+Avoid hardcoding passwords in scripts or CI configuration. Command-line arguments may be visible to other processes or recorded in logs; use suitable precautions for sensitive documents. Password-protected PowerPoint 97–2003 and Excel 97–2003 files are not currently supported.
 
 ## Automate document workflows
 
