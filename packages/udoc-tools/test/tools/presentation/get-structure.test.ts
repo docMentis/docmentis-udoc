@@ -16,6 +16,7 @@ import type * as z from "zod";
 import { callTool } from "../../../src/call.ts";
 import type { presentationGetStructure } from "../../../src/tools/presentation/get-structure.ts";
 import { live, withSample } from "../../live.ts";
+import { VERSION } from "../../model.ts";
 
 /**
  * A stand-in session on a presentation of the slides `ids`, in their order,
@@ -42,7 +43,11 @@ function presentationOf(
         },
         automation: { dump: () => more.role && { id: "automation", role: more.role } },
     };
-    return { docType: () => "presentation", presentation: { model } } as unknown as WasmSession;
+    return {
+        docType: () => "presentation",
+        frontier: () => VERSION,
+        presentation: { model },
+    } as unknown as WasmSession;
 }
 
 type Structure = z.output<typeof presentationGetStructure.output>;
@@ -97,9 +102,12 @@ test("a template or an instance says so, with the template's id and whether it h
 });
 
 test("a presentation with nothing but slides leaves out what it lacks", async () => {
-    assert.deepEqual(await callTool(presentationOf(["a"]), "get_structure", {}), { slides: [{ n: 1, id: "a" }] });
+    assert.deepEqual(await callTool(presentationOf(["a"]), "get_structure", {}), {
+        slides: [{ n: 1, id: "a" }],
+        version: VERSION,
+    });
     const sized = await callTool(presentationOf([], { size: { width: 960, height: 540 } }), "get_structure", {});
-    assert.deepEqual(sized, { slideSize: { width: 960, height: 540 }, slides: [] });
+    assert.deepEqual(sized, { slideSize: { width: 960, height: 540 }, slides: [], version: VERSION });
 });
 
 test("live: the sample presentation's slides, by number and id, and it made a template", live, async () => {

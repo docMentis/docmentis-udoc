@@ -2362,7 +2362,8 @@ export interface CallToolRequest {
     type: "callTool";
     name: string;
     input: unknown;
-    context: ToolContext;
+    /** What crosses of the call's context: the worker gives its `settle`, which waits on its font pump. */
+    context: Omit<ToolContext, "settle">;
 }
 
 /**

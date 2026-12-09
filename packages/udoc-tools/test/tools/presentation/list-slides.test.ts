@@ -9,7 +9,7 @@ import { test } from "node:test";
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
-import { group, shape, slidesSession } from "../../model.ts";
+import { VERSION, group, shape, slidesSession } from "../../model.ts";
 
 test("each slide is told by its title on one line, its layout and whether it's hidden, saying only what it has", async () => {
     const session = slidesSession([
@@ -34,6 +34,7 @@ test("each slide is told by its title on one line, its layout and whether it's h
             { n: 2, id: "b", title: "Annual Review", layout: "Title and Content", hidden: true },
             { n: 3, id: "c" },
         ],
+        version: VERSION,
     });
 });
 

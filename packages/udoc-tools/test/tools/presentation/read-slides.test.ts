@@ -16,7 +16,7 @@ import type { Affine, Rect, ShapeNode } from "@docmentis/udoc-wasm";
 import { callTool } from "../../../src/call.ts";
 import { parseSource } from "../../../src/source.ts";
 import { live, withSample } from "../../live.ts";
-import { group, shape, slidesSession, tableFrame } from "../../model.ts";
+import { VERSION, group, shape, slidesSession, tableFrame } from "../../model.ts";
 
 /** A picture, a video where `media` says so, with `alt` as its alternative text. */
 function picture(id: string, name: string, alt: string | null, media = false): ShapeNode {
@@ -103,6 +103,7 @@ test("a slide's shapes are told back to front, by what they are and what they sa
                 notes: { text: "Speak slowly.", source: `${source}&notes=true`, shape: "body" },
             },
         ],
+        version: VERSION,
     });
 });
 

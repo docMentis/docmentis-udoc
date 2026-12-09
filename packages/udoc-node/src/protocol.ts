@@ -101,7 +101,7 @@ export type WorkerRequest =
     | { id: number; type: "mergePresence"; presence: Uint8Array }
     | { id: number; type: "execute"; command: UDocCommand }
     | { id: number; type: "listTools"; options: ToolListOptions }
-    | { id: number; type: "callTool"; name: string; input: unknown; context: ToolContext }
+    | { id: number; type: "callTool"; name: string; input: unknown; context: Omit<ToolContext, "settle"> }
     | { id: number; type: "automation" }
     | { id: number; type: "bindings" };
 

@@ -1270,6 +1270,24 @@ const fetchFontOrders = createFontPump({
 });
 
 /**
+ * A tool's wait for its layout to settle (`ToolContext.settle`): what its
+ * composing put on order goes out, and once it has all landed and installed,
+ * whether anything was on order. Its call steps aside meanwhile, so a scroll or
+ * a keystroke never waits behind a download, and the pump installs as it does
+ * for the view. Past `signal`, the call goes on without waiting more, and
+ * what's in the air installs when it lands.
+ */
+function settleForTool(signal: AbortSignal): Promise<boolean> {
+    fetchFontOrders();
+    if (signal.aborted || !fetchFontOrders.busy()) return Promise.resolve(false);
+    const quiet = new Promise<boolean>((resolve) => {
+        void fetchFontOrders.settled().then(resolve);
+        signal.addEventListener("abort", () => resolve(false), { once: true });
+    });
+    return lanes.release(quiet);
+}
+
+/**
  * The countries at `url`, for the pump — or nothing where they can't be
  * fetched, which the engine takes as the host having none: the maps stay blank.
  */
@@ -3186,7 +3204,8 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 const writes =
                     docType !== undefined &&
                     listTools(docType).some((tool) => tool.name === msg.name && !tool.readOnly);
-                const body = await callTool(session, msg.name, msg.input, msg.context).then(
+                const context = { ...msg.context, settle: settleForTool };
+                const body = await callTool(session, msg.name, msg.input, context).then(
                     (output) => ({ output }),
                     (error: unknown) => {
                         // The tool's own failure crosses as itself, with its code.

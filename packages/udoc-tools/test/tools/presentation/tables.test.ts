@@ -20,7 +20,7 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { executing, shape, slidesSession, tableFrame } from "../../model.ts";
+import { VERSION, executing, shape, slidesSession, tableFrame } from "../../model.ts";
 
 const CELLS = [
     ["Name", "Role"],
@@ -74,6 +74,7 @@ test("cells are each rewritten, a cell given twice to its last text, all one ste
     ];
     assert.deepEqual(await callTool(session, "set_table_cells", { at: [{ slide: "s1" }], table: "tbl", cells }), {
         table: CELLS,
+        version: VERSION,
     });
     assert.deepEqual(tableEdits(commands), [
         { id: "tbl", command: { editCellText: { cell: { row: "r1", column: "c1" }, command: rewrite(4, "Host") } } },
@@ -298,6 +299,7 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
                 ["Instrument", "Band", ""],
                 ["NIRCam", "0.6–5 µm\nnear infrared", ""],
             ],
+            version: session.frontier(),
         });
         await callTool(session, "add_table_rows", { at: [{ slide }], table: shape, row: 2, count: 2 });
         assert.deepEqual(

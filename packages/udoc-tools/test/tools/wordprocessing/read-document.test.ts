@@ -18,7 +18,7 @@ import type { ParagraphStyleSummary, ShapeNode, TextBlock, TextSpan, TextStory }
 import { callTool } from "../../../src/call.ts";
 import { parseSource } from "../../../src/source.ts";
 import { live, withSample } from "../../live.ts";
-import { documentSession, paragraph, shape, table } from "../../model.ts";
+import { VERSION, documentSession, paragraph, shape, table } from "../../model.ts";
 
 const STYLES = [
     { id: "Normal", name: "Normal", default: true, inGallery: true },
@@ -192,6 +192,7 @@ test("a document's paragraphs and tables are told in reading order, section by s
                 ],
             },
         ],
+        version: VERSION,
     });
 });
 

@@ -105,8 +105,8 @@ the packages here call through — is documented with the engine, not here.
   answer complete, settled and of one version; parts loaded and waited for; a
   layout settled with its fonts and pictures, or `layout_not_ready`, and the
   fonts substituted named; the tools' own layout at the document's settings,
-  apart from the person's view; versions, short aliases for ids,
-  `what_changed`, and edits based on a version.
+  apart from the person's view; versions, `what_changed`, and edits based on
+  a version.
 
 ### Examples
 

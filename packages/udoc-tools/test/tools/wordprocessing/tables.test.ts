@@ -17,7 +17,7 @@ import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { live, withSample } from "../../live.ts";
-import { documentSession, executing, paragraph, table } from "../../model.ts";
+import { VERSION, documentSession, executing, paragraph, table } from "../../model.ts";
 
 /**
  * A stand-in Word document, which executes nothing, its section `section0`
@@ -60,6 +60,7 @@ test("a Word table's cells are set, its rows and columns inserted and deleted, a
                 ["A", "B"],
                 ["C", "D"],
             ],
+            version: VERSION,
         },
     );
     await callTool(session, "add_table_rows", { ...at, row: 2 });

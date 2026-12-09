@@ -10,6 +10,7 @@ import type { SearchMatch, UDocSelection, WasmSession } from "@docmentis/udoc-wa
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
+import { VERSION } from "../../model.ts";
 
 /**
  * A stand-in workbook of two sheets, whose search finds a match on each of
@@ -19,6 +20,7 @@ import { live, withSample } from "../../live.ts";
 function workbook(...planes: number[]): WasmSession {
     return {
         docType: () => "spreadsheet",
+        frontier: () => VERSION,
         search: () => ({
             matches: planes.map(
                 (plane): SearchMatch => ({

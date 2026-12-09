@@ -20,7 +20,7 @@ import type {
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
-import { shape, shapeTree, tableFrame, viewing } from "../../model.ts";
+import { VERSION, shape, shapeTree, tableFrame, viewing } from "../../model.ts";
 
 /**
  * Someone else in the presentation: their name, their selection and where
@@ -59,6 +59,7 @@ function presentationWith(
     };
     return {
         docType: () => "presentation",
+        frontier: () => VERSION,
         sourceFormat: () => format,
         peers: () => peers,
         peerSelections: () =>
@@ -93,6 +94,7 @@ test("the document is told by its type, its format and the file name the host ga
     assert.deepEqual(await callTool(presentationWith([]), "get_editor_state", {}, { fileName: "Q3 review.pptx" }), {
         document: { type: "presentation", format: "pptx", fileName: "Q3 review.pptx" },
         collaborators: [],
+        version: VERSION,
     });
     assert.deepEqual((await callTool(presentationWith([], undefined, {}), "get_editor_state", {})).document, {
         type: "presentation",

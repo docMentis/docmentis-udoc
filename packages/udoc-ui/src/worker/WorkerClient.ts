@@ -1236,7 +1236,7 @@ export class WorkerClient {
      * knows of the document. A call of a tool that edits the document drops
      * the thumbnails, as {@link execute} does, even when the tool failed.
      */
-    async callTool(name: string, input: unknown, context: ToolContext): Promise<CallToolReply> {
+    async callTool(name: string, input: unknown, context: Omit<ToolContext, "settle">): Promise<CallToolReply> {
         const reply = (await this.#send({ type: "callTool", name, input, context })) as CallToolReply;
         if (!reply.readOnly) {
             this.invalidateThumbnails();

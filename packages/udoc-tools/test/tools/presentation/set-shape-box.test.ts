@@ -15,7 +15,7 @@ import type { Affine, Rect, ShapeNode, ShapeTransform } from "@docmentis/udoc-wa
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { executing, slidesSession } from "../../model.ts";
+import { VERSION, executing, slidesSession } from "../../model.ts";
 
 const IDENTITY: Affine = { scaleX: 1, skewY: 0, skewX: 0, scaleY: 1, translateX: 0, translateY: 0 };
 
@@ -81,6 +81,7 @@ test("on the slide itself, the box is the transform, what isn't given kept", asy
             y: 50,
             width: 200,
             height: 80,
+            version: VERSION,
         },
     );
     const set = transformSet(commands) as ShapeTransform;
@@ -176,7 +177,12 @@ test(
                 shape: string,
                 box: { x?: number; y?: number; width?: number; height?: number; rotation?: number },
             ) => {
-                const output = await callTool(session, "set_shape_box", { at: [{ slide: slide.id }], shape, ...box });
+                const { version, ...output } = await callTool(session, "set_shape_box", {
+                    at: [{ slide: slide.id }],
+                    shape,
+                    ...box,
+                });
+                assert.equal(version, session.frontier(), "it says the version it reflects");
                 assert.deepEqual(await standing(shape), output, "it says where it now stands");
                 return output;
             };

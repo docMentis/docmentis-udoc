@@ -18,7 +18,7 @@ import { callTool } from "../../../src/call.ts";
 import type { ToolOutput } from "../../../src/catalog.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { documentSession, executing, paragraph, story } from "../../model.ts";
+import { VERSION, documentSession, executing, paragraph, story } from "../../model.ts";
 
 /** The threads Word's `list_comments` lists, by their text, as presentations' aren't by slide nor workbooks' by sheet. */
 type Threads = Exclude<ToolOutput<"list_comments">["threads"][number], { n: number } | { sheet: string }>[];
@@ -111,7 +111,10 @@ test("threads are listed in the order of their text, with replies, quote and add
         replies: [],
     };
     const nowhere = { ...said("nowhere", "On a header", "2026-12-07T08:00:00Z"), replies: [] };
-    assert.deepEqual(await callTool(session, "list_comments", {}), { threads: [onYear, onSecond, nowhere] });
+    assert.deepEqual(await callTool(session, "list_comments", {}), {
+        threads: [onYear, onSecond, nowhere],
+        version: VERSION,
+    });
     const onCell = {
         ...said("onCell", "Cell?"),
         resolved: true,
@@ -123,6 +126,7 @@ test("threads are listed in the order of their text, with replies, quote and add
     };
     assert.deepEqual(await callTool(session, "list_comments", { resolved: true }), {
         threads: [onYear, onCell, onSecond, nowhere],
+        version: VERSION,
     });
 });
 
@@ -141,7 +145,11 @@ test("a comment goes on text in a section, by its range or its quote, or a cell'
             text: "All",
         }),
     ];
-    assert.deepEqual(added, [{ id: "id1" }, { id: "id2" }, { id: "id3" }]);
+    assert.deepEqual(added, [
+        { id: "id1", version: VERSION },
+        { id: "id2", version: VERSION },
+        { id: "id3", version: VERSION },
+    ]);
     const xhtml = (inner: string) => `<body xmlns="http://www.w3.org/1999/xhtml">${inner}</body>`;
     const launch = { start: { offset: 0 }, end: { offset: 6 } };
     assert.deepEqual(
@@ -164,11 +172,13 @@ test("a reply, and a thread resolved, go to the thread a reply is in; comments a
     const { session, commands } = document();
     assert.deepEqual(await callTool(session, "add_comment_reply", { comment: "reply", text: "Thanks" }), {
         id: "id1",
+        version: VERSION,
     });
-    assert.deepEqual(await callTool(session, "set_comment_resolved", { comment: "reply" }), {});
+    assert.deepEqual(await callTool(session, "set_comment_resolved", { comment: "reply" }), { version: VERSION });
     await callTool(session, "set_comment_resolved", { comment: "onCell", resolved: false });
     assert.deepEqual(await callTool(session, "delete_comments", { comments: ["onYear", "onYear", "onCell"] }), {
         deleted: 3,
+        version: VERSION,
     });
     const [reply, ...rest] = commands.map(editOf);
     assert.equal((reply as { insertCommentReply: { thread: string } }).insertCommentReply.thread, "onYear");
@@ -280,6 +290,7 @@ test("live: threads on words and on a cell added, answered, resolved and deleted
 
         assert.deepEqual(await callTool(session, "delete_comments", { comments: [onWords.id, onCell.id] }), {
             deleted: 3,
+            version: session.frontier(),
         });
         assert.deepEqual((await callTool(session, "list_comments", { resolved: true })).threads, []);
         for (let i = 0; i < 5; i++) await callTool(session, "undo", {});

@@ -27,7 +27,7 @@ import { callTool } from "../../../src/call.ts";
 import type { ToolOutput } from "../../../src/catalog.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { executing, shape, slidesSession, story } from "../../model.ts";
+import { VERSION, executing, shape, slidesSession, story } from "../../model.ts";
 
 /** The threads presentation's `list_comments` lists, by slide, as Word's aren't. */
 type Threads = Extract<ToolOutput<"list_comments">["threads"][number], { n: number }>[];
@@ -123,7 +123,7 @@ test("threads are listed oldest first, with their replies and what they're on, r
         at: [{ slide: "s2" }],
         replies: [said("sooner", "On it", "2026-12-07T10:30:00Z"), said("later", "Fixed it", "2026-12-07T11:00:00Z")],
     };
-    assert.deepEqual(await callTool(session, "list_comments", {}), { threads: [quoted, onSlide] });
+    assert.deepEqual(await callTool(session, "list_comments", {}), { threads: [quoted, onSlide], version: VERSION });
     const done = {
         n: 2,
         ...said("done", "Shorter title", undefined, "Bo"),
@@ -134,6 +134,7 @@ test("threads are listed oldest first, with their replies and what they're on, r
     // One without a time before those with.
     assert.deepEqual(await callTool(session, "list_comments", { resolved: true }), {
         threads: [done, quoted, onSlide],
+        version: VERSION,
     });
 });
 
@@ -163,7 +164,13 @@ test("a comment goes on the slide, a shape, or text in one, by its range or its 
             end: { offset: 9 },
         }),
     ];
-    assert.deepEqual(added, [{ id: "id1" }, { id: "id2" }, { id: "id3" }, { id: "id4" }, { id: "id5" }]);
+    assert.deepEqual(added, [
+        { id: "id1", version: VERSION },
+        { id: "id2", version: VERSION },
+        { id: "id3", version: VERSION },
+        { id: "id4", version: VERSION },
+        { id: "id5", version: VERSION },
+    ]);
     const inserted = commands.map((command) => {
         const { insertComment } = editOf(command) as {
             insertComment: {
@@ -205,8 +212,11 @@ test("a reply, and a thread resolved, go to the thread a reply is in", async () 
     const { session, commands } = presentation();
     assert.deepEqual(await callTool(session, "add_comment_reply", { slide: "s2", comment: "later", text: "Thanks" }), {
         id: "id1",
+        version: VERSION,
     });
-    assert.deepEqual(await callTool(session, "set_comment_resolved", { slide: "s2", comment: "later" }), {});
+    assert.deepEqual(await callTool(session, "set_comment_resolved", { slide: "s2", comment: "later" }), {
+        version: VERSION,
+    });
     await callTool(session, "set_comment_resolved", { slide: "s2", comment: "done", resolved: false });
     const [reply, resolved, reopened] = commands.map(editOf) as [
         { insertCommentReply: { slide: string; thread: string; comment: { body: string } } },
@@ -228,6 +238,7 @@ test("comments are deleted each once, and what isn't there is refused before any
         await callTool(session, "delete_comments", { slide: "s2", comments: ["done", "quoted", "done"] }),
         {
             deleted: 3,
+            version: VERSION,
         },
     );
     assert.deepEqual(editOf(commands[0]), { deleteComments: { slide: "s2", ids: ["done", "quoted"] } });
@@ -365,6 +376,7 @@ test("live: threads added, answered, resolved and deleted, then undone", live, a
             await callTool(session, "delete_comments", { slide: slide.id, comments: [onSlide.id, onText.id] }),
             {
                 deleted: 4,
+                version: session.frontier(),
             },
         );
         assert.deepEqual(

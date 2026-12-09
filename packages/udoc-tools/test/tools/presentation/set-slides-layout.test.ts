@@ -11,7 +11,7 @@ import { test } from "node:test";
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { executing, shape, slidesSession } from "../../model.ts";
+import { VERSION, executing, shape, slidesSession } from "../../model.ts";
 
 test("slides put on the layout named, each with its placeholders after", async () => {
     const shapes = [
@@ -34,6 +34,7 @@ test("slides put on the layout named, each with its placeholders after", async (
                     ],
                 },
             ],
+            version: VERSION,
         },
     );
     assert.deepEqual(commands, [

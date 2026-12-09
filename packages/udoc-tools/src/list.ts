@@ -2,6 +2,7 @@ import type { UDocType } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { TOOLS } from "./catalog.ts";
+import { withVersion } from "./version.ts";
 
 /**
  * A tool as a model or a program sees it: an entry in MCP's tool list, and,
@@ -32,7 +33,7 @@ export function listTools(docType: UDocType, options: ToolListOptions = {}): Too
             name,
             description,
             inputSchema: z.toJSONSchema(input, { io: "input" }) as z.core.JSONSchema.ObjectSchema,
-            outputSchema: z.toJSONSchema(output, { io: "output" }) as z.core.JSONSchema.ObjectSchema,
+            outputSchema: z.toJSONSchema(withVersion(output), { io: "output" }) as z.core.JSONSchema.ObjectSchema,
             readOnly,
         }),
     );

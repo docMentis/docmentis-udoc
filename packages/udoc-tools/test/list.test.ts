@@ -77,11 +77,13 @@ test("a document's tools come with their input and output as JSON Schema", () =>
     ]);
     assert.deepEqual(inputSchema.required, ["query"]);
     assert.equal(outputSchema.$schema, "https://json-schema.org/draft/2020-12/schema");
+    // Every answer carries the version of the document it reflects.
     assert.deepEqual(propertiesOf(outputSchema), [
         ["matches", "array", undefined],
         ["more", "boolean", undefined],
+        ["version", "string", undefined],
     ]);
-    assert.deepEqual(outputSchema.required, ["matches", "more"]);
+    assert.deepEqual(outputSchema.required, ["matches", "more", "version"]);
     assert.equal(outputSchema.additionalProperties, false);
 });
 

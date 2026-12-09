@@ -1,6 +1,7 @@
 import type * as z from "zod";
 
 import type { Tool } from "./tool.ts";
+import type { Versioned } from "./version.ts";
 import { commentTools, listComments } from "./tools/drawing/comment/index.ts";
 import { shapeTools } from "./tools/drawing/shape/index.ts";
 import { tableTools } from "./tools/drawing/table/index.ts";
@@ -109,11 +110,14 @@ export type ToolInput<Name extends string> = string extends Name
       ? z.input<ToolNamed<Name>["input"]>
       : never;
 
-/** What the tool `Name` returns: `unknown` for a name known only at run time. */
+/**
+ * What the tool `Name` returns, with the `version` of the document it
+ * reflects: `unknown` for a name known only at run time.
+ */
 export type ToolOutput<Name extends string> = string extends Name
     ? unknown
     : Name extends ToolName
-      ? z.output<ToolNamed<Name>["output"]>
+      ? z.output<ToolNamed<Name>["output"]> & Versioned
       : never;
 
 /** The codes of the `ToolError`s the tool `Name` rejects with: `string` for a name known only at run time. */

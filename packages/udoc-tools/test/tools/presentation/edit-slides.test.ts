@@ -13,7 +13,7 @@ import type { UDocCommand } from "@docmentis/udoc-wasm";
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { executing, slidesSession, type StandInSlide } from "../../model.ts";
+import { VERSION, executing, slidesSession, type StandInSlide } from "../../model.ts";
 
 /** A stand-in presentation of slides `s1` to `s4` that copies a slide as `c1`, `c2`… where it's asked to. */
 function presentationOf() {
@@ -38,14 +38,20 @@ function edits(commands: UDocCommand[]): unknown[] {
 
 test("each tool asks for its one edit, of each slide once", async () => {
     const { session, commands } = presentationOf();
-    assert.deepEqual(await callTool(session, "delete_slides", { slides: ["s2", "s4", "s2"] }), { deleted: 2 });
+    assert.deepEqual(await callTool(session, "delete_slides", { slides: ["s2", "s4", "s2"] }), {
+        deleted: 2,
+        version: VERSION,
+    });
     assert.deepEqual(await callTool(session, "move_slides", { slides: ["s3", "s1"], to: 1 }), {
         slides: [
             { n: 3, id: "s3" },
             { n: 1, id: "s1" },
         ],
+        version: VERSION,
     });
-    assert.deepEqual(await callTool(session, "set_slides_hidden", { slides: ["s1"], hidden: true }), {});
+    assert.deepEqual(await callTool(session, "set_slides_hidden", { slides: ["s1"], hidden: true }), {
+        version: VERSION,
+    });
     await callTool(session, "set_slides_hidden", { slides: ["s1"], hidden: false });
     assert.deepEqual(edits(commands), [
         { deleteSlides: { ids: ["s2", "s4"] } },
@@ -62,6 +68,7 @@ test("copies go right after the last of the slides copied, or where they're aske
             { n: 4, id: "c1" },
             { n: 5, id: "c2" },
         ],
+        version: VERSION,
     });
     await callTool(session, "duplicate_slides", { slides: ["s2"], to: 1 });
     assert.deepEqual(edits(commands), [
@@ -113,7 +120,10 @@ test("live: slides moved, copied, hidden and deleted, then undone", live, async 
         await callTool(session, "set_slides_hidden", { slides: [a!], hidden: true });
         assert.equal((await list())[1], `(${a})`);
 
-        assert.deepEqual(await callTool(session, "delete_slides", { slides: [copies[0]!.id, b!] }), { deleted: 2 });
+        assert.deepEqual(await callTool(session, "delete_slides", { slides: [copies[0]!.id, b!] }), {
+            deleted: 2,
+            version: session.frontier(),
+        });
         assert.deepEqual((await list()).slice(0, 3), [c, `(${a})`, before[3]]);
 
         for (let i = 0; i < 4; i++) await callTool(session, "undo", {});

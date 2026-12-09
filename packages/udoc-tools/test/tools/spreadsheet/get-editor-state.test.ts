@@ -11,7 +11,7 @@ import type { GridCellRef, Peer, SpreadsheetSelection, WasmSession } from "@docm
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
-import { viewing } from "../../model.ts";
+import { VERSION, viewing } from "../../model.ts";
 
 /** Someone else in the workbook: their name, their selection and the sheet their pointer is on, each where shared. */
 interface Someone {
@@ -40,6 +40,7 @@ function workbook(others: Someone[]): WasmSession {
     };
     return {
         docType: () => "spreadsheet",
+        frontier: () => VERSION,
         sourceFormat: () => "xlsx",
         peers: () => peers,
         peerSelections: () =>
@@ -95,6 +96,7 @@ test("the workbook is told by its type and its format", async () => {
     assert.deepEqual(await callTool(workbook([]), "get_editor_state", {}, { fileName: "Q3.xlsx" }), {
         document: { type: "spreadsheet", format: "xlsx", fileName: "Q3.xlsx" },
         collaborators: [],
+        version: VERSION,
     });
 });
 
@@ -190,6 +192,7 @@ test("live: a collaborator's cells are told by sheet and address", live, async (
                         selected: { cells: { sheet: "6-Month Schedule", ranges: ["B2:C3"], active: "C3" } },
                     },
                 ],
+                version: alice.frontier(),
             });
         });
     });

@@ -16,7 +16,7 @@ import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { live, withSample } from "../../live.ts";
-import { documentSession, executing, paragraph, shape } from "../../model.ts";
+import { VERSION, documentSession, executing, paragraph, shape } from "../../model.ts";
 
 /** A drawing `id` of `node`, in the text. */
 function drawing(id: string, node: unknown): TextSpan {
@@ -96,6 +96,7 @@ test("drawings are deleted with the text each is in, the last first, as one step
     const { session, commands, steps } = document();
     assert.deepEqual(await callTool(session, "delete_shapes", { ...at, drawings: ["box", "pic", "box"] }), {
         deleted: 2,
+        version: VERSION,
     });
     const deleted = (offset: number) => ({
         replaceText: { range: { start: { offset }, end: { offset: offset + 1 } }, fragment: { blocks: [] } },
@@ -163,6 +164,7 @@ test("live: a picture outlined and hidden, another deleted, then undone", live, 
         );
         assert.deepEqual(await callTool(session, "delete_shapes", { at: [{ section }], drawings: [second] }), {
             deleted: 1,
+            version: session.frontier(),
         });
         assert.equal(drawings().length, 2);
         assert.ok(!drawings().some(({ id }) => id === second));

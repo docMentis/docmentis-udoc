@@ -13,6 +13,7 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 
 import { callTool } from "../../src/call.ts";
 import { live, withSample } from "../live.ts";
+import { VERSION } from "../model.ts";
 
 /** A stand-in session whose search finds `count` matches and, with `next`, has more after them. */
 function searching(count: number, next = false): { session: WasmSession; asked: unknown[][] } {
@@ -26,6 +27,7 @@ function searching(count: number, next = false): { session: WasmSession; asked: 
     });
     const session = {
         docType: () => "portable",
+        frontier: () => VERSION,
         search: (...args: unknown[]) => {
             asked.push(args);
             const matches = Array.from({ length: count }, (_, page) => match(page));

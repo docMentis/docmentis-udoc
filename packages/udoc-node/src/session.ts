@@ -545,9 +545,9 @@ export class UDocSession {
     async callTool<Name extends string>(
         name: Name,
         input: ToolInput<Name>,
-        context: Omit<ToolContext, "mode"> = {},
+        context: Omit<ToolContext, "mode" | "settle"> = {},
     ): Promise<ToolOutput<Name>> {
-        const dedicated: ToolContext = { ...context, mode: "dedicated" };
+        const dedicated: Omit<ToolContext, "settle"> = { ...context, mode: "dedicated" };
         const result = await this.#call((id) => ({ id, type: "callTool", name, input, context: dedicated }));
         if ("toolError" in result) throw new ToolError(result.toolError.code, result.toolError.message);
         return result.output as ToolOutput<Name>;

@@ -14,7 +14,7 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 
 import { callTool } from "../../src/call.ts";
 import { live, withSample } from "../live.ts";
-import { documentSession, executing, slidesSession } from "../model.ts";
+import { VERSION, documentSession, executing, slidesSession } from "../model.ts";
 
 /** A paragraph of `text`, its characters bold. */
 function bold(text: string): TextBlock {
@@ -92,6 +92,7 @@ test("every match is replaced where it is, the last first, in its format, as one
     ]);
     assert.deepEqual(await callTool(session, "find_and_replace_text", { query: "Q3", replacement: "Q4" }), {
         replaced: 2,
+        version: VERSION,
     });
     assert.deepEqual(textCommands(commands), [replaced(7, 9, bold("Q4")), replaced(0, 2, bold("Q4"))]);
     assert.equal(steps.length, 1);
@@ -119,6 +120,7 @@ test("a match no address reaches is left, and counted", async () => {
     assert.deepEqual(await callTool(session, "find_and_replace_text", { query: "Q3", replacement: "Q4" }), {
         replaced: 1,
         skipped: 1,
+        version: VERSION,
     });
     assert.equal(commands.length, 1);
 });
@@ -138,6 +140,7 @@ test("a match the engine won't edit is passed over; with none replaced, its refu
     );
     assert.deepEqual(await callTool(some.session, "find_and_replace_text", { query: "Q3", replacement: "Q4" }), {
         replaced: 1,
+        version: VERSION,
     });
     const none = presentationOf([[7, 9]], refusing(7));
     await assert.rejects(callTool(none.session, "find_and_replace_text", { query: "Q3", replacement: "Q4" }), {
@@ -153,6 +156,7 @@ test("no match replaces nothing", async () => {
     const { session, commands } = presentationOf([]);
     assert.deepEqual(await callTool(session, "find_and_replace_text", { query: "Q3", replacement: "Q4" }), {
         replaced: 0,
+        version: VERSION,
     });
     assert.deepEqual(commands, []);
 });
@@ -173,6 +177,7 @@ test("a Word document's matches are replaced in the section's text they're in", 
     const session = searching(stand.session, [[8, 10]], select);
     assert.deepEqual(await callTool(session, "find_and_replace_text", { query: "Q3", replacement: "Q4" }), {
         replaced: 1,
+        version: VERSION,
     });
     assert.deepEqual(stand.commands, [
         { wordprocessing: { editSectionText: { story: "section0-story", command: replaced(8, 10, bold("Q4")) } } },
@@ -187,6 +192,7 @@ test("live: a Word document's every match is replaced, and one undo puts them ba
             await callTool(session, "find_and_replace_text", { query: "Artemis", replacement: "Zephyr" }),
             {
                 replaced: 32,
+                version: session.frontier(),
             },
         );
         assert.equal(await count("Artemis"), 0);
@@ -207,6 +213,7 @@ test("live: what the person has selected stays selected", live, async () => {
             await callTool(session, "find_and_replace_text", { query: "Artemis", replacement: "Zephyr" }),
             {
                 replaced: 32,
+                version: session.frontier(),
             },
         );
         assert.deepEqual(session.selection(), selected);
@@ -219,13 +226,17 @@ test("live: a presentation's matches are replaced as asked, an empty replacement
             (await callTool(session, "find_text", { query, caseSensitive: true })).matches;
         const capitalized = (await find("Telescope")).length;
         const replace = { query: "Telescope", caseSensitive: true, replacement: "Observatory" };
-        assert.deepEqual(await callTool(session, "find_and_replace_text", replace), { replaced: capitalized });
+        assert.deepEqual(await callTool(session, "find_and_replace_text", replace), {
+            replaced: capitalized,
+            version: session.frontier(),
+        });
         assert.equal((await find("Telescope")).length, 0);
         assert.ok((await find("telescope")).length > 0, "the lowercase ones are left");
         const acronyms = (await find(" (JWST)")).length;
         assert.ok(acronyms > 0);
         assert.deepEqual(await callTool(session, "find_and_replace_text", { query: " (JWST)", replacement: "" }), {
             replaced: acronyms,
+            version: session.frontier(),
         });
         assert.equal((await find("(JWST)")).length, 0);
         assert.equal((await find("Webb Space Observatory is")).length, 1);

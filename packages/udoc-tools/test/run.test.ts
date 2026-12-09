@@ -18,6 +18,7 @@ import { TOOLS } from "../src/catalog.ts";
 import { ToolError } from "../src/error.ts";
 import { defineTool } from "../src/tool.ts";
 import type { Tool } from "../src/tool.ts";
+import { VERSION } from "./model.ts";
 
 const standIn = {
     description: "A stand-in.",
@@ -69,13 +70,13 @@ const standIn = {
     }),
 );
 
-const session = { docType: () => "presentation" } as unknown as WasmSession;
+const session = { docType: () => "presentation", frontier: () => VERSION } as unknown as WasmSession;
 
 // Named only at run time, as a model's call names its tool.
 const named = (name: string): string => name;
 
 test("a tool's output is what its schema takes, keys it doesn't name dropped", async () => {
-    assert.deepEqual(await callTool(session, named("extra"), {}), { count: 1 });
+    assert.deepEqual(await callTool(session, named("extra"), {}), { count: 1, version: VERSION });
 });
 
 test("output its schema doesn't take fails the call as the tool's fault", async () => {

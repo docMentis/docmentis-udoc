@@ -5,7 +5,8 @@ needed, whose layout composes on demand and again as fonts and pictures
 arrive, and which others edit as the agent works. What each tool gives is in
 [Tools Inspection](tools-inspection.md).
 
-Status: proposed.
+Status: proposed. Built so far: `version` on every answer, the settled
+layout and `substitutions`, in render_slides.
 
 ## The rule
 
@@ -34,9 +35,14 @@ font and picture those pages ask for.
 - In a flow document, a Word document or a sheet's printed pages, a page's
   facts need every page before it, so the tool lays out to there.
 - A font known to be missing is a fact the answer gives:
-  `substitutions: [{ "font": "Brand Sans", "with": "Arial" }]`. A box's fit
-  measured in Arial isn't its fit in Brand Sans, and the agent must know which
-  one it got.
+  `substitutions: [{ "font": "Brand Sans", "with": "Arial", "sameMetrics": false }]`.
+  A box's fit measured in Arial isn't its fit in Brand Sans, and the agent
+  must know which one it got. `sameMetrics` says the stand-in is made to the
+  font's measure, as Carlito is to Calibri's, so the fit is the font's.
+- The host waits for the fonts: udoc-tools gives a tool `settle`, which the
+  host fulfills from its font pump. In the browser the call steps aside on
+  the worker while it waits, so a scroll or a keystroke never waits behind a
+  download.
 - Past a time limit, the tool fails with `layout_not_ready`, naming what it's
   waiting for, so the agent can call it again. It never gives a partial answer.
 - The engine composes the tools' layout ahead in the background from the
@@ -59,16 +65,16 @@ What the agent measures is the document's, not the person's view.
 ## One version
 
 - Every answer carries `version`, a short token for the state of the document
-  it reflects.
+  it reflects: the engine's frontier, the last edit of each line of edits in
+  it, such as `86656d29297f1ebb.3`.
 - An answer is put together after all its waiting, from one state: never half
   from before an edit and half from after it.
 - Every item has its id, which stays the same as others edit, and its number as
   people see it now: slide 4, page 12, `B7`. The agent edits by id and talks to
   the person by number.
-- The tool layer gives each id a short alias (`sh12`, `p48`), stable for as long
-  as the agent's session with the document lasts, and every tool takes either.
-  An id is 32 hex characters, some 16 tokens, and one read of a slide can hold
-  hundreds.
+- Ids go to the agent as the engine has them, with no aliases. They're
+  short already: `0-f8` for what the file brought, some 19 characters for
+  what an edit made. A layer of aliases would cost more than it saves.
 
 ## Others' edits
 

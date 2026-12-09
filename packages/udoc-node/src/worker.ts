@@ -19,7 +19,7 @@ import {
     officeCompatibleFontsAt,
     startSession,
 } from "@docmentis/udoc-wasm";
-import type { UrlFont, WasmSession } from "@docmentis/udoc-wasm";
+import type { FontRequest, UrlFont, WasmSession } from "@docmentis/udoc-wasm";
 import { callTool, listTools, ToolError } from "@docmentis/udoc-tools";
 import { addFormatWasmFor, formatWasmUrl } from "@docmentis/udoc-wasm/format-wasm";
 import { bundledFontUrls, bundledFormatWasmUrls, bundledGeographyUrl } from "@docmentis/udoc-wasm/meta-url";
@@ -217,12 +217,18 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 return { id, ok: true, result: opened().execute(request.command) };
             case "listTools":
                 return { id, ok: true, result: listTools(opened().docType()!, request.options) };
-            case "callTool":
+            case "callTool": {
+                const s = opened();
                 try {
                     return {
                         id,
                         ok: true,
-                        result: { output: await callTool(opened(), request.name, request.input, request.context) },
+                        result: {
+                            output: await callTool(s, request.name, request.input, {
+                                ...request.context,
+                                settle: (signal) => settleForTool(s, signal),
+                            }),
+                        },
                     };
                 } catch (error) {
                     // The tool's own failure crosses as itself, with its code;
@@ -230,6 +236,7 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                     if (!(error instanceof ToolError)) throw error;
                     return { id, ok: true, result: { toolError: { code: error.code, message: error.message } } };
                 }
+            }
             // A deck's or a Word document's automation, read from its model:
             // none for a plain one or any other document.
             case "automation": {
@@ -313,35 +320,97 @@ function registerHostFonts(s: WasmSession): void {
 async function updateLayoutSettled(s: WasmSession, index: number): Promise<boolean> {
     let complete = s.updateLayout(VIEWER, { pages: { start: 0, limit: index } });
     for (;;) {
-        const orders = s.takeFontRequests();
-        const geography = s.takeGeographyRequest();
-        if (orders.length === 0 && geography === undefined) return complete;
-        const [settled, countries] = await Promise.all([
-            Promise.all(
-                orders.map(
-                    async (order) =>
-                        [
-                            order.id,
-                            await fetchFontBinaries(order, fetchFont, fontMemory, init.googleFontEndpoint),
-                        ] as const,
-                ),
-            ),
-            // The package's own, a `file:` URL, read from disk.
-            geography === undefined ? undefined : readFile(new URL(geography)),
-        ]);
-        for (const [id, binaries] of settled) s.completeFontRequest(BigInt(id), binaries);
-        if (countries !== undefined) s.completeGeographyRequest(countries);
-        // One re-shape for both: laying the pages out against the fonts lays the
-        // maps out against the countries. A round of nothing but refusals
-        // installed nothing, so there is nothing to re-shape; the next vendors
-        // are already on order.
-        if (settled.some(([, binaries]) => binaries.length > 0)) s.refreshFonts();
-        else if (countries !== undefined) s.refreshGeography();
-        else continue;
+        const orders = takeOrders(s);
+        if (orders === undefined) return complete;
+        // A round of nothing but refusals installed nothing, so there is
+        // nothing to compose again; the next vendors are already on order.
+        if (!installOrders(s, await fetchOrders(orders))) continue;
         // Re-shaping can move page breaks, so the page asked for may sit
         // beyond what is composed now.
         complete = s.updateLayout(VIEWER, { pages: { start: 0, limit: index } });
     }
+}
+
+/**
+ * A tool's wait for its layout to settle (`ToolContext.settle`): fill what its
+ * composing put on order and install it, and whether anything was on order.
+ * Past `signal` it waits no more, and what's in the air installs once it
+ * lands, as a request of its own behind those waiting then.
+ */
+async function settleForTool(s: WasmSession, signal: AbortSignal): Promise<boolean> {
+    const orders = takeOrders(s);
+    if (orders === undefined || signal.aborted) {
+        if (orders !== undefined) installLater(s, fetchOrders(orders));
+        return false;
+    }
+    const fetched = fetchOrders(orders);
+    const aborted = new Promise<undefined>((resolve) =>
+        signal.addEventListener("abort", () => resolve(undefined), { once: true }),
+    );
+    const landed = await Promise.race([fetched, aborted]);
+    if (landed === undefined) {
+        installLater(s, fetched);
+        return false;
+    }
+    installOrders(s, landed);
+    return true;
+}
+
+/** Install what `fetched` brings once it lands, as a request of its own: no order is left unanswered. */
+function installLater(s: WasmSession, fetched: Promise<Fetched>): void {
+    handling = handling.then(async () => {
+        const landed = await fetched;
+        if (session === s) installOrders(s, landed);
+    });
+}
+
+/** What composing put on order: the font orders and the countries' URL. */
+interface Orders {
+    fonts: FontRequest[];
+    geography: string | undefined;
+}
+
+/** What {@link Orders} brought: each font order's binaries, and the countries. */
+interface Fetched {
+    fonts: (readonly [id: number, binaries: Uint8Array[]])[];
+    countries: Uint8Array | undefined;
+}
+
+/** What `s`'s composing put on order, taken: none where nothing is. */
+function takeOrders(s: WasmSession): Orders | undefined {
+    const fonts = s.takeFontRequests();
+    const geography = s.takeGeographyRequest();
+    return fonts.length === 0 && geography === undefined ? undefined : { fonts, geography };
+}
+
+/** Fetch what `orders` asks for: a font that can't be had answers with nothing. */
+async function fetchOrders({ fonts, geography }: Orders): Promise<Fetched> {
+    const [settled, countries] = await Promise.all([
+        Promise.all(
+            fonts.map(
+                async (order) =>
+                    [order.id, await fetchFontBinaries(order, fetchFont, fontMemory, init.googleFontEndpoint)] as const,
+            ),
+        ),
+        // The package's own, a `file:` URL, read from disk.
+        geography === undefined ? undefined : readFile(new URL(geography)),
+    ]);
+    return { fonts: settled, countries };
+}
+
+/**
+ * Hand `s` what landed and lay its composed pages out again against it, once
+ * for both: laying the pages out against the fonts lays the maps out against
+ * the countries. Whether it laid them out again: a round of nothing but
+ * refusals installed nothing.
+ */
+function installOrders(s: WasmSession, { fonts, countries }: Fetched): boolean {
+    for (const [id, binaries] of fonts) s.completeFontRequest(BigInt(id), binaries);
+    if (countries !== undefined) s.completeGeographyRequest(countries);
+    if (fonts.some(([, binaries]) => binaries.length > 0)) s.refreshFonts();
+    else if (countries !== undefined) s.refreshGeography();
+    else return false;
+    return true;
 }
 
 /** How the fulfiller fetches under Node: a `file:` URL — the package's fonts,

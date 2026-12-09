@@ -19,6 +19,7 @@ import type * as z from "zod";
 import { callTool } from "../../src/call.ts";
 import type { wordprocessingGetStructure } from "../../src/tools/wordprocessing/get-structure.ts";
 import { live, withSample } from "../live.ts";
+import { VERSION } from "../model.ts";
 
 /**
  * A stand-in session on a document of `docType` whose model holds `root` and
@@ -27,7 +28,7 @@ import { live, withSample } from "../live.ts";
  */
 function rootOnly(docType: string, root: object, automation?: Automation): WasmSession {
     const model = { root, ...(docType === "wordprocessing" ? { automation: { dump: () => automation } } : {}) };
-    return { docType: () => docType, [docType]: { model } } as unknown as WasmSession;
+    return { docType: () => docType, frontier: () => VERSION, [docType]: { model } } as unknown as WasmSession;
 }
 
 /** A Word document's section properties: those given, the rest as a `w:sectPr` without them reads. */
@@ -85,6 +86,7 @@ test("a Word document's sections, each with how it starts and its pages, none of
             },
             { n: 2, section: "b", start: "continuous", columns: 2, headers: ["first"] },
         ],
+        version: VERSION,
     });
 });
 
@@ -97,11 +99,13 @@ test("a Word template says so, with its id and whether it holds sample data", as
     assert.deepEqual(await callTool(template, "get_structure", {}), {
         automation: { role: "template", template: "t", data: true },
         sections: [],
+        version: VERSION,
     });
     const instance = rootOnly("wordprocessing", root, { id: "automation", role: { instance: { template: "t" } } });
     assert.deepEqual(await callTool(instance, "get_structure", {}), {
         automation: { role: "instance", template: "t" },
         sections: [],
+        version: VERSION,
     });
 });
 
@@ -130,12 +134,16 @@ test("a workbook's sheets in tab order, hidden ones said, and the names it defin
             { name: "Total", formula: "Data!$B$10" },
             { name: "Print_Area", sheet: "Data", formula: "Data!$A$1:$F$20" },
         ],
+        version: VERSION,
     });
     const plain = rootOnly("spreadsheet", {
         sheetList: () => ({ sheets: [{ id: "a", name: "Sheet1", state: "visible" }] }),
         definedNames: () => [],
     });
-    assert.deepEqual(await callTool(plain, "get_structure", {}), { sheets: [{ n: 1, name: "Sheet1" }] });
+    assert.deepEqual(await callTool(plain, "get_structure", {}), {
+        sheets: [{ n: 1, name: "Sheet1" }],
+        version: VERSION,
+    });
 });
 
 test("a PDF's page count, and its bookmarks, form, layers and tags where it has them", async () => {
@@ -150,7 +158,7 @@ test("a PDF's page count, and its bookmarks, form, layers and tags where it has 
                 ...catalog,
             }),
         });
-    assert.deepEqual(await callTool(pdf({}), "get_structure", {}), { pages: 3 });
+    assert.deepEqual(await callTool(pdf({}), "get_structure", {}), { pages: 3, version: VERSION });
     const full = pdf({
         outline: "o",
         acroForm: "f",
@@ -163,10 +171,11 @@ test("a PDF's page count, and its bookmarks, form, layers and tags where it has 
         form: true,
         layers: true,
         tagged: true,
+        version: VERSION,
     });
     // Marked as not following tagged PDF's conventions.
     const untagged = pdf({ markInfo: { marked: false, userProperties: false, suspects: false } });
-    assert.deepEqual(await callTool(untagged, "get_structure", {}), { pages: 3 });
+    assert.deepEqual(await callTool(untagged, "get_structure", {}), { pages: 3, version: VERSION });
 });
 
 test("an image's pages, each with its size in pixels", async () => {
@@ -180,6 +189,7 @@ test("an image's pages, each with its size in pixels", async () => {
             { n: 1, width: 1200, height: 800 },
             { n: 2, width: 640, height: 480 },
         ],
+        version: VERSION,
     });
 });
 
@@ -196,6 +206,7 @@ test("live: the structure of each of the demo's samples", live, async () => {
                     margins: { top: 70.85, right: 70.85, bottom: 56.7, left: 70.85 },
                 },
             ],
+            version: session.frontier(),
         });
         session.execute({ wordprocessing: { automation: { command: "makeTemplate" } } });
         const made = await callTool(session, "get_structure", {});
@@ -206,14 +217,21 @@ test("live: the structure of each of the demo's samples", live, async () => {
         assert.deepEqual(await callTool(session, "get_structure", {}), {
             sheets: [{ n: 1, name: "6-Month Schedule" }],
             names: [{ name: "Print_Titles", sheet: "6-Month Schedule", formula: "'6-Month Schedule'!$A:$B" }],
+            version: session.frontier(),
         });
     });
     await withSample("pdf/nasa-hubble-focus-black-holes-ebook.pdf", async (session) => {
-        assert.deepEqual(await callTool(session, "get_structure", {}), { pages: 51, bookmarks: true, tagged: true });
+        assert.deepEqual(await callTool(session, "get_structure", {}), {
+            pages: 51,
+            bookmarks: true,
+            tagged: true,
+            version: session.frontier(),
+        });
     });
     await withSample("image/pillars-of-creation.png", async (session) => {
         assert.deepEqual(await callTool(session, "get_structure", {}), {
             pages: [{ n: 1, width: 1155, height: 2000 }],
+            version: session.frontier(),
         });
     });
 });

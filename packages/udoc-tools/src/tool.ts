@@ -26,6 +26,20 @@ export interface ToolContext {
      * theirs.
      */
     readonly mode?: EditorMode;
+    /**
+     * Fulfills what the document's laid-out pages have put on order, the fonts
+     * and the pictures they ask for, and waits until each has arrived or is
+     * known to be missing, installing them. Resolves `true` where anything was
+     * on order, whose arriving lays the pages out again and may put more on
+     * order, and `false` where nothing was. Once `signal` aborts it stops
+     * waiting and resolves `false`, leaving what's still on its way to arrive
+     * as it does outside a tool. A tool that reads layout or renders calls it
+     * before it answers, so no answer is laid out in a stand-in for a font on
+     * its way. The host that fulfills the orders gives it, beside the call
+     * rather than through it; where it's left out, the layout as it is is
+     * taken as settled.
+     */
+    readonly settle?: (signal: AbortSignal) => Promise<boolean>;
 }
 
 /** The two ways an agent is handed a viewer or editor: the person's own, or one of its own. */

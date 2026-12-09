@@ -10,12 +10,13 @@ import { test } from "node:test";
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
-import { group, shape, shapeTree, slidesSession } from "../../model.ts";
+import { VERSION, group, shape, shapeTree, slidesSession } from "../../model.ts";
 
 test("each slide master's layouts by name, in its order, one without a name left out", async () => {
     const session = slidesSession([{ id: "s1" }]);
     assert.deepEqual(await callTool(session, "list_slide_layouts", {}), {
         slideMasters: [{ n: 1, slideLayouts: [{ name: "Title and Content", placeholders: ["title", "body"] }] }],
+        version: VERSION,
     });
 
     Object.assign(session.presentation.model, {
@@ -50,6 +51,7 @@ test("each slide master's layouts by name, in its order, one without a name left
             },
             { n: 2, slideLayouts: [{ name: "Title and Content", placeholders: [] }] },
         ],
+        version: VERSION,
     });
 });
 

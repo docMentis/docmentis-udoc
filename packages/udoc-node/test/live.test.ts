@@ -79,13 +79,13 @@ test(
             const tools = await session.listTools();
             assert.deepEqual(
                 tools.map(({ name }) => name),
-                ["get_editor_state", "find_text"],
+                ["get_editor_state", "get_structure", "find_text"],
             );
             // The page is blank, so the search finds nothing there.
-            assert.deepEqual(await session.callTool("find_text", { query: "Q3 Results" }), {
-                matches: [],
-                more: false,
-            });
+            const { version, ...found } = await session.callTool("find_text", { query: "Q3 Results" });
+            assert.deepEqual(found, { matches: [], more: false });
+            // The token of the state of the document the answer reflects.
+            assert.match(version, /^(0|[0-9a-f]+\.[0-9a-f]+(-[0-9a-f]+\.[0-9a-f]+)*)$/);
             const addChart: string = "add_chart";
             await assert.rejects(session.callTool(addChart, {}), (error: Error) => {
                 assert.ok(error instanceof UDocError);

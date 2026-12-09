@@ -14,7 +14,7 @@ import type { UDocCommand } from "@docmentis/udoc-wasm";
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { executing, shape, slidesSession, type StandInSlide } from "../../model.ts";
+import { VERSION, executing, shape, slidesSession, type StandInSlide } from "../../model.ts";
 
 /** A stand-in presentation of `slides` that adds slide `new`, a title and a body placeholder on it, where it's asked to. */
 function presentationOf(slides: StandInSlide[]) {
@@ -49,6 +49,7 @@ test("a slide after the last by default, or where it's asked for, with its place
             { id: "t", name: "Title 1", placeholder: "title" },
             { id: "b", name: "Content Placeholder 2", placeholder: "body" },
         ],
+        version: VERSION,
     });
     assert.equal((await callTool(session, "add_slide", { at: 1, layout: "title AND content" })).n, 1);
     await callTool(session, "add_slide", { at: 99 });

@@ -94,7 +94,11 @@ listed once, by package. Its major and minor version are those of the
   picture's alternative text, and its speaker notes, with the shape they're
   in, each text with where it is as a `source`, and `render_slides`
   draws a range of slides as pictures, PNGs 1,024 pixels on their long
-  side, for the agent to see how they look; in a Word document,
+  side, for the agent to see how they look, once the fonts and pictures they
+  ask for have arrived, failing with `layout_not_ready` where they haven't
+  in 30 seconds, and says in `substitutions` which fonts the deck names that
+  aren't here, what stood in for each and whether it's made to the font's
+  measure, as Carlito is to Calibri's; in a Word document,
   `read_document` reads its body section by section, from a place in it: each
   paragraph and table with where it is, each paragraph's text and style, a
   table's id and cells, each cell with the tables and drawings it holds, and
@@ -146,7 +150,9 @@ listed once, by package. Its major and minor version are those of the
   `quote` of the text meant there: a tool checks it before it changes
   anything, finding it again where a collaborator's edit has moved it. The
   table and shape tools take `at` to what holds the tables and shapes they
-  act on.
+  act on. Every tool's answer carries `version`, a token of the state of the
+  document it reflects, which changes with every edit, the agent's and
+  others'.
 - `toolContent(output)` turns what a tool returned into content for a
   model, as MCP's and the Claude API's tool results take it: its JSON as
   text, each picture in it, such as `render_slides` gives, marked there and
@@ -215,7 +221,9 @@ listed once, by package. Its major and minor version are those of the
   the name of the document's file, which `get_editor_state` tells the model,
   and the agent's, which its comments are signed with; the agent is always in
   `dedicated` mode, as `get_editor_state` tells it, a session being no one's
-  screen. `toolContent(output)`
+  screen. Every answer carries the `version` of the document it reflects, and
+  a tool that draws pages, as `render_slides` does, fetches the fonts they ask
+  for first. `toolContent(output)`
   turns what a tool returned into content for a model, its pictures as images
   and the document's text it read, with its `source`, as sources a model
   cites; `parseSource(uri)` reads where a source is.

@@ -25,6 +25,9 @@ import type {
     WasmSession,
 } from "@docmentis/udoc-wasm";
 
+/** The token of the state of a stand-in session's document, which every answer carries. */
+export const VERSION = "7.2a";
+
 /** A story of `paragraphs`, each a list of spans or the text of one. */
 export function story(...paragraphs: (string | TextSpan[])[]): TextStory {
     return {
@@ -187,6 +190,7 @@ export function slidesSession(slides: StandInSlide[], size?: { width: number; he
     let minted = 0;
     return {
         docType: () => "presentation",
+        frontier: () => VERSION,
         presentation: { model, layout },
         mintId: () => `id${++minted}`,
     } as unknown as WasmSession;
@@ -227,6 +231,7 @@ export function documentSession(
     };
     return {
         docType: () => "wordprocessing",
+        frontier: () => VERSION,
         wordprocessing: { model },
         paragraphStyleSummaries: () => styles,
         mintId: () => `id${++minted}`,

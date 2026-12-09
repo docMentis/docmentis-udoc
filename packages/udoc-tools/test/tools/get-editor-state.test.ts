@@ -14,7 +14,7 @@ import type { Annotation, Peer, UDocSelection, UDocType, WasmSession } from "@do
 
 import { callTool } from "../../src/call.ts";
 import { live, withSample } from "../live.ts";
-import { shape, viewing } from "../model.ts";
+import { VERSION, shape, viewing } from "../model.ts";
 
 /** Someone else in the document: their name, their selection and the page their pointer is on, each where shared. */
 interface Someone {
@@ -44,6 +44,7 @@ function documentWith(docType: UDocType, format: string | undefined, others: Som
     const peers: Peer[] = others.map(({ name }, index) => ({ id: `peer-${index}`, name: name ?? null }));
     return {
         docType: () => docType,
+        frontier: () => VERSION,
         sourceFormat: () => format,
         peers: () => peers,
         peerSelections: () =>
@@ -83,11 +84,16 @@ async function inPdf(others: Someone[]) {
 test("the document is told by its type, its format and the file name the host gave", async () => {
     assert.deepEqual(
         await callTool(documentWith("portable", "pdf", []), "get_editor_state", {}, { fileName: "fact sheet.pdf" }),
-        { document: { type: "portable", format: "pdf", fileName: "fact sheet.pdf" }, collaborators: [] },
+        {
+            document: { type: "portable", format: "pdf", fileName: "fact sheet.pdf" },
+            collaborators: [],
+            version: VERSION,
+        },
     );
     assert.deepEqual(await callTool(documentWith("image", undefined, []), "get_editor_state", {}), {
         document: { type: "image" },
         collaborators: [],
+        version: VERSION,
     });
 });
 
@@ -210,12 +216,14 @@ test("the mode is told as the host gives it, and in shared mode, the page the ed
         editor: { page: 5 },
         // The person shares the editor: no collaborator.
         collaborators: [{ name: "Alice", page: 1 }],
+        version: VERSION,
     });
     // The agent's own editor, which no one shares, is told nothing of.
     assert.deepEqual(await callTool(pdf(), "get_editor_state", {}, { mode: "dedicated" }), {
         document: { type: "portable", format: "pdf" },
         mode: "dedicated",
         collaborators: [{ name: "Alice", page: 1 }],
+        version: VERSION,
     });
     // A view on no page is on none; what's selected in it is told.
     const image = viewing(documentWith("image", "png", []), {
@@ -235,6 +243,7 @@ test("live: a collaborator in a PDF is told by name, and the page they've select
             assert.deepEqual(await callTool(agent, "get_editor_state", {}, { fileName: "hubble.pdf" }), {
                 document: { type: "portable", format: "pdf", fileName: "hubble.pdf" },
                 collaborators: [{ name: "Alice" }],
+                version: alice.frontier(),
             });
             const second = alice.portable.model.root.pageIdByIndex(1);
             assert.ok(second !== undefined, "the fact sheet has a second page");

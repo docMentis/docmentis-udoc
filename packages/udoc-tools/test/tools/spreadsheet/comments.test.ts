@@ -19,7 +19,7 @@ import { callTool } from "../../../src/call.ts";
 import type { ToolOutput } from "../../../src/catalog.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { executing, story } from "../../model.ts";
+import { VERSION, executing, story } from "../../model.ts";
 
 /** The threads a workbook's `list_comments` lists, by sheet, as other documents' aren't. */
 type Threads = Extract<ToolOutput<"list_comments">["threads"][number], { sheet: string }>[];
@@ -62,6 +62,7 @@ function workbook() {
     ];
     const session = {
         docType: () => "spreadsheet",
+        frontier: () => VERSION,
         mintId: () => `id${++minted}`,
         spreadsheet: {
             model: {
@@ -126,6 +127,7 @@ test("threads are listed sheet by sheet and row by row, with their replies and c
     const sales = { ...said("sales", "Q1?"), sheet: "Q1 Sales", cell: "AA10" };
     assert.deepEqual(await callTool(session, "list_comments", {}), {
         threads: [first, { ...earlier, replies: [] }, { ...gone, replies: [] }, { ...sales, replies: [] }],
+        version: VERSION,
     });
     const done = { ...said("done", "Fixed"), resolved: true, sheet: "Budget", cell: "C1", replies: [] };
     assert.deepEqual(
@@ -147,7 +149,10 @@ test("a comment goes on a cell of a sheet named, by its address, signed by the a
                 { agentName: "Claude" },
             ),
         ],
-        [{ id: "id1" }, { id: "id2" }],
+        [
+            { id: "id1", version: VERSION },
+            { id: "id2", version: VERSION },
+        ],
     );
     const xhtml = (inner: string) => `<body xmlns="http://www.w3.org/1999/xhtml">${inner}</body>`;
     assert.deepEqual(
@@ -169,11 +174,15 @@ test("a reply, and a thread resolved, go to the thread a reply is in; comments a
     const at = { sheet: "Budget" };
     assert.deepEqual(await callTool(session, "add_comment_reply", { ...at, comment: "reply", text: "Thanks" }), {
         id: "id1",
+        version: VERSION,
     });
-    assert.deepEqual(await callTool(session, "set_comment_resolved", { ...at, comment: "reply" }), {});
+    assert.deepEqual(await callTool(session, "set_comment_resolved", { ...at, comment: "reply" }), {
+        version: VERSION,
+    });
     await callTool(session, "set_comment_resolved", { ...at, comment: "done", resolved: false });
     assert.deepEqual(await callTool(session, "delete_comments", { ...at, comments: ["first", "first", "done"] }), {
         deleted: 3,
+        version: VERSION,
     });
     const [reply, ...rest] = commands.map(editOf);
     assert.deepEqual(
@@ -276,13 +285,14 @@ test("live: threads added to cells, answered, resolved and deleted, then undone"
 
         assert.deepEqual(await callTool(session, "delete_comments", { sheet, comments: [onA1.id, onB3.id] }), {
             deleted: 3,
+            version: session.frontier(),
         });
         assert.deepEqual(await list(true), []);
-        assert.deepEqual(await callTool(session, "undo", {}), { undone: true });
+        assert.deepEqual(await callTool(session, "undo", {}), { undone: true, version: session.frontier() });
         assert.equal((await list(true)).length, 2);
         for (let i = 0; i < 4; i++) await callTool(session, "undo", {});
         assert.deepEqual(await list(true), []);
-        assert.deepEqual(await callTool(session, "redo", {}), { redone: true });
+        assert.deepEqual(await callTool(session, "redo", {}), { redone: true, version: session.frontier() });
         assert.deepEqual(
             (await list()).map(({ id, cell }) => [id, cell]),
             [[onB3.id, "B3"]],

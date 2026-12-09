@@ -11,6 +11,7 @@ import { test } from "node:test";
 import type { SearchBatch, UDocType, WasmSession } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../src/call.ts";
+import { VERSION } from "./model.ts";
 
 function sessionOf(docType: UDocType | undefined): WasmSession {
     const batch: SearchBatch = {
@@ -21,17 +22,19 @@ function sessionOf(docType: UDocType | undefined): WasmSession {
     };
     return {
         docType: () => docType,
+        frontier: () => VERSION,
         search: () => batch,
         searchMatchSelection: () => undefined,
     } as unknown as WasmSession;
 }
 
-test("a call returns what its tool returns, typed by the tool's name", async () => {
-    const { matches, more } = await callTool(sessionOf("presentation"), "find_text", { query: "Q3 Results" });
+test("a call returns what its tool returns, typed by the tool's name, and the version it reflects", async () => {
+    const { matches, more, version } = await callTool(sessionOf("presentation"), "find_text", { query: "Q3 Results" });
     assert.deepEqual(matches, [
         { page: 3, before: "The ", text: "Q3 Results", source: "udoc:text?slide=3", after: "" },
     ]);
     assert.equal(more, false);
+    assert.equal(version, VERSION);
 });
 
 test("a tool the document doesn't have is refused, naming those it has", async () => {

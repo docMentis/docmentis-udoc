@@ -14,7 +14,7 @@ import type { Peer, Table, TextBlock, TextSpan, UDocSelection, WasmSession } fro
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
-import { documentSession, paragraph, shape, table, viewing } from "../../model.ts";
+import { VERSION, documentSession, paragraph, shape, table, viewing } from "../../model.ts";
 
 /** Someone else in the document: their name, their selection and the page their pointer is on, each where shared. */
 interface Someone {
@@ -92,6 +92,7 @@ test("the document is told by its type, its format and the file name the host ga
     assert.deepEqual(await callTool(documentWith([]), "get_editor_state", {}, { fileName: "report.docx" }), {
         document: { type: "wordprocessing", format: "docx", fileName: "report.docx" },
         collaborators: [],
+        version: VERSION,
     });
 });
 
