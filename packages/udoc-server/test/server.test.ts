@@ -935,7 +935,7 @@ test("the format hint reaches the import, and a name that isn't a format is refu
     const { udoc, request } = await serve(t, directory);
 
     assert.equal((await request("POST", "/documents?format=pdf", "%PDF-ish")).status, 201);
-    assert.deepEqual(await errorOf(await request("POST", "/documents?format=doc", "pdf")), [400, "invalidRequest"]);
+    assert.deepEqual(await errorOf(await request("POST", "/documents?format=odt", "pdf")), [400, "invalidRequest"]);
     assert.equal((await request("POST", "/documents", "pdf")).status, 201);
     // The refused request never reached the engine.
     assert.deepEqual(

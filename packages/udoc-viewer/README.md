@@ -73,7 +73,7 @@ No commercial license key is needed to get started. Free use requires online aut
 | Category                 | Examples                                                            | Highlights                                                                      |
 | ------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | PDF                      | `.pdf`                                                              | Page layout, annotations, interactive forms, layers and outlines                |
-| Word                     | `.docx`, `.docm`, `.dotx`, `.dotm`                                  | Paginated and pageless views, document structure, comments and revision display |
+| Word                     | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`                          | Paginated and pageless views, document structure, comments and revision display |
 | PowerPoint               | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`, `.ppt`        | Charts, drawing effects, speaker notes and animated slide shows                 |
 | Excel                    | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`                          | Worksheets, chartsheets, recalculated formulas and conditional formatting       |
 | Text and email           | `.txt`, `.md`, `.html`, `.eml`                                      | Text documents, rich content and email previews                                 |
@@ -83,7 +83,7 @@ No commercial license key is needed to get started. Free use requires online aut
 
 Native document formats are processed by the docMentis engine. Media and web integrations use the Viewer's extension mechanism; they do not necessarily support the same document APIs or export capabilities. You can also integrate your own document types and viewers.
 
-Legacy `.doc`, OpenDocument and RTF are not currently supported. Password-protected PDFs, and Word, PowerPoint and Excel files, are supported; password-protected PowerPoint 97–2003 and Excel 97–2003 files are not currently supported.
+OpenDocument and RTF are not currently supported. Password-protected PDFs, and Word, PowerPoint and Excel files, are supported; password-protected Word 97–2003, PowerPoint 97–2003 and Excel 97–2003 files are not currently supported.
 
 See the [complete supported-format matrix](https://www.docmentis.com/docs/guide/supported-formats) and [extension API guide](https://www.docmentis.com/docs/guide/extension-documents) for details.
 

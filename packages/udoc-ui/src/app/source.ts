@@ -257,6 +257,7 @@ const MEDIA_TYPES: Record<FileFormat, string> = {
     docm: "application/vnd.ms-word.document.macroEnabled.12",
     dotx: "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
     dotm: "application/vnd.ms-word.template.macroEnabled.12",
+    doc: "application/msword",
     txt: "text/plain",
     md: "text/markdown",
     html: "text/html",

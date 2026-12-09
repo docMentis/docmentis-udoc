@@ -11,24 +11,25 @@ format.
 | --------------------------- | --------------------------------------------------------------------------------------------------------- | ---- | ---- | ----------------------- |
 | PDF                         | `.pdf`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | Word                        | `.docx`, `.docm`, `.dotx`, `.dotm`                                                                        | ✓¹   | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
+| Word 97–2003                | `.doc`                                                                                                    | ✓¹   | ✓²   | PDF,&nbsp;SVG,&nbsp;PNG |
 | PowerPoint                  | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`                                                      | ✓¹   | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| PowerPoint 97–2003          | `.ppt`                                                                                                    | ✓¹   | ✓²   | PDF,&nbsp;SVG,&nbsp;PNG |
+| PowerPoint 97–2003          | `.ppt`                                                                                                    | ✓¹   | ✓³   | PDF,&nbsp;SVG,&nbsp;PNG |
 | Excel                       | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`                                                                        | ✓¹   | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| Excel 97–2003               | `.xls`                                                                                                    | ✓¹   | ✓³   | PDF,&nbsp;SVG,&nbsp;PNG |
+| Excel 97–2003               | `.xls`                                                                                                    | ✓¹   | ✓⁴   | PDF,&nbsp;SVG,&nbsp;PNG |
 | Plain text                  | `.txt`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | Markdown                    | `.md`, `.markdown`                                                                                        | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | HTML                        | `.html`, `.htm`                                                                                           | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| Email                       | `.eml`                                                                                                    | ✓    | ✓⁴   | PDF,&nbsp;SVG,&nbsp;PNG |
+| Email                       | `.eml`                                                                                                    | ✓    | ✓⁵   | PDF,&nbsp;SVG,&nbsp;PNG |
 | CSV                         | `.csv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | TSV                         | `.tsv`, `.tab`                                                                                            | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | PSV                         | `.psv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| JPEG                        | `.jpg`, `.jpeg`                                                                                           | ✓    | ✓⁵   | PDF,&nbsp;SVG,&nbsp;PNG |
+| JPEG                        | `.jpg`, `.jpeg`                                                                                           | ✓    | ✓⁶   | PDF,&nbsp;SVG,&nbsp;PNG |
 | PNG                         | `.png`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| GIF                         | `.gif`                                                                                                    | ✓    | ✓⁵   | PDF,&nbsp;SVG,&nbsp;PNG |
+| GIF                         | `.gif`                                                                                                    | ✓    | ✓⁶   | PDF,&nbsp;SVG,&nbsp;PNG |
 | BMP                         | `.bmp`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| TIFF                        | `.tif`, `.tiff`                                                                                           | ✓    | ✓⁵   | PDF,&nbsp;SVG,&nbsp;PNG |
-| WebP                        | `.webp`                                                                                                   | ✓    | ✓⁵   | PDF,&nbsp;SVG,&nbsp;PNG |
-| SVG, EMF, WMF               | `.svg`, `.emf`, `.wmf`                                                                                    | ✓    | ✓⁶   | PDF,&nbsp;SVG,&nbsp;PNG |
+| TIFF                        | `.tif`, `.tiff`                                                                                           | ✓    | ✓⁶   | PDF,&nbsp;SVG,&nbsp;PNG |
+| WebP                        | `.webp`                                                                                                   | ✓    | ✓⁶   | PDF,&nbsp;SVG,&nbsp;PNG |
+| SVG, EMF, WMF               | `.svg`, `.emf`, `.wmf`                                                                                    | ✓    | ✓⁷   | PDF,&nbsp;SVG,&nbsp;PNG |
 | Video and audio             | `.mp4`, `.m4v`, `.mov`, `.webm`, `.mp3`, `.m4a`, `.aac`, `.wav`, `.ogg`, `.oga`, `.ogv`, `.opus`, `.flac` | ✓    | —    | —                       |
 | HLS streams                 | `.m3u8`                                                                                                   | ✓    | —    | —                       |
 | YouTube, Vimeo              | Link                                                                                                      | ✓    | —    | —                       |
@@ -38,16 +39,19 @@ format.
 
 1. A password-protected Word, PowerPoint or Excel file opens once its password
    is given, and saves protected by the same password. A password-protected
-   PowerPoint 97–2003 or Excel 97–2003 file doesn't open yet.
-2. A PowerPoint 97–2003 presentation saves as `.pptx`, not `.ppt`. Its notes,
+   Word 97–2003, PowerPoint 97–2003 or Excel 97–2003 file doesn't open yet.
+2. A Word 97–2003 document saves as `.docx`, not `.doc`. Its tables open as
+   plain paragraphs, and its lists, headers and footers, notes, comments and
+   pictures don't open yet, nor does a document from Word 95 or earlier.
+3. A PowerPoint 97–2003 presentation saves as `.pptx`, not `.ppt`. Its notes,
    comments, animations, transitions, media and embedded objects don't open
    yet.
-3. An Excel 97–2003 workbook saves as `.xlsx`, not `.xls`. Its charts,
+4. An Excel 97–2003 workbook saves as `.xlsx`, not `.xls`. Its charts,
    drawings and comments don't open yet, nor does a workbook from Excel 95
    or earlier.
-4. An email saves as Word, text, Markdown or HTML, not `.eml`.
-5. An animated GIF or WebP, or a CMYK JPEG or TIFF, can't be saved once edited.
-6. An SVG, EMF or WMF can't be saved once edited.
+5. An email saves as Word, text, Markdown or HTML, not `.eml`.
+6. An animated GIF or WebP, or a CMYK JPEG or TIFF, can't be saved once edited.
+7. An SVG, EMF or WMF can't be saved once edited.
 
 [Extension documents](./extension-documents) describes the video, audio and web formats, and how to add your own.
 
@@ -66,7 +70,6 @@ needs them to last across an upgrade.
 
 ## Not supported today
 
-- The binary Word format of Office 97–2003: `.doc`.
 - OpenDocument files (`.odt`, `.ods`, `.odp`) and RTF.
 - HEIC, AVIF, ICO, TGA, PPM, HDR, EXR and QOI images.
 - MKV, AVI and WMV video, and DASH streams.

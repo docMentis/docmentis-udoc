@@ -14,6 +14,7 @@ const FILE_FORMATS = {
     docm: true,
     dotx: true,
     dotm: true,
+    doc: true,
     txt: true,
     md: true,
     html: true,
