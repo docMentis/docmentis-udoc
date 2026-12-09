@@ -23,10 +23,11 @@ listed once, by package. Its major and minor version are those of the
   animations, transitions, media and embedded objects aren't read yet.
 - Word 97–2003 documents (`.doc`) open, with their text, styles, character
   and paragraph formatting, lists, tables, headers and footers, fields,
-  footnotes and endnotes, comments and their replies, pictures, shapes, text
-  boxes, sections and fonts. They are read in the same wasm as `.xls` and
-  `.ppt`. A document saves as `.docx`, not `.doc`. A password-protected one,
-  or one from Word 95 or earlier, doesn't open yet.
+  footnotes and endnotes, comments and their replies, pictures, shapes,
+  horizontal lines, text boxes (linked ones too), sections and fonts. They
+  are read in the same wasm as `.xls` and `.ppt`. A document saves as
+  `.docx`, not `.doc`. A password-protected one, or one from Word 95 or
+  earlier, doesn't open yet.
 - A Word, PowerPoint or Excel file protected by a password opens once its
   password is given, as a protected PDF does, and saves in its own format
   protected by the same password. In udoc-node, one opened with no format
