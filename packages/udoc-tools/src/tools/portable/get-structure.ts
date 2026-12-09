@@ -1,7 +1,8 @@
-import type { Destination, OutlineItem, WasmSession } from "@docmentis/udoc-wasm";
+import type { OutlineItem, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { defineTool } from "../../tool.ts";
+import { pageOf } from "./pages.ts";
 
 /** Pages by number, as people write them: `1-3, 7`. */
 const pageNumbers = (what: string) => z.string().describe(`${what}, by number, such as \`1-3, 7\`.`);
@@ -120,19 +121,4 @@ function told(session: WasmSession, items: readonly OutlineItem[]): Bookmark[] {
             ...(item.children.length > 0 ? { bookmarks: told(session, item.children) } : {}),
         };
     });
-}
-
-/**
- * The index of the page `item` goes to, as a reader follows it: where its
- * action goes, else to its destination, a named one through the document's
- * named destinations. None where it goes elsewhere, another file, a web page
- * or a script, or to a page the document no longer holds.
- */
-function pageOf(session: WasmSession, { action, destination }: OutlineItem): number | undefined {
-    const goes: Destination | null =
-        action === null ? destination : typeof action === "object" && "goTo" in action ? action.goTo.destination : null;
-    const { portable } = session;
-    const explicit = goes && "named" in goes ? portable.model.namedDestinations.get(goes.named) : goes;
-    if (!explicit || !("explicit" in explicit)) return undefined;
-    return portable.model.root.pageIndexById(explicit.explicit.page);
 }

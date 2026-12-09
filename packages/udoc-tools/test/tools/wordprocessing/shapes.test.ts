@@ -16,7 +16,7 @@ import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, documentSession, executing, paragraph, shape } from "../../model.ts";
+import { VERSION, documentSession, executing, firstSection, paragraph, shape } from "../../model.ts";
 
 /** A drawing `id` of `node`, in the text. */
 function drawing(id: string, node: unknown): TextSpan {
@@ -135,7 +135,7 @@ test("a section or a drawing there isn't, or a picture's text, is refused, namin
 
 test("live: a picture outlined and hidden, another deleted, then undone", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const read = async () => (await callTool(session, "read_document", {})).sections[0]!;
+        const read = async () => await firstSection(session);
         const was = await read();
         const { section } = was;
         const drawings = () =>

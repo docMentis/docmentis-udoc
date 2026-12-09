@@ -13,7 +13,7 @@ const paragraph = {
         .min(1)
         .optional()
         .describe(
-            "The name of its paragraph style, such as `heading 2` or `List Bullet`, as read_document gives one. " +
+            "The name of its paragraph style, such as `heading 2` or `List Bullet`, as read_text gives one. " +
                 "Absent to keep the style where it goes.",
         ),
 };
@@ -33,7 +33,7 @@ export const wordprocessingText = {
     paragraph,
     where: "the text `at` reaches",
     all: "all of a table cell's or a shape's text",
-    reads: "read_document",
+    reads: "read_text",
     written: "",
     errors: SECTION_TEXT_ERRORS,
     paragraphProperties: { ...paragraphProperties, ...pageParagraphProperties },

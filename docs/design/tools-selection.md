@@ -66,8 +66,8 @@ Presentation   = | { slides: [{ id, number }] }
                  | { slideSections: [{ name, slides: [{ id, number }] }] }
                  | { shapes: { slide: { id, number }, notes?, selection: ShapeSelection } }
 Word           = | { sectionText: { section, selection: TextSelection } }
-                 | { headerText:  { section, header: kind } }
-                 | { footerText:  { section, footer: kind } }
+                 | { headerText:  { section, header, pages: kind, selection: TextSelection } }
+                 | { footerText:  { section, footer, pages: kind, selection: TextSelection } }
                  | { documentText: { start: {section, offset}, end: {section, offset}, text } }
 Spreadsheet    = | { cells: { sheet, ranges: ["B2:D9"], active: "B3", typing? } }
                  | { drawings: { sheet, count } }
@@ -92,11 +92,12 @@ A caret in cell 2, 1 of a table nested in cell 3, 2 of a Word table:
           { "range": { "start": { "offset": 5 }, "end": { "offset": 5 }, "text": "" } } } } } } } } } } } }
 ```
 
-Four variants say less than the engine holds, each for want of a read:
+A header or footer is told by its id, as `get_structure` gives it and
+`read_text` takes it, with which pages it's on (`default`, `first`, `even`)
+and what's selected in it.
 
-- A header or footer is told by which pages it's on (`default`, `first`,
-  `even`, as `get_structure` names them), not by its id or what's selected in
-  it: the session reads no header or footer story, and no tool takes one.
+Three variants say less than the engine holds, each for want of a read:
+
 - A PDF's text is told by its pages, without the text: the engine reads only
   the session's own selection's text, and only on pages laid out.
 - An image's shapes are counted: the session reads no image page's markup, so
@@ -159,8 +160,8 @@ pages laid out first, and the engine to read it, laying out only the pages the
    tool's input did. It fixes every defect in the table above, short of a PDF's
    text and a header's or footer's.
 2. **The reads and the editing tools move to paths**: `read_slides`,
-   `read_document` and `find_text` give each text's path, and the editing tools
-   take one. This changes every editing tool's input in a presentation and a Word
+   `read_document`, now `read_text`, and `find_text` give each text's path,
+   and the editing tools take one. This changes every editing tool's input in a presentation and a Word
    document, so it gets a design of its own:
    [Tools Addresses](tools-addresses.md).
 
@@ -177,11 +178,8 @@ ids) are well understood.
   session's own selection, and skips pages not laid out. A read of any
   selection's text, a collaborator's too, up to a limit, laying out the pages it
   reads, is an engine change.
-- **A PDF has no read tool**, so the 300 characters are all the agent gets of a
-  long selection. A `read_pages` tool on the engine's page text is separate work.
-- **Headers and footers have no read.** The session exposes no header or footer
-  story, so their `text` stays empty until it does; the tools don't read them
-  either.
+- **A long PDF selection** gives its first 300 characters; `read_pages` reads
+  the pages it's on whole, not the selection itself.
 - **A workbook's text being typed** isn't in the cell until it is entered, and
   the engine has it only for the session's own selection, so `typing` says only
   that it is there.

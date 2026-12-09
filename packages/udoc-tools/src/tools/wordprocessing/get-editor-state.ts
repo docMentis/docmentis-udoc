@@ -32,13 +32,23 @@ const selected = z.union([
     }),
     z.object({
         headerText: z
-            .object({ section, header: kind("header") })
-            .describe("Text in a header, which the tools neither read nor edit."),
+            .object({
+                section,
+                header: z.string().describe("The header's id: `at`'s `{ header }`, as get_structure gives it."),
+                pages: kind("header"),
+                selection: textSelection,
+            })
+            .describe("What's selected in a header's text, which read_text reads but the editing tools don't yet."),
     }),
     z.object({
         footerText: z
-            .object({ section, footer: kind("footer") })
-            .describe("Text in a footer, which the tools neither read nor edit."),
+            .object({
+                section,
+                footer: z.string().describe("The footer's id: `at`'s `{ footer }`, as get_structure gives it."),
+                pages: kind("footer"),
+                selection: textSelection,
+            })
+            .describe("What's selected in a footer's text, which read_text reads but the editing tools don't yet."),
     }),
     z.object({
         documentText: z
@@ -61,8 +71,9 @@ export const wordprocessingGetEditorState = defineTool({
         "the page they're on and what they've selected, nested as the editor holds it: text in a section, a " +
             "header or a footer, or across sections; in a section's text a range of it, or what's selected in a " +
             "table or a drawing it holds, a cell's text or a text box's, say, and so on down. Each level is named " +
-            "by id, and the innermost has the text selected. In a section's text, the levels on the way down give " +
-            "the steps of `at` the editing tools take: the `section` as `{ section }`, then a table's id with the " +
+            "by id, and the innermost has the text selected. The levels on the way down give the steps of `at` " +
+            "the editing tools and read_text take: the `section` as `{ section }`, or a header's or a footer's id " +
+            "as `{ header }` or `{ footer }`, which read_text alone takes yet, then a table's id with the " +
             "cell's `row` and `column` as `{ table, row, column }`, or a drawing's with the id of the shape in it " +
             "as `{ drawing, shape }`, and so on; the range's `start` and `end` go beside it. " +
             'What they\'ve selected is what they mean by "this" or "here".',
@@ -98,12 +109,18 @@ export const wordprocessingGetEditorState = defineTool({
 function tell(session: WasmSession, selection: WordprocessingSelection): z.output<typeof selected> | undefined {
     if (selection === "none") return undefined;
     if ("headerText" in selection) {
-        const header = kindOf(session, "headers", selection.headerText.header);
-        return header && { headerText: { section: selection.headerText.section, header } };
+        const { section, header, selection: inside } = selection.headerText;
+        const pages = kindOf(session, "headers", header);
+        const story = session.wordprocessing.model.header(header).story();
+        const told = story && tellText(story, inside);
+        return pages && told && { headerText: { section, header, pages, selection: told } };
     }
     if ("footerText" in selection) {
-        const footer = kindOf(session, "footers", selection.footerText.footer);
-        return footer && { footerText: { section: selection.footerText.section, footer } };
+        const { section, footer, selection: inside } = selection.footerText;
+        const pages = kindOf(session, "footers", footer);
+        const story = session.wordprocessing.model.footer(footer).story();
+        const told = story && tellText(story, inside);
+        return pages && told && { footerText: { section, footer, pages, selection: told } };
     }
     if ("documentText" in selection) return across(session, selection.documentText);
     const { section, selection: inside } = selection.sectionText;

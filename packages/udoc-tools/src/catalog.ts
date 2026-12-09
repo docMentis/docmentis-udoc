@@ -11,6 +11,7 @@ import { imageGetEditorState } from "./tools/image/get-editor-state.ts";
 import { imageGetStructure } from "./tools/image/get-structure.ts";
 import { portableGetEditorState } from "./tools/portable/get-editor-state.ts";
 import { portableGetStructure } from "./tools/portable/get-structure.ts";
+import { portableReadPages } from "./tools/portable/read-pages.ts";
 import { presentationAddSlide } from "./tools/presentation/add-slide.ts";
 import { presentationComments } from "./tools/presentation/comments.ts";
 import { presentationDeleteSlides } from "./tools/presentation/delete-slides.ts";
@@ -33,12 +34,13 @@ import { spreadsheetComments } from "./tools/spreadsheet/comments.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
 import { spreadsheetGetStructure } from "./tools/spreadsheet/get-structure.ts";
+import { spreadsheetReadCells } from "./tools/spreadsheet/read-cells.ts";
 import { undo } from "./tools/undo.ts";
 import { wordprocessingComments } from "./tools/wordprocessing/comments.ts";
 import { wordprocessingFindText } from "./tools/wordprocessing/find-text.ts";
 import { wordprocessingGetEditorState } from "./tools/wordprocessing/get-editor-state.ts";
 import { wordprocessingGetStructure } from "./tools/wordprocessing/get-structure.ts";
-import { wordprocessingReadDocument } from "./tools/wordprocessing/read-document.ts";
+import { wordprocessingReadText } from "./tools/wordprocessing/read-text.ts";
 import { wordprocessingShapes } from "./tools/wordprocessing/shapes.ts";
 import { wordprocessingTable } from "./tools/wordprocessing/table.ts";
 import { wordprocessingText } from "./tools/wordprocessing/text.ts";
@@ -58,7 +60,9 @@ const CATALOG = [
     presentationListSlideLayouts,
     presentationReadSlides,
     presentationRenderSlides,
-    wordprocessingReadDocument,
+    wordprocessingReadText,
+    spreadsheetReadCells,
+    portableReadPages,
     findText,
     presentationFindText,
     wordprocessingFindText,

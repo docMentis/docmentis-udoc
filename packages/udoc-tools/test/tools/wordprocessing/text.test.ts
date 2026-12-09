@@ -24,7 +24,7 @@ import { ToolError } from "../../../src/error.ts";
 import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { formatAt } from "../../../src/text.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, documentSession, executing, shape, table } from "../../model.ts";
+import { VERSION, documentSession, executing, firstSection, shape, table } from "../../model.ts";
 
 const STYLES = [
     { id: "Normal", name: "Normal", default: true, inGallery: true },
@@ -354,7 +354,7 @@ test("the text tools refuse an address that isn't there, a section's text whole,
     await refused(
         replace({ at: [{ section: "x" }], quote: "a" }),
         "no_section",
-        /no section with the id x: read_document gives/u,
+        /no section with the id x: get_structure gives/u,
     );
     await refused(
         replace(cell({ table: "x", row: 1, column: 1 })),
@@ -533,7 +533,7 @@ test(
     live,
     async () => {
         await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-            const read = async () => (await callTool(session, "read_document", {})).sections[0]!;
+            const read = async () => await firstSection(session);
             const was = await read();
             const { section } = was;
             const paragraph = was.blocks.find(({ text }) => text?.startsWith("The Artemis program represents"))!;
@@ -582,7 +582,7 @@ test(
     live,
     async () => {
         await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-            const read = async () => (await callTool(session, "read_document", {})).sections[0]!;
+            const read = async () => await firstSection(session);
             const was = await read();
             const { section } = was;
             const heading = was.blocks.find(({ text }) => text === "2.1 Background")!;

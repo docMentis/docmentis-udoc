@@ -5,6 +5,7 @@ import * as z from "zod";
 import { madeAt } from "../../comments.ts";
 import { ToolError } from "../../error.ts";
 import type { CommentsAt, OfficeComments } from "../drawing/comment/office.ts";
+import { placeOf, sheetNamed } from "./a1.ts";
 
 /** A cell's A1 address on its sheet, such as `B3`: its column's letters, then its row's number. */
 const A1 = /^\$?([A-Za-z]{1,3})\$?([1-9]\d*)$/u;
@@ -76,16 +77,8 @@ export const spreadsheetComments = {
     },
 } as const satisfies OfficeComments<typeof address, "no_sheet", typeof anchor, "no_sheet" | "no_cell", typeof on>;
 
-/** The id of the sheet named `name`. Rejects with a `no_sheet` `ToolError` for a name no sheet has. */
-function sheetNamed(session: WasmSession, name: string): string {
-    const found = session.spreadsheet.model.root.sheetList().sheets.find((sheet) => sheet.name === name);
-    if (!found)
-        throw new ToolError("no_sheet", `The workbook has no sheet named \`${name}\`: get_structure names them.`);
-    return found.id;
-}
-
 /** Sheet `sheet`'s comments, every reply among them, each at its cell: none for a sheet without, or a chartsheet. */
-function commentsOn(session: WasmSession, sheet: string): CommentAt<GridCellRef>[] {
+export function commentsOn(session: WasmSession, sheet: string): CommentAt<GridCellRef>[] {
     return session.spreadsheet.model.sheet(sheet).comments.dump()?.comments ?? [];
 }
 
@@ -103,14 +96,6 @@ function cellRefOf(session: WasmSession, sheet: string, address: string): GridCe
 /** The order of two cells, `B3` before `A4`, row by row: a cell that's gone last. */
 function order(a: string | undefined, b: string | undefined): number {
     if (a === undefined || b === undefined) return (a === undefined ? 1 : 0) - (b === undefined ? 1 : 0);
-    const [aRow, aColumn] = position(a);
-    const [bRow, bColumn] = position(b);
-    return aRow - bRow || aColumn - bColumn;
-}
-
-/** The row and the column, from 1, of the cell at A1 address `cell`. */
-function position(cell: string): [number, number] {
-    const [, letters = "", digits = "0"] = A1.exec(cell) ?? [];
-    const column = [...letters.toUpperCase()].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0);
-    return [Number(digits), column];
+    const [first, second] = [placeOf(a)!, placeOf(b)!];
+    return first.row - second.row || first.column - second.column;
 }

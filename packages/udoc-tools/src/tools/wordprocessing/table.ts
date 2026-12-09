@@ -9,7 +9,7 @@ import { wordprocessingText } from "./text.ts";
 /** Where a table is in a Word document: the text that holds it, a section's body or a cell's in it, say. */
 const address = {
     at: sectionTextPath,
-    table: z.string().describe("The table's id, as read_document gives it."),
+    table: z.string().describe("The table's id, as read_text gives it."),
 };
 
 /**
@@ -19,7 +19,7 @@ const address = {
 export const wordprocessingTable = {
     docType: "wordprocessing",
     address,
-    reads: "read_document",
+    reads: "read_text",
     deletes: "delete_text deletes a table whole, its range running over it",
     errors: SECTION_TEXT_ERRORS,
     paragraphProperties: wordprocessingText.paragraphProperties,

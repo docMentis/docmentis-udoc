@@ -14,7 +14,7 @@ import type * as z from "zod";
 
 import { callTool } from "../../../src/call.ts";
 import type { wordprocessingFindText } from "../../../src/tools/wordprocessing/find-text.ts";
-import { sectionTextAt } from "../../../src/tools/wordprocessing/address.ts";
+import { readTextAt } from "../../../src/tools/wordprocessing/address.ts";
 import { parseSource } from "../../../src/source.ts";
 import { readUnits } from "../../../src/text.ts";
 import { live, withSample } from "../../live.ts";
@@ -53,13 +53,18 @@ function searching(selections: (UDocSelection | undefined)[]): WasmSession {
         { table: { table: { ...table([["Q3"]]), id: "inner" } } } as unknown as TextBlock,
         paragraph([textBox("celled", "Q3")]),
     );
-    const session = documentSession([
+    const session = documentSession(
         [
-            paragraph("Q3 results"),
-            { table: { table: outer } } as unknown as TextBlock,
-            paragraph([textBox("box", "In Q3")]),
+            [
+                paragraph("Q3 results"),
+                { table: { table: outer } } as unknown as TextBlock,
+                paragraph([textBox("box", "In Q3")]),
+            ],
         ],
-    ]);
+        [],
+        [],
+        { headers: { h: [paragraph("Q3 draft")] } },
+    );
     const matches: SearchMatch[] = selections.map((_, index) => ({
         location: { start: [index], end: [index] },
         plane: 0,
@@ -89,7 +94,7 @@ function inCell(selection: unknown): UDocSelection {
     });
 }
 
-test("a match comes with the path to its text, a step a level; none in a header or what's selected whole", async () => {
+test("a match comes with the path to its text, a step a level, a header's by its id; none for what's selected whole", async () => {
     // `Q3 results` runs from 0 to 10, the table is at 11, and the text box at 12.
     const session = searching([
         inSection(range(2, 0)),
@@ -145,8 +150,8 @@ test("a match comes with the path to its text, a step a level; none in a header 
         { ...said, at: [{ section: "section0" }, cell, { drawing: "celled", shape: "t" }], ...at, source },
         { ...said, source: "udoc:text?page=2" },
         { ...said, source },
-        // A header's text has no path, but is in a story still.
-        { ...said, source },
+        // A header's text, by the header's id, which read_text takes.
+        { ...said, at: [{ header: "h" }], ...at, source },
         { ...said, source: "udoc:text?page=2" },
     ]);
 });
@@ -161,7 +166,7 @@ test("live: text is found on a Word document's pages, each match's path reaching
         for (const match of matches) {
             assert.ok(match.at && match.start && match.end, JSON.stringify(match));
             if (match.at.length > 1) cells++;
-            const { story } = sectionTextAt(session, match.at);
+            const { story } = readTextAt(session, match.at);
             assert.equal(readUnits(story!).slice(match.start.offset, match.end.offset).join(""), match.text);
             // Where it is names the same text, by its story, and the page.
             assert.deepEqual(parseSource(match.source), {

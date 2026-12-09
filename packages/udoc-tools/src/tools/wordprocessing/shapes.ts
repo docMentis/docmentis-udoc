@@ -14,7 +14,7 @@ const address = {
     drawings: z
         .array(z.string())
         .min(1)
-        .describe("The drawings' ids, as read_document gives them among a paragraph's drawings."),
+        .describe("The drawings' ids, as read_text gives them among a paragraph's drawings."),
 };
 
 /**

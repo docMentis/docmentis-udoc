@@ -17,7 +17,7 @@ import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, documentSession, executing, paragraph, table } from "../../model.ts";
+import { VERSION, documentSession, executing, firstSection, paragraph, table } from "../../model.ts";
 
 /**
  * A stand-in Word document, which executes nothing, its section `section0`
@@ -165,7 +165,7 @@ test("a section, a table or a row there isn't is refused, and nothing is edited"
 
 test("live: a Word table filled, grown, formatted and shrunk, each one step, then undone", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const read = async () => (await callTool(session, "read_document", {})).sections[0]!;
+        const read = async () => await firstSection(session);
         const was = await read();
         const { section } = was;
         const cellsOf = async () => (await read()).blocks.find((block) => block.table === "0-2a")!.cells!;

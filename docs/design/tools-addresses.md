@@ -3,9 +3,12 @@
 How the udoc-tools editing tools are told where to act, and how the reads give
 it: step 2 of the plan in [Tools Selection](tools-selection.md).
 
-Status: implemented, but for
-[headers, footers, notes and the body across sections](#proposed-headers-footers-notes-and-the-body-across-sections),
-proposed with [Tools Inspection](tools-inspection.md).
+Status: implemented.
+[Headers, footers, notes and the body across sections](#headers-footers-notes-and-the-body-across-sections)
+are for the reads alone so far: `read_text` takes them, `find_text` and
+`get_editor_state` give a header's and a footer's, and `get_structure` gives a
+heading's part across sections. The editing tools, `add_comment` and
+`list_comments` don't take them yet.
 
 ## What it follows
 
@@ -87,11 +90,11 @@ Replacing `Q3` in cell 2, 1 of a table in cell 3, 2 of a Word table:
 - `find_text` gives each match's `at`, `start` and `end`; the text matched is
   its quote. `find_and_replace_text` resolves a match by the same steps, so it
   reaches every match `find_text` gives an `at` for.
-- `read_document` reads a cell as its text, with the tables and drawings it
-  holds read as the body's are, and a text box with the id of the shape its
-  text is in. The steps to anything it gives are the levels it nests it in,
-  a cell's row and column its place in the table. A group drawing's shapes'
-  text isn't read yet, as before.
+- `read_text` gives each block's `at`, `start` and `end`, and each cell's and
+  each text box's text with its own `at`, the tables and drawings a cell
+  holds read as the body's are. The steps to anything it gives are the levels
+  it nests it in, a cell's row and column its place in the table. A group
+  drawing's shapes' text isn't read yet, as before.
 - `read_slides` gives the speaker notes' shape id with their text, where one
   shape says them.
 - `list_comments` gives each thread's `at`, `start`, `end` and `quote`; in a
@@ -130,7 +133,7 @@ the rarer way to an address.
 - Both doc types changed at once, every tool and read, so no doc type has two
   forms.
 
-## Proposed: headers, footers, notes and the body across sections
+## Headers, footers, notes and the body across sections
 
 [Tools Inspection](tools-inspection.md)'s `read_text` reads any text of a Word
 document by the address the editing tools take. Two things the address
@@ -206,7 +209,14 @@ Heading 3.2's part, running into the landscape section a wide table starts:
 - `get_editor_state` tells a header's or a footer's text by its id, and what's
   selected in it, instead of by which pages it's on alone.
 - A Word path's schema grows by four variants of its first step, in each tool
-  that takes one: measured when it lands, as above.
+  that takes one: so far `read_text` and `find_text`, the editing tools'
+  unchanged until they edit those texts.
+
+Built so far, for the reads: the first steps in `read_text`; `find_text`'s
+`at` for a header's or a footer's match, the engine's search walking no
+note's text, so none for a note; `get_editor_state`'s header and footer by id,
+with the pages they're on; and `end` naming its section in `read_text` and in a
+heading's part. `list_comments` and `add_comment` keep to one section's text.
 
 ## Open questions
 

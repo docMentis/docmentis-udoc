@@ -361,25 +361,36 @@ function countSpans(spans: readonly TextSpan[], walked: Walk): void {
  * those in a content control, custom XML, a smart tag, a tracked change or a
  * data binding too, in place of what holds them.
  */
-function* leavesOf(spans: readonly TextSpan[], gone = false): Generator<[TextSpan, boolean]> {
+function* leavesOf(spans: readonly TextSpan[]): Generator<[TextSpan, boolean]> {
+    for (const [span, revisions] of revisedLeavesOf(spans)) yield [span, revisions.some(removes)];
+}
+
+/**
+ * The spans of `spans` that hold no others, in order, as `leavesOf` gives
+ * them, each with the tracked changes it's in, outermost first.
+ */
+export function* revisedLeavesOf(
+    spans: readonly TextSpan[],
+    revisions: readonly TextRevision[] = [],
+): Generator<[TextSpan, readonly TextRevision[]]> {
     for (const span of spans) {
-        if ("control" in span) yield* leavesOf(span.control.spans ?? [], gone);
-        else if ("customXml" in span) yield* leavesOf(span.customXml.spans ?? [], gone);
-        else if ("smartTag" in span) yield* leavesOf(span.smartTag.spans ?? [], gone);
+        if ("control" in span) yield* revisedLeavesOf(span.control.spans ?? [], revisions);
+        else if ("customXml" in span) yield* revisedLeavesOf(span.customXml.spans ?? [], revisions);
+        else if ("smartTag" in span) yield* revisedLeavesOf(span.smartTag.spans ?? [], revisions);
         else if ("revision" in span) {
-            yield* leavesOf(span.revision.spans ?? [], gone || removes(span.revision.revision));
+            yield* revisedLeavesOf(span.revision.spans ?? [], [...revisions, span.revision.revision]);
         } else if ("binding" in span) {
             const binding = span.binding;
             if ("choice" in binding) {
                 const { options = [], otherwise } = binding.choice;
-                for (const option of options) yield* leavesOf(option.spans ?? [], gone);
-                yield* leavesOf(otherwise?.spans ?? [], gone);
+                for (const option of options) yield* revisedLeavesOf(option.spans ?? [], revisions);
+                yield* revisedLeavesOf(otherwise?.spans ?? [], revisions);
             } else {
                 const inner =
                     "variable" in binding ? binding.variable : "repeat" in binding ? binding.repeat : binding.condition;
-                yield* leavesOf(inner.spans ?? [], gone);
+                yield* revisedLeavesOf(inner.spans ?? [], revisions);
             }
-        } else yield [span, gone];
+        } else yield [span, revisions];
     }
 }
 

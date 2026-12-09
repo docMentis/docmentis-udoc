@@ -27,6 +27,18 @@ import { blocksOf, drawingsOf } from "./text.ts";
 /** A Word document's section: its body's text. Always a path's first step there. */
 export const sectionStep = z.strictObject({ section: z.string() });
 
+/** A Word document's header, by its own id: its text. A read's path's first step, in place of a section. */
+export const headerStep = z.strictObject({ header: z.string() });
+
+/** A Word document's footer, by its own id: its text. */
+export const footerStep = z.strictObject({ footer: z.string() });
+
+/** A Word document's footnote, by its id, as its reference gives it: its text. */
+export const footnoteStep = z.strictObject({ footnote: z.string() });
+
+/** A Word document's endnote, by its id, as its reference gives it: its text. */
+export const endnoteStep = z.strictObject({ endnote: z.string() });
+
 /** A slide: the shapes on it. A presentation path's first step, or `notes`. */
 export const slideStep = z.strictObject({ slide: z.string() });
 
@@ -43,6 +55,10 @@ export const cellStep = z.strictObject({ table: z.string(), row: z.int().min(1),
 export const drawingStep = z.strictObject({ drawing: z.string(), shape: z.string() });
 
 export type SectionStep = z.output<typeof sectionStep>;
+export type HeaderStep = z.output<typeof headerStep>;
+export type FooterStep = z.output<typeof footerStep>;
+export type FootnoteStep = z.output<typeof footnoteStep>;
+export type EndnoteStep = z.output<typeof endnoteStep>;
 export type SlideStep = z.output<typeof slideStep>;
 export type NotesStep = z.output<typeof notesStep>;
 export type ShapeStep = z.output<typeof shapeStep>;

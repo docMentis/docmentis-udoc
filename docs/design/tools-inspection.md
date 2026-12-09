@@ -6,11 +6,19 @@ type, and which tools come first. How those reads answer while parts load, the
 layout composes again and others edit is
 [Tools Live Document](tools-live-document.md).
 
-Status: proposed. Built so far: get_structure in every doc type, but for a
-Word heading's part, which waits for read_text to take ranges, a PDF's title
-and author, which the engine doesn't read yet, and an image's metadata;
-list_slides folded into it. A workbook's pivot tables are said to be there,
-not where: the engine doesn't read their parts yet.
+Status: proposed. Built so far:
+
+- get_structure in every doc type, but for a PDF's title and author, which
+  the engine doesn't read yet, and an image's metadata; list_slides folded
+  into it. A workbook's pivot tables are said to be there, not where: the
+  engine doesn't read their parts yet.
+- read_text, replacing read_document, but for each block's page, a
+  drawing's box on its page and reading by `pages`, which wait for the tools'
+  own layout instance; a note's mark is its id, `[^0-2]`, its number as shown
+  being the layout's.
+- read_cells.
+- read_pages, but for a box for each block of text, which waits for the
+  engine to give a page's text in blocks.
 
 ## Three facets
 
@@ -136,8 +144,8 @@ anything it can edit by the same address.
   to read_text, render_text, read_text_formatting or an edit as they are.
   `next`, where a read stopped short, is `at` and `start`.
 - Headers, footers and notes take first steps of their own, and a range in
-  the body can run on across sections: both proposed in
-  [Tools Addresses](tools-addresses.md#proposed-headers-footers-notes-and-the-body-across-sections).
+  the body can run on across sections: both in
+  [Tools Addresses](tools-addresses.md#headers-footers-notes-and-the-body-across-sections).
 
 ### Which facets a tool gives
 
@@ -213,6 +221,10 @@ autofit at 90%:
       field's result; tracked changes as markup, with who made each and when,
       instead of made; each drawing inline or floating, with its wrap and its
       box on its page; and a cell's text, and a text box's, with its own `at`.
+    - The markup is in a block's text alone, `<ins>` and `<del>` around what
+      a change inserted and deleted, each with `by` and `date`, and `moved`
+      on a move. A block's `start` and `end` count the story as the editing
+      tools do, the deleted text in it and no markup.
     - A footnote or an endnote shows where it's referenced, `[^3]`, and its
       text follows the block, with its `at`.
     - On a long range it stops short to keep its answer short, and `next` says
@@ -408,11 +420,9 @@ The contract's own engine work is in
 
 ## Open questions
 
-- **Tracked changes as markup.** How the markup in read_text's text sits
-  with the `start` and `end` the editing tools take, which count the story's
-  text.
 - **read_cells's form.** A grid in JSON or a table in text, decided by
-  measuring which models read back right.
+  measuring which models read back right. Built as JSON, each row's cells an
+  array under `columns`, to measure against.
 - **Charts' values.** The cache the file keeps, or computed again from the
   cells.
 - **Picture sizes, the zoom limit and a grid's limit.** Decided by what

@@ -32,7 +32,8 @@ Not published yet. Its tools so far:
   in, its body's sections in order, each with how it starts, its pages'
   size, margins and columns, and the headers and footers it names, by id,
   one naming none going on with the section before's, its headings as a
-  tree, as the Navigation pane lists them, each with its page, and how many
+  tree, as the Navigation pane lists them, each with its page and its part,
+  the range of what's under it, which `read_text` reads, and how many
   tables, pictures, charts, other drawings, comments and tracked changes it
   holds; in either,
   from its automation too, whether it's a template or an instance made from
@@ -59,14 +60,31 @@ Not published yet. Its tools so far:
 - `render_slides` draws a range of slides as pictures, PNGs 1,024 pixels on
   their long side, ten at most a call, for the model to see how they look:
   their colors and pictures, how shapes sit together, whether text fits.
-- `read_document`, in a Word document, reads its body section by section, from
-  its start or from a place in it: each paragraph and table with where it is,
-  each paragraph's text, with its tracked changes made, and the paragraph
-  style it's in, each table's id and cells, a cell's tables and drawings read
-  alike, and the pictures and text boxes in the text, with their ids, sizes
-  and alternative text and the shape a text box's text is in. It stops short of a
-  size limit and says where to go on. It doesn't read headers, footers,
-  footnotes or comments.
+- `read_text`, in a Word document, reads any text of it by its address: the
+  body by default, running on across sections, a range of it, such as a
+  heading's part `get_structure` gives, a header or a footer by its id, a
+  footnote or an endnote, a cell or a text box. Each paragraph and table comes
+  with its range, which every tool that takes a range takes as given; each
+  paragraph's text with its tracked changes as markup, who made each and
+  when, its paragraph style and a list item's number as shown, such as `3.2`;
+  each table's id and cells, each cell with its own address; the pictures and
+  text boxes in the text, with their ids, sizes, whether they're inline or
+  floating, and their alternative text; and a note's text after the paragraph
+  that refers to it, `[^id]`. It stops short of a size limit and says where
+  to go on. It doesn't say what page text is on.
+- `read_cells`, in a workbook, reads a range of a sheet's cells, its used
+  range by default, row by row: each cell's text as it displays, in its
+  number format, and beside it only what differs, its formula, its value
+  where the text shows it rounded or formatted, and the comment or note on
+  it, with the merged areas among them. Empty rows are left out. It stops
+  short of a size limit and says where to go on.
+- `read_pages`, in a PDF, reads a range of pages, all by default: each page's
+  text in reading order, as search reads it, or that it has none to read, a
+  scan's; its links, with the page, the web address or the file each goes to;
+  and its annotations as they show, with who made each, what it says and the
+  replies to it. Each link and annotation has its box on the page as it
+  shows, turned as it's turned. It stops short of a size limit and says where
+  to go on.
 - `find_text` finds text in the document: each match with its page and the
   words around it, and in a presentation or a Word document the path to its
   text, or in a workbook its sheet and its cell.
@@ -119,7 +137,7 @@ Not published yet. Its tools so far:
   how their text sits in them: top to bottom, its distance from each edge,
   whether it wraps and what gives where it outgrows its shape. In a Word
   document these but `set_shape_box` work on the drawings in a text, by the
-  ids `read_document` gives them: its pictures, text boxes and
+  ids `read_text` gives them: its pictures, text boxes and
   shapes, a drawing deleted with the place it takes in the text.
 - `add_slide` adds a slide on the slide layout named, with the layout's
   placeholders, empty, for `replace_text` to fill, as the editor's New Slide
@@ -205,8 +223,9 @@ const content = toolContent(await callTool(session, "render_slides", { from: 2, 
 ```
 
 The document's text a tool reads comes with where it is: a paragraph, a text
-box or a table cell `read_document` reads, a shape's text, a table cell or the
-speaker notes `read_slides` reads, and a match `find_text` finds each have a
+box or a table cell `read_text` reads, a shape's text, a table cell or the
+speaker notes `read_slides` reads, a PDF page's text `read_pages` reads, and a
+match `find_text` finds each have a
 `source` beside their `text`, a `udoc:text` URI naming the story the text is in
 by id, the range of it, its page or slide, and whether it's in the slide's
 speaker notes.

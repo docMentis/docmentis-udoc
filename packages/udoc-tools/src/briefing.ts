@@ -12,7 +12,7 @@ interface DocBriefing {
     readonly edits?: string;
     /**
      * Whether the tools read its text a part at a time, and those that edit it
-     * address it, as read_document and insert_text do.
+     * address it, as read_text and insert_text do.
      */
     readonly text?: boolean;
 }
@@ -100,9 +100,9 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
         title: "The document",
         about:
             "A Word document's body is sections of paragraphs and tables, with pictures and text boxes in its text. " +
-            "Its paragraph styles make a paragraph a heading, a list item or body text, and read_document says which " +
-            "each is in. read_document doesn't read headers, footers or footnotes, and reads the text with its " +
-            "tracked changes made; nothing shows how its pages look.",
+            "Its paragraph styles make a paragraph a heading, a list item or body text, and read_text says which " +
+            "each is in. read_text reads its headers, footers and notes too, and its tracked changes as markup; " +
+            "nothing shows how its pages look.",
         edits:
             "You can change its body's text and how it looks, its paragraphs' styles, its tables' cells, rows and " +
             "columns, and the pictures, text boxes and shapes in its text: fill, outline, hide or delete them. You " +
@@ -115,7 +115,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
         about:
             "A workbook is sheets of cells, a cell named by its sheet and its A1 address, such as `B3`. " +
             "get_structure gives its sheets, each with its used range, its tables and its charts and pictures, and " +
-            "the names it defines; find_text finds text in its cells, but no tool reads a range of cells yet.",
+            "the names it defines; find_text finds text in its cells, and read_cells reads a range of them as they " +
+            "display, with their formulas. Nothing shows how they look.",
         edits:
             "You can leave comments on its cells and answer them. You can't yet change a cell, a formula, a format " +
             "or a sheet.",
@@ -124,8 +125,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
         title: "The PDF",
         about:
             "get_structure gives the PDF's pages and their sizes, and its bookmarks; " +
-            "find_text finds its text, with the page each match is on. You can't read a page whole, or see how one " +
-            "looks.",
+            "find_text finds its text, with the page each match is on; read_pages reads its pages' text, links and " +
+            "annotations, and says which pages have no text, a scan's. You can't yet see how a page looks.",
     },
     image: {
         title: "The image",

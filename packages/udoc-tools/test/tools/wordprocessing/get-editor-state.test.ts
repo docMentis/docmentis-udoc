@@ -39,22 +39,27 @@ function documentWith(
         ["C", "D"],
     ]),
 ): WasmSession {
-    const session = documentSession([
+    const session = documentSession(
         [
-            paragraph(first),
-            { table: { table: cells } } as unknown as TextBlock,
-            paragraph([
-                {
-                    drawing: {
-                        id: "box",
-                        extents: { width: 1, height: 1 },
-                        tree: { root: shape("t", "Text Box 1", { text: ["Box text"] }) },
+            [
+                paragraph(first),
+                { table: { table: cells } } as unknown as TextBlock,
+                paragraph([
+                    {
+                        drawing: {
+                            id: "box",
+                            extents: { width: 1, height: 1 },
+                            tree: { root: shape("t", "Text Box 1", { text: ["Box text"] }) },
+                        },
                     },
-                },
-            ] as unknown as TextSpan[]),
+                ] as unknown as TextSpan[]),
+            ],
+            [paragraph("Next part")],
         ],
-        [paragraph("Next part")],
-    ]);
+        [],
+        [],
+        { headers: { h: [paragraph("Confidential")] } },
+    );
     const { root } = session.wordprocessing.model;
     const section = root.section.bind(root);
     Object.assign(root, {
@@ -217,8 +222,17 @@ test("cells and a drawing selected whole, a header's text, and text across secti
                 },
             },
         },
-        // Its header, by which pages it's on, as the section that gives it says.
-        { selected: { headerText: { section: "section1", header: "default" } } },
+        // Its header, by its id and which pages it's on, as the section that gives it says, and what's selected in it.
+        {
+            selected: {
+                headerText: {
+                    section: "section1",
+                    header: "h",
+                    pages: "default",
+                    selection: { range: { start: { offset: 0 }, end: { offset: 2 }, text: "Co" } },
+                },
+            },
+        },
         // A footer gone since.
         {},
         {
@@ -346,8 +360,8 @@ test("live: a collaborator's selection is told by its section, its range and its
             const { start, end, text } = selected.sectionText.selection.range;
             assert.equal(text, "Executive Summary");
             // The address reads what it selects.
-            const { sections } = await callTool(agent, "read_document", { from: { section, start } });
-            const block = sections[0]!.blocks[0]!;
+            const { texts } = await callTool(agent, "read_text", { at: [{ section }], start });
+            const block = texts[0]!.blocks[0]!;
             assert.equal(block.text, "1. Executive Summary");
             assert.equal(end.offset - start.offset, text.length);
             assert.equal(start.offset - block.start.offset, "1. ".length);

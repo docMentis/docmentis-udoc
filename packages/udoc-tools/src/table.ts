@@ -277,6 +277,22 @@ export function cellStoriesOf(table: Table): TextStory[] {
     return [...gridRowsOf(table.rows)].flatMap(({ cells }) => gridCellsOf(cells).map((cell) => cell.body.story));
 }
 
+/**
+ * The story of each cell of `table` that holds its own content, row by row,
+ * as the engine reads them in order: short of a cell a merge covers, across or
+ * down, and of one past the grid's last column.
+ */
+export function contentStoriesOf(table: Table): TextStory[] {
+    return [...gridRowsOf(table.rows)].flatMap(({ cells, properties }) => {
+        const before = properties?.gridBefore ?? 0;
+        return gridCellsOf(cells).flatMap((cell, index) =>
+            cell.horizontal === "merged" || cell.vertical === "merged" || before + index >= table.columns.length
+                ? []
+                : [cell.body.story],
+        );
+    });
+}
+
 /** The rows of the grid `rows` hold, in order, however deep, a data binding's too, as the engine counts them. */
 function* gridRowsOf(rows: readonly TableRow[]): Generator<TableRegularRow> {
     for (const row of rows) {

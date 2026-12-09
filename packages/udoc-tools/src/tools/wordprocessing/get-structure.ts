@@ -7,12 +7,16 @@ import type {
 } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { type PointerGiven, pointer } from "../../address.ts";
 import { automationRead, automationSaid } from "../../automation.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
 import { kindOf as shapeKindOf } from "../../shapes.ts";
+import { sectionStep } from "../../steps.ts";
 import { cellStoriesOf } from "../../table.ts";
 import { drawingsIn, flowOf } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
+import { type RangeEnd, rangeEnd } from "./address.ts";
+import { type BodyParagraph, bodyParagraphs } from "./order.ts";
 
 /** The plane a Word document's pages are on, as Print Layout shows them. */
 const PAGES = 0;
@@ -46,8 +50,32 @@ const references = (which: string) =>
 export interface Heading {
     title: string;
     page?: number | undefined;
+    part?: Part | undefined;
     headings?: Heading[] | undefined;
 }
+
+/** A heading's part: the range of the body from it to the next heading as high or higher. */
+interface Part {
+    at: [{ section: string }];
+    start: PointerGiven;
+    end?: RangeEnd | undefined;
+}
+
+const part = z
+    .object({
+        at: z.tuple([sectionStep]).describe("The path to the section's body it starts in."),
+        start: pointer.describe("Where it starts: the heading's, or the table's it's in."),
+        end: rangeEnd
+            .optional()
+            .describe(
+                "Where it ends: where the next heading as high or higher starts, or the table it's in, naming its " +
+                    "section where that's a later one. Absent for the body's end.",
+            ),
+    })
+    .describe(
+        "Its part, from it to the next heading as high or higher: what's under it, as read_text takes a range, " +
+            "its `at`, `start` and `end` as they are. Absent where its paragraph isn't found.",
+    );
 
 const heading: z.ZodType<Heading> = z.lazy(() =>
     z.object({
@@ -60,6 +88,7 @@ const heading: z.ZodType<Heading> = z.lazy(() =>
                 "The page it starts on, counting from 1 as the pages stand, whatever a page number field " +
                     "shows. Absent where it's on none: hidden.",
             ),
+        part: part.optional(),
         headings: z.array(heading).optional().describe("The headings under it. Absent for none."),
     }),
 );
@@ -84,7 +113,7 @@ export const wordprocessingGetStructure = defineTool({
         "Gives the document's structure without its content: how many pages it has; every section of its body " +
         "in order, by number and id, with how it starts, its pages' size, margins and columns, and the headers " +
         "and footers it names, by id; its headings as the Navigation pane lists them, as a tree, each with its " +
-        "page; how many tables, pictures, charts, other drawings, comments and tracked changes it holds; and " +
+        "page and its part, the range of what's under it, which read_text reads; how many tables, pictures, charts, other drawings, comments and tracked changes it holds; and " +
         "whether it's a template, or an instance made from one. Call it first, to find your way around and " +
         'decide what to read. People say "section 3.2" for a heading and what\'s under it, not for a Word ' +
         "section, which is a stretch of pages with one page setup. It lays the whole document out, so on a " +
@@ -176,7 +205,7 @@ export const wordprocessingGetStructure = defineTool({
             ...automationRead(model.automation.dump()),
             ...(model.settings.evenAndOddHeaders() ? { differentOddAndEvenPages: true as const } : {}),
             sections,
-            headings: headingsOf(session, wordprocessing.outline().items),
+            headings: headingsOf(session, wordprocessing.outline().items, bodyParagraphs(session)),
             counts: {
                 ...body,
                 comments: comments.filter((comment) => comment.replyTo === undefined).length,
@@ -220,16 +249,42 @@ function bySlot(refs: readonly { kind: "default" | "first" | "even"; id: string 
     >;
 }
 
-/** `items` of the outline, each with the page it starts on in Print Layout, and those under it. */
-function headingsOf(session: WasmSession, items: readonly WordprocessingOutlineItem[]): Heading[] {
-    return items.map(({ title, paragraph, children }) => {
+/**
+ * `items` of the outline, each with the page it starts on in Print Layout,
+ * its part, and those under it: `paragraphs`, the body's, in the order the
+ * engine names them by, and `next` the paragraph of the heading after them
+ * all, as high as their parent or higher, none for the body's end.
+ */
+function headingsOf(
+    session: WasmSession,
+    items: readonly WordprocessingOutlineItem[],
+    paragraphs: readonly BodyParagraph[],
+    next?: number,
+): Heading[] {
+    return items.map(({ title, paragraph, children }, index) => {
         const page = session.wordprocessing.paragraphPage(PAGES, paragraph);
+        const following = items[index + 1]?.paragraph ?? next;
+        const part = partOf(paragraphs, paragraph, following);
         return {
             title,
             ...(page !== undefined ? { page: page + 1 } : {}),
-            ...(children.length > 0 ? { headings: headingsOf(session, children) } : {}),
+            ...(part !== undefined ? { part } : {}),
+            ...(children.length > 0 ? { headings: headingsOf(session, children, paragraphs, following) } : {}),
         };
     });
+}
+
+/**
+ * The part of the heading paragraph `heading` starts, to paragraph `next`'s
+ * start or the body's end, each by its place in `paragraphs`: from the block
+ * of its section's body each is in. Undefined for a heading not there.
+ */
+function partOf(paragraphs: readonly BodyParagraph[], heading: number, next: number | undefined): Part | undefined {
+    const from = paragraphs[heading];
+    if (!from) return undefined;
+    const to = next === undefined ? undefined : paragraphs[next];
+    const end = to && (to.section === from.section ? { ...to.top } : { ...to.top, section: to.section });
+    return { at: [{ section: from.section }], start: from.top, ...(end ? { end } : {}) };
 }
 
 /** Add the tables and drawings `blocks` hold, those in their tables' cells too, to `counts`. */

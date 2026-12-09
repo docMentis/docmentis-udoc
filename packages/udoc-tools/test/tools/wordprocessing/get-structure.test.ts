@@ -1,7 +1,7 @@
 /**
  * `get_structure` in a Word document: its page count, laid out whole once its
  * fonts are in; its sections' pages and the headers and footers they name, by
- * id; its headings as a tree, each with its page; how many tables, drawings,
+ * id; its headings as a tree, each with its page and its part; how many tables, drawings,
  * comments and tracked changes it holds, its body walked for the tables and
  * drawings; whether it's a template; and, live, the structure of the demo's
  * sample document, and of it made a template.
@@ -121,10 +121,14 @@ const table = (...cells: TextBlock[][]): TextBlock =>
     ({
         table: {
             table: {
+                columns: cells.map((_, index) => ({ id: `c${index}` })),
                 rows: [{ regular: { cells: cells.map((blocks) => ({ regular: { body: { story: { blocks } } } })) } }],
             },
         },
     }) as unknown as TextBlock;
+
+/** A paragraph saying `text`. */
+const saying = (text: string): TextBlock => paragraph({ regular: { text } } as TextSpan);
 
 async function structureOf(session: WasmSession, context: ToolContext = {}): Promise<Structure> {
     return (await callTool(session, "get_structure", {}, context)) as Structure;
@@ -187,6 +191,33 @@ test("the headings as a tree, as the outline has them, each with the page it sta
             page: 2,
             headings: [{ title: "2.1.1 Risks", page: 2 }, { title: "2.2 Budget" }],
         },
+    ]);
+});
+
+test("a heading's part runs to the next heading as high or higher, into a later section, from a cell's table", async () => {
+    // `1 Scope` runs from 0 to 7 and `text` from 8 to 12 in `a`, the table is at 13; `2 Plan` is at 0 in `b`.
+    const { session } = wordSession({
+        sections: { a: {}, b: {} },
+        bodies: {
+            a: [saying("1 Scope"), saying("text"), table([saying("1.1 In a cell")])],
+            b: [saying("2 Plan"), saying("x")],
+        },
+        outline: [item("1 Scope", 0, [item("1.1 In a cell", 2)]), item("2 Plan", 3), item("Gone", 9)],
+    });
+    assert.deepEqual((await structureOf(session)).headings, [
+        {
+            title: "1 Scope",
+            part: { at: [{ section: "a" }], start: { offset: 0 }, end: { section: "b", offset: 0 } },
+            headings: [
+                {
+                    title: "1.1 In a cell",
+                    part: { at: [{ section: "a" }], start: { offset: 13 }, end: { section: "b", offset: 0 } },
+                },
+            ],
+        },
+        // The next heading's paragraph isn't found, so its part runs to the end.
+        { title: "2 Plan", part: { at: [{ section: "b" }], start: { offset: 0 } } },
+        { title: "Gone" },
     ]);
 });
 

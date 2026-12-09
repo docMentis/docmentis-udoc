@@ -4,7 +4,7 @@ import { pointer, source } from "../../address.ts";
 import { search, searchInput } from "../../search.ts";
 import { sourceUri, textRangeOf } from "../../source.ts";
 import { defineTool } from "../../tool.ts";
-import { sectionStepsOf, sectionTextPath } from "./address.ts";
+import { readTextPath, textStepsOf } from "./address.ts";
 
 /** Finds text in a Word document, each match with its address. */
 export const wordprocessingFindText = defineTool({
@@ -13,16 +13,19 @@ export const wordprocessingFindText = defineTool({
         "Finds text in the document. Returns the matches in document order, each with its page, where it is and " +
         "the words around it, at most 100; `more` says there are others, which a narrower query finds. A match's " +
         "`at`, the path to its text, and the `start` and `end` of the text matched, are what the editing tools " +
-        "take, the text matched their `quote`. For a match in a section's own text, read_document reads `from` " +
-        "its section and `start`.",
+        "take, the text matched their `quote`; read_text reads around it, from its `at` and `start`. Headers' " +
+        "and footers' text is found too, but not footnotes' or text boxes'.",
     input: searchInput,
     output: z.object({
         matches: z.array(
             z.object({
                 page: z.int().min(1).describe("The page it's on, counting from 1, as the document is laid out."),
-                at: sectionTextPath
+                at: readTextPath
                     .optional()
-                    .describe("The path to its text. Absent for a header's, a footer's or a footnote's."),
+                    .describe(
+                        "The path to its text: in a header or a footer, by its id, which read_text takes but the " +
+                            "editing tools don't yet.",
+                    ),
                 start: pointer.optional().describe("Where it starts in its text."),
                 end: pointer.optional().describe("Where it ends in its text."),
                 before: z.string().describe("The words before it."),
@@ -40,7 +43,7 @@ export const wordprocessingFindText = defineTool({
         return {
             matches: matches.map(({ page, location, context: [before, text, after] }) => {
                 const selection = session.searchMatchSelection(location);
-                const address = selection && sectionStepsOf(session, selection);
+                const address = selection && textStepsOf(session, selection);
                 const range = textRangeOf(selection);
                 const where = sourceUri({ story: range?.story, start: range?.start, end: range?.end, page: page + 1 });
                 return { page: page + 1, ...address, before, text, source: where, after };

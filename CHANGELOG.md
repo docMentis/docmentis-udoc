@@ -83,8 +83,9 @@ listed once, by package. Its major and minor version are those of the
   out whole once its fonts are in, its sections, each with how it starts,
   its pages' size, margins and columns and the headers and footers it
   names, by id, its headings as the Navigation pane lists them, each with
-  its page, and how many tables, pictures, charts, other drawings, comments
-  and tracked changes it holds, and, from either one's automation, whether
+  its page and its part, the range of what's under it, and how many tables,
+  pictures, charts, other drawings, comments and tracked changes it holds,
+  and, from either one's automation, whether
   it's a template or an instance made from one, a workbook's sheets, each
   with its used range, its frozen panes, its tables with their header rows,
   whether it has pivot tables, and its charts, pictures and shapes with
@@ -106,11 +107,22 @@ listed once, by package. Its major and minor version are those of the
   in 30 seconds, and says in `substitutions` which fonts the deck names that
   aren't here, what stood in for each and whether it's made to the font's
   measure, as Carlito is to Calibri's; in a Word document,
-  `read_document` reads its body section by section, from a place in it: each
-  paragraph and table with where it is, each paragraph's text and style, a
-  table's id and cells, each cell with the tables and drawings it holds, and
-  the pictures and text boxes in the text, with the shape a text box's text
-  is in, each text, a cell's too, with where it is as a `source`;
+  `read_text` reads any text of it by its address, the body by default,
+  running on across sections, a range of it such as a heading's part, a
+  header, a footer, a footnote or an endnote, a cell or a text box: each
+  paragraph and table with its range, which the tools that take one take as
+  given, each paragraph's text with its tracked changes as markup, who made
+  each and when, its style and a list item's number as shown, a table's id
+  and cells, each cell with its own address, the pictures and text boxes in
+  the text, inline or floating, and a note's text after the paragraph that
+  refers to it, each text with where it is as a `source`; in a workbook,
+  `read_cells` reads a range of a sheet's cells, row by row, each as it
+  displays, and beside it its formula, its value where the display rounds or
+  formats it, and the comment on it, with the merged areas among them; in a
+  PDF, `read_pages` reads pages' text in reading order, or that a page has
+  none to read, a scan's, their links with the page or the address each goes
+  to, and their annotations with who made each and what it says, each with
+  its box on the page as it shows;
   `find_text` finds text in a PDF, a presentation, a Word document or a
   workbook, each match with its page and the words around it, and the path to
   its text and its `source`, or in a workbook its sheet and its cell;
@@ -212,7 +224,8 @@ listed once, by package. Its major and minor version are those of the
   `ToolError`, exported, for the tool's own failure, as the viewer and the
   editor do, with their tools: `get_editor_state`, `get_structure`,
   `list_slide_layouts`, `read_slides`, `render_slides`,
-  `read_document`, `find_text`, `list_comments`, `find_and_replace_text`,
+  `read_text`, `read_cells`, `read_pages`, `find_text`, `list_comments`,
+  `find_and_replace_text`,
   `insert_text`, `delete_text`, `replace_text`, `patch_character_properties`,
   `clear_character_properties`, `patch_paragraph_properties`,
   `clear_paragraph_properties`, `indent_paragraphs`, `set_paragraph_style`,

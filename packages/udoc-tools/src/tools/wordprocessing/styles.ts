@@ -4,7 +4,7 @@ import { ToolError } from "../../error.ts";
 
 /**
  * The id of the paragraph style `name` names: by its name, in any case, as
- * read_document gives it, or by its id. Rejects with a `no_style`
+ * read_text gives it, or by its id. Rejects with a `no_style`
  * `ToolError`, naming the styles in the document's gallery, for one it hasn't.
  */
 export function paragraphStyle(session: WasmSession, name: string): string {

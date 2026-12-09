@@ -4,6 +4,7 @@ import * as z from "zod";
 import { editorState, editorStateDescription, editorStateOutput } from "../../editor-state.ts";
 import { cut, excerpt, shapeSelection, tellShape } from "../../selection.ts";
 import { defineTool } from "../../tool.ts";
+import { kindOf } from "./pages.ts";
 
 const page = z.int().min(1).describe("Its page's number, counting from 1.");
 
@@ -162,11 +163,4 @@ function tell(
     return found && told
         ? { page, selected: { annotationShape: { page, annotation: { kind: kindOf(found) }, selection: told } } }
         : { page };
-}
-
-/** What `annotation` is, as the PDF names its subtype: `highlight`, `freeText`, `link`, …. */
-function kindOf({ kind }: Annotation): string {
-    if (typeof kind === "string") return kind;
-    if ("unknown" in kind) return kind.unknown.subtype;
-    return Object.keys(kind)[0] ?? "unknown";
 }

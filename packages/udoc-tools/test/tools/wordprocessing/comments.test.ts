@@ -18,7 +18,7 @@ import { callTool } from "../../../src/call.ts";
 import type { ToolOutput } from "../../../src/catalog.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, documentSession, executing, paragraph, story } from "../../model.ts";
+import { VERSION, documentSession, executing, firstSection, paragraph, story } from "../../model.ts";
 
 /** The threads Word's `list_comments` lists, by their text, as presentations' aren't by slide nor workbooks' by sheet. */
 type Threads = Exclude<ToolOutput<"list_comments">["threads"][number], { n: number } | { sheet: string }>[];
@@ -230,8 +230,7 @@ test("what isn't there is refused before anything is edited", async () => {
 
 test("live: threads on words and on a cell added, answered, resolved and deleted, then undone", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const { sections } = await callTool(session, "read_document", {});
-        const { section, blocks } = sections[0]!;
+        const { section, blocks } = await firstSection(session);
         const paragraph = blocks.find(({ text }) => text?.startsWith("The Artemis program represents"))!;
         const grid = blocks.find(({ kind }) => kind === "table")!;
         const claude = { agentName: "Claude" };
@@ -285,7 +284,7 @@ test("live: threads on words and on a cell added, answered, resolved and deleted
             [onCell.id],
         );
         // The comment's marks don't change what the text reads.
-        const read = (await callTool(session, "read_document", {})).sections[0]!.blocks;
+        const read = (await firstSection(session)).blocks;
         assert.equal(read.find(({ start }) => start.offset === paragraph.start.offset)?.text, paragraph.text);
 
         assert.deepEqual(await callTool(session, "delete_comments", { comments: [onWords.id, onCell.id] }), {

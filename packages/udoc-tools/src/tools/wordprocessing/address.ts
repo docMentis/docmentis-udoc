@@ -1,7 +1,7 @@
 import type { TextCommand, TextStory, UDocCommand, UDocSelection, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
-import type { Range } from "../../address.ts";
+import { type Range, pointer } from "../../address.ts";
 import { ToolError } from "../../error.ts";
 import { shapesIn } from "../../shapes.ts";
 import {
@@ -10,6 +10,10 @@ import {
     type TextStep,
     cellStep,
     drawingStep,
+    endnoteStep,
+    footerStep,
+    footnoteStep,
+    headerStep,
     sectionStep,
     stepFrom,
     stepsInText,
@@ -21,13 +25,62 @@ import { blocksOf, drawingsOf } from "../../text.ts";
 export const sectionTextPath = z
     .tuple([sectionStep], z.union([cellStep, drawingStep]))
     .describe(
-        "The path to the text, a step a level, as read_document and find_text give it: `{ section }`; then any " +
+        "The path to the text, a step a level, as read_text and find_text give it: `{ section }`; then any " +
             "of `{ table, row, column }`, a cell by its table's id and its row and column from 1, and " +
             "`{ drawing, shape }`, a shape's text in a drawing, each in the text before.",
     );
 
 /** A path to a text in a Word document. */
 export type SectionTextPath = z.output<typeof sectionTextPath>;
+
+/**
+ * A path to any text of a Word document, as a read takes it: a section's
+ * body, a header's, a footer's or a note's text first, then as
+ * {@link sectionTextPath} goes on.
+ */
+export const readTextPath = z
+    .tuple(
+        [z.union([sectionStep, headerStep, footerStep, footnoteStep, endnoteStep])],
+        z.union([cellStep, drawingStep]),
+    )
+    .describe(
+        "The path to the text, a step a level, as read_text, find_text and get_structure give it: first " +
+            "`{ section }`, a section's body, or `{ header }` or `{ footer }`, by the id get_structure gives, or " +
+            "`{ footnote }` or `{ endnote }`, by the id its reference gives; then any of `{ table, row, column }`, " +
+            "a cell by its table's id and its row and column from 1, and `{ drawing, shape }`, a shape's text in " +
+            "a drawing, each in the text before.",
+    );
+
+/** A path to any text of a Word document, as a read takes it. */
+export type ReadTextPath = z.output<typeof readTextPath>;
+
+/** Where a range of a Word document's text ends: in its text, or in the body, in a later section's. */
+export const rangeEnd = z.strictObject({
+    ...pointer.shape,
+    section: z
+        .string()
+        .optional()
+        .describe(
+            "The section whose body it's in, where that's a later one than `at`'s: only where `at` is a section's " +
+                "body, `[{ section }]`. Absent for `at`'s.",
+        ),
+});
+
+/** Where a range of a Word document's text ends, as a tool gives it. */
+export type RangeEnd = z.output<typeof rangeEnd>;
+
+/** The codes of the `ToolError`s a path to any text of a Word document rejects with. */
+export const READ_TEXT_ERRORS = [
+    "no_section",
+    "no_header",
+    "no_footer",
+    "no_note",
+    "no_table",
+    "no_cell",
+    "no_drawing",
+    "no_shape",
+    "no_text",
+] as const;
 
 /** The codes of the `ToolError`s a path to a text in a Word document rejects with. */
 export const SECTION_TEXT_ERRORS = ["no_section", "no_table", "no_cell", "no_drawing", "no_shape", "no_text"] as const;
@@ -41,7 +94,7 @@ export function sectionStory(session: WasmSession, section: string): TextStory {
     if (!story) {
         throw new ToolError(
             "no_section",
-            `The document has no section with the id ${section}: read_document gives them.`,
+            `The document has no section with the id ${section}: get_structure gives them.`,
         );
     }
     return story;
@@ -72,6 +125,44 @@ export function sectionTextAt(session: WasmSession, [{ section }, ...steps]: Sec
 }
 
 /**
+ * The text `at` reaches, to read, each step found in the text the one before
+ * reaches, as {@link sectionTextAt} finds them: a section's body, a header's,
+ * a footer's or a note's text first. Rejects as it does, and with a
+ * `no_header`, `no_footer` or `no_note` `ToolError` for a header, a footer or
+ * a note there isn't. A header's, a footer's or a note's text isn't edited.
+ */
+export function readTextAt(session: WasmSession, [first, ...steps]: ReadTextPath): PathText {
+    if ("section" in first) return sectionTextAt(session, [first, ...steps]);
+    let text = firstText(session, first);
+    for (const step of steps) text = stepFrom(text, step, DELETING_TABLE);
+    return text;
+}
+
+/** The text of the header, footer or note `step` names. Rejects as {@link readTextAt} does. */
+function firstText(session: WasmSession, step: Exclude<ReadTextPath[0], SectionStep>): PathText {
+    const { model } = session.wordprocessing;
+    const [story, name, error] =
+        "header" in step
+            ? [model.header(step.header).story(), `header ${step.header}`, "no_header"]
+            : "footer" in step
+              ? [model.footer(step.footer).story(), `footer ${step.footer}`, "no_footer"]
+              : "footnote" in step
+                ? [model.footnote(step.footnote).story(), `footnote ${step.footnote}`, "no_note"]
+                : [model.endnote(step.endnote).story(), `endnote ${step.endnote}`, "no_note"];
+    if (!story) {
+        const from = error === "no_note" ? "its reference in a read gives it" : "get_structure gives them";
+        throw new ToolError(error, `The document has no ${name.replace(" ", " with the id ")}: ${from}.`);
+    }
+    return {
+        story,
+        name: `${name}'s text`,
+        edit: () => {
+            throw new Error(`${name}'s text isn't edited.`);
+        },
+    };
+}
+
+/**
  * The path to the text `selection` selects, and the range it runs between, as
  * a search match's selection gives it: in a section's body, a cell of a table
  * in it, a shape's in a drawing, as deep as it goes. Undefined for cells or
@@ -89,6 +180,34 @@ export function sectionStepsOf(
     const body = session.wordprocessing.model.root.section(section).story();
     const found = body && stepsInText(body, text);
     return found ? { at: [{ section }, ...found.steps], ...found.range } : undefined;
+}
+
+/**
+ * The path to the text `selection` selects, and the range it runs between, as
+ * {@link sectionStepsOf} gives it, a header's or a footer's text too, by the
+ * header's or the footer's own id. Undefined as it is, but for a header's or
+ * a footer's text.
+ */
+export function textStepsOf(
+    session: WasmSession,
+    selection: UDocSelection,
+): ({ at: ReadTextPath } & Range) | undefined {
+    if (!("wordprocessing" in selection)) return undefined;
+    const { wordprocessing } = selection;
+    if (wordprocessing === "none") return undefined;
+    if ("headerText" in wordprocessing) {
+        const { header, selection: text } = wordprocessing.headerText;
+        const story = session.wordprocessing.model.header(header).story();
+        const found = story && stepsInText(story, text);
+        return found ? { at: [{ header }, ...found.steps], ...found.range } : undefined;
+    }
+    if ("footerText" in wordprocessing) {
+        const { footer, selection: text } = wordprocessing.footerText;
+        const story = session.wordprocessing.model.footer(footer).story();
+        const found = story && stepsInText(story, text);
+        return found ? { at: [{ footer }, ...found.steps], ...found.range } : undefined;
+    }
+    return sectionStepsOf(session, selection);
 }
 
 /** A text in a section, the path to it, and where it is in reading order: offsets, a level each. */

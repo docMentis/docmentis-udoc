@@ -10,7 +10,7 @@ export const wordStyles: GuideSource = {
 
         "A Word document keeps its look by its paragraph styles: `heading 1` and `heading 2` for its headings, " +
             "`List Bullet` and `List Number` for its lists, `Normal` for its body text, or styles of its own. " +
-            "read_document says which style each paragraph is in. Its look, its outline and its table of contents " +
+            "read_text says which style each paragraph is in. Its look, its outline and its table of contents " +
             "follow them, so work with its styles rather than formatting text by hand.",
 
         "## New text",

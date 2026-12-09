@@ -273,6 +273,12 @@ export async function presentationStructure(session: WasmSession): Promise<Prese
     return (await callTool(session, "get_structure", {})) as PresentationStructure;
 }
 
+/** The first section of the body of the Word document `session` is on, as read_text reads it: its id and its blocks. */
+export async function firstSection(session: WasmSession) {
+    const [first] = (await callTool(session, "read_text", {})).texts;
+    return { section: (first!.at[0] as { section: string }).section, blocks: first!.blocks };
+}
+
 /** A paragraph of `text`, its spans or the text of one, in the paragraph style `style` where it names one. */
 export function paragraph(text: string | TextSpan[], style?: string): TextBlock {
     return {
@@ -283,17 +289,35 @@ export function paragraph(text: string | TextSpan[], style?: string): TextBlock 
     } as unknown as TextBlock;
 }
 
+/** What a stand-in Word document holds beside its body: its headers, footers and notes' blocks by id, and its list labels. */
+export interface DocumentParts {
+    readonly headers?: Record<string, TextBlock[]>;
+    readonly footers?: Record<string, TextBlock[]>;
+    readonly footnotes?: Record<string, TextBlock[]>;
+    readonly endnotes?: Record<string, TextBlock[]>;
+    /** The label each body paragraph shows, by its place in reading order, as the engine gives them. */
+    readonly labels?: (string | null)[];
+}
+
 /**
  * A stand-in session on a Word document whose body's sections hold
- * `sections`' blocks, in order, with `styles` its paragraph styles and
- * `comments` its comments, which mints ids `id1`….
+ * `sections`' blocks, in order, with `styles` its paragraph styles,
+ * `comments` its comments and `parts` its headers, footers, notes and list
+ * labels, which mints ids `id1`….
  */
 export function documentSession(
     sections: TextBlock[][],
     styles: ParagraphStyleSummary[] = [],
     comments: Comment[] = [],
+    parts: DocumentParts = {},
 ): WasmSession {
     let minted = 0;
+    const part = (stories: Record<string, TextBlock[]> | undefined, kind: string) => (id: string) => ({
+        story: () => {
+            const blocks = stories?.[id];
+            return blocks && { id: `${kind}-${id}-story`, blocks };
+        },
+    });
     const model = {
         root: {
             sectionIds: () => sections.map((_, index) => `section${index}`),
@@ -304,12 +328,16 @@ export function documentSession(
                 },
             }),
         },
+        header: part(parts.headers, "header"),
+        footer: part(parts.footers, "footer"),
+        footnote: part(parts.footnotes, "footnote"),
+        endnote: part(parts.endnotes, "endnote"),
         comments: { dump: () => ({ id: "comments", comments }) },
     };
     return {
         docType: () => "wordprocessing",
         frontier: () => VERSION,
-        wordprocessing: { model },
+        wordprocessing: { model, paragraphLabels: () => parts.labels ?? [] },
         paragraphStyleSummaries: () => styles,
         mintId: () => `id${++minted}`,
     } as unknown as WasmSession;

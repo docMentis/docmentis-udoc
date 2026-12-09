@@ -58,7 +58,7 @@ export const wordprocessingComments = {
     anchor,
     anchorErrors: [...SECTION_TEXT_ERRORS, ...RANGE_ERRORS],
     commenting:
-        "on text between `start` and `end`, or that `quote` says, in the text `at` reaches, as read_document or " +
+        "on text between `start` and `end`, or that `quote` says, in the text `at` reaches, as read_text or " +
         "find_text gives it.",
     inserting: (session, input) => {
         const { at } = input as { at: SectionTextPath };

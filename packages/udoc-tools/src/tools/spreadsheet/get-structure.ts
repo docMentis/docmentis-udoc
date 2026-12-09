@@ -9,6 +9,7 @@ import * as z from "zod";
 
 import { anyShape, kindOf, SHAPE_KINDS } from "../../shapes.ts";
 import { defineTool } from "../../tool.ts";
+import { addressOf, placeOf } from "./a1.ts";
 
 /** A sheet's reads, as the engine gives them: `spreadsheet.model.sheet(id)`. */
 type SheetReads = ReturnType<WasmSession["spreadsheet"]["model"]["sheet"]>;
@@ -272,21 +273,4 @@ function cellsBetween(sheet: SheetReads, from: GridDrawingMarker, to: GridDrawin
     };
     const [a, b] = [addressOf(first), addressOf(last)];
     return a === b ? a : `${a}:${b}`;
-}
-
-/** The row and column of A1 address `address`, counting from 0: `B3` is row 2, column 1. None for none. */
-function placeOf(address: string | undefined): { row: number; column: number } | undefined {
-    const parts = address !== undefined ? /^\$?([A-Z]+)\$?(\d+)$/u.exec(address) : null;
-    if (!parts) return undefined;
-    let column = 0;
-    for (const letter of parts[1]!) column = column * 26 + letter.charCodeAt(0) - 64;
-    return { row: Number(parts[2]) - 1, column: column - 1 };
-}
-
-/** The A1 address of the cell at `row` and `column`, counting from 0. */
-function addressOf({ row, column }: { row: number; column: number }): string {
-    let letters = "";
-    for (let n = column + 1; n > 0; n = Math.floor((n - 1) / 26))
-        letters = String.fromCharCode(65 + ((n - 1) % 26)) + letters;
-    return `${letters}${row + 1}`;
 }
