@@ -79,9 +79,17 @@ the packages here call through — is documented with the engine, not here.
   mirroring the engine's, variant for variant and level for level, with the
   text, table and shape levels shared; ids for what holds things and positions
   inside them, a human fact beside each id and the text selected at the
-  innermost level; where it says less than the engine holds, and why; the path
-  above it as the address the editing tools take, proposed; the defects in the
-  flat report it replaced, and the order it lands in.
+  innermost level; where it says less than the engine holds, and why; a
+  selection as what the agent understands the person to mean, never how it
+  points, which is by citation; the path above it giving the address the
+  editing tools take; the defects in the flat report it replaced, and the order
+  it lands in.
+- [Tools Addresses](tools-addresses.md) — how the editing tools are told where
+  to act (proposed): `at`, a path a step a level, each step one level of the
+  command the tool runs, found in the one before, in the vocabulary the reads
+  and a selection use; text at any depth reachable, a table in a cell or a text
+  box in one; what the reads give, what it costs in tool definitions, measured,
+  and why not the selection's own nested form.
 
 ### Examples
 

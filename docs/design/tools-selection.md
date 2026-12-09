@@ -1,10 +1,16 @@
 # Tools Selection
 
-How udoc-tools tells an agent what is selected, and how what it tells becomes
-the address an editing tool takes. `get_editor_state` reports it: in shared mode
+How udoc-tools tells an agent what is selected, and how what it tells gives the
+address an editing tool takes. `get_editor_state` reports it: in shared mode
 the selection of the editor the agent shares with the person, and in both modes
 each collaborator's. The engine's own selection model is in the engine repo's
 Core Editor design, under Selection.
+
+A selection is for the agent to understand what the person and each
+collaborator mean by "this". It's never how the agent shows the person what it
+means: for that it cites the text a read gave, which the host shows in the
+person's editor. No tool sets the selection, and the editing tools run commands,
+which move no one's selection.
 
 Status: step 1 of the plan is built: `get_editor_state` reports this model.
 Step 2 is proposed.
@@ -119,9 +125,9 @@ Four variants say less than the engine holds, each for want of a read:
    or drawing a story holds, a caret's side, and which end is the anchor: ends
    come in order, `start` before `end`, and a block's corners top-left then
    bottom-right.
-5. **The path is the address** (below).
+5. **The path gives the address** (below).
 
-## The path is the address
+## The path gives the address
 
 Everything above the innermost level says where the selection is; the innermost
 level says what is selected there, and so which tools apply:
@@ -133,11 +139,10 @@ level says what is selected there, and so which tools apply:
 | `shapes`                  | the shape tools: `delete_shapes`, `set_shapes_fill`, `set_shape_box`, …        |
 | `slides`, `slideSections` | the slide tools: `delete_slides`, `move_slides`, …                             |
 
-So the agent passes back what it read: the editing tools take the same path, and
-a text found at any depth, such as a table inside a cell, can be both reported
-and edited. The resolver follows the path it is given, level by level, and
-builds the nested command the engine expects; it never searches for an id. The
-exact input of each tool is step 2's design.
+Each level's ids and positions, in order, are the steps of the address the
+editing tools take, so a text found at any depth, such as a table inside a cell,
+can be both reported and edited. The address is step 2's design:
+[Tools Addresses](tools-addresses.md).
 
 ## What it costs
 
@@ -153,16 +158,15 @@ pages laid out first, and the engine to read it, laying out only the pages the
 1. **`get_editor_state` reports this model** (built). Its output changed, and no
    tool's input did. It fixes every defect in the table above, short of a PDF's
    text and a header's or footer's.
-2. **The reads and the editing tools move to the same paths**: `read_slides`,
+2. **The reads and the editing tools move to paths**: `read_slides`,
    `read_document` and `find_text` give each text's path, and the editing tools
    take one. This changes every editing tool's input in a presentation and a Word
-   document, so it gets a design of its own.
+   document, so it gets a design of its own:
+   [Tools Addresses](tools-addresses.md).
 
 No formal eval comes first: the defects are about correctness, and the choices
 of form left (named fields over pairs, a tag over optional fields, facts beside
-ids) are well understood. Whether nested paths in tool input lead to more
-malformed calls is found in use: the demo's AI panel shows each tool error, and
-the nesting is revisited if they climb.
+ids) are well understood.
 
 ## Open questions
 
