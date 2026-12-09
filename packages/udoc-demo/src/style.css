@@ -129,27 +129,29 @@ body {
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px;
+    padding: 7px 14px;
     background: none;
     border: none;
     border-radius: 6px;
     cursor: pointer;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
-    color: var(--text-muted);
+    white-space: nowrap;
+    color: var(--text);
     transition: all 0.15s;
 }
 .mode-btn svg {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
 }
 .mode-btn:hover {
-    color: var(--text);
-}
-.mode-btn.active {
     background: var(--surface);
-    color: var(--accent);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+/* The active mode in the brand's indigo, so which one is on reads at a glance. */
+.mode-btn.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 1px 3px rgba(79, 70, 229, 0.35);
 }
 
 /* utility icons — subtle, color-change only (no button fill) */
@@ -794,10 +796,20 @@ body {
         gap: 12px;
         padding: 0 14px;
     }
-    .mode-btn span {
+    /* Only the active mode keeps its label. */
+    .mode-btn:not(.active) span {
         display: none;
     }
     .stage-split {
         flex-direction: column;
+    }
+}
+/* A phone has no room for even the active label: icons only. */
+@media (max-width: 560px) {
+    .mode-btn {
+        padding: 7px 10px;
+    }
+    .mode-btn.active span {
+        display: none;
     }
 }
