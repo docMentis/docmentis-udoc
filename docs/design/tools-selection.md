@@ -1,0 +1,167 @@
+# Tools Selection
+
+How udoc-tools tells an agent what is selected, and how what it tells becomes
+the address an editing tool takes. `get_editor_state` reports it: in shared mode
+the selection of the editor the agent shares with the person, and in both modes
+each collaborator's. The engine's own selection model is in the engine repo's
+Core Editor design, under Selection.
+
+Status: proposed. Nothing here is built yet.
+
+## Why it changes
+
+The engine's selection is typed and nested. Each doc type's selection is a
+tagged union; below a slide, a section or a page it reuses the drawing
+sub-domains' selections (shape, table, text), each naming its own root by id,
+and the nesting is the path to what is selected. What `get_editor_state` reports
+today has no such type:
+
+- In a Word document it is one object of optional fields (`section`, `table`,
+  `row`, `column`, `drawing`, `start`, `end`, `header`, `footer`). The agent
+  tells what kind of selection it is from which fields are there.
+- In a presentation and a workbook it is an untagged union whose variants are
+  not the engine's: `cellsIn` stands for both a block of cells and text in one
+  cell, told apart by optional fields.
+- In a PDF and an image it is nothing: the page in view, and "ask what they mean".
+
+Each defect below follows from that:
+
+| Selection                                                                        | Reported today                                                                             |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A block of table cells                                                           | The table and the text, without the block's corners                                        |
+| Text in a table inside a cell, a picture in a cell, a table in a text box (Word) | The outer table or drawing, with no text, so it reads as cells or a drawing selected whole |
+| Shapes or text on a slide                                                        | The slide's number, though every slide tool takes its id                                   |
+| Text in a header or footer                                                       | `header: true`, without the header, the range or the text                                  |
+| Anything in a PDF or an image                                                    | Nothing                                                                                    |
+
+The addresses the editing tools take have the same flat shape
+(`packages/udoc-tools/src/tools/*/address.ts`): a `row` without a `table` is
+refused only when the tool runs, and a `drawing` beside a `table` is ignored.
+
+## The model
+
+Each doc type's selection mirrors the engine's, variant for variant and level
+for level. Presentation, Word and image documents share the text, table and
+shape levels, as the engine shares those sub-domains.
+
+```
+TextSelection  = | { range:   { start, end, text } }                    // a caret: start = end, text ""
+                 | { table:   { table, selection: TableSelection } }    // Word
+                 | { drawing: { drawing, selection: ShapeSelection } }  // Word
+TableSelection = | { cells:    { from: {row, column}, to: {row, column}, text } }
+                 | { cellText: { row, column, selection: TextSelection } }
+ShapeSelection = | { shapes:     [{ id, name }], text? }
+                 | { shapeText:  { shape: {id, name}, selection: TextSelection } }
+                 | { shapeTable: { shape: {id, name}, selection: TableSelection } }
+
+Presentation   = | { slides: [{ id, number }] }
+                 | { slideSections: [{ id, name }] }
+                 | { shapes: { slide: { id, number }, notes?, selection: ShapeSelection } }
+Word           = | { sectionText: { section, selection: TextSelection } }
+                 | { headerText:  { section, header, selection: TextSelection } }
+                 | { footerText:  { section, footer, selection: TextSelection } }
+                 | { documentText: { start: {section, offset}, end: {section, offset}, text } }
+Spreadsheet    = | { cells: { sheet, ranges: ["B2:D9"], active: "B3", typing? } }
+                 | { drawings: { sheet, count } }
+PDF            = | { pages: [number] }
+                 | { documentText: { from: page, to: page, text } }
+                 | { objectText: { page, text } }
+                 | { annotations: { page, annotations: [{ kind, contents? }] } }
+                 | { annotationShape: { page, annotation: { kind }, selection: ShapeSelection } }
+                 | { objects: { page, count } }
+Image          = | { pages: [number] }
+                 | { shapes: { page, selection: ShapeSelection } }
+```
+
+A caret in cell 2, 1 of a table nested in cell 3, 2 of a Word table:
+
+```
+{ "sectionText": { "section": "9f…", "selection":
+  { "table": { "table": "4a…", "selection":
+    { "cellText": { "row": 3, "column": 2, "selection":
+      { "table": { "table": "c7…", "selection":
+        { "cellText": { "row": 2, "column": 1, "selection":
+          { "range": { "start": { "offset": 5 }, "end": { "offset": 5 }, "text": "" } } } } } } } } } } } }
+```
+
+## Rules
+
+1. **The engine's structure.** One tagged variant for each engine variant,
+   nested as the engine nests, with named fields where the engine has a pair.
+   What is selected inside a level is always its `selection`, so the agent reads
+   a path the same way at every level. A flat object of optional fields is never
+   used: it lets the agent read an impossible combination.
+2. **Ids for what holds things, positions inside them.** Slides, shapes,
+   sections, tables and drawings go by id, which a collaborator's edit doesn't
+   change; inside them, cells go by row and column and text by offset, as the
+   reads give them and as an agent thinks of them. That is how a text's address
+   works already: a story by id, offsets in it. A workbook keeps its own
+   vocabulary, a sheet by name and cells by A1 reference, as Excel's does.
+3. **A human fact beside each id**: a slide's number, a shape's name, a slide
+   section's name. The innermost level carries the text it selects, at most 300
+   characters, cut short with …. An id goes in only where a tool takes it; what
+   no tool takes, such as a workbook's drawings or a PDF's objects, is counted.
+4. **The engine's internals are dropped.** A story's id, the offset of the table
+   or drawing a story holds, a caret's side, and which end is the anchor: ends
+   come in order, `start` before `end`, and a block's corners top-left then
+   bottom-right.
+5. **The path is the address** (below).
+
+## The path is the address
+
+Everything above the innermost level says where the selection is; the innermost
+level says what is selected there, and so which tools apply:
+
+| Innermost level           | Tools                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `range`                   | the text tools: `insert_text`, `replace_text`, `patch_character_properties`, … |
+| `cells`, `cellText`       | the table tools: `set_table_cells`, `patch_cell_*`, `delete_table_rows`, …     |
+| `shapes`                  | the shape tools: `delete_shapes`, `set_shapes_fill`, `set_shape_box`, …        |
+| `slides`, `slideSections` | the slide tools: `delete_slides`, `move_slides`, …                             |
+
+So the agent passes back what it read: the editing tools take the same path, and
+a text found at any depth, such as a table inside a cell, can be both reported
+and edited. The resolver follows the path it is given, level by level, and
+builds the nested command the engine expects; it never searches for an id. The
+exact input of each tool is step 2's design.
+
+## What it costs
+
+`get_editor_state` stays quick. It reads only what the selection names: the
+slide's shape tree, the section's story, the table, the sheet. For a PDF, the
+text is laid out before it can be read, so the engine reads it, laying out only
+the pages the 300 characters cover; page numbers come from the ends' page ids,
+with no layout. It waits for everything its answer depends on, and nothing else.
+
+## Plan
+
+1. **`get_editor_state` reports this model.** Its output changes, and no tool's
+   input does. That fixes every defect in the table above.
+2. **The reads and the editing tools move to the same paths**: `read_slides`,
+   `read_document` and `find_text` give each text's path, and the editing tools
+   take one. This changes every editing tool's input in a presentation and a Word
+   document, so it gets a design of its own.
+
+No formal eval comes first: the defects are about correctness, and the choices
+of form left (named fields over pairs, a tag over optional fields, facts beside
+ids) are well understood. Whether nested paths in tool input lead to more
+malformed calls is found in use: the demo's AI panel shows each tool error, and
+the nesting is revisited if they climb.
+
+## Open questions
+
+- **Cells have no staleness check.** Text has `quote`, found again where a
+  collaborator's edit moved it; a cell's row number moves with an inserted row
+  and nothing notices. A cell could take a quote of its own.
+- **A PDF's text needs an engine read.** `selectedText()` reads only the
+  session's own selection, and skips pages not laid out. A read of any
+  selection's text, a collaborator's too, up to a limit, laying out the pages it
+  reads, is an engine change.
+- **A PDF has no read tool**, so the 300 characters are all the agent gets of a
+  long selection. A `read_pages` tool on the engine's page text is separate work.
+- **Headers and footers have no read.** The session exposes no header or footer
+  story, so their `text` stays empty until it does; the tools don't read them
+  either.
+- **A workbook's text being typed** isn't in the cell until it is entered, and
+  the engine has it only for the session's own selection, so `typing` says only
+  that it is there.
