@@ -3,6 +3,8 @@
  * background work waits, too, for the frame a request scheduled and for the
  * reader to go quiet — so a reader waits at most for the one slice already
  * running. Background tasks run in priority order, each slice taken as it runs.
+ * A job waiting for something off the session steps aside, and takes the
+ * session back ahead of the requests waiting.
  *
  * The frame, the clock and the event loop's turns are stand-ins, driven by
  * hand, so the order under test is the order asserted rather than whatever the
@@ -251,4 +253,79 @@ test("a job that throws is reported, and doesn't wedge either lane", async () =>
     await h.turns();
     assert.deepEqual(h.ran, ["setViewport", "walk:sheet2"]);
     assert.deepEqual(h.reported, ["request failed", "background failed"]);
+});
+
+test("a job that steps aside lets what's behind it run, then takes the session back first", async () => {
+    const h = harness(0);
+    let land!: (installed: boolean) => void;
+    const landed = new Promise<boolean>((resolve) => (land = resolve));
+    let release!: () => void;
+    h.lanes.request(async () => {
+        h.ran.push("callTool:compose");
+        const installed = await h.lanes.release(landed);
+        h.ran.push(`callTool:answer:${installed}`);
+    });
+    h.lanes.request(() => {
+        h.ran.push("setViewport");
+    });
+    h.lanes.request(async () => {
+        h.ran.push("save:start");
+        await new Promise<void>((resolve) => (release = resolve));
+        h.ran.push("save:end");
+    });
+    h.lanes.request(() => {
+        h.ran.push("execute");
+    });
+    await settle();
+    assert.deepEqual(h.ran, ["callTool:compose", "setViewport", "save:start"], "what's behind it runs as it waits");
+    land(true);
+    release();
+    await settle();
+    await h.turns();
+    assert.deepEqual(
+        h.ran,
+        ["callTool:compose", "setViewport", "save:start", "save:end", "callTool:answer:true", "execute"],
+        "it goes on ahead of the requests waiting, once the job holding the session ends",
+    );
+});
+
+test("background work runs while a job steps aside, and the job holds the session to its end", async () => {
+    const h = harness(0);
+    let land!: () => void;
+    let finish!: () => void;
+    h.lanes.request(async () => {
+        h.ran.push("callTool:compose");
+        await h.lanes.release(new Promise<void>((resolve) => (land = resolve)));
+        h.ran.push("callTool:compose again");
+        await new Promise<void>((resolve) => (finish = resolve));
+        h.ran.push("callTool:answer");
+    });
+    h.tasks[0]!.add("font:install");
+    await settle();
+    await h.turns();
+    assert.deepEqual(h.ran, ["callTool:compose", "font:install"]);
+    land();
+    await settle();
+    h.tasks[0]!.add("thumbnail");
+    h.lanes.request(() => {
+        h.ran.push("setViewport");
+    });
+    await h.turns();
+    assert.deepEqual(h.ran, ["callTool:compose", "font:install", "callTool:compose again"], "nothing runs past it");
+    finish();
+    await settle();
+    await h.turns();
+    assert.deepEqual(h.ran, [
+        "callTool:compose",
+        "font:install",
+        "callTool:compose again",
+        "callTool:answer",
+        "setViewport",
+        "thumbnail",
+    ]);
+});
+
+test("outside a job, stepping aside is the wait itself", async () => {
+    const h = harness();
+    assert.equal(await h.lanes.release(Promise.resolve(7)), 7);
 });

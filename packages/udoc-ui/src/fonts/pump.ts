@@ -107,6 +107,12 @@ export interface FontPump {
      * chain of vendors is finite, and the countries are asked for once.
      */
     settled(): Promise<boolean>;
+    /**
+     * Whether anything taken is on order still: in the air, or landed and
+     * waiting to install. What {@link FontPump.settled} would wait for, told
+     * at once, so a caller that mustn't wait for nothing can tell.
+     */
+    busy(): boolean;
 }
 
 /** Build a pump, returning its kick, with {@link FontPump.settled} on it. */
@@ -221,5 +227,5 @@ export function createFontPump(deps: FontPumpDeps): FontPump {
         return new Promise((resolve) => waiting.push(() => resolve(true)));
     }
 
-    return Object.assign(kick, { settled });
+    return Object.assign(kick, { settled, busy: () => open > 0 });
 }

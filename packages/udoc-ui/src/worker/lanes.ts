@@ -19,6 +19,13 @@
 //
 // Frames run outside the lanes, on `requestAnimationFrame`; the worker tells
 // the lanes once each frame has run (`framed`), and background work resumes.
+//
+// A job that waits for something that doesn't touch the session, such as a
+// tool's call waiting for the fonts its pages ask for, steps aside while it
+// waits (`release`): the requests behind it and background work run
+// meanwhile, the font pump's installs among them, and the job takes the
+// session back ahead of every request waiting once its wait is over. So a
+// scroll or a keystroke never waits behind a download.
 
 /** One job on the session. */
 export type Job = () => void | Promise<void>;
@@ -54,6 +61,15 @@ export interface Lanes {
     active(): void;
     /** A scheduled frame has run, or was dropped: background work may resume. */
     framed(): void;
+    /**
+     * Step the running job aside while it waits for `wait`, which mustn't
+     * need the session: the requests behind it and background work run
+     * meanwhile. Once `wait` settles, the job takes the session back ahead of
+     * every request then waiting, and holds it until it ends or steps aside
+     * again. What it read of the session before may have changed since, so
+     * it reads again. Outside a job, it's `wait`.
+     */
+    release<T>(wait: Promise<T>): Promise<T>;
 }
 
 /** Lanes running `tasks`' work in the background, the first task's before the next's. */
@@ -67,6 +83,9 @@ export function createLanes(host: LanesHost, tasks: readonly Task[]): Lanes {
     let turnAt = Infinity;
     let cancelTurn: (() => void) | null = null;
 
+    /** The job holding the session: what ends it, and what steps it aside. None between jobs. */
+    let held: { done: Promise<void>; stepAside: () => void } | null = null;
+
     /** Run `job`, reporting what it throws: one job failing must not wedge the lanes. */
     async function run(job: Job): Promise<void> {
         try {
@@ -76,9 +95,21 @@ export function createLanes(host: LanesHost, tasks: readonly Task[]): Lanes {
         }
     }
 
+    /** Run `job`, holding the session until it ends or steps aside. */
+    async function hold(job: Job): Promise<void> {
+        let stepAside!: () => void;
+        const aside = new Promise<void>((resolve) => (stepAside = resolve));
+        // Held before it starts, as it may step aside before its first `await`.
+        const holding = { done: Promise.resolve(), stepAside };
+        held = holding;
+        holding.done = run(job);
+        await Promise.race([holding.done, aside]);
+        held = null;
+    }
+
     async function drainRequests(): Promise<void> {
         running = true;
-        while (requests.length > 0) await run(requests.shift()!);
+        while (requests.length > 0) await hold(requests.shift()!);
         running = false;
         scheduleTurn(0);
     }
@@ -110,7 +141,7 @@ export function createLanes(host: LanesHost, tasks: readonly Task[]): Lanes {
                 continue;
             }
             running = true;
-            await run(() => task.take()());
+            await hold(() => task.take()());
             running = false;
             if (requests.length > 0) void drainRequests();
             else scheduleTurn(0);
@@ -133,6 +164,26 @@ export function createLanes(host: LanesHost, tasks: readonly Task[]): Lanes {
         },
         framed() {
             if (!running) scheduleTurn(0);
+        },
+        release(wait) {
+            const holding = held;
+            if (holding === null) return wait;
+            holding.stepAside();
+            return new Promise((resolve, reject) => {
+                // The rest of the job: it holds the session again until the
+                // job ends, or steps aside again.
+                const resume = (settle: () => void) => {
+                    requests.unshift(() => {
+                        settle();
+                        return holding.done;
+                    });
+                    if (!running) void drainRequests();
+                };
+                wait.then(
+                    (value) => resume(() => resolve(value)),
+                    (error: unknown) => resume(() => reject(error)),
+                );
+            });
         },
     };
 }

@@ -537,6 +537,30 @@ test("settled waits for every order, through the next vendor's, and holds no job
     assert.equal(settled, true);
 });
 
+test("busy says whether anything taken is still on order, from the kick to the install", async () => {
+    const queue = manualQueue();
+    const clock = manualClock();
+    const fetch = heldFetch();
+    const engine = fakeSession([[order(1)], []]);
+    const pump = createFontPump({
+        session: () => engine.session,
+        enqueue: queue.enqueue,
+        repaint: () => {},
+        fetch: fetch.fetch,
+        fetchGeography: fetch.fetchGeography,
+        schedule: clock.schedule,
+    });
+    assert.equal(pump.busy(), false, "nothing is taken before a kick");
+    pump();
+    assert.equal(pump.busy(), true, "in the air");
+    fetch.settle(1);
+    await flush();
+    assert.equal(pump.busy(), true, "landed, waiting to install");
+    clock.fireNext();
+    queue.run();
+    assert.equal(pump.busy(), false, "installed");
+});
+
 test("settled ends when the session goes away mid-flight", async () => {
     const queue = manualQueue();
     const clock = manualClock();
