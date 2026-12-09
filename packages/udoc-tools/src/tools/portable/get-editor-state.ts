@@ -1,0 +1,172 @@
+import type { Annotation, PortableSelection, WasmSession } from "@docmentis/udoc-wasm";
+import * as z from "zod";
+
+import { editorState, editorStateDescription, editorStateOutput } from "../../editor-state.ts";
+import { cut, excerpt, shapeSelection, tellShape } from "../../selection.ts";
+import { defineTool } from "../../tool.ts";
+
+const page = z.int().min(1).describe("Its page's number, counting from 1.");
+
+const kind = z
+    .string()
+    .describe(
+        "What it is, as the PDF says: `text` for a note, `freeText` for a text box, `highlight`, `underline`, " +
+            "`strikeOut`, `link`, `ink`, `stamp` or `square`, say.",
+    );
+
+const selected = z.union([
+    z.object({ pages: z.array(z.int().min(1)).describe("Pages, whole, by number, in order.") }),
+    z.object({
+        documentText: z
+            .object({
+                from: z.int().min(1).describe("The number of the page it starts on."),
+                to: z.int().min(1).describe("The number of the page it ends on: `from`, for text on one."),
+            })
+            .describe("Text, on a page or running from one to a later one, which isn't told here."),
+    }),
+    z.object({
+        objectText: z
+            .object({ page })
+            .describe("Text in one of a page's text objects, as an editor edits it, which isn't told here."),
+    }),
+    z.object({
+        annotations: z
+            .object({
+                page,
+                annotations: z
+                    .array(
+                        z.object({
+                            kind,
+                            contents: z
+                                .string()
+                                .optional()
+                                .describe(`What it says, ${excerpt}: a note's text, say. Absent for none.`),
+                        }),
+                    )
+                    .describe("Each, as the page orders them."),
+            })
+            .describe("Annotations on a page, whole: notes, highlights, links and the like."),
+    }),
+    z.object({
+        annotationShape: z
+            .object({
+                page,
+                annotation: z.object({ kind }),
+                selection: shapeSelection,
+            })
+            .describe("An annotation drawn as shapes, a text box, say, and what's selected in it."),
+    }),
+    z.object({
+        objects: z
+            .object({ page, count: z.int().min(1).describe("How many: the tools don't edit them.") })
+            .describe("What's drawn on a page, whole: text, pictures and paths."),
+    }),
+]);
+
+/** The one doc type this `get_editor_state` is for. */
+const TYPES = ["portable"] as const;
+
+/** What's open, the mode the agent is in, and who's in the PDF, where and on what. */
+export const portableGetEditorState = defineTool({
+    name: "get_editor_state",
+    description: editorStateDescription(
+        "the page they're on and what they've selected: pages, text, annotations, or what's drawn on a page, " +
+            "each by its page's number, and annotations by what they are, with what they say. It doesn't say " +
+            "what text they've selected says: find_text finds it, where you can tell what to look for, and " +
+            'otherwise ask. What they\'ve selected is what they mean by "this" or "here".',
+    ),
+    input: z.strictObject({}),
+    output: editorStateOutput(TYPES, "`pdf`", {
+        page: z
+            .int()
+            .min(1)
+            .optional()
+            .describe(
+                "The page they're on, counting from 1: where their selection is, else their pointer, " +
+                    "or in the editor you share, the page in view.",
+            ),
+        selected: selected.optional().describe("What they've selected. Absent for nothing."),
+    }),
+    readOnly: true,
+    docTypes: TYPES,
+    run: async (session, _input, context) =>
+        editorState(session, TYPES, context, (selection, at) => {
+            const told = selection !== undefined && "portable" in selection ? tell(session, selection.portable) : {};
+            // A PDF has one plane, a page for each of its pages.
+            const page = told.page ?? (at !== undefined ? at.page + 1 : told.first);
+            return {
+                ...(page !== undefined ? { page } : {}),
+                ...(told.selected !== undefined ? { selected: told.selected } : {}),
+            };
+        }),
+});
+
+/**
+ * A selection, told by page numbers, and annotations by what they are and
+ * say: what's selected, the page it's on where it's on one, and the first page
+ * it names otherwise. Nothing for a page deleted since; the page alone for
+ * annotations gone from it.
+ */
+function tell(
+    session: WasmSession,
+    selection: PortableSelection,
+): { selected?: z.output<typeof selected>; page?: number; first?: number } {
+    const { model } = session.portable;
+    const numberOf = (id: string): number | undefined => {
+        const index = model.root.pageIndexById(id);
+        return index !== undefined ? index + 1 : undefined;
+    };
+    if (selection === "none") return {};
+    if ("pages" in selection) {
+        const pages = selection.pages.ids.flatMap((id) => numberOf(id) ?? []).sort((a, b) => a - b);
+        const [first] = pages;
+        return first === undefined ? {} : { selected: { pages }, first };
+    }
+    if ("documentText" in selection) {
+        const { anchor, focus } = selection.documentText;
+        const [a, b] = [numberOf(anchor.page), numberOf(focus.page)];
+        if (a === undefined || b === undefined) return {};
+        const [from, to] = [Math.min(a, b), Math.max(a, b)];
+        return { selected: { documentText: { from, to } }, first: from };
+    }
+    // The rest are on one page.
+    const id =
+        "objectText" in selection
+            ? selection.objectText.page
+            : "objects" in selection
+              ? selection.objects.page
+              : "annotations" in selection
+                ? selection.annotations.page
+                : selection.annotationShape.page;
+    const page = numberOf(id);
+    if (page === undefined) return {};
+    if ("objectText" in selection) return { page, selected: { objectText: { page } } };
+    if ("objects" in selection) {
+        const count = selection.objects.ids.length;
+        return count === 0 ? { page } : { page, selected: { objects: { page, count } } };
+    }
+    const annotation = (annotationId: string): Annotation | undefined => model.page(id).annotation(annotationId).dump();
+    if ("annotations" in selection) {
+        const annotations = selection.annotations.ids.flatMap((annotationId) => {
+            const found = annotation(annotationId);
+            if (!found) return [];
+            const contents = found.contents !== null ? cut(found.contents) : "";
+            return [{ kind: kindOf(found), ...(contents ? { contents } : {}) }];
+        });
+        return annotations.length === 0 ? { page } : { page, selected: { annotations: { page, annotations } } };
+    }
+    const found = annotation(selection.annotationShape.id);
+    const tree =
+        found && typeof found.kind === "object" && "freeText" in found.kind ? found.kind.freeText.shape : undefined;
+    const told = tree && tellShape(tree, selection.annotationShape.selection);
+    return found && told
+        ? { page, selected: { annotationShape: { page, annotation: { kind: kindOf(found) }, selection: told } } }
+        : { page };
+}
+
+/** What `annotation` is, as the PDF names its subtype: `highlight`, `freeText`, `link`, …. */
+function kindOf({ kind }: Annotation): string {
+    if (typeof kind === "string") return kind;
+    if ("unknown" in kind) return kind.unknown.subtype;
+    return Object.keys(kind)[0] ?? "unknown";
+}

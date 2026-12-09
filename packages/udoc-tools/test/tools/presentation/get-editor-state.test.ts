@@ -1,9 +1,9 @@
 /**
  * `get_editor_state` in a presentation: the document as the session and the
  * host know it, and each collaborator by the slide they're on and what they've
- * selected, told by slide numbers, section and shape names and text, read from
- * the raw shape tree; and, live, a collaborator's selection as another session
- * shares it.
+ * selected, level by level, slides by id and number, sections by name and
+ * shapes by id and name, with the text selected, read from the raw shape
+ * tree; and, live, a collaborator's selection as another session shares it.
  */
 
 import assert from "node:assert/strict";
@@ -74,6 +74,16 @@ function presentationWith(
     } as unknown as WasmSession;
 }
 
+/** Slide `id`, the `number`th, as told. */
+function slide(id: string, number: number) {
+    return { id, number };
+}
+
+/** A range from `start` to `end`, told with `text`. */
+function told(start: number, end: number, text: string) {
+    return { range: { start: { offset: start }, end: { offset: end }, text } };
+}
+
 /** What `get_editor_state` tells of `others`. */
 async function collaborators(others: Someone[], trees?: (container: ShapeContainerRef) => ShapeTree | undefined) {
     return (await callTool(presentationWith(others, trees), "get_editor_state", {})).collaborators;
@@ -89,28 +99,33 @@ test("the document is told by its type, its format and the file name the host ga
     });
 });
 
-test("whole slides are told by number, the collaborator on the first unless their pointer is elsewhere", async () => {
+test("whole slides are told by id and number, the collaborator on the first unless their pointer is elsewhere", async () => {
     const slides: PresentationSelection = { slides: { ids: ["c", "a", "gone"] } };
+    const selected = { slides: [slide("a", 1), slide("c", 3)] };
     assert.deepEqual(await collaborators([{ name: "Alice", selection: slides }]), [
-        { name: "Alice", slide: 1, selected: { slides: [1, 3] } },
+        { name: "Alice", slide: slide("a", 1), selected },
     ]);
     assert.deepEqual(await collaborators([{ name: "Alice", selection: slides, pointer: { plane: 0, page: 1 } }]), [
-        { name: "Alice", slide: 2, selected: { slides: [1, 3] } },
+        { name: "Alice", slide: slide("b", 2), selected },
     ]);
 });
 
-test("whole sections are told by name, the collaborator on their first slide", async () => {
+test("whole sections are told by name, with their slides, the collaborator on their first slide", async () => {
     assert.deepEqual(await collaborators([{ name: "Bob", selection: { slideSections: { ids: ["results"] } } }]), [
-        { name: "Bob", slide: 3, selected: { sections: ["Results"] } },
+        {
+            name: "Bob",
+            slide: slide("c", 3),
+            selected: { slideSections: [{ name: "Results", slides: [slide("c", 3), slide("d", 4)] }] },
+        },
     ]);
 });
 
-test("text in a shape is told by the shape's name, the text and where it is, and the notes it's in", async () => {
+test("text in a shape is told by its slide, the notes it's in, the shape, and the range with its text", async () => {
     const asked: ShapeContainerRef[] = [];
     const selection: ShapeSelection = {
         shapeText: ["notes-body", { range: { story: "s", anchor: { offset: 0 }, focus: { offset: 2 } } }],
     } as unknown as ShapeSelection;
-    const told = await collaborators(
+    const said = await collaborators(
         [
             {
                 name: "Alice",
@@ -124,22 +139,27 @@ test("text in a shape is told by the shape's name, the text and where it is, and
         },
     );
     assert.deepEqual(asked, [{ notes: "b" }], "the tree read is the notes'");
-    assert.deepEqual(told, [
+    assert.deepEqual(said, [
         {
             name: "Alice",
-            slide: 2,
+            slide: slide("b", 2),
             selected: {
-                textIn: { id: "notes-body", name: "Notes Placeholder 2" },
-                notes: true,
-                start: { offset: 0 },
-                end: { offset: 2 },
-                text: "Q3",
+                shapes: {
+                    slide: slide("b", 2),
+                    notes: true,
+                    selection: {
+                        shapeText: {
+                            shape: { id: "notes-body", name: "Notes Placeholder 2" },
+                            selection: told(0, 2, "Q3"),
+                        },
+                    },
+                },
             },
         },
     ]);
 });
 
-test("whole shapes are told by name, with their text cut short; a table's cells by its name and their text, a cell's text by where it is", async () => {
+test("whole shapes are told by id and name, with their text cut short; a block of a table's cells by its corners and their text, a cell's text by its row and column", async () => {
     const on = (selection: ShapeSelection): PresentationSelection => ({
         shapes: { container: { slide: "d" }, selection },
     });
@@ -152,7 +172,7 @@ test("whole shapes are told by name, with their text cut short; a table's cells 
             ["Q3", "12"],
         ]),
     );
-    const told = await collaborators(
+    const said = await collaborators(
         [
             { selection: on({ shapes: ["title", "picture"] }) },
             { selection: on({ shapes: ["picture"] }) },
@@ -187,30 +207,32 @@ test("whole shapes are told by name, with their text cut short; a table's cells 
         ],
         () => tree,
     );
-    assert.deepEqual(told, [
-        {
-            slide: 4,
-            selected: {
-                shapes: [
-                    { id: "title", name: "Title 1" },
-                    { id: "picture", name: "Picture 2" },
-                ],
-                text: `${long.slice(0, 300)}…`,
+    const table = { id: "table", name: "Table 3" };
+    const onD = (selection: unknown) => ({
+        slide: slide("d", 4),
+        selected: { shapes: { slide: slide("d", 4), selection } },
+    });
+    assert.deepEqual(said, [
+        onD({
+            shapes: [
+                { id: "title", name: "Title 1" },
+                { id: "picture", name: "Picture 2" },
+            ],
+            text: `${long.slice(0, 300)}…`,
+        }),
+        onD({ shapes: [{ id: "picture", name: "Picture 2" }] }),
+        onD({
+            shapeTable: {
+                shape: table,
+                selection: { cells: { from: { row: 2, column: 1 }, to: { row: 2, column: 2 }, text: "Q3\t12" } },
             },
-        },
-        { slide: 4, selected: { shapes: [{ id: "picture", name: "Picture 2" }] } },
-        { slide: 4, selected: { cellsIn: { id: "table", name: "Table 3" }, text: "Q3\t12" } },
-        {
-            slide: 4,
-            selected: {
-                cellsIn: { id: "table", name: "Table 3" },
-                row: 2,
-                column: 2,
-                start: { offset: 0 },
-                end: { offset: 2 },
-                text: "12",
+        }),
+        onD({
+            shapeTable: {
+                shape: table,
+                selection: { cellText: { row: 2, column: 2, selection: told(0, 2, "12") } },
             },
-        },
+        }),
     ]);
 });
 
@@ -222,7 +244,7 @@ test("a collaborator without a selection is where their pointer is, on a slide",
             { name: "Carol", pointer: { plane: 3, page: 1 } },
             {},
         ]),
-        [{ name: "Alice", slide: 3 }, { name: "Bob", slide: 1 }, { name: "Carol" }, {}],
+        [{ name: "Alice", slide: slide("c", 3) }, { name: "Bob", slide: slide("a", 1) }, { name: "Carol" }, {}],
     );
 });
 
@@ -231,12 +253,12 @@ test("a selection on a slide deleted since, or of shapes gone, tells nothing", a
     const emptied: PresentationSelection = { shapes: { container: { slide: "a" }, selection: { shapes: ["x"] } } };
     assert.deepEqual(await collaborators([{ selection: gone }, { selection: emptied }], () => shapeTree()), [
         {},
-        { slide: 1 },
+        { slide: slide("a", 1) },
     ]);
 });
 
 test(
-    "live: a collaborator's selection in a shape's text is told by the shape, the text and its range",
+    "live: a collaborator's selection in a shape's text is told by the slide, the shape, the range and its text",
     live,
     async () => {
         await withSample("pptx/james-webb-space-telescope.pptx", async (alice) => {
@@ -259,21 +281,28 @@ test(
                 assert.deepEqual(state.document, { type: "presentation", format: "pptx", fileName: "webb.pptx" });
                 const [collaborator, ...others] = state.collaborators;
                 assert.deepEqual(others, []);
+                const selected = collaborator && "selected" in collaborator ? collaborator.selected : undefined;
                 assert.ok(
-                    collaborator &&
-                        "selected" in collaborator &&
-                        collaborator.selected &&
-                        "textIn" in collaborator.selected,
+                    selected &&
+                        "shapes" in selected &&
+                        "selection" in selected.shapes &&
+                        "shapeText" in selected.shapes.selection,
                     JSON.stringify(collaborator),
                 );
-                const { textIn } = collaborator.selected;
+                const { shape } = selected.shapes.selection.shapeText;
+                const second = slide(alice.presentation.model.root.slideIds()[1]!, 2);
                 assert.deepEqual(collaborator, {
                     name: "Alice",
-                    slide: 2,
-                    selected: { textIn, start: { offset: 4 }, end: { offset: 30 }, text: "James Webb Space Telescope" },
+                    slide: second,
+                    selected: {
+                        shapes: {
+                            slide: second,
+                            selection: { shapeText: { shape, selection: told(4, 30, "James Webb Space Telescope") } },
+                        },
+                    },
                 });
-                assert.equal(textIn.id, inside.shapeText[0]);
-                assert.match(textIn.name, /\S/);
+                assert.equal(shape.id, inside.shapeText[0]);
+                assert.match(shape.name, /\S/);
             });
         });
     },
@@ -282,11 +311,13 @@ test(
 test("in shared mode, the editor shared is told as a collaborator is: the slide in view and what's selected", async () => {
     const shared = (selection?: PresentationSelection) =>
         viewing(presentationWith([]), { selection: selection && { presentation: selection }, page: 3 });
-    const told = await callTool(shared({ slides: { ids: ["b"] } }), "get_editor_state", {}, { mode: "shared" });
-    assert.equal(told.mode, "shared");
-    assert.deepEqual(told.editor, { slide: 4, selected: { slides: [2] } });
+    const state = await callTool(shared({ slides: { ids: ["b"] } }), "get_editor_state", {}, { mode: "shared" });
+    assert.equal(state.mode, "shared");
+    assert.deepEqual(state.editor, { slide: slide("d", 4), selected: { slides: [slide("b", 2)] } });
     // The person shares the editor: no collaborator.
-    assert.deepEqual(told.collaborators, []);
-    assert.deepEqual((await callTool(shared(), "get_editor_state", {}, { mode: "shared" })).editor, { slide: 4 });
+    assert.deepEqual(state.collaborators, []);
+    assert.deepEqual((await callTool(shared(), "get_editor_state", {}, { mode: "shared" })).editor, {
+        slide: slide("d", 4),
+    });
     assert.equal((await callTool(shared(), "get_editor_state", {}, { mode: "dedicated" })).editor, undefined);
 });

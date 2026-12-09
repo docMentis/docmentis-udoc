@@ -6,8 +6,9 @@ import { shapeTools } from "./tools/drawing/shape/index.ts";
 import { tableTools } from "./tools/drawing/table/index.ts";
 import { setParagraphStyle, textTools } from "./tools/drawing/text/index.ts";
 import { findText } from "./tools/find-text.ts";
-import { getEditorState } from "./tools/get-editor-state.ts";
+import { imageGetEditorState } from "./tools/image/get-editor-state.ts";
 import { imageGetStructure } from "./tools/image/get-structure.ts";
+import { portableGetEditorState } from "./tools/portable/get-editor-state.ts";
 import { portableGetStructure } from "./tools/portable/get-structure.ts";
 import { presentationAddSlide } from "./tools/presentation/add-slide.ts";
 import { presentationComments } from "./tools/presentation/comments.ts";
@@ -44,10 +45,11 @@ import { wordprocessingText } from "./tools/wordprocessing/text.ts";
 
 /** Every tool, in the order a model is given them: what's open, then what's in it, then the rest. */
 const CATALOG = [
-    getEditorState,
+    portableGetEditorState,
     presentationGetEditorState,
     wordprocessingGetEditorState,
     spreadsheetGetEditorState,
+    imageGetEditorState,
     portableGetStructure,
     presentationGetStructure,
     wordprocessingGetStructure,

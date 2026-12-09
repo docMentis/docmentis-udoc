@@ -120,8 +120,16 @@ test("cells are told by their sheet's name and their A1 ranges, the active one a
             { name: "Bob", selection: typing },
         ]),
         [
-            { name: "Alice", sheet: "Actuals", selected: { cells: ["B2:D9", "F1"], active: "B2" } },
-            { name: "Bob", sheet: "Budget", selected: { cells: ["A3"], active: "A3", typing: true } },
+            {
+                name: "Alice",
+                sheet: "Actuals",
+                selected: { cells: { sheet: "Actuals", ranges: ["B2:D9", "F1"], active: "B2" } },
+            },
+            {
+                name: "Bob",
+                sheet: "Budget",
+                selected: { cells: { sheet: "Budget", ranges: ["A3"], active: "A3", typing: true } },
+            },
         ],
     );
 });
@@ -134,7 +142,12 @@ test("drawings are told by how many, and a collaborator without a selection by t
             { name: "Carol", pointer: 1 },
             { selection: "none" },
         ]),
-        [{ sheet: "Budget", selected: { drawings: 2 } }, { sheet: "Budget" }, { name: "Carol", sheet: "Actuals" }, {}],
+        [
+            { sheet: "Budget", selected: { drawings: { sheet: "Budget", count: 2 } } },
+            { sheet: "Budget" },
+            { name: "Carol", sheet: "Actuals" },
+            {},
+        ],
     );
 });
 
@@ -156,7 +169,7 @@ test("a selection on a sheet deleted since tells nothing, and cells gone tell on
         [{}, { sheet: "Actuals" }, { sheet: "Budget" }],
     );
     assert.deepEqual(await collaborators([{ selection: rangeGone }]), [
-        { sheet: "Budget", selected: { cells: ["A1"], active: "A1" } },
+        { sheet: "Budget", selected: { cells: { sheet: "Budget", ranges: ["A1"], active: "A1" } } },
     ]);
 });
 
@@ -174,7 +187,7 @@ test("live: a collaborator's cells are told by sheet and address", live, async (
                     {
                         name: "Alice",
                         sheet: "6-Month Schedule",
-                        selected: { cells: ["B2:C3"], active: "C3" },
+                        selected: { cells: { sheet: "6-Month Schedule", ranges: ["B2:C3"], active: "C3" } },
                     },
                 ],
             });
@@ -197,7 +210,10 @@ test("in shared mode, the editor shared is told as a collaborator is: the sheet 
     const { mode, editor, collaborators } = await callTool(session, "get_editor_state", {}, { mode: "shared" });
     assert.equal(mode, "shared");
     // The sheet the selection is on, whichever is in view.
-    assert.deepEqual(editor, { sheet: "Actuals", selected: { cells: ["B2:C3"], active: "B2" } });
+    assert.deepEqual(editor, {
+        sheet: "Actuals",
+        selected: { cells: { sheet: "Actuals", ranges: ["B2:C3"], active: "B2" } },
+    });
     // The person shares the editor: no collaborator.
     assert.deepEqual(collaborators, []);
     const viewed = viewing(workbook([]), { plane: 1, page: 0 });

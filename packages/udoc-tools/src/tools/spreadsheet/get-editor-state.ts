@@ -7,28 +7,43 @@ import { defineTool } from "../../tool.ts";
 /** The one doc type this `get_editor_state` is for. */
 const TYPES = ["spreadsheet"] as const;
 
+const sheet = z.string().describe("The sheet's name.");
+
 const selected = z.union([
     z.object({
         cells: z
-            .array(z.string())
-            .describe("The ranges of cells, in A1 notation, such as `B2:D9`, or `B2` for a cell alone."),
-        active: z.string().describe("The cell active among them, which what they type goes in."),
-        typing: z
-            .literal(true)
-            .optional()
-            .describe(
-                "Present while they're typing in the active cell: what they type isn't in it until they enter it.",
-            ),
+            .object({
+                sheet,
+                ranges: z
+                    .array(z.string())
+                    .describe("The ranges of cells, in A1 notation, such as `B2:D9`, or `B2` for a cell alone."),
+                active: z.string().describe("The cell active among them, which what they type goes in."),
+                typing: z
+                    .literal(true)
+                    .optional()
+                    .describe(
+                        "Present while they're typing in the active cell: what they type isn't in it until they " +
+                            "enter it.",
+                    ),
+            })
+            .describe("Cells on a sheet."),
     }),
-    z.object({ drawings: z.int().min(1).describe("How many charts, pictures and shapes they've selected, whole.") }),
+    z.object({
+        drawings: z
+            .object({
+                sheet,
+                count: z.int().min(1).describe("How many: the tools don't edit a sheet's drawings."),
+            })
+            .describe("Charts, pictures and shapes on a sheet, whole."),
+    }),
 ]);
 
 /** What's open, the mode the agent is in, and who's in the workbook, on which sheet and which cells. */
 export const spreadsheetGetEditorState = defineTool({
     name: "get_editor_state",
     description: editorStateDescription(
-        "the sheet they're on and the cells they've selected, by sheet name and A1 address. What they've " +
-            'selected is what they mean by "this" or "here".',
+        "the sheet they're on and what they've selected on it: cells, by A1 address, or its charts, pictures " +
+            'and shapes. What they\'ve selected is what they mean by "this" or "here".',
     ),
     input: z.strictObject({}),
     output: editorStateOutput(TYPES, "`xlsx`, say, or `csv`", {
@@ -86,7 +101,7 @@ function tell(
         const sheet = names.get(selection.drawingAnchors.sheet);
         const drawings = selection.drawingAnchors.ids.length;
         if (sheet === undefined) return {};
-        return drawings === 0 ? { sheet } : { sheet, selected: { drawings } };
+        return drawings === 0 ? { sheet } : { sheet, selected: { drawings: { sheet, count: drawings } } };
     }
     const { sheet: id, ranges, activeCell, entry } = selection.cells;
     const sheet = names.get(id);
@@ -103,9 +118,12 @@ function tell(
     return {
         sheet,
         selected: {
-            cells: cells.length > 0 ? cells : [active],
-            active,
-            ...(entry !== null ? { typing: true as const } : {}),
+            cells: {
+                sheet,
+                ranges: cells.length > 0 ? cells : [active],
+                active,
+                ...(entry !== null ? { typing: true as const } : {}),
+            },
         },
     };
 }

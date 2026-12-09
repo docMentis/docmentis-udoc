@@ -68,10 +68,14 @@ listed once, by package. Its major and minor version are those of the
   format and the name it was opened under, the mode the agent is in, in
   shared mode the editor it shares, where its view is and what's selected in
   it, and who else is editing it, each in an editor of their own, where they
-  are and what they've selected: in a presentation the slide they're on and the
-  shapes or text selected, told by slide number, shape name and text, in a
-  Word document the page and the text selected, text with its address, in a
-  workbook the sheet and the cells, by A1 address, and elsewhere the page;
+  are and what they've selected, told level by level as the editor nests it,
+  by the ids the editing tools take, with a slide's number or a shape's name
+  beside them and the text selected: in a presentation slides, sections, or
+  shapes, a shape's text or a table's cells on a slide, in a Word document
+  text in a section, down through its tables and text boxes, a header or a
+  footer, or across sections, in a workbook the sheet and the cells, by A1
+  address, in a PDF pages, text, annotations or what's drawn on a page, and
+  in an image pages or the shapes marked up on one;
   `get_structure` gives the document's structure from its root, reading
   none of its content: a presentation's slides in order, by number and id,
   with its sections, custom shows and slide size, a Word document's

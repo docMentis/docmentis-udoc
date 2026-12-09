@@ -6,27 +6,29 @@ the selection of the editor the agent shares with the person, and in both modes
 each collaborator's. The engine's own selection model is in the engine repo's
 Core Editor design, under Selection.
 
-Status: proposed. Nothing here is built yet.
+Status: step 1 of the plan is built: `get_editor_state` reports this model.
+Step 2 is proposed.
 
 ## Why it changes
 
 The engine's selection is typed and nested. Each doc type's selection is a
 tagged union; below a slide, a section or a page it reuses the drawing
 sub-domains' selections (shape, table, text), each naming its own root by id,
-and the nesting is the path to what is selected. What `get_editor_state` reports
-today has no such type:
+and the nesting is the path to what is selected. What `get_editor_state`
+reported before this had no such type:
 
-- In a Word document it is one object of optional fields (`section`, `table`,
+- In a Word document it was one object of optional fields (`section`, `table`,
   `row`, `column`, `drawing`, `start`, `end`, `header`, `footer`). The agent
-  tells what kind of selection it is from which fields are there.
-- In a presentation and a workbook it is an untagged union whose variants are
-  not the engine's: `cellsIn` stands for both a block of cells and text in one
-  cell, told apart by optional fields.
-- In a PDF and an image it is nothing: the page in view, and "ask what they mean".
+  told what kind of selection it was from which fields were there.
+- In a presentation and a workbook it was an untagged union whose variants
+  were not the engine's: `cellsIn` stood for both a block of cells and text in
+  one cell, told apart by optional fields.
+- In a PDF and an image it was nothing: the page in view, and "ask what they
+  mean".
 
 Each defect below follows from that:
 
-| Selection                                                                        | Reported today                                                                             |
+| Selection                                                                        | Reported before                                                                            |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | A block of table cells                                                           | The table and the text, without the block's corners                                        |
 | Text in a table inside a cell, a picture in a cell, a table in a text box (Word) | The outer table or drawing, with no text, so it reads as cells or a drawing selected whole |
@@ -34,7 +36,7 @@ Each defect below follows from that:
 | Text in a header or footer                                                       | `header: true`, without the header, the range or the text                                  |
 | Anything in a PDF or an image                                                    | Nothing                                                                                    |
 
-The addresses the editing tools take have the same flat shape
+The addresses the editing tools take still have the same flat shape
 (`packages/udoc-tools/src/tools/*/address.ts`): a `row` without a `table` is
 refused only when the tool runs, and a `drawing` beside a `table` is ignored.
 
@@ -55,22 +57,22 @@ ShapeSelection = | { shapes:     [{ id, name }], text? }
                  | { shapeTable: { shape: {id, name}, selection: TableSelection } }
 
 Presentation   = | { slides: [{ id, number }] }
-                 | { slideSections: [{ id, name }] }
+                 | { slideSections: [{ name, slides: [{ id, number }] }] }
                  | { shapes: { slide: { id, number }, notes?, selection: ShapeSelection } }
 Word           = | { sectionText: { section, selection: TextSelection } }
-                 | { headerText:  { section, header, selection: TextSelection } }
-                 | { footerText:  { section, footer, selection: TextSelection } }
+                 | { headerText:  { section, header: kind } }
+                 | { footerText:  { section, footer: kind } }
                  | { documentText: { start: {section, offset}, end: {section, offset}, text } }
 Spreadsheet    = | { cells: { sheet, ranges: ["B2:D9"], active: "B3", typing? } }
                  | { drawings: { sheet, count } }
 PDF            = | { pages: [number] }
-                 | { documentText: { from: page, to: page, text } }
-                 | { objectText: { page, text } }
+                 | { documentText: { from: page, to: page } }
+                 | { objectText: { page } }
                  | { annotations: { page, annotations: [{ kind, contents? }] } }
                  | { annotationShape: { page, annotation: { kind }, selection: ShapeSelection } }
                  | { objects: { page, count } }
 Image          = | { pages: [number] }
-                 | { shapes: { page, selection: ShapeSelection } }
+                 | { shapes: { page, count } }
 ```
 
 A caret in cell 2, 1 of a table nested in cell 3, 2 of a Word table:
@@ -83,6 +85,18 @@ A caret in cell 2, 1 of a table nested in cell 3, 2 of a Word table:
         { "cellText": { "row": 2, "column": 1, "selection":
           { "range": { "start": { "offset": 5 }, "end": { "offset": 5 }, "text": "" } } } } } } } } } } } }
 ```
+
+Four variants say less than the engine holds, each for want of a read:
+
+- A header or footer is told by which pages it's on (`default`, `first`,
+  `even`, as `get_structure` names them), not by its id or what's selected in
+  it: the session reads no header or footer story, and no tool takes one.
+- A PDF's text is told by its pages, without the text: the engine reads only
+  the session's own selection's text, and only on pages laid out.
+- An image's shapes are counted: the session reads no image page's markup, so
+  there are no names to tell, and no tool takes them.
+- A slide section is told by name with its slides, by id and number: no tool
+  takes a section, and the slide tools take its slides.
 
 ## Rules
 
@@ -128,15 +142,17 @@ exact input of each tool is step 2's design.
 ## What it costs
 
 `get_editor_state` stays quick. It reads only what the selection names: the
-slide's shape tree, the section's story, the table, the sheet. For a PDF, the
-text is laid out before it can be read, so the engine reads it, laying out only
-the pages the 300 characters cover; page numbers come from the ends' page ids,
-with no layout. It waits for everything its answer depends on, and nothing else.
+slide's shape tree, the section's story, the table, the sheet, a PDF page's
+annotation. Page numbers come from page ids, with no layout. It waits for
+everything its answer depends on, and nothing else. A PDF's text would take its
+pages laid out first, and the engine to read it, laying out only the pages the
+300 characters cover.
 
 ## Plan
 
-1. **`get_editor_state` reports this model.** Its output changes, and no tool's
-   input does. That fixes every defect in the table above.
+1. **`get_editor_state` reports this model** (built). Its output changed, and no
+   tool's input did. It fixes every defect in the table above, short of a PDF's
+   text and a header's or footer's.
 2. **The reads and the editing tools move to the same paths**: `read_slides`,
    `read_document` and `find_text` give each text's path, and the editing tools
    take one. This changes every editing tool's input in a presentation and a Word

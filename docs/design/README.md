@@ -75,12 +75,13 @@ the packages here call through — is documented with the engine, not here.
 ### Tools
 
 - [Tools Selection](tools-selection.md) — what udoc-tools tells an agent is
-  selected (proposed): each doc type's selection mirroring the engine's, variant
-  for variant and level for level, with the text, table and shape levels shared;
-  ids for what holds things and positions inside them, a human fact beside each
-  id and the text selected at the innermost level; the path above it as the
-  address the editing tools take; the defects in today's flat report it fixes,
-  and the order it lands in.
+  selected, which `get_editor_state` reports: each doc type's selection
+  mirroring the engine's, variant for variant and level for level, with the
+  text, table and shape levels shared; ids for what holds things and positions
+  inside them, a human fact beside each id and the text selected at the
+  innermost level; where it says less than the engine holds, and why; the path
+  above it as the address the editing tools take, proposed; the defects in the
+  flat report it replaced, and the order it lands in.
 
 ### Examples
 

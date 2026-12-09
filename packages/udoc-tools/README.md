@@ -13,11 +13,16 @@ Not published yet. Its tools so far:
 
 - `get_editor_state` says what's open, its format and its file's name, and who
   else is editing it, each where they are and what they've selected, what the
-  person means by "this": in a presentation the slide they're on and the
-  shapes or text selected, by slide number, shape name and text; in a Word
-  document the page they're on and the text selected; text selected with its
-  address. In a workbook it's the sheet and the cells, by A1 address, and in a
-  PDF or an image the page.
+  person means by "this". A selection is told as the editor nests it, each
+  level tagged as the engine's is: in a presentation slides, sections, or on a
+  slide shapes, a shape's text or a table's cells; in a Word document text in
+  a section, down through the tables and text boxes it holds, a header or a
+  footer, or text across sections. Each level names what holds the selection
+  by the ids the editing tools take, a slide's number or a shape's name
+  beside them, and the innermost has the text selected. In a workbook it's
+  the sheet and the cells, by A1 address; in a PDF pages, text, annotations,
+  with what they say, or what's drawn on a page; and in an image pages or the
+  shapes marked up on one.
 - `get_structure` gives the document's structure without its content, from
   its root, so it's quick at any size: in a presentation its slides in
   order, by number and id, with its sections, custom shows and slide size; in

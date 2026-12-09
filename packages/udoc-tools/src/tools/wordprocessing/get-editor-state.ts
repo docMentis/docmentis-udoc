@@ -1,33 +1,55 @@
-import type { WasmSession, WordprocessingSelection } from "@docmentis/udoc-wasm";
+import type { HeaderFooterKind, WasmSession, WordprocessingSelection } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
-import { pointer } from "../../address.ts";
 import { editorState, editorStateDescription, editorStateOutput } from "../../editor-state.ts";
-import { tableSelectionText } from "../../table.ts";
-import { blocksOf, drawingsOf, readUnits } from "../../text.ts";
+import { cut, excerpt, tellText, textSelection } from "../../selection.ts";
+import { readUnits } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
-import { sectionAddressOf, sectionTextAt } from "./address.ts";
 
-/** The most characters of selected text given back: enough to see what it is, the rest a read away. */
-const EXCERPT = 300;
+/** Which pages a header or footer is on, as get_structure names them. */
+const KINDS = ["default", "first", "even"] as const satisfies readonly HeaderFooterKind[];
 
-const selected = z.object({
-    section: z.string().optional().describe("The id of the section it's in. Absent for text across sections."),
-    table: z.string().optional().describe("A table's id, for cells selected, or text in one."),
-    row: z.int().min(1).optional().describe("The row of the cell whose text they're in, counting from 1."),
-    column: z.int().min(1).optional().describe("Its column, counting from 1."),
-    drawing: z.string().optional().describe("A drawing's id, for one selected, or text in a text box."),
-    start: pointer.optional().describe("Where the text selected starts, an address's `start`."),
-    end: pointer.optional().describe("Where it ends, an address's `end`: its start, for a caret."),
-    header: z.literal(true).optional().describe("Present for text in a header, which the tools don't read."),
-    footer: z.literal(true).optional().describe("Present for text in a footer, which the tools don't read."),
-    text: z
-        .string()
-        .describe(
-            `The text selected, at most ${EXCERPT} characters of it, cut short with …. Empty for a caret, where ` +
-                "text they type goes.",
-        ),
+const section = z.string().describe("The section's id, as an address's `section` takes it.");
+
+const endpoint = z.object({
+    section,
+    offset: z.int().min(0).describe("How far into the section's text it is, as an address's `start` and `end` count."),
 });
+
+const kind = (which: string) =>
+    z
+        .enum(KINDS)
+        .describe(
+            `Which of the section's ${which}s: \`default\`, on every page, \`first\`, on its first page, or ` +
+                "`even`, on even pages, as get_structure names them.",
+        );
+
+const selected = z.union([
+    z.object({
+        sectionText: z
+            .object({ section, selection: textSelection })
+            .describe("What's selected in a section's text, its body's."),
+    }),
+    z.object({
+        headerText: z
+            .object({ section, header: kind("header") })
+            .describe("Text in a header, which the tools neither read nor edit."),
+    }),
+    z.object({
+        footerText: z
+            .object({ section, footer: kind("footer") })
+            .describe("Text in a footer, which the tools neither read nor edit."),
+    }),
+    z.object({
+        documentText: z
+            .object({
+                start: endpoint.describe("Where it starts."),
+                end: endpoint.describe("Where it ends, in a later section."),
+                text: z.string().describe(`The text selected, ${excerpt}.`),
+            })
+            .describe("Text across sections, from one's text into a later one's."),
+    }),
+]);
 
 /** The one doc type this `get_editor_state` is for. */
 const TYPES = ["wordprocessing"] as const;
@@ -36,7 +58,12 @@ const TYPES = ["wordprocessing"] as const;
 export const wordprocessingGetEditorState = defineTool({
     name: "get_editor_state",
     description: editorStateDescription(
-        "the page they're on and the text they've selected, with where it is, as the editing tools take it. " +
+        "the page they're on and what they've selected, nested as the editor holds it: text in a section, a " +
+            "header or a footer, or across sections; in a section's text a range of it, or what's selected in a " +
+            "table or a drawing it holds, a cell's text or a text box's, say, and so on down. Each level is named " +
+            "by id, and the innermost has the text selected. The editing tools take text in a section's body, a " +
+            "cell of a table in it or a text box in it at the address its levels give: the `section`, the " +
+            "`table` with the cell's `row` and `column`, or the `drawing`, and the range's `start` and `end`. " +
             'What they\'ve selected is what they mean by "this" or "here".',
     ),
     input: z.strictObject({}),
@@ -66,58 +93,69 @@ export const wordprocessingGetEditorState = defineTool({
         }),
 });
 
-/** A selection, told by where it is, as an address gives it, and the text it selects. */
+/** A selection, told level by level. Undefined for none, and where what it names is gone. */
 function tell(session: WasmSession, selection: WordprocessingSelection): z.output<typeof selected> | undefined {
     if (selection === "none") return undefined;
-    if ("headerText" in selection) return { section: selection.headerText.section, header: true, text: "" };
-    if ("footerText" in selection) return { section: selection.footerText.section, footer: true, text: "" };
-    if ("documentText" in selection) return { text: cut(across(session, selection.documentText)) };
-    const address = sectionAddressOf(session, selection);
-    if (address) {
-        const { story } = sectionTextAt(session, address);
-        const text = story ? readUnits(story).slice(address.start.offset, address.end.offset).join("") : "";
-        return { ...address, text: cut(text) };
+    if ("headerText" in selection) {
+        const header = kindOf(session, "headers", selection.headerText.header);
+        return header && { headerText: { section: selection.headerText.section, header } };
     }
-    // Cells or a drawing selected whole.
+    if ("footerText" in selection) {
+        const footer = kindOf(session, "footers", selection.footerText.footer);
+        return footer && { footerText: { section: selection.footerText.section, footer } };
+    }
+    if ("documentText" in selection) return across(session, selection.documentText);
     const { section, selection: inside } = selection.sectionText;
     const body = session.wordprocessing.model.root.section(section).story();
-    if ("table" in inside) {
-        const { table } = inside.table;
-        const id = "cells" in table ? table.cells.table : table.cellText.table;
-        const block = body && blocksOf(body).find(({ start }) => start.offset === inside.table.offset)?.block;
-        const text = block && "table" in block ? tableSelectionText(block.table.table, table) : "";
-        return { section, table: id, text: cut(text) };
-    }
-    if ("drawing" in inside) {
-        const drawing = body && drawingsOf(body).find(({ offset }) => offset === inside.drawing.offset)?.drawing;
-        return { section, ...(drawing ? { drawing: drawing.id } : {}), text: "" };
-    }
-    return { section, text: "" };
+    const told = body && tellText(body, inside);
+    return told && { sectionText: { section, selection: told } };
 }
 
-/** The text between a selection's ends in different sections, section by section, as a reader reads it. */
+/**
+ * Which pages header or footer `id` is on, as the section that gives it says:
+ * one before the section it shows in, where that section takes its previous
+ * one's.
+ */
+function kindOf(session: WasmSession, which: "headers" | "footers", id: string): HeaderFooterKind | undefined {
+    const { root } = session.wordprocessing.model;
+    for (const section of root.sectionIds()) {
+        const ref = root
+            .section(section)
+            .properties()
+            ?.[which].find((candidate) => candidate.id === id);
+        if (ref) return ref.kind;
+    }
+    return undefined;
+}
+
+/**
+ * Text across sections, told by its ends, in order, and the text between them,
+ * section by section, as a reader reads it. Undefined where a section it's in
+ * is gone.
+ */
 function across(
     session: WasmSession,
     { anchor, focus }: { anchor: { section: string; pos: number }; focus: { section: string; pos: number } },
-): string {
+): z.output<typeof selected> | undefined {
     const { model } = session.wordprocessing;
     const ids = model.root.sectionIds();
+    if (!ids.includes(anchor.section) || !ids.includes(focus.section)) return undefined;
     const [first, last] = [anchor, focus].sort(
         (a, b) => ids.indexOf(a.section) - ids.indexOf(b.section) || a.pos - b.pos,
     ) as [typeof anchor, typeof focus];
     const parts = [];
-    for (let index = ids.indexOf(first.section); index >= 0 && index <= ids.indexOf(last.section); index++) {
+    for (let index = ids.indexOf(first.section); index <= ids.indexOf(last.section); index++) {
         const id = ids[index]!;
         const units = readUnits(model.root.section(id).story() ?? { id, blocks: [] });
         const from = id === first.section ? first.pos : 0;
         const to = id === last.section ? last.pos : units.length;
         parts.push(units.slice(from, to).join(""));
     }
-    return parts.join("");
-}
-
-/** `text` cut to {@link EXCERPT} characters, an ellipsis saying where. */
-function cut(text: string): string {
-    const characters = Array.from(text.trim());
-    return characters.length <= EXCERPT ? characters.join("") : `${characters.slice(0, EXCERPT).join("")}…`;
+    return {
+        documentText: {
+            start: { section: first.section, offset: first.pos },
+            end: { section: last.section, offset: last.pos },
+            text: cut(parts.join("")),
+        },
+    };
 }

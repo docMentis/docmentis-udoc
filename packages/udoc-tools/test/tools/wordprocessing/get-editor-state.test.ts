@@ -1,16 +1,16 @@
 /**
  * `get_editor_state` in a Word document: what's open, and each collaborator
- * by the page their pointer is on and what they've selected, with where it
- * is, as the editing tools take it: text in a section, in a table cell or in
- * a text box, a caret, cells or a drawing whole, text in a header, and text
- * across sections; and, live, a collaborator's selection as another session
- * shares it.
+ * by the page their pointer is on and what they've selected, level by level,
+ * by the ids the editing tools take: text in a section, in a table cell, in a
+ * table in a cell or in a text box, a caret, cells or a drawing whole, text in
+ * a header, and text across sections; and, live, a collaborator's selection
+ * as another session shares it.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Peer, TextBlock, TextSpan, UDocSelection, WasmSession } from "@docmentis/udoc-wasm";
+import type { Peer, Table, TextBlock, TextSpan, UDocSelection, WasmSession } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
@@ -25,22 +25,24 @@ interface Someone {
 
 /**
  * A stand-in Word document with `others` in it. Section `section0` holds
- * `Hello world`, from 0 to 11; a table at 12, rows `r0`, `r1` and columns
- * `c0`, `c1`; and a paragraph from 13 with text box `box`, whose shape is
- * `t`. Section `section1` holds `Next part`.
+ * `first`, `Hello world` from 0 to 11 by default; a table at 12, `cells`, by
+ * default rows `r0`, `r1` and columns `c0`, `c1`; and a paragraph from 13
+ * with text box `box`, whose shape is `t`. Section `section1` holds `Next
+ * part`. Section `section0` gives header `h`, on every page, which section
+ * `section1` takes too.
  */
-function documentWith(others: Someone[], first = "Hello world"): WasmSession {
+function documentWith(
+    others: Someone[],
+    first = "Hello world",
+    cells: Table = table([
+        ["A", "B"],
+        ["C", "D"],
+    ]),
+): WasmSession {
     const session = documentSession([
         [
             paragraph(first),
-            {
-                table: {
-                    table: table([
-                        ["A", "B"],
-                        ["C", "D"],
-                    ]),
-                },
-            } as unknown as TextBlock,
+            { table: { table: cells } } as unknown as TextBlock,
             paragraph([
                 {
                     drawing: {
@@ -53,6 +55,14 @@ function documentWith(others: Someone[], first = "Hello world"): WasmSession {
         ],
         [paragraph("Next part")],
     ]);
+    const { root } = session.wordprocessing.model;
+    const section = root.section.bind(root);
+    Object.assign(root, {
+        section: (id: string) => ({
+            ...section(id),
+            properties: () => ({ headers: id === "section0" ? [{ kind: "default", id: "h" }] : [], footers: [] }),
+        }),
+    });
     const peers: Peer[] = others.map(({ name }, index) => ({ id: `peer-${index}`, name: name ?? null }));
     return Object.assign(session, {
         sourceFormat: () => "docx",
@@ -85,7 +95,12 @@ test("the document is told by its type, its format and the file name the host ga
     });
 });
 
-test("text selected is told by where it is, as an address gives it, and what it says", async () => {
+/** A range from `start` to `end`, told with `text`. */
+function told(start: number, end: number, text: string) {
+    return { range: { start: { offset: start }, end: { offset: end }, text } };
+}
+
+test("text selected is told level by level, by the ids an address takes, with what it says", async () => {
     const { collaborators } = await callTool(
         documentWith([
             { name: "Alice", page: 1, selection: inSection(range(11, 6)) },
@@ -106,25 +121,37 @@ test("text selected is told by where it is, as an address gives it, and what it 
     );
     const section = "section0";
     assert.deepEqual(collaborators, [
-        {
-            name: "Alice",
-            page: 2,
-            selected: { section, start: { offset: 6 }, end: { offset: 11 }, text: "world" },
-        },
+        { name: "Alice", page: 2, selected: { sectionText: { section, selection: told(6, 11, "world") } } },
         // A caret: where text they type goes.
-        { name: "Bob", selected: { section, start: { offset: 3 }, end: { offset: 3 }, text: "" } },
+        { name: "Bob", selected: { sectionText: { section, selection: told(3, 3, "") } } },
         {
             selected: {
-                section,
-                table: "table",
-                row: 2,
-                column: 2,
-                start: { offset: 0 },
-                end: { offset: 1 },
-                text: "D",
+                sectionText: {
+                    section,
+                    selection: {
+                        table: {
+                            table: "table",
+                            selection: { cellText: { row: 2, column: 2, selection: told(0, 1, "D") } },
+                        },
+                    },
+                },
             },
         },
-        { selected: { section, drawing: "box", start: { offset: 0 }, end: { offset: 3 }, text: "Box" } },
+        {
+            selected: {
+                sectionText: {
+                    section,
+                    selection: {
+                        drawing: {
+                            drawing: "box",
+                            selection: {
+                                shapeText: { shape: { id: "t", name: "Text Box 1" }, selection: told(0, 3, "Box") },
+                            },
+                        },
+                    },
+                },
+            },
+        },
     ]);
 });
 
@@ -148,6 +175,7 @@ test("cells and a drawing selected whole, a header's text, and text across secti
             },
             { selection: inSection({ drawing: { story: "s", offset: 13, shape: { shapes: ["t"] } } }) },
             { selection: { headerText: { section: "section1", header: "h", selection: range(0, 2) } } },
+            { selection: { footerText: { section: "section1", footer: "gone", selection: range(0, 2) } } },
             {
                 selection: {
                     documentText: { anchor: { section: "section1", pos: 4 }, focus: { section: "section0", pos: 6 } },
@@ -158,12 +186,126 @@ test("cells and a drawing selected whole, a header's text, and text across secti
         "get_editor_state",
         {},
     );
+    const section = "section0";
     assert.deepEqual(collaborators, [
-        { selected: { section: "section0", table: "table", text: "A\tB\nC\tD" } },
-        { selected: { section: "section0", drawing: "box", text: "" } },
-        { selected: { section: "section1", header: true, text: "" } },
-        { selected: { text: "world\n\nNext" } },
+        {
+            selected: {
+                sectionText: {
+                    section,
+                    selection: {
+                        table: {
+                            table: "table",
+                            selection: {
+                                cells: { from: { row: 1, column: 1 }, to: { row: 2, column: 2 }, text: "A\tB\nC\tD" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        {
+            selected: {
+                sectionText: {
+                    section,
+                    selection: {
+                        drawing: {
+                            drawing: "box",
+                            selection: { shapes: [{ id: "t", name: "Text Box 1" }], text: "Box text" },
+                        },
+                    },
+                },
+            },
+        },
+        // Its header, by which pages it's on, as the section that gives it says.
+        { selected: { headerText: { section: "section1", header: "default" } } },
+        // A footer gone since.
         {},
+        {
+            selected: {
+                documentText: {
+                    start: { section: "section0", offset: 6 },
+                    end: { section: "section1", offset: 4 },
+                    text: "world\n\nNext",
+                },
+            },
+        },
+        {},
+    ]);
+});
+
+test("text in a table in a table's cell is told to its depth", async () => {
+    const outer = table([["Outer", ""]]);
+    // Cell 1, 2 holds an empty paragraph and then a table, at 1, whose cell 2, 1 says `Deep`.
+    (outer as unknown as { rows: { regular: { cells: unknown[] } }[] }).rows[0]!.regular.cells[1] = {
+        regular: {
+            body: {
+                story: {
+                    id: "cell",
+                    blocks: [paragraph(""), { table: { table: { ...table([["x"], ["Deep"]]), id: "inner" } } }],
+                },
+            },
+        },
+    };
+    const session = documentWith(
+        [
+            {
+                selection: inSection({
+                    table: {
+                        story: "s",
+                        offset: 12,
+                        table: {
+                            cellText: {
+                                table: "table",
+                                cell: { row: "r0", column: "c1" },
+                                text: {
+                                    table: {
+                                        story: "cell",
+                                        offset: 1,
+                                        table: {
+                                            cellText: {
+                                                table: "inner",
+                                                cell: { row: "r1", column: "c0" },
+                                                text: range(1, 4),
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                }),
+            },
+        ],
+        undefined,
+        outer,
+    );
+    assert.deepEqual((await callTool(session, "get_editor_state", {})).collaborators, [
+        {
+            selected: {
+                sectionText: {
+                    section: "section0",
+                    selection: {
+                        table: {
+                            table: "table",
+                            selection: {
+                                cellText: {
+                                    row: 1,
+                                    column: 2,
+                                    selection: {
+                                        table: {
+                                            table: "inner",
+                                            selection: {
+                                                cellText: { row: 2, column: 1, selection: told(1, 4, "eep") },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
     ]);
 });
 
@@ -175,18 +317,11 @@ test("a long selection is cut short", async () => {
         {},
     );
     assert.deepEqual(collaborators, [
-        {
-            selected: {
-                section: "section0",
-                start: { offset: 0 },
-                end: { offset: 400 },
-                text: `${"x".repeat(300)}…`,
-            },
-        },
+        { selected: { sectionText: { section: "section0", selection: told(0, 400, `${"x".repeat(300)}…`) } } },
     ]);
 });
 
-test("live: a collaborator's selection is told by its address and its text", live, async () => {
+test("live: a collaborator's selection is told by its section, its range and its text", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (alice) => {
         await withSample("docx/nasa-artemis-status-report.docx", async (agent) => {
             const match = alice
@@ -204,12 +339,10 @@ test("live: a collaborator's selection is told by its address and its text", liv
             const [collaborator, ...others] = state.collaborators;
             assert.deepEqual(others, []);
             assert.ok(collaborator && "selected" in collaborator && collaborator.selected);
-            const { section, start, end, text } = collaborator.selected as {
-                section: string;
-                start: { offset: number };
-                end: { offset: number };
-                text: string;
-            };
+            const { selected } = collaborator;
+            assert.ok("sectionText" in selected && "range" in selected.sectionText.selection, JSON.stringify(selected));
+            const { section } = selected.sectionText;
+            const { start, end, text } = selected.sectionText.selection.range;
             assert.equal(text, "Executive Summary");
             // The address reads what it selects.
             const { sections } = await callTool(agent, "read_document", { from: { section, start } });
@@ -227,9 +360,7 @@ test("in shared mode, the editor shared is told as a collaborator is: the page i
     });
     const { mode, editor, collaborators } = await callTool(session, "get_editor_state", {}, { mode: "shared" });
     assert.equal(mode, "shared");
-    assert.deepEqual(editor, {
-        selected: { section: "section0", start: { offset: 0 }, end: { offset: 5 }, text: "Hello" },
-    });
+    assert.deepEqual(editor, { selected: { sectionText: { section: "section0", selection: told(0, 5, "Hello") } } });
     // The person shares the editor: no collaborator.
     assert.deepEqual(collaborators, []);
     const paged = viewing(documentWith([]), { page: 1 });

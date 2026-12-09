@@ -70,6 +70,16 @@ export function* shapesOf(tree: ShapeTree): Generator<AnyShape> {
     if ("group" in tree.root) yield* within(tree.root.group.children);
 }
 
+/**
+ * Each shape in `tree`, its root too, in tree order: where the root is a
+ * shape of its own, as a drawing in a Word document's text is, a selection
+ * names it.
+ */
+export function* shapesIn(tree: ShapeTree): Generator<AnyShape> {
+    yield anyShape(tree.root);
+    yield* shapesOf(tree);
+}
+
 function* within(nodes: readonly ShapeNode[]): Generator<AnyShape> {
     for (const node of nodes) {
         yield anyShape(node);
