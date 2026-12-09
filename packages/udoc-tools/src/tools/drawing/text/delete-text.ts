@@ -21,7 +21,7 @@ export function deleteText<Address extends z.ZodRawShape, Paragraph extends { te
             "before them. Give `quote` the text deleted, so an edit someone else made meanwhile isn't lost. " +
             "Returns where what followed it now starts.",
         input: z.strictObject({ ...office.address, ...range }),
-        output: z.object({ at: pointer.describe("Where it deleted the text, and what followed it now starts.") }),
+        output: z.object({ start: pointer.describe("Where it deleted the text, and what followed it now starts.") }),
         errors: [...office.errors, ...RANGE_ERRORS],
         readOnly: false,
         docTypes: [office.docType],
@@ -40,7 +40,7 @@ export function deleteText<Address extends z.ZodRawShape, Paragraph extends { te
             if (start.offset < end.offset) {
                 session.execute(at.edit({ replaceText: { range: { start, end }, fragment: { blocks: [] } } }));
             }
-            return { at: start };
+            return { start };
         },
     });
 }

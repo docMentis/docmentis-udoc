@@ -12,8 +12,8 @@ const A1 = /^\$?([A-Za-z]{1,3})\$?([1-9]\d*)$/u;
 /** Where comments are in a workbook: the sheet they're on, by name. */
 const address = { sheet: z.string().describe("The sheet's name, as get_structure and find_text give it.") };
 
-/** What a comment is on, past its sheet: a cell. */
-const anchor = { cell: z.string().regex(A1).describe("The cell it's on, such as `B3`.") };
+/** What a comment is on: a cell on a sheet. */
+const anchor = { ...address, cell: z.string().regex(A1).describe("The cell it's on, such as `B3`.") };
 
 /** What a thread `list_comments` lists is on. */
 const on = {
@@ -42,7 +42,7 @@ export const spreadsheetComments = {
     },
 
     anchor,
-    anchorErrors: ["no_cell"],
+    anchorErrors: ["no_sheet", "no_cell"],
     commenting:
         "on a cell of a sheet, such as `B3`, as find_text gives it. A cell with a thread already takes a reply, " +
         "add_comment_reply's, rather than another thread.",
@@ -74,7 +74,7 @@ export const spreadsheetComments = {
         }
         return { opening, comments };
     },
-} as const satisfies OfficeComments<typeof address, "no_sheet", typeof anchor, "no_cell", typeof on>;
+} as const satisfies OfficeComments<typeof address, "no_sheet", typeof anchor, "no_sheet" | "no_cell", typeof on>;
 
 /** The id of the sheet named `name`. Rejects with a `no_sheet` `ToolError` for a name no sheet has. */
 function sheetNamed(session: WasmSession, name: string): string {

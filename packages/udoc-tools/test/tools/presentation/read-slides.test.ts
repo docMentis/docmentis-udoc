@@ -100,7 +100,7 @@ test("a slide's shapes are told back to front, by what they are and what they sa
                         shapes: [{ id: "label", name: "TextBox 11", kind: "shape", text: "Up 4%", source }],
                     },
                 ],
-                notes: { text: "Speak slowly.", source: `${source}&notes=true` },
+                notes: { text: "Speak slowly.", source: `${source}&notes=true`, shape: "body" },
             },
         ],
     });

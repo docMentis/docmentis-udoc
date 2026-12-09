@@ -85,11 +85,11 @@ the packages here call through — is documented with the engine, not here.
   editing tools take; the defects in the flat report it replaced, and the order
   it lands in.
 - [Tools Addresses](tools-addresses.md) — how the editing tools are told where
-  to act (proposed): `at`, a path a step a level, each step one level of the
-  command the tool runs, found in the one before, in the vocabulary the reads
-  and a selection use; text at any depth reachable, a table in a cell or a text
-  box in one; what the reads give, what it costs in tool definitions, measured,
-  and why not the selection's own nested form.
+  to act: `at`, a path a step a level, each step one level of the command the
+  tool runs, found in the one before, in the vocabulary the reads and a
+  selection use, its order in the tool's schema; text at any depth reachable, a
+  table in a cell or a text box in one; what the reads give, what it costs in
+  tool definitions, measured, and why not the selection's own nested form.
 
 ### Examples
 

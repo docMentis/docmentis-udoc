@@ -67,8 +67,7 @@ test("live: a slide put on another layout, its new placeholders filled, and undo
             [["title", undefined]],
         );
         await callTool(session, "replace_text", {
-            slide: before.id,
-            shape: placeholders[0]!.id,
+            at: [{ slide: before.id }, { shape: placeholders[0]!.id }],
             paragraphs: [{ text: "Overview" }],
         });
         const after = await read();

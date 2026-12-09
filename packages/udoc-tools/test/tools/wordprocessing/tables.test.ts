@@ -15,6 +15,7 @@ import type { TextBlock, UDocCommand } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
+import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { live, withSample } from "../../live.ts";
 import { documentSession, executing, paragraph, table } from "../../model.ts";
 
@@ -48,7 +49,7 @@ function tableEdits(commands: UDocCommand[]): unknown[] {
     });
 }
 
-const at = { section: "section0", table: "table" } as const;
+const at = { at: [{ section: "section0" }] as SectionTextPath, table: "table" };
 
 test("a Word table's cells are set, its rows and columns inserted and deleted, as a slide's are", async () => {
     const { session, commands, steps } = document();
@@ -61,7 +62,7 @@ test("a Word table's cells are set, its rows and columns inserted and deleted, a
             ],
         },
     );
-    await callTool(session, "add_table_rows", { ...at, at: 2 });
+    await callTool(session, "add_table_rows", { ...at, row: 2 });
     await callTool(session, "add_table_columns", { ...at });
     await callTool(session, "delete_table_rows", { ...at, rows: [1] });
     await callTool(session, "delete_table_columns", { ...at, columns: [2] });
@@ -139,14 +140,14 @@ test("a section, a table or a row there isn't is refused, and nothing is edited"
         });
     };
     await refused(
-        callTool(session, "add_table_rows", { section: "section9", table: "table" }),
+        callTool(session, "add_table_rows", { at: [{ section: "section9" }], table: "table" }),
         "no_section",
         /no section with the id section9/u,
     );
     await refused(
-        callTool(session, "add_table_columns", { section: "section0", table: "x" }),
+        callTool(session, "add_table_columns", { at: [{ section: "section0" }], table: "x" }),
         "no_table",
-        /^Section section0 has no table with the id x/u,
+        /^Section section0's text has no table with the id x/u,
     );
     await refused(
         callTool(session, "delete_table_rows", { ...at, rows: [2, 1] }),
@@ -169,10 +170,10 @@ test("live: a Word table filled, grown, formatted and shrunk, each one step, the
         const cellsOf = async () => (await read()).blocks.find((block) => block.table === "0-2a")!.cells!;
         const before = (await cellsOf()).map((row) => row.map(({ text }) => text));
         assert.deepEqual([before.length, before[0]!.length], [6, 4]);
-        const at = { section, table: "0-2a" };
+        const at = { at: [{ section }] as SectionTextPath, table: "0-2a" };
 
         await callTool(session, "set_table_cells", { ...at, cells: [{ row: 2, column: 1, text: "Artemis I" }] });
-        await callTool(session, "add_table_rows", { ...at, at: 2 });
+        await callTool(session, "add_table_rows", { ...at, row: 2 });
         const { table } = await callTool(session, "add_table_columns", { ...at });
         assert.deepEqual([table.length, table[0]!.length], [7, 5]);
         assert.deepEqual(table[1], ["", "", "", "", ""]);

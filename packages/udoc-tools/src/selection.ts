@@ -56,7 +56,7 @@ export type ShapeTold =
     | { shapeTable: { shape: ShapeNamed; selection: TableTold } };
 
 const shapeNamed = z.object({
-    id: z.string().describe("Its id, as an address's `shape` and the shape tools take it."),
+    id: z.string().describe("Its id: a step's `shape`, and one of the shape tools' `shapes`."),
     name: z.string().describe("Its name, such as `Title 1`. Empty for a shape without one."),
 });
 
@@ -70,8 +70,8 @@ export const textSelection: z.ZodType<TextTold> = z
         z.object({
             range: z
                 .object({
-                    start: pointer.describe("Where it starts, as an address's `start` takes it."),
-                    end: pointer.describe("Where it ends, as an address's `end` takes it: `start`, for a caret."),
+                    start: pointer.describe("Where it starts, as the editing tools take `start`."),
+                    end: pointer.describe("Where it ends, as they take `end`: `start`, for a caret."),
                     text: z
                         .string()
                         .describe(`The text selected, ${excerpt}. Empty for a caret, where what they type goes.`),
@@ -81,7 +81,7 @@ export const textSelection: z.ZodType<TextTold> = z
         z.object({
             table: z
                 .object({
-                    table: z.string().describe("The table's id, as an address's `table` takes it."),
+                    table: z.string().describe("The table's id: a cell's step's `table`."),
                     get selection(): z.ZodType<TableTold> {
                         return tableSelection;
                     },
@@ -91,7 +91,7 @@ export const textSelection: z.ZodType<TextTold> = z
         z.object({
             drawing: z
                 .object({
-                    drawing: z.string().describe("The drawing's id, as an address's `drawing` takes it."),
+                    drawing: z.string().describe("The drawing's id: a step's `drawing`, with the `shape` in it."),
                     get selection(): z.ZodType<ShapeTold> {
                         return shapeSelection;
                     },
@@ -244,7 +244,7 @@ function named({ id, nonVisual }: AnyShape): ShapeNamed {
     return { id, name: nonVisual.name };
 }
 
-/** An engine pointer, as a tool's address takes it back. */
+/** An engine pointer, as a tool takes it back. */
 function given({ offset, markup }: { offset: number; markup?: string }): PointerGiven {
     return markup !== undefined ? { offset, markup } : { offset };
 }

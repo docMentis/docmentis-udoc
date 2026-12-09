@@ -16,7 +16,7 @@ export function addTableRows<Address extends z.ZodRawShape, Code extends string,
             "grows taller to hold them. Returns what every cell says after: set_table_cells fills them.",
         input: z.strictObject({
             ...office.address,
-            at: z
+            row: z
                 .int()
                 .min(1)
                 .optional()
@@ -29,8 +29,8 @@ export function addTableRows<Address extends z.ZodRawShape, Code extends string,
         docTypes: [office.docType],
         run: async (session, input) => {
             const table = tableIn(session, office, input);
-            const { at, count } = input as unknown as { at?: number; count: number };
-            session.execute(table.edit(rowsInserted(table, at, count, minting(session))));
+            const { row, count } = input as unknown as { row?: number; count: number };
+            session.execute(table.edit(rowsInserted(table, row, count, minting(session))));
             return textNow(session, office, input);
         },
     });

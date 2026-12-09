@@ -56,11 +56,12 @@ const OTHERS =
     'says, is what they mean by "this" or "here". Call it again when you need it current.';
 
 const ADDRESSES =
-    "The tools that change text take its address, as a read or find_text gives it: what holds the text, by ids, " +
-    "which never change as a slide's number or a paragraph's place does; `start` and `end` in it; and `quote`, the " +
-    "text you mean. Give the quote: the tool checks it before it changes anything, finds the text again where " +
-    "others' edits have moved it, and fails where they've changed it. Then read it again, rather than guessing " +
-    "where it went.";
+    "The tools that change text take `at`, the path to it, a step a level, as a read or find_text gives it: a " +
+    "slide, then a shape on it; a section, then a cell of a table in it, then a text box in that cell. Each step " +
+    "names what it reaches by ids, which never change as a slide's number or a paragraph's place does, in what the " +
+    "step before reaches. Beside `at` go `start` and `end` in that text, and `quote`, the text you mean. Give the " +
+    "quote: the tool checks it before it changes anything, finds the text again where others' edits have moved " +
+    "it, and fails where they've changed it. Then read it again, rather than guessing where it went.";
 
 const FINDING =
     "Find your way before you read it all: get_structure says what the document holds, find_text finds what you're " +

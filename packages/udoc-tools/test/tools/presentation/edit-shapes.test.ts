@@ -63,17 +63,20 @@ async function refused(call: Promise<unknown>, code: string, message: RegExp): P
 
 test("each asks for its one edit, of each shape once, a group's shapes too", async () => {
     const { session, commands, steps } = slideOf();
-    assert.deepEqual(await callTool(session, "delete_shapes", { slide: "s1", shapes: ["a", "t", "a"] }), {
+    assert.deepEqual(await callTool(session, "delete_shapes", { at: [{ slide: "s1" }], shapes: ["a", "t", "a"] }), {
         deleted: 2,
     });
-    assert.deepEqual(await callTool(session, "set_shapes_hidden", { slide: "s1", shapes: ["g"], hidden: true }), {});
-    await callTool(session, "set_shapes_hidden", { slide: "s1", shapes: ["b"], hidden: false });
     assert.deepEqual(
-        await callTool(session, "set_shapes_fill", { slide: "s1", shapes: ["t", "b"], fill: "#FF8000" }),
+        await callTool(session, "set_shapes_hidden", { at: [{ slide: "s1" }], shapes: ["g"], hidden: true }),
         {},
     );
-    await callTool(session, "set_shapes_fill", { slide: "s1", shapes: ["t"], fill: "none" });
-    await callTool(session, "set_shapes_fill", { slide: "s1", shapes: ["t"], fill: "accent2" });
+    await callTool(session, "set_shapes_hidden", { at: [{ slide: "s1" }], shapes: ["b"], hidden: false });
+    assert.deepEqual(
+        await callTool(session, "set_shapes_fill", { at: [{ slide: "s1" }], shapes: ["t", "b"], fill: "#FF8000" }),
+        {},
+    );
+    await callTool(session, "set_shapes_fill", { at: [{ slide: "s1" }], shapes: ["t"], fill: "none" });
+    await callTool(session, "set_shapes_fill", { at: [{ slide: "s1" }], shapes: ["t"], fill: "accent2" });
     assert.deepEqual(edits(commands), [
         [{ slide: "s1" }, { deleteShapes: { ids: ["a", "t"] } }],
         [{ slide: "s1" }, { setShapeHidden: { ids: ["g"], hidden: true } }],
@@ -98,8 +101,8 @@ test("each asks for its one edit, of each shape once, a group's shapes too", asy
 
 test("a line takes what's given over each shape's own, the rest of it kept, all one step", async () => {
     const { session, commands, steps } = slideOf();
-    await callTool(session, "patch_shapes_line", { slide: "s1", shapes: ["t", "a"], width: 4, dash: "dash" });
-    await callTool(session, "patch_shapes_line", { slide: "s1", shapes: ["t"], color: "none" });
+    await callTool(session, "patch_shapes_line", { at: [{ slide: "s1" }], shapes: ["t", "a"], width: 4, dash: "dash" });
+    await callTool(session, "patch_shapes_line", { at: [{ slide: "s1" }], shapes: ["t"], color: "none" });
     const none = { cap: null, compound: null, align: null, join: null, headEnd: null, tailEnd: null };
     assert.deepEqual(edits(commands), [
         [{ slide: "s1" }, { setShapeLine: { ids: ["t"], line: { ...LINE, width: 4, dash: { preset: "dash" } } } }],
@@ -116,7 +119,7 @@ test("a line takes what's given over each shape's own, the rest of it kept, all 
 test("how text sits in a shape is patched, by the engine's names for each", async () => {
     const { session, commands } = slideOf();
     await callTool(session, "patch_shapes_text_body_properties", {
-        slide: "s1",
+        at: [{ slide: "s1" }],
         shapes: ["t"],
         anchor: "middle",
         insetLeft: 0,
@@ -127,7 +130,7 @@ test("how text sits in a shape is patched, by the engine's names for each", asyn
         autofit: "shrinkText",
     });
     await callTool(session, "patch_shapes_text_body_properties", {
-        slide: "s1",
+        at: [{ slide: "s1" }],
         shapes: ["t"],
         autofit: "resizeShape",
     });
@@ -156,28 +159,32 @@ test("how text sits in a shape is patched, by the engine's names for each", asyn
 test("a shape or a slide there isn't, or nothing to set, is refused, naming it, and nothing is edited", async () => {
     const { session, commands } = slideOf();
     await refused(
-        callTool(session, "delete_shapes", { slide: "s1", shapes: ["t", "x", "y"] }),
+        callTool(session, "delete_shapes", { at: [{ slide: "s1" }], shapes: ["t", "x", "y"] }),
         "no_shape",
         /id x, y\.$/u,
     );
     await refused(
-        callTool(session, "set_shapes_hidden", { slide: "s1", shapes: ["x"], hidden: true }),
+        callTool(session, "set_shapes_hidden", { at: [{ slide: "s1" }], shapes: ["x"], hidden: true }),
         "no_shape",
         /x/u,
     );
-    await refused(callTool(session, "delete_shapes", { slide: "s9", shapes: ["t"] }), "no_slide", /`s9`/u);
+    await refused(callTool(session, "delete_shapes", { at: [{ slide: "s9" }], shapes: ["t"] }), "no_slide", /`s9`/u);
     await refused(
-        callTool(session, "set_shapes_fill", { slide: "s1", shapes: ["t"], fill: "red" }),
+        callTool(session, "set_shapes_fill", { at: [{ slide: "s1" }], shapes: ["t"], fill: "red" }),
         "invalidRequest",
         /`#RRGGBB` or a theme's/u,
     );
     await refused(
-        callTool(session, "patch_shapes_line", { slide: "s1", shapes: ["t"] }),
+        callTool(session, "patch_shapes_line", { at: [{ slide: "s1" }], shapes: ["t"] }),
         "invalidRequest",
         /at least one of `color`, `width` and `dash`/u,
     );
     await refused(
-        callTool(session, "patch_shapes_text_body_properties", { slide: "s1", shapes: ["t", "g"], wrap: true }),
+        callTool(session, "patch_shapes_text_body_properties", {
+            at: [{ slide: "s1" }],
+            shapes: ["t", "g"],
+            wrap: true,
+        }),
         "no_text",
         /^Shape g is a group, which has no text/u,
     );
@@ -201,15 +208,20 @@ test("live: shapes hidden, shown, filled, outlined and deleted, then undone", li
         };
         const was = tree();
 
-        await callTool(session, "set_shapes_hidden", { slide: slide.id, shapes: [title], hidden: true });
+        await callTool(session, "set_shapes_hidden", { at: [{ slide: slide.id }], shapes: [title], hidden: true });
         assert.equal(await hidden(title), true);
-        await callTool(session, "set_shapes_hidden", { slide: slide.id, shapes: [title], hidden: false });
+        await callTool(session, "set_shapes_hidden", { at: [{ slide: slide.id }], shapes: [title], hidden: false });
         assert.equal(await hidden(title), undefined);
 
-        await callTool(session, "set_shapes_fill", { slide: slide.id, shapes: [star], fill: "accent2" });
-        await callTool(session, "patch_shapes_line", { slide: slide.id, shapes: [star], color: "#FF0000", width: 6 });
+        await callTool(session, "set_shapes_fill", { at: [{ slide: slide.id }], shapes: [star], fill: "accent2" });
+        await callTool(session, "patch_shapes_line", {
+            at: [{ slide: slide.id }],
+            shapes: [star],
+            color: "#FF0000",
+            width: 6,
+        });
         await callTool(session, "patch_shapes_text_body_properties", {
-            slide: slide.id,
+            at: [{ slide: slide.id }],
             shapes: [title],
             anchor: "bottom",
             autofit: "shrinkText",
@@ -221,7 +233,7 @@ test("live: shapes hidden, shown, filled, outlined and deleted, then undone", li
         );
         assert.equal(node(title).textBody?.properties.anchor, "bottom");
 
-        await callTool(session, "delete_shapes", { slide: slide.id, shapes: [title, star] });
+        await callTool(session, "delete_shapes", { at: [{ slide: slide.id }], shapes: [title, star] });
         const after = (await shapes()).shapes.map(({ id }) => id);
         assert.equal(after.length, slide.shapes.length - 2);
         assert.ok(!after.includes(title) && !after.includes(star));

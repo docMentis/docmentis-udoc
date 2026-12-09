@@ -7,41 +7,36 @@ import { partOf } from "../../edit.ts";
 import { ToolError } from "../../error.ts";
 import { commentedRanges, readUnits } from "../../text.ts";
 import type { CommentsAt, OfficeComments } from "../drawing/comment/office.ts";
-import { addressIn, RANGE_ERRORS, rangeGivenIn } from "../drawing/text/office.ts";
-import { type SectionAddress, sectionAddress, sectionTexts, sectionTextAt } from "./address.ts";
+import { RANGE_ERRORS, rangeGivenIn } from "../drawing/text/office.ts";
+import { SECTION_TEXT_ERRORS, type SectionTextPath, sectionTextAt, sectionTextPath, textsIn } from "./address.ts";
 
 /** The document's comments, every reply among them: none for a document without. */
 function documentComments(session: WasmSession): Comment[] {
     return session.wordprocessing.model.comments.dump()?.comments ?? [];
 }
 
-/** Where a comment's marks are: the text they're in, where that is, and what they bracket. */
+/** Where a comment's marks are: the path to the text they're in, where that is, and what they bracket. */
 interface Marked {
-    address: SectionAddress;
-    /** The order of the section, then of the text in it, then of the place in that. */
-    order: readonly [number, number, number];
+    at: SectionTextPath;
+    /** The order of the section, then of the text in it, a level each, then of the place in that. */
+    order: readonly number[];
     start: TextStoryPointer;
     end: TextStoryPointer;
     quote: string;
 }
 
-/** What a thread `list_comments` lists is on: text, by its address. */
+/** What a thread `list_comments` lists is on: text, by the path to it. */
 const on = {
-    section: z
-        .string()
+    at: sectionTextPath
         .optional()
-        .describe("The id of the section the text it's on is in. Absent for a header's or a footer's."),
-    table: z.string().optional().describe("A table's id, for text in a cell of it."),
-    row: z.int().min(1).optional().describe("That cell's row, counting from 1."),
-    column: z.int().min(1).optional().describe("Its column, counting from 1."),
-    drawing: z.string().optional().describe("A text box's id, for text in it."),
+        .describe("The path to the text it's on, as the editing tools take it. Absent for a header's or a footer's."),
     start: pointer.optional().describe("Where the text it's on starts."),
     end: pointer.optional().describe("Where it ends."),
     quote: z.string().optional().describe("The text it's on."),
 };
 
-/** What a comment is on: text at an address. */
-const anchor = { ...sectionAddress, ...range };
+/** What a comment is on: text, by the path to it. */
+const anchor = { at: sectionTextPath, ...range };
 
 /**
  * A Word document's comments, as the comment tools act on them: the
@@ -61,25 +56,25 @@ export const wordprocessingComments = {
     }),
 
     anchor,
-    anchorErrors: ["no_section", "no_table", "no_cell", "no_drawing", "no_text", ...RANGE_ERRORS],
+    anchorErrors: [...SECTION_TEXT_ERRORS, ...RANGE_ERRORS],
     commenting:
-        "on text between `start` and `end`, or that `quote` says, in a section's text, as read_document or " +
-        "find_text gives it, a table cell's or a text box's.",
+        "on text between `start` and `end`, or that `quote` says, in the text `at` reaches, as read_document or " +
+        "find_text gives it.",
     inserting: (session, input) => {
-        const address: SectionAddress = addressIn({ address: sectionAddress }, input);
-        const at = sectionTextAt(session, address);
+        const { at } = input as { at: SectionTextPath };
+        const text = sectionTextAt(session, at);
         const given = rangeGivenIn(input);
-        if (address.table === undefined && address.drawing === undefined && !partOf(given)) {
+        if (at.length === 1 && !partOf(given)) {
             throw new ToolError("bad_range", "Give the `start` and `end` of the text it's on, or its `quote`.");
         }
-        if (!at.story) throw new ToolError("no_text", `${capital(at.name)} is empty.`);
-        const story = at.story.id;
-        const found = rangeIn(at.story, at.name, given);
+        if (!text.story) throw new ToolError("no_text", `${capital(text.name)} is empty.`);
+        const story = text.story.id;
+        const found = rangeIn(text.story, text.name, given);
         return (comment) => ({ wordprocessing: { insertComment: { story, range: found, comment } } });
     },
 
     listed: "in the document, in the order of the text they're on",
-    said: "the text it's on, quoted, with its address",
+    said: "the text it's on, quoted, with the path to it and where it is",
     on,
     threads: (session) => {
         const comments = documentComments(session);
@@ -88,14 +83,14 @@ export const wordprocessingComments = {
         for (const [index, section] of model.root.sectionIds().entries()) {
             const body = model.root.section(section).story();
             if (!body) continue;
-            for (const [place, { address, story }] of sectionTexts(section, body).entries()) {
+            for (const { at, story, order: place } of textsIn(body, [{ section }])) {
                 const ranges = commentedRanges(story);
                 if (ranges.size === 0) continue;
                 const units = readUnits(story);
                 for (const [id, { start, end }] of ranges) {
                     marked.set(id, {
-                        address,
-                        order: [index, place, start],
+                        at,
+                        order: [index, ...place, start],
                         start: { offset: start },
                         end: { offset: end },
                         quote: units.slice(start, end).join(""),
@@ -110,7 +105,7 @@ export const wordprocessingComments = {
                 const at = marked.get(comment.id);
                 return {
                     comment,
-                    on: () => (at ? { ...at.address, start: at.start, end: at.end, quote: at.quote } : {}),
+                    on: () => (at ? { at: at.at, start: at.start, end: at.end, quote: at.quote } : {}),
                 };
             });
         return { opening, comments };
@@ -119,12 +114,20 @@ export const wordprocessingComments = {
     Record<never, never>,
     never,
     typeof anchor,
-    "no_section" | "no_table" | "no_cell" | "no_drawing" | "no_text" | (typeof RANGE_ERRORS)[number],
+    (typeof SECTION_TEXT_ERRORS)[number] | (typeof RANGE_ERRORS)[number],
     typeof on
 >;
 
-/** The order of two threads by where their text is, those on no text a tool reads last. */
+/**
+ * The order of two threads by where their text is, those on no text a tool
+ * reads last: a text a cell or a drawing holds where it is in the text that
+ * holds it, before what follows it there.
+ */
 function order(a: Marked | undefined, b: Marked | undefined): number {
     if (!a || !b) return (a ? 0 : 1) - (b ? 0 : 1);
-    return a.order[0] - b.order[0] || a.order[1] - b.order[1] || a.order[2] - b.order[2];
+    for (let i = 0; i < Math.min(a.order.length, b.order.length); i++) {
+        const by = a.order[i]! - b.order[i]!;
+        if (by !== 0) return by;
+    }
+    return a.order.length - b.order.length;
 }

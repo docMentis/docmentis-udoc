@@ -2,8 +2,10 @@
  * `read_document` in a Word document: its body's paragraphs and tables in
  * reading order, section by section, each where it is in its section's text,
  * each paragraph with the style it's in, its text with its tracked changes
- * made and the pictures and text boxes in it, each table with its id and
- * cells, each with where its text is; a read from a place, starting with the block it's in; stopping short
+ * made and the pictures and text boxes in it, each text box with the shape
+ * its text is in, each table with its id and cells, each with where its text
+ * is and the tables and drawings it holds; a read from a place, starting
+ * with the block it's in; stopping short
  * at its size limit, saying where to go on; and, live, the demo's sample
  * document's.
  */
@@ -11,7 +13,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ParagraphStyleSummary, ShapeNode, TextBlock, TextSpan } from "@docmentis/udoc-wasm";
+import type { ParagraphStyleSummary, ShapeNode, TextBlock, TextSpan, TextStory } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { parseSource } from "../../../src/source.ts";
@@ -35,6 +37,17 @@ function picture(id: string, name: string, alt: string | null): ShapeNode {
 }
 
 test("a document's paragraphs and tables are told in reading order, section by section, each where it is", async () => {
+    // Cell 2, 2 holds a table of its own and a text box, read as the body's are.
+    const outer = table([
+        ["Mission", "Status"],
+        ["Artemis II", ""],
+    ]);
+    const nested = (outer.rows[1] as { regular: { cells: { regular: { body: { story: TextStory } } }[] } }).regular
+        .cells[1]!.regular.body.story;
+    (nested.blocks as TextBlock[]).push(
+        { table: { table: { ...table([["Go"]]), id: "inner" } } } as unknown as TextBlock,
+        paragraph([drawing("d3", shape("t2", "Text Box 3", { text: ["Crewed"] }), 50, 20)]),
+    );
     const session = documentSession(
         [
             [
@@ -52,14 +65,7 @@ test("a document's paragraphs and tables are told in reading order, section by s
                 } as unknown as TextBlock,
             ],
             [
-                {
-                    table: {
-                        table: table([
-                            ["Mission", "Status"],
-                            ["Artemis II", ""],
-                        ]),
-                    },
-                } as unknown as TextBlock,
+                { table: { table: outer } } as unknown as TextBlock,
                 paragraph(
                     [
                         drawing("d1", picture("p1", "Picture 1", " The rocket "), 200, 400),
@@ -132,7 +138,26 @@ test("a document's paragraphs and tables are told in reading order, section by s
                                 { text: "Mission", source: cell },
                                 { text: "Status", source: cell },
                             ],
-                            [{ text: "Artemis II", source: cell }, { text: "" }],
+                            [
+                                { text: "Artemis II", source: cell },
+                                // Its text, short of the table's and the text box's, is two empty lines.
+                                {
+                                    text: "\n",
+                                    tables: [{ table: "inner", cells: [[{ text: "Go", source: cell }]] }],
+                                    drawings: [
+                                        {
+                                            id: "d3",
+                                            name: "Text Box 3",
+                                            kind: "shape",
+                                            width: 50,
+                                            height: 20,
+                                            shape: "t2",
+                                            text: "Crewed",
+                                            source: cell,
+                                        },
+                                    ],
+                                },
+                            ],
                         ],
                     },
                     {
@@ -157,6 +182,7 @@ test("a document's paragraphs and tables are told in reading order, section by s
                                 kind: "shape",
                                 width: 100,
                                 height: 50.5,
+                                shape: "t1",
                                 text: "Callout\ntwo",
                                 // A text box's text is all of its story.
                                 source: "udoc:text?story=story",

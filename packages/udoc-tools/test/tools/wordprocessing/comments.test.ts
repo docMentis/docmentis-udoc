@@ -96,7 +96,7 @@ test("threads are listed in the order of their text, with replies, quote and add
     });
     const onYear = {
         ...said("onYear", "Was it 2021?", "2026-12-07T10:00:00Z"),
-        section: "section0",
+        at: [{ section: "section0" }],
         start: { offset: 11 },
         end: { offset: 15 },
         quote: "2021",
@@ -104,7 +104,7 @@ test("threads are listed in the order of their text, with replies, quote and add
     };
     const onSecond = {
         ...said("onSecond", "Earlier, but later in the text", "2026-12-07T09:00:00Z"),
-        section: "section1",
+        at: [{ section: "section1" }],
         start: { offset: 1 },
         end: { offset: 7 },
         quote: "Second",
@@ -115,10 +115,7 @@ test("threads are listed in the order of their text, with replies, quote and add
     const onCell = {
         ...said("onCell", "Cell?"),
         resolved: true,
-        section: "section0",
-        table: "table",
-        row: 1,
-        column: 1,
+        at: [{ section: "section0" }, { table: "table", row: 1, column: 1 }],
         start: { offset: 1 },
         end: { offset: 5 },
         quote: "Cell",
@@ -132,14 +129,17 @@ test("threads are listed in the order of their text, with replies, quote and add
 test("a comment goes on text in a section, by its range or its quote, or a cell's, signed by the agent", async () => {
     const { session, commands } = document();
     const added = [
-        await callTool(session, "add_comment", { section: "section0", quote: "Launch", text: "Hi" }),
+        await callTool(session, "add_comment", { at: [{ section: "section0" }], quote: "Launch", text: "Hi" }),
         await callTool(
             session,
             "add_comment",
-            { section: "section0", start: { offset: 0 }, end: { offset: 6 }, text: "a <b>\nc" },
+            { at: [{ section: "section0" }], start: { offset: 0 }, end: { offset: 6 }, text: "a <b>\nc" },
             { agentName: "Claude" },
         ),
-        await callTool(session, "add_comment", { section: "section0", table: "table", row: 1, column: 1, text: "All" }),
+        await callTool(session, "add_comment", {
+            at: [{ section: "section0" }, { table: "table", row: 1, column: 1 }],
+            text: "All",
+        }),
     ];
     assert.deepEqual(added, [{ id: "id1" }, { id: "id2" }, { id: "id3" }]);
     const xhtml = (inner: string) => `<body xmlns="http://www.w3.org/1999/xhtml">${inner}</body>`;
@@ -190,16 +190,20 @@ test("what isn't there is refused before anything is edited", async () => {
         });
     };
     await refused(
-        callTool(session, "add_comment", { section: "section0", text: "?" }),
+        callTool(session, "add_comment", { at: [{ section: "section0" }], text: "?" }),
         "bad_range",
         /^Give the `start` and `end` of the text it's on, or its `quote`/u,
     );
     await refused(
-        callTool(session, "add_comment", { section: "section0", quote: "2022", text: "?" }),
+        callTool(session, "add_comment", { at: [{ section: "section0" }], quote: "2022", text: "?" }),
         "no_match",
         /^Section section0's text doesn't say `2022`/u,
     );
-    await refused(callTool(session, "add_comment", { section: "x", quote: "a", text: "?" }), "no_section", /id x/u);
+    await refused(
+        callTool(session, "add_comment", { at: [{ section: "x" }], quote: "a", text: "?" }),
+        "no_section",
+        /id x/u,
+    );
     await refused(
         callTool(session, "add_comment_reply", { comment: "x", text: "?" }),
         "no_comment",
@@ -224,14 +228,11 @@ test("live: threads on words and on a cell added, answered, resolved and deleted
         const onWords = await callTool(
             session,
             "add_comment",
-            { section, start: paragraph.start, end: paragraph.end, quote: "return humans", text: "Crew?" },
+            { at: [{ section }], start: paragraph.start, end: paragraph.end, quote: "return humans", text: "Crew?" },
             claude,
         );
         const onCell = await callTool(session, "add_comment", {
-            section,
-            table: grid.table!,
-            row: 3,
-            column: 1,
+            at: [{ section }, { table: grid.table!, row: 3, column: 1 }],
             text: "Date?",
         });
         const reply = await callTool(session, "add_comment_reply", { comment: onWords.id, text: "Yes" });
@@ -239,14 +240,12 @@ test("live: threads on words and on a cell added, answered, resolved and deleted
 
         const all = (await callTool(session, "list_comments", { resolved: true })).threads as Threads;
         assert.deepEqual(
-            all.map(({ id, author, text, resolved, table, row, column, quote, replies }) => ({
+            all.map(({ id, author, text, resolved, at, quote, replies }) => ({
                 id,
                 author,
                 text,
                 resolved,
-                table,
-                row,
-                column,
+                cell: at?.[1],
                 quote,
                 replies: replies.map((one) => one.text),
             })),
@@ -256,9 +255,7 @@ test("live: threads on words and on a cell added, answered, resolved and deleted
                     author: "Claude",
                     text: "Crew?",
                     resolved: true,
-                    table: undefined,
-                    row: undefined,
-                    column: undefined,
+                    cell: undefined,
                     quote: "return humans",
                     replies: ["Yes"],
                 },
@@ -267,9 +264,7 @@ test("live: threads on words and on a cell added, answered, resolved and deleted
                     author: "AI",
                     text: "Date?",
                     resolved: undefined,
-                    table: grid.table,
-                    row: 3,
-                    column: 1,
+                    cell: { table: grid.table, row: 3, column: 1 },
                     quote: "Artemis II",
                     replies: [],
                 },

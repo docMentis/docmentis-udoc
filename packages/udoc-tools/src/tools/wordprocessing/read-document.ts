@@ -1,27 +1,42 @@
-import type { ParagraphStyleSummary, TextDrawing, TextParagraph, TextStoryPointer } from "@docmentis/udoc-wasm";
+import type { ParagraphStyleSummary, Table, TextDrawing, TextParagraph, TextStoryPointer } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { pointer, source, sourcedText } from "../../address.ts";
 import { ToolError } from "../../error.ts";
 import { anyShape, kindOf, SHAPE_KINDS, type ShapeKind } from "../../shapes.ts";
 import { sourceUri } from "../../source.ts";
-import { type CellRead, tableCells } from "../../table.ts";
-import { blocksOf, drawingsIn, type PlacedBlock, paragraphText, readText } from "../../text.ts";
+import { gridOf, tableCells } from "../../table.ts";
+import { blocksOf, drawingsIn, drawingsOf, type PlacedBlock, paragraphText, readText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 
 /** The most characters of blocks one call gives back, as JSON: some 15,000 tokens. */
 const LIMIT = 60_000;
 
 /** A picture or a shape in the text, as read. */
-interface DrawingRead {
+export interface DrawingRead {
     id: string;
     name: string;
     kind: ShapeKind;
     width: number;
     height: number;
-    text?: string;
-    source?: string;
-    alt?: string;
+    shape?: string | undefined;
+    text?: string | undefined;
+    source?: string | undefined;
+    alt?: string | undefined;
+}
+
+/** A table, as read: its id and its cells. */
+export interface TableRead {
+    table: string;
+    cells: CellBlocksRead[][];
+}
+
+/** A table's cell, as read: its text, where that is, and the tables and drawings in it. */
+export interface CellBlocksRead {
+    text: string;
+    source?: string | undefined;
+    tables?: TableRead[] | undefined;
+    drawings?: DrawingRead[] | undefined;
 }
 
 /** A block of a section's body, as read: a paragraph, or a table. */
@@ -33,22 +48,48 @@ interface BlockRead {
     text?: string;
     source?: string;
     table?: string;
-    cells?: CellRead[][];
+    cells?: CellBlocksRead[][];
     drawings?: DrawingRead[];
 }
 
 const drawing = z.object({
-    id: z.string().describe("Its id: a text box's address's `drawing`, and one of the shape tools' `drawings`."),
+    id: z.string().describe("Its id: a step's `drawing`, and one of the shape tools' `drawings`."),
     name: z.string().describe("Its name, such as `Picture 1`. Empty for one without."),
     kind: z
         .enum(SHAPE_KINDS)
         .describe("What it is: `picture` for an image, `shape` for a text box or a drawn shape, `group` for several."),
     width: z.number().describe("Its width, in points, 72 to the inch."),
     height: z.number().describe("Its height, in points."),
+    shape: z
+        .string()
+        .optional()
+        .describe("The id of the shape its text is in: a step's `shape` beside `drawing`. Absent for one without."),
     text: z.string().optional().describe("A text box's text, a line per paragraph. Absent for one without text."),
     source: source.optional().describe("Where a text box's text is. Absent for one without text."),
     alt: z.string().optional().describe("Its alternative text, which describes a picture to who can't see it."),
 });
+
+/** A table's cells, as read: each with its text, and the tables and drawings in it, read alike. */
+const cells: z.ZodType<CellBlocksRead[][]> = z
+    .array(
+        z.array(
+            sourcedText("Its text, a line per paragraph.")
+                .extend({
+                    get tables() {
+                        return z
+                            .array(z.object({ table: z.string(), cells }))
+                            .optional()
+                            .describe("The tables in it, as a section's are read. Absent for a cell without.");
+                    },
+                    drawings: z.array(drawing).optional().describe("The pictures and shapes in it, in order."),
+                })
+                .meta({ id: "Cell" }),
+        ),
+    )
+    .describe(
+        "A table's cells, row by row, each with its text and where it is, and the tables and drawings in it: " +
+            "a cell's step's `row` and `column` are its place.",
+    );
 
 /** Where a read starts, or goes on from. */
 const place = z.strictObject({
@@ -62,9 +103,10 @@ export const wordprocessingReadDocument = defineTool({
     description:
         "Reads the body of the document, section by section, from its start or `from` a place in it: each " +
         "paragraph's text and the paragraph style it's in, such as `heading 1`, each table's cells, and the " +
-        "pictures and text boxes in the text. Each paragraph and table comes with the `start` and `end` of " +
-        "where it is in its section's text: with the section's id, the address the editing tools take, as " +
-        "find_text gives one for each match. Text reads with its tracked changes made. It doesn't read headers, " +
+        "pictures and text boxes in the text, a cell's tables and drawings read alike. Each paragraph and table " +
+        "comes with the `start` and `end` of where it is in its section's text: with `at` `[{ section }]`, what " +
+        "the editing tools take, as find_text gives them for each match; a cell's text or a text box's is a step " +
+        "further, by the ids and places it's read with. Text reads with its tracked changes made. It doesn't read headers, " +
         "footers, footnotes or comments, or say how text looks beyond its style. On a large document it stops " +
         "short to keep its answer short, and `next` says where to go on: find_text finds the text you need. " +
         "Others may be editing as you read, which moves what follows their edit, so an edit quotes what it " +
@@ -79,7 +121,7 @@ export const wordprocessingReadDocument = defineTool({
     output: z.object({
         sections: z.array(
             z.object({
-                section: z.string().describe("Its id, every address in it starts with."),
+                section: z.string().describe("Its id: `at`'s first step, `{ section }`, for every text in it."),
                 blocks: z
                     .array(
                         z.object({
@@ -101,14 +143,8 @@ export const wordprocessingReadDocument = defineTool({
                                         "a page break a form feed, `\\f`.",
                                 ),
                             source: source.optional().describe("Where a paragraph's text is."),
-                            table: z.string().optional().describe("A table's id, a cell's address's `table`."),
-                            cells: z
-                                .array(z.array(sourcedText("Its text, a line per paragraph.")))
-                                .optional()
-                                .describe(
-                                    "A table's cells, row by row, each with its text and where it is: a cell's " +
-                                        "address's `row` and `column`.",
-                                ),
+                            table: z.string().optional().describe("A table's id, a cell's step's `table`."),
+                            cells: cells.optional(),
                             drawings: z
                                 .array(drawing)
                                 .optional()
@@ -182,7 +218,7 @@ function blockRead(
 ): BlockRead {
     if ("table" in block) {
         const { table } = block.table;
-        return { kind: "table", start, end, table: table.id, cells: tableCells(table, readText) };
+        return { kind: "table", start, end, ...tableRead(table) };
     }
     const { paragraph } = block;
     const style = styleOf(paragraph, named);
@@ -207,9 +243,34 @@ function styleOf(paragraph: TextParagraph, named: Map<string, string | undefined
     return undefined;
 }
 
-/** `drawing`, read: what it is, how large, a text box's text and where it is, and a picture's alt text. */
+/** `table`, read: its id, and each cell's text, where it is, and the tables and drawings in it, read alike. */
+function tableRead(table: Table): TableRead {
+    const read = tableCells(table, readText);
+    const grid = gridOf(table, "", "");
+    return {
+        table: table.id,
+        cells: grid.rows.map(({ cells: stories }, r) =>
+            stories.map((story, c) => {
+                const tables = blocksOf(story).flatMap(({ block }) =>
+                    "table" in block ? [tableRead(block.table.table)] : [],
+                );
+                const drawings = drawingsOf(story).map(({ drawing }) => drawingRead(drawing));
+                return {
+                    ...read[r]![c]!,
+                    ...(tables.length > 0 ? { tables } : {}),
+                    ...(drawings.length > 0 ? { drawings } : {}),
+                };
+            }),
+        ),
+    };
+}
+
+/**
+ * `drawing`, read: what it is, how large, a text box's text, the shape it's in
+ * and where it is, and a picture's alt text.
+ */
 function drawingRead({ id, extents, tree }: TextDrawing): DrawingRead {
-    const { nonVisual, textBody } = anyShape(tree.root);
+    const { id: shape, nonVisual, textBody } = anyShape(tree.root);
     const story = textBody?.story;
     const text = story ? readText(story) : "";
     const alt = nonVisual.description?.trim();
@@ -219,7 +280,7 @@ function drawingRead({ id, extents, tree }: TextDrawing): DrawingRead {
         kind: kindOf(tree.root),
         width: extents.width,
         height: extents.height,
-        ...(story && text.trim() ? { text, source: sourceUri({ story: story.id }) } : {}),
+        ...(story && text.trim() ? { shape, text, source: sourceUri({ story: story.id }) } : {}),
         ...(alt ? { alt } : {}),
     };
 }

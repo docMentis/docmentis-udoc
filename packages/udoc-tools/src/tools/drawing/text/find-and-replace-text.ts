@@ -31,7 +31,7 @@ export function findAndReplaceText<
                 .int()
                 .min(1)
                 .optional()
-                .describe("How many it left as they were, where no address reaches, such as in a header."),
+                .describe("How many it left as they were, where no `at` reaches, such as in a header."),
         }),
         readOnly: false,
         docTypes: [office.docType],

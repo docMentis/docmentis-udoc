@@ -9,11 +9,11 @@ import { defineTool } from "../../tool.ts";
 /** Which pages a header or footer is on, as get_structure names them. */
 const KINDS = ["default", "first", "even"] as const satisfies readonly HeaderFooterKind[];
 
-const section = z.string().describe("The section's id, as an address's `section` takes it.");
+const section = z.string().describe("The section's id: `at`'s `{ section }`.");
 
 const endpoint = z.object({
     section,
-    offset: z.int().min(0).describe("How far into the section's text it is, as an address's `start` and `end` count."),
+    offset: z.int().min(0).describe("How far into the section's text it is, as `start` and `end` count."),
 });
 
 const kind = (which: string) =>
@@ -61,9 +61,10 @@ export const wordprocessingGetEditorState = defineTool({
         "the page they're on and what they've selected, nested as the editor holds it: text in a section, a " +
             "header or a footer, or across sections; in a section's text a range of it, or what's selected in a " +
             "table or a drawing it holds, a cell's text or a text box's, say, and so on down. Each level is named " +
-            "by id, and the innermost has the text selected. The editing tools take text in a section's body, a " +
-            "cell of a table in it or a text box in it at the address its levels give: the `section`, the " +
-            "`table` with the cell's `row` and `column`, or the `drawing`, and the range's `start` and `end`. " +
+            "by id, and the innermost has the text selected. In a section's text, the levels on the way down give " +
+            "the steps of `at` the editing tools take: the `section` as `{ section }`, then a table's id with the " +
+            "cell's `row` and `column` as `{ table, row, column }`, or a drawing's with the id of the shape in it " +
+            "as `{ drawing, shape }`, and so on; the range's `start` and `end` go beside it. " +
             'What they\'ve selected is what they mean by "this" or "here".',
     ),
     input: z.strictObject({}),

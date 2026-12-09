@@ -2,6 +2,7 @@ import type { Affine, ShapeGroup, ShapeNode, ShapeTransform } from "@docmentis/u
 import * as z from "zod";
 
 import { ToolError } from "../../error.ts";
+import { slideStep } from "../../steps.ts";
 import { defineTool } from "../../tool.ts";
 import { type Box, SLIDES, exactBox, placer } from "./place.ts";
 import { shapeOn } from "./shapes.ts";
@@ -15,7 +16,7 @@ export const presentationSetShapeBox = defineTool({
         "upper left, a shape's in a group too. A group moves, sizes and turns with its shapes. Returns its box as " +
         "it now stands. render_slides shows how it looks.",
     input: z.strictObject({
-        slide: z.string().describe("The id of the slide the shape is on."),
+        at: z.tuple([slideStep]).describe("Where the shape is: `[{ slide }]`, the slide's id."),
         shape: z.string().describe("The shape's id, as read_slides gives it."),
         x: z
             .number()
@@ -39,7 +40,7 @@ export const presentationSetShapeBox = defineTool({
     errors: ["no_slide", "no_shape", "no_place"],
     readOnly: false,
     docTypes: ["presentation"],
-    run: async (session, { slide, shape, ...wanted }) => {
+    run: async (session, { at: [{ slide }], shape, ...wanted }) => {
         const { node, groups } = shapeOn(session, slide, shape);
         const n = session.presentation.model.root.slideIds().indexOf(slide) + 1;
         const { layout } = session.presentation;

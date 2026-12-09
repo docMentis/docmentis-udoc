@@ -91,25 +91,27 @@ listed once, by package. Its major and minor version are those of the
   `read_slides` reads a range of slides: each one's
   shapes back to front, with their names, kinds, placeholders, where they
   stand on the slide as laid out and their text, a table's cells and a
-  picture's alternative text, and its speaker notes, each text with where it
-  is as a `source`, and `render_slides`
+  picture's alternative text, and its speaker notes, with the shape they're
+  in, each text with where it is as a `source`, and `render_slides`
   draws a range of slides as pictures, PNGs 1,024 pixels on their long
   side, for the agent to see how they look; in a Word document,
   `read_document` reads its body section by section, from a place in it: each
   paragraph and table with where it is, each paragraph's text and style, a
-  table's id and cells, and the pictures and text boxes in the text, each
-  text, a cell's too, with where it is as a `source`;
+  table's id and cells, each cell with the tables and drawings it holds, and
+  the pictures and text boxes in the text, with the shape a text box's text
+  is in, each text, a cell's too, with where it is as a `source`;
   `find_text` finds text in a PDF, a presentation, a Word document or a
-  workbook, each match with its page and the words around it, and its address
-  and its `source`, or in a workbook its sheet and its cell; `list_comments` lists the comment
-  threads in a presentation, a Word document or a workbook, each with its
-  replies and what it's on, the text it's on quoted with its address or the
-  cell it's on; `find_and_replace_text` types new text over every match in a
-  presentation or a Word document, as Replace All does, as one step to undo,
-  leaving the selection as it was, and leaving a match no address reaches,
-  such as one in a Word document's header, but counting it;
-  `insert_text`, `delete_text` and `replace_text` insert, delete and replace
-  text at an address as paragraphs, as pasting and typing over it do, each in
+  workbook, each match with its page and the words around it, and the path to
+  its text and its `source`, or in a workbook its sheet and its cell;
+  `list_comments` lists the comment threads in a presentation, a Word
+  document or a workbook, each with its replies and what it's on, the text
+  it's on quoted with the path to it or the cell it's on;
+  `find_and_replace_text` types new text over every match in a presentation
+  or a Word document, as Replace All does, as one step to undo, leaving the
+  selection as it was, and leaving a match no path reaches, such as one in a
+  Word document's header, but counting it; `insert_text`, `delete_text` and
+  `replace_text` insert, delete and replace text as paragraphs, where a path
+  reaches, as pasting and typing over it do, each in
   the format where it goes or, in a Word document, the style it names;
   `patch_character_properties` and `patch_paragraph_properties` set the
   properties given of text and its paragraphs, as the Text tab sets each,
@@ -124,7 +126,7 @@ listed once, by package. Its major and minor version are those of the
   its cells, and `delete_shapes`, `set_shapes_hidden`, `set_shapes_fill`,
   `patch_shapes_line` and `patch_shapes_text_body_properties` delete, hide,
   fill and outline shapes and set how their text sits in them, in a Word
-  document the drawings in a section's text; in a presentation,
+  document the drawings in a text; in a presentation,
   `set_shape_box` moves, sizes and turns a shape to a box as `read_slides`
   gives one, a shape in a group too, `add_slide` adds a slide on a slide
   layout, its placeholders empty to fill,
@@ -135,12 +137,16 @@ listed once, by package. Its major and minor version are those of the
   shape, or in a workbook on a cell, answer a thread, resolve it and delete
   comments; and in a presentation, a Word document or a workbook `undo` and
   `redo` undo and redo the editor's own edits a step at a time, as its Undo
-  and Redo do, never another collaborator's. Text is addressed by what holds
-  it, a slide's shape, its speaker notes, a section of a Word document, a
-  table cell or a text box, and the engine's own pointers into it, `start`
-  and `end`, as the reads and `find_text` give them, with a `quote` of the
-  text meant there: a tool checks it before it changes anything, finding it
-  again where a collaborator's edit has moved it.
+  and Redo do, never another collaborator's. Text is addressed by `at`, the
+  path to it, a step a level, each by ids, as the commands the tools run
+  nest: a slide or its speaker notes, then a shape or a table cell; a section
+  of a Word document, then a table cell or a shape in a drawing, and so on
+  down, a table in a cell too. Beside it go the engine's own pointers into
+  the text, `start` and `end`, as the reads and `find_text` give them, with a
+  `quote` of the text meant there: a tool checks it before it changes
+  anything, finding it again where a collaborator's edit has moved it. The
+  table and shape tools take `at` to what holds the tables and shapes they
+  act on.
 - `toolContent(output)` turns what a tool returned into content for a
   model, as MCP's and the Claude API's tool results take it: its JSON as
   text, each picture in it, such as `render_slides` gives, marked there and

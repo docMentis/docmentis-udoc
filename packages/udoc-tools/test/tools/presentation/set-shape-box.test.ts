@@ -74,12 +74,15 @@ test("on the slide itself, the box is the transform, what isn't given kept", asy
             a: [box(0, 0, 200, 80), here],
         },
     );
-    assert.deepEqual(await callTool(session, "set_shape_box", { slide: "s1", shape: "a", x: 10, rotation: 30 }), {
-        x: 100,
-        y: 50,
-        width: 200,
-        height: 80,
-    });
+    assert.deepEqual(
+        await callTool(session, "set_shape_box", { at: [{ slide: "s1" }], shape: "a", x: 10, rotation: 30 }),
+        {
+            x: 100,
+            y: 50,
+            width: 200,
+            height: 80,
+        },
+    );
     const set = transformSet(commands) as ShapeTransform;
     assert.equal(set.rotation, 30);
     assert.deepEqual(set.extents, { width: 200, height: 80 });
@@ -92,7 +95,7 @@ test("a mirrored shape keeps its flips, its turn read as it shows", async () => 
         a: [box(0, 0, 100, 40), { ...IDENTITY, scaleY: -1, translateY: 40 }],
     });
     await callTool(session, "set_shape_box", {
-        slide: "s1",
+        at: [{ slide: "s1" }],
         shape: "a",
         x: 0,
         y: 0,
@@ -120,7 +123,7 @@ test("in a group, the box is taken back through the group's turn and its child s
     // Centered at (260, 160) on the slide, (60, 40) in the group's box; turned
     // with the group, so not in it.
     await callTool(session, "set_shape_box", {
-        slide: "s1",
+        at: [{ slide: "s1" }],
         shape: "a",
         x: 245,
         y: 155,
@@ -140,11 +143,14 @@ test("in a group, the box is taken back through the group's turn and its child s
 test("a shape with nowhere it stands, and one the slide hasn't, are refused", async () => {
     const { session, commands } = slideOf([shapeNode("hidden")], {});
     const refused = async (shape: string, code: string) => {
-        await assert.rejects(callTool(session, "set_shape_box", { slide: "s1", shape, x: 1 }), (error: unknown) => {
-            assert.ok(error instanceof ToolError);
-            assert.equal(error.code, code);
-            return true;
-        });
+        await assert.rejects(
+            callTool(session, "set_shape_box", { at: [{ slide: "s1" }], shape, x: 1 }),
+            (error: unknown) => {
+                assert.ok(error instanceof ToolError);
+                assert.equal(error.code, code);
+                return true;
+            },
+        );
     };
     await refused("hidden", "no_place");
     await refused("nothing", "no_shape");
@@ -170,7 +176,7 @@ test(
                 shape: string,
                 box: { x?: number; y?: number; width?: number; height?: number; rotation?: number },
             ) => {
-                const output = await callTool(session, "set_shape_box", { slide: slide.id, shape, ...box });
+                const output = await callTool(session, "set_shape_box", { at: [{ slide: slide.id }], shape, ...box });
                 assert.deepEqual(await standing(shape), output, "it says where it now stands");
                 return output;
             };

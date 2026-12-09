@@ -19,12 +19,11 @@ export function addComment<
             "working on the document see it beside what it's on, and answer it there. Leave one when you're asked " +
             "to comment; otherwise ask or suggest in your reply. Returns its id.",
         input: z.strictObject({
-            ...office.address,
             ...office.anchor,
             text: z.string().min(1).describe("What it says, a line per paragraph."),
         }),
         output: z.object({ id: z.string().describe("The comment's id.") }),
-        errors: [...office.errors, ...office.anchorErrors],
+        errors: office.anchorErrors,
         readOnly: false,
         docTypes: [office.docType],
         run: async (session, input, context) => {

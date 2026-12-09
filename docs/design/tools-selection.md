@@ -12,8 +12,8 @@ means: for that it cites the text a read gave, which the host shows in the
 person's editor. No tool sets the selection, and the editing tools run commands,
 which move no one's selection.
 
-Status: step 1 of the plan is built: `get_editor_state` reports this model.
-Step 2 is proposed.
+Status: built. Step 1, `get_editor_state` reporting this model, and step 2,
+the editing tools taking the path its levels give ([Tools Addresses](tools-addresses.md)).
 
 ## Why it changes
 

@@ -14,6 +14,7 @@ import type { TextBlock, TextSpan, UDocCommand } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
+import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { live, withSample } from "../../live.ts";
 import { documentSession, executing, paragraph, shape } from "../../model.ts";
 
@@ -57,7 +58,7 @@ function onDrawing(offset: number, command: unknown): unknown {
     return { editDrawing: { offset, command: { editShape: { command } } } };
 }
 
-const at = { section: "section0" } as const;
+const at = { at: [{ section: "section0" }] as SectionTextPath };
 
 test("each drawing's tree takes its own command, all one step", async () => {
     const { session, commands, steps } = document();
@@ -116,10 +117,10 @@ test("a section or a drawing there isn't, or a picture's text, is refused, namin
     await refused(
         callTool(session, "delete_shapes", { ...at, drawings: ["box", "x", "y"] }),
         "no_drawing",
-        /^Section section0 has no drawing with the id x, y\.$/u,
+        /^Section section0's text has no drawing with the id x, y\.$/u,
     );
     await refused(
-        callTool(session, "set_shapes_hidden", { section: "section9", drawings: ["box"], hidden: true }),
+        callTool(session, "set_shapes_hidden", { at: [{ section: "section9" }], drawings: ["box"], hidden: true }),
         "no_section",
         /section9/u,
     );
@@ -149,13 +150,20 @@ test("live: a picture outlined and hidden, another deleted, then undone", live, 
         };
         const [first, second] = drawings().map(({ id }) => id) as [string, string];
 
-        await callTool(session, "patch_shapes_line", { section, drawings: [first], color: "#1F4E79", width: 2 });
-        await callTool(session, "set_shapes_hidden", { section, drawings: [first], hidden: true });
+        await callTool(session, "patch_shapes_line", {
+            at: [{ section }],
+            drawings: [first],
+            color: "#1F4E79",
+            width: 2,
+        });
+        await callTool(session, "set_shapes_hidden", { at: [{ section }], drawings: [first], hidden: true });
         assert.deepEqual(
             [tree(first).properties.line?.width, tree(first).properties.line?.fill, tree(first).nonVisual.hidden],
             [2, { solid: { base: { sRgb: { r: 0x1f, g: 0x4e, b: 0x79 } }, transforms: [] } }, true],
         );
-        assert.deepEqual(await callTool(session, "delete_shapes", { section, drawings: [second] }), { deleted: 1 });
+        assert.deepEqual(await callTool(session, "delete_shapes", { at: [{ section }], drawings: [second] }), {
+            deleted: 1,
+        });
         assert.equal(drawings().length, 2);
         assert.ok(!drawings().some(({ id }) => id === second));
 

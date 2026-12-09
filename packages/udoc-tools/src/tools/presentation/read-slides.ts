@@ -108,6 +108,15 @@ export const presentationReadSlides = defineTool({
                 hidden: z.literal(true).optional().describe("Present for a slide the slide show skips."),
                 shapes: z.array(shape).describe("Its shapes, back to front."),
                 notes: sourcedText("Their text, a line per paragraph.")
+                    .extend({
+                        shape: z
+                            .string()
+                            .optional()
+                            .describe(
+                                "The id of the shape their text is in: `at` `[{ notes }, { shape }]` reaches it. " +
+                                    "Absent where more than one says anything.",
+                            ),
+                    })
                     .optional()
                     .describe("Its speaker notes. Absent for a slide without any."),
             }),
@@ -186,16 +195,24 @@ function head(id: string, nonVisual: ShapeNonVisualProperties, kind: ShapeRead["
 
 /**
  * Slide `slide`'s speaker notes, read: the text of its notes' body
- * placeholders, and where it is: the story of the one that says anything, or
- * only the slide where more than one does. None where none does.
+ * placeholders, and where it is: the shape and the story of the one that says
+ * anything, or only the slide where more than one does. None where none does.
  */
-function notesOf(tree: ShapeTree | undefined, slide: number): Required<CellRead> | undefined {
-    const stories = [];
-    for (const { nonVisual, textBody } of tree ? shapesOf(tree) : []) {
-        if (nonVisual.placeholder?.kind === "body" && textBody) stories.push(textBody.story);
+function notesOf(tree: ShapeTree | undefined, slide: number): (Required<CellRead> & { shape?: string }) | undefined {
+    const bodies = [];
+    for (const { id, nonVisual, textBody } of tree ? shapesOf(tree) : []) {
+        if (nonVisual.placeholder?.kind === "body" && textBody) bodies.push({ id, story: textBody.story });
     }
-    const text = stories.map(storyText).join("\n").trim();
+    const text = bodies
+        .map(({ story }) => storyText(story))
+        .join("\n")
+        .trim();
     if (!text) return undefined;
-    const saying = stories.filter((story) => storyText(story).trim());
-    return { text, source: sourceUri({ story: saying.length === 1 ? saying[0]!.id : undefined, slide, notes: true }) };
+    const saying = bodies.filter(({ story }) => storyText(story).trim());
+    const [one] = saying.length === 1 ? saying : [];
+    return {
+        text,
+        source: sourceUri({ story: one?.story.id, slide, notes: true }),
+        ...(one ? { shape: one.id } : {}),
+    };
 }

@@ -72,7 +72,7 @@ test("cells are each rewritten, a cell given twice to its last text, all one ste
         { row: 1, column: 1, text: "Who" },
         { row: 2, column: 2, text: "Host" },
     ];
-    assert.deepEqual(await callTool(session, "set_table_cells", { slide: "s1", shape: "tbl", cells }), {
+    assert.deepEqual(await callTool(session, "set_table_cells", { at: [{ slide: "s1" }], table: "tbl", cells }), {
         table: CELLS,
     });
     assert.deepEqual(tableEdits(commands), [
@@ -84,10 +84,10 @@ test("cells are each rewritten, a cell given twice to its last text, all one ste
 
 test("rows and columns are inserted like those beside them, ids minted, nothing selected", async () => {
     const { session, commands, selected } = slideOf();
-    await callTool(session, "add_table_rows", { slide: "s1", shape: "tbl" });
-    await callTool(session, "add_table_rows", { slide: "s1", shape: "tbl", at: 1, count: 2 });
-    await callTool(session, "add_table_columns", { slide: "s1", shape: "tbl", at: 2 });
-    await callTool(session, "add_table_columns", { slide: "s1", shape: "tbl", at: 9, count: 2 });
+    await callTool(session, "add_table_rows", { at: [{ slide: "s1" }], table: "tbl" });
+    await callTool(session, "add_table_rows", { at: [{ slide: "s1" }], table: "tbl", row: 1, count: 2 });
+    await callTool(session, "add_table_columns", { at: [{ slide: "s1" }], table: "tbl", column: 2 });
+    await callTool(session, "add_table_columns", { at: [{ slide: "s1" }], table: "tbl", column: 9, count: 2 });
     const empty = (story: string) => ({
         body: {
             story: {
@@ -152,14 +152,19 @@ test("rows and columns are inserted like those beside them, ids minted, nothing 
 
 test("the cells' character and paragraph properties are patched, of a block of cells or every one", async () => {
     const { session, commands } = slideOf();
-    await callTool(session, "patch_cell_character_properties", { slide: "s1", shape: "tbl", rows: [1], bold: true });
+    await callTool(session, "patch_cell_character_properties", {
+        at: [{ slide: "s1" }],
+        table: "tbl",
+        rows: [1],
+        bold: true,
+    });
     await callTool(session, "patch_cell_paragraph_properties", {
-        slide: "s1",
-        shape: "tbl",
+        at: [{ slide: "s1" }],
+        table: "tbl",
         columns: [2, 2],
         align: "right",
     });
-    await callTool(session, "patch_cell_character_properties", { slide: "s1", shape: "tbl", size: 12 });
+    await callTool(session, "patch_cell_character_properties", { at: [{ slide: "s1" }], table: "tbl", size: 12 });
     const cell = (row: string, column: string) => ({ row, column });
     assert.deepEqual(tableEdits(commands), [
         {
@@ -194,8 +199,8 @@ test("the cells' character and paragraph properties are patched, of a block of c
 
 test("rows and columns are deleted each once, never every one", async () => {
     const { session, commands } = slideOf();
-    await callTool(session, "delete_table_rows", { slide: "s1", shape: "tbl", rows: [2, 2] });
-    await callTool(session, "delete_table_columns", { slide: "s1", shape: "tbl", columns: [1] });
+    await callTool(session, "delete_table_rows", { at: [{ slide: "s1" }], table: "tbl", rows: [2, 2] });
+    await callTool(session, "delete_table_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [1] });
     assert.deepEqual(tableEdits(commands), [
         { id: "tbl", command: { deleteRows: { rows: ["r1"] } } },
         { id: "tbl", command: { deleteColumns: { columns: ["c0"] } } },
@@ -214,44 +219,53 @@ test("a cell, a table or a slide there isn't is refused, and nothing is edited",
     };
     const cell = (row: number, column: number) => ({ row, column, text: "x" });
     await refused(
-        callTool(session, "set_table_cells", { slide: "s1", shape: "tbl", cells: [cell(1, 1), cell(3, 1)] }),
+        callTool(session, "set_table_cells", { at: [{ slide: "s1" }], table: "tbl", cells: [cell(1, 1), cell(3, 1)] }),
         "no_cell",
         "^Table tbl has 2 rows: no row 3\\.$",
     );
     await refused(
-        callTool(session, "set_table_cells", { slide: "s1", shape: "tbl", cells: [cell(1, 5)] }),
+        callTool(session, "set_table_cells", { at: [{ slide: "s1" }], table: "tbl", cells: [cell(1, 5)] }),
         "no_cell",
         "has 2 columns: no column 5",
     );
     await refused(
-        callTool(session, "delete_table_rows", { slide: "s1", shape: "tbl", rows: [1, 2] }),
+        callTool(session, "delete_table_rows", { at: [{ slide: "s1" }], table: "tbl", rows: [1, 2] }),
         "whole_table",
         "every row",
     );
     await refused(
-        callTool(session, "delete_table_columns", { slide: "s1", shape: "tbl", columns: [2, 1, 2] }),
+        callTool(session, "delete_table_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [2, 1, 2] }),
         "whole_table",
         "every column",
     );
     await refused(
-        callTool(session, "delete_table_columns", { slide: "s1", shape: "tbl", columns: [4] }),
+        callTool(session, "delete_table_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [4] }),
         "no_cell",
         "no column 4",
     );
     await refused(
-        callTool(session, "add_table_rows", { slide: "s1", shape: "box" }),
+        callTool(session, "add_table_rows", { at: [{ slide: "s1" }], table: "box" }),
         "no_table",
         "^Shape box isn't a table",
     );
-    await refused(callTool(session, "add_table_columns", { slide: "s1", shape: "x" }), "no_shape", "id x");
-    await refused(callTool(session, "delete_table_rows", { slide: "s9", shape: "tbl", rows: [1] }), "no_slide", "`s9`");
+    await refused(callTool(session, "add_table_columns", { at: [{ slide: "s1" }], table: "x" }), "no_shape", "id x");
     await refused(
-        callTool(session, "patch_cell_character_properties", { slide: "s1", shape: "tbl", rows: [3], bold: true }),
+        callTool(session, "delete_table_rows", { at: [{ slide: "s9" }], table: "tbl", rows: [1] }),
+        "no_slide",
+        "`s9`",
+    );
+    await refused(
+        callTool(session, "patch_cell_character_properties", {
+            at: [{ slide: "s1" }],
+            table: "tbl",
+            rows: [3],
+            bold: true,
+        }),
         "no_cell",
         "no row 3",
     );
     await refused(
-        callTool(session, "patch_cell_paragraph_properties", { slide: "s1", shape: "tbl" }),
+        callTool(session, "patch_cell_paragraph_properties", { at: [{ slide: "s1" }], table: "tbl" }),
         "invalidRequest",
         "at least one property",
     );
@@ -279,23 +293,31 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
             { row: 2, column: 1, text: "NIRCam" },
             { row: 2, column: 2, text: "0.6–5 µm\nnear infrared" },
         ];
-        assert.deepEqual(await callTool(session, "set_table_cells", { slide, shape, cells }), {
+        assert.deepEqual(await callTool(session, "set_table_cells", { at: [{ slide }], table: shape, cells }), {
             table: [
                 ["Instrument", "Band", ""],
                 ["NIRCam", "0.6–5 µm\nnear infrared", ""],
             ],
         });
-        await callTool(session, "add_table_rows", { slide, shape, at: 2, count: 2 });
-        assert.deepEqual((await callTool(session, "add_table_columns", { slide, shape, at: 1 })).table, [
-            ["", "Instrument", "Band", ""],
-            ["", "", "", ""],
-            ["", "", "", ""],
-            ["", "NIRCam", "0.6–5 µm\nnear infrared", ""],
-        ]);
+        await callTool(session, "add_table_rows", { at: [{ slide }], table: shape, row: 2, count: 2 });
+        assert.deepEqual(
+            (await callTool(session, "add_table_columns", { at: [{ slide }], table: shape, column: 1 })).table,
+            [
+                ["", "Instrument", "Band", ""],
+                ["", "", "", ""],
+                ["", "", "", ""],
+                ["", "NIRCam", "0.6–5 µm\nnear infrared", ""],
+            ],
+        );
         const grown = (await table())!;
         assert.ok(grown.width! > inserted.width! && grown.height! > inserted.height!);
         assert.deepEqual(session.selection(), unselected, "nothing selected, as before");
-        await callTool(session, "patch_cell_character_properties", { slide, shape, rows: [1], bold: true });
+        await callTool(session, "patch_cell_character_properties", {
+            at: [{ slide }],
+            table: shape,
+            rows: [1],
+            bold: true,
+        });
         const header = () => {
             const tree = session.presentation.model.shapeTree({ slide }).dump()!;
             const frame =
@@ -314,11 +336,14 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
         };
         assert.deepEqual(header()[1], [{ bold: true }], "`Instrument` made bold");
 
-        await callTool(session, "delete_table_rows", { slide, shape, rows: [2, 3] });
-        assert.deepEqual((await callTool(session, "delete_table_columns", { slide, shape, columns: [1, 4] })).table, [
-            ["Instrument", "Band"],
-            ["NIRCam", "0.6–5 µm\nnear infrared"],
-        ]);
+        await callTool(session, "delete_table_rows", { at: [{ slide }], table: shape, rows: [2, 3] });
+        assert.deepEqual(
+            (await callTool(session, "delete_table_columns", { at: [{ slide }], table: shape, columns: [1, 4] })).table,
+            [
+                ["Instrument", "Band"],
+                ["NIRCam", "0.6–5 µm\nnear infrared"],
+            ],
+        );
 
         // One step each, back to the table as inserted.
         for (let i = 0; i < 6; i++) await callTool(session, "undo", {});

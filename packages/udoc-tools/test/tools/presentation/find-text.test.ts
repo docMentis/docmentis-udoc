@@ -1,9 +1,9 @@
 /**
- * `find_text` in a presentation: each match with its slide's number and its
- * address, as the editing tools take it, read from the selection the engine
- * makes of it: a shape's text, a table cell's, the speaker notes'; none for a
- * match outside a text; and, live, what it finds in the demo's sample
- * presentation, each address saying the text matched.
+ * `find_text` in a presentation: each match with its slide's number and the
+ * path to its text, as the editing tools take it, read from the selection the
+ * engine makes of it: a shape's text, a table cell's, the speaker notes'; none
+ * for a match outside a text or in a shape that's gone; and, live, what it
+ * finds in the demo's sample presentation, each path reaching the text matched.
  */
 
 import assert from "node:assert/strict";
@@ -62,7 +62,7 @@ function on(container: { slide: string } | { notes: string }, selection: unknown
     return { presentation: { shapes: { container, selection: selection as ShapeSelection } } } as UDocSelection;
 }
 
-test("a match comes with its address: a shape's text, a cell's, or the notes'; none outside a text", async () => {
+test("a match comes with the path to its text: a shape's, a cell's, or the notes'; none outside a text", async () => {
     const session = searching([
         on({ slide: "s1" }, { shapeText: ["title", range(0, 2)] }),
         on({ slide: "s1" }, { shapeText: ["title", range(2, 0)] }),
@@ -77,6 +77,8 @@ test("a match comes with its address: a shape's text, a cell's, or the notes'; n
         ),
         on({ notes: "s1" }, { shapeText: ["body", range(4, 6)] }),
         on({ slide: "s1" }, { shapes: ["title"] }),
+        // A shape that's gone since.
+        on({ slide: "s1" }, { shapeText: ["gone", range(0, 2)] }),
         undefined,
     ]);
     const { matches } = await callTool(session, "find_text", { query: "Q3" });
@@ -85,25 +87,24 @@ test("a match comes with its address: a shape's text, a cell's, or the notes'; n
     // Outside a text, where it is is its slide.
     const onSlide = { ...said, source: "udoc:text?slide=1" };
     assert.deepEqual(matches, [
-        { ...said, slide: "s1", shape: "title", ...at },
+        { ...said, at: [{ slide: "s1" }, { shape: "title" }], ...at },
         // A selection made backwards is the same range.
-        { ...said, slide: "s1", shape: "title", ...at },
-        { ...said, slide: "s1", shape: "table", row: 2, column: 1, ...at },
+        { ...said, at: [{ slide: "s1" }, { shape: "title" }], ...at },
+        { ...said, at: [{ slide: "s1" }, { table: "table", row: 2, column: 1 }], ...at },
         {
             ...said,
-            slide: "s1",
-            notes: true,
-            shape: "body",
+            at: [{ notes: "s1" }, { shape: "body" }],
             start: { offset: 4 },
             end: { offset: 6 },
             source: "udoc:text?story=s&start=4&end=6&slide=1&notes=true",
         },
         onSlide,
+        { ...said, source: at.source },
         onSlide,
     ]);
 });
 
-test("live: text is found on a presentation's slides, each match's address saying it", live, async () => {
+test("live: text is found on a presentation's slides, each match's path reaching it", live, async () => {
     await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
         const matches = (await callTool(session, "find_text", { query: "telescope" })).matches as Matches;
         assert.equal(matches.length, 7);
@@ -117,9 +118,9 @@ test("live: text is found on a presentation's slides, each match's address sayin
         );
         const { slides } = await callTool(session, "list_slides", {});
         for (const match of matches) {
-            assert.ok(match.slide && match.shape && match.start && match.end);
-            assert.equal(match.slide, slides[match.page - 1]!.id);
-            const { story } = slideTextAt(session, { ...match, slide: match.slide, shape: match.shape });
+            assert.ok(match.at && match.start && match.end);
+            assert.deepEqual(match.at[0], { slide: slides[match.page - 1]!.id });
+            const { story } = slideTextAt(session, match.at);
             assert.equal(readUnits(story!).slice(match.start.offset, match.end.offset).join(""), match.text);
             // Where it is names the same text, by its story, and the slide.
             assert.deepEqual(parseSource(match.source), {

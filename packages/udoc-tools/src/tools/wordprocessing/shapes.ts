@@ -1,15 +1,16 @@
 import type { ShapeCommand, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { capital } from "../../address.ts";
 import { ToolError } from "../../error.ts";
 import { shapeIdOf } from "../../shapes.ts";
 import { drawingsOf } from "../../text.ts";
 import type { OfficeShapes, ShapesAt } from "../drawing/shape/office.ts";
-import { sectionEdit, sectionStory } from "./address.ts";
+import { SECTION_TEXT_ERRORS, type SectionTextPath, sectionTextAt, sectionTextPath } from "./address.ts";
 
-/** Where shapes are in a Word document: the section whose text they're drawn in, and their drawings' ids. */
+/** Where shapes are in a Word document: the text they're drawn in, and their drawings' ids. */
 const address = {
-    section: z.string().describe("The id of the section they're in, as read_document gives it."),
+    at: sectionTextPath,
     drawings: z
         .array(z.string())
         .min(1)
@@ -17,48 +18,48 @@ const address = {
 };
 
 /**
- * How a Word document names its shapes for the shape tools: a drawing in a
- * section's text, a picture, a text box or a drawn shape, by its id, each
- * its own shape tree, run on as a whole. A drawing goes with the text it's in.
+ * How a Word document names its shapes for the shape tools: a drawing in its
+ * text, a picture, a text box or a drawn shape, by its id, each its own shape
+ * tree, run on as a whole. A drawing goes with the text it's in.
  */
 export const wordprocessingShapes = {
     docType: "wordprocessing",
     address,
-    what: "drawings in a section's text: its pictures, text boxes and shapes",
+    what: "drawings in the text `at` reaches: its pictures, text boxes and shapes",
     hidden: "in its place in the text",
-    errors: ["no_section", "no_drawing"],
+    errors: SECTION_TEXT_ERRORS,
     shapesAt,
-} as const satisfies OfficeShapes<typeof address, "no_section" | "no_drawing">;
+} as const satisfies OfficeShapes<typeof address, (typeof SECTION_TEXT_ERRORS)[number]>;
 
 /**
- * Drawings `drawings` in section `section`'s text, each once, in the order
- * given. Rejects with a `no_section` `ToolError` for a section there isn't,
- * and a `no_drawing` one naming every drawing it hasn't.
+ * Drawings `drawings` in the text `at` reaches, each once, in the order
+ * given. Rejects as `sectionTextAt` does, and with a `no_drawing` `ToolError`
+ * naming every drawing it hasn't.
  */
 function shapesAt(
     session: WasmSession,
-    { section, drawings }: { section: string; drawings: readonly string[] },
+    { at, drawings }: { at: SectionTextPath; drawings: readonly string[] },
 ): ShapesAt {
-    const body = sectionStory(session, section);
-    const all = drawingsOf(body);
+    const text = sectionTextAt(session, at);
+    const all = text.story ? drawingsOf(text.story) : [];
     const found = [...new Set(drawings)].map((id) => ({ id, at: all.find(({ drawing }) => drawing.id === id) }));
-    const unknown = found.filter(({ at }) => !at).map(({ id }) => id);
+    const unknown = found.filter(({ at: placed }) => !placed).map(({ id }) => id);
     if (unknown.length > 0) {
-        throw new ToolError("no_drawing", `Section ${section} has no drawing with the id ${unknown.join(", ")}.`);
+        throw new ToolError("no_drawing", `${capital(text.name)} has no drawing with the id ${unknown.join(", ")}.`);
     }
-    const placed = found.map(({ at }) => at!);
+    const placed = found.map(({ at: drawing }) => drawing!);
     return {
         trees: placed.map(({ drawing, offset }) => ({
             shapes: [{ id: shapeIdOf(drawing.tree.root), node: drawing.tree.root, name: `drawing ${drawing.id}` }],
             edit: (command: ShapeCommand): UDocCommand =>
-                sectionEdit(body, { editDrawing: { offset, command: { editShape: { command } } } }),
+                text.edit({ editDrawing: { offset, command: { editShape: { command } } } }),
         })),
         // The text each is in, the last first, so each before it stays where it was.
         deleting: () =>
             [...placed]
                 .sort((a, b) => b.offset - a.offset)
                 .map(({ offset }) =>
-                    sectionEdit(body, {
+                    text.edit({
                         replaceText: {
                             range: { start: { offset }, end: { offset: offset + 1 } },
                             fragment: { blocks: [] },

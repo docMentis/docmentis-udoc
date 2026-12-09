@@ -44,7 +44,8 @@ Not published yet. Its tools so far:
   back to front, by name and kind, with the placeholder each fills, its
   position, size and rotation on the slide as laid out, its text, a table's
   cells, a picture's alternative text and a group's shapes, and the slide's
-  speaker notes. It stops short of a size limit and says where to go on. It
+  speaker notes, with the shape they're in. It stops short of a size limit
+  and says where to go on. It
   doesn't say how shapes look.
 - `render_slides` draws a range of slides as pictures, PNGs 1,024 pixels on
   their long side, ten at most a call, for the model to see how they look:
@@ -52,23 +53,24 @@ Not published yet. Its tools so far:
 - `read_document`, in a Word document, reads its body section by section, from
   its start or from a place in it: each paragraph and table with where it is,
   each paragraph's text, with its tracked changes made, and the paragraph
-  style it's in, each table's id and cells, and the pictures and text boxes in
-  the text, with their ids, sizes and alternative text. It stops short of a
+  style it's in, each table's id and cells, a cell's tables and drawings read
+  alike, and the pictures and text boxes in the text, with their ids, sizes
+  and alternative text and the shape a text box's text is in. It stops short of a
   size limit and says where to go on. It doesn't read headers, footers,
   footnotes or comments.
 - `find_text` finds text in the document: each match with its page and the
-  words around it, and in a presentation or a Word document its address, or
-  in a workbook its sheet and its cell.
+  words around it, and in a presentation or a Word document the path to its
+  text, or in a workbook its sheet and its cell.
 - `list_comments`, in a presentation, a Word document or a workbook, lists
   the comment threads, each with who wrote it, when, what it says, what it's
-  on, the text it's on quoted with its address or the cell it's on, and its
+  on, the text it's on quoted with the path to it or the cell it's on, and its
   replies. Resolved threads are left out unless asked for.
 - `find_and_replace_text` types new text over every match in a presentation or
   a Word document, as the editor's Replace All does, as one step to undo,
-  leaving the selection as it was. A match no address reaches, such as one
+  leaving the selection as it was. A match no path reaches, such as one
   in a Word document's header, is left as it was, and counted.
 - `insert_text`, `delete_text` and `replace_text`, in a presentation or a
-  Word document, insert, delete and replace text at an address, as pasting
+  Word document, insert, delete and replace text where a path reaches, as pasting
   and typing over it do: paragraphs, the first joining the text before them
   and the last the text after, in the format where they go. Given no range,
   `replace_text` rewrites all of a shape's or a cell's text, each paragraph
@@ -78,7 +80,7 @@ Not published yet. Its tools so far:
   can name its paragraph style. `delete_text` deletes paragraphs and tables
   whole, a range running over them.
 - `patch_character_properties` and `patch_paragraph_properties` set the
-  properties given of text at an address, keeping the rest, as the editor's
+  properties given of text where a path reaches, keeping the rest, as the editor's
   Text tab sets each: bold, italic, underline, strikethrough, size, typeface,
   color and highlight, a theme's or `#RRGGBB`, capitals and small capitals,
   superscript and subscript, letter spacing and a link; and its paragraphs'
@@ -87,8 +89,8 @@ Not published yet. Its tools so far:
   pages. `clear_character_properties` and `clear_paragraph_properties` take
   them back to what the text inherits, and `indent_paragraphs` indents or
   outdents paragraphs, a list's by a level.
-- `set_paragraph_style`, in a Word document, puts the paragraphs at an
-  address in a paragraph style, such as `heading 2` or `List Bullet`, as the
+- `set_paragraph_style`, in a Word document, puts the paragraphs where a
+  path reaches in a paragraph style, such as `heading 2` or `List Bullet`, as the
   editor's style gallery does.
 - `set_table_cells`, in a presentation or a Word document, sets a table's
   cells' text, each in the format it had. `add_table_rows` and
@@ -107,8 +109,8 @@ Not published yet. Its tools so far:
   keeping what it isn't given, and `patch_shapes_text_body_properties` sets
   how their text sits in them: top to bottom, its distance from each edge,
   whether it wraps and what gives where it outgrows its shape. In a Word
-  document these but `set_shape_box` work on the drawings in a section's
-  text, by the ids `read_document` gives them: its pictures, text boxes and
+  document these but `set_shape_box` work on the drawings in a text, by the
+  ids `read_document` gives them: its pictures, text boxes and
   shapes, a drawing deleted with the place it takes in the text.
 - `add_slide` adds a slide on the slide layout named, with the layout's
   placeholders, empty, for `replace_text` to fill, as the editor's New Slide
@@ -120,7 +122,7 @@ Not published yet. Its tools so far:
   tool's, is one step to undo.
 - `add_comment` leaves a comment, signed with the agent's name, for the people
   working on the document to see and answer: in a presentation on a slide, a
-  shape or text in a shape, in a Word document on text at an address, and in
+  shape or text in a shape, in a Word document on text where a path reaches, and in
   a workbook on a cell, by its sheet's name and its A1 address.
   `add_comment_reply` answers a thread, `set_comment_resolved` resolves one or
   opens it again, and `delete_comments` deletes comments, a thread's replies
@@ -134,15 +136,21 @@ Others edit the document as the model works, and its parts load as a tool
 first needs them, so a tool's description says what it costs and what can
 change after it: a slide's number changes as slides move, its id never.
 
-Text is addressed by what holds it and where in it: in a presentation a
-slide's id and a shape's, or a table cell's row and column, or the speaker
-notes'; in a Word document a section's id, or a table's and a cell's row and
-column in it, or a text box's. `start` and `end` are the engine's own
-pointers into that text, as the reads, `find_text`, `get_editor_state` and
-the edits that write text give them, and `quote` the text the model means
-there, which a tool checks before it changes anything: where a
-collaborator's edit has moved it, it's found again where the text says it
-once, and otherwise the call fails, saying to read it again.
+Text is addressed by `at`, the path to it, a step a level, each step one
+level of the command the tool runs, found in what the one before reaches: in
+a presentation `{ slide }` or `{ notes }`, then `{ shape }` or
+`{ table, row, column }`; in a Word document `{ section }`, then any number
+of `{ table, row, column }`, a cell of a table in the text before, and
+`{ drawing, shape }`, a shape's text in a drawing there, so a table in a
+cell, or a text box in one, is reached as the body is. The paths' order is
+in their schema, so a call that breaks it is refused before the tool runs.
+The table and shape tools take `at` to what holds the tables and shapes they
+act on. `start` and `end` are the engine's own pointers into the text `at`
+reaches, as the reads, `find_text`, `get_editor_state` and the edits that
+write text give them, and `quote` the text the model means there, which a
+tool checks before it changes anything: where a collaborator's edit has
+moved it, it's found again where the text says it once, and otherwise the
+call fails, saying to read it again.
 
 ## In a host
 

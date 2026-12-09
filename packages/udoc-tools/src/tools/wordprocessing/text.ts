@@ -1,9 +1,8 @@
-import type { UDocSelection, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { pageParagraphProperties, paragraphProperties } from "../../text-properties.ts";
 import type { OfficeText } from "../drawing/text/office.ts";
-import { sectionAddress, sectionAddressOf, sectionTextAt } from "./address.ts";
+import { SECTION_TEXT_ERRORS, sectionStepsOf, sectionTextAt, sectionTextPath } from "./address.ts";
 import { paragraphStyle } from "./styles.ts";
 
 /** A paragraph a tool writes in a Word document: its text, and its style. */
@@ -19,30 +18,32 @@ const paragraph = {
         ),
 };
 
+/** Where a text is in a Word document, as the text tools take it. */
+const address = { at: sectionTextPath };
+
 /**
  * How a Word document names its texts for the text tools: a section's body, a
- * table cell's in it, or a text box's. A section's body is too much to
- * replace or delete whole, and its paragraphs have styles.
+ * table cell's in it, or a shape's in a drawing in it, and so on, a level a
+ * step. A section's body is too much to replace or delete whole, and its
+ * paragraphs have styles.
  */
 export const wordprocessingText = {
     docType: "wordprocessing",
-    address: sectionAddress,
+    address,
     paragraph,
-    where: "a section's text, a table cell's with `table`, `row` and `column`, or a text box's with `drawing`",
-    all: "all of a table cell's or a text box's text",
+    where: "the text `at` reaches",
+    all: "all of a table cell's or a shape's text",
     reads: "read_document",
     written: "",
-    errors: ["no_section", "no_table", "no_cell", "no_drawing", "no_text"],
+    errors: SECTION_TEXT_ERRORS,
     paragraphProperties: { ...paragraphProperties, ...pageParagraphProperties },
-    textAt: sectionTextAt,
-    whole: (address: { table?: string | undefined; drawing?: string | undefined }) =>
-        address.table !== undefined || address.drawing !== undefined,
+    textAt: (session, { at }) => sectionTextAt(session, at),
+    whole: ({ at }) => at.length > 1,
     style: paragraphStyle,
-    addressOf: (session: WasmSession, selection: UDocSelection) =>
-        "wordprocessing" in selection ? sectionAddressOf(session, selection.wordprocessing) : undefined,
+    addressOf: sectionStepsOf,
 } as const satisfies OfficeText<
-    typeof sectionAddress,
+    typeof address,
     typeof paragraph,
-    "no_section" | "no_table" | "no_cell" | "no_drawing" | "no_text",
+    (typeof SECTION_TEXT_ERRORS)[number],
     typeof paragraphProperties & typeof pageParagraphProperties
 >;

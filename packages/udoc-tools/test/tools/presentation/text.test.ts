@@ -20,7 +20,7 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
-import type { SlideAddress } from "../../../src/tools/presentation/address.ts";
+import type { SlideTextPath } from "../../../src/tools/presentation/address.ts";
 import { live, withSample } from "../../live.ts";
 import { executing, group, shape, slidesSession, tableFrame } from "../../model.ts";
 
@@ -60,7 +60,7 @@ const beta = paragraph("Beta", "center", 20);
 const gamma = paragraph("Gamma", "right", 30);
 
 /** Where each test's text is: shape `box` on slide `s1`. */
-const box = { slide: "s1", shape: "box" } as const;
+const box = { at: [{ slide: "s1" }, { shape: "box" }] } satisfies { at: SlideTextPath };
 
 /** The text command each of `commands` runs on a shape's text, a cell's or the notes'. */
 function textCommands(commands: unknown[]): unknown[] {
@@ -129,7 +129,7 @@ test("replace_text rewrites all of a shape's text, each paragraph in the format 
 
 test("replace_text and insert_text give a shape without text some, and leave it without for none", async () => {
     const { session, commands } = slideOf(shape("rect", "Rectangle 1"));
-    const rect = { slide: "s1", shape: "rect" } as const;
+    const rect = { at: [{ slide: "s1" }, { shape: "rect" }] } satisfies { at: SlideTextPath };
     await callTool(session, "replace_text", { ...rect, paragraphs: [{ text: "" }] });
     assert.deepEqual(commands, [], "no text for none");
     assert.deepEqual(await callTool(session, "insert_text", { ...rect, paragraphs: [{ text: "Hi" }] }), {
@@ -234,7 +234,7 @@ test("insert_text goes in after the text meant, or before it, a paragraph of its
 
 test("delete_text deletes the text meant, or all of it, a text keeping its last paragraph's end", async () => {
     const { session, commands } = slideOf(textBox("box", alpha, beta, gamma));
-    assert.deepEqual(await callTool(session, "delete_text", { ...box, quote: "Beta\n" }), { at: { offset: 6 } });
+    assert.deepEqual(await callTool(session, "delete_text", { ...box, quote: "Beta\n" }), { start: { offset: 6 } });
     // Through the last paragraph's end, which stays.
     await callTool(session, "delete_text", { ...box, start: { offset: 11 }, end: { offset: 17 } });
     await callTool(session, "delete_text", box);
@@ -301,14 +301,12 @@ test("a table cell's text, and a shape's in the speaker notes", async () => {
             },
         ]),
     );
-    const cell = { slide: "s1", shape: "table", row: 2, column: 2 } as const;
+    const cell = { at: [{ slide: "s1" }, { table: "table", row: 2, column: 2 }] } satisfies { at: SlideTextPath };
     const written = await callTool(session, "replace_text", { ...cell, quote: "elt", paragraphs: [{ text: "ELT" }] });
     assert.deepEqual(written, { start: { offset: 1 }, end: { offset: 4 } });
     await callTool(session, "patch_character_properties", { ...cell, italic: true });
     await callTool(session, "replace_text", {
-        slide: "s1",
-        notes: true,
-        shape: "notes",
+        at: [{ notes: "s1" }, { shape: "notes" }],
         paragraphs: [{ text: "Say" }],
     });
     const [table, , notes] = commands as [
@@ -335,19 +333,34 @@ test("a shape in a group is found; ids nothing has and shapes without text are r
         picture,
         tableFrame("table", "Table 1", [["a"]]),
     );
-    await callTool(session, "replace_text", { slide: "s1", shape: "inner", paragraphs: [{ text: "In" }] });
+    await callTool(session, "replace_text", {
+        at: [{ slide: "s1" }, { shape: "inner" }],
+        paragraphs: [{ text: "In" }],
+    });
     assert.equal(commands.length, 1);
-    const refusal = (input: SlideAddress, code: string, message: RegExp) =>
-        refused(callTool(session, "delete_text", input), code, message);
-    await refusal({ slide: "s9", shape: "inner" }, "no_slide", /`s9`/u);
-    await refusal({ slide: "s1", shape: "nothing" }, "no_shape", /no shape with the id nothing/u);
-    await refusal({ slide: "s1", shape: "g" }, "no_text", /is a group/u);
-    await refusal({ slide: "s1", shape: "photo" }, "no_text", /is a picture/u);
-    await refusal({ slide: "s1", shape: "table" }, "no_text", /is a table, whose text is in its cells/u);
-    await refusal({ slide: "s1", shape: "inner", row: 1, column: 1 }, "no_table", /isn't a table/u);
-    await refusal({ slide: "s1", shape: "table", row: 1 }, "no_cell", /both its `row` and its `column`/u);
-    await refusal({ slide: "s1", shape: "table", row: 2, column: 1 }, "no_cell", /has 1 row: no row 2/u);
-    await refusal({ slide: "s1", notes: true, shape: "inner" }, "no_shape", /speaker notes have no shape/u);
+    const refusal = (at: SlideTextPath, code: string, message: RegExp) =>
+        refused(callTool(session, "delete_text", { at }), code, message);
+    await refusal([{ slide: "s9" }, { shape: "inner" }], "no_slide", /`s9`/u);
+    await refusal([{ slide: "s1" }, { shape: "nothing" }], "no_shape", /^Slide s1 has no shape with the id nothing/u);
+    await refusal([{ slide: "s1" }, { shape: "g" }], "no_text", /is a group/u);
+    await refusal([{ slide: "s1" }, { shape: "photo" }], "no_text", /is a picture/u);
+    await refusal([{ slide: "s1" }, { shape: "table" }], "no_text", /is a table, whose text is in its cells/u);
+    await refusal([{ slide: "s1" }, { table: "inner", row: 1, column: 1 }], "no_table", /isn't a table/u);
+    await refusal([{ slide: "s1" }, { table: "table", row: 2, column: 1 }], "no_cell", /has 1 row: no row 2/u);
+    await refusal([{ notes: "s1" }, { shape: "inner" }], "no_shape", /^Slide s1's notes page has no shape/u);
+    // A step short of what it takes, or past the path's end, is refused before the tool runs.
+    for (const at of [
+        [{ slide: "s1" }, { table: "table", row: 1 }],
+        [{ slide: "s1" }, { shape: "inner", row: 1, column: 1 }],
+        [{ slide: "s1" }],
+        [{ slide: "s1" }, { shape: "inner" }, { shape: "inner" }],
+        [{ shape: "inner" }, { slide: "s1" }],
+    ]) {
+        await assert.rejects(
+            callTool(session, "delete_text", { at } as never),
+            (error) => error instanceof UDocError && error.code === "invalidRequest",
+        );
+    }
     assert.equal(commands.length, 1, "nothing refused was executed");
 });
 
@@ -475,7 +488,7 @@ test("the property tools refuse what isn't there, no property, and a Word docume
         /says `2021` 2 times/u,
     );
     await refused(
-        callTool(session, "patch_paragraph_properties", { slide: "s1", shape: "photo", align: "left" }),
+        callTool(session, "patch_paragraph_properties", { at: [{ slide: "s1" }, { shape: "photo" }], align: "left" }),
         "no_text",
         /is a picture/u,
     );
@@ -537,15 +550,18 @@ test(
             const spans = () => story().blocks.flatMap((block) => ("paragraph" in block ? block.paragraph.spans : []));
             const was = story();
             const [format] = spans().map((span) => ("regular" in span ? span.regular.properties : undefined));
-            const at = { slide: slide.id, shape: text.id };
+            const at = { at: [{ slide: slide.id }, { shape: text.id }] } satisfies { at: SlideTextPath };
 
             await callTool(session, "replace_text", {
                 ...at,
                 paragraphs: [{ text: "Light from" }, { text: "the first galaxies" }],
             });
-            // A phrase, at the address find_text gives it.
+            // A phrase, where find_text says it is.
             const { matches } = await callTool(session, "find_text", { query: "the first galaxies" });
-            const match = matches.find((candidate) => "shape" in candidate && candidate.shape === text.id);
+            const match = matches.find(
+                (candidate) =>
+                    "at" in candidate && JSON.stringify(candidate.at?.[1]) === JSON.stringify({ shape: text.id }),
+            );
             assert.ok(match && "start" in match);
             assert.deepEqual([match.start, match.end], [{ offset: 11 }, { offset: 29 }]);
             const phrase = await callTool(session, "replace_text", {
@@ -562,8 +578,7 @@ test(
                 paragraphs: [{ text: "" }, { text: "all" }],
             });
             await callTool(session, "insert_text", {
-                slide: slide.id,
-                shape: rectangle.id,
+                at: [{ slide: slide.id }, { shape: rectangle.id }],
                 paragraphs: [{ text: "Inside" }],
             });
             let after = await read();

@@ -6,7 +6,7 @@ import { shapeSelection, tellShape } from "../../selection.ts";
 import { defineTool } from "../../tool.ts";
 
 const slide = z.object({
-    id: z.string().describe("Its id, as an address's `slide` and the slide tools take it."),
+    id: z.string().describe("Its id: `at`'s `{ slide }` or `{ notes }`, and one of the slide tools' `slides`."),
     number: z.int().min(1).describe("Its number, counting from 1, as the person sees it."),
 });
 
@@ -32,7 +32,7 @@ const selected = z.union([
                 notes: z
                     .literal(true)
                     .optional()
-                    .describe("Present where it's in the slide's speaker notes, as an address's `notes`."),
+                    .describe("Present where it's in the slide's speaker notes: `at`'s first step is `{ notes }`."),
                 selection: shapeSelection,
             })
             .describe("What's selected on a slide or in its speaker notes."),
@@ -49,9 +49,10 @@ export const presentationGetEditorState = defineTool({
         "the slide they're on and what they've selected, nested as the editor holds it: slides, sections of " +
             "slides, or on one slide or in its speaker notes, shapes whole or what's selected in a shape's text " +
             "or a table, a cell's text in it, say. Each level is named by id, with a number or a name, and the " +
-            "innermost has the text selected. The ids and the range on the way down are the address the editing " +
-            "tools take: the slide's `id` as `slide`, `notes`, the shape's `id` as `shape`, a cell's `row` and " +
-            "`column`, and the range's `start` and `end`. What they've selected is what they mean by \"this\" or " +
+            "innermost has the text selected. The levels on the way down give the steps of `at` the editing tools " +
+            "take: the slide's `id` as `{ slide }`, or `{ notes }` in its speaker notes, then the shape's `id` as " +
+            "`{ shape }`, or the table's with the cell's `row` and `column` as `{ table, row, column }`; the " +
+            "range's `start` and `end` go beside it. What they've selected is what they mean by \"this\" or " +
             '"here".',
     ),
     input: z.strictObject({}),

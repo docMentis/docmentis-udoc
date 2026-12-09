@@ -16,10 +16,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ParagraphStyleSummary, TextBlock, TextSpan, UDocCommand } from "@docmentis/udoc-wasm";
+import type { ParagraphStyleSummary, TextBlock, TextSpan, TextStory, UDocCommand } from "@docmentis/udoc-wasm";
+import { UDocError } from "@docmentis/udoc-wasm/error";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
+import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { formatAt } from "../../../src/text.ts";
 import { live, withSample } from "../../live.ts";
 import { documentSession, executing, shape, table } from "../../model.ts";
@@ -122,7 +124,7 @@ function range(start: number, end: number) {
 
 test("replace_text replaces part of a section's text in the format where it starts, a paragraph in its style", async () => {
     const { session, commands, steps } = document();
-    const first = { section: "section0", ...range(6, 22) };
+    const first = { at: [{ section: "section0" }] as SectionTextPath, ...range(6, 22) };
     assert.deepEqual(
         await callTool(session, "replace_text", { ...first, quote: "paragraph", paragraphs: [{ text: "passage" }] }),
         range(12, 19),
@@ -146,12 +148,13 @@ test("replace_text replaces part of a section's text in the format where it star
 
 test("replace_text replaces all of a table cell's text, or part of a text box's", async () => {
     const { session, commands } = document();
-    const cell = { section: "section0", table: "table", row: 2, column: 1 };
+    const cell = { at: [{ section: "section0" }, { table: "table", row: 2, column: 1 }] } satisfies {
+        at: SectionTextPath;
+    };
     assert.deepEqual(await callTool(session, "replace_text", { ...cell, paragraphs: [{ text: "Cee" }] }), range(0, 3));
     assert.deepEqual(
         await callTool(session, "replace_text", {
-            section: "section1",
-            drawing: "box",
+            at: [{ section: "section1" }, { drawing: "box", shape: "t" }],
             quote: "text",
             paragraphs: [{ text: "words" }],
         }),
@@ -185,7 +188,7 @@ test("insert_text inserts after the text meant, before it or at the end, an empt
     // After `First paragraph.`: the empty first joins it, so `Heading` is a paragraph of its own.
     assert.deepEqual(
         await callTool(session, "insert_text", {
-            section: "section0",
+            at: [{ section: "section0" }],
             ...range(6, 22),
             quote: "First paragraph.",
             paragraphs: [{ text: "" }, { text: "Heading", style: "heading 1" }],
@@ -195,7 +198,7 @@ test("insert_text inserts after the text meant, before it or at the end, an empt
     // Before `Last one.`, a paragraph of its own, given with a line's end.
     assert.deepEqual(
         await callTool(session, "insert_text", {
-            section: "section0",
+            at: [{ section: "section0" }],
             quote: "Last",
             before: true,
             paragraphs: [{ text: "Two\n", style: "ListBullet" }],
@@ -204,14 +207,14 @@ test("insert_text inserts after the text meant, before it or at the end, an empt
     );
     // At the end of the section's text, and of a cell's.
     assert.deepEqual(
-        await callTool(session, "insert_text", { section: "section0", paragraphs: [{ text: "" }, { text: "End" }] }),
+        await callTool(session, "insert_text", {
+            at: [{ section: "section0" }],
+            paragraphs: [{ text: "" }, { text: "End" }],
+        }),
         range(33, 37),
     );
     await callTool(session, "insert_text", {
-        section: "section0",
-        table: "table",
-        row: 1,
-        column: 1,
+        at: [{ section: "section0" }, { table: "table", row: 1, column: 1 }],
         paragraphs: [{ text: "!" }],
     });
     assert.deepEqual(commands, [
@@ -243,8 +246,8 @@ test("insert_text inserts after the text meant, before it or at the end, an empt
 test("delete_text deletes paragraphs and a table whole, short of the last paragraph's end", async () => {
     const deleting = async (given: object) => {
         const { session, commands } = document();
-        const { at } = await callTool(session, "delete_text", { section: "section0", ...given });
-        return [at, commands];
+        const { start } = await callTool(session, "delete_text", { at: [{ section: "section0" }], ...given } as never);
+        return [start, commands];
     };
     const deleted = (start: number, end: number) =>
         inSection({ replaceText: { range: range(start, end), fragment: { blocks: [] } } });
@@ -257,31 +260,141 @@ test("delete_text deletes paragraphs and a table whole, short of the last paragr
     // Nothing, at a place.
     assert.deepEqual(await deleting(range(3, 3)), [{ offset: 3 }, []]);
     // A cell's text all.
-    assert.deepEqual(await deleting({ table: "table", row: 2, column: 2 }), [
+    assert.deepEqual(await deleting({ at: [{ section: "section0" }, { table: "table", row: 2, column: 2 }] }), [
         { offset: 0 },
         [inCell("r1", "c1", { replaceText: { range: range(0, 1), fragment: { blocks: [] } } })],
     ]);
 });
 
+/** The levels `command` runs through, a Word document's, to the command it runs at the last, by name. */
+function nesting(command: UDocCommand): string[] {
+    const { story, command: first } = (
+        command as { wordprocessing: { editSectionText: { story: string; command: unknown } } }
+    ).wordprocessing.editSectionText;
+    const levels = [story];
+    let next = first as Record<string, Record<string, unknown>>;
+    for (;;) {
+        const [name, value] = Object.entries(next)[0]!;
+        const inner = value["command"] as Record<string, Record<string, unknown>>;
+        if (name === "editTable") levels.push(`table at ${String(value["offset"])}`);
+        else if (name === "editCellText") levels.push(`cell ${Object.values(value["cell"]!).join(" ")}`);
+        else if (name === "editDrawing") levels.push(`drawing at ${String(value["offset"])}`);
+        else if (name === "editShapeText") levels.push(`shape ${String(value["id"])}`);
+        else return [...levels, name];
+        next = name === "editDrawing" ? (inner["editShape"]!["command"] as typeof next) : inner;
+    }
+}
+
+test("a path reaches a table in a cell and a text box in it, each tool's command nested a level a step", async () => {
+    // Cell 1, 2 holds `In`, from 0 to 2, table `inner` at 3, and text box `box`, whose shape is `t`, at 4.
+    const outer = table([["A", "In"]]);
+    const cell = (outer.rows[0] as { regular: { cells: { regular: { body: { story: TextStory } } }[] } }).regular
+        .cells[1]!.regular.body.story;
+    (cell.blocks as TextBlock[]).push(
+        { table: { table: { ...table([["Deep"]]), id: "inner" } } } as unknown as TextBlock,
+        {
+            paragraph: {
+                properties: { props: [] },
+                spans: [drawing("box", shape("t", "Text Box 1", { text: ["Boxed"] }))],
+            },
+        } as unknown as TextBlock,
+    );
+    const { session, commands } = executing(
+        documentSession([[{ table: { table: outer } } as unknown as TextBlock, para("After")]], STYLES),
+    );
+    const at = [{ section: "section0" }, { table: "table", row: 1, column: 2 }] satisfies SectionTextPath;
+    const inner = { table: "inner", row: 1, column: 1 };
+    await callTool(session, "replace_text", { at: [...at, inner], quote: "Deep", paragraphs: [{ text: "Deeper" }] });
+    await callTool(session, "patch_character_properties", { at: [...at, { drawing: "box", shape: "t" }], bold: true });
+    await callTool(session, "set_table_cells", { at, table: "inner", cells: [{ row: 1, column: 1, text: "Set" }] });
+    await callTool(session, "delete_shapes", { at, drawings: ["box"] });
+    const cellOf = ["section0-story", "table at 0", "cell r0 c1"];
+    assert.deepEqual(commands.map(nesting), [
+        [...cellOf, "table at 3", "cell r0 c0", "replaceText"],
+        [...cellOf, "drawing at 4", "shape t", "patchCharacterProperties"],
+        [...cellOf, "table at 3", "cell r0 c0", "replaceText"],
+        [...cellOf, "replaceText"],
+    ]);
+    // The drawing goes with the text it's in, the cell's.
+    const deleted = commands.at(-1) as unknown as {
+        wordprocessing: {
+            editSectionText: { command: { editTable: { command: { editCellText: { command: unknown } } } } };
+        };
+    };
+    assert.deepEqual(deleted.wordprocessing.editSectionText.command.editTable.command.editCellText.command, {
+        replaceText: { range: range(4, 5), fragment: { blocks: [] } },
+    });
+    await refused(
+        callTool(session, "replace_text", {
+            at: [...at, { table: "inner", row: 2, column: 1 }],
+            paragraphs: [{ text: "x" }],
+        }),
+        "no_cell",
+        /^Table inner has 1 row: no row 2/u,
+    );
+    await refused(
+        callTool(session, "delete_shapes", { at: [{ section: "section0" }], drawings: ["box"] }),
+        "no_drawing",
+        /^Section section0's text has no drawing with the id box/u,
+    );
+});
+
 test("the text tools refuse an address that isn't there, a section's text whole, and a style it hasn't", async () => {
     const { session, commands } = document();
-    const replace = (address: object) =>
-        callTool(session, "replace_text", { section: "section0", ...address, paragraphs: [{ text: "x" }] });
+    const replace = (given: object) =>
+        callTool(session, "replace_text", {
+            at: [{ section: "section0" }],
+            ...given,
+            paragraphs: [{ text: "x" }],
+        } as never);
+    const cell = (step: object) => ({ at: [{ section: "section0" }, step] });
     await refused(
-        replace({ section: "x", quote: "a" }),
+        replace({ at: [{ section: "x" }], quote: "a" }),
         "no_section",
         /no section with the id x: read_document gives/u,
     );
     await refused(
-        replace({ table: "x", row: 1, column: 1 }),
+        replace(cell({ table: "x", row: 1, column: 1 })),
         "no_table",
-        /^Section section0 has no table with the id x/u,
+        /^Section section0's text has no table with the id x/u,
     );
-    await refused(replace({ table: "table", row: 1 }), "no_cell", /both its `row` and its `column`/u);
-    await refused(replace({ table: "table", row: 3, column: 1 }), "no_cell", /^Table table has 2 rows: no row 3/u);
-    await refused(replace({ row: 1, column: 1 }), "no_table", /give the table's id as `table`/u);
-    await refused(replace({ section: "section1", drawing: "x" }), "no_drawing", /no drawing with the id x/u);
-    await refused(replace({ section: "section1", drawing: "pic" }), "no_text", /^Drawing pic has no text/u);
+    await refused(
+        replace(cell({ table: "table", row: 3, column: 1 })),
+        "no_cell",
+        /^Table table has 2 rows: no row 3/u,
+    );
+    await refused(
+        replace({
+            at: [{ section: "section0" }, { table: "table", row: 1, column: 1 }, { table: "x", row: 1, column: 1 }],
+        }),
+        "no_table",
+        /^Cell 1, 1 of table table has no table with the id x/u,
+    );
+    await refused(
+        replace({ at: [{ section: "section1" }, { drawing: "x", shape: "t" }] }),
+        "no_drawing",
+        /^Section section1's text has no drawing with the id x/u,
+    );
+    await refused(
+        replace({ at: [{ section: "section1" }, { drawing: "box", shape: "x" }] }),
+        "no_shape",
+        /^Drawing box has no shape with the id x/u,
+    );
+    await refused(
+        replace({ at: [{ section: "section1" }, { drawing: "pic", shape: "p" }] }),
+        "no_text",
+        /^Shape p is a picture, which has no text/u,
+    );
+    // A step short of what it takes, or a first step that isn't a section, is refused before the tool runs.
+    for (const at of [
+        [{ section: "section0" }, { table: "table", row: 1 }],
+        [{ section: "section0" }, { row: 1, column: 1 }],
+        [{ section: "section1" }, { drawing: "box" }],
+        [{ table: "table", row: 1, column: 1 }],
+        [],
+    ]) {
+        await assert.rejects(replace({ at }), (error) => error instanceof UDocError && error.code === "invalidRequest");
+    }
     await refused(
         replace({}),
         "bad_range",
@@ -290,13 +403,13 @@ test("the text tools refuse an address that isn't there, a section's text whole,
     await refused(replace({ quote: "r" }), "ambiguous", /^Section section0's text says `r` 3 times/u);
     await refused(replace({ quote: "Nothing" }), "no_match", /^Section section0's text doesn't say `Nothing`/u);
     await refused(
-        callTool(session, "delete_text", { section: "section0" }),
+        callTool(session, "delete_text", { at: [{ section: "section0" }] }),
         "bad_range",
         /^Give the `start` and `end` of the text to delete, or its `quote`/u,
     );
     await refused(
         callTool(session, "insert_text", {
-            section: "section0",
+            at: [{ section: "section0" }],
             quote: "Last",
             paragraphs: [{ text: "Fine" }, { text: "Not", style: "Title" }],
         }),
@@ -308,7 +421,7 @@ test("the text tools refuse an address that isn't there, a section's text whole,
 
 test("the properties patched and cleared, as the Text tab sets them, a Word document's superscript its own", async () => {
     const { session, commands, steps } = document();
-    const first = { section: "section0", ...range(6, 22) };
+    const first = { at: [{ section: "section0" }] as SectionTextPath, ...range(6, 22) };
     assert.deepEqual(
         await callTool(session, "patch_character_properties", {
             ...first,
@@ -320,15 +433,12 @@ test("the properties patched and cleared, as the Text tab sets them, a Word docu
         {},
     );
     await callTool(session, "patch_character_properties", {
-        section: "section0",
-        table: "table",
-        row: 1,
-        column: 2,
+        at: [{ section: "section0" }, { table: "table", row: 1, column: 2 }],
         size: 9,
     });
-    await callTool(session, "patch_character_properties", { section: "section0", bold: false });
+    await callTool(session, "patch_character_properties", { at: [{ section: "section0" }], bold: false });
     await callTool(session, "patch_paragraph_properties", {
-        section: "section0",
+        at: [{ section: "section0" }],
         quote: "Title",
         align: "center",
         keepWithNext: true,
@@ -337,7 +447,7 @@ test("the properties patched and cleared, as the Text tab sets them, a Word docu
     });
     await callTool(session, "clear_character_properties", { ...first, properties: ["baseline", "link"] });
     await callTool(session, "clear_paragraph_properties", {
-        section: "section0",
+        at: [{ section: "section0" }],
         properties: ["align", "keepWithNext"],
     });
     assert.deepEqual(commands, [
@@ -381,15 +491,16 @@ test("the properties patched and cleared, as the Text tab sets them, a Word docu
 
 test("indent_paragraphs and set_paragraph_style act on the paragraphs a range touches, a style by name or id", async () => {
     const { session, commands } = document();
-    const first = { section: "section0", ...range(6, 22) };
+    const first = { at: [{ section: "section0" }] as SectionTextPath, ...range(6, 22) };
     assert.deepEqual(await callTool(session, "indent_paragraphs", { ...first, levels: 2 }), {});
     assert.deepEqual(await callTool(session, "set_paragraph_style", { ...first, style: "HEADING 1" }), {});
-    await callTool(session, "set_paragraph_style", { section: "section0", quote: "Last", style: "ListBullet" });
     await callTool(session, "set_paragraph_style", {
-        section: "section0",
-        table: "table",
-        row: 2,
-        column: 2,
+        at: [{ section: "section0" }],
+        quote: "Last",
+        style: "ListBullet",
+    });
+    await callTool(session, "set_paragraph_style", {
+        at: [{ section: "section0" }, { table: "table", row: 2, column: 2 }],
         style: "normal",
     });
     assert.deepEqual(commands, [
@@ -405,7 +516,7 @@ test("indent_paragraphs and set_paragraph_style act on the paragraphs a range to
         /^The document has no paragraph style named `Title`\. Those in its style gallery: `Normal`, `heading 1`\.$/u,
     );
     await refused(
-        callTool(session, "set_paragraph_style", { section: "section0", style: "Normal" }),
+        callTool(session, "set_paragraph_style", { at: [{ section: "section0" }], style: "Normal" }),
         "bad_range",
         /^Give the `start` and `end` of the paragraphs to style, or a `quote`\.$/u,
     );
@@ -421,21 +532,18 @@ test(
             const was = await read();
             const { section } = was;
             const paragraph = was.blocks.find(({ text }) => text?.startsWith("The Artemis program represents"))!;
-            const at = { section, start: paragraph.start, end: paragraph.end };
+            const at = { at: [{ section }] as SectionTextPath, start: paragraph.start, end: paragraph.end };
             const words = await callTool(session, "replace_text", {
                 ...at,
                 quote: "return humans",
                 paragraphs: [{ text: "bring astronauts back" }],
             });
             // A style clears the properties set on the text, so it goes first.
-            await callTool(session, "set_paragraph_style", { section, ...words, style: "heading 2" });
-            await callTool(session, "patch_character_properties", { section, ...words, bold: true });
+            await callTool(session, "set_paragraph_style", { at: [{ section }], ...words, style: "heading 2" });
+            await callTool(session, "patch_character_properties", { at: [{ section }], ...words, bold: true });
             const tabled = was.blocks.find(({ kind }) => kind === "table")!;
             await callTool(session, "replace_text", {
-                section,
-                table: tabled.table!,
-                row: 2,
-                column: 4,
+                at: [{ section }, { table: tabled.table!, row: 2, column: 4 }],
                 paragraphs: [{ text: "Done" }],
             });
 
@@ -472,7 +580,12 @@ test(
             const { section } = was;
             const heading = was.blocks.find(({ text }) => text === "2.1 Background")!;
             assert.equal(heading.style, "heading 2");
-            const at = { section, start: heading.start, end: heading.end, quote: heading.text! };
+            const at = {
+                at: [{ section }] as SectionTextPath,
+                start: heading.start,
+                end: heading.end,
+                quote: heading.text!,
+            };
             const after = await callTool(session, "insert_text", {
                 ...at,
                 paragraphs: [
@@ -504,8 +617,8 @@ test(
 
             // `First new.` whole: from its start to the start of the one after it.
             const [added, next] = [now.blocks[index + 1]!, now.blocks[index + 2]!];
-            const { at: left } = await callTool(session, "delete_text", {
-                section,
+            const { start: left } = await callTool(session, "delete_text", {
+                at: [{ section }],
                 start: added.start,
                 end: next.start,
                 quote: "First new.\n",
