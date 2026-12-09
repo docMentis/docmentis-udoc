@@ -10,7 +10,7 @@ export const presentationDeleteSlides = defineTool({
         "Deletes slides, with their speaker notes, as one step to undo. The slides after them move up. Returns " +
         "how many it deleted.",
     input: z.strictObject({
-        slides: z.array(z.string()).min(1).describe("The ids of the slides to delete, as list_slides gives them."),
+        slides: z.array(z.string()).min(1).describe("The ids of the slides to delete, as get_structure gives them."),
     }),
     output: z.object({ deleted: z.int().min(0).describe("How many slides it deleted.") }),
     errors: ["no_slide"],

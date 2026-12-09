@@ -177,7 +177,7 @@ test("each shape stands where the slide's layout puts it, in points, turned cloc
                 unlaid: true,
             },
         ],
-        { width: 720, height: 405 },
+        { size: { width: 720, height: 405 } },
     );
     const read = await callTool(session, "read_slides", {});
     assert.deepEqual(read.slideSize, { width: 720, height: 405 });

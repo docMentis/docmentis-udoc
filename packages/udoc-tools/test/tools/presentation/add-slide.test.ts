@@ -14,7 +14,7 @@ import type { UDocCommand } from "@docmentis/udoc-wasm";
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, executing, shape, slidesSession, type StandInSlide } from "../../model.ts";
+import { VERSION, executing, presentationStructure, shape, slidesSession, type StandInSlide } from "../../model.ts";
 
 /** A stand-in presentation of `slides` that adds slide `new`, a title and a body placeholder on it, where it's asked to. */
 function presentationOf(slides: StandInSlide[]) {
@@ -97,7 +97,7 @@ test("a layout no slide layout is named, and none to take, are refused, naming t
 
 test("live: a slide added on a layout, filled, and undone", live, async () => {
     await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
-        const count = async () => (await callTool(session, "list_slides", {})).slides.length;
+        const count = async () => (await presentationStructure(session)).slides.length;
         const before = await count();
         const added = await callTool(session, "add_slide", { at: 3, layout: "Title and Content" });
         assert.equal(added.n, 3);

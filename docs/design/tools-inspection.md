@@ -6,7 +6,11 @@ type, and which tools come first. How those reads answer while parts load, the
 layout composes again and others edit is
 [Tools Live Document](tools-live-document.md).
 
-Status: proposed.
+Status: proposed. Built so far: get_structure in every doc type, but for a
+Word heading's part, which waits for read_text to take ranges, a PDF's title
+and author, which the engine doesn't read yet, and an image's metadata;
+list_slides folded into it. A workbook's pivot tables are said to be there,
+not where: the engine doesn't read their parts yet.
 
 ## Three facets
 
@@ -191,9 +195,10 @@ autofit at 90%:
 ### Word
 
 - **get_structure**: each section's page setup, and its headers and footers
-  by id, so the agent sees which sections share one; the headings as a tree,
-  each with its page and its part, from it to the next heading as high or
-  higher, as the range read_text takes; the page count; how many tables,
+  by id as the file names them, a section naming none going on with the one
+  before's, so the agent sees which sections share one; the headings as a
+  tree, each with its page and its part, from it to the next heading as high
+  or higher, as the range read_text takes; the page count; how many tables,
   pictures, comments and tracked changes there are. Lays out the whole
   document, which the engine starts on as the document opens.
 - **read_text**: any text of the document, a range of it, or the text on
@@ -249,8 +254,9 @@ they mean, and get_structure gives it.
 
 - **get_structure**: each sheet's used range, whether it's hidden, its frozen
   panes, its tables with their header rows, its pivot tables, and its charts,
-  pictures and shapes, each by id with the cells it stands over; and the
-  names defined. Reads every sheet.
+  pictures and shapes, each by id where the file anchors it: the cells it
+  stands over, or the cell or the place it's fixed at, with its size; and the
+  names defined. Reads every sheet, laying none out.
 - **read_cells**: a range, paged by rows. Each row's cells come as they
   display, and beside them only what differs: a formula, a value the display
   rounds or formats (`12.5%` for 0.125), a merged area, a note.
@@ -267,10 +273,10 @@ they mean, and get_structure gives it.
 
 ### PDF
 
-- **get_structure**: each page's size; which pages show no text, a scan's, whose
-  text only rendering gives; the bookmarks, each with its page; the form,
-  layers and tags; the document's title and author. Reads every page's
-  content.
+- **get_structure**: each page's size; the bookmarks, each with its page; the
+  form, layers and tags; the document's title and author. Reads every page's
+  boxes, none of its content: a page without text, a scan's, is read_pages'
+  to tell.
 - **read_pages**: each page's text in reading order; on request, a box for
   each block of it; its links and annotations; and, for a page without text
   (a scan's), that it has none.
@@ -362,8 +368,8 @@ Reads of the layout that the wasm boundary doesn't have yet:
 - Rendering a rect of a page at any scale; an element cropped to the box it
   paints (its ink bounds), in place or alone, across the pages it's on; marks
   drawn; and several pages in one picture.
-- Spreadsheet: used ranges, tables, charts and pivot tables; cell formats in
-  effect, conditional formatting applied; text as its column shows it.
+- Spreadsheet: charts and pivot tables; cell formats in effect, conditional
+  formatting applied; text as its column shows it.
 - PDF: text blocks with their boxes, and form fields.
 
 The contract's own engine work is in

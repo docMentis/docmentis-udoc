@@ -1,121 +1,168 @@
 /**
- * `get_structure` in a Word document, a workbook, a PDF and an image, each
- * from its model's root alone, with a Word document's automation part: the
- * stand-in sessions hold nothing else, so reading any other part, or a Word
- * section's text, fails the call. A Word document's sections with their
- * pages, and whether it's a template; a workbook's sheets and the names it
- * defines; a PDF's page count and what else it holds; an image's pages; and,
- * live, the structure of each of the demo's samples. A presentation's has its
- * own test.
+ * `get_structure` in a workbook, a PDF and an image. A workbook's sheets, each
+ * with its used range, its frozen panes, its tables and its drawings where
+ * the file anchors them, and the names it defines; a PDF's pages' sizes, its
+ * bookmarks with their pages and what else it holds; an image's pages with
+ * their resolution; and, live, the structure of each of the demo's samples.
+ * A presentation's and a Word document's have their own tests.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Automation, SectionProperties, WasmSession } from "@docmentis/udoc-wasm";
-
-import type * as z from "zod";
+import type {
+    GridDrawingAnchor,
+    GridDrawingMarker,
+    GridTable,
+    OutlineItem,
+    ShapeNode,
+    WasmSession,
+    WorksheetView,
+} from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../src/call.ts";
-import type { wordprocessingGetStructure } from "../../src/tools/wordprocessing/get-structure.ts";
+import { numbered } from "../../src/tools/portable/get-structure.ts";
 import { live, withSample } from "../live.ts";
 import { VERSION } from "../model.ts";
 
-/**
- * A stand-in session on a document of `docType` whose model holds `root` and
- * nothing else; a Word document's its automation part too, holding
- * `automation`.
- */
-function rootOnly(docType: string, root: object, automation?: Automation): WasmSession {
-    const model = { root, ...(docType === "wordprocessing" ? { automation: { dump: () => automation } } : {}) };
-    return { docType: () => docType, frontier: () => VERSION, [docType]: { model } } as unknown as WasmSession;
-}
-
-/** A Word document's section properties: those given, the rest as a `w:sectPr` without them reads. */
-function section(properties: Partial<SectionProperties>): SectionProperties {
+/** A stand-in session on a document of `docType` whose model holds `root`, and whose doc type's reads are `reads`. */
+function standIn(docType: string, root: object, reads: object = {}): WasmSession {
     return {
-        start: "nextPage",
-        pageSize: null,
-        pageMargins: null,
-        headers: [],
-        footers: [],
-        titlePage: false,
-        columns: null,
-        ...properties,
-    } as SectionProperties;
+        docType: () => docType,
+        frontier: () => VERSION,
+        fontStandIns: () => [],
+        [docType]: { model: { root }, ...reads },
+    } as unknown as WasmSession;
 }
 
-test("a Word document's sections, each with how it starts and its pages, none of its text read", async () => {
-    const sections: Record<string, SectionProperties> = {
-        a: section({
-            pageSize: { width: 612, height: 792 },
-            pageMargins: { top: 72, right: 54, bottom: 72, left: 54, header: 36, footer: 36 },
-            // A first page's header shows only where the section gives its first page its own.
-            headers: [
-                { kind: "first", id: "h1" },
-                { kind: "default", id: "h2" },
-            ],
-            footers: [{ kind: "default", id: "f1" }],
-        }),
-        b: section({
-            start: "continuous",
-            titlePage: true,
-            headers: [{ kind: "first", id: "h3" }],
-            columns: { count: 2, spacing: 36, equalWidth: true, columns: [], separator: false },
-        }),
+/** What a stand-in sheet holds: a chartsheet has no cells. */
+interface StandInSheet {
+    chartsheet?: boolean;
+    usedRange?: string;
+    views?: Partial<WorksheetView>[];
+    tables?: Partial<GridTable>[];
+    fixedContent?: string[];
+    anchors?: GridDrawingAnchor[];
+}
+
+/**
+ * A stand-in sheet's reads. Its row `rN` and its column `cN` are the Nth,
+ * counting from 0, and a row or a column `gone` is no longer there.
+ */
+function sheetReads(sheet: StandInSheet) {
+    const letters = (n: number) => String.fromCharCode(65 + n);
+    return {
+        drawing: { dump: () => (sheet.anchors ? { id: "drawing", anchors: sheet.anchors } : undefined) },
+        cellRef: (address: string) => {
+            assert.equal(address, "A1");
+            return sheet.chartsheet ? undefined : { row: "r0", column: "c0" };
+        },
+        cellAddress: ({ row, column }: { row: string; column: string }) =>
+            row === "gone" || column === "gone"
+                ? undefined
+                : `${letters(Number(column.slice(1)))}${Number(row.slice(1)) + 1}`,
+        usedRange: () => sheet.usedRange,
+        views: () => sheet.views ?? [],
+        tables: { dump: () => sheet.tables ?? [] },
+        fixedContent: () => sheet.fixedContent ?? [],
     };
-    const session = rootOnly("wordprocessing", {
-        sectionIds: () => Object.keys(sections),
-        section: (id: string) => ({
-            properties: () => sections[id],
-            story: () => {
-                throw new Error("a section's text was read");
-            },
-        }),
-    });
-    assert.deepEqual(await callTool(session, "get_structure", {}), {
-        sections: [
-            {
-                n: 1,
-                section: "a",
-                start: "nextPage",
-                page: { width: 612, height: 792 },
-                margins: { top: 72, right: 54, bottom: 72, left: 54 },
-                headers: ["default"],
-                footers: ["default"],
-            },
-            { n: 2, section: "b", start: "continuous", columns: 2, headers: ["first"] },
-        ],
-        version: VERSION,
-    });
-});
+}
 
-test("a Word template says so, with its id and whether it holds sample data", async () => {
-    const root = { sectionIds: () => [] };
-    const template = rootOnly("wordprocessing", root, {
-        id: "automation",
-        role: { template: { id: "t", sampleData: { client: "Acme" } } },
-    });
-    assert.deepEqual(await callTool(template, "get_structure", {}), {
-        automation: { role: "template", template: "t", data: true },
-        sections: [],
-        version: VERSION,
-    });
-    const instance = rootOnly("wordprocessing", root, { id: "automation", role: { instance: { template: "t" } } });
-    assert.deepEqual(await callTool(instance, "get_structure", {}), {
-        automation: { role: "instance", template: "t" },
-        sections: [],
-        version: VERSION,
-    });
-});
+/** A drawing marker at the Nth column and row, `offsets` into them. */
+const marker = (column: number | "gone", row: number | "gone", offsets: [number, number] = [0, 0]): GridDrawingMarker =>
+    ({
+        column: column === "gone" ? column : `c${column}`,
+        columnOffset: offsets[0],
+        row: row === "gone" ? row : `r${row}`,
+        rowOffset: offsets[1],
+    }) as GridDrawingMarker;
 
-test("a workbook's sheets in tab order, hidden ones said, and the names it defines as the Name Manager lists them", async () => {
-    const session = rootOnly("spreadsheet", {
+/** An anchor of `node`, named `name`, placed at `placement`. */
+function anchor(id: string, node: "chart" | "picture" | "shape", name: string, placement: object): GridDrawingAnchor {
+    const root =
+        node === "chart"
+            ? { graphicFrame: { nonVisual: { name }, graphic: { chart: "chart" } } }
+            : { [node]: { nonVisual: { name } } };
+    return { id, placement, tree: { root: root as unknown as ShapeNode } } as GridDrawingAnchor;
+}
+
+/** A table of `name` from the Nth column and row to the Mth. */
+const table = (
+    name: string,
+    [c0, r0, c1, r1]: (number | "gone")[],
+    made: Partial<GridTable> = {},
+): Partial<GridTable> =>
+    ({
+        displayName: name,
+        range: { firstRow: `r${r0}`, firstCol: `c${c0}`, lastRow: r1 === "gone" ? r1 : `r${r1}`, lastCol: `c${c1}` },
+        headerRowCount: 0,
+        totalsRowCount: 0,
+        columns: [],
+        ...made,
+    }) as Partial<GridTable>;
+
+test("a workbook's sheets, each with its used range, frozen panes, tables and drawings, and its names", async () => {
+    const extents = { width: 144, height: 72 };
+    const sheets: Record<string, StandInSheet> = {
+        a: {
+            usedRange: "A1:F120",
+            views: [
+                {
+                    topLeftCell: null,
+                    pane: { state: { frozen: { row: "r1", column: null } } } as WorksheetView["pane"],
+                },
+            ],
+            tables: [
+                table("Sales", [0, 0, 3, 39], {
+                    headerRowCount: 1,
+                    totalsRowCount: 1,
+                    columns: ["Region", "Q1", "Q2", "Q3"].map((name) => ({ name })) as GridTable["columns"],
+                }),
+                table("Raw", [5, 0, 5, 8]),
+                // A table whose last row is gone.
+                table("Gone", [0, 0, 0, "gone"]),
+            ],
+            fixedContent: ["pivotTable"],
+            anchors: [
+                // Its far corner on a cell's top-left edge: the box ends in the cell before.
+                anchor("d1", "chart", "Chart 1", {
+                    twoCell: { from: marker(7, 1), to: marker(14, 18), editAs: "twoCell" },
+                }),
+                anchor("d2", "shape", "Box 2", {
+                    twoCell: { from: marker(2, 2), to: marker(4, 5, [3, 4]), editAs: "twoCell" },
+                }),
+                // Its rows are gone.
+                anchor("d3", "shape", "Line 3", {
+                    twoCell: { from: marker(2, "gone"), to: marker(4, "gone"), editAs: "twoCell" },
+                }),
+                anchor("d4", "picture", "Picture 4", { oneCell: { from: marker(1, 2), extents } }),
+                anchor("d5", "shape", "Shape 5", { absolute: { position: { x: 10, y: 20 }, extents } }),
+                // Once it keeps its size, its far corner places it no more.
+                anchor("d6", "picture", "Picture 6", {
+                    twoCell: { from: marker(0, 0), to: marker(9, 9), editAs: { oneCell: { kept: extents } } },
+                }),
+            ],
+        },
+        b: {
+            // Scrolled one column right: columns B and C stay in view.
+            views: [
+                {
+                    topLeftCell: { row: "r0", column: "c1" },
+                    pane: { state: { frozenSplit: { row: null, column: "c3" } } } as WorksheetView["pane"],
+                },
+            ],
+        },
+        c: {
+            chartsheet: true,
+            anchors: [anchor("d7", "chart", "Chart 1", { absolute: { position: { x: 0, y: 0 }, extents } })],
+        },
+    };
+    const session = standIn("spreadsheet", {
         sheetList: () => ({
             sheets: [
                 { id: "a", name: "Data", state: "visible" },
                 { id: "b", name: "Calc", state: "hidden" },
-                { id: "c", name: "Macros", state: "veryHidden" },
+                { id: "c", name: "Trend", state: "veryHidden" },
             ],
         }),
         definedNames: () => [
@@ -124,11 +171,37 @@ test("a workbook's sheets in tab order, hidden ones said, and the names it defin
             { name: "_xlnm._FilterDatabase", sheet: "a", formula: { text: "Data!$A$1:$F$20" }, hidden: true },
         ],
     });
+    (session.spreadsheet.model as unknown as { sheet: (id: string) => unknown }).sheet = (id) =>
+        sheetReads(sheets[id]!);
     assert.deepEqual(await callTool(session, "get_structure", {}), {
         sheets: [
-            { n: 1, name: "Data" },
-            { n: 2, name: "Calc", hidden: true },
-            { n: 3, name: "Macros", hidden: true },
+            {
+                n: 1,
+                name: "Data",
+                usedRange: "A1:F120",
+                frozen: { rows: 1 },
+                tables: [
+                    { name: "Sales", range: "A1:D40", headers: ["Region", "Q1", "Q2", "Q3"], totalsRow: true },
+                    { name: "Raw", range: "F1:F9" },
+                ],
+                pivotTables: true,
+                drawings: [
+                    { id: "d1", kind: "chart", name: "Chart 1", cells: "H2:N18" },
+                    { id: "d2", kind: "shape", name: "Box 2", cells: "C3:E6" },
+                    { id: "d3", kind: "shape", name: "Line 3" },
+                    { id: "d4", kind: "picture", name: "Picture 4", at: "B3", size: extents },
+                    { id: "d5", kind: "shape", name: "Shape 5", position: { x: 10, y: 20 }, size: extents },
+                    { id: "d6", kind: "picture", name: "Picture 6", at: "A1", size: extents },
+                ],
+            },
+            { n: 2, name: "Calc", hidden: true, frozen: { columns: 2 } },
+            {
+                n: 3,
+                name: "Trend",
+                hidden: true,
+                chartsheet: true,
+                drawings: [{ id: "d7", kind: "chart", name: "Chart 1", position: { x: 0, y: 0 }, size: extents }],
+            },
         ],
         names: [
             { name: "Total", formula: "Data!$B$10" },
@@ -136,57 +209,123 @@ test("a workbook's sheets in tab order, hidden ones said, and the names it defin
         ],
         version: VERSION,
     });
-    const plain = rootOnly("spreadsheet", {
-        sheetList: () => ({ sheets: [{ id: "a", name: "Sheet1", state: "visible" }] }),
-        definedNames: () => [],
-    });
-    assert.deepEqual(await callTool(plain, "get_structure", {}), {
-        sheets: [{ n: 1, name: "Sheet1" }],
-        version: VERSION,
-    });
 });
 
-test("a PDF's page count, and its bookmarks, form, layers and tags where it has them", async () => {
-    const pdf = (catalog: object) =>
-        rootOnly("portable", {
-            pageIds: () => ["p1", "p2", "p3"],
-            dump: () => ({
-                outline: null,
-                acroForm: null,
-                optionalContentProperties: null,
-                markInfo: null,
-                ...catalog,
+/** What a stand-in PDF holds. */
+interface StandInPdf {
+    catalog?: object;
+    /** Each page's MediaBox width and height, and its rotation, by its id. */
+    pages?: Record<string, [number, number, string?]>;
+    outline?: OutlineItem[];
+    named?: Record<string, object>;
+}
+
+/** A stand-in session on a PDF of `pdf`, its pages' boxes read and none of their content. */
+function pdfSession(pdf: StandInPdf): WasmSession {
+    const pages = pdf.pages ?? {};
+    const ids = Object.keys(pages);
+    const portable = {
+        model: {
+            root: {
+                dump: () => ({
+                    outline: pdf.outline ? "outline" : null,
+                    acroForm: null,
+                    optionalContentProperties: null,
+                    markInfo: null,
+                    ...pdf.catalog,
+                }),
+                pageIds: () => ids,
+                pageIndexById: (id: string) => (ids.includes(id) ? ids.indexOf(id) : undefined),
+            },
+            page: (id: string) => ({
+                dump: () => {
+                    const [width, height, rotation = "none"] = pages[id]!;
+                    return { id, mediaBox: { x0: 0, y0: 0, x1: width, y1: height }, rotation };
+                },
             }),
-        });
-    assert.deepEqual(await callTool(pdf({}), "get_structure", {}), { pages: 3, version: VERSION });
-    const full = pdf({
-        outline: "o",
-        acroForm: "f",
-        optionalContentProperties: "l",
-        markInfo: { marked: true, userProperties: false, suspects: false },
+            outline: { dump: () => ({ items: pdf.outline ?? [] }) },
+            namedDestinations: { get: (name: string) => pdf.named?.[name] },
+        },
+    };
+    return { docType: () => "portable", frontier: () => VERSION, portable } as unknown as WasmSession;
+}
+
+/** An outline item going `to` by its action or its destination, with `children` under it. */
+const item = (title: string, to: { action?: object; destination?: object }, children: OutlineItem[] = []) =>
+    ({ title, action: to.action ?? null, destination: to.destination ?? null, children }) as OutlineItem;
+
+const explicit = (page: string) => ({ explicit: { page, view: "fit" } });
+
+test("a PDF's page sizes, turned as they show, its bookmarks with their pages, and what else it holds", async () => {
+    const full = pdfSession({
+        catalog: {
+            acroForm: "f",
+            optionalContentProperties: "l",
+            markInfo: { marked: true, userProperties: false, suspects: false },
+        },
+        pages: {
+            p1: [612, 792],
+            p2: [612, 792, "clockwise180"],
+            p3: [612, 792],
+            // A quarter turn shows a page on its side.
+            p4: [612, 792, "clockwise90"],
+            p5: [612, 792],
+        },
+        outline: [
+            item("Contents", { destination: explicit("p1") }, [
+                // A named destination, through the document's, followed by a go-to action.
+                item("Scans", { action: { goTo: { destination: { named: "scans" } } } }),
+            ]),
+            item("Website", { action: { uri: { uri: "https://example.com", isMap: false } } }),
+            item("Deleted", { destination: explicit("p9") }),
+            item("Unnamed", { destination: { named: "nowhere" } }),
+        ],
+        named: { scans: explicit("p2") },
     });
     assert.deepEqual(await callTool(full, "get_structure", {}), {
-        pages: 3,
-        bookmarks: true,
+        pages: 5,
+        pageSizes: [
+            { pages: "1-3, 5", width: 612, height: 792 },
+            { pages: "4", width: 792, height: 612 },
+        ],
+        bookmarks: [
+            { title: "Contents", page: 1, bookmarks: [{ title: "Scans", page: 2 }] },
+            { title: "Website" },
+            { title: "Deleted" },
+            { title: "Unnamed" },
+        ],
         form: true,
         layers: true,
         tagged: true,
         version: VERSION,
     });
     // Marked as not following tagged PDF's conventions.
-    const untagged = pdf({ markInfo: { marked: false, userProperties: false, suspects: false } });
-    assert.deepEqual(await callTool(untagged, "get_structure", {}), { pages: 3, version: VERSION });
+    const plain = pdfSession({
+        catalog: { markInfo: { marked: false, userProperties: false, suspects: false } },
+        pages: { p1: [612, 792] },
+    });
+    assert.deepEqual(await callTool(plain, "get_structure", {}), {
+        pages: 1,
+        pageSizes: [{ pages: "1", width: 612, height: 792 }],
+        version: VERSION,
+    });
 });
 
-test("an image's pages, each with its size in pixels", async () => {
+test("pages by number, runs joined as people write them", () => {
+    assert.equal(numbered([1, 2, 3, 5, 7, 8]), "1-3, 5, 7-8");
+    assert.equal(numbered([4]), "4");
+    assert.equal(numbered([]), "");
+});
+
+test("an image's pages, each with its size in pixels and the resolution its file gives", async () => {
     const pages = [
-        { id: "a", width: 1200, height: 800 },
-        { id: "b", width: 640, height: 480 },
+        { id: "a", width: 1200, height: 800, dpi: [300, 300] },
+        { id: "b", width: 640, height: 480, dpi: null },
     ];
-    const session = rootOnly("image", { pageInfoByIndex: (index: number) => pages[index] });
+    const session = standIn("image", { pageInfoByIndex: (index: number) => pages[index] });
     assert.deepEqual(await callTool(session, "get_structure", {}), {
         pages: [
-            { n: 1, width: 1200, height: 800 },
+            { n: 1, width: 1200, height: 800, dpi: { x: 300, y: 300 } },
             { n: 2, width: 640, height: 480 },
         ],
         version: VERSION,
@@ -194,28 +333,9 @@ test("an image's pages, each with its size in pixels", async () => {
 });
 
 test("live: the structure of each of the demo's samples", live, async () => {
-    await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const ids = session.wordprocessing.model.root.sectionIds();
-        assert.deepEqual(await callTool(session, "get_structure", {}), {
-            sections: [
-                {
-                    n: 1,
-                    section: ids[0],
-                    start: "nextPage",
-                    page: { width: 612, height: 792 },
-                    margins: { top: 70.85, right: 70.85, bottom: 56.7, left: 70.85 },
-                },
-            ],
-            version: session.frontier(),
-        });
-        session.execute({ wordprocessing: { automation: { command: "makeTemplate" } } });
-        const made = await callTool(session, "get_structure", {});
-        const { automation } = made as z.output<typeof wordprocessingGetStructure.output>;
-        assert.equal(automation?.role, "template");
-    });
     await withSample("xlsx/nasa_asp_schedule_2026_01.xlsx", async (session) => {
         assert.deepEqual(await callTool(session, "get_structure", {}), {
-            sheets: [{ n: 1, name: "6-Month Schedule" }],
+            sheets: [{ n: 1, name: "6-Month Schedule", usedRange: "A1:Z27" }],
             names: [{ name: "Print_Titles", sheet: "6-Month Schedule", formula: "'6-Month Schedule'!$A:$B" }],
             version: session.frontier(),
         });
@@ -223,14 +343,28 @@ test("live: the structure of each of the demo's samples", live, async () => {
     await withSample("pdf/nasa-hubble-focus-black-holes-ebook.pdf", async (session) => {
         assert.deepEqual(await callTool(session, "get_structure", {}), {
             pages: 51,
-            bookmarks: true,
+            pageSizes: [{ pages: "1-51", width: 627.84, height: 891.842 }],
+            bookmarks: [
+                { title: "Cover", page: 1 },
+                { title: "Table of Contents", page: 2 },
+                { title: "About the Hubble Space Telescope", page: 3 },
+                { title: "Introduction", page: 5 },
+                { title: "Chapter 1: Hunting Elusive Black Holes", page: 8 },
+                { title: "Chapter 2: Black Holes: Agents of Change", page: 19 },
+                { title: "Chapter 3: Black Holes Behaving Oddly", page: 29 },
+                { title: "Chapter 4: Black Hole Neighbors", page: 40 },
+                { title: "Summary", page: 48 },
+                { title: "More Information", page: 49 },
+                { title: "Credits", page: 50 },
+            ],
             tagged: true,
             version: session.frontier(),
         });
     });
+    // The png's pHYs chunk says 984 pixels a metre.
     await withSample("image/pillars-of-creation.png", async (session) => {
         assert.deepEqual(await callTool(session, "get_structure", {}), {
-            pages: [{ n: 1, width: 1155, height: 2000 }],
+            pages: [{ n: 1, width: 1155, height: 2000, dpi: { x: 24.9936, y: 24.9936 } }],
             version: session.frontier(),
         });
     });

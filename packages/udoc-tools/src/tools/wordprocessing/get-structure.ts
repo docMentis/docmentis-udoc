@@ -1,39 +1,109 @@
-import type { FooterRef, HeaderRef, SectionProperties } from "@docmentis/udoc-wasm";
+import type {
+    SectionProperties,
+    TextBlock,
+    TextDrawing,
+    WasmSession,
+    WordprocessingOutlineItem,
+} from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { automationRead, automationSaid } from "../../automation.ts";
+import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
+import { kindOf as shapeKindOf } from "../../shapes.ts";
+import { cellStoriesOf } from "../../table.ts";
+import { drawingsIn, flowOf } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 
-/** Which pages a header or footer is on. */
-const KINDS = ["default", "first", "even"] as const;
+/** The plane a Word document's pages are on, as Print Layout shows them. */
+const PAGES = 0;
 
-const kinds = z
-    .array(z.enum(KINDS))
-    .optional()
-    .describe(
-        "`default` on every page, `first` on the section's first page and `even` on even pages. Absent for none.",
-    );
+/** All of a plane's pages, as a layout scope's `limit` reaches the last. */
+const WHOLE = { pages: { start: 0, limit: 0xffff_ffff } };
+
+/** The headers or footers a section names of its own, by slot. */
+const references = (which: string) =>
+    z
+        .object({
+            default: z.string().optional().describe(`The ${which} on its pages but those the two below take.`),
+            first: z
+                .string()
+                .optional()
+                .describe(`The ${which} on its first page, where \`differentFirstPage\` gives that page its own.`),
+            even: z
+                .string()
+                .optional()
+                .describe(`The ${which} on its even pages, where \`differentOddAndEvenPages\` gives them their own.`),
+        })
+        .optional()
+        .describe(
+            `The ${which}s it names of its own, by id, as the file gives them. A slot it names none for shows ` +
+                `the section before's, as Word's Link to Previous has it, and the first section's shows none: ` +
+                `sections showing one ${which} share it, and a change to it shows on all their pages. Absent ` +
+                `where it names none of its own.`,
+        );
+
+/** A heading, and those under it, as get_structure gives it in a Word document. */
+export interface Heading {
+    title: string;
+    page?: number | undefined;
+    headings?: Heading[] | undefined;
+}
+
+const heading: z.ZodType<Heading> = z.lazy(() =>
+    z.object({
+        title: z.string().describe("Its number and its text, as the Navigation pane lists it."),
+        page: z
+            .int()
+            .min(1)
+            .optional()
+            .describe(
+                "The page it starts on, counting from 1 as the pages stand, whatever a page number field " +
+                    "shows. Absent where it's on none: hidden.",
+            ),
+        headings: z.array(heading).optional().describe("The headings under it. Absent for none."),
+    }),
+);
+
+/** How many tables and drawings of each kind a Word document's body holds. */
+interface BodyCounts {
+    tables: number;
+    pictures: number;
+    charts: number;
+    shapes: number;
+}
 
 /**
- * A Word document's structure, from its root and the automation part it
- * names: its body's sections in order, each one's page, and whether it's a
+ * A Word document's structure: its pages, its sections' page setup and the
+ * headers and footers they name, its headings with their pages, how many
+ * tables, drawings, comments and tracked changes it holds, and whether it's a
  * template.
  */
 export const wordprocessingGetStructure = defineTool({
     name: "get_structure",
     description:
-        "Gives the document's structure without its content: every section of its body in order, by number and " +
-        "id, with how it starts and its pages: their size, margins and columns, and the headers and footers it " +
-        "has; and whether the document is a template, or an instance made from one. Use it to see how the " +
-        "document is laid out before reading it, section by section, with read_document. It reads the " +
-        "document's root, and its automation, no text, so it's quick however large the document is.",
+        "Gives the document's structure without its content: how many pages it has; every section of its body " +
+        "in order, by number and id, with how it starts, its pages' size, margins and columns, and the headers " +
+        "and footers it names, by id; its headings as the Navigation pane lists them, as a tree, each with its " +
+        "page; how many tables, pictures, charts, other drawings, comments and tracked changes it holds; and " +
+        "whether it's a template, or an instance made from one. Call it first, to find your way around and " +
+        'decide what to read. People say "section 3.2" for a heading and what\'s under it, not for a Word ' +
+        "section, which is a stretch of pages with one page setup. It lays the whole document out, so on a " +
+        "long one it takes a moment.",
     input: z.strictObject({}),
     output: z.object({
+        pages: z
+            .int()
+            .min(0)
+            .describe("How many pages it has, laid out in the fonts `substitutions` names where it names any."),
         automation: automationSaid("document"),
+        differentOddAndEvenPages: z
+            .literal(true)
+            .optional()
+            .describe("Present where even pages have a header and footer of their own: Different Odd & Even Pages."),
         sections: z.array(
             z.object({
                 n: z.int().min(1).describe("Its number, counting from 1."),
-                section: z.string().describe("Its id, as read_document and the editing tools take it."),
+                section: z.string().describe("Its id, as `at`'s `{ section }` step takes it."),
                 start: z
                     .enum(["nextPage", "continuous", "evenPage", "oddPage", "nextColumn"])
                     .describe(
@@ -49,31 +119,79 @@ export const wordprocessingGetStructure = defineTool({
                     .optional()
                     .describe("Its pages' margins, in points. Absent where the file gives none."),
                 columns: z.int().min(2).optional().describe("How many columns its text is in. Absent for one."),
-                headers: kinds,
-                footers: kinds,
+                differentFirstPage: z
+                    .literal(true)
+                    .optional()
+                    .describe("Present where its first page has a header and footer of its own: Different First Page."),
+                headers: references("header"),
+                footers: references("footer"),
             }),
         ),
+        headings: z
+            .array(heading)
+            .describe("The headings at the top of the tree, each with those under it. Empty for a document without."),
+        counts: z
+            .object({
+                tables: z.int().min(0).describe("Its body's tables, those in other tables' cells too."),
+                pictures: z.int().min(0).describe("Its body's pictures."),
+                charts: z.int().min(0).describe("Its body's charts."),
+                shapes: z
+                    .int()
+                    .min(0)
+                    .describe("Its body's other drawings: shapes and text boxes, groups, diagrams and the rest."),
+                comments: z.int().min(0).describe("Its comment threads, as list_comments lists them."),
+                trackedChanges: z
+                    .int()
+                    .min(0)
+                    .describe("Its tracked changes, as the Reviewing pane lists them: a word replaced is one."),
+            })
+            .describe(
+                "How many of each it holds. The body's don't count what's in a header, a footer or a text box, " +
+                    "or a drawing a tracked change deletes.",
+            ),
+        substitutions: substitutionsOutput,
     }),
+    errors: ["layout_not_ready"],
     readOnly: true,
     docTypes: ["wordprocessing"],
-    run: async (session) => {
-        // The root, its sections' own properties, not their text, and the automation part it names: no other.
-        const { model } = session.wordprocessing;
+    run: async (session, _input, context) => {
+        const { wordprocessing } = session;
+        const { model } = wordprocessing;
+        // Laid out whole, as Print Layout lays it out, once every font it asks for is in.
+        const pages = await settled(context, () => {
+            wordprocessing.layout.plane(PAGES).update(WHOLE);
+            return wordprocessing.layout.plane(PAGES).pageCount() ?? 0;
+        });
         const sections = [];
+        const body: BodyCounts = { tables: 0, pictures: 0, charts: 0, shapes: 0 };
         for (const [index, section] of model.root.sectionIds().entries()) {
             const properties = model.root.section(section).properties();
             if (!properties) continue;
             sections.push({ n: index + 1, section, ...told(properties) });
+            countIn(model.root.section(section).story()?.blocks ?? [], body);
         }
-        return { ...automationRead(model.automation.dump()), sections };
+        const comments = model.comments.dump()?.comments ?? [];
+        return {
+            pages,
+            ...automationRead(model.automation.dump()),
+            ...(model.settings.evenAndOddHeaders() ? { differentOddAndEvenPages: true as const } : {}),
+            sections,
+            headings: headingsOf(session, wordprocessing.outline().items),
+            counts: {
+                ...body,
+                comments: comments.filter((comment) => comment.replyTo === undefined).length,
+                trackedChanges: wordprocessing.revisions().length,
+            },
+            ...substitutionsOf(session),
+        };
     },
 });
 
-/** What a section's properties tell of its pages. */
+/** What a section's properties tell of its pages, and the headers and footers it names. */
 function told(properties: SectionProperties) {
     const { start, pageSize, pageMargins, columns, titlePage } = properties;
-    const headers = used(properties.headers, titlePage);
-    const footers = used(properties.footers, titlePage);
+    const headers = bySlot(properties.headers);
+    const footers = bySlot(properties.footers);
     return {
         start,
         ...(pageSize ? { page: { width: pageSize.width, height: pageSize.height } } : {}),
@@ -88,13 +206,47 @@ function told(properties: SectionProperties) {
               }
             : {}),
         ...(columns && columns.count > 1 ? { columns: columns.count } : {}),
-        ...(headers.length > 0 ? { headers } : {}),
-        ...(footers.length > 0 ? { footers } : {}),
+        ...(titlePage ? { differentFirstPage: true as const } : {}),
+        ...(headers ? { headers } : {}),
+        ...(footers ? { footers } : {}),
     };
 }
 
-/** The kinds of `refs` the pages show: a first page's only where the section gives its first page its own. */
-function used(refs: readonly (HeaderRef | FooterRef)[], titlePage: boolean): (typeof KINDS)[number][] {
-    const has = new Set(refs.map(({ kind }) => kind));
-    return KINDS.filter((kind) => has.has(kind) && (kind !== "first" || titlePage));
+/** `refs` by the slot each fills: none for no refs. */
+function bySlot(refs: readonly { kind: "default" | "first" | "even"; id: string }[]) {
+    if (refs.length === 0) return undefined;
+    return Object.fromEntries(refs.map(({ kind, id }) => [kind, id])) as Partial<
+        Record<"default" | "first" | "even", string>
+    >;
+}
+
+/** `items` of the outline, each with the page it starts on in Print Layout, and those under it. */
+function headingsOf(session: WasmSession, items: readonly WordprocessingOutlineItem[]): Heading[] {
+    return items.map(({ title, paragraph, children }) => {
+        const page = session.wordprocessing.paragraphPage(PAGES, paragraph);
+        return {
+            title,
+            ...(page !== undefined ? { page: page + 1 } : {}),
+            ...(children.length > 0 ? { headings: headingsOf(session, children) } : {}),
+        };
+    });
+}
+
+/** Add the tables and drawings `blocks` hold, those in their tables' cells too, to `counts`. */
+function countIn(blocks: readonly TextBlock[], counts: BodyCounts): void {
+    for (const block of flowOf(blocks)) {
+        if ("paragraph" in block) {
+            for (const drawing of drawingsIn(block.paragraph.spans)) counts[kindOf(drawing)] += 1;
+            continue;
+        }
+        counts.tables += 1;
+        for (const story of cellStoriesOf(block.table.table)) countIn(story.blocks, counts);
+    }
+}
+
+/** What `drawing` counts as: a picture, a chart, or another shape. */
+function kindOf({ tree: { root } }: TextDrawing): "pictures" | "charts" | "shapes" {
+    const kind = shapeKindOf(root);
+    if (kind === "picture" || kind === "media") return "pictures";
+    return kind === "chart" ? "charts" : "shapes";
 }

@@ -86,7 +86,7 @@ export const presentationReadSlides = defineTool({
         "the slide's speaker notes. Positions are in points from the slide's upper left, a group's shapes' too, " +
         "and `slideSize` gives the slide's size. It doesn't say how shapes look. On a large presentation it stops " +
         "short to keep its answer short, and `next` says where to go on. It lays out each slide it gives, so " +
-        "reading a large presentation whole takes a while: list_slides and find_text find the slides you need. " +
+        "reading a large presentation whole takes a while: get_structure and find_text find the slides you need. " +
         "Others may be editing as you read, which can change what a slide holds, and its number, but never its id.",
     input: z.strictObject({
         from: z.int().min(1).default(1).describe("The number of the first slide to read."),

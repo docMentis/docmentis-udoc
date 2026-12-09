@@ -13,7 +13,7 @@ export const presentationListSlideLayouts = defineTool({
         "`title` and a `body`, as add_slide gives them, empty. A presentation with more than one slide master has " +
         "layouts of each, and where two have a layout of one name, add_slide takes the one in the slide master of " +
         "the slide before the new one, and set_slides_layout the one in the slides' own. It reads the slide " +
-        "masters and their layouts, no slide, so it's quick. list_slides says which slides are on which layout.",
+        "masters and their layouts, no slide, so it's quick. get_structure says which slides are on which layout.",
     input: z.strictObject({}),
     output: z.object({
         slideMasters: z.array(

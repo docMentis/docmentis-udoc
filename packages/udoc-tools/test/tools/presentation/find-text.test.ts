@@ -19,7 +19,7 @@ import { slideTextAt } from "../../../src/tools/presentation/address.ts";
 import { parseSource } from "../../../src/source.ts";
 import { readUnits } from "../../../src/text.ts";
 import { live, withSample } from "../../live.ts";
-import { shape, slidesSession, tableFrame } from "../../model.ts";
+import { presentationStructure, shape, slidesSession, tableFrame } from "../../model.ts";
 
 /** The matches presentation's `find_text` gives, which other doc types' give others of. */
 type Matches = z.output<typeof presentationFindText.output>["matches"];
@@ -116,7 +116,7 @@ test("live: text is found on a presentation's slides, each match's path reaching
                 { page: 2, before: "…James Webb Space ", text: "Telescope", after: " (JWST) is a…" },
             ],
         );
-        const { slides } = await callTool(session, "list_slides", {});
+        const { slides } = await presentationStructure(session);
         for (const match of matches) {
             assert.ok(match.at && match.start && match.end);
             assert.deepEqual(match.at[0], { slide: slides[match.page - 1]!.id });

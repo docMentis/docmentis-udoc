@@ -23,18 +23,27 @@ Not published yet. Its tools so far:
   the sheet and the cells, by A1 address; in a PDF pages, text, annotations,
   with what they say, or what's drawn on a page; and in an image pages or the
   shapes marked up on one.
-- `get_structure` gives the document's structure without its content, from
-  its root, so it's quick at any size: in a presentation its slides in
-  order, by number and id, with its sections, custom shows and slide size; in
-  a Word document its body's sections in order, each with how it starts, its
-  pages' size, margins and columns, and its headers and footers; in either,
+- `get_structure` gives the document's structure without its content, the
+  first call to find one's way around it: in a presentation its slides in
+  order, by number and id, each with its title, its slide layout and whether
+  it's hidden, its themes' heading and body fonts and theme colors, its
+  sections, custom shows and slide size; in
+  a Word document how many pages it has, laid out whole once its fonts are
+  in, its body's sections in order, each with how it starts, its pages'
+  size, margins and columns, and the headers and footers it names, by id,
+  one naming none going on with the section before's, its headings as a
+  tree, as the Navigation pane lists them, each with its page, and how many
+  tables, pictures, charts, other drawings, comments and tracked changes it
+  holds; in either,
   from its automation too, whether it's a template or an instance made from
   one, with the template's id and whether it holds data; in a workbook its
-  sheets in tab order, hidden ones said, and the names it defines; in a PDF
-  how many pages it has, and whether it has bookmarks, a form, layers and
-  tags; and in an image its pages, with their sizes in pixels.
-- `list_slides`, in a presentation, lists every slide with its number, id,
-  title and slide layout, and whether it's hidden: its table of contents.
+  sheets in tab order, hidden ones said, each with its used range, its
+  frozen panes, its tables with their header rows, whether it has pivot
+  tables, and its charts, pictures and shapes with where the file anchors
+  each, and the names it defines; in a PDF how many pages it has and their
+  sizes, its bookmarks with the page each goes to, and whether it has a
+  form, layers and tags; and in an image its pages, with their sizes in
+  pixels and their resolution.
 - `list_slide_layouts`, in a presentation, lists its slide layouts by name,
   slide master by slide master, as the editor's New Slide menu does: those
   `add_slide` and `set_slides_layout` take, each with the placeholders a slide

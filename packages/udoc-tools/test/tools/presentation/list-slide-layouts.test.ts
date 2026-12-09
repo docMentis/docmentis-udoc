@@ -10,7 +10,7 @@ import { test } from "node:test";
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, group, shape, shapeTree, slidesSession } from "../../model.ts";
+import { VERSION, group, presentationStructure, shape, shapeTree, slidesSession } from "../../model.ts";
 
 test("each slide master's layouts by name, in its order, one without a name left out", async () => {
     const session = slidesSession([{ id: "s1" }]);
@@ -95,7 +95,7 @@ test("live: the sample presentation's layouts, each with the placeholders a slid
             await callTool(session, "undo", {});
         }
         const names = new Set(layouts.map(({ name }) => name));
-        const { slides } = await callTool(session, "list_slides", {});
+        const { slides } = await presentationStructure(session);
         for (const { layout } of slides) assert.ok(layout !== undefined && names.has(layout), layout);
     });
 });

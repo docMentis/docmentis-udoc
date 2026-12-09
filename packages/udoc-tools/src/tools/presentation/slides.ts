@@ -42,7 +42,7 @@ export function slidesNamed(session: WasmSession, ids: readonly string[]): strin
         const named = unknown.map((id) => `\`${id}\``).join(", ");
         throw new ToolError(
             "no_slide",
-            `No slide has the id ${named}: it may have been deleted. list_slides gives each slide's.`,
+            `No slide has the id ${named}: it may have been deleted. get_structure gives each slide's.`,
         );
     }
     return [...new Set(ids)];

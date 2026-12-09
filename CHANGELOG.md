@@ -76,16 +76,23 @@ listed once, by package. Its major and minor version are those of the
   footer, or across sections, in a workbook the sheet and the cells, by A1
   address, in a PDF pages, text, annotations or what's drawn on a page, and
   in an image pages or the shapes marked up on one;
-  `get_structure` gives the document's structure from its root, reading
-  none of its content: a presentation's slides in order, by number and id,
-  with its sections, custom shows and slide size, a Word document's
-  sections, each with how it starts, its pages' size, margins and columns
-  and its headers and footers, and, from either one's automation, whether
-  it's a template or an instance made from one, a workbook's sheets and the
-  names it defines, a PDF's page count and whether it has bookmarks, a form,
-  layers or tags, and an image's pages with their sizes; in a presentation,
-  `list_slides` lists each slide with its title, its slide layout and
-  whether it's hidden, `list_slide_layouts` lists its slide layouts by name,
+  `get_structure` gives the document's structure without its content: a
+  presentation's slides in order, by number and id, each with its title, its
+  slide layout and whether it's hidden, its themes' fonts and colors, its
+  sections, custom shows and slide size, a Word document's page count, laid
+  out whole once its fonts are in, its sections, each with how it starts,
+  its pages' size, margins and columns and the headers and footers it
+  names, by id, its headings as the Navigation pane lists them, each with
+  its page, and how many tables, pictures, charts, other drawings, comments
+  and tracked changes it holds, and, from either one's automation, whether
+  it's a template or an instance made from one, a workbook's sheets, each
+  with its used range, its frozen panes, its tables with their header rows,
+  whether it has pivot tables, and its charts, pictures and shapes with
+  where the file anchors each, and the names it defines, a PDF's page count,
+  its pages' sizes, its bookmarks with the page each goes to, and whether it
+  has a form, layers or tags, and an image's pages with their sizes and
+  resolution; in a presentation,
+  `list_slide_layouts` lists its slide layouts by name,
   slide master by slide master, as `add_slide` and `set_slides_layout` take
   them, each with the placeholders a slide built on it gets, and
   `read_slides` reads a range of slides: each one's
@@ -204,7 +211,7 @@ listed once, by package. Its major and minor version are those of the
   with what the tool returns, typed by its name, and rejecting with a
   `ToolError`, exported, for the tool's own failure, as the viewer and the
   editor do, with their tools: `get_editor_state`, `get_structure`,
-  `list_slides`, `list_slide_layouts`, `read_slides`, `render_slides`,
+  `list_slide_layouts`, `read_slides`, `render_slides`,
   `read_document`, `find_text`, `list_comments`, `find_and_replace_text`,
   `insert_text`, `delete_text`, `replace_text`, `patch_character_properties`,
   `clear_character_properties`, `patch_paragraph_properties`,

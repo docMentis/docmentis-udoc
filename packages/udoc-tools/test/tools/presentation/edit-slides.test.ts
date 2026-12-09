@@ -13,7 +13,7 @@ import type { UDocCommand } from "@docmentis/udoc-wasm";
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, executing, slidesSession, type StandInSlide } from "../../model.ts";
+import { VERSION, executing, presentationStructure, slidesSession, type StandInSlide } from "../../model.ts";
 
 /** A stand-in presentation of slides `s1` to `s4` that copies a slide as `c1`, `c2`… where it's asked to. */
 function presentationOf() {
@@ -99,7 +99,7 @@ test("an id no slide has is refused, naming it, and nothing is edited", async ()
 test("live: slides moved, copied, hidden and deleted, then undone", live, async () => {
     await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
         const list = async () =>
-            (await callTool(session, "list_slides", {})).slides.map(({ id, hidden }) => (hidden ? `(${id})` : id));
+            (await presentationStructure(session)).slides.map(({ id, hidden }) => (hidden ? `(${id})` : id));
         const before = await list();
         const [a, b, c] = before;
 

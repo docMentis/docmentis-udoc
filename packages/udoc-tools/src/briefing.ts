@@ -114,8 +114,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
         title: "The workbook",
         about:
             "A workbook is sheets of cells, a cell named by its sheet and its A1 address, such as `B3`. " +
-            "get_structure gives its sheets and the names it defines, and find_text finds text in its cells, but no " +
-            "tool reads a range of cells yet.",
+            "get_structure gives its sheets, each with its used range, its tables and its charts and pictures, and " +
+            "the names it defines; find_text finds text in its cells, but no tool reads a range of cells yet.",
         edits:
             "You can leave comments on its cells and answer them. You can't yet change a cell, a formula, a format " +
             "or a sheet.",
@@ -123,13 +123,15 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
     portable: {
         title: "The PDF",
         about:
-            "get_structure says how many pages the PDF has, and whether it has bookmarks, a form, layers and tags; " +
+            "get_structure gives the PDF's pages and their sizes, and its bookmarks; " +
             "find_text finds its text, with the page each match is on. You can't read a page whole, or see how one " +
             "looks.",
     },
     image: {
         title: "The image",
-        about: "get_structure gives the image's pages and their sizes in pixels. You can't see the picture itself.",
+        about:
+            "get_structure gives the image's pages, their sizes in pixels and their resolution. You can't see the " +
+            "picture itself.",
     },
 };
 

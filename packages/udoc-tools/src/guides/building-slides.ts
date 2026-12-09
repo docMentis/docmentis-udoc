@@ -17,11 +17,11 @@ export const buildingSlides: GuideSource = {
 
         "## Build on what's there",
 
-        "Look at the presentation first, with list_slides, and render a slide or two with render_slides, so the " +
+        "Look at the presentation first, with get_structure, and render a slide or two with render_slides, so the " +
             "slides you add look like those it has. Add each with add_slide, on the slide layout that fits what " +
             "it holds: one for a title and points, one that opens a part, one for two sides side by side. Layouts " +
             "are the presentation's own: list_slide_layouts lists them by name, each with the placeholders a " +
-            "slide on it gets, and list_slides says which each slide is on.",
+            "slide on it gets, and get_structure says which each slide is on.",
 
         "add_slide gives the new slide's placeholders, empty: fill them with replace_text by their ids, its " +
             "title, then its body, a paragraph a point, and delete a placeholder you don't need with " +

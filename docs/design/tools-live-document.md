@@ -6,7 +6,8 @@ arrive, and which others edit as the agent works. What each tool gives is in
 [Tools Inspection](tools-inspection.md).
 
 Status: proposed. Built so far: `version` on every answer, the settled
-layout and `substitutions`, in render_slides.
+layout and `substitutions`, in render_slides and in get_structure in a Word
+document.
 
 ## The rule
 

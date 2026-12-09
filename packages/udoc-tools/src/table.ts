@@ -272,6 +272,11 @@ function slotOf(
     return undefined;
 }
 
+/** The story of each cell of `table`, row by row, those a content control, custom XML or a data binding holds too. */
+export function cellStoriesOf(table: Table): TextStory[] {
+    return [...gridRowsOf(table.rows)].flatMap(({ cells }) => gridCellsOf(cells).map((cell) => cell.body.story));
+}
+
 /** The rows of the grid `rows` hold, in order, however deep, a data binding's too, as the engine counts them. */
 function* gridRowsOf(rows: readonly TableRow[]): Generator<TableRegularRow> {
     for (const row of rows) {

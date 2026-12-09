@@ -5,6 +5,7 @@
 
 import type {
     Affine,
+    AutomationRole,
     Comment,
     CommentAt,
     PaintLine,
@@ -13,17 +14,26 @@ import type {
     ShapeNode,
     ShapePlaceholderType,
     ShapeTree,
+    SlideSection,
     SlideCommentAnchor,
     Table,
     TextBlock,
     TextSpan,
     TextStory,
+    Theme,
+    ThemeSchemeColorPalette,
     UDocCommand,
     UDocOutcome,
     UDocSelection,
     UDocSelectionEdit,
     WasmSession,
 } from "@docmentis/udoc-wasm";
+
+import type * as z from "zod";
+
+import { callTool } from "../src/call.ts";
+import type { presentationGetStructure } from "../src/tools/presentation/get-structure.ts";
+import type { Versioned } from "../src/version.ts";
 
 /** The token of the state of a stand-in session's document, which every answer carries. */
 export const VERSION = "7.2a";
@@ -121,14 +131,72 @@ export interface StandInSlide {
     comments?: CommentAt<SlideCommentAnchor>[];
 }
 
+/** A theme font collection whose Latin typeface is `latin`, naming none for other scripts. */
+const typefaces = (latin: string) => ({
+    latin: { name: latin },
+    eastAsian: { name: "" },
+    complexScript: { name: "" },
+    scripts: [],
+});
+
+/** The theme of the stand-in presentation's slide master, Office's, as far as get_structure reads it. */
+export const THEME = {
+    name: "Office Theme",
+    fonts: { name: "Office", major: typefaces("Calibri Light"), minor: typefaces("Calibri") },
+} as unknown as Theme;
+
+/** The stand-in presentation's slides' theme colors, resolved: Office's. */
+export const PALETTE: ThemeSchemeColorPalette = {
+    name: "Office",
+    text1: "#000000",
+    background1: "#FFFFFF",
+    text2: "#44546A",
+    background2: "#E7E6E6",
+    accent1: "#4472C4",
+    accent2: "#ED7D31",
+    accent3: "#A5A5A5",
+    accent4: "#FFC000",
+    accent5: "#5B9BD5",
+    accent6: "#70AD47",
+    hyperlink: "#0563C1",
+    followedHyperlink: "#954F72",
+};
+
+/** What else a stand-in presentation holds besides its slides. */
+export interface StandInPresentation {
+    /** Its slides' size in points, where it gives one. */
+    size?: { width: number; height: number };
+    sections?: Omit<SlideSection, "id">[];
+    shows?: { name: string; slideIds: string[] }[];
+    /** What its automation part says it is, where it has one. */
+    role?: AutomationRole;
+}
+
 /**
- * A stand-in session on a presentation of `slides`, in their order, `size`
- * points large, with what the slide reads and their layout give of each.
+ * A stand-in session on a presentation of `slides`, in their order, with what
+ * the slide reads and their layout give of each, and `more` of the
+ * presentation. Its one slide master has {@link THEME}.
  */
-export function slidesSession(slides: StandInSlide[], size?: { width: number; height: number }): WasmSession {
+export function slidesSession(slides: StandInSlide[], more: StandInPresentation = {}): WasmSession {
     const slide = (id: string) => slides.find((candidate) => candidate.id === id)!;
     const model = {
-        root: { slideIds: () => slides.map(({ id }) => id), slideSize: () => size },
+        root: {
+            slideIds: () => slides.map(({ id }) => id),
+            slideSize: () => more.size,
+            slideSectionList: () => ({
+                sections: (more.sections ?? []).map((section, index) => ({ id: `section-${index}`, ...section })),
+            }),
+            customShows: () => (more.shows ?? []).map((show, index) => ({ id: index, ...show })),
+        },
+        automation: { dump: () => more.role && { id: "automation", role: more.role } },
+        slideMaster: (id: string) => ({
+            theme: {
+                dump: () => {
+                    if (id !== "master") throw new Error("no such slide master");
+                    return THEME;
+                },
+            },
+        }),
         slideMasters: {
             summary: () => [
                 {
@@ -160,6 +228,7 @@ export function slidesSession(slides: StandInSlide[], size?: { width: number; he
         slide: (id: string) => ({
             show: () => !slide(id).hidden,
             slideLayoutId: () => slide(id).layout ?? "content",
+            themePalette: () => PALETTE,
             comments: {
                 dump: () => {
                     const { comments } = slide(id);
@@ -194,6 +263,14 @@ export function slidesSession(slides: StandInSlide[], size?: { width: number; he
         presentation: { model, layout },
         mintId: () => `id${++minted}`,
     } as unknown as WasmSession;
+}
+
+/** What get_structure gives of a presentation. */
+export type PresentationStructure = z.output<typeof presentationGetStructure.output> & Versioned;
+
+/** The structure of the presentation `session` is on, as get_structure gives it. */
+export async function presentationStructure(session: WasmSession): Promise<PresentationStructure> {
+    return (await callTool(session, "get_structure", {})) as PresentationStructure;
 }
 
 /** A paragraph of `text`, its spans or the text of one, in the paragraph style `style` where it names one. */
