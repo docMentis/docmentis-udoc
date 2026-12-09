@@ -3,7 +3,9 @@
 How the udoc-tools editing tools are told where to act, and how the reads give
 it: step 2 of the plan in [Tools Selection](tools-selection.md).
 
-Status: implemented.
+Status: implemented, but for
+[headers, footers, notes and the body across sections](#proposed-headers-footers-notes-and-the-body-across-sections),
+proposed with [Tools Inspection](tools-inspection.md).
 
 ## What it follows
 
@@ -128,6 +130,84 @@ the rarer way to an address.
 - Both doc types changed at once, every tool and read, so no doc type has two
   forms.
 
+## Proposed: headers, footers, notes and the body across sections
+
+[Tools Inspection](tools-inspection.md)'s `read_text` reads any text of a Word
+document by the address the editing tools take. Two things the address
+doesn't reach yet: a header's, a footer's or a note's text, and a range of
+the body that runs on across sections. Each takes a form the engine and a
+selection already have.
+
+### First steps
+
+```
+Word   [ {section} or {header} or {footer} or {footnote} or {endnote},
+         then any of {table, row, column}, {drawing, shape} ]
+
+{header}, {footer}       a header's or a footer's text, by its own id     its story
+{footnote}, {endnote}    a note's text, by its id                         its story
+```
+
+1. **A header or a footer goes by its own id**, not by its section and the
+   pages it's on. Sections that link to the one before show the same header,
+   so a change to it changes every page it's on; `get_structure` gives each
+   section's headers and footers by id, so the agent sees which share one.
+   What a header shows on a given page, its page number's result, is the
+   layout's, and `read_pages` gives it.
+2. **A note goes by its id**, as its reference in the body gives it.
+   `read_text` shows a note where it's referenced, `[^3]`, and its text after
+   the block, with its `at`.
+3. **The rules above hold.** Each is a first step, found in the document as
+   `{section}` is, and the steps after it are a section's: a table's cell, a
+   drawing's shape. `get_editor_state` tells a header's or a footer's text by
+   its id, beside which pages it's on, and what's selected in it, so its
+   levels give the step, as a section's do.
+4. **A read alone may leave `at` out**, for the body from its start. Every
+   tool that changes text still takes one.
+5. The errors are `no_header`, `no_footer` and `no_note`, naming the step.
+
+The reads take these steps first. The editing tools take them once they edit
+those texts, which the briefing says they can't yet.
+
+### The body across sections
+
+6. **A range of the body may end in a later section.** `end` names the
+   section it's in, `{ section, offset }`, as `get_editor_state` already tells
+   a selection across sections (`documentText`), and as the engine's
+   `insertCommentBetween` takes one. It's the one place a range leaves the
+   text `at` reaches: only where `at` is a section's body at its top level,
+   `[{ section }]`, and only to a section after it.
+7. **The tools that read or show a range take it**: `read_text`,
+   `render_text` and `read_text_formatting`; and `add_comment`, a comment's
+   range being `insertCommentBetween`'s. The tools that change text keep to
+   one text, as the engine edits one story at a time: their `end` takes no
+   `section`, and their schema refuses one.
+8. **Every range a tool gives is one every tool takes, as given.** A block
+   of `read_text`, a match of `find_text`, a heading's part in
+   `get_structure` and a comment's anchor in `list_comments` are each `at`,
+   `start` and `end`, `end` naming its section where the range runs on, and
+   pass to any tool that takes a range as they are. `next`, where a read
+   stopped short, is `at` and `start`.
+
+Heading 3.2's part, running into the landscape section a wide table starts:
+
+```
+{ "at": [{ "section": "9f…" }], "start": { "offset": 1204 }, "end": { "section": "b2…", "offset": 310 } }
+```
+
+### What it changes
+
+- `read_document` goes, and its `from` and `next`, `{ section, start }`, with
+  it: `read_text` takes `at` and `start`.
+- `find_text` gives `at` for a match in a header, a footer or a note, where it
+  gives none today.
+- `list_comments` gives an anchor across sections with `end` naming its
+  section.
+- `get_editor_state` tells a header's or a footer's text by its id, and what's
+  selected in it, instead of by which pages it's on alone.
+- A Word path's schema grows by four variants of its first step, in each tool
+  that takes one: measured when it lands, as above.
+
 ## Open questions
 
 - **Malformed calls.** A path the schema refuses gets zod's message, which
@@ -137,4 +217,4 @@ the rarer way to an address.
 - **Cells' staleness**, open in Tools Selection, stays: a cell's text has its
   quote, but `set_table_cells` and the row and column tools go by number.
 - **Headers and footers** get first steps of their own once the session reads
-  their stories.
+  their stories: proposed above, with notes'.

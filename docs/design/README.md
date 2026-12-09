@@ -89,7 +89,24 @@ the packages here call through — is documented with the engine, not here.
   tool runs, found in the one before, in the vocabulary the reads and a
   selection use, its order in the tool's schema; text at any depth reachable, a
   table in a cell or a text box in one; what the reads give, what it costs in
-  tool definitions, measured, and why not the selection's own nested form.
+  tool definitions, measured, and why not the selection's own nested form; and,
+  proposed, first steps for a Word header, footer and note, a range of the body
+  running on across sections, and every range a tool gives taken as given.
+- [Tools Inspection](tools-inspection.md) — how an agent comes to understand
+  a document: the model, the layout and the rendering, joined by id, read in
+  the order it works (context, orient, locate, read, formatting, geometry,
+  see, keep current); each doc type's tools and the facets each gives;
+  rendering whole pages, elements by id and rects of a page, with marks and
+  grids; the verbs the names use; the order the tools land in, by what the
+  agent can do once each does; and the reads of the layout the engine is to
+  provide.
+- [Tools Live Document](tools-live-document.md) — how the tools answer on a
+  document that loads lazily, lays out on demand and is co-edited: every
+  answer complete, settled and of one version; parts loaded and waited for; a
+  layout settled with its fonts and pictures, or `layout_not_ready`, and the
+  fonts substituted named; the tools' own layout at the document's settings,
+  apart from the person's view; versions, short aliases for ids,
+  `what_changed`, and edits based on a version.
 
 ### Examples
 
