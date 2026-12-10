@@ -55,6 +55,30 @@ Built on `@docmentis/udoc-wasm` 0.9.0.
   box to the next, and stay linked when the document is saved. The boxes
   after the first showed nothing, and were saved unlinked. A click in a box
   after the first selects the box; the text is edited in the first.
+- A search in a Word document straight after an edit, with nothing drawn in
+  between, as a script's or an AI agent's is, finds the matches on the page
+  the edit changed, which it missed. Going to a bookmark, a comment, an
+  outline entry or a tracked change on that page puts the caret there too.
+- An Excel workbook's dynamic array formulas, such as a `FILTER`, `SORT` or
+  `SEQUENCE` that spills, save as dynamic arrays, where Excel opened them as
+  legacy `{=…}` array formulas; only a legacy array formula shows in braces.
+- A `"rewrite"` save keeps an Excel workbook's hyperlinks, data validations,
+  sheet and workbook protection and calculation settings, and a Word
+  document's, deck's or workbook's document properties, its title, author and
+  the like, where it dropped them.
+- A deck's custom XML parts that its presentation relates without listing
+  them, as a SharePoint library's are, are kept by a `"rewrite"` save and in a
+  `.udoc` package, where they were dropped.
+- A PowerPoint shape's reflection that starts opaque, saved without its start
+  opacity as PowerPoint saves one, shows, where it drew nothing.
+- A deck's paragraph spacing set as a share of the text size, as a list style
+  sets it, follows the paragraph's own text size, and a save keeps it a share,
+  where it was fixed at the size its level states, spacing larger or smaller
+  text wrongly, and saved in points.
+- A chart's axis labels sit on the low side of the axis that crosses theirs,
+  as Office draws them, where a category axis crossing above the middle of
+  the plot, at zero or at the top of values all negative, had its labels above
+  its line.
 
 ### udoc-tools
 
@@ -249,6 +273,11 @@ edit; `callTool(session, name, input, context)` runs one on a
   Word, Excel or PowerPoint 97–2003 file, or a text, Markdown, HTML, email,
   CSV, TSV or PSV file, downloads as `.docx`, `.xlsx` or `.pptx`, which can
   hold the change, and its name takes the new extension.
+- Word, PowerPoint and Excel 97–2003 files open in a second wasm,
+  `wasm/udoc_format_office_binary_bg.wasm`, fetched from beside the first the
+  first time one opens. To serve the engine yourself, the folder
+  `wasm.baseUrl` names needs it beside `udoc_bg.wasm`, as copying the
+  package's whole `dist/` gives it.
 
 #### Fixed
 
