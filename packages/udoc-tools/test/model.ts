@@ -11,14 +11,20 @@ import type {
     PaintLine,
     ParagraphStyleSummary,
     Rect,
+    ResolvedCharacterProperties,
+    ResolvedParagraphProperties,
+    ResolvedShapeProperties,
     ShapeNode,
     ShapePlaceholderType,
     ShapeTree,
     SlideSection,
     SlideCommentAnchor,
+    Styles,
     Table,
     TableCellRef,
     TextBlock,
+    TextBodyProperties,
+    TextNumberingLevel,
     TextSpan,
     TextStory,
     Theme,
@@ -158,6 +164,8 @@ export interface StandInSlide {
     placements?: Record<string, [Rect, Affine]>;
     /** Its shapes' texts as laid out, by the shape's id. */
     texts?: Record<string, StandInText>;
+    /** Its shapes' properties in effect as laid out, by id. */
+    resolved?: Record<string, ResolvedShapeProperties>;
     /** Its tables' cells' texts as laid out, by the cell's row's and column's ids, `row/column`. */
     cells?: Record<string, StandInText>;
     /** The shapes of its slide layout and master shown beneath its own, bottom up, by id, each placed as `placements` are. */
@@ -181,6 +189,12 @@ export interface StandInText {
     lines?: Record<number, number[]>;
     /** The list level in effect of each paragraph, counting from 0, by the offset it starts at. */
     levels?: Record<number, number>;
+    /** Each paragraph's properties in effect, by the offset it starts at, its level `levels`' where it's given. */
+    paragraphs?: Record<number, ResolvedParagraphProperties>;
+    /** The runs its text is composed in, each with its character properties in effect, as the layout gives them. */
+    runs?: [{ start: number; end: number }, ResolvedCharacterProperties][];
+    /** Its text body properties in effect. */
+    body?: TextBodyProperties;
 }
 
 /** The reads of a text frame laid out as `text` says: none for no text. */
@@ -188,7 +202,14 @@ export function standInFrame(text: StandInText | undefined) {
     return {
         settings: { height: () => (text ? text.room : undefined) },
         paragraphLabels: () => text?.labels ?? [],
-        resolvedParagraphs: () => Object.entries(text?.levels ?? {}).map(([at, level]) => [Number(at), { level }]),
+        resolvedParagraphs: () => {
+            const starts = new Set([...Object.keys(text?.levels ?? {}), ...Object.keys(text?.paragraphs ?? {})]);
+            return [...starts].map((at) => {
+                const level = text?.levels?.[Number(at)];
+                return [Number(at), { ...text?.paragraphs?.[Number(at)], ...(level !== undefined ? { level } : {}) }];
+            });
+        },
+        resolvedCharacterRuns: () => text?.runs ?? [],
         selectionRectsOnLines: (start: number) =>
             (text ? (text.lines?.[start] ?? [0]) : []).map((line) => [line, ANY_RECT]),
     };
@@ -197,6 +218,7 @@ export function standInFrame(text: StandInText | undefined) {
 /** The reads of a shape's text body laid out as `text` says: none for no text. */
 export function standInTextBody(text: StandInText | undefined) {
     return {
+        properties: () => text?.body,
         contentHeight: () => text?.height,
         fontScale: () => text && (text.fontScale ?? 1),
         lineSpaceReduction: () => text && (text.lineSpaceReduction ?? 0),
@@ -321,6 +343,8 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
             show: () => !slide(id).hidden,
             slideLayoutId: () => slide(id).layout ?? "content",
             themePalette: () => PALETTE,
+            // A theme's color shaded or tinted paints as this.
+            resolveColor: () => "#abcdef",
             comments: {
                 dump: () => {
                     const { comments } = slide(id);
@@ -347,6 +371,7 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
                 const laid = plane === 0 ? slides[index] : undefined;
                 return {
                     nodePlacement: (id: string) => laid?.placements?.[id],
+                    node: (id: string) => ({ resolvedProperties: () => laid?.resolved?.[id] }),
                     underlayNodes: () => Object.keys(laid?.beneath ?? {}),
                     underlayPlacement: (id: string) => laid?.beneath?.[id],
                     textBody: (id: string) => standInTextBody(laid?.texts?.[id]),
@@ -418,6 +443,12 @@ export interface DocumentParts {
     readonly onLayout?: () => void;
     /** The fonts the document names that aren't here, and what stood in for each. None by default. */
     readonly standIns?: ReturnType<WasmSession["fontStandIns"]>;
+    /** Its styles. None by default. */
+    readonly styles?: Styles;
+    /** Its theme. None by default. */
+    readonly theme?: Theme;
+    /** The level each list draws its paragraphs at, by the list's instance and the level, `instance/level`. */
+    readonly lists?: Record<string, TextNumberingLevel>;
 }
 
 /** A page's body frame, as the stand-in lays it out: a stretch of a section's text, and what it shows of it. */
@@ -541,6 +572,21 @@ export function documentSession(
         footnote: part(parts.footnotes, "footnote"),
         endnote: part(parts.endnotes, "endnote"),
         comments: { dump: () => ({ id: "comments", comments }) },
+        styles: {
+            dump: () =>
+                parts.styles ?? {
+                    documentDefaults: { paragraph: null, character: { props: [] } },
+                    paragraph: [],
+                    defaultParagraph: null,
+                    character: [],
+                    table: [],
+                    defaultTable: null,
+                },
+        },
+        theme: { dump: () => parts.theme },
+        numbering: { level: (instance: number, level: number) => parts.lists?.[`${instance}/${level}`] },
+        // A theme's color shaded or tinted paints as this.
+        resolveColor: () => "#abcdef",
     };
     return {
         docType: () => "wordprocessing",

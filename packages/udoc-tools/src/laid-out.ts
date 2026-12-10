@@ -1,4 +1,12 @@
-import type { Affine, Rect, TableCellRef } from "@docmentis/udoc-wasm";
+import type {
+    Affine,
+    Rect,
+    ResolvedCharacterProperties,
+    ResolvedParagraphProperties,
+    ResolvedShapeProperties,
+    TableCellRef,
+    TextBodyProperties,
+} from "@docmentis/udoc-wasm";
 
 import { round } from "./box.ts";
 import type { Fit } from "./read.ts";
@@ -6,8 +14,9 @@ import type { Fit } from "./read.ts";
 /**
  * What the layout says of text, tables and shapes, which every doc type's
  * layout gives alike, as the engine shares those sub-domains: a text frame's
- * labels, lines and resolved paragraphs, a shape's text body's fit, a table's
- * cells' frames and a shape tree's placements. A doc type finds each by its
+ * labels, lines, and resolved paragraphs and runs; a shape's text body's fit
+ * and properties; a table's cells' frames; and a shape tree's placements and
+ * resolved shape properties. A doc type finds each by its
  * own path, a slide's shape or a Word page's body, a drawing in it or a cell
  * of a table on either, and the reads take them by these, so a text, a table
  * or a shape reads the same wherever it's laid out.
@@ -17,11 +26,13 @@ import type { Fit } from "./read.ts";
 export interface FrameLayout {
     paragraphLabels(): [number, string][];
     selectionRectsOnLines(start: number, end: number): [number | null, Rect][];
-    resolvedParagraphs(start: number, end: number): [number, { level: number }][];
+    resolvedParagraphs(start: number, end: number): [number, ResolvedParagraphProperties][];
+    resolvedCharacterRuns(start: number, end: number): [{ start: number; end: number }, ResolvedCharacterProperties][];
 }
 
-/** A shape's text as laid out: its frame, and how it fits its box. */
+/** A shape's text as laid out: its frame, how it fits its box, and the text body properties it's laid out under. */
 export interface TextBodyLayout {
+    properties(): TextBodyProperties | undefined;
     fontScale(): number | undefined;
     lineSpaceReduction(): number | undefined;
     contentHeight(): number | undefined;
@@ -40,6 +51,7 @@ export interface TableLayout {
  */
 export interface ShapesLayout {
     placement(id: string): [Rect, Affine] | undefined;
+    resolved(id: string): ResolvedShapeProperties | undefined;
     textBody(id: string): TextBodyLayout | undefined;
     table(id: string): TableLayout | undefined;
 }
@@ -77,7 +89,7 @@ const END = 0xffff_ffff;
 export class LaidOutText<Tag = undefined> {
     readonly #frames: readonly Laid<Tag>[];
     readonly #labels = new Map<Laid<Tag>, Map<number, string>>();
-    readonly #levels = new Map<Laid<Tag>, Map<number, number>>();
+    readonly #resolved = new Map<Laid<Tag>, Map<number, ResolvedParagraphProperties>>();
 
     constructor(frames: readonly Laid<Tag>[]) {
         this.#frames = frames;
@@ -104,7 +116,7 @@ export class LaidOutText<Tag = undefined> {
         return {
             first: opens.tag,
             last: last.tag,
-            level: this.#levelsOf(opens).get(start),
+            level: levelOf(this.#resolvedOf(opens).get(start)),
             label: this.#labelsOf(opens).get(start)?.trim() || undefined,
             lines,
         };
@@ -122,6 +134,37 @@ export class LaidOutText<Tag = undefined> {
         return first && last && { first: first.tag, last: last.tag };
     }
 
+    /**
+     * The paragraph properties in effect of the paragraph from `start`
+     * through its mark at `end`, as the frame it opens in resolves them:
+     * undefined where it shows in none.
+     */
+    paragraphProperties(start: number, end: number): ResolvedParagraphProperties | undefined {
+        for (const laid of this.#reaching(start, end + 1)) {
+            const resolved = this.#resolvedOf(laid).get(start);
+            if (resolved) return resolved;
+        }
+        return undefined;
+    }
+
+    /**
+     * The runs the layout composes the stretch from `start` to short of `end`
+     * in, in order, each cut to it, with its character properties in effect:
+     * a run the layout breaks across lines or frames once for each.
+     */
+    characterRuns(start: number, end: number): CharacterRun[] {
+        const runs: CharacterRun[] = [];
+        for (const laid of this.#reaching(start, end)) {
+            for (const [range, properties] of laid.frame.resolvedCharacterRuns(start, end)) {
+                const [from, to] = [Math.max(range.start, start), Math.min(range.end, end)];
+                if (from < to) runs.push({ start: from, end: to, properties });
+            }
+        }
+        runs.sort((a, b) => a.start - b.start);
+        // A frame that repeats a stretch another gave gives it once.
+        return runs.filter((run, i) => i === 0 || run.start >= runs[i - 1]!.end);
+    }
+
     /** The frames that may hold some of the stretch from `start` to short of `end`. */
     #reaching(start: number, end: number): Laid<Tag>[] {
         return this.#frames.filter(({ from, to }) => (from ?? 0) <= end && (to ?? END) >= start);
@@ -137,16 +180,27 @@ export class LaidOutText<Tag = undefined> {
         return labels;
     }
 
-    /** `laid`'s paragraphs' levels in effect, 1 the outermost, by the offset each opens at. */
-    #levelsOf(laid: Laid<Tag>): Map<number, number> {
-        let levels = this.#levels.get(laid);
-        if (!levels) {
-            const resolved = laid.frame.resolvedParagraphs(laid.from ?? 0, laid.to ?? END);
-            levels = new Map(resolved.map(([at, { level }]) => [at, level + 1]));
-            this.#levels.set(laid, levels);
+    /** `laid`'s paragraphs' properties in effect, by the offset each opens at. */
+    #resolvedOf(laid: Laid<Tag>): Map<number, ResolvedParagraphProperties> {
+        let resolved = this.#resolved.get(laid);
+        if (!resolved) {
+            resolved = new Map(laid.frame.resolvedParagraphs(laid.from ?? 0, laid.to ?? END));
+            this.#resolved.set(laid, resolved);
         }
-        return levels;
+        return resolved;
     }
+}
+
+/** A run of text as laid out: the stretch of its story it takes, and its character properties in effect. */
+export interface CharacterRun {
+    readonly start: number;
+    readonly end: number;
+    readonly properties: ResolvedCharacterProperties;
+}
+
+/** The list level in effect of a paragraph `resolved` resolves, 1 the outermost: undefined for none. */
+function levelOf(resolved: ResolvedParagraphProperties | undefined): number | undefined {
+    return resolved && resolved.level + 1;
 }
 
 /** How `body`, a shape's text as laid out, fits its box, as a read gives it: undefined where it isn't laid out. */

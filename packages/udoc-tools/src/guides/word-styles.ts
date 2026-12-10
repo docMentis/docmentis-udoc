@@ -10,8 +10,9 @@ export const wordStyles: GuideSource = {
 
         "A Word document keeps its look by its paragraph styles: `heading 1` and `heading 2` for its headings, " +
             "`List Bullet` and `List Number` for its lists, `Normal` for its body text, or styles of its own. " +
-            "read_text says which style each paragraph is in. Its look, its outline and its table of contents " +
-            "follow them, so work with its styles rather than formatting text by hand.",
+            "read_text says which style each paragraph is in, and list_styles what each style sets and how much " +
+            "text is in it. Its look, its outline and its table of contents follow them, so work with its styles " +
+            "rather than formatting text by hand.",
 
         "## New text",
 
@@ -24,6 +25,8 @@ export const wordStyles: GuideSource = {
         "Changing how every heading or all the body text looks is a change to a style, which no tool makes yet: " +
             "say so, rather than formatting each paragraph. Format text by hand, with " +
             "patch_character_properties, for what's its own: a word in bold or italics, a link. " +
+            "read_text_properties says how text is formatted, and which of it is set by hand, its `set`, beside " +
+            "what its style gives. " +
             "set_paragraph_style clears what's set by hand on the paragraphs it touches, so set a paragraph's " +
             "style first, and what's its own after.",
 

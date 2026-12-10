@@ -7,7 +7,8 @@ import { shapeIdOf } from "../../shapes.ts";
 import { drawingsOf } from "../../text.ts";
 import type { OfficeShapes, ShapesAt } from "../drawing/shape/office.ts";
 import { SECTION_TEXT_ERRORS, type SectionTextPath, sectionTextAt, sectionTextPath } from "./address.ts";
-import { type DrawingRead, wordDrawing, wordDrawingsRead } from "./read-text.ts";
+import { type ShapePropertiesRead, shapePropertiesRead } from "../../read-properties.ts";
+import { type DrawingRead, wordDrawing, wordDrawingsPropertiesRead, wordDrawingsRead } from "./read-text.ts";
 
 /** Where shapes are in a Word document: the text they're drawn in, and their drawings' ids. */
 const address = {
@@ -28,6 +29,13 @@ const now = {
         ),
 };
 
+/** What read_shape_properties answers with in a Word document: the drawings, read for their properties. */
+const properties = {
+    drawings: z
+        .array(shapePropertiesRead as z.ZodType<ShapePropertiesRead>)
+        .describe("The drawings, in the order given, each read for its properties, by the drawing's id."),
+};
+
 /**
  * How a Word document names its shapes for the shape tools: a drawing in its
  * text, a picture, a text box or a drawn shape, by its id, each its own shape
@@ -46,7 +54,11 @@ export const wordprocessingShapes = {
     now,
     shapesAt,
     readShapes: (session, { at, drawings }) => ({ drawings: wordDrawingsRead(session, at, [...new Set(drawings)]) }),
-} as const satisfies OfficeShapes<typeof address, (typeof SECTION_TEXT_ERRORS)[number], typeof now>;
+    properties,
+    readProperties: (session, { at, drawings }) => ({
+        drawings: wordDrawingsPropertiesRead(session, at, [...new Set(drawings)]),
+    }),
+} as const satisfies OfficeShapes<typeof address, (typeof SECTION_TEXT_ERRORS)[number], typeof now, typeof properties>;
 
 /**
  * Drawings `drawings` in the text `at` reaches, each once, in the order

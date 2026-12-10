@@ -101,6 +101,7 @@ export class BodyLayout {
                         const placement = drawing.tree.nodePlacement(id);
                         return placement && [placement[0], concat(toPage, placement[1])];
                     },
+                    resolved: (id) => drawing.tree.node(id).resolvedProperties(),
                     textBody: (id) => drawing.tree.textBody(id),
                     table: () => undefined,
                 },

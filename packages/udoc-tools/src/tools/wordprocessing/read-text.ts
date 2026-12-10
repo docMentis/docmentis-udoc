@@ -36,11 +36,34 @@ import {
     type TextRead,
     textRead,
 } from "../../read.ts";
+import {
+    type ParagraphPropertiesRead,
+    type PropertiesReading,
+    type ShapePropertiesRead,
+    pageParagraphValues,
+    paragraphPropertiesFields,
+    paragraphPropertiesRead,
+    paragraphValues,
+    shapePropertiesOf,
+    type StoryRuns,
+    textPropertiesRead,
+} from "../../read-properties.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
 import { blocksOf, drawingsIn, drawingsOf, type PlacedBlock, storyUnits } from "../../text.ts";
+import { type ParagraphName, pageParagraphProperties, paragraphProperties } from "../../text-properties.ts";
 import { gridOf } from "../../table.ts";
 import { defineTool } from "../../tool.ts";
-import { READ_TEXT_ERRORS, type RangeEnd, type ReadTextPath, rangeEnd, readTextAt, readTextPath } from "./address.ts";
+import {
+    READ_TEXT_ERRORS,
+    type RangeEnd,
+    type ReadTextPath,
+    rangeEnd,
+    readTextAt,
+    readTextPath,
+    type SectionTextPath,
+    sectionTextAt,
+    sectionTextPath,
+} from "./address.ts";
 import { BodyLayout, type DrawingLayout } from "./body-layout.ts";
 import { bodyParagraphs, placeKey } from "./order.ts";
 
@@ -202,6 +225,61 @@ export const wordTable = z.object({
 
 const block: z.ZodType<BlockRead> = z.discriminatedUnion("kind", [paragraph, wordTable]);
 
+/** The paragraph properties a Word document's paragraphs take, by name: how a paragraph breaks across pages too. */
+const PARAGRAPH_NAMES = Object.keys({ ...paragraphProperties, ...pageParagraphProperties }) as ParagraphName[];
+
+/** A paragraph of a Word document, read for its properties: its style too. */
+type WordParagraphPropertiesRead = ParagraphPropertiesRead & { style?: string | undefined };
+
+/** A table of a Word document, read for its properties: where it is, its id, and each cell's text alike. */
+interface WordTablePropertiesRead extends TableRead<WordTextPropertiesRead> {
+    kind: "table";
+    start: PointerGiven;
+    end: PointerGiven;
+    table: string;
+}
+
+/** A text of a Word document, read for its properties: its paragraphs' and their runs', and its tables'. */
+export type WordTextPropertiesRead = TextRead<SectionTextPath, WordParagraphPropertiesRead | WordTablePropertiesRead>;
+
+const paragraphProperties_ = z.object(
+    paragraphPropertiesFields(
+        {
+            style: z
+                .string()
+                .optional()
+                .describe(
+                    "The name of the paragraph style it's in, such as `heading 1`, as set_paragraph_style takes " +
+                        "it: what it inherits the most from. Absent for the document's default style.",
+                ),
+        },
+        { ...paragraphValues, ...pageParagraphValues },
+        PARAGRAPH_NAMES,
+    ),
+);
+
+const tableProperties = z.object({
+    kind: z.literal("table").describe("What it is."),
+    start: pointer.describe("Where it is in its text: the one offset a table takes."),
+    end: pointer.describe("Where the block after it starts."),
+    table: z.string().describe("Its id, a cell's step's `table`."),
+    get cells(): z.ZodArray<z.ZodArray<z.ZodType<WordTextPropertiesRead>>> {
+        return z.array(z.array(wordTextProperties)).describe(CELLS);
+    },
+});
+
+/** A text of a Word document, read for its properties. */
+export const wordTextProperties: z.ZodType<WordTextPropertiesRead> = z
+    .object({
+        at: sectionTextPath.describe("The path to it, which the editing tools take."),
+        get blocks(): z.ZodArray<z.ZodType<WordTextPropertiesRead["blocks"][number]>> {
+            return z
+                .array(z.discriminatedUnion("kind", [paragraphProperties_, tableProperties]))
+                .describe("Its paragraphs and tables, in order.");
+        },
+    })
+    .meta({ id: "TextProperties" });
+
 /** Reads any text of a Word document, by its address. */
 export const wordprocessingReadText = defineTool({
     name: "read_text",
@@ -222,8 +300,8 @@ export const wordprocessingReadText = defineTool({
         "box's fit, and where a drawing and its shapes stand on the page, as read_slides gives a slide's text, " +
         "tables and shapes; a header's, a footer's and a note's text aren't laid out. For these it lays the " +
         "whole document out first, waiting for the fonts and pictures it asks for. On a long range it stops " +
-        "short to keep its answer short, and `next` says where to go on. It doesn't give how text looks beyond " +
-        "its style. Others may be editing as you read, which moves what follows their edit, so an edit quotes " +
+        "short to keep its answer short, and `next` says where to go on. How text and drawings look beyond their " +
+        "style, read_text_properties and read_shape_properties give. Others may be editing as you read, which moves what follows their edit, so an edit quotes " +
         "what it means to change.",
     input: z.strictObject({
         at: readTextPath
@@ -459,6 +537,23 @@ export function wordTextRead(session: WasmSession, at: ReadTextPath, stretches?:
     return reader.text(story, at, laid, fit, stretches);
 }
 
+/**
+ * The text `at` reaches, read for its properties now, as the body's layout
+ * lays it out: the blocks `stretch` takes in, all of them where it's absent.
+ * A text the layout doesn't lay out, one deeper than a cell or a text box in
+ * the body, with those set on it alone.
+ */
+export function wordTextPropertiesRead(
+    session: WasmSession,
+    at: SectionTextPath,
+    stretch?: Stretch,
+): WordTextPropertiesRead {
+    const { story } = sectionTextAt(session, at);
+    if (!story) return { at, blocks: [] };
+    const reader = readerAt(session, at);
+    return reader.properties(story, at, reader.laidAt(at).laid, stretch);
+}
+
 /** Table `id` in the text `at` reaches, as read_text reads it now: a block of the text. */
 export function wordTableRead(session: WasmSession, at: ReadTextPath, id: string): WordTableRead {
     const { story } = readTextAt(session, at);
@@ -466,6 +561,26 @@ export function wordTableRead(session: WasmSession, at: ReadTextPath, id: string
     if (!story || !placed) throw new Error(`The text has no table ${id}.`);
     const reader = readerAt(session, at);
     return reader.block(story, at, placed, reader.laidAt(at).laid) as WordTableRead;
+}
+
+/**
+ * Drawings `ids` in the text `at` reaches, read for their properties now, as
+ * the body's layout lays them out, each by its drawing's id. One the layout
+ * doesn't lay out, one deeper than a cell or a text box in the body, with
+ * those set on it alone.
+ */
+export function wordDrawingsPropertiesRead(
+    session: WasmSession,
+    at: SectionTextPath,
+    ids: readonly string[],
+): ShapePropertiesRead[] {
+    const { story } = sectionTextAt(session, at);
+    const reader = readerAt(session, at);
+    return ids.map((id) => {
+        const read = story && reader.drawingProperties(story, at, id);
+        if (!read) throw new Error(`The text has no drawing ${id}.`);
+        return read;
+    });
 }
 
 /** Drawings `ids` in the text `at` reaches, as read_text reads them now. */
@@ -497,6 +612,7 @@ class Reader {
     readonly #styles: Map<string, string | undefined>;
     readonly #numbers: Map<string, string> | undefined;
     readonly #layout: BodyLayout | undefined;
+    readonly #reading: PropertiesReading;
     /** Each body story's drawings' slots, by the drawing's id. */
     readonly #slots = new Map<TextStory, Map<string, number>>();
 
@@ -509,6 +625,52 @@ class Reader {
         this.#styles = styleNames(session.paragraphStyleSummaries());
         this.#numbers = body ? numbersOf(session) : undefined;
         this.#layout = layout;
+        const { model } = session.wordprocessing;
+        this.#reading = { colors: (color) => model.resolveColor(color), paragraphNames: PARAGRAPH_NAMES, pages: true };
+    }
+
+    /**
+     * `story`, which `at` reaches, read for its properties as `laid` lays it
+     * out: each of its blocks, the blocks `stretch` takes in where given, a
+     * table's cells as the layout lays out each.
+     */
+    properties(
+        story: TextStory,
+        at: SectionTextPath,
+        laid: LaidOutText<number> | undefined,
+        stretch?: Stretch,
+    ): WordTextPropertiesRead {
+        return textPropertiesRead(story, at, (placed, runs) => this.#blockProperties(at, placed, runs, laid), stretch);
+    }
+
+    /** `placed`, a block of the text `at` reaches, whose runs are `runs`, read for its properties as `laid` lays it out. */
+    #blockProperties(
+        at: SectionTextPath,
+        placed: PlacedBlock,
+        runs: StoryRuns,
+        laid: LaidOutText<number> | undefined,
+    ): WordTextPropertiesRead["blocks"][number] {
+        const { block, start, end } = placed;
+        if ("table" in block) {
+            const { table } = block.table;
+            // The body's own tables are where the layout finds one by its slot.
+            const [step] = at;
+            const pieces = at.length === 1 && laid ? this.#layout?.table(step.section, start.offset) : undefined;
+            const cells = cellsRead(table, table.id, at, (cell, path, ref) =>
+                this.properties(cell, path, pieces && cellLaid(pieces, ref)),
+            );
+            return { kind: "table", start, end, table: table.id, cells };
+        }
+        const paragraph = paragraphOf(placed)!;
+        const style = styleOf(paragraph, this.#styles);
+        return paragraphPropertiesRead(
+            placed,
+            paragraph,
+            runs,
+            laid,
+            this.#reading,
+            style !== undefined ? { style } : {},
+        );
     }
 
     /**
@@ -604,6 +766,18 @@ class Reader {
         const section = at.length === 1 && "section" in step ? step.section : undefined;
         const laid = section !== undefined ? this.#layout?.drawing(section, drawing.offset) : undefined;
         return this.#drawing(drawing.drawing, at, laid);
+    }
+
+    /**
+     * Drawing `id` in `story`, the text `at` reaches, read for its properties
+     * by its id, as the body's layout lays it out where it's in the body's
+     * own text. Undefined for one `story` hasn't.
+     */
+    drawingProperties(story: TextStory, at: SectionTextPath, id: string): ShapePropertiesRead | undefined {
+        const drawing = drawingsOf(story).find((placed) => placed.drawing.id === id);
+        if (!drawing) return undefined;
+        const laid = at.length === 1 ? this.#layout?.drawing(at[0].section, drawing.offset) : undefined;
+        return { ...shapePropertiesOf(drawing.drawing.tree.root, laid?.shapes, this.#reading.colors), id };
     }
 
     /** The slot each drawing of `story` stands at, by its id. */

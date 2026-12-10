@@ -35,3 +35,23 @@ export function paint(given: string): PaintColor {
     const rgb = Number.parseInt(hex[1]!, 16);
     return { base: { sRgb: { r: rgb >> 16, g: (rgb >> 8) & 0xff, b: rgb & 0xff } }, transforms: [] };
 }
+
+/**
+ * `color` as the tools take a color, as a read gives it: a theme's by name,
+ * and one in RGB as `#RRGGBB`, as they are; else, a theme's shaded or
+ * tinted, say, the `#RRGGBB` `resolve` says it paints as. Undefined where it
+ * can't say.
+ */
+export function colorName(color: PaintColor, resolve: (color: PaintColor) => string | undefined): string | undefined {
+    const { base, transforms } = color;
+    if (transforms.length === 0) {
+        if ("scheme" in base && (THEME_COLORS as readonly string[]).includes(base.scheme)) return base.scheme;
+        if ("sRgb" in base) return `#${[base.sRgb.r, base.sRgb.g, base.sRgb.b].map(hexByte).join("")}`;
+    }
+    return resolve(color)?.toUpperCase();
+}
+
+/** `value`, 0 to 255, as two hex digits. */
+function hexByte(value: number): string {
+    return Math.round(value).toString(16).padStart(2, "0").toUpperCase();
+}

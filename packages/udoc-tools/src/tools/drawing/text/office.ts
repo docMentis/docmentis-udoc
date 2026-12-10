@@ -28,6 +28,7 @@ export interface OfficeText<
     Code extends string = string,
     Properties extends z.ZodRawShape = z.ZodRawShape,
     Read extends TextRead<unknown, unknown> = TextRead<unknown, unknown>,
+    PropertiesRead extends TextRead<unknown, unknown> = TextRead<unknown, unknown>,
 > {
     /** Its doc type. */
     readonly docType: "presentation" | "wordprocessing";
@@ -57,6 +58,13 @@ export interface OfficeText<
      * its blocks `stretches` take in.
      */
     readText(session: WasmSession, address: z.output<z.ZodObject<Address>>, stretches: readonly Stretch[]): Read;
+    /** A text read for its properties, as read_text_properties gives it. */
+    readonly properties: z.ZodType<PropertiesRead>;
+    /**
+     * The text `address` names, read for its properties now, laid out: those
+     * of its blocks `stretch` takes in.
+     */
+    readProperties(session: WasmSession, address: z.output<z.ZodObject<Address>>, stretch: Stretch): PropertiesRead;
     /**
      * Whether a tool given no range of the text `address` names takes all of
      * it: not a Word section's, which is all of its body.
@@ -156,12 +164,13 @@ export function stretchOf(range: { start: number | { offset: number }; end: numb
     return { from: offset(range.start), to: offset(range.end) };
 }
 
-/** `text` with as many of its blocks as {@link CHANGED_LIMIT} holds, at least one, and where the rest go on. */
-function shortened<Read extends TextRead<unknown, unknown>>(text: Read): { text: Read; next?: { offset: number } } {
+/** `text` with as many of its blocks as `limit` characters of JSON hold, at least one, and where the rest go on. */
+export function shortened<Read extends TextRead<unknown, unknown>>(
+    text: Read,
+    limit = CHANGED_LIMIT,
+): { text: Read; next?: { offset: number } } {
     let size = JSON.stringify({ ...text, blocks: [] }).length;
-    const kept = text.blocks.findIndex(
-        (block, index) => (size += JSON.stringify(block).length) > CHANGED_LIMIT && index > 0,
-    );
+    const kept = text.blocks.findIndex((block, index) => (size += JSON.stringify(block).length) > limit && index > 0);
     if (kept < 0) return { text };
     const next = (text.blocks[kept] as { start: { offset: number } }).start;
     return { text: { ...text, blocks: text.blocks.slice(0, kept) }, next: { offset: next.offset } };

@@ -13,6 +13,7 @@ import { patchCharacterProperties } from "./patch-character-properties.ts";
 import { patchParagraphProperties } from "./patch-paragraph-properties.ts";
 import { replaceText } from "./replace-text.ts";
 
+export { readTextProperties } from "./read-text-properties.ts";
 export { setParagraphStyle } from "./set-paragraph-style.ts";
 
 /**

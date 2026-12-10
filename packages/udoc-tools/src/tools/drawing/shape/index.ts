@@ -4,8 +4,11 @@ import { deleteShapes } from "./delete-shapes.ts";
 import type { OfficeShapes } from "./office.ts";
 import { patchShapesLine } from "./patch-shapes-line.ts";
 import { patchShapesTextBodyProperties } from "./patch-shapes-text-body-properties.ts";
+import { readShapeProperties } from "./read-shape-properties.ts";
 import { setShapesFill } from "./set-shapes-fill.ts";
 import { setShapesHidden } from "./set-shapes-hidden.ts";
+
+export { readShapeProperties };
 
 /**
  * The shape tools of an Office document of `office`'s doc type, each the

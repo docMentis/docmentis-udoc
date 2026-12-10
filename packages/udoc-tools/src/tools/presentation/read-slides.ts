@@ -23,11 +23,23 @@ import {
     type TextRead,
     textRead,
 } from "../../read.ts";
+import {
+    type ColorResolver,
+    type ParagraphPropertiesRead,
+    type PropertiesReading,
+    type ShapePropertiesRead,
+    shapePropertiesOf,
+    paragraphPropertiesFields,
+    paragraphPropertiesRead,
+    paragraphValues,
+    textPropertiesRead,
+} from "../../read-properties.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
 import { anyShape, kindOf, shapesOf } from "../../shapes.ts";
 import type { TextSource } from "../../source.ts";
 import { type NotesStep, type SlideStep, shapeNodeIn } from "../../steps.ts";
 import { bodyStory } from "../../text.ts";
+import { type ParagraphName, paragraphProperties } from "../../text-properties.ts";
 import { defineTool } from "../../tool.ts";
 import { type SlideTextPath, slideTextAt, slideTextPath, treeAt } from "./address.ts";
 import { type SlidePage, laidOut } from "./place.ts";
@@ -100,8 +112,8 @@ export const presentationReadSlides = defineTool({
         "its `start` and `end` in it and, as laid out, its list level, the bullet or number it shows and how many " +
         "lines it takes; a shape's text also says how it fits its box. Text, tables and shapes read as read_text " +
         "reads a Word document's. Positions are in points " +
-        "from the slide's upper left, a group's shapes' too, and `slideSize` gives the slide's size. It doesn't " +
-        "say how shapes look. On a large presentation it stops short to keep its answer short, and `next` says " +
+        "from the slide's upper left, a group's shapes' too, and `slideSize` gives the slide's size. How a text " +
+        "and a shape look, read_text_properties and read_shape_properties give. On a large presentation it stops short to keep its answer short, and `next` says " +
         "where to go on. It lays out each slide it gives, so reading a large presentation whole takes a while: " +
         "get_structure and find_text find the slides you need. Others may be editing as you read, which can " +
         "change what a slide holds, and its number, but never its id.",
@@ -200,6 +212,68 @@ export function slideTextRead(session: WasmSession, at: SlideTextPath, stretches
     return readerOn(session, at[0]).textAt(at, story, ref, stretches);
 }
 
+/** The paragraph properties a presentation's paragraphs take, by name. */
+const PARAGRAPH_NAMES = Object.keys(paragraphProperties) as ParagraphName[];
+
+/** A text on a slide or in its notes, read for its properties. */
+export type SlideTextPropertiesRead = TextRead<SlideTextPath, ParagraphPropertiesRead>;
+
+/** A text on a slide or in its notes, read for its properties: its paragraphs', and their runs'. */
+export const slideTextProperties: z.ZodType<SlideTextPropertiesRead> = z.object({
+    at: slideTextPath.describe("The path to it, which the editing tools take."),
+    blocks: z
+        .array(z.object(paragraphPropertiesFields({}, paragraphValues, PARAGRAPH_NAMES)))
+        .describe("Its paragraphs, in order."),
+});
+
+/**
+ * The text `at` reaches, read for its properties now, as the slide lays it
+ * out: the blocks `stretch` takes in, all of them where it's absent. A notes
+ * page's, which isn't laid out, with those set on it alone.
+ */
+export function slideTextPropertiesRead(
+    session: WasmSession,
+    at: SlideTextPath,
+    stretch?: Stretch,
+): SlideTextPropertiesRead {
+    const { story, ref } = slideTextAt(session, at);
+    if (!story) return { at, blocks: [] };
+    const [step] = at;
+    const slide = "notes" in step ? step.notes : step.slide;
+    const reading: PropertiesReading = {
+        colors: (color) => session.presentation.model.slide(slide).resolveColor(color),
+        paragraphNames: PARAGRAPH_NAMES,
+        pages: false,
+    };
+    const laid = readerOn(session, step).laidAt(at, ref);
+    return textPropertiesRead(
+        story,
+        at,
+        (placed, runs) => {
+            const paragraph = paragraphOf(placed);
+            return paragraph && paragraphPropertiesRead(placed, paragraph, runs, laid, reading, {});
+        },
+        stretch,
+    );
+}
+
+/**
+ * Shapes `ids` on the slide or the notes page `step` reaches, a group's too,
+ * read for their properties now, as the slide lays them out. A notes page's,
+ * which isn't laid out, with those set on them alone.
+ */
+export function slideShapesPropertiesRead(
+    session: WasmSession,
+    step: SlideStep | NotesStep,
+    ids: readonly string[],
+): ShapePropertiesRead[] {
+    const tree = treeAt(session, step);
+    const reader = readerOn(session, step);
+    const slide = "notes" in step ? step.notes : step.slide;
+    const colors: ColorResolver = (color) => session.presentation.model.slide(slide).resolveColor(color);
+    return ids.map((id) => reader.properties(shapeNodeIn(tree, id), colors));
+}
+
 /** Shapes `ids` on the slide or the notes page `step` reaches, a group's too, as read_slides reads them now. */
 export function slideShapesRead(
     session: WasmSession,
@@ -233,6 +307,7 @@ class SlideReader {
         this.#where = where;
         this.#layout = page && {
             placement: (id) => page.nodePlacement(id),
+            resolved: (id) => page.node(id).resolvedProperties(),
             textBody: (id) => page.textBody(id),
             table: (id) => page.table(id).wax,
         };
@@ -255,6 +330,11 @@ class SlideReader {
         return shapeRead(node, this.#layout, this.#reading);
     }
 
+    /** `node` read for its properties, as the slide lays it out, its colors resolved by `colors`. */
+    properties(node: ShapeNode, colors: ColorResolver): ShapePropertiesRead {
+        return shapePropertiesOf(node, this.#layout, colors);
+    }
+
     /**
      * The text `at` reaches, `story`, the text of cell `ref` where `at` ends
      * at a table cell, read as the slide lays it out: those of its blocks
@@ -269,14 +349,20 @@ class SlideReader {
         const [, step] = at;
         if (!story) return { at, blocks: [] };
         if ("shape" in step) return this.shapeText(step.shape, story, this.#layout?.textBody(step.shape), stretches);
-        const cell = ref && this.#layout?.table(step.table)?.cell(ref);
-        return this.text(
-            story,
-            at,
-            cell && new LaidOutText([{ frame: cell.content, tag: undefined }]),
-            undefined,
-            stretches,
-        );
+        return this.text(story, at, this.laidAt(at, ref), undefined, stretches);
+    }
+
+    /**
+     * How the slide lays out the text `at` reaches, cell `ref`'s where `at`
+     * ends at a table cell. Undefined for a notes page's, which isn't laid out.
+     */
+    laidAt(at: SlideTextPath, ref: TableCellRef | undefined): LaidOutText | undefined {
+        const [, step] = at;
+        const frame =
+            "shape" in step
+                ? this.#layout?.textBody(step.shape)?.frame
+                : ref && this.#layout?.table(step.table)?.cell(ref).content;
+        return frame && new LaidOutText([{ frame, tag: undefined }]);
     }
 
     /**

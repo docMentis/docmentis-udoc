@@ -3,9 +3,9 @@ import type * as z from "zod";
 import type { Tool } from "./tool.ts";
 import type { Versioned } from "./version.ts";
 import { commentTools, listComments } from "./tools/drawing/comment/index.ts";
-import { shapeTools } from "./tools/drawing/shape/index.ts";
+import { readShapeProperties, shapeTools } from "./tools/drawing/shape/index.ts";
 import { tableTools } from "./tools/drawing/table/index.ts";
-import { setParagraphStyle, textTools } from "./tools/drawing/text/index.ts";
+import { readTextProperties, setParagraphStyle, textTools } from "./tools/drawing/text/index.ts";
 import { findText } from "./tools/find-text.ts";
 import { imageGetEditorState } from "./tools/image/get-editor-state.ts";
 import { imageGetStructure } from "./tools/image/get-structure.ts";
@@ -46,6 +46,7 @@ import { wordprocessingComments } from "./tools/wordprocessing/comments.ts";
 import { wordprocessingFindText } from "./tools/wordprocessing/find-text.ts";
 import { wordprocessingGetEditorState } from "./tools/wordprocessing/get-editor-state.ts";
 import { wordprocessingGetStructure } from "./tools/wordprocessing/get-structure.ts";
+import { wordprocessingListStyles } from "./tools/wordprocessing/list-styles.ts";
 import { wordprocessingReadText } from "./tools/wordprocessing/read-text.ts";
 import { wordprocessingRenderPages } from "./tools/wordprocessing/render-pages.ts";
 import { wordprocessingRenderRect } from "./tools/wordprocessing/render-rect.ts";
@@ -71,6 +72,11 @@ const CATALOG = [
     wordprocessingReadText,
     spreadsheetReadCells,
     portableReadPages,
+    readTextProperties(presentationText),
+    readTextProperties(wordprocessingText),
+    readShapeProperties(presentationShapes),
+    readShapeProperties(wordprocessingShapes),
+    wordprocessingListStyles,
     wordprocessingRenderPages,
     portableRenderPages,
     imageRenderImage,

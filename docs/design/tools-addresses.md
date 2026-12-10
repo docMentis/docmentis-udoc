@@ -180,7 +180,7 @@ those texts, which the briefing says they can't yet.
    text `at` reaches: only where `at` is a section's body at its top level,
    `[{ section }]`, and only to a section after it.
 7. **The tools that read or show a range take it**: `read_text`,
-   `render_text` and `read_text_formatting`; and `add_comment`, a comment's
+   `render_text` and `read_text_properties`; and `add_comment`, a comment's
    range being `insertCommentBetween`'s. The tools that change text keep to
    one text, as the engine edits one story at a time: their `end` takes no
    `section`, and their schema refuses one.

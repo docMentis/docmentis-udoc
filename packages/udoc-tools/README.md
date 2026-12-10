@@ -62,7 +62,8 @@ Its tools so far:
   its height beside the box's and autofit's shrink. The slides are laid out
   once the fonts and pictures they ask for are in, and it says which fonts
   stood in for any that aren't here. It stops short of a size limit and says
-  where to go on. It doesn't say how shapes look.
+  where to go on. How shapes and their text look, `read_shape_properties`
+  and `read_text_properties` say.
 - `render_slides` draws a range of slides as pictures, PNGs 1,024 pixels on
   their long side, or 512 as thumbnails, ten at most a call, for the model to
   see how they look: their colors and pictures, how shapes sit together,
@@ -101,6 +102,26 @@ Its tools so far:
   replies to it. Each link and annotation has its box on the page as it
   shows, turned as it's turned. It stops short of a size limit and says where
   to go on.
+- `read_text_properties`, in a presentation or a Word document, reads the
+  properties of a text the text tools edit, by the address and range they
+  take: each paragraph's, and its text in runs of like properties, each
+  run's, by the names and in the vocabulary `patch_paragraph_properties` and
+  `patch_character_properties` take, so a value read passes to a patch as it
+  is. Each value is the one in effect, as the text is laid out, a theme's
+  color by name or the `#RRGGBB` it shows; `set` names those set on the text
+  itself, which the `clear_` tools take back. A Word paragraph comes with its
+  style, and a table with each cell's text read alike. It stops short of a
+  size limit and says where to go on.
+- `read_shape_properties` reads shapes on a slide, or drawings in a Word
+  document's text, by the ids the shape tools take: each one's fill, outline
+  and text body properties as `set_shapes_fill`, `patch_shapes_line` and
+  `patch_shapes_text_body_properties` take them, and its outline's shape,
+  each in effect, its placeholder's and its theme style's folded in, with
+  those set on it.
+- `list_styles`, in a Word document, lists its paragraph and character
+  styles: each by name, the style it's based on, what it sets of its own in
+  the patch tools' vocabulary, and how many paragraphs or runs of the body are
+  in it; and the document's defaults.
 - `render_pages`, in a Word document or a PDF, draws a range of pages as
   pictures, as `render_slides` draws slides: a Word document's as Print
   Layout shows them, laid out as far as the last, a PDF's as they show,

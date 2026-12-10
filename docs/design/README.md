@@ -94,12 +94,17 @@ the packages here call through — is documented with the engine, not here.
   running on across sections, and every range a tool gives taken as given.
 - [Tools Inspection](tools-inspection.md) — how an agent comes to understand
   a document: the model, the layout and the rendering, joined by id, read in
-  the order it works (context, orient, locate, read, formatting, geometry,
+  the order it works (context, orient, locate, read, properties, geometry,
   see, keep current); each doc type's tools and the facets each gives;
   rendering whole pages, elements by id and rects of a page, with marks and
   grids; the verbs the names use; the order the tools land in, by what the
   agent can do once each does; and the reads of the layout the engine is to
   provide.
+- [Tools Properties](tools-properties.md) — how the agent reads the
+  properties the editing tools set: `read_text_properties` and
+  `read_shape_properties` give the patch tools' fields, as they take them,
+  each value in effect and whether it's set on the text or the shape itself;
+  then `list_styles` and `read_cell_properties`.
 - [Tools Reads](tools-reads.md) — how the reads give text, tables and shapes,
   the sub-domains the engine shares, alike in every doc type: a text as its
   `at` and its blocks, a paragraph's text read alike everywhere, a table's

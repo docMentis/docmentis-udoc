@@ -15,6 +15,7 @@ export interface OfficeShapes<
     Address extends z.ZodRawShape = z.ZodRawShape,
     Code extends string = string,
     Now extends z.ZodRawShape = z.ZodRawShape,
+    Properties extends z.ZodRawShape = z.ZodRawShape,
 > {
     /** Its doc type. */
     readonly docType: "presentation" | "wordprocessing";
@@ -36,6 +37,10 @@ export interface OfficeShapes<
     shapesAt(session: WasmSession, address: z.output<z.ZodObject<Address>>): ShapesAt;
     /** The shapes `address` names, each once, as its read gives them now, laid out, in `now`'s fields. */
     readShapes(session: WasmSession, address: z.output<z.ZodObject<Address>>): z.output<z.ZodObject<Now>>;
+    /** The fields of what read_shape_properties answers: the shapes, read for their properties, as the address names them. */
+    readonly properties: Properties;
+    /** The shapes `address` names, each once, read for their properties now, laid out, in `properties`' fields. */
+    readProperties(session: WasmSession, address: z.output<z.ZodObject<Address>>): z.output<z.ZodObject<Properties>>;
 }
 
 /**

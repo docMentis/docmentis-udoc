@@ -3,7 +3,14 @@ import * as z from "zod";
 import { paragraphProperties } from "../../text-properties.ts";
 import type { OfficeText } from "../drawing/text/office.ts";
 import { SLIDE_TEXT_ERRORS, slideStepsOf, slideTextAt, slideTextPath } from "./address.ts";
-import { type SlideTextRead, slideText, slideTextRead } from "./read-slides.ts";
+import {
+    type SlideTextPropertiesRead,
+    type SlideTextRead,
+    slideText,
+    slideTextProperties,
+    slideTextPropertiesRead,
+    slideTextRead,
+} from "./read-slides.ts";
 
 /** Where a text is in a presentation, as the text tools take it. */
 const address = { at: slideTextPath };
@@ -25,6 +32,8 @@ export const presentationText = {
     paragraphProperties,
     textAt: (session, { at }) => slideTextAt(session, at),
     readText: (session, { at }, stretches) => slideTextRead(session, at, stretches),
+    properties: slideTextProperties,
+    readProperties: (session, { at }, stretch) => slideTextPropertiesRead(session, at, stretch),
     whole: () => true,
     addressOf: slideStepsOf,
 } as const satisfies OfficeText<
@@ -32,5 +41,6 @@ export const presentationText = {
     { text: z.ZodString },
     (typeof SLIDE_TEXT_ERRORS)[number],
     typeof paragraphProperties,
-    SlideTextRead
+    SlideTextRead,
+    SlideTextPropertiesRead
 >;

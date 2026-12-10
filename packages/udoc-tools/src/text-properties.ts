@@ -209,3 +209,30 @@ export function characterKeys(names: readonly (keyof typeof CHARACTER_KEYS)[]): 
 export function paragraphKeys(names: readonly ParagraphName[]): TextParagraphPropertyKey[] {
     return [...new Set(names.flatMap((name) => PARAGRAPH_KEYS[name]))];
 }
+
+/** The name of a character property, as a clear tool takes it. */
+export type CharacterName = keyof typeof CHARACTER_KEYS;
+
+/**
+ * The names of the character properties `props`, a span's own, set, as the
+ * patch tools take them, in their order: a presentation's double
+ * strikethrough, which it writes beside the single, a strikethrough too.
+ */
+export function characterNamesOf(props: readonly TextCharacterProperty[]): CharacterName[] {
+    const keys = new Set(props.flatMap((property) => Object.keys(property)));
+    if (keys.has("doubleStrike")) keys.add("strike");
+    return CHARACTER_NAMES.filter((name) => CHARACTER_KEYS[name].some((key) => keys.has(key)));
+}
+
+/**
+ * The names of the paragraph properties `props`, a paragraph's own, set, of
+ * those `names` a doc type's paragraphs take, as the patch tools take them,
+ * in their order.
+ */
+export function paragraphNamesOf(
+    props: readonly TextParagraphProperty[],
+    names: readonly ParagraphName[],
+): ParagraphName[] {
+    const keys = new Set(props.flatMap((property) => Object.keys(property)));
+    return names.filter((name) => PARAGRAPH_KEYS[name].some((key) => keys.has(key)));
+}

@@ -3,7 +3,14 @@ import * as z from "zod";
 import { pageParagraphProperties, paragraphProperties } from "../../text-properties.ts";
 import type { OfficeText } from "../drawing/text/office.ts";
 import { SECTION_TEXT_ERRORS, sectionStepsOf, sectionTextAt, sectionTextPath } from "./address.ts";
-import { type WordTextRead, wordText, wordTextRead } from "./read-text.ts";
+import {
+    type WordTextPropertiesRead,
+    type WordTextRead,
+    wordText,
+    wordTextProperties,
+    wordTextPropertiesRead,
+    wordTextRead,
+} from "./read-text.ts";
 import { paragraphStyle } from "./styles.ts";
 
 /** A paragraph a tool writes in a Word document: its text, and its style. */
@@ -40,6 +47,8 @@ export const wordprocessingText = {
     paragraphProperties: { ...paragraphProperties, ...pageParagraphProperties },
     textAt: (session, { at }) => sectionTextAt(session, at),
     readText: (session, { at }, stretches) => wordTextRead(session, at, stretches),
+    properties: wordTextProperties,
+    readProperties: (session, { at }, stretch) => wordTextPropertiesRead(session, at, stretch),
     whole: ({ at }) => at.length > 1,
     style: paragraphStyle,
     addressOf: sectionStepsOf,
@@ -48,5 +57,6 @@ export const wordprocessingText = {
     typeof paragraph,
     (typeof SECTION_TEXT_ERRORS)[number],
     typeof paragraphProperties & typeof pageParagraphProperties,
-    WordTextRead
+    WordTextRead,
+    WordTextPropertiesRead
 >;

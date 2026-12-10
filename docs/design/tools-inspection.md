@@ -34,6 +34,9 @@ Status: proposed. Built so far:
   as one picture in Normal view or one a printed page in Page Layout view; a
   chartsheet whole. Its column letters and row numbers wait for the engine to
   draw them; the UI draws its own.
+- read_text_properties and read_shape_properties in a presentation and a
+  Word document, and list_styles, as [Tools Properties](tools-properties.md)
+  has them. read_cell_properties waits on the engine.
 
 ## Three facets
 
@@ -60,7 +63,7 @@ and 7 after each edit, to check it:
 2. **Orient.** What the document is and how it's organized.
 3. **Locate.** Where what the task is about is.
 4. **Read.** What it says.
-5. **Formatting.** How it's styled: as authored, and as it takes effect.
+5. **Properties.** How it's styled: as authored, and as it takes effect.
 6. **Geometry.** Where it stands, how large, and whether it fits.
 7. **See.** How it looks.
 8. **Keep current.** Reading again what it's about to change, as others edit
@@ -74,7 +77,7 @@ What the tools give today, by step:
 | -------------- | ---------------------------- | ---------------------------------------------- | ---------------------------- | -------------------------------- | -------------------------- |
 | 2 Orient       | get_structure, list_slides   | get_structure: sections, page setup            | get_structure: sheets, names | get_structure: page count, flags | get_structure: pixel sizes |
 | 4 Read         | read_slides                  | read_document: body only, tracked changes made | none                         | none                             | none                       |
-| 5 Formatting   | none                         | a paragraph's style name                       | none                         | none                             | none                       |
+| 5 Properties   | none                         | a paragraph's style name                       | none                         | none                             | none                       |
 | 6 Geometry     | shapes' boxes in read_slides | a find_text match's page                       | none                         | a find_text match's page         | none                       |
 | 7 See          | render_slides                | none                                           | none                         | none                             | none                       |
 | 8 Keep current | none                         | none                                           | none                         | none                             | none                       |
@@ -103,16 +106,16 @@ What the tools give today, by step:
 Each tool by the step it serves, and the facets it gives: **M** model, **L**
 layout, **R** rendering.
 
-| Step           | Presentation                                                | Word                                                                             | Spreadsheet                               | PDF                                   | Image                                 |
-| -------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------- | ------------------------------------- |
-| 1 Context      | get_editor_state **M+L**                                    | get_editor_state **M+L**                                                         | get_editor_state **M+L**                  | get_editor_state **M+L**              | get_editor_state **M**                |
-| 2 Orient       | get_structure **M**                                         | get_structure **M+L**                                                            | get_structure **M**                       | get_structure **M**                   | get_structure **M**                   |
-| 3 Locate       | find_text **M**                                             | find_text **M+L**                                                                | find_text **M**                           | find_text **L**                       |                                       |
-| 4 Read         | read_slides **M+L**, read_charts **M**                      | read_text **M+L**, read_pages **L**, read_charts **M**                           | read_cells **M**, read_charts **M**       | read_pages **L**, read_form **M+L**   |                                       |
-| 5 Formatting   | read_shape_formatting **M+L**                               | read_text_formatting **M+L**, read_drawing_formatting **M+L**, list_styles **M** | read_cell_formatting **M+L**              |                                       |                                       |
-| 6 Geometry     | read_slides                                                 | read_text, read_pages                                                            | read_cell_formatting                      | read_pages                            | get_structure                         |
-| 7 See          | render_slides **R**, render_shapes **R**, render_rect **R** | render_pages **R**, render_text **R**, render_drawings **R**, render_rect **R**  | render_range **R**, render_drawings **R** | render_pages **R**, render_rect **R** | render_image **R**, render_rect **R** |
-| 8 Keep current | the reads, again                                            | the reads, again                                                                 | the reads, again                          | the reads, again                      | the reads, again                      |
+| Step           | Presentation                                                | Word                                                                            | Spreadsheet                               | PDF                                   | Image                                 |
+| -------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------- | ------------------------------------- |
+| 1 Context      | get_editor_state **M+L**                                    | get_editor_state **M+L**                                                        | get_editor_state **M+L**                  | get_editor_state **M+L**              | get_editor_state **M**                |
+| 2 Orient       | get_structure **M**                                         | get_structure **M+L**                                                           | get_structure **M**                       | get_structure **M**                   | get_structure **M**                   |
+| 3 Locate       | find_text **M**                                             | find_text **M+L**                                                               | find_text **M**                           | find_text **L**                       |                                       |
+| 4 Read         | read_slides **M+L**, read_charts **M**                      | read_text **M+L**, read_pages **L**, read_charts **M**                          | read_cells **M**, read_charts **M**       | read_pages **L**, read_form **M+L**   |                                       |
+| 5 Properties   | read_text_properties **M+L**, read_shape_properties **M+L** | read_text_properties **M+L**, read_shape_properties **M+L**, list_styles **M**  | read_cell_properties **M+L**              |                                       |                                       |
+| 6 Geometry     | read_slides                                                 | read_text, read_pages                                                           | read_cell_properties                      | read_pages                            | get_structure                         |
+| 7 See          | render_slides **R**, render_shapes **R**, render_rect **R** | render_pages **R**, render_text **R**, render_drawings **R**, render_rect **R** | render_range **R**, render_drawings **R** | render_pages **R**, render_rect **R** | render_image **R**, render_rect **R** |
+| 8 Keep current | the reads, again                                            | the reads, again                                                                | the reads, again                          | the reads, again                      | the reads, again                      |
 
 ### The verbs
 
@@ -124,14 +127,18 @@ A tool's verb says what it takes; its noun says what it gives.
   list_slide_layouts.
 - **find**: what matches a query: find_text.
 - **read**: a part of the document, by its place or its address: its content
-  (read_slides, read_cells), or its formatting where the noun says so
-  (read_shape_formatting).
+  (read_slides, read_cells), or its properties where the noun says so
+  (read_shape_properties).
 - **render**: a part as pixels: whole pages (render_slides), elements
   (render_shapes) or an area of a page (render_rect).
 
 A new verb marks a new action, never a new kind of result. Reading a shape's
-formatting is the same action as reading its text, so it's `read`, with
-`formatting` in the noun, the word people use (Format Cells, Format Shape).
+properties is the same action as reading its text, so it's `read`, with
+`properties` in the noun: the word the editing tools use
+(patch_character_properties) and the engine's model does. A read gives the
+fields a patch takes, so a value read passes to a patch as it is. `formatting`,
+the word people use (Format Cells, Format Shape), would give the agent two
+words for one thing, a read's and a patch's.
 An `inspect` verb beside `read` would say neither what it gives nor how it
 differs, and "inspect the shapes" reads as looking at them closely, their
 text too.
@@ -151,13 +158,13 @@ text is in cells, by A1; a PDF's text is reached by page and box, not by
 A tool that takes a range of text takes it as
 [Tools Addresses](tools-addresses.md) has it: `at`, the path to the text, a
 step a level, and `start` and `end` in it. read_text, render_text and
-read_text_formatting take it as the editing tools do, so the agent reads
+read_text_properties take it as the editing tools do, so the agent reads
 anything it can edit by the same address.
 
 - **Every range a tool gives is one every tool takes, as given.** A block of
   read_text, a match of find_text, a heading's part in get_structure and a
   comment's anchor in list_comments are each `at`, `start` and `end`, and pass
-  to read_text, render_text, read_text_formatting or an edit as they are.
+  to read_text, render_text, read_text_properties or an edit as they are.
   `next`, where a read stopped short, is `at` and `start`.
 - Headers, footers and notes take first steps of their own, and a range in
   the body can run on across sections: both in
@@ -171,7 +178,7 @@ anything it can edit by the same address.
   wrong.
 - **Layout first**, with the model's addresses in it, where the question starts
   from the layout: what's on page 7, why a page is blank.
-- **Formatting gives both**: the value set, where it's set, and the value in
+- **Properties give both**: the value set, where it's set, and the value in
   effect.
 - **Rendering stands alone**: another modality, at an order of magnitude more
   tokens.
@@ -194,27 +201,13 @@ anything it can edit by the same address.
       scale applied;
     - the shapes the slide's layout and master show on it (a logo, a footer),
       marked as theirs.
-- **read_shape_formatting**: for shapes by id, their geometry, fill, line,
-  effects and text body settings. Their text comes in runs of like formatting,
-  each property with the value in effect and where it's set: the run, the
-  paragraph, the shape, the layout, the master or the theme. A theme color
-  comes by name and as RGB.
+- **read_shape_properties** and **read_text_properties**: what the shape
+  and text tools set, as they take it, each value in effect and whether it's
+  set on the shape or the text itself, as
+  [Tools Properties](tools-properties.md) has it, for the text in a shape, a
+  cell or the speaker notes.
 - **read_charts**: each chart's type, title, series and their values.
 - **render_slides**, **render_shapes**, **render_rect**.
-
-A run, read by read_shape_formatting in a title its layout sets at 28 points,
-autofit at 90%:
-
-```json
-{
-    "text": "Revenue grew 12%",
-    "font": "Calibri",
-    "size": 25.2,
-    "bold": true,
-    "color": { "rgb": "#1F3864", "theme": "accent1" },
-    "set": { "font": "theme", "size": "layout", "bold": "run", "color": "master" }
-}
-```
 
 ### Word
 
@@ -264,13 +257,9 @@ they mean, and get_structure gives it.
 - **read_pages**: page by page, the blocks that start, go on or end on it; its
   header and footer as shown (`Page 3 of 12`); its footnotes; its floating
   drawings and their boxes; and the space left at its foot.
-- **read_text_formatting**: for a range by its address, runs of like
-  formatting, each character property with the value in effect and where it's
-  set: the run, a character style, the paragraph's style or the document's
-  defaults. The paragraphs' alignment, spacing, indents and numbering come
-  alike.
-- **read_drawing_formatting**: as read_shape_formatting, for drawings in the
-  text.
+- **read_text_properties** and **read_shape_properties**: as in a
+  presentation, for the text the text tools edit, by their address, and for
+  drawings in the text.
 - **list_styles**: each style, what it sets, the style it's based on, and
   whether any text is in it.
 - **read_charts**.
@@ -288,7 +277,7 @@ they mean, and get_structure gives it.
 - **read_cells**: a range, paged by rows. Each row's cells come as they
   display, and beside them only what differs: a formula, a value the display
   rounds or formats (`12.5%` for 0.125), a merged area, a note.
-- **read_cell_formatting**: for a range, each cell's number format, font, fill,
+- **read_cell_properties**: for a range, each cell's number format, font, fill,
   borders and alignment as they take effect, conditional formatting and a
   table's style applied; its column's width and its row's height; and its text
   as its column shows it: `####`, cut off, or running into the next cell.
@@ -377,8 +366,8 @@ By what the agent can do once each lands:
   rendering elements (render_shapes, render_text, render_drawings), marks and
   grids. Most failed edits overflow a box or move a page break, and today the
   agent sees neither.
-- **P2: get formatting right.** read_shape_formatting, read_text_formatting,
-  read_drawing_formatting, read_cell_formatting and list_styles: what "make it
+- **P2: read what it sets.** read_text_properties, read_shape_properties,
+  read_cell_properties and list_styles: what "make it
   consistent" and "match the template" need.
 - **P3.** read_charts, read_form, a sheet's printed pages, a PDF page's
   objects, and rendering slide layouts and masters.
@@ -428,8 +417,8 @@ The contract's own engine work is in
 - read_slides, get_editor_state and list_comments give more, as above;
   find_text gives `at` for a match in a header, a footer or a note too.
 - New tools: read_text, read_pages, read_cells, read_charts, read_form,
-  read_shape_formatting, read_text_formatting, read_drawing_formatting,
-  read_cell_formatting, list_styles, render_pages, render_range, render_image,
+  read_text_properties, read_shape_properties, read_cell_properties,
+  list_styles, render_pages, render_range, render_image,
   render_shapes, render_text, render_drawings and render_rect. what_changed
   is deferred.
 - The briefing's "can't" for each gap goes as the gap closes.

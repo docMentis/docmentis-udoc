@@ -6,7 +6,8 @@ import { ToolError } from "../../error.ts";
 import { findShape } from "../../shapes.ts";
 import type { OfficeShapes, ShapesAt } from "../drawing/shape/office.ts";
 import { type SlideShapesPath, slideShapesPath, treeAt } from "./address.ts";
-import { type ShapeRead, slideShape, slideShapesRead } from "./read-slides.ts";
+import { type ShapePropertiesRead, shapePropertiesRead } from "../../read-properties.ts";
+import { type ShapeRead, slideShape, slideShapesPropertiesRead, slideShapesRead } from "./read-slides.ts";
 import { slideNamed } from "./slides.ts";
 
 /**
@@ -39,6 +40,13 @@ const now = {
         ),
 };
 
+/** What read_shape_properties answers with in a presentation: the shapes, read for their properties. */
+const properties = {
+    shapes: z
+        .array(shapePropertiesRead as z.ZodType<ShapePropertiesRead>)
+        .describe("The shapes, in the order given, each read for its properties."),
+};
+
 /** How a presentation names its shapes for the shape tools: by id, on a slide or in its notes, a group's too. */
 export const presentationShapes = {
     docType: "presentation",
@@ -53,7 +61,11 @@ export const presentationShapes = {
     readShapes: (session, { at: [first], shapes }) => ({
         shapes: slideShapesRead(session, first, [...new Set(shapes)]),
     }),
-} as const satisfies OfficeShapes<typeof address, "no_slide" | "no_shape", typeof now>;
+    properties,
+    readProperties: (session, { at: [first], shapes }) => ({
+        shapes: slideShapesPropertiesRead(session, first, [...new Set(shapes)]),
+    }),
+} as const satisfies OfficeShapes<typeof address, "no_slide" | "no_shape", typeof now, typeof properties>;
 
 /**
  * Shapes `shapes` where `at` reaches, a group's included, each once, in the

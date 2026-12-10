@@ -6,6 +6,7 @@ import type {
     TextDrawing,
     TextFragment,
     TextParagraph,
+    TextRegular,
     TextRevision,
     TextSelection,
     TextSpan,
@@ -107,6 +108,21 @@ export interface PlacedBlock {
     readonly block: FlowBlock;
     readonly start: TextStoryPointer;
     readonly end: TextStoryPointer;
+}
+
+/**
+ * The runs of text in `story`'s flow, in reading order, each with the
+ * stretch of offsets it takes: what a run's own properties are read from.
+ */
+export function regularsOf(story: TextStory): Regular[] {
+    return walk(story).regulars;
+}
+
+/** A run of text in a story, where it is, and the run itself, which holds the character properties set on it. */
+export interface Regular {
+    readonly start: number;
+    readonly end: number;
+    readonly run: TextRegular;
 }
 
 /** The drawings in `story`'s flow, in reading order, each with the offset it takes: a picture or a shape in the text. */
@@ -287,11 +303,12 @@ interface Walk {
     readonly ends: Map<string, number>;
     readonly blocks: PlacedBlock[];
     readonly drawings: { drawing: TextDrawing; offset: number }[];
+    readonly regulars: Regular[];
     readonly reading: boolean;
 }
 
 function walking(reading: boolean): Walk {
-    return { units: [], starts: new Map(), ends: new Map(), blocks: [], drawings: [], reading };
+    return { units: [], starts: new Map(), ends: new Map(), blocks: [], drawings: [], regulars: [], reading };
 }
 
 function walk(story: TextStory, reading = false): Walk {
@@ -352,8 +369,11 @@ function countSpans(spans: readonly TextSpan[], walked: Walk): void {
     for (const [span, gone] of leavesOf(spans)) {
         // What a tracked change takes away reads as nothing, its count kept.
         const blank = reading && gone;
-        if ("regular" in span) for (const character of span.regular.text) units.push(blank ? "" : character);
-        else if ("break" in span) units.push(blank ? "" : reading && span.break.kind === "page" ? "\f" : "\n");
+        if ("regular" in span) {
+            const start = units.length;
+            for (const character of span.regular.text) units.push(blank ? "" : character);
+            walked.regulars.push({ start, end: units.length, run: span.regular });
+        } else if ("break" in span) units.push(blank ? "" : reading && span.break.kind === "page" ? "\f" : "\n");
         else if ("tab" in span) units.push(blank ? "" : "\t");
         else if ("simpleField" in span) units.push(blank ? "" : (span.simpleField.result ?? ""));
         else if ("commentRangeStart" in span) {
