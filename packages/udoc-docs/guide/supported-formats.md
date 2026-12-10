@@ -40,9 +40,9 @@ format.
 1. A password-protected Word, PowerPoint or Excel file opens once its password
    is given, and saves protected by the same password. A password-protected
    Word 97–2003, PowerPoint 97–2003 or Excel 97–2003 file opens once its
-   password is given too, and saves as `.docx`, `.pptx` or `.xlsx` without
-   one; a Word 97–2003 document under Word's weak XOR protection doesn't open
-   yet.
+   password is given too, and saves as `.docx`, `.pptx` or `.xlsx` protected
+   by the same password; a Word 97–2003 document under Word's weak XOR
+   protection doesn't open yet.
 2. A Word 97–2003 document saves as `.docx`, not `.doc`. A document from
    Word 95 or earlier doesn't open yet.
 3. A PowerPoint 97–2003 presentation saves as `.pptx`, not `.ppt`. Its notes,

@@ -6,6 +6,21 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Changed
+
+- A Word, PowerPoint or Excel 97–2003 file opened with its password saves as
+  `.docx`, `.pptx` or `.xlsx` protected by the same password, where it saved
+  without one.
+
+#### Fixed
+
+- A Word document that doesn't turn OpenType features on, as no `.doc`
+  does, kerns only a font with a legacy kerning table and forms no optional
+  ligatures, as Word does, so its lines break where Word breaks them. Such a
+  document was kerned in every font, which set some lines a word longer.
+
 ### udoc-tools
 
 #### Added
