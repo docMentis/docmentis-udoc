@@ -15,25 +15,27 @@ listed once, by package. Its major and minor version are those of the
   names, tables, conditional formats, charts, pictures, shapes, notes,
   hyperlinks, data validations, protection and page setup. They are read in a
   wasm of their own, which loads only when one opens. A workbook saves as
-  `.xlsx`, not `.xls`. A password-protected one, or one from Excel 95 or
-  earlier, doesn't open yet, and its form controls aren't read yet.
+  `.xlsx`, not `.xls`. One from Excel 95 or earlier doesn't open yet, and its
+  form controls aren't read yet.
 - PowerPoint 97–2003 presentations (`.ppt`) open, with their masters, layouts,
   themes, shapes, pictures, tables, text with its fields, charts, diagrams and
   embedded fonts. They are read in the same wasm as `.xls`. A presentation
-  saves as `.pptx`, not `.ppt`. A password-protected one doesn't open yet,
-  and its notes, comments, animations, transitions, media and embedded objects
-  other than charts aren't read yet.
+  saves as `.pptx`, not `.ppt`. Its notes, comments, animations, transitions,
+  media and embedded objects other than charts aren't read yet.
 - Word 97–2003 documents (`.doc`) open, with their text, styles, character
   and paragraph formatting, lists, tables, headers and footers, fields,
   footnotes and endnotes, comments and their replies, pictures, shapes,
   horizontal lines, text boxes (linked ones too), sections and fonts. They
   are read in the same wasm as `.xls` and `.ppt`. A document saves as
-  `.docx`, not `.doc`. A password-protected one, or one from Word 95 or
-  earlier, doesn't open yet.
+  `.docx`, not `.doc`. One from Word 95 or earlier doesn't open yet.
 - A Word, PowerPoint or Excel file protected by a password opens once its
   password is given, as a protected PDF does, and saves in its own format
   protected by the same password. In udoc-node, one opened with no format
   has no `docType` or `sourceFormat` until `authenticate` unlocks it.
+- A Word, PowerPoint or Excel 97–2003 file protected by a password opens once
+  its password is given too, and saves as `.docx`, `.pptx` or `.xlsx` without
+  one. A Word 97–2003 document under Word's weak XOR protection doesn't open
+  yet.
 
 #### Changed
 
