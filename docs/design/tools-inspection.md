@@ -12,16 +12,18 @@ Status: proposed. Built so far:
   the engine doesn't read yet, and an image's metadata; list_slides folded
   into it. A workbook's pivot tables are said to be there, not where: the
   engine doesn't read their parts yet.
-- read_text, replacing read_document, but for each block's page, a
-  drawing's box on its page and reading by `pages`, not built yet; a note's
-  mark is its id, `[^0-2]`, its number as shown being the layout's.
+- read_text, replacing read_document, with each laid-out block's page, a
+  drawing's place on its page, and reading by `pages`; a note's mark is its
+  id, `[^0-2]`, its number as shown being the layout's.
 - read_cells.
 - read_slides and read_text giving text, tables and shapes alike, as
   [Tools Reads](tools-reads.md) has it: every text with its `at` and its
   paragraphs, each with its range.
-- read_slides' P1 facts: each paragraph's level, its bullet or number as
-  shown and its lines; each shape's text's fit; and the shapes the slide's
-  layout and master show on it, without their text.
+- The P1 layout facts, alike in read_slides and read_text: each paragraph's
+  level, its bullet or number as shown and its lines, a cell's too; a box's
+  text's fit; each shape's box as laid out, at any depth; and the shapes a
+  slide's layout and master show on it, without their text. A Word header's,
+  footer's and note's text and a slide's speaker notes aren't laid out yet.
 - read_pages, but for a box for each block of text, which waits for the
   engine to give a page's text in blocks.
 - render_slides, render_pages, render_image and render_rect, but for `grid`

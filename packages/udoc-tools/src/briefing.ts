@@ -101,7 +101,7 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
         about:
             "A Word document's body is sections of paragraphs and tables, with pictures and text boxes in its text. " +
             "Its paragraph styles make a paragraph a heading, a list item or body text, and read_text says which " +
-            "each is in. read_text reads its headers, footers and notes too, and its tracked changes as markup; " +
+            "each is in and the page it's on, or reads the text on some pages. read_text reads its headers, footers and notes too, and its tracked changes as markup; " +
             "render_pages shows how its pages look, and render_rect a part of one closer.",
         edits:
             "You can change its body's text and how it looks, its paragraphs' styles, its tables' cells, rows and " +

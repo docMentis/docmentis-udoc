@@ -1,7 +1,7 @@
 import type {
     ParagraphStyleSummary,
-    ShapeNode,
     Table,
+    TableCellRef,
     TextDrawing,
     TextFloatingWrap,
     TextParagraph,
@@ -11,26 +11,36 @@ import type {
 import * as z from "zod";
 
 import { type PointerGiven, pointer } from "../../address.ts";
+import { round } from "../../box.ts";
 import { ToolError } from "../../error.ts";
+import { fitOf, LaidOutText, type Showing, type TableLayout, type TextBodyLayout } from "../../laid-out.ts";
 import {
+    boxFields,
     CELLS,
     cellsRead,
+    type Fit,
+    fit,
     type NoteKey,
-    type ParagraphRead,
-    paragraphFields,
-    paragraphRead,
-    says,
-    type ShapeHead,
+    paragraphHead,
+    paragraphOf,
+    type ShapeRead,
+    type ShapeReading,
+    type ShownParagraphRead,
+    saysFields,
     shapeFields,
-    shapeHead,
+    shapeRead,
+    shownFields,
+    shownParagraphRead,
     type TableRead,
     type TextRead,
     textRead,
 } from "../../read.ts";
-import { anyShape, kindOf } from "../../shapes.ts";
-import { blocksOf, drawingsIn, type PlacedBlock, storyUnits } from "../../text.ts";
+import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
+import { blocksOf, drawingsIn, drawingsOf, type PlacedBlock, storyUnits } from "../../text.ts";
+import { gridOf } from "../../table.ts";
 import { defineTool } from "../../tool.ts";
-import { READ_TEXT_ERRORS, type ReadTextPath, rangeEnd, readTextAt, readTextPath } from "./address.ts";
+import { READ_TEXT_ERRORS, type RangeEnd, type ReadTextPath, rangeEnd, readTextAt, readTextPath } from "./address.ts";
+import { BodyLayout, type DrawingLayout } from "./body-layout.ts";
 import { bodyParagraphs, placeKey } from "./order.ts";
 
 /** The most characters of blocks one call gives back, as JSON: some 15,000 tokens. */
@@ -39,19 +49,27 @@ const LIMIT = 60_000;
 /** How a picture or a shape stands in the text, as read. */
 const WRAPS = ["none", "square", "tight", "through", "topAndBottom"] as const;
 
-/** A text of a Word document, as read: the path to it, and its paragraphs and tables. */
+/** A text of a Word document, as read: the path to it, how it fits its box, and its paragraphs and tables. */
 export type WordTextRead = TextRead<ReadTextPath, BlockRead>;
 
-/** A paragraph of a Word document, as read: with its style, its list label, the drawings in it and its notes. */
-interface WordParagraphRead extends ParagraphRead {
+/** Where a block shows, as read: the page it's on, and the last where it runs on. */
+interface OnPages {
+    page?: number | undefined;
+    endPage?: number | undefined;
+}
+
+/**
+ * A paragraph of a Word document, as read: as every doc type reads one, with
+ * its pages, its style, the drawings in it and its notes.
+ */
+interface WordParagraphRead extends ShownParagraphRead, OnPages {
     style?: string | undefined;
-    label?: string | undefined;
     drawings?: DrawingRead[] | undefined;
     notes?: WordTextRead[] | undefined;
 }
 
-/** A table of a Word document, as read: where it is in its text, its id, and its cells. */
-interface WordTableRead extends TableRead<WordTextRead> {
+/** A table of a Word document, as read: where it is in its text, its pages, its id, and its cells. */
+interface WordTableRead extends TableRead<WordTextRead>, OnPages {
     kind: "table";
     start: PointerGiven;
     end: PointerGiven;
@@ -61,47 +79,70 @@ interface WordTableRead extends TableRead<WordTextRead> {
 /** A paragraph or a table, as read. */
 type BlockRead = WordParagraphRead | WordTableRead;
 
-/** A shape of a drawing in the text, as read: what it is, its text, and a group's shapes. */
-interface DrawnShapeRead extends ShapeHead {
-    text?: WordTextRead | undefined;
-    shapes?: DrawnShapeRead[] | undefined;
-}
+/** A shape of a drawing in the text, as read: as every doc type reads a shape. */
+type DrawnShapeRead = ShapeRead<WordTextRead>;
 
-/** A picture or a shape in the text, as read: its shape, and how large it is and how it stands in the text. */
+/**
+ * A picture or a shape in the text, as read: its shape, as every doc type
+ * reads one, with its id, the page it stands on, and how it stands in the
+ * text.
+ */
 export interface DrawingRead extends DrawnShapeRead {
-    width: number;
-    height: number;
+    page?: number | undefined;
     placement: "inline" | "floating";
     wrap?: (typeof WRAPS)[number] | undefined;
     behindText?: true | undefined;
 }
 
-/** A text of a Word document, as read: the path to it, and its blocks, each read alike. */
+/** A text of a Word document, as read: the path to it, how it fits its box, and its blocks, each read alike. */
 export const wordText: z.ZodType<WordTextRead> = z
     .object({
         at: readTextPath.describe("The path to it, which a read or an edit takes."),
+        fit: fit.optional(),
         get blocks(): z.ZodArray<z.ZodType<BlockRead>> {
             return z.array(block).describe("Its paragraphs and tables, in reading order.");
         },
     })
     .meta({ id: "Text" });
 
-/** The fields of a drawing's shape, as read. */
-const drawnShapeFields = {
-    ...shapeFields,
-    text: wordText.optional().describe("A text box's text. Absent for one that says nothing."),
-    get shapes(): z.ZodOptional<z.ZodArray<z.ZodType<DrawnShapeRead>>> {
-        return z.array(drawnShape).optional().describe("A group's shapes, back to front.");
-    },
+/** What a drawing's shape's text is, as read. */
+const shapeText = wordText.optional().describe("A text box's text. Absent for one that says nothing.");
+
+/** What a group's shapes are, as read: a getter's, which zod reads once they're all defined. */
+const SHAPES = "A group's shapes, back to front.";
+
+const drawnShape: z.ZodType<DrawnShapeRead> = z
+    .object({
+        ...shapeFields,
+        ...boxFields,
+        text: shapeText,
+        get shapes(): z.ZodOptional<z.ZodArray<z.ZodType<DrawnShapeRead>>> {
+            return z.array(drawnShape).optional().describe(SHAPES);
+        },
+    })
+    .meta({ id: "DrawnShape" });
+
+/** Where a block or a drawing shows: its page, and a block's last where it runs on. */
+const pageFields = {
+    page: z
+        .int()
+        .min(1)
+        .optional()
+        .describe(
+            "The page it starts on, counting from 1, as Print Layout lays the document out. Absent for text the " +
+                "read doesn't lay out, a header's, a footer's or a note's, and for text the display hides.",
+        ),
+    endPage: z.int().min(1).optional().describe("The page it ends on, where it runs on past `page`."),
 };
 
-const drawnShape: z.ZodType<DrawnShapeRead> = z.object(drawnShapeFields).meta({ id: "DrawnShape" });
-
 const drawing = z.object({
-    ...drawnShapeFields,
+    ...shapeFields,
     id: z.string().describe("Its id: a step's `drawing`, and one of the shape tools' `drawings`."),
-    width: z.number().describe("Its width, in points, 72 to the inch."),
-    height: z.number().describe("Its height, in points."),
+    page: pageFields.page.describe(
+        "The page it stands on, counting from 1, as Print Layout lays the document out. Absent, with `x` and " +
+            "`y`, for one the read doesn't place: in a header, a footer, a note or a cell.",
+    ),
+    ...boxFields,
     placement: z
         .enum(["inline", "floating"])
         .describe(
@@ -116,10 +157,15 @@ const drawing = z.object({
                 "an inline one, or one that says none.",
         ),
     behindText: z.literal(true).optional().describe("Whether a floating one is behind the text. Absent for in front."),
+    text: shapeText,
+    get shapes(): z.ZodOptional<z.ZodArray<z.ZodType<DrawnShapeRead>>> {
+        return z.array(drawnShape).optional().describe(SHAPES);
+    },
 });
 
 const paragraph = z.object({
-    ...paragraphFields,
+    ...paragraphHead,
+    ...pageFields,
     style: z
         .string()
         .optional()
@@ -127,20 +173,8 @@ const paragraph = z.object({
             "The name of the paragraph style it's in, such as `heading 1` or `List Bullet`. Absent for one in the " +
                 "document's default style.",
         ),
-    label: z
-        .string()
-        .optional()
-        .describe(
-            "A list item's number as it shows before the text, such as `3.2` or `a)`, in the body's text. Absent " +
-                "for a bullet's, a paragraph in no list, or one outside the body.",
-        ),
-    text: z
-        .string()
-        .describe(
-            "What it says, empty for an empty paragraph, with its tracked changes as markup and its notes where " +
-                "they're referenced. A line break is a line's end, `\\n`, a page break a form feed, `\\f`, and a " +
-                "field its result as last updated.",
-        ),
+    ...shownFields,
+    ...saysFields,
     drawings: z
         .array(drawing)
         .optional()
@@ -158,6 +192,7 @@ const table = z.object({
     kind: z.literal("table").describe("What it is."),
     start: pointer.describe("Where it is in its text: the one offset a table takes."),
     end: pointer.describe("Where the block after it starts."),
+    ...pageFields,
     table: z.string().describe("Its id, a cell's step's `table`."),
     cells: z.array(z.array(wordText)).describe(CELLS),
 });
@@ -172,16 +207,21 @@ export const wordprocessingReadText = defineTool({
         "heading's part as get_structure gives it or a match find_text gives; or, by its `at`, a header's, a " +
         "footer's, a footnote's or an endnote's text, or a cell's or a text box's. Each paragraph and table " +
         "comes with its `start` and `end` in its text, the text's `at` beside them: what the editing tools " +
-        "take. A paragraph comes with its style, such as `heading 1`, a list item with its number as it shows, " +
-        "such as `3.2` or `a)`, and a field with its result as last updated; a table with each cell's text " +
-        "and `at`; a picture or a shape in the text with its size and how it stands, and a text box's text with " +
-        'its `at`. Tracked changes show as markup, `<ins by="…" date="…">…</ins>` and `<del …>…</del>`, ' +
-        "`moved` on a move's, and `¶` for a paragraph's end; a footnote or an endnote as `[^id]` where it's " +
-        "referenced, its text after its block. A `quote` is the text as it reads with the changes made: " +
-        "without what `<del>` holds, the markup or the notes' marks. In the body a read runs on across " +
-        "sections, as the text reads. On a long range it stops short to keep its answer short, and `next` says " +
-        "where to go on. It doesn't give pages, or how text looks beyond its style. Others may be editing as " +
-        "you read, which moves what follows their edit, so an edit quotes what it means to change.",
+        "take. A paragraph comes with its style, such as `heading 1`, and a field with its result as last " +
+        "updated; a table with each cell's text and `at`; a picture or a shape in the text with its size and how " +
+        'it stands, and a text box\'s text with its `at`. Tracked changes show as markup, `<ins by="…" ' +
+        "date=\"…\">…</ins>` and `<del …>…</del>`, `moved` on a move's, and `¶` for a paragraph's end; a " +
+        "footnote or an endnote as `[^id]` where it's referenced, its text after its block. A `quote` is the text " +
+        "as it reads with the changes made: without what `<del>` holds, the markup or the notes' marks. In the " +
+        "body a read runs on across sections, as the text reads; or it reads the text on `pages`. The body's " +
+        "text, and the cells and text boxes in it, come as Print Layout lays the document out: each block's page, " +
+        "each paragraph's list level in effect, its bullet or number, as `3.2` or `a)`, and its lines, a text " +
+        "box's fit, and where a drawing and its shapes stand on the page, as read_slides gives a slide's text, " +
+        "tables and shapes; a header's, a footer's and a note's text aren't laid out. For these it lays the " +
+        "whole document out first, waiting for the fonts and pictures it asks for. On a long range it stops " +
+        "short to keep its answer short, and `next` says where to go on. It doesn't give how text looks beyond " +
+        "its style. Others may be editing as you read, which moves what follows their edit, so an edit quotes " +
+        "what it means to change.",
     input: z.strictObject({
         at: readTextPath
             .optional()
@@ -198,27 +238,49 @@ export const wordprocessingReadText = defineTool({
                 "Where to stop: the read ends with the block it's in. Absent for the text's end: in the body, the " +
                     "last section's.",
             ),
+        pages: z
+            .strictObject({
+                from: z.int().min(1).describe("The first page, counting from 1."),
+                to: z.int().min(1).optional().describe("The last page. Absent for `from` alone."),
+            })
+            .optional()
+            .describe(
+                "The pages whose body text to read, as the document is laid out, in place of `at`, `start` and " +
+                    "`end`: the read starts with the block the first page starts in, a paragraph from the page " +
+                    "before too where it runs on, and ends with the block the last page ends in. Blank pages read " +
+                    "as no texts.",
+            ),
     }),
     output: z.object({
         texts: z
             .array(wordText)
             .describe("Each text read, in order: one, or in the body each section's the read runs through."),
         next: z
-            .object({ at: readTextPath, start: pointer })
+            .object({
+                at: readTextPath,
+                start: pointer,
+                end: rangeEnd.optional().describe("The read's `end`, where it had one: `pages` gives one."),
+            })
             .optional()
-            .describe("Where to go on, where this stopped short to keep its answer short: read again from it."),
+            .describe(
+                "Where to go on, where this stopped short to keep its answer short: read again with it, as it is.",
+            ),
+        substitutions: substitutionsOutput,
     }),
-    errors: [...READ_TEXT_ERRORS, "bad_range"],
+    errors: [...READ_TEXT_ERRORS, "bad_range", "no_page", "layout_not_ready"],
     readOnly: true,
     docTypes: ["wordprocessing"],
-    run: async (session, input) => {
+    run: async (session, input, context) => {
         const sections = session.wordprocessing.model.root.sectionIds();
-        const at: ReadTextPath = input.at ?? [{ section: sections[0]! }];
+        const laidOut = () => settled(context, () => new BodyLayout(session));
+        const range: Range | undefined = input.pages ? pagesRange(await laidOut(), input) : input;
+        if (!range) return { texts: [], ...substitutionsOf(session) };
+        const at: ReadTextPath = range.at ?? [{ section: sections[0]! }];
         // An `end` naming no section is in `at`'s text: in the body, its section's.
         const [step] = at;
         const body = at.length === 1 && "section" in step ? step.section : undefined;
-        const last = input.end?.section ?? (input.end ? body : undefined);
-        if (input.end?.section !== undefined && body === undefined) {
+        const last = range.end?.section ?? (range.end ? body : undefined);
+        if (range.end?.section !== undefined && body === undefined) {
             throw new ToolError(
                 "bad_range",
                 "`end` names a section only where `at` is a section's body, `[{ section }]`: a range of any other " +
@@ -227,10 +289,17 @@ export const wordprocessingReadText = defineTool({
         }
         const text = readTextAt(session, at);
         const runs = runsOf(session, sections, at, text, last);
-        const from = input.start?.offset ?? 0;
-        const to = input.end?.offset;
+        const from = range.start?.offset ?? 0;
+        const to = range.end?.offset;
         checkRange(runs, from, to);
-        const reader = new Reader(session, "section" in at[0]);
+        // A later read goes on to the same end, its section named, as `at` moves on.
+        const end: RangeEnd | undefined =
+            to === undefined ? undefined : last ? { offset: to, section: last } : { offset: to };
+        // The body's text is laid out, and the cells and text boxes in it.
+        const layout = "section" in step ? (range.layout ?? (await laidOut())) : undefined;
+        const reader = new Reader(session, "section" in step, layout);
+        // The fonts the layout stood others in for, where it was read.
+        const standIns = layout ? substitutionsOf(session) : {};
         const texts: WordTextRead[] = [];
         let size = 0;
         let read = 0;
@@ -238,6 +307,9 @@ export const wordprocessingReadText = defineTool({
             const first = index === 0;
             const until = index === runs.length - 1 && to !== undefined ? to : Infinity;
             const placed = blocksOf(run.story);
+            const { laid, fit } = reader.laidAt(run.at);
+            const text = (blocks: BlockRead[]): WordTextRead =>
+                fit ? { at: run.at, fit, blocks } : { at: run.at, blocks };
             // The read starts with the block `start` is in, a later section's with its first.
             const opening = first ? placed.findIndex((candidate) => reaches(candidate, from)) : 0;
             const blocks: BlockRead[] = [];
@@ -245,22 +317,64 @@ export const wordprocessingReadText = defineTool({
                 if (opening < 0 || i < opening) continue;
                 // The block `end` is at the start of reads none of it, but for the block the read starts with.
                 if (!(first && i === opening) && candidate.start.offset >= until) break;
-                const block = reader.block(run.story, run.at, candidate);
+                const block = reader.block(run.story, run.at, candidate, laid);
                 size += JSON.stringify(block).length;
                 // Always at least one block, however much it holds.
                 if (size > LIMIT && read > 0) {
-                    if (blocks.length > 0) texts.push({ at: run.at, blocks });
-                    return { texts, next: { at: run.at, start: candidate.start } };
+                    if (blocks.length > 0) texts.push(text(blocks));
+                    const next = { at: run.at, start: candidate.start, ...(end ? { end } : {}) };
+                    return { texts, next, ...standIns };
                 }
                 blocks.push(block);
                 read++;
             }
-            if (blocks.length > 0) texts.push({ at: run.at, blocks });
+            if (blocks.length > 0) texts.push(text(blocks));
         }
         // A text with nothing in it says so.
-        return { texts: texts.length > 0 ? texts : [{ at, blocks: [] }] };
+        return { texts: texts.length > 0 ? texts : [{ at, blocks: [] }], ...standIns };
     },
 });
+
+/** A read's range: the text it's in, where it starts and where it ends; and the layout it was found by. */
+interface Range {
+    at?: ReadTextPath | undefined;
+    start?: PointerGiven | undefined;
+    end?: RangeEnd | undefined;
+    layout?: BodyLayout | undefined;
+}
+
+/**
+ * The range of the body `input`'s `pages` hold, found by `layout`: undefined
+ * for blank pages. Rejects with a `bad_range` `ToolError` for `pages` beside
+ * a range, or backwards, and `no_page` for a page there isn't.
+ */
+function pagesRange(
+    layout: BodyLayout,
+    input: {
+        at?: unknown;
+        start?: unknown;
+        end?: unknown;
+        pages?: { from: number; to?: number | undefined } | undefined;
+    },
+): Range | undefined {
+    const { from, to = from } = input.pages!;
+    if (input.at !== undefined || input.start !== undefined || input.end !== undefined) {
+        throw new ToolError(
+            "bad_range",
+            "`pages` reads the body's text on those pages in place of `at`, `start` and `end`: give one or the other.",
+        );
+    }
+    if (to < from)
+        throw new ToolError("bad_range", `\`pages\` runs from ${from} back to ${to}: give \`to\` past \`from\`.`);
+    const held = layout.pages(from, to);
+    if (!held) return undefined;
+    return {
+        at: [{ section: held.start.section }],
+        start: { offset: held.start.offset },
+        end: { offset: held.end.offset, section: held.end.section },
+        layout,
+    };
+}
 
 /**
  * Check `from` and `to`, where a read of `runs` starts in the first and ends
@@ -340,51 +454,115 @@ export function wordCells(session: WasmSession, at: ReadTextPath, id: string, ta
     return cellsRead(table, id, at, (story, path) => reader.text(story, path));
 }
 
-/** Reads blocks of a Word document's text, with what it needs to: its styles' names, and its list labels. */
+/**
+ * Reads blocks of a Word document's text, with what it needs to: its styles'
+ * names, its list numbers, and the body's layout. A text, a table and a
+ * shape read as every doc type reads them, `read.ts`'s; what's Word's own is
+ * beside them: a block's pages, a paragraph's style and number, its drawings
+ * and its notes.
+ */
 class Reader {
     readonly #session: WasmSession;
     readonly #styles: Map<string, string | undefined>;
-    readonly #labels: Map<string, string> | undefined;
+    readonly #numbers: Map<string, string> | undefined;
+    readonly #layout: BodyLayout | undefined;
+    /** Each body story's drawings' slots, by the drawing's id. */
+    readonly #slots = new Map<TextStory, Map<string, number>>();
 
-    /** A reader of `session`'s text, the body's with its list labels where `body`. */
-    constructor(session: WasmSession, body: boolean) {
+    /**
+     * A reader of `session`'s text, the body's with its list numbers where
+     * `body`, and with what `layout`, the body's, shows of it.
+     */
+    constructor(session: WasmSession, body: boolean, layout?: BodyLayout) {
         this.#session = session;
         this.#styles = styleNames(session.paragraphStyleSummaries());
-        this.#labels = body ? labelsOf(session) : undefined;
+        this.#numbers = body ? numbersOf(session) : undefined;
+        this.#layout = layout;
     }
 
-    /** `story`, which `at` reaches, read: each of its blocks, read alike; a note's without the notes it references. */
-    text(story: TextStory, at: ReadTextPath): WordTextRead {
-        return textRead(story, at, (placed) => this.block(story, at, placed));
+    /**
+     * `story`, which `at` reaches, read: each of its blocks, read alike, as
+     * `laid` lays it out, each frame known by its page; how it fits its box,
+     * `fit`, where it's a text box's; a note's without the notes it references.
+     */
+    text(story: TextStory, at: ReadTextPath, laid?: LaidOutText<number>, fit?: Fit): WordTextRead {
+        return textRead(story, at, (placed) => this.block(story, at, placed, laid), fit);
     }
 
-    /** `placed`, a block of `story`, the text `at` reaches, read. */
-    block(story: TextStory, at: ReadTextPath, placed: PlacedBlock): BlockRead {
+    /**
+     * How the text `at` reaches is laid out, and how it fits its box where
+     * it's a text box's: a section's body, a cell of a table in it or a text
+     * box in it, as the body's layout lays them out. Nothing for other text:
+     * a header's, a footer's, a note's, or one deeper in.
+     */
+    laidAt(at: ReadTextPath): { laid?: LaidOutText<number>; fit?: Fit } {
+        const [first, step, ...deeper] = at;
+        if (!this.#layout || !("section" in first) || deeper.length > 0) return {};
+        const { section } = first;
+        if (step === undefined) return { laid: this.#layout.text(section) };
+        const story = this.#session.wordprocessing.model.root.section(section).story();
+        if (!story) return {};
+        if ("table" in step) {
+            const placed = blocksOf(story).find(({ block }) => "table" in block && block.table.table.id === step.table);
+            if (!placed || !("table" in placed.block)) return {};
+            const grid = gridOf(placed.block.table.table, "", "");
+            const [row, column] = [grid.rows[step.row - 1], grid.columns[step.column - 1]];
+            if (!row || column === undefined) return {};
+            const pieces = this.#layout.table(section, placed.start.offset);
+            return { laid: cellLaid(pieces, { row: row.id, column }) };
+        }
+        const slot = this.#slotsOf(story).get(step.drawing);
+        const drawing = slot !== undefined ? this.#layout.drawing(section, slot) : undefined;
+        const body = drawing?.shapes.textBody(step.shape);
+        const fit = fitOf(body);
+        return body && drawing ? { laid: boxLaid(drawing, body), ...(fit ? { fit } : {}) } : {};
+    }
+
+    /** `placed`, a block of `story`, the text `at` reaches, read as `laid` lays it out. */
+    block(story: TextStory, at: ReadTextPath, placed: PlacedBlock, laid?: LaidOutText<number>): BlockRead {
         const { block, start, end } = placed;
+        const [step] = at;
+        // The body's own blocks are where the layout finds a drawing or a table by its slot.
+        const section = at.length === 1 && "section" in step && laid ? step.section : undefined;
         if ("table" in block) {
             const { table } = block.table;
-            const cells = cellsRead(table, table.id, at, (cell, path) => this.text(cell, path));
-            return { kind: "table", start, end, table: table.id, cells };
+            const pieces = section !== undefined ? this.#layout?.table(section, start.offset) : undefined;
+            const cells = cellsRead(table, table.id, at, (cell, path, ref) =>
+                this.text(cell, path, pieces && cellLaid(pieces, ref)),
+            );
+            const showing = laid?.showing(start.offset, end.offset);
+            return { kind: "table", start, end, ...pagesOf(showing), table: table.id, cells };
         }
-        const { paragraph } = block;
+        const paragraph = paragraphOf(placed)!;
         const notes: NoteKey[] = [];
-        const { text, source } = paragraphRead(story, placed, paragraph, {}, notes);
+        const { read, shown } = shownParagraphRead(story, placed, paragraph, {}, laid, notes);
         const style = styleOf(paragraph, this.#styles);
-        const label = this.#labels?.get(placeKey({ story: story.id, offset: start.offset }));
-        const drawings = drawingsIn(paragraph.spans).map((drawing) => this.#drawing(drawing, at));
+        // The number the document gives, which a tracked change doesn't double, as the layout does.
+        const number = this.#numbers?.get(placeKey({ story: story.id, offset: start.offset }));
+        const drawings = drawingsIn(paragraph.spans).map((drawing) => {
+            const slot = section !== undefined ? this.#slotsOf(story).get(drawing.id) : undefined;
+            return this.#drawing(drawing, at, slot !== undefined ? this.#layout?.drawing(section!, slot) : undefined);
+        });
         // A note's own references, which it can't have, are left out.
-        const noted = "footnote" in at[0] || "endnote" in at[0] ? [] : this.#notes(notes);
+        const noted = "footnote" in step || "endnote" in step ? [] : this.#notes(notes);
         return {
-            kind: "paragraph",
-            start,
-            end,
+            ...read,
+            ...pagesOf(shown),
             ...(style !== undefined ? { style } : {}),
-            ...(label !== undefined ? { label } : {}),
-            text,
-            source,
+            ...(number !== undefined ? { label: number } : {}),
             ...(drawings.length > 0 ? { drawings } : {}),
             ...(noted.length > 0 ? { notes: noted } : {}),
         };
+    }
+
+    /** The slot each drawing of `story` stands at, by its id. */
+    #slotsOf(story: TextStory): Map<string, number> {
+        let slots = this.#slots.get(story);
+        if (!slots) {
+            slots = new Map(drawingsOf(story).map(({ drawing, offset }) => [drawing.id, offset]));
+            this.#slots.set(story, slots);
+        }
+        return slots;
     }
 
     /** The text of each note `notes` names, once each, in order. */
@@ -402,41 +580,48 @@ class Reader {
     }
 
     /**
-     * `drawing`, in the text `at` reaches, read: its shape, as any shape in
-     * it is, and how large it is and how it stands in the text.
+     * `drawing`, in the text `at` reaches, read: its shape, as every doc type
+     * reads one, as `laid` lays it out on its page; and how it stands in the
+     * text. Where it isn't laid out, its size is the file's.
      */
-    #drawing(drawing: TextDrawing, at: ReadTextPath): DrawingRead {
+    #drawing(drawing: TextDrawing, at: ReadTextPath, laid: DrawingLayout | undefined): DrawingRead {
         const { id, extents, tree, placement } = drawing;
         const floating = placement !== undefined && typeof placement === "object" && "floating" in placement;
         const wrap = floating ? wrapOf(placement.floating.wrap) : undefined;
-        // What it is, then where it stands, then what it says.
-        const { text, shapes, ...head } = this.#shape(tree.root, id, at);
+        const reading: ShapeReading<WordTextRead> = {
+            text: (shape, story, body) =>
+                this.text(story, [...at, { drawing: id, shape }], body && laid && boxLaid(laid, body), fitOf(body)),
+            // A drawing in a Word document holds no table: a text box's text does.
+            cells: () => [],
+        };
+        const shape = shapeRead(tree.root, laid?.shapes, reading);
         return {
-            ...head,
+            width: round(extents.width),
+            height: round(extents.height),
+            ...shape,
             id,
-            width: extents.width,
-            height: extents.height,
+            ...(laid ? { page: laid.page } : {}),
             placement: floating ? "floating" : "inline",
             ...(wrap !== undefined ? { wrap } : {}),
             ...(floating && placement.floating.behindDocument ? { behindText: true as const } : {}),
-            ...(text ? { text } : {}),
-            ...(shapes ? { shapes } : {}),
         };
     }
+}
 
-    /**
-     * `node`, a shape of drawing `drawing` in the text `at` reaches, read:
-     * what it is, its text, with the path to it, and a group's shapes.
-     */
-    #shape(node: ShapeNode, drawing: string, at: ReadTextPath): DrawnShapeRead {
-        const { id, nonVisual, textBody } = anyShape(node);
-        const shape = shapeHead(id, nonVisual, kindOf(node));
-        if ("group" in node) {
-            return { ...shape, shapes: node.group.children.map((child) => this.#shape(child, drawing, at)) };
-        }
-        const story = textBody?.story;
-        return says(story) ? { ...shape, text: this.text(story, [...at, { drawing, shape: id }]) } : shape;
-    }
+/** A cell's text, `ref`'s, as laid out in `pieces`, a table's: a frame a piece, each known by its page. */
+function cellLaid(pieces: readonly { table: TableLayout; page: number }[], ref: TableCellRef): LaidOutText<number> {
+    return new LaidOutText(pieces.map(({ table, page }) => ({ frame: table.cell(ref).content, tag: page })));
+}
+
+/** A text box's text, as `body` lays it out in `drawing`: one frame, known by the drawing's page. */
+function boxLaid(drawing: DrawingLayout, body: TextBodyLayout): LaidOutText<number> {
+    return new LaidOutText([{ frame: body.frame, tag: drawing.page }]);
+}
+
+/** The pages a block `showing` shows on, as read: its first, and its last where it runs on. */
+function pagesOf(showing: Showing<number> | undefined): OnPages {
+    if (!showing) return {};
+    return { page: showing.first, ...(showing.last > showing.first ? { endPage: showing.last } : {}) };
 }
 
 /** The name of `wrap`, a floating drawing's, as read. */
@@ -447,10 +632,11 @@ function wrapOf(wrap: TextFloatingWrap | undefined): (typeof WRAPS)[number] | un
 }
 
 /**
- * The list label each paragraph of `session`'s body shows, by its story's id
- * and its start in it. Undefined where none shows one.
+ * The list number each paragraph of `session`'s body shows, as the document
+ * numbers it, by its story's id and its start in it. Undefined where none
+ * shows one.
  */
-function labelsOf(session: WasmSession): Map<string, string> | undefined {
+function numbersOf(session: WasmSession): Map<string, string> | undefined {
     const labels = session.wordprocessing.paragraphLabels();
     if (!labels.some((label) => label !== null)) return undefined;
     const placed = new Map<string, string>();

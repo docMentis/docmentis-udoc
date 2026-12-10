@@ -1,0 +1,170 @@
+import type { Affine, Rect, TableCellRef } from "@docmentis/udoc-wasm";
+
+import { round } from "./box.ts";
+import type { Fit } from "./read.ts";
+
+/**
+ * What the layout says of text, tables and shapes, which every doc type's
+ * layout gives alike, as the engine shares those sub-domains: a text frame's
+ * labels, lines and resolved paragraphs, a shape's text body's fit, a table's
+ * cells' frames and a shape tree's placements. A doc type finds each by its
+ * own path, a slide's shape or a Word page's body, a drawing in it or a cell
+ * of a table on either, and the reads take them by these, so a text, a table
+ * or a shape reads the same wherever it's laid out.
+ */
+
+/** A text frame as laid out: a stretch of a story, set in lines. */
+export interface FrameLayout {
+    paragraphLabels(): [number, string][];
+    selectionRectsOnLines(start: number, end: number): [number | null, Rect][];
+    resolvedParagraphs(start: number, end: number): [number, { level: number }][];
+}
+
+/** A shape's text as laid out: its frame, and how it fits its box. */
+export interface TextBodyLayout {
+    fontScale(): number | undefined;
+    lineSpaceReduction(): number | undefined;
+    contentHeight(): number | undefined;
+    readonly frame: FrameLayout & { readonly settings: { height(): number | null | undefined } };
+}
+
+/** A table, or the piece of one a page or a column holds, as laid out: each cell's text frame. */
+export interface TableLayout {
+    cell(cell: TableCellRef): { readonly content: FrameLayout };
+}
+
+/**
+ * A shape tree as laid out, as a doc type gives it: where each shape stands
+ * on its page or slide, and a shape's text and a table shape's table as laid
+ * out. Undefined for one it doesn't lay out.
+ */
+export interface ShapesLayout {
+    placement(id: string): [Rect, Affine] | undefined;
+    textBody(id: string): TextBodyLayout | undefined;
+    table(id: string): TableLayout | undefined;
+}
+
+/** A frame a text is laid out in, `tag` what a doc type knows it by, such as its page; the stretch it holds, where known. */
+export interface Laid<Tag> {
+    readonly frame: FrameLayout;
+    readonly tag: Tag;
+    readonly from?: number;
+    readonly to?: number;
+}
+
+/** What the layout shows of a block of a text: the frames it shows in, its first and its last. */
+export interface Showing<Tag> {
+    readonly first: Tag;
+    readonly last: Tag;
+}
+
+/** What the layout shows of a paragraph: its level in effect, its label, its lines, and the frames it shows in. */
+export interface Shown<Tag> extends Showing<Tag> {
+    /** Its list level in effect, 1 the outermost: its own, or its style's where it sets none. */
+    readonly level: number | undefined;
+    readonly label: string | undefined;
+    readonly lines: number;
+}
+
+/** Past any offset a story has. */
+const END = 0xffff_ffff;
+
+/**
+ * A text as laid out in `frames`, in order: one for a shape's text or a
+ * cell's on a slide, one a page for a Word section's body or a cell of a table
+ * that runs on, each read once.
+ */
+export class LaidOutText<Tag = undefined> {
+    readonly #frames: readonly Laid<Tag>[];
+    readonly #labels = new Map<Laid<Tag>, Map<number, string>>();
+    readonly #levels = new Map<Laid<Tag>, Map<number, number>>();
+
+    constructor(frames: readonly Laid<Tag>[]) {
+        this.#frames = frames;
+    }
+
+    /**
+     * What the layout shows of the paragraph from `start` through its mark at
+     * `end`: undefined where it shows in none of the frames, as text the
+     * display hides.
+     */
+    paragraph(start: number, end: number): Shown<Tag> | undefined {
+        let opens: Laid<Tag> | undefined;
+        let last: Laid<Tag> | undefined;
+        let lines = 0;
+        // Its mark too: an empty paragraph takes a line.
+        for (const laid of this.#reaching(start, end + 1)) {
+            const rects = laid.frame.selectionRectsOnLines(start, end + 1);
+            if (rects.length === 0) continue;
+            opens ??= laid;
+            last = laid;
+            lines += new Set(rects.flatMap(([line]) => line ?? [])).size;
+        }
+        if (!opens || !last) return undefined;
+        return {
+            first: opens.tag,
+            last: last.tag,
+            level: this.#levelsOf(opens).get(start),
+            label: this.#labelsOf(opens).get(start)?.trim() || undefined,
+            lines,
+        };
+    }
+
+    /** The frames the block from `start` to short of `end` shows in, a table's: undefined for none. */
+    showing(start: number, end: number): Showing<Tag> | undefined {
+        let first: Laid<Tag> | undefined;
+        let last: Laid<Tag> | undefined;
+        for (const laid of this.#reaching(start, end)) {
+            if (laid.frame.selectionRectsOnLines(start, end).length === 0) continue;
+            first ??= laid;
+            last = laid;
+        }
+        return first && last && { first: first.tag, last: last.tag };
+    }
+
+    /** The frames that may hold some of the stretch from `start` to short of `end`. */
+    #reaching(start: number, end: number): Laid<Tag>[] {
+        return this.#frames.filter(({ from, to }) => (from ?? 0) <= end && (to ?? END) >= start);
+    }
+
+    /** `laid`'s labels, by the offset each paragraph opens at. */
+    #labelsOf(laid: Laid<Tag>): Map<number, string> {
+        let labels = this.#labels.get(laid);
+        if (!labels) {
+            labels = new Map(laid.frame.paragraphLabels());
+            this.#labels.set(laid, labels);
+        }
+        return labels;
+    }
+
+    /** `laid`'s paragraphs' levels in effect, 1 the outermost, by the offset each opens at. */
+    #levelsOf(laid: Laid<Tag>): Map<number, number> {
+        let levels = this.#levels.get(laid);
+        if (!levels) {
+            const resolved = laid.frame.resolvedParagraphs(laid.from ?? 0, laid.to ?? END);
+            levels = new Map(resolved.map(([at, { level }]) => [at, level + 1]));
+            this.#levels.set(laid, levels);
+        }
+        return levels;
+    }
+}
+
+/** How `body`, a shape's text as laid out, fits its box, as a read gives it: undefined where it isn't laid out. */
+export function fitOf(body: TextBodyLayout | undefined): Fit | undefined {
+    const height = body?.contentHeight();
+    if (!body || height === undefined) return undefined;
+    const room = body.frame.settings.height();
+    const scale = body.fontScale() ?? 1;
+    const reduction = body.lineSpaceReduction() ?? 0;
+    return {
+        height: round(height),
+        ...(room != null ? { room: round(room) } : {}),
+        ...(scale < 1 ? { fontScale: share(scale) } : {}),
+        ...(reduction > 0 ? { lineSpacingReduction: share(reduction) } : {}),
+    };
+}
+
+/** `value`, a share, to a thousandth: autofit's 92.5% as `0.925`. */
+function share(value: number): number {
+    return Math.round(value * 1000) / 1000;
+}

@@ -5,11 +5,14 @@
  * as markup and notes' marks where they're referenced, the notes after their
  * block; each table with its cells, each a text with its `at`, read alike;
  * each drawing with how it stands and its text boxes' text with their `at`,
- * read alike; a range, from the block
- * `start` is in to the one `end` is in, into a later section's body; a
- * header's, a footer's and a note's text; stopping short at its size limit,
- * saying where to go on; and, live, the corpus' documents, a heading's part
- * as get_structure gives it, and the list labels each paragraph shows.
+ * read alike; the body's text, its cells' and its text boxes', laid out as a
+ * slide's is: each block's pages, a list item's level and bullet, a
+ * paragraph's lines, a text box's fit and a drawing's box on its page; a range,
+ * from the block `start` is in to the one `end` is in, into a later section's
+ * body, or the text on `pages`; a header's, a footer's and a note's text;
+ * stopping short at its size limit, saying where to go on; and, live, the
+ * corpus' documents, a heading's part as get_structure gives it, the list
+ * labels each paragraph shows, and each block's page.
  */
 
 import assert from "node:assert/strict";
@@ -28,7 +31,7 @@ import { readText } from "../../../src/text.ts";
 import type { wordprocessingGetStructure } from "../../../src/tools/wordprocessing/get-structure.ts";
 import { live, withSample } from "../../live.ts";
 import type { WordTextRead } from "../../../src/tools/wordprocessing/read-text.ts";
-import { VERSION, documentSession, paragraph, shape, table, textRead } from "../../model.ts";
+import { type DocumentParts, VERSION, documentSession, paragraph, shape, table, textRead } from "../../model.ts";
 
 const STYLES = [
     { id: "Normal", name: "Normal", default: true, inGallery: true },
@@ -481,6 +484,186 @@ test("a range reads from the block `start` is in to the one `end` is in, into a 
     );
 });
 
+/**
+ * A body laid out on four pages: `Intro` from 0 to 5 and the bullet `Item`
+ * from 6 to 10 on page 1; `Runs on`, with a text box saying `Note` at 18,
+ * from 11 to 19, running on to page 2 at 15; a table at 20, its cell a
+ * bullet, and `End` from 21 to 24 on page 2; page 3 blank; and the next
+ * section's `Next` on page 4.
+ */
+function laidOutSession(more: DocumentParts = {}) {
+    const grid = table([["c"]]);
+    return documentSession(
+        [
+            [
+                paragraph("Intro"),
+                paragraph("Item", "ListBullet"),
+                paragraph([
+                    { regular: { text: "Runs on" } } as TextSpan,
+                    drawing("d1", shape("p1", "Text Box 1", { text: ["Note"] }), 100, 50),
+                ]),
+                { table: { table: grid } } as unknown as TextBlock,
+                paragraph("End"),
+            ],
+            [paragraph("Next")],
+        ],
+        STYLES,
+        [],
+        {
+            // The model numbers `End`; the layout would show it doubled, as under a tracked change.
+            labels: [null, null, null, null, "2.", null],
+            pages: [
+                [
+                    {
+                        section: "section0",
+                        start: 0,
+                        end: 15,
+                        lines: [0, 6, 11],
+                        labels: { 6: "• " },
+                        levels: { 0: 0, 6: 1, 11: 0 },
+                    },
+                ],
+                [
+                    {
+                        section: "section0",
+                        start: 15,
+                        end: 25,
+                        lines: [15, 21],
+                        labels: { 21: "2.2." },
+                        transform: { scaleX: 1, skewY: 0, skewX: 0, scaleY: 1, translateX: 72, translateY: 72 },
+                        drawings: {
+                            18: {
+                                transform: { scaleX: 1, skewY: 0, skewX: 0, scaleY: 1, translateX: 10, translateY: 20 },
+                                placements: {
+                                    p1: [
+                                        { x0: 0, y0: 0, x1: 100, y1: 50 },
+                                        { scaleX: 1, skewY: 0, skewX: 0, scaleY: 1, translateX: 0, translateY: 0.04 },
+                                    ],
+                                },
+                                texts: { p1: { height: 14, room: 40, labels: [[0, "a."]], lines: { 0: [0, 1] } } },
+                            },
+                        },
+                        tables: { 20: [{ "r0/c0": { height: 0, room: null, labels: [[0, "– "]], levels: { 0: 1 } } }] },
+                    },
+                ],
+                [],
+                [{ section: "section1", start: 0, end: 5 }],
+            ],
+            ...more,
+        },
+    );
+}
+
+test("the body's blocks come with their pages, a list item's level and bullet, its lines, a drawing's place", async () => {
+    const session = laidOutSession();
+    const read = await callTool(session, "read_text", {});
+    const facts = read.texts.flatMap(({ blocks }) =>
+        blocks.map((block) =>
+            block.kind === "paragraph"
+                ? [block.text, block.page, block.endPage, block.level, block.label, block.lines]
+                : [block.kind, block.page, block.endPage],
+        ),
+    );
+    assert.deepEqual(facts, [
+        ["Intro", 1, undefined, undefined, undefined, undefined],
+        ["Item", 1, undefined, 2, "•", undefined],
+        // Its lines on both its pages.
+        ["Runs on", 1, 2, undefined, undefined, 2],
+        ["table", 2, undefined],
+        // The model's number, not the layout's.
+        ["End", 2, undefined, undefined, "2.", undefined],
+        ["Next", 4, undefined, undefined, undefined, undefined],
+    ]);
+    const [, item, runsOn, grid] = read.texts[0]!.blocks;
+    assert.ok(runsOn?.kind === "paragraph" && grid?.kind === "table");
+    // A text box stands on its page and says how its text fits, as a slide's shape does.
+    const [box] = runsOn.drawings!;
+    assert.deepEqual(Object.keys(box!), [
+        "id",
+        "name",
+        "kind",
+        "page",
+        "x",
+        "y",
+        "width",
+        "height",
+        "placement",
+        "text",
+    ]);
+    assert.deepEqual([box!.page, box!.x, box!.y, box!.width, box!.height], [2, 82, 92, 100, 50]);
+    const boxText = {
+        at: [{ section: "section0" }, { drawing: "d1", shape: "p1" }] as ReadTextPath,
+        fit: { height: 14, room: 40 },
+        blocks: [{ kind: "paragraph", page: 2, label: "a.", lines: 2, text: "Note" }],
+    };
+    const brief = ({ at, fit, blocks }: WordTextRead) => ({
+        at,
+        fit,
+        blocks: paragraphsOf(blocks).map(({ kind, page, level, label, lines, text }) => ({
+            kind,
+            page,
+            ...(level ? { level } : {}),
+            label,
+            lines,
+            text,
+        })),
+    });
+    assert.deepEqual(brief(box!.text!), boxText);
+    // A cell's text shows on its page, with its level and bullet, as the body's does.
+    const cellText = {
+        at: [{ section: "section0" }, { table: "table", row: 1, column: 1 }] as ReadTextPath,
+        fit: undefined,
+        blocks: [{ kind: "paragraph", page: 2, level: 2, label: "–", lines: undefined, text: "c" }],
+    };
+    assert.deepEqual(brief(grid.cells[0]![0]!), cellText);
+    // Each the same read by its own `at`.
+    const by = async (at: ReadTextPath) => brief((await callTool(session, "read_text", { at })).texts[0]!);
+    assert.deepEqual(await by(cellText.at), cellText);
+    assert.deepEqual(await by(boxText.at), boxText);
+    // Where a paragraph is, then its pages, its style, and how it shows, as every doc type gives them.
+    assert.deepEqual(Object.keys(item!).slice(0, 7), ["kind", "start", "end", "page", "style", "level", "label"]);
+});
+
+test("the body is laid out whole, and again as each font it asks for arrives, before it's read", async () => {
+    let laid = 0;
+    const session = laidOutSession({
+        onLayout: () => laid++,
+        standIns: [{ family: "Brand Sans", with: "Arial", sameMetrics: false }],
+    });
+    let orders = 2;
+    const settle = async () => orders-- > 0;
+    const read = await callTool(session, "read_text", {}, { settle });
+    assert.equal(laid, 3);
+    assert.deepEqual(read.substitutions, [{ font: "Brand Sans", with: "Arial", sameMetrics: false }]);
+    // A header's text isn't laid out, and says nothing of the fonts.
+    laid = 0;
+    const header = documentSession([[paragraph("a")]], [], [], {
+        headers: { h: [paragraph("Title")] },
+        onLayout: () => laid++,
+        standIns: [{ family: "Brand Sans", with: "Arial", sameMetrics: false }],
+    });
+    assert.equal((await callTool(header, "read_text", { at: [{ header: "h" }] })).substitutions, undefined);
+    assert.equal(laid, 0);
+});
+
+test("`pages` reads the body's text on those pages, from the block the first starts in", async () => {
+    const session = laidOutSession();
+    const read = async (input: object) => texts(await callTool(session, "read_text", input));
+    assert.deepEqual(await read({ pages: { from: 1 } }), [["section0", ["Intro", "Item", "Runs on"]]]);
+    // A paragraph from the page before, where it runs on.
+    assert.deepEqual(await read({ pages: { from: 2 } }), [["section0", ["Runs on", "", "End"]]]);
+    assert.deepEqual(await read({ pages: { from: 3 } }), []);
+    assert.deepEqual(await read({ pages: { from: 2, to: 4 } }), [
+        ["section0", ["Runs on", "", "End"]],
+        ["section1", ["Next"]],
+    ]);
+    const refused = async (input: object, code: string, message?: RegExp) =>
+        await assert.rejects(callTool(session, "read_text", input), message ? { code, message } : { code });
+    await refused({ pages: { from: 5 } }, "no_page", /^Page 5 isn't in the document, which has 4 pages\./u);
+    await refused({ pages: { from: 2, to: 1 } }, "bad_range", /back to 1/u);
+    await refused({ pages: { from: 1 }, start: { offset: 0 } }, "bad_range", /in place of `at`, `start` and `end`/u);
+});
+
 test("a long document is read short of its size limit, saying where to go on", async () => {
     const long = "x".repeat(25_000);
     const session = documentSession([
@@ -504,6 +687,13 @@ test("a long document is read short of its size limit, saying where to go on", a
         [1],
     );
     assert.deepEqual(alone.next, { at: [{ section: "section0" }], start: { offset: 70_001 } });
+    // A read to an end goes on to it, its section named.
+    const ended = await callTool(huge, "read_text", { end: { offset: 70_002 } });
+    assert.deepEqual(ended.next, {
+        at: [{ section: "section0" }],
+        start: { offset: 70_001 },
+        end: { offset: 70_002, section: "section0" },
+    });
 });
 
 /** The text of each block of `read`'s, one after another. */
@@ -545,7 +735,7 @@ test("live: the sample document's body is read in order, each block where it is"
         assert.ok(found.matches.some((match) => "source" in match && parseSource(match.source)?.story === stories[2]));
         const pictures = paragraphs.flatMap(({ drawings = [] }) => drawings);
         assert.ok(pictures.length >= 3, `${pictures.length} pictures`);
-        for (const { kind, width, height } of pictures) {
+        for (const { kind, width = 0, height = 0 } of pictures) {
             assert.equal(kind, "picture");
             assert.ok(width > 0 && height > 0);
         }
@@ -667,18 +857,50 @@ test("live: a header is read by its id, and find_text gives its path", live, asy
     });
 });
 
-test("live: each list label the engine gives lands on its paragraph", live, async () => {
+test("live: the engine's list numbers land on their paragraphs, the layout's bullets beside", live, async () => {
     await withSample(corpus("ca_business_process_modeling"), async (session) => {
         const labels = session.wordprocessing.paragraphLabels().filter((label) => label !== null);
         const labelled = paragraphsOf(await wholeBody(session)).filter(({ label }) => label);
-        assert.equal(labelled.length, labels.length);
+        // Each number lands, in order, the layout's bullets between them.
+        let landed = 0;
+        for (const { label } of labelled) if (label === labels[landed]) landed++;
+        assert.equal(landed, labels.length);
+        assert.ok(labelled.some(({ label }) => label === "•"));
         assert.deepEqual(
-            labelled.slice(0, 3).map(({ label, text }) => [label, text]),
+            labelled
+                .filter(({ label }) => label !== "•")
+                .slice(0, 3)
+                .map(({ label, text }) => [label, text]),
             [
                 ["1.", "Overview"],
                 ["1.1", "How to Use this Tool"],
                 ["1.2", "Business Process Modeling Defined"],
             ],
         );
+    });
+});
+
+test("live: each block of the body comes with its page, and `pages` reads the text on them", live, async () => {
+    await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
+        const blocks = paragraphsOf(await wholeBody(session));
+        const pages = blocks.map(({ page }) => page!);
+        // Every block shows on a page, in order, the first on the first.
+        assert.ok(pages.every((page, index) => page >= (pages[index - 1] ?? 1)));
+        assert.equal(pages[0], 1);
+        const on = (text: string) => blocks.find((block) => block.text === text)?.page;
+        assert.equal(on("Table of Contents"), 2);
+        assert.equal(on("1. Executive Summary"), 3);
+        // A paragraph's lines, and a list item's bullet, as laid out.
+        assert.ok(blocks.some(({ lines }) => lines !== undefined && lines > 2));
+        assert.ok(blocks.filter(({ style }) => style === "List Bullet").every(({ label }) => label === "•"));
+        // The picture, centered on its page, 612 points wide.
+        const [picture] = blocks.flatMap(({ drawings }) => drawings ?? []);
+        assert.equal(picture?.page, 3);
+        assert.ok(Math.abs(picture.x! + picture.width! / 2 - 306) < 1, `${picture.x}`);
+        const third = await callTool(session, "read_text", { pages: { from: 3 } });
+        const read = paragraphsOf(third.texts.flatMap((text) => text.blocks));
+        assert.equal(read[0]?.text, "1. Executive Summary");
+        assert.ok(read.every(({ page, endPage }) => (endPage ?? page) === 3));
+        await assert.rejects(callTool(session, "read_text", { pages: { from: 999 } }), { code: "no_page" });
     });
 });

@@ -1,6 +1,8 @@
 import type {
+    ShapeNode,
     ShapeNonVisualProperties,
     Table,
+    TableCellRef,
     TextNoteKind,
     TextParagraph,
     TextRevision,
@@ -10,7 +12,9 @@ import type {
 import * as z from "zod";
 
 import { type PointerGiven, pointer, source } from "./address.ts";
-import { SHAPE_KINDS, type ShapeKind } from "./shapes.ts";
+import { boxOf } from "./box.ts";
+import type { LaidOutText, ShapesLayout, Shown, TableLayout, TextBodyLayout } from "./laid-out.ts";
+import { anyShape, kindOf, SHAPE_KINDS, type ShapeKind } from "./shapes.ts";
 import { sourceUri, type TextSource } from "./source.ts";
 import type { CellStep } from "./steps.ts";
 import { gridOf } from "./table.ts";
@@ -18,15 +22,20 @@ import { blocksOf, type PlacedBlock, revisedLeavesOf, storyText } from "./text.t
 
 /**
  * Text, tables and shapes as the reads give them, alike in every doc type, as
- * the engine shares those sub-domains: a text is the path to it and its
- * blocks, a table's cell is a text, and a shape says what it is the same way
- * whatever holds it. Each doc type adds its own facts beside these: a Word
- * paragraph's style, a slide shape's box.
+ * the engine shares those sub-domains: a text is the path to it, how it fits
+ * its box and its blocks; a paragraph says where it is, how the layout shows
+ * it and what it says; a table's cell is a text; and a shape says what it is,
+ * where it stands and what it holds the same way whatever holds it. The
+ * layout's facts come from {@link LaidOutText} and the rest of `laid-out.ts`,
+ * one reading for every doc type. Each doc type adds its own facts beside
+ * these, in their place: a Word paragraph's page and style, a slide shape's
+ * placeholder.
  */
 
-/** A text as a read gives it: the path to it, `at`, and its paragraphs and tables in reading order. */
+/** A text as a read gives it: the path to it, `at`, how it fits its box, and its paragraphs and tables in reading order. */
 export interface TextRead<At, Block> {
     at: At;
+    fit?: Fit | undefined;
     blocks: Block[];
 }
 
@@ -68,36 +77,63 @@ export interface ShapeHead {
     alt?: string | undefined;
 }
 
-/** The fields of a paragraph as a read gives it, in every doc type. */
-export const paragraphFields = {
+/** A shape as a read gives it, whatever holds it: what it is, where it stands, and what it holds. */
+export interface ShapeRead<Text> extends ShapeHead {
+    x?: number | undefined;
+    y?: number | undefined;
+    width?: number | undefined;
+    height?: number | undefined;
+    rotation?: number | undefined;
+    text?: Text | undefined;
+    cells?: Text[][] | undefined;
+    shapes?: ShapeRead<Text>[] | undefined;
+}
+
+/** Where a paragraph is in its text: the first of a paragraph's fields, in every doc type. */
+export const paragraphHead = {
     kind: z.literal("paragraph").describe("What it is."),
     start: pointer.describe("Where it starts in its text."),
     end: pointer.describe("Where it ends, short of its end."),
-    text: z
-        .string()
-        .describe(
-            "What it says, empty for an empty paragraph: a line break a line's end, `\\n`, and a field its result " +
-                "as last updated.",
-        ),
-    source: source.describe("Where its text is."),
 };
 
-/** The fields of a paragraph's list level, and the label and lines its layout shows it with, as a read gives them. */
+/** How the layout shows a paragraph: its fields after where it is, in every doc type. */
 export const shownFields = {
     level: z
         .int()
         .min(2)
         .optional()
-        .describe("Its list level, 1 the outermost, as the text tools' `level` sets it. Absent for 1."),
+        .describe(
+            "Its list level, 1 the outermost, as the text tools' `level` sets it: the level in effect where it's " +
+                "laid out, its style's where it sets none, else its own. Absent for 1.",
+        ),
     label: z
         .string()
         .optional()
         .describe(
-            "The bullet or number it shows before its text, such as `•` or `3.`, as laid out. Absent for one " +
-                "that shows none.",
+            "The bullet or number it shows before its text, such as `•`, `3.2` or `a)`, as laid out. Absent for " +
+                "one that shows none, and for text the read doesn't lay out.",
         ),
-    lines: z.int().min(2).optional().describe("How many lines it takes as laid out, where it takes more than one."),
+    lines: z
+        .int()
+        .min(2)
+        .optional()
+        .describe("How many lines it takes as laid out, on all its pages, where it takes more than one."),
 };
+
+/** What a paragraph says, and where that is: its last fields but what it holds, in every doc type. */
+export const saysFields = {
+    text: z
+        .string()
+        .describe(
+            "What it says, empty for an empty paragraph, with tracked changes as markup and a note's mark, " +
+                "`[^id]`, where it's referenced: a line break a line's end, `\\n`, a page break a form feed, " +
+                "`\\f`, and a field its result as last updated.",
+        ),
+    source: source.describe("Where its text is."),
+};
+
+/** The fields of a paragraph as a read gives it, in every doc type, in order: where it is, how it shows, what it says. */
+export const paragraphFields = { ...paragraphHead, ...shownFields, ...saysFields };
 
 /** How a box's text fits it, as a read gives it. */
 export const fit = z
@@ -118,14 +154,14 @@ export const fit = z
             .optional()
             .describe("How far autofit cuts its line spacing: `0.2` takes 100% to 80%. Absent for none."),
     })
-    .describe("How it fits its box as laid out. Absent where it isn't laid out.");
+    .describe("How a shape's text fits its box as laid out. Absent for other text, and text not laid out.");
 
 /** What a table's `cells` are, for a description. */
 export const CELLS =
     "A table's cells, row by row, each a text read as any is: its `at`, ending `{ table, row, column }`, and its " +
     "blocks.";
 
-/** The fields of a shape as a read gives it, whatever holds it. */
+/** The fields of a shape as a read gives it, whatever holds it: what it is. */
 export const shapeFields = {
     id: z.string().describe("Its id."),
     name: z.string().describe("Its name, such as `Picture 1`. Empty for one without."),
@@ -140,16 +176,44 @@ export const shapeFields = {
     alt: z.string().optional().describe("Its alternative text, which describes a picture to who can't see it."),
 };
 
+/** Where a shape stands on its page or slide as laid out, as a read gives it, whatever holds it. */
+export const boxFields = {
+    x: z
+        .number()
+        .optional()
+        .describe(
+            "How far its left edge is from its page's or slide's, in points, as it would stand unturned. Absent, " +
+                "with `y`, for a hidden shape, one the read doesn't lay out, and one with nowhere to stand: a " +
+                "placeholder its slide layout has no place for, or a shape without a position.",
+        ),
+    y: z
+        .number()
+        .optional()
+        .describe("How far its top edge is from its page's or slide's, in points, as it would stand unturned."),
+    width: z
+        .number()
+        .optional()
+        .describe("Its width, in points, 72 to the inch: as laid out, else as the file sizes it. Absent for neither."),
+    height: z.number().optional().describe("Its height, in points."),
+    rotation: z
+        .number()
+        .optional()
+        .describe("How far it's turned clockwise about its center, in degrees. Absent for one that isn't."),
+};
+
 /**
- * `story`, which `at` reaches, read: each block of it as `block` reads it, in
- * reading order, but for one it reads as nothing.
+ * `story`, which `at` reaches, read: how it fits its box where it's a
+ * shape's text `body` lays out, then each block of it as `block` reads it,
+ * in reading order, but for one it reads as nothing.
  */
 export function textRead<At, Block>(
     story: TextStory,
     at: At,
     block: (placed: PlacedBlock) => Block | undefined,
+    fit?: Fit,
 ): TextRead<At, Block> {
-    return { at, blocks: blocksOf(story).flatMap((placed) => block(placed) ?? []) };
+    const blocks = blocksOf(story).flatMap((placed) => block(placed) ?? []);
+    return fit ? { at, fit, blocks } : { at, blocks };
 }
 
 /** Whether `story` says anything: a text with nothing but spaces in it doesn't. */
@@ -178,7 +242,33 @@ export function paragraphRead(
     };
 }
 
-/** `paragraph`'s list level, 1 the outermost, as the text tools' `level` gives it. */
+/**
+ * The paragraph `paragraph`, `placed` in `story`, read as
+ * {@link paragraphRead} reads it, with how `laid`, the layout of its text,
+ * shows it: its level in effect, its label and its lines. Its own level where
+ * its text isn't laid out, or the layout hides it. Beside it, `shown`, what
+ * the layout shows of it, for a doc type's own facts.
+ */
+export function shownParagraphRead<Tag>(
+    story: TextStory,
+    placed: PlacedBlock,
+    paragraph: TextParagraph,
+    where: TextSource,
+    laid: LaidOutText<Tag> | undefined,
+    notes: NoteKey[] = [],
+): { read: ShownParagraphRead; shown: Shown<Tag> | undefined } {
+    const shown = laid?.paragraph(placed.start.offset, placed.end.offset);
+    const level = shown?.level ?? levelOf(paragraph);
+    const read = {
+        ...paragraphRead(story, placed, paragraph, where, notes),
+        ...(level > 1 ? { level } : {}),
+        ...(shown?.label !== undefined ? { label: shown.label } : {}),
+        ...(shown && shown.lines > 1 ? { lines: shown.lines } : {}),
+    };
+    return { read, shown };
+}
+
+/** `paragraph`'s own list level, 1 the outermost, as the text tools' `level` gives it. */
 export function levelOf(paragraph: TextParagraph): number {
     for (const property of paragraph.properties.props) if ("level" in property) return property.level + 1;
     return 1;
@@ -191,16 +281,20 @@ export function paragraphOf({ block }: PlacedBlock): TextParagraph | undefined {
 
 /**
  * Each cell of `table`, row by row, read by `cell` with the path to its text:
- * `at`, the path to the table's, then the cell's step, the table by `id`.
+ * `at`, the path to the table's, then the cell's step, the table by `id`;
+ * and the cell's ref, by which the layout gives its text frame.
  */
 export function cellsRead<const At extends readonly unknown[], Cell>(
     table: Table,
     id: string,
     at: At,
-    cell: (story: TextStory, at: [...At, CellStep]) => Cell,
+    cell: (story: TextStory, at: [...At, CellStep], ref: TableCellRef) => Cell,
 ): Cell[][] {
-    return gridOf(table, "", "").rows.map(({ cells }, r) =>
-        cells.map((story, c) => cell(story, [...at, { table: id, row: r + 1, column: c + 1 }])),
+    const grid = gridOf(table, "", "");
+    return grid.rows.map(({ id: row, cells }, r) =>
+        cells.map((story, c) =>
+            cell(story, [...at, { table: id, row: r + 1, column: c + 1 }], { row, column: grid.columns[c]! }),
+        ),
     );
 }
 
@@ -214,6 +308,43 @@ export function shapeHead(id: string, nonVisual: ShapeNonVisualProperties, kind:
         ...(nonVisual.hidden ? { hidden: true as const } : {}),
         ...(alt ? { alt } : {}),
     };
+}
+
+/**
+ * How a doc type reads a shape: its own facts beside what it is, `own`, such
+ * as the placeholder it fills; and what it holds, its text as `body` lays it
+ * out and a table's cells as `table` does.
+ */
+export interface ShapeReading<Text, Own extends object = object> {
+    own?(node: ShapeNode): Own;
+    text(id: string, story: TextStory, body: TextBodyLayout | undefined): Text;
+    cells(id: string, table: Table, layout: TableLayout | undefined): Text[][];
+}
+
+/**
+ * `node` read as every doc type reads a shape: what it is and what `reading`
+ * adds of its own, where it stands as `layout` lays it out, but for a hidden
+ * one, and what it holds: its text and a table's cells, as `reading` reads
+ * them, and a group's shapes, each read alike.
+ */
+export function shapeRead<Text, Own extends object = object>(
+    node: ShapeNode,
+    layout: ShapesLayout | undefined,
+    reading: ShapeReading<Text, Own>,
+): ShapeRead<Text> & Own {
+    const { id, nonVisual, textBody, graphic } = anyShape(node);
+    const placement = nonVisual.hidden ? undefined : layout?.placement(id);
+    const shape = {
+        ...shapeHead(id, nonVisual, kindOf(node)),
+        ...(reading.own?.(node) as Own),
+        ...(placement && boxOf(...placement)),
+    };
+    if ("group" in node) {
+        return { ...shape, shapes: node.group.children.map((child) => shapeRead(child, layout, reading)) };
+    }
+    if (graphic && "table" in graphic) return { ...shape, cells: reading.cells(id, graphic.table, layout?.table(id)) };
+    const story = textBody?.story;
+    return says(story) ? { ...shape, text: reading.text(id, story, layout?.textBody(id)) } : shape;
 }
 
 /** A note a text references: which kind, and its id. */

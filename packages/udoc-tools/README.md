@@ -57,9 +57,9 @@ Not published yet. Its tools so far:
   shapes its slide layout and master show on it, and the slide's speaker
   notes. Each text, a shape's, a cell's or the notes', comes as `read_text`
   gives a Word document's: its address, and its paragraphs, each with its
-  range and list level. A shape's text says too how it fits its box, its
-  height beside the box's and autofit's shrink, and each paragraph's bullet
-  or number as shown and how many lines it takes. It stops short of a size
+  range, its list level, and, but in the notes, its bullet or number as shown
+  and how many lines it takes. A shape's text says too how it fits its box,
+  its height beside the box's and autofit's shrink. It stops short of a size
   limit and says where to go on. It doesn't say how shapes look.
 - `render_slides` draws a range of slides as pictures, PNGs 1,024 pixels on
   their long side, or 512 as thumbnails, ten at most a call, for the model to
@@ -67,17 +67,23 @@ Not published yet. Its tools so far:
   whether text fits.
 - `read_text`, in a Word document, reads any text of it by its address: the
   body by default, running on across sections, a range of it, such as a
-  heading's part `get_structure` gives, a header or a footer by its id, a
-  footnote or an endnote, a cell or a text box. Each paragraph and table comes
-  with its range, which every tool that takes a range takes as given; each
-  paragraph's text with its tracked changes as markup, who made each and
-  when, its paragraph style and a list item's number as shown, such as `3.2`;
-  each table's id and cells; the pictures and text boxes in the text, with
-  their ids, sizes, whether they're inline or floating, and their alternative
-  text; and a note's text after the paragraph that refers to it, `[^id]`. A
-  cell's, a text box's and a note's text is read as any text is, with its own
-  address. It stops short of a size limit and says where to go on. It doesn't
-  say what page text is on.
+  heading's part `get_structure` gives, the body's text on some pages,
+  `pages: { from, to }`, a header or a footer by its id, a footnote or an
+  endnote, a cell or a text box. Each paragraph and table comes with its
+  range, which every tool that takes a range takes as given; each paragraph's
+  text with its tracked changes as markup, who made each and when, its
+  paragraph style and a list item's level; each table's id and cells; the
+  pictures and text boxes in the text, with their ids, sizes, whether they're
+  inline or floating, and their alternative text; and a note's text after the
+  paragraph that refers to it, `[^id]`. A cell's, a text box's and a note's
+  text is read as any text is, with its own address. The body's text, the
+  cells and the text boxes in it come as the document is laid out, as
+  `read_slides` gives a slide's: each block with the page it starts on, and
+  the one it ends on where it runs on, each paragraph with its bullet or
+  number as shown, such as `•` or `3.2`, and how many lines it takes, a text
+  box's text with how it fits its box, and each picture and text box, and
+  each shape in them, with its position, size and rotation on its page. It
+  stops short of a size limit and says where to go on.
 - `read_cells`, in a workbook, reads a range of a sheet's cells, its used
   range by default, row by row: each cell's text as it displays, in its
   number format, and beside it only what differs, its formula, its value

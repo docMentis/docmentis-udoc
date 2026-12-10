@@ -1,10 +1,11 @@
 import type { Affine, ShapeGroup, ShapeNode, ShapeTransform } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { type Box, exactBox } from "../../box.ts";
 import { ToolError } from "../../error.ts";
 import { slideStep } from "../../steps.ts";
 import { defineTool } from "../../tool.ts";
-import { type Box, SLIDES, exactBox, placer } from "./place.ts";
+import { SLIDES, placer } from "./place.ts";
 import { shapeOn } from "./shapes.ts";
 
 /** A shape moved, sized or turned on its slide, to a box as read_slides gives one. */

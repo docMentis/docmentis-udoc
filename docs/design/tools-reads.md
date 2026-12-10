@@ -9,9 +9,12 @@ it is, and adds beside it what only its doc type has. The selection
 ([Tools Selection](tools-selection.md)).
 
 Status: built in `read_slides`, `read_text`, the table tools' answers and a
-workbook's drawings in `get_structure`. `level`, `label`, `lines`, `fit` and
-the shapes beneath a slide's are built in `read_slides`; `read_text` gives a
-body paragraph's number as `label`, and the rest with Word's pages.
+workbook's drawings in `get_structure`, with the layout's facts wherever the
+read lays its text out: a slide's shapes, their text and their tables' cells;
+a Word section's body, its tables' cells, and its drawings, their shapes and
+their text. A Word header's, footer's and note's text, a drawing in a cell or
+a text box, and a slide's speaker notes aren't laid out yet: the engine
+doesn't expose their layout.
 
 ## Why it changes
 
@@ -40,22 +43,35 @@ A paragraph is `{ kind: "paragraph", start, end, text, source }`, its text
 read alike everywhere: a line break `\n`, a page break `\f`, a field its
 result, tracked changes as `<ins>` and `<del>`, a note's mark `[^id]`. Its
 doc type adds what it has: a Word paragraph's `style`, `drawings` and
-`notes`, the notes each a text. Beside these, where the read has them:
+`notes`, the notes each a text. Beside these, alike in every doc type:
 
 - `level`, its list level, 1-based as the text tools' `level` takes it, and
-  absent for 1. It's the paragraph's own: a pptx paragraph's `@lvl`.
+  absent for 1: the level in effect where the text is laid out, its style's
+  where it sets none, else the paragraph's own.
 - `label`, the bullet or number it shows, as laid out: the text of the
   leading zero-span glyph runs its first line opens with, which is how the
   engine composes a list label. A symbol font's bullet reads as the Unicode
   character it shows.
 - `lines`, how many lines it takes as laid out, absent for one: the lines a
-  selection over it and its mark highlights.
+  selection over it and its mark highlights, on all its pages.
 
-A box's text adds `fit`: `height`, how far its lines stack down; `room`, the
-height its box holds it in, inside the insets; and autofit's `fontScale` and
-`lineSpacingReduction`, absent at full size. They're facts, never a verdict:
-text whose `height` is past its `room` overflows, and the agent can tell.
-A table cell and the speaker notes have no `fit`, `label` or `lines`.
+`label` and `lines` are absent where the text isn't laid out. In Word each
+block of laid-out text adds `page`, the page it starts on as Print Layout lays
+the document out, and `endPage` where it runs on; a cell's on the page of the
+table's piece it's in. A Word paragraph's number is the model's, not the
+layout's, which under a tracked change shows the old number beside the new.
+
+A box's text, a slide shape's or a Word text box's, adds `fit`: `height`, how
+far its lines stack down; `room`, the height its box holds it in, inside the
+insets; and autofit's `fontScale` and `lineSpacingReduction`, absent at full
+size. They're facts, never a verdict: text whose `height` is past its `room`
+overflows, and the agent can tell. A cell's text has no `fit`.
+
+One code path reads them all. `src/read.ts` reads a text, a paragraph, a
+table's cells and a shape, and `src/laid-out.ts` what the layout shows of a
+text, from the frames it's laid out in, which the engine gives alike for a
+slide's shape and cell, a Word body, a piece of its table and a text box. A
+doc type gives its own fields and the way to its frames, nothing else.
 
 Text that isn't a story stays a string with its `source`: a workbook cell's
 value, a PDF page's text, a comment, a match's excerpt.
@@ -63,24 +79,28 @@ value, a PDF page's text, a comment, a match's excerpt.
 ## Tables
 
 A table gives `cells`, row by row, each a text whose `at` ends with the cell's
-step, `{ table, row, column }`: the address the text and table tools take. In
-Word a table is a block, `{ kind: "table", start, end, table, cells }`; on a
-slide it's a shape of kind `table`, its `id` the step's `table`. The table
-tools answer with the table's `cells` after their edit, read alike.
+step, `{ table, row, column }`: the address the text and table tools take,
+and laid out as any text is. In Word a table is a block,
+`{ kind: "table", start, end, table, cells }`, with its pages; on a slide it's
+a shape of kind `table`, its `id` the step's `table`. The table tools answer
+with the table's `cells` after their edit, read alike.
 
 ## Shapes
 
 A shape says what it is first, `{ id, name, kind, hidden?, alt? }`, then where
 it stands, in its doc type's terms, then what it holds:
 
-| Doc type     | Where it stands                                                     | What it holds                |
-| ------------ | ------------------------------------------------------------------- | ---------------------------- |
-| Presentation | `placeholder`; `x`, `y`, `width`, `height`, `rotation` on the slide | `text`, `cells`, `shapes`    |
-| Word         | the drawing's `width`, `height`, `placement`, `wrap`, `behindText`  | `text`, `shapes`             |
-| Workbook     | `cells`, or `cell`, or `x` and `y`; with `width` and `height`       | nothing: get_structure lists |
+| Doc type     | Where it stands                                                                          | What it holds                |
+| ------------ | ---------------------------------------------------------------------------------------- | ---------------------------- |
+| Presentation | `placeholder`; `x`, `y`, `width`, `height`, `rotation` on the slide                      | `text`, `cells`, `shapes`    |
+| Word         | `page`; `x`, `y`, `width`, `height`, `rotation` on it; `placement`, `wrap`, `behindText` | `text`, `shapes`             |
+| Workbook     | `cells`, or `cell`, or `x` and `y`; with `width` and `height`                            | nothing: get_structure lists |
 
-A workbook's drawings are listed by `get_structure`, which gives no content,
-so their text isn't read yet.
+The box is the layout's, the shape's bounds and its rotation on its slide or
+page, for a shape at any depth: a group's shapes have theirs too. A Word
+drawing that isn't laid out has only its `width` and `height`, the file's. A
+workbook's drawings are listed by `get_structure`, which gives no content, so
+their text isn't read yet.
 
 A slide's `shapes` begin with those its slide layout and slide master show
 beneath its own, bottom up, each with `from: "layout"` or `"master"` and its

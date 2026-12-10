@@ -6,8 +6,8 @@ arrive, and which others edit as the agent works. What each tool gives is in
 [Tools Inspection](tools-inspection.md).
 
 Status: proposed. Built so far: `version` on every answer, the settled
-layout and `substitutions`, in the render tools and in get_structure in a Word
-document. what_changed and `basedOn` are deferred, as
+layout and `substitutions`, in the render tools, and in get_structure and a
+read of the body by read_text in a Word document. what_changed and `basedOn` are deferred, as
 [Others' edits](#others-edits) tells.
 
 ## The rule

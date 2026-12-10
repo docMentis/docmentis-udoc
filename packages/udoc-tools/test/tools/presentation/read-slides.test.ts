@@ -4,7 +4,8 @@
  * each text with where it is;
  * where each stands on the slide as laid out, turned or mirrored, and none
  * on a slide that fails to lay out; how a shape's text fits its box, and each
- * paragraph's level, label and lines; the shapes its layout and master show
+ * paragraph's level, label and lines, a table cell's as a shape's; the shapes
+ * its layout and master show
  * beneath its own; the slides of a range; stopping short at
  * its size limit, saying where to go on; and, live, the demo's sample
  * presentation's.
@@ -290,6 +291,26 @@ test("a shape's text says how it fits its box, and each paragraph its level, and
     assert.deepEqual(box!.text, { ...on("box", ["Draft"]), fit: { height: 14.4 } });
     // One the layout gives nothing of reads as written.
     assert.deepEqual(unlaid!.text, on("unlaid", ["Not laid out"]));
+});
+
+test("a table's cell's text shows its level, bullet and lines as laid out, as a shape's text does", async () => {
+    const session = slidesSession([
+        {
+            id: "a",
+            shapes: [tableFrame("table", "Table 1", [["Risks", "Owner"]])],
+            cells: { "r0/c0": { height: 30, room: null, labels: [[0, "• "]], levels: { 0: 1 }, lines: { 0: [0, 1] } } },
+        },
+    ]);
+    const [grid] = (await callTool(session, "read_slides", {})).slides[0]!.shapes;
+    const cell = (column: number, text: string) =>
+        textRead([{ slide: "a" }, { table: "table", row: 1, column }], [text], "&slide=1", "story");
+    const [risks] = cell(1, "Risks").blocks as object[];
+    // A cell has no box of its own, so no fit; its paragraphs show as a shape's do.
+    assert.deepEqual(grid!.cells?.[0]?.[0], {
+        ...cell(1, "Risks"),
+        blocks: [{ ...risks, level: 2, label: "•", lines: 2 }],
+    });
+    assert.deepEqual(grid!.cells?.[0]?.[1], cell(2, "Owner"));
 });
 
 test("the shapes a slide's layout and master show beneath its own come first, each from where it is", async () => {

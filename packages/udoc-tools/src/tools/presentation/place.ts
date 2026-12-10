@@ -1,18 +1,10 @@
-import type { Affine, Rect, WasmSession } from "@docmentis/udoc-wasm";
+import type { WasmSession } from "@docmentis/udoc-wasm";
 
+import { type Box, boxOf } from "../../box.ts";
 import type { Paged } from "../../render.ts";
 
 /** The plane of a presentation's slides: a page per slide, in slide order. */
 export const SLIDES = 0;
-
-/** Where a shape stands on its slide, in points: its box as it would stand unturned, and how far it's turned. */
-export interface Box {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    rotation?: number;
-}
 
 /** Where a shape stands, by its id: undefined for one with nowhere to stand. */
 export type Place = (id: string) => Box | undefined;
@@ -44,51 +36,6 @@ export function placer(session: WasmSession, n: number): Place {
         const placement = page?.nodePlacement(id);
         return placement && boxOf(...placement);
     };
-}
-
-/**
- * `bounds`, lifted onto the slide by `transform`, as a presentation gives a
- * shape's box: where it would stand unturned, its size, and how far it's
- * turned clockwise about its center, to a tenth. A mirrored shape reads as one
- * turned the other way up, as it looks.
- */
-export function boxOf(bounds: Rect, transform: Affine): Box {
-    const { x, y, width, height, rotation: degrees } = exactBox(bounds, transform);
-    // Rounded after it's brought into a turn, so 359.96° reads as none.
-    const rotation = round(degrees) % 360;
-    return {
-        x: round(x),
-        y: round(y),
-        width: round(width),
-        height: round(height),
-        ...(rotation ? { rotation } : {}),
-    };
-}
-
-/** `bounds`, lifted onto the slide by `transform`, as `boxOf` reads it, unrounded, its turn in [0, 360). */
-export function exactBox(bounds: Rect, transform: Affine): Required<Box> {
-    const at = (x: number, y: number) => ({
-        x: transform.scaleX * x + transform.skewX * y + transform.translateX,
-        y: transform.skewY * x + transform.scaleY * y + transform.translateY,
-    });
-    // Its upper left, upper right and lower left corners.
-    const [a, b, d] = [at(bounds.x0, bounds.y0), at(bounds.x1, bounds.y0), at(bounds.x0, bounds.y1)];
-    const width = Math.hypot(b.x - a.x, b.y - a.y);
-    const height = Math.hypot(d.x - a.x, d.y - a.y);
-    // The middle of a diagonal is the middle of the box.
-    const [x, y] = [(b.x + d.x) / 2 - width / 2, (b.y + d.y) / 2 - height / 2];
-    // Its left edge runs down when it's unturned, mirrored left to right or
-    // not; a box without one, a level line's, turns as its top edge does.
-    const degrees =
-        height > 0
-            ? (Math.atan2(d.y - a.y, d.x - a.x) * 180) / Math.PI - 90
-            : (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-    return { x, y, width, height, rotation: ((degrees % 360) + 360) % 360 };
-}
-
-/** `value` to a tenth, closer than anyone places a shape by hand. */
-export function round(value: number): number {
-    return Math.round(value * 10) / 10 || 0;
 }
 
 /** A presentation's slides, each laid out on its own, all of them known from the open. */

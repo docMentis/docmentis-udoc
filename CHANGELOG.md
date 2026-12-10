@@ -103,8 +103,8 @@ listed once, by package. Its major and minor version are those of the
   beneath them, and its speaker notes, each text, a shape's, a cell's or the
   notes', as `read_text` reads a Word document's, with its address and its
   paragraphs, each with its range, its list level and where it is as a
-  `source`, a shape's text with how it fits its box and each paragraph's
-  bullet or number and lines as laid out, and `render_slides`
+  `source`, a shape's and a cell's paragraphs with their bullet or number and
+  lines as laid out, a shape's text with how it fits its box, and `render_slides`
   draws a range of slides as pictures, PNGs 1,024 pixels on their long
   side, or 512 as thumbnails, for the agent to see how they look, once the
   fonts and pictures they ask for have arrived, failing with
@@ -113,15 +113,22 @@ listed once, by package. Its major and minor version are those of the
   aren't here, what stood in for each and whether it's made to the font's
   measure, as Carlito is to Calibri's; in a Word document,
   `read_text` reads any text of it by its address, the body by default,
-  running on across sections, a range of it such as a heading's part, a
-  header, a footer, a footnote or an endnote, a cell or a text box: each
-  paragraph and table with its range, which the tools that take one take as
-  given, each paragraph's text with its tracked changes as markup, who made
-  each and when, its style and a list item's number as shown, a table's id
-  and cells, the pictures and text boxes in the text, inline or floating, and
-  a note's text after the paragraph that refers to it, a cell's, a text box's
-  and a note's text read as any text is, with its own address, each
-  paragraph with where it is as a `source`; in a workbook,
+  running on across sections, a range of it such as a heading's part, the
+  body's text on a range of pages, a header, a footer, a footnote or an
+  endnote, a cell or a text box: each paragraph and table with its range,
+  which the tools that take one take as given, each paragraph's text with
+  its tracked changes as markup, who made each and when, its style and a
+  list item's level, a table's id and cells, the pictures and text boxes in
+  the text, inline or floating, and a note's text after the paragraph that
+  refers to it, a cell's, a text box's and a note's text read as any text
+  is, with its own address, each paragraph with where it is as a `source`;
+  the body's text, its cells' and its text boxes' laid out as `read_slides`
+  gives a slide's, each block with the page it starts on and the one it ends
+  on, each paragraph with its bullet or number as shown and how many lines
+  it takes, a text box's text with how it fits its box, and each picture and
+  text box, and the shapes in them, with where it stands on its page, once
+  the fonts and pictures it asks for have arrived, with its `substitutions`;
+  in a workbook,
   `read_cells` reads a range of a sheet's cells, row by row, each as it
   displays, and beside it its formula, its value where the display rounds or
   formats it, and the comment on it, with the merged areas among them; in a

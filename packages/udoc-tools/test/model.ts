@@ -17,6 +17,7 @@ import type {
     SlideSection,
     SlideCommentAnchor,
     Table,
+    TableCellRef,
     TextBlock,
     TextSpan,
     TextStory,
@@ -157,6 +158,8 @@ export interface StandInSlide {
     placements?: Record<string, [Rect, Affine]>;
     /** Its shapes' texts as laid out, by the shape's id. */
     texts?: Record<string, StandInText>;
+    /** Its tables' cells' texts as laid out, by the cell's row's and column's ids, `row/column`. */
+    cells?: Record<string, StandInText>;
     /** The shapes of its slide layout and master shown beneath its own, bottom up, by id, each placed as `placements` are. */
     beneath?: Record<string, [Rect, Affine]>;
     /** Whether it fails to lay out. */
@@ -176,6 +179,29 @@ export interface StandInText {
     labels?: [number, string][];
     /** The lines each paragraph takes, by the offset it starts at: their indices. One line where it isn't given. */
     lines?: Record<number, number[]>;
+    /** The list level in effect of each paragraph, counting from 0, by the offset it starts at. */
+    levels?: Record<number, number>;
+}
+
+/** The reads of a text frame laid out as `text` says: none for no text. */
+export function standInFrame(text: StandInText | undefined) {
+    return {
+        settings: { height: () => (text ? text.room : undefined) },
+        paragraphLabels: () => text?.labels ?? [],
+        resolvedParagraphs: () => Object.entries(text?.levels ?? {}).map(([at, level]) => [Number(at), { level }]),
+        selectionRectsOnLines: (start: number) =>
+            (text ? (text.lines?.[start] ?? [0]) : []).map((line) => [line, ANY_RECT]),
+    };
+}
+
+/** The reads of a shape's text body laid out as `text` says: none for no text. */
+export function standInTextBody(text: StandInText | undefined) {
+    return {
+        contentHeight: () => text?.height,
+        fontScale: () => text && (text.fontScale ?? 1),
+        lineSpaceReduction: () => text && (text.lineSpaceReduction ?? 0),
+        frame: standInFrame(text),
+    };
 }
 
 /** A theme font collection whose Latin typeface is `latin`, naming none for other scripts. */
@@ -318,20 +344,14 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
                     nodePlacement: (id: string) => laid?.placements?.[id],
                     underlayNodes: () => Object.keys(laid?.beneath ?? {}),
                     underlayPlacement: (id: string) => laid?.beneath?.[id],
-                    textBody: (id: string) => {
-                        const text = laid?.texts?.[id];
-                        return {
-                            contentHeight: () => text?.height,
-                            fontScale: () => text && (text.fontScale ?? 1),
-                            lineSpaceReduction: () => text && (text.lineSpaceReduction ?? 0),
-                            frame: {
-                                settings: { height: () => (text ? text.room : undefined) },
-                                paragraphLabels: () => text?.labels ?? [],
-                                selectionRectsOnLines: (start: number) =>
-                                    (text ? (text.lines?.[start] ?? [0]) : []).map((line) => [line, ANY_RECT]),
-                            },
-                        };
-                    },
+                    textBody: (id: string) => standInTextBody(laid?.texts?.[id]),
+                    table: () => ({
+                        wax: {
+                            cell: ({ row, column }: TableCellRef) => ({
+                                content: standInFrame(laid?.cells?.[`${row}/${column}`]),
+                            }),
+                        },
+                    }),
                 };
             },
         }),
@@ -386,7 +406,100 @@ export interface DocumentParts {
     readonly endnotes?: Record<string, TextBlock[]>;
     /** The label each body paragraph shows, by its place in reading order, as the engine gives them. */
     readonly labels?: (string | null)[];
+    /** Each page's body frames, as Print Layout lays the body out. None by default. */
+    readonly pages?: StandInBody[][];
+    /** Called each time the body is laid out. */
+    readonly onLayout?: () => void;
+    /** The fonts the document names that aren't here, and what stood in for each. None by default. */
+    readonly standIns?: ReturnType<WasmSession["fontStandIns"]>;
 }
+
+/** A page's body frame, as the stand-in lays it out: a stretch of a section's text, and what it shows of it. */
+export interface StandInBody {
+    /** The id of the section whose text it holds. */
+    readonly section: string;
+    /** Where its stretch starts, and where the page after takes the text up. */
+    readonly start: number;
+    readonly end: number;
+    /** Where each of its lines starts, the first at `start`. Its one line by default. */
+    readonly lines?: number[];
+    /** The label each paragraph opening in it shows, by its start, as laid out. */
+    readonly labels?: Record<number, string>;
+    /** The list level in effect of each paragraph opening in it, counting from 0, by its start. */
+    readonly levels?: Record<number, number>;
+    /** Where it stands on its page, and each drawing in it as laid out, by its slot. */
+    readonly transform?: Affine;
+    readonly drawings?: Record<number, StandInDrawing>;
+    /** The pieces of each table in it, by its slot: each cell's text as laid out, by its row's and column's ids, `row/column`. */
+    readonly tables?: Record<number, Record<string, StandInText>[]>;
+}
+
+/** A drawing in a page's body as laid out: where it stands in the frame, and its shapes as a slide's are. */
+export interface StandInDrawing {
+    readonly transform: Affine;
+    /** Where each of its shapes stands in its space, by id: its box, and the transform onto the drawing. */
+    readonly placements?: Record<string, [Rect, Affine]>;
+    /** Its shapes' texts as laid out, by the shape's id. */
+    readonly texts?: Record<string, StandInText>;
+}
+
+/** The stand-in Word layout's reads of `pages`, each page's body frames, calling `onLayout` as it lays them out. */
+function wordLayout(pages: readonly StandInBody[][], onLayout?: () => void) {
+    const frame = (laid: StandInBody) => {
+        const starts = laid.lines ?? [laid.start];
+        return {
+            startBoundary: { offset: () => laid.start },
+            endBoundary: { offset: () => laid.end },
+            transform: () => laid.transform ?? { ...IDENTITY },
+            paragraphLabels: () => Object.entries(laid.labels ?? {}).map(([at, label]) => [Number(at), label]),
+            resolvedParagraphs: (start: number, end: number) =>
+                Object.entries(laid.levels ?? {})
+                    .filter(([at]) => Number(at) >= start && Number(at) < end)
+                    .map(([at, level]) => [Number(at), { level }]),
+            // A rect on each of its lines the range reaches.
+            selectionRectsOnLines: (start: number, end: number) =>
+                starts.flatMap((from, line) => {
+                    const to = starts[line + 1] ?? laid.end;
+                    return from < end && to > start ? [[line, { x0: 0, y0: line, x1: 1, y1: line + 1 }]] : [];
+                }),
+            drawingAt: (slot: number) => {
+                const drawing = laid.drawings?.[slot];
+                return {
+                    transform: () => drawing?.transform,
+                    tree: {
+                        nodePlacement: (id: string) => drawing?.placements?.[id],
+                        textBody: (id: string) => standInTextBody(drawing?.texts?.[id]),
+                    },
+                };
+            },
+            tablePieces: (slot: number) => {
+                const pieces = laid.tables?.[slot] ?? [];
+                return {
+                    count: () => pieces.length,
+                    at: (n: number) => ({
+                        cell: ({ row, column }: TableCellRef) => ({
+                            content: standInFrame(pieces[n]?.[`${row}/${column}`]),
+                        }),
+                    }),
+                };
+            },
+        };
+    };
+    return {
+        plane: () => ({
+            update: () => onLayout?.(),
+            pageCount: () => pages.length,
+            page: (page: number) => ({
+                body: (body: number) => {
+                    const laid = pages[page]?.[body];
+                    return { section: () => laid?.section, frame: laid && frame(laid) };
+                },
+            }),
+        }),
+    };
+}
+
+const IDENTITY: Affine = { scaleX: 1, skewY: 0, skewX: 0, scaleY: 1, translateX: 0, translateY: 0 };
 
 /**
  * A stand-in session on a Word document whose body's sections hold
@@ -426,8 +539,13 @@ export function documentSession(
     return {
         docType: () => "wordprocessing",
         frontier: () => VERSION,
-        wordprocessing: { model, paragraphLabels: () => parts.labels ?? [] },
+        wordprocessing: {
+            model,
+            layout: wordLayout(parts.pages ?? [], parts.onLayout),
+            paragraphLabels: () => parts.labels ?? [],
+        },
         paragraphStyleSummaries: () => styles,
+        fontStandIns: () => parts.standIns ?? [],
         mintId: () => `id${++minted}`,
     } as unknown as WasmSession;
 }
