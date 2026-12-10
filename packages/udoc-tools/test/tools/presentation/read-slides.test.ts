@@ -6,9 +6,10 @@
  * on a slide that fails to lay out; how a shape's text fits its box, and each
  * paragraph's level, label and lines, a table cell's as a shape's; the shapes
  * its layout and master show
- * beneath its own; the slides of a range; stopping short at
- * its size limit, saying where to go on; and, live, the demo's sample
- * presentation's.
+ * beneath its own; the slides of a range; read once the fonts and pictures
+ * they ask for have arrived, saying which stood in for others, and failing
+ * past the time limit; stopping short at its size limit, saying where to go
+ * on; and, live, the demo's sample presentation's.
  */
 
 import assert from "node:assert/strict";
@@ -389,6 +390,38 @@ test("reading stops short at its size limit, saying where to go on, but always g
         [4],
     );
     assert.equal(rest.next, undefined);
+});
+
+test("the slides are read once each font they ask for has arrived, laid out again against it", async () => {
+    let laid = 0;
+    const session = slidesSession([{ id: "a" }, { id: "b" }], {
+        onLayout: () => laid++,
+        standIns: [{ family: "Brand Sans", with: "Arial", sameMetrics: false }],
+    });
+    // The fonts the first layout ordered arrive; the second orders none.
+    const arrivals = [true, false];
+    const settle = async () => arrivals.shift()!;
+    const read = await callTool(session, "read_slides", {}, { settle });
+    // Each slide laid out, then each again once the fonts arrived.
+    assert.equal(laid, 4);
+    assert.deepEqual(
+        read.slides.map(({ n }) => n),
+        [1, 2],
+    );
+    assert.deepEqual(read.substitutions, [{ font: "Brand Sans", with: "Arial", sameMetrics: false }]);
+    // Every font here, none are said.
+    assert.equal((await callTool(slidesSession([{ id: "a" }]), "read_slides", {})).substitutions, undefined);
+});
+
+test("fonts still on their way past the time limit fail the read", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const session = slidesSession([{ id: "a" }]);
+    const settle = (signal: AbortSignal) =>
+        new Promise<boolean>((resolve) => signal.addEventListener("abort", () => resolve(false)));
+    const call = callTool(session, "read_slides", {}, { settle });
+    await Promise.resolve();
+    t.mock.timers.tick(30_000);
+    await assert.rejects(call, { code: "layout_not_ready", message: /still waiting, after 30 seconds/ });
 });
 
 test("live: the sample presentation read whole, and a slide of it alone", live, async () => {

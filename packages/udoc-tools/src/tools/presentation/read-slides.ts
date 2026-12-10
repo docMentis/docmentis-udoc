@@ -22,6 +22,7 @@ import {
     type TextRead,
     textRead,
 } from "../../read.ts";
+import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
 import { anyShape, kindOf, shapesOf } from "../../shapes.ts";
 import type { TextSource } from "../../source.ts";
 import type { NotesStep, SlideStep } from "../../steps.ts";
@@ -138,41 +139,54 @@ export const presentationReadSlides = defineTool({
                 "The number of the next slide to read, where this stopped short of `to` to keep its answer " +
                     "short: read again from it. Absent where it read through `to`.",
             ),
+        substitutions: substitutionsOutput,
     }),
+    errors: ["layout_not_ready"],
     readOnly: true,
     docTypes: ["presentation"],
-    run: async (session, { from, to }) => {
-        const { model } = session.presentation;
-        const ids = model.root.slideIds();
-        const last = Math.min(to ?? ids.length, ids.length);
-        const slideSize = model.root.slideSize();
-        const sized =
-            slideSize !== undefined ? { slideSize: { width: slideSize.width, height: slideSize.height } } : {};
-        const layouts = layoutNames(session);
-        const parts = new Parts(session);
-        const slides = [];
-        let size = 0;
-        for (let n = from; n <= last; n++) {
-            const id = ids[n - 1]!;
-            const tree = model.shapeTree({ slide: id }).dump();
-            const page = laidOut(session, n);
-            const on = new SlideReader({ slide: id }, { slide: n }, page);
-            const inNotes = new SlideReader({ notes: id }, { slide: n, notes: true });
-            const notes = notesOf(model.shapeTree({ notes: id }).dump(), inNotes);
-            const own = tree && "group" in tree.root ? tree.root.group.children.map((node) => on.shape(node)) : [];
-            const slide = {
-                ...slideHead(session, id, n, layouts),
-                shapes: [...(page ? beneath(page, () => parts.of(model.slide(id).slideLayoutId())) : []), ...own],
-                ...(notes.length > 0 ? { notes } : {}),
-            };
-            size += JSON.stringify(slide).length;
-            // Always at least one slide, however much it holds.
-            if (size > LIMIT && slides.length > 0) return { ...sized, slides, next: n };
-            slides.push(slide);
-        }
-        return { ...sized, slides };
-    },
+    // Read again as each font and picture the slides ask for arrives, so the read is of their layout once settled.
+    run: async (session, { from, to }, context) => ({
+        ...(await settled(context, () => slidesRead(session, from, to))),
+        ...substitutionsOf(session),
+    }),
 });
+
+/**
+ * Slides `from` to `to` of the presentation `session` is on, the last where
+ * `to` is absent, read as laid out now, each laid out where it isn't current:
+ * as many as fit in {@link LIMIT}, at least one, and the next to read where it
+ * stopped short.
+ */
+function slidesRead(session: WasmSession, from: number, to: number | undefined) {
+    const { model } = session.presentation;
+    const ids = model.root.slideIds();
+    const last = Math.min(to ?? ids.length, ids.length);
+    const slideSize = model.root.slideSize();
+    const sized = slideSize !== undefined ? { slideSize: { width: slideSize.width, height: slideSize.height } } : {};
+    const layouts = layoutNames(session);
+    const parts = new Parts(session);
+    const slides = [];
+    let size = 0;
+    for (let n = from; n <= last; n++) {
+        const id = ids[n - 1]!;
+        const tree = model.shapeTree({ slide: id }).dump();
+        const page = laidOut(session, n);
+        const on = new SlideReader({ slide: id }, { slide: n }, page);
+        const inNotes = new SlideReader({ notes: id }, { slide: n, notes: true });
+        const notes = notesOf(model.shapeTree({ notes: id }).dump(), inNotes);
+        const own = tree && "group" in tree.root ? tree.root.group.children.map((node) => on.shape(node)) : [];
+        const slide = {
+            ...slideHead(session, id, n, layouts),
+            shapes: [...(page ? beneath(page, () => parts.of(model.slide(id).slideLayoutId())) : []), ...own],
+            ...(notes.length > 0 ? { notes } : {}),
+        };
+        size += JSON.stringify(slide).length;
+        // Always at least one slide, however much it holds.
+        if (size > LIMIT && slides.length > 0) return { ...sized, slides, next: n };
+        slides.push(slide);
+    }
+    return { ...sized, slides };
+}
 
 /**
  * Each cell of `table`, table shape `id`'s, on the slide or the notes page

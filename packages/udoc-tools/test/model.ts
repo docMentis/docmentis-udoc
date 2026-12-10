@@ -246,6 +246,10 @@ export interface StandInPresentation {
     shows?: { name: string; slideIds: string[] }[];
     /** What its automation part says it is, where it has one. */
     role?: AutomationRole;
+    /** Called as each slide is laid out. */
+    onLayout?: () => void;
+    /** The fonts it names that aren't here, and what stood in for each. */
+    standIns?: ReturnType<WasmSession["fontStandIns"]>;
 }
 
 /**
@@ -336,6 +340,7 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
     const layout = {
         plane: (plane: number) => ({
             update: ({ pages }: { pages: { start: number } }) => {
+                more.onLayout?.();
                 if (slides[pages.start]?.unlaid) throw new Error("the slide fails to lay out");
             },
             page: (index: number) => {
@@ -362,6 +367,7 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
         docType: () => "presentation",
         frontier: () => VERSION,
         presentation: { model, layout },
+        fontStandIns: () => more.standIns ?? [],
         mintId: () => `id${++minted}`,
     } as unknown as WasmSession;
 }

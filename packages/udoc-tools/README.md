@@ -59,8 +59,10 @@ Its tools so far:
   gives a Word document's: its address, and its paragraphs, each with its
   range, its list level, and, but in the notes, its bullet or number as shown
   and how many lines it takes. A shape's text says too how it fits its box,
-  its height beside the box's and autofit's shrink. It stops short of a size
-  limit and says where to go on. It doesn't say how shapes look.
+  its height beside the box's and autofit's shrink. The slides are laid out
+  once the fonts and pictures they ask for are in, and it says which fonts
+  stood in for any that aren't here. It stops short of a size limit and says
+  where to go on. It doesn't say how shapes look.
 - `render_slides` draws a range of slides as pictures, PNGs 1,024 pixels on
   their long side, or 512 as thumbnails, ten at most a call, for the model to
   see how they look: their colors and pictures, how shapes sit together,
@@ -82,8 +84,10 @@ Its tools so far:
   the one it ends on where it runs on, each paragraph with its bullet or
   number as shown, such as `•` or `3.2`, and how many lines it takes, a text
   box's text with how it fits its box, and each picture and text box, and
-  each shape in them, with its position, size and rotation on its page. It
-  stops short of a size limit and says where to go on.
+  each shape in them, with its position, size and rotation on its page. The
+  body is laid out once the fonts and pictures it asks for are in, and it
+  says which fonts stood in for any that aren't here. It stops short of a size
+  limit and says where to go on.
 - `read_cells`, in a workbook, reads a range of a sheet's cells, its used
   range by default, row by row: each cell's text as it displays, in its
   number format, and beside it only what differs, its formula, its value

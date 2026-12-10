@@ -120,8 +120,8 @@ edit; `callTool(session, name, input, context)` runs one on a
   `source`, a shape's and a cell's paragraphs with their bullet or number and
   lines as laid out, a shape's text with how it fits its box, and `render_slides`
   draws a range of slides as pictures, PNGs 1,024 pixels on their long
-  side, or 512 as thumbnails, for the agent to see how they look, once the
-  fonts and pictures they ask for have arrived, failing with
+  side, or 512 as thumbnails, for the agent to see how they look, each read
+  and drawn once the fonts and pictures they ask for have arrived, failing with
   `layout_not_ready` where they haven't in 30 seconds, and says in
   `substitutions` which fonts the deck names that
   aren't here, what stood in for each and whether it's made to the font's
