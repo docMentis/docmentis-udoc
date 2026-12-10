@@ -149,14 +149,14 @@ The Viewer supports 50+ formats and content types, combining native document pro
 | Category               | Examples                                                                                                     |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
 | PDF                    | PDF                                                                                                          |
-| Word                   | DOCX, DOCM, DOTX, DOTM                                                                                       |
-| PowerPoint             | PPTX, PPTM, POTX, POTM, PPSX, PPSM                                                                           |
-| Excel and tabular data | XLSX, XLSM, XLTX, XLTM, CSV, TSV, PSV                                                                        |
+| Word                   | DOCX, DOCM, DOTX, DOTM, DOC                                                                                  |
+| PowerPoint             | PPTX, PPTM, POTX, POTM, PPSX, PPSM, PPT                                                                      |
+| Excel and tabular data | XLSX, XLSM, XLTX, XLTM, XLS, CSV, TSV, PSV                                                                   |
 | Text and email         | Plain text, Markdown, HTML, EML                                                                              |
 | Images and graphics    | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF                                                               |
 | Media and extensions   | Video, audio, HLS, YouTube, Vimeo, Canva, web pages, Google Docs, Sheets and Slides, and custom integrations |
 
-Media and web integrations extend the interactive Viewer and are not native document formats supported by every runtime. Editing, saving, and export capabilities vary by format. Legacy binary Office formats (`.doc`, `.ppt`, `.xls`) are not currently supported.
+Media and web integrations extend the interactive Viewer and are not native document formats supported by every runtime. Editing, saving, and export capabilities vary by format. Word, PowerPoint and Excel 97–2003 files (`.doc`, `.ppt`, `.xls`) open, and save as `.docx`, `.pptx` and `.xlsx`.
 
 See the [supported formats matrix](https://www.docmentis.com/docs/guide/supported-formats) for details and limitations.
 

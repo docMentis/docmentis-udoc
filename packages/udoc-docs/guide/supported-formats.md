@@ -43,11 +43,10 @@ format.
 2. A Word 97–2003 document saves as `.docx`, not `.doc`. A document from
    Word 95 or earlier doesn't open yet.
 3. A PowerPoint 97–2003 presentation saves as `.pptx`, not `.ppt`. Its notes,
-   comments, animations, transitions, media and embedded objects don't open
-   yet.
-4. An Excel 97–2003 workbook saves as `.xlsx`, not `.xls`. Its charts,
-   drawings and comments don't open yet, nor does a workbook from Excel 95
-   or earlier.
+   comments, animations, transitions, media and embedded objects other than
+   charts don't open yet.
+4. An Excel 97–2003 workbook saves as `.xlsx`, not `.xls`. Its form controls
+   don't open yet, nor does a workbook from Excel 95 or earlier.
 5. An email saves as Word, text, Markdown or HTML, not `.eml`.
 6. An animated GIF or WebP, or a CMYK JPEG or TIFF, can't be saved once edited.
 7. An SVG, EMF or WMF can't be saved once edited.

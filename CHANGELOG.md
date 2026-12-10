@@ -11,16 +11,18 @@ listed once, by package. Its major and minor version are those of the
 #### Added
 
 - Excel 97–2003 workbooks (`.xls`) open, with their values, formulas, cell
-  formats, row heights and column widths, merged cells, frozen panes and
-  defined names. They are read in a wasm of their own, which loads only when
-  one opens. A workbook saves as `.xlsx`, not `.xls`. A password-protected
-  one, or one from Excel 95 or earlier, doesn't open yet, and its charts,
-  drawings and comments aren't read yet.
+  formats, row heights and column widths, merged cells, frozen panes, defined
+  names, tables, conditional formats, charts, pictures, shapes, notes,
+  hyperlinks, data validations, protection and page setup. They are read in a
+  wasm of their own, which loads only when one opens. A workbook saves as
+  `.xlsx`, not `.xls`. A password-protected one, or one from Excel 95 or
+  earlier, doesn't open yet, and its form controls aren't read yet.
 - PowerPoint 97–2003 presentations (`.ppt`) open, with their masters, layouts,
-  themes, shapes, pictures, tables, text and embedded fonts. They are read in
-  the same wasm as `.xls`. A presentation saves as `.pptx`, not `.ppt`. A
-  password-protected one doesn't open yet, and its notes, comments,
-  animations, transitions, media and embedded objects aren't read yet.
+  themes, shapes, pictures, tables, text with its fields, charts, diagrams and
+  embedded fonts. They are read in the same wasm as `.xls`. A presentation
+  saves as `.pptx`, not `.ppt`. A password-protected one doesn't open yet,
+  and its notes, comments, animations, transitions, media and embedded objects
+  other than charts aren't read yet.
 - Word 97–2003 documents (`.doc`) open, with their text, styles, character
   and paragraph formatting, lists, tables, headers and footers, fields,
   footnotes and endnotes, comments and their replies, pictures, shapes,
