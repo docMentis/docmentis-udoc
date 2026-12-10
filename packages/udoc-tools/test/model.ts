@@ -11,6 +11,7 @@ import type {
     PaintLine,
     ParagraphStyleSummary,
     Rect,
+    RevisionGroup,
     ResolvedCharacterProperties,
     ResolvedParagraphProperties,
     ResolvedShapeProperties,
@@ -474,6 +475,10 @@ export interface DocumentParts {
     readonly rendered?: Rendered[];
     /** The level each list draws its paragraphs at, by the list's instance and the level, `instance/level`. */
     readonly lists?: Record<string, TextNumberingLevel>;
+    /** Whether its editor records edits as tracked changes, its Track Changes on. Off by default. */
+    readonly trackChanges?: boolean;
+    /** Its tracked changes, as the engine lists them. None by default. */
+    readonly revisions?: RevisionGroup[];
 }
 
 /** A page's body frame, as the stand-in lays it out: a stretch of a section's text, and what it shows of it. */
@@ -626,6 +631,8 @@ export function documentSession(
             model,
             layout: wordLayout(parts.pages ?? [], parts.onLayout),
             paragraphLabels: () => parts.labels ?? [],
+            trackRevisions: () => parts.trackChanges ?? false,
+            revisions: () => parts.revisions ?? [],
         },
         paragraphStyleSummaries: () => styles,
         fontStandIns: () => parts.standIns ?? [],

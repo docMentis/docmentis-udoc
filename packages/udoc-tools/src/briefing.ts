@@ -106,15 +106,21 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "A Word document's body is sections of paragraphs and tables, with pictures and text boxes in its text. " +
             "Its paragraph styles make a paragraph a heading, a list item or body text, and read_text says which " +
             "each is in and the page it's on, or reads the text on some pages. read_text reads its headers, footers " +
-            "and notes too, and its tracked changes as markup; list_styles says what each style sets, and " +
+            "and notes too, and its tracked changes as markup, which list_tracked_changes lists, each with who " +
+            "made it and when; list_styles says what each style sets, and " +
             "read_text_properties and read_shape_properties how a text and a drawing are formatted; render_pages " +
             "shows how its pages look, render_text and render_shapes a text or a drawing closer, each cropped to " +
             "it, and render_rect any part of a page.",
         edits:
             "You can change its body's text and how it looks, its paragraphs' styles, its tables' cells, rows and " +
-            "columns, and the pictures, text boxes and shapes in its text: fill, outline, hide or delete them. You " +
-            "can't yet change its headers, footers or footnotes, add a picture, a text box or a table, change a " +
-            "style itself, or accept or reject tracked changes.",
+            "columns, and the pictures, text boxes and shapes in its text: fill, outline, hide or delete them. " +
+            "With `track`, an edit is a suggestion instead: a tracked change under your name, for the person to " +
+            "accept or reject. Suggest your edits that way when they ask for suggestions, a redline or changes to " +
+            "approve. While the editor tracks changes, as get_editor_state says, every edit you make is one, and a " +
+            "table's columns and a drawing's fill, outline and visibility, which Track Changes can't record, can't " +
+            "be changed. accept_tracked_changes and reject_tracked_changes settle tracked changes: someone else's " +
+            "only when the person asks, and your own suggestion you withdraw by rejecting it. You can't yet change " +
+            "its headers, footers or footnotes, add a picture, a text box or a table, or change a style itself.",
         text: true,
     },
     spreadsheet: {

@@ -38,8 +38,24 @@ listed once, by package. Its major and minor version are those of the
   on, once with the cells that draw with it; the columns' widths and the rows'
   heights; and where a cell's text shows `####`, runs on, is cut off or
   wraps.
+- An agent suggests edits to a Word document as tracked changes, under its
+  name, for the person to accept or reject. Each editing tool Track Changes
+  can record takes `track`, and answers `tracked`; while the editor tracks
+  changes, which `get_editor_state` says as `trackChanges`, every edit is one,
+  and the tools it can't record, a table's columns and a drawing's fill,
+  outline, visibility and how its text sits, refuse with `untrackable`,
+  changing nothing. `list_tracked_changes` lists the tracked changes as a review pane
+  groups them, each with who made it and when, its text and where it is, an
+  author's or a range's alone; `accept_tracked_changes` and
+  `reject_tracked_changes` settle them by id, or all of them.
 
 #### Changed
+
+- `replace_text`, `find_and_replace_text` and `set_table_cells` write only
+  what differs, word by word, in a presentation and a Word document alike:
+  the words they keep stay as they were, with their format, links, comments
+  and fields, and new text takes the format where it lands. They typed over
+  the whole range.
 
 - An edit of text, a table or shapes answers with what it changed, as
   `read_slides` or `read_text` reads it, once the fonts and pictures it asks

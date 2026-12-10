@@ -6,6 +6,7 @@ import { partOf, written } from "../../../edit.ts";
 import { ToolError } from "../../../error.ts";
 import type { TextRead } from "../../../read.ts";
 import { defineTool } from "../../../tool.ts";
+import { recording, trackAsked, trackedBy, type Tracking } from "../../../track.ts";
 import {
     type OfficeText,
     type OfficeTextAt,
@@ -30,7 +31,19 @@ export function insertText<
     Paragraph extends { text: z.ZodString },
     Code extends string,
     Read extends TextRead<unknown, unknown>,
->(office: OfficeText<Address, Paragraph, Code, z.ZodRawShape, Read>) {
+    TrackIn extends z.ZodRawShape,
+    TrackOut extends z.ZodRawShape,
+>(
+    office: OfficeText<
+        Address,
+        Paragraph,
+        Code,
+        z.ZodRawShape,
+        Read,
+        TextRead<unknown, unknown>,
+        Tracking<TrackIn, TrackOut>
+    >,
+) {
     return defineTool({
         name: "insert_text",
         description:
@@ -50,8 +63,9 @@ export function insertText<
             ...range,
             before: z.boolean().default(false).describe("At the start of the text meant, rather than at its end."),
             paragraphs: paragraphsIn(office),
+            ...office.tracking.input,
         }),
-        output: z.object({ ...written.shape, ...textNow(office) }),
+        output: z.object({ ...written.shape, ...textNow(office), ...office.tracking.output }),
         errors: [
             ...office.errors,
             ...RANGE_ERRORS,
@@ -61,6 +75,7 @@ export function insertText<
         readOnly: false,
         docTypes: [office.docType],
         run: async (session, input, context) => {
+            const revision = recording(session, context, trackAsked(input));
             const address = addressIn(office, input);
             const at = office.textAt(session, address);
             const given = rangeGivenIn(input);
@@ -69,8 +84,12 @@ export function insertText<
             if (!at.story) {
                 if (partOf(given))
                     throw new ToolError("no_text", `${capital(at.name)} is empty: insert into all of it.`);
-                const all = rewritingAll(session, office, at, lines);
-                return { ...all, ...(await textChanged(session, office, address, [stretchOf(all)], context)) };
+                const all = rewritingAll(session, office, at, lines, revision);
+                return {
+                    ...all,
+                    ...(await textChanged(session, office, address, [stretchOf(all)], context)),
+                    ...trackedBy(office.tracking, revision),
+                } as never;
             }
             const found = rangeIn(at.story, at.name, given);
             const place = before ? found.start : found.end;
@@ -80,8 +99,13 @@ export function insertText<
                 at as OfficeTextAt & { story: TextStory },
                 { start: place, end: place },
                 lines,
+                revision,
             );
-            return { ...now, ...(await textChanged(session, office, address, [stretchOf(now)], context)) };
+            return {
+                ...now,
+                ...(await textChanged(session, office, address, [stretchOf(now)], context)),
+                ...trackedBy(office.tracking, revision),
+            } as never;
         },
     });
 }

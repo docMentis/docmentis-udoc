@@ -4,6 +4,8 @@ import { range } from "../../../address.ts";
 import type { TextRead } from "../../../read.ts";
 import { defineTool } from "../../../tool.ts";
 import { type ParagraphGiven, givesProperty, paragraphPatch } from "../../../text-properties.ts";
+import { execute } from "../../../edit.ts";
+import { recording, trackAsked, trackedBy, type Tracking } from "../../../track.ts";
 import {
     type OfficeText,
     RANGE_ERRORS,
@@ -23,7 +25,19 @@ export function patchParagraphProperties<
     Code extends string,
     Properties extends z.ZodRawShape,
     Read extends TextRead<unknown, unknown>,
->(office: OfficeText<Address, Paragraph, Code, Properties, Read>) {
+    TrackIn extends z.ZodRawShape,
+    TrackOut extends z.ZodRawShape,
+>(
+    office: OfficeText<
+        Address,
+        Paragraph,
+        Code,
+        Properties,
+        Read,
+        TextRead<unknown, unknown>,
+        Tracking<TrackIn, TrackOut>
+    >,
+) {
     const properties = office.paragraphProperties;
     return defineTool({
         name: "patch_paragraph_properties",
@@ -35,18 +49,24 @@ export function patchParagraphProperties<
                 ? ", from its style. A heading or a list is better a paragraph style: set_paragraph_style sets one."
                 : ", from its placeholder.") +
             ` Returns ${textSaid(office)}.`,
-        input: z.strictObject({ ...office.address, ...range, ...properties }).refine(givesProperty, {
-            message: `Give at least one property to set: ${Object.keys(properties).join(", ")}.`,
-        }),
-        output: z.object(textNow(office)),
+        input: z
+            .strictObject({ ...office.address, ...range, ...properties, ...office.tracking.input })
+            .refine(givesProperty, {
+                message: `Give at least one property to set: ${Object.keys(properties).join(", ")}.`,
+            }),
+        output: z.object({ ...textNow(office), ...office.tracking.output }),
         errors: [...office.errors, ...RANGE_ERRORS, "layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
         run: async (session, input, context) => {
+            const revision = recording(session, context, trackAsked(input));
             const { at, range } = propertiesAt(session, office, input);
             const props = paragraphPatch(input as ParagraphGiven);
-            session.execute(at.edit({ patchParagraphProperties: { range, properties: { props } } }));
-            return await textChanged(session, office, addressIn(office, input), [stretchOf(range)], context);
+            execute(session, at.edit({ patchParagraphProperties: { range, properties: { props } } }), revision);
+            return {
+                ...(await textChanged(session, office, addressIn(office, input), [stretchOf(range)], context)),
+                ...trackedBy(office.tracking, revision),
+            } as never;
         },
     });
 }

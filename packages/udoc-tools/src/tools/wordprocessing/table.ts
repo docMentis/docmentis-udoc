@@ -1,6 +1,7 @@
 import * as z from "zod";
 
 import { tableInText } from "../../steps.ts";
+import { WORD_TRACKING } from "../../track.ts";
 import type { OfficeTable } from "../drawing/table/office.ts";
 import { DELETING_TABLE, SECTION_TEXT_ERRORS, sectionTextAt, sectionTextPath } from "./address.ts";
 import { type WordTableRead, wordTable, wordTableRead } from "./read-text.ts";
@@ -18,6 +19,7 @@ const address = {
  */
 export const wordprocessingTable = {
     docType: "wordprocessing",
+    tracking: WORD_TRACKING,
     address,
     reads: "read_text",
     read: "a block of its text, where it is in the text, the pages it's on and its cells",
@@ -31,5 +33,6 @@ export const wordprocessingTable = {
     typeof address,
     (typeof SECTION_TEXT_ERRORS)[number],
     typeof wordprocessingText.paragraphProperties,
-    WordTableRead
+    WordTableRead,
+    typeof WORD_TRACKING
 >;

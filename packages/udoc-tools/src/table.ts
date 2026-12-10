@@ -7,13 +7,14 @@ import type {
     TableRegularRow,
     TableRow,
     TableSelection,
+    TextCommand,
     TextParagraph,
     TextStory,
 } from "@docmentis/udoc-wasm";
 
 import { ToolError } from "./error.ts";
 import { sourceUri, type TextSource } from "./source.ts";
-import { bodyStory, paragraphsIn, rewriting, selectedText, storyText } from "./text.ts";
+import { bodyStory, paragraphsIn, rewrites, selectedText, storyEnd, storyText, writing } from "./text.ts";
 
 /** A row of a table: its id, and its cells' text, column by column. */
 export interface Row {
@@ -119,19 +120,24 @@ export function cellsAt(grid: TableGrid, row?: number, column?: number): { ref: 
 
 /**
  * The commands setting each of `cells`' text, by row and column, counting
- * from 1, each paragraph in the format of the one in its place: a cell given
- * twice the last text given it. Rejects as `rowAt` and `columnAt` do, before
- * any is set.
+ * from 1, as `rewrites` writes text in place of all of a cell's: what the new
+ * text keeps stays as it is, and each stretch it changes is typed over, in the
+ * format where it lands. A cell given twice takes the last text given it.
+ * Rejects as `rowAt` and `columnAt` do, before any is set.
  */
 export function cellsSet(
     grid: TableGrid,
     cells: readonly { row: number; column: number; text: string }[],
 ): TableCommand[] {
     const last = new Map(cells.map((cell) => [`${cell.row}:${cell.column}`, cell]));
-    return [...last.values()].map(({ row, column, text }) => {
+    return [...last.values()].flatMap(({ row, column, text }) => {
         const { id, cells: stories } = rowAt(grid, row);
         const cell = { row: id, column: columnAt(grid, column) };
-        return { editCellText: { cell, command: rewriting(stories[column - 1], text) } };
+        const story = stories[column - 1];
+        const commands: TextCommand[] = story
+            ? rewrites(story, { start: 0, end: storyEnd(story) }, text).map(({ command }) => command)
+            : [writing(text)];
+        return commands.map((command) => ({ editCellText: { cell, command } }));
     });
 }
 
@@ -394,22 +400,34 @@ export function tableCells(
 
 /** The rows of `rows`, those inside a content control or custom XML among them. A data binding's rows aren't read. */
 function rowsOf(rows: readonly TableRow[]): Row[] {
-    return rows.flatMap((row): Row[] => {
-        if ("regular" in row) return [{ id: row.regular.id, cells: cellsOf(row.regular.cells) }];
-        if ("control" in row) return rowsOf(row.control.rows ?? []);
-        if ("customXml" in row) return rowsOf(row.customXml.rows ?? []);
+    return regularRowsOf(rows).map(({ row, cells }) => ({
+        id: row.id,
+        cells: cells.flatMap((cell) => {
+            const story = bodyStory(cell.body);
+            return story ? [story] : [];
+        }),
+    }));
+}
+
+/**
+ * The rows of `rows` as the model holds them, each with its cells, as the
+ * table tools number them, counting from 1 in order: those inside a content
+ * control or custom XML among them, but not a data binding's.
+ */
+export function regularRowsOf(rows: readonly TableRow[]): { row: TableRegularRow; cells: TableRegularCell[] }[] {
+    return rows.flatMap((row) => {
+        if ("regular" in row) return [{ row: row.regular, cells: regularCellsOf(row.regular.cells) }];
+        if ("control" in row) return regularRowsOf(row.control.rows ?? []);
+        if ("customXml" in row) return regularRowsOf(row.customXml.rows ?? []);
         return [];
     });
 }
 
-/** The text of each cell of `cells`, those inside a content control or custom XML among them. */
-function cellsOf(cells: readonly TableCell[]): TextStory[] {
-    return cells.flatMap((cell): TextStory[] => {
-        if ("regular" in cell) {
-            const story = bodyStory(cell.regular.body);
-            return story ? [story] : [];
-        }
-        if ("control" in cell) return cellsOf(cell.control.cells ?? []);
-        return cellsOf(cell.customXml.cells ?? []);
+/** The cells of `cells`, those inside a content control or custom XML among them. */
+function regularCellsOf(cells: readonly TableCell[]): TableRegularCell[] {
+    return cells.flatMap((cell): TableRegularCell[] => {
+        if ("regular" in cell) return [cell.regular];
+        if ("control" in cell) return regularCellsOf(cell.control.cells ?? []);
+        return regularCellsOf(cell.customXml.cells ?? []);
     });
 }

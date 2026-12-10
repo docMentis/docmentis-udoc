@@ -4,6 +4,8 @@ import { range } from "../../../address.ts";
 import type { TextRead } from "../../../read.ts";
 import { defineTool } from "../../../tool.ts";
 import { type ParagraphName, paragraphKeys } from "../../../text-properties.ts";
+import { execute } from "../../../edit.ts";
+import { recording, trackAsked, trackedBy, type Tracking } from "../../../track.ts";
 import {
     type OfficeText,
     RANGE_ERRORS,
@@ -23,7 +25,19 @@ export function clearParagraphProperties<
     Code extends string,
     Properties extends z.ZodRawShape,
     Read extends TextRead<unknown, unknown>,
->(office: OfficeText<Address, Paragraph, Code, Properties, Read>) {
+    TrackIn extends z.ZodRawShape,
+    TrackOut extends z.ZodRawShape,
+>(
+    office: OfficeText<
+        Address,
+        Paragraph,
+        Code,
+        Properties,
+        Read,
+        TextRead<unknown, unknown>,
+        Tracking<TrackIn, TrackOut>
+    >,
+) {
     type Name = keyof Properties & string;
     const names = Object.keys(office.paragraphProperties) as [Name, ...Name[]];
     return defineTool({
@@ -41,22 +55,29 @@ export function clearParagraphProperties<
                 .array(z.enum(names))
                 .min(1)
                 .describe("The properties to clear, by the names patch_paragraph_properties sets them by."),
+            ...office.tracking.input,
         }),
-        output: z.object(textNow(office)),
+        output: z.object({ ...textNow(office), ...office.tracking.output }),
         errors: [...office.errors, ...RANGE_ERRORS, "layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
         run: async (session, input, context) => {
+            const revision = recording(session, context, trackAsked(input));
             const { at, range } = propertiesAt(session, office, input);
-            session.execute(
+            execute(
+                session,
                 at.edit({
                     clearParagraphProperties: {
                         range,
                         keys: paragraphKeys((input as unknown as { properties: ParagraphName[] }).properties),
                     },
                 }),
+                revision,
             );
-            return await textChanged(session, office, addressIn(office, input), [stretchOf(range)], context);
+            return {
+                ...(await textChanged(session, office, addressIn(office, input), [stretchOf(range)], context)),
+                ...trackedBy(office.tracking, revision),
+            } as never;
         },
     });
 }

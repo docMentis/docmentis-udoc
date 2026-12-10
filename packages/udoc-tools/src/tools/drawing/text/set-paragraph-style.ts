@@ -1,10 +1,11 @@
 import * as z from "zod";
 
 import { range } from "../../../address.ts";
-import { partOf } from "../../../edit.ts";
+import { execute, partOf } from "../../../edit.ts";
 import { ToolError } from "../../../error.ts";
 import type { TextRead } from "../../../read.ts";
 import { defineTool } from "../../../tool.ts";
+import { recording, trackAsked, trackedBy, type Tracking } from "../../../track.ts";
 import {
     type OfficeText,
     RANGE_ERRORS,
@@ -24,7 +25,20 @@ export function setParagraphStyle<
     Paragraph extends { text: z.ZodString },
     Code extends string,
     Read extends TextRead<unknown, unknown>,
->(office: OfficeText<Address, Paragraph, Code, z.ZodRawShape, Read> & Required<Pick<OfficeText, "style">>) {
+    TrackIn extends z.ZodRawShape,
+    TrackOut extends z.ZodRawShape,
+>(
+    office: OfficeText<
+        Address,
+        Paragraph,
+        Code,
+        z.ZodRawShape,
+        Read,
+        TextRead<unknown, unknown>,
+        Tracking<TrackIn, TrackOut>
+    > &
+        Required<Pick<OfficeText, "style">>,
+) {
     return defineTool({
         name: "set_paragraph_style",
         description:
@@ -43,12 +57,14 @@ export function setParagraphStyle<
                 .describe(
                     `The style's name, such as \`heading 2\`, as ${office.reads} gives it, in any case, or its id.`,
                 ),
+            ...office.tracking.input,
         }),
-        output: z.object(textNow(office)),
+        output: z.object({ ...textNow(office), ...office.tracking.output }),
         errors: [...office.errors, "no_style", ...RANGE_ERRORS, "layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
         run: async (session, input, context) => {
+            const revision = recording(session, context, trackAsked(input));
             const style = office.style(session, (input as unknown as { style: string }).style);
             if (!partOf(rangeGivenIn(input)) && !office.whole(addressIn(office, input))) {
                 throw new ToolError(
@@ -57,8 +73,11 @@ export function setParagraphStyle<
                 );
             }
             const { at, range } = propertiesAt(session, office, input);
-            session.execute(at.edit({ applyParagraphStyle: { range, style } }));
-            return await textChanged(session, office, addressIn(office, input), [stretchOf(range)], context);
+            execute(session, at.edit({ applyParagraphStyle: { range, style } }), revision);
+            return {
+                ...(await textChanged(session, office, addressIn(office, input), [stretchOf(range)], context)),
+                ...trackedBy(office.tracking, revision),
+            } as never;
         },
     });
 }

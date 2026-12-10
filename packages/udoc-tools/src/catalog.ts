@@ -54,6 +54,11 @@ import { wordprocessingRenderRect } from "./tools/wordprocessing/render-rect.ts"
 import { wordprocessingShapes } from "./tools/wordprocessing/shapes.ts";
 import { wordprocessingTable } from "./tools/wordprocessing/table.ts";
 import { wordprocessingText } from "./tools/wordprocessing/text.ts";
+import {
+    wordprocessingAcceptTrackedChanges,
+    wordprocessingListTrackedChanges,
+    wordprocessingRejectTrackedChanges,
+} from "./tools/wordprocessing/tracked-changes.ts";
 
 /** Every tool, in the order a model is given them: what's open, then what's in it, then the rest. */
 const CATALOG = [
@@ -97,6 +102,7 @@ const CATALOG = [
     spreadsheetFindText,
     listComments(presentationComments),
     listComments(wordprocessingComments),
+    wordprocessingListTrackedChanges,
     listComments(spreadsheetComments),
     ...textTools(presentationText),
     ...textTools(wordprocessingText),
@@ -115,6 +121,8 @@ const CATALOG = [
     ...commentTools(presentationComments),
     ...commentTools(wordprocessingComments),
     ...commentTools(spreadsheetComments),
+    wordprocessingAcceptTrackedChanges,
+    wordprocessingRejectTrackedChanges,
     undo,
     redo,
 ] as const;

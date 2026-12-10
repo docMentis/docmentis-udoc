@@ -1,10 +1,11 @@
 /**
- * `get_editor_state` in a Word document: what's open, and each collaborator
- * by the page their pointer is on and what they've selected, level by level,
- * by the ids the editing tools take: text in a section, in a table cell, in a
- * table in a cell or in a text box, a caret, cells or a drawing whole, text in
- * a header, and text across sections; and, live, a collaborator's selection
- * as another session shares it.
+ * `get_editor_state` in a Word document: what's open, whether the editor
+ * tracks changes, and each collaborator by the page their pointer is on and
+ * what they've selected, level by level, by the ids the editing tools take:
+ * text in a section, in a table cell, in a table in a cell or in a text box, a
+ * caret, cells or a drawing whole, text in a header, and text across
+ * sections; and, live, a collaborator's selection as another session shares
+ * it.
  */
 
 import assert from "node:assert/strict";
@@ -97,6 +98,17 @@ test("the document is told by its type, its format and the file name the host ga
     assert.deepEqual(await callTool(documentWith([]), "get_editor_state", {}, { fileName: "report.docx" }), {
         document: { type: "wordprocessing", format: "docx", fileName: "report.docx" },
         collaborators: [],
+        version: VERSION,
+    });
+});
+
+test("while the editor tracks changes, it says so, each edit then a tracked change", async () => {
+    const session = documentWith([]);
+    Object.assign(session.wordprocessing, { trackRevisions: () => true });
+    assert.deepEqual(await callTool(session, "get_editor_state", {}), {
+        document: { type: "wordprocessing", format: "docx" },
+        collaborators: [],
+        trackChanges: true,
         version: VERSION,
     });
 });

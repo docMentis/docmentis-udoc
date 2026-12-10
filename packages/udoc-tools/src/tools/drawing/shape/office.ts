@@ -5,6 +5,7 @@ import type { Paged, ShapeArea } from "../../../render.ts";
 import { changedNow, substitutionsOutput } from "../../../settle.ts";
 import type { ToolContext } from "../../../tool.ts";
 import { addressIn } from "../text/office.ts";
+import type { Tracking } from "../../../track.ts";
 
 /**
  * How an Office document of one doc type names its shapes, which the shape
@@ -17,9 +18,16 @@ export interface OfficeShapes<
     Code extends string = string,
     Now extends z.ZodRawShape = z.ZodRawShape,
     Properties extends z.ZodRawShape = z.ZodRawShape,
+    Tracks extends Tracking = Tracking,
 > {
     /** Its doc type. */
     readonly docType: "presentation" | "wordprocessing";
+    /**
+     * The fields its editing tools take and answer for Track Changes: a Word
+     * document's `track` and `tracked`, which delete_shapes alone takes, none
+     * in a presentation.
+     */
+    readonly tracking: Tracks;
     /** The fields of a tool's input that say which shapes it acts on: where they are, and their ids. */
     readonly address: Address;
     /** What a description calls the shapes a tool acts on: `shapes on a slide`. */

@@ -1,7 +1,9 @@
 /**
  * Reading a story's text as the engine counts it: one entry per offset, so a
- * selection's offsets index it; and, live, a selection's text checked against
- * what the engine copies of it.
+ * selection's offsets index it; a rewrite writing only what differs, a
+ * comment's range and runs it keeps left as they are and a field's result
+ * changed whole; and, live, a selection's text checked against what the
+ * engine copies of it.
  */
 
 import assert from "node:assert/strict";
@@ -18,6 +20,7 @@ import {
     occurrences,
     paragraphText,
     readText,
+    rewrites,
     selectedText,
     storyText,
     storyUnits,
@@ -121,6 +124,49 @@ test("a document reads with its tracked changes made, a page break as a form fee
     assert.deepEqual(
         drawingsIn(first.paragraph.spans).map(({ id }) => id),
         ["kept"],
+    );
+});
+
+test("a rewrite writes only the words that differ, a comment's range and the runs it keeps left alone", () => {
+    // `Bold ` 0 to 5, the comment's start at 5, `plain words ` 6 to 18, its end at 18, a field at 19.
+    const spans = [
+        { regular: { properties: { props: [{ bold: true }] }, text: "Bold " } },
+        { commentRangeStart: { comment: "c1" } },
+        { regular: { properties: { props: [] }, text: "plain words " } },
+        { commentRangeEnd: { comment: "c1" } },
+        { simpleField: { result: "Page 3" } },
+    ] as unknown as TextSpan[];
+    const text = story(spans);
+    const whole = { start: 0, end: 20 };
+    const written = (next: string) =>
+        rewrites(text, whole, next).map(({ range: { start, end }, text: wrote, command }) => ({
+            start,
+            end,
+            wrote,
+            spans: command.replaceText.fragment.blocks.map((block) =>
+                "paragraph" in block ? block.paragraph.spans : [],
+            ),
+        }));
+    assert.deepEqual(written("Bold plain words Page 3"), []);
+    assert.deepEqual(written("Bold plain text Page 3"), [
+        { start: 12, end: 17, wrote: "text", spans: [[{ regular: { properties: { props: [] }, text: "text" } }]] },
+    ]);
+    // A field's result changes whole; and each change last first, so those before it stay where they are.
+    assert.deepEqual(
+        written("Big plain words Page 4").map(({ start, end, wrote }) => [start, end, wrote]),
+        [
+            [19, 20, "Page 4"],
+            [0, 4, "Big"],
+        ],
+    );
+    // New text in a bold run's place is bold, as typing there is.
+    assert.deepEqual(written("Big plain words Page 3")[0]!.spans, [
+        [{ regular: { properties: { props: [{ bold: true }] }, text: "Big" } }],
+    ]);
+    // A new paragraph takes the format of the paragraph in its place.
+    assert.deepEqual(
+        written("Bold plain words Page 3\nMore").map(({ start, end, wrote }) => [start, end, wrote]),
+        [[20, 20, "\nMore"]],
     );
 });
 

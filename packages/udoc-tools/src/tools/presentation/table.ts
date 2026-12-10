@@ -1,6 +1,7 @@
 import * as z from "zod";
 
 import { tableInTree } from "../../steps.ts";
+import { NO_TRACKING } from "../../track.ts";
 import type { OfficeTable } from "../drawing/table/office.ts";
 import { DELETING_TABLE, slideShapesPath, treeAt } from "./address.ts";
 import { type ShapeRead, slideShape, slideShapesRead } from "./read-slides.ts";
@@ -18,6 +19,7 @@ const address = {
  */
 export const presentationTable = {
     docType: "presentation",
+    tracking: NO_TRACKING,
     address,
     reads: "read_slides",
     read: "a shape, where it stands on the slide and its cells",
@@ -31,5 +33,6 @@ export const presentationTable = {
     typeof address,
     "no_slide" | "no_shape" | "no_table",
     typeof presentationText.paragraphProperties,
-    ShapeRead
+    ShapeRead,
+    typeof NO_TRACKING
 >;

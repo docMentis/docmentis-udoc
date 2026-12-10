@@ -354,30 +354,11 @@ export const wordprocessingReadText = defineTool({
     readOnly: true,
     docTypes: ["wordprocessing"],
     run: async (session, input, context) => {
-        const sections = session.wordprocessing.model.root.sectionIds();
         const laidOut = () => settled(context, () => new BodyLayout(session));
         const range: Range | undefined = input.pages ? pagesRange(await laidOut(), input) : input;
         if (!range) return { texts: [], ...substitutionsOf(session) };
-        const at: ReadTextPath = range.at ?? [{ section: sections[0]! }];
-        // An `end` naming no section is in `at`'s text: in the body, its section's.
+        const { at, runs, from, to, end } = rangeRead(session, range);
         const [step] = at;
-        const body = at.length === 1 && "section" in step ? step.section : undefined;
-        const last = range.end?.section ?? (range.end ? body : undefined);
-        if (range.end?.section !== undefined && body === undefined) {
-            throw new ToolError(
-                "bad_range",
-                "`end` names a section only where `at` is a section's body, `[{ section }]`: a range of any other " +
-                    "text ends in it.",
-            );
-        }
-        const text = readTextAt(session, at);
-        const runs = runsOf(session, sections, at, text, last);
-        const from = range.start?.offset ?? 0;
-        const to = range.end?.offset;
-        checkRange(runs, from, to);
-        // A later read goes on to the same end, its section named, as `at` moves on.
-        const end: RangeEnd | undefined =
-            to === undefined ? undefined : last ? { offset: to, section: last } : { offset: to };
         // The body's text is laid out, and the cells and text boxes in it.
         const layout = "section" in step ? (range.layout ?? (await laidOut())) : undefined;
         const reader = new Reader(session, "section" in step, layout);
@@ -417,6 +398,42 @@ export const wordprocessingReadText = defineTool({
         return { texts: texts.length > 0 ? texts : [{ at, blocks: [] }], ...standIns };
     },
 });
+
+/**
+ * What a read of `range` runs through: the path to the text it starts in, the
+ * body's first section's where `range` gives none; each text, the body's
+ * sections from that one to the one `end` names; where it starts in the
+ * first and ends in the last; and the `end` a later read of the rest takes,
+ * its section named. Rejects with a `bad_range` `ToolError` for an `end`
+ * naming a section where `at` isn't a section's body, or a range out of its
+ * texts or backwards, and as the path does.
+ */
+export function rangeRead(
+    session: WasmSession,
+    range: { at?: ReadTextPath | undefined; start?: PointerGiven | undefined; end?: RangeEnd | undefined },
+): { at: ReadTextPath; runs: Run[]; from: number; to: number | undefined; end: RangeEnd | undefined } {
+    const sections = session.wordprocessing.model.root.sectionIds();
+    const at: ReadTextPath = range.at ?? [{ section: sections[0]! }];
+    // An `end` naming no section is in `at`'s text: in the body, its section's.
+    const [step] = at;
+    const body = at.length === 1 && "section" in step ? step.section : undefined;
+    const last = range.end?.section ?? (range.end ? body : undefined);
+    if (range.end?.section !== undefined && body === undefined) {
+        throw new ToolError(
+            "bad_range",
+            "`end` names a section only where `at` is a section's body, `[{ section }]`: a range of any other " +
+                "text ends in it.",
+        );
+    }
+    const runs = runsOf(session, sections, at, readTextAt(session, at), last);
+    const from = range.start?.offset ?? 0;
+    const to = range.end?.offset;
+    checkRange(runs, from, to);
+    // A later read goes on to the same end, its section named, as `at` moves on.
+    const end: RangeEnd | undefined =
+        to === undefined ? undefined : last ? { offset: to, section: last } : { offset: to };
+    return { at, runs, from, to, end };
+}
 
 /** A read's range: the text it's in, where it starts and where it ends; and the layout it was found by. */
 interface Range {
@@ -486,7 +503,7 @@ function checkRange(runs: readonly Run[], from: number, to: number | undefined):
 }
 
 /** A text a read runs through: the path to it, its story, and what a message calls it. */
-interface Run {
+export interface Run {
     readonly at: ReadTextPath;
     readonly story: TextStory;
     readonly name: string;

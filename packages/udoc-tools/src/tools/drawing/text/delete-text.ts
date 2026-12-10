@@ -1,10 +1,11 @@
 import * as z from "zod";
 
 import { pointer, range, rangeIn } from "../../../address.ts";
-import { partOf } from "../../../edit.ts";
+import { execute, partOf } from "../../../edit.ts";
 import { ToolError } from "../../../error.ts";
 import type { TextRead } from "../../../read.ts";
 import { defineTool } from "../../../tool.ts";
+import { recording, replacedIn, trackAsked, trackedBy, type Tracking } from "../../../track.ts";
 import {
     type OfficeText,
     RANGE_ERRORS,
@@ -25,7 +26,19 @@ export function deleteText<
     Paragraph extends { text: z.ZodString },
     Code extends string,
     Read extends TextRead<unknown, unknown>,
->(office: OfficeText<Address, Paragraph, Code, z.ZodRawShape, Read>) {
+    TrackIn extends z.ZodRawShape,
+    TrackOut extends z.ZodRawShape,
+>(
+    office: OfficeText<
+        Address,
+        Paragraph,
+        Code,
+        z.ZodRawShape,
+        Read,
+        TextRead<unknown, unknown>,
+        Tracking<TrackIn, TrackOut>
+    >,
+) {
     return defineTool({
         name: "delete_text",
         description:
@@ -36,15 +49,20 @@ export function deleteText<
             "keeps its last paragraph, so to delete the paragraphs it ends with, start at the `end` of the one " +
             "before them. Give `quote` the text deleted, so an edit someone else made meanwhile isn't lost. " +
             `Returns where what followed it now starts, and ${textSaid(office)}.`,
-        input: z.strictObject({ ...office.address, ...range }),
+        input: z.strictObject({ ...office.address, ...range, ...office.tracking.input }),
         output: z.object({
-            start: pointer.describe("Where it deleted the text, and what followed it now starts."),
+            start: pointer.describe(
+                "Where what followed the text now starts: where it deleted it, or past it where it's a tracked " +
+                    "change, struck and kept.",
+            ),
             ...textNow(office),
+            ...office.tracking.output,
         }),
         errors: [...office.errors, ...RANGE_ERRORS, "layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
         run: async (session, input, context) => {
+            const revision = recording(session, context, trackAsked(input));
             const address = addressIn(office, input);
             const at = office.textAt(session, address);
             const given = rangeGivenIn(input);
@@ -56,13 +74,18 @@ export function deleteText<
             }
             const story = storyOf(at, "there's nothing to delete.");
             const { start, end } = keepingLast(story, rangeIn(story, at.name, given));
+            // Where what followed it starts: right there, or past what Track Changes struck and kept.
+            let after = start;
             if (start.offset < end.offset) {
-                session.execute(at.edit({ replaceText: { range: { start, end }, fragment: { blocks: [] } } }));
+                const command = at.edit({ replaceText: { range: { start, end }, fragment: { blocks: [] } } });
+                const landed = replacedIn(execute(session, command, revision))?.inserted.start;
+                if (landed !== undefined) after = { ...start, offset: landed };
             }
             return {
-                start,
-                ...(await textChanged(session, office, address, [stretchOf({ start, end: start })], context)),
-            };
+                start: after,
+                ...(await textChanged(session, office, address, [stretchOf({ start, end: after })], context)),
+                ...trackedBy(office.tracking, revision),
+            } as never;
         },
     });
 }

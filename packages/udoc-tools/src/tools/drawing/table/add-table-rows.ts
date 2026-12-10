@@ -1,7 +1,9 @@
 import * as z from "zod";
 
+import { execute } from "../../../edit.ts";
 import { rowsInserted } from "../../../table.ts";
 import { defineTool } from "../../../tool.ts";
+import { recording, trackAsked, trackedBy, type Tracking } from "../../../track.ts";
 import { type OfficeTable, tableChanged, minting, tableIn, tableNow } from "./office.ts";
 
 /** Empty rows added to a table, as the editor's Insert Above and Insert Below add them. */
@@ -10,7 +12,9 @@ export function addTableRows<
     Code extends string,
     Properties extends z.ZodRawShape,
     Read,
->(office: OfficeTable<Address, Code, Properties, Read>) {
+    TrackIn extends z.ZodRawShape,
+    TrackOut extends z.ZodRawShape,
+>(office: OfficeTable<Address, Code, Properties, Read, Tracking<TrackIn, TrackOut>>) {
     return defineTool({
         name: "add_table_rows",
         description:
@@ -25,16 +29,21 @@ export function addTableRows<
                 .optional()
                 .describe("The number the first of them is to have, counting from 1. Absent for after the last row."),
             count: z.int().min(1).max(100).default(1).describe("How many to add."),
+            ...office.tracking.input,
         }),
-        output: tableNow(office),
+        output: z.object({ ...tableNow(office).shape, ...office.tracking.output }),
         errors: [...office.errors, "layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
         run: async (session, input, context) => {
+            const revision = recording(session, context, trackAsked(input));
             const table = tableIn(session, office, input);
             const { row, count } = input as unknown as { row?: number; count: number };
-            session.execute(table.edit(rowsInserted(table, row, count, minting(session))));
-            return await tableChanged(session, office, input, context);
+            execute(session, table.edit(rowsInserted(table, row, count, minting(session))), revision);
+            return {
+                ...(await tableChanged(session, office, input, context)),
+                ...trackedBy(office.tracking, revision),
+            } as never;
         },
     });
 }

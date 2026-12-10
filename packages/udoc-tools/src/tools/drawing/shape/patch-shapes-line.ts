@@ -4,6 +4,7 @@ import * as z from "zod";
 import { executeAll } from "../../../edit.ts";
 import { COLORS, color, paint } from "../../../paint.ts";
 import { defineTool } from "../../../tool.ts";
+import { recording, UNTRACKED } from "../../../track.ts";
 import { type OfficeShapes, shapesIn, shapesChanged, shapesNow } from "./office.ts";
 
 /** The dashes a line takes, by the names the engine gives them. */
@@ -29,7 +30,8 @@ export function patchShapesLine<Address extends z.ZodRawShape, Code extends stri
             `Sets the outline of ${office.what}, as one step to undo, as the editor's Line does: each property ` +
             "given, on each shape's own line, the rest of it kept, so a new width keeps its color. A shape with no " +
             "line takes one with `color`; `none` takes it away. A picture's outline is its border." +
-            ` Returns ${office.nowSaid}.`,
+            ` Returns ${office.nowSaid}.` +
+            (office.docType === "wordprocessing" ? UNTRACKED : ""),
         input: z
             .strictObject({
                 ...office.address,
@@ -44,7 +46,11 @@ export function patchShapesLine<Address extends z.ZodRawShape, Code extends stri
                 message: "Give at least one of `color`, `width` and `dash`.",
             }),
         output: shapesNow(office),
-        errors: [...office.errors, "layout_not_ready"],
+        errors: [
+            ...office.errors,
+            ...(office.docType === "wordprocessing" ? (["untrackable"] as const) : []),
+            "layout_not_ready",
+        ],
         readOnly: false,
         docTypes: [office.docType],
         run: async (session, input, context) => {
@@ -54,7 +60,7 @@ export function patchShapesLine<Address extends z.ZodRawShape, Code extends stri
                     tree.edit({ setShapeLine: { ids: [id], line: lineWith(lineOf(node), given) } }),
                 ),
             );
-            executeAll(session, commands);
+            executeAll(session, commands, recording(session, context));
             return await shapesChanged(session, office, input, context);
         },
     });

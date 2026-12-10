@@ -111,6 +111,13 @@ the packages here call through — is documented with the engine, not here.
   through, with a margin of what's beside it; their names, the engine's reads
   under them, and what waits: `alone`, `marks`, `grid` and a workbook's
   drawings.
+- [Tools Tracked Changes](tools-tracked-changes.md) — how the agent suggests
+  edits to a Word document as tracked changes under its name: recorded where
+  a call asks (`track`) and always while the editor tracks changes, the tools
+  Track Changes can't record refusing then; a replace writing only what
+  differs, tracked or not; `list_tracked_changes`, and
+  `accept_tracked_changes` and `reject_tracked_changes` by a group's id; and
+  the one engine read it needs.
 - [Tools Reads](tools-reads.md) — how the reads give text, tables and shapes,
   the sub-domains the engine shares, alike in every doc type: a text as its
   `at` and its blocks, a paragraph's text read alike everywhere, a table's

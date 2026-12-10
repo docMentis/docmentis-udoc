@@ -4,6 +4,7 @@ import { addTableColumns } from "./add-table-columns.ts";
 import { addTableRows } from "./add-table-rows.ts";
 import { deleteTableColumns } from "./delete-table-columns.ts";
 import { deleteTableRows } from "./delete-table-rows.ts";
+import type { Tracking } from "../../../track.ts";
 import type { OfficeTable } from "./office.ts";
 import { patchCellCharacterProperties } from "./patch-cell-character-properties.ts";
 import { patchCellParagraphProperties } from "./patch-cell-paragraph-properties.ts";
@@ -15,9 +16,14 @@ import { setTableCells } from "./set-table-cells.ts";
  * that holds tables: a table's cells' text set, its rows and columns added
  * and deleted, and the properties of its cells' text and paragraphs set.
  */
-export function tableTools<Address extends z.ZodRawShape, Code extends string, Properties extends z.ZodRawShape, Read>(
-    office: OfficeTable<Address, Code, Properties, Read>,
-) {
+export function tableTools<
+    Address extends z.ZodRawShape,
+    Code extends string,
+    Properties extends z.ZodRawShape,
+    Read,
+    TrackIn extends z.ZodRawShape,
+    TrackOut extends z.ZodRawShape,
+>(office: OfficeTable<Address, Code, Properties, Read, Tracking<TrackIn, TrackOut>>) {
     return [
         setTableCells(office),
         addTableRows(office),

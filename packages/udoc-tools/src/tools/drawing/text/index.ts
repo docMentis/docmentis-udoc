@@ -1,6 +1,7 @@
 import type * as z from "zod";
 
 import type { TextRead } from "../../../read.ts";
+import type { Tracking } from "../../../track.ts";
 
 import { clearCharacterProperties } from "./clear-character-properties.ts";
 import { clearParagraphProperties } from "./clear-paragraph-properties.ts";
@@ -32,7 +33,19 @@ export function textTools<
     Code extends string,
     Properties extends z.ZodRawShape,
     Read extends TextRead<unknown, unknown>,
->(office: OfficeText<Address, Paragraph, Code, Properties, Read>) {
+    TrackIn extends z.ZodRawShape,
+    TrackOut extends z.ZodRawShape,
+>(
+    office: OfficeText<
+        Address,
+        Paragraph,
+        Code,
+        Properties,
+        Read,
+        TextRead<unknown, unknown>,
+        Tracking<TrackIn, TrackOut>
+    >,
+) {
     return [
         findAndReplaceText(office),
         insertText(office),

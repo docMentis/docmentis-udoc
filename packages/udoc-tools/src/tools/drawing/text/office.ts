@@ -1,5 +1,5 @@
 import type {
-    TextBlock,
+    RevisionContext,
     TextCommand,
     TextStory,
     TextStoryPointer,
@@ -10,13 +10,14 @@ import type {
 import * as z from "zod";
 
 import { type Range, type RangeGiven, type TextAt, capital, pointer, rangeIn } from "../../../address.ts";
-import { executeAll } from "../../../edit.ts";
+import { execute, inOneStep } from "../../../edit.ts";
 import { ToolError } from "../../../error.ts";
 import type { Stretch, TextRead } from "../../../read.ts";
 import type { PageArea, Paged } from "../../../render.ts";
 import { changedNow, substitutionsOutput } from "../../../settle.ts";
-import { formatAt, rewriting, storyEnd } from "../../../text.ts";
+import { type Rewritten, placesAfter, rewrites, storyEnd, writing } from "../../../text.ts";
 import type { ToolContext } from "../../../tool.ts";
+import { type Tracking, replacedIn } from "../../../track.ts";
 
 /**
  * How an Office document of one doc type names its texts, which the text
@@ -30,9 +31,16 @@ export interface OfficeText<
     Properties extends z.ZodRawShape = z.ZodRawShape,
     Read extends TextRead<unknown, unknown> = TextRead<unknown, unknown>,
     PropertiesRead extends TextRead<unknown, unknown> = TextRead<unknown, unknown>,
+    Tracks extends Tracking = Tracking,
 > {
     /** Its doc type. */
     readonly docType: "presentation" | "wordprocessing";
+    /**
+     * The fields its editing tools take and answer for Track Changes: a Word
+     * document's `track` and `tracked`, none in a presentation, which has no
+     * tracked changes.
+     */
+    readonly tracking: Tracks;
     /** The fields of a tool's input that say which text it acts on. */
     readonly address: Address;
     /** A text as its read gives it. */
@@ -275,11 +283,13 @@ export function storyOf(at: OfficeTextAt, what: string): TextStory {
 
 /**
  * Writes `lines` in place of `range` of `at`'s text, as one step to undo, as
- * pasting them does: the first joins the text before the range, keeping its
- * paragraph, and the last the text after it, each after the first starting a
- * paragraph, all in the format where the range starts. A line with a style is
- * put in it after, as the style gallery puts its paragraph. Resolves with
- * where the lines are. Rejects as `office.style` does, before anything changes.
+ * editing what they change does: what the range reads and `lines` keep stays
+ * as it is, and each stretch they change is typed over, in the format where
+ * it lands, each recorded as a tracked change in `revision` where it's given.
+ * The first line joins the text before the range, keeping its paragraph, and
+ * the last the text after it. A line with a style is put in it after, as the
+ * style gallery puts its paragraph. Resolves with where the lines are. Rejects
+ * as `office.style` does, before anything changes.
  */
 export function splicing(
     session: WasmSession,
@@ -287,55 +297,88 @@ export function splicing(
     at: OfficeTextAt & { readonly story: TextStory },
     range: Range,
     lines: readonly Written[],
+    revision?: RevisionContext,
 ): Range {
-    const { commands, written } = splice(session, office, at, range, lines);
-    executeAll(session, commands);
-    return written;
+    return inOneStep(session, () => spliced(session, office, at, range, lines, revision).written);
 }
 
 /**
- * The commands writing `lines` in place of `range` of `at`'s text, as
- * `splicing` writes them, and where they'll be. Rejects as `office.style`
- * does.
+ * Writes `lines` in place of `range` of `at`'s text, as {@link splicing}
+ * does, in whatever step to undo runs it; and how far the text after the
+ * range moved. Rejects as `office.style` does, before anything changes.
  */
-export function splice(
+export function spliced(
     session: WasmSession,
     office: OfficeText,
     at: OfficeTextAt & { readonly story: TextStory },
     range: Range,
     lines: readonly Written[],
-): { commands: UDocCommand[]; written: Range } {
+    revision?: RevisionContext,
+): { written: Range; moved: number } {
     const styles = stylesOf(session, office, lines);
-    const fragment = { blocks: lines.length === 1 && lines[0]!.text === "" ? [] : blocksAt(at.story, range, lines) };
-    const start = range.start.offset;
-    const commands = [
-        at.edit({ replaceText: { range, fragment } }),
-        ...restyling(start, lines, styles).map((command) => at.edit(command)),
-    ];
-    return { commands, written: { start: range.start, end: atOffset(range.start, start + lengthOf(lines)) } };
+    const text = lines.map(({ text }) => text).join("\n");
+    const stretch = { start: range.start.offset, end: range.end.offset };
+    // The last first, each where it landed: as its outcome says, or as a plain replace lands it, where it says none.
+    const rewritten = rewrites(at.story, stretch, text)
+        .map((rewrite): Rewritten => {
+            const { start, end } = rewrite.range;
+            // A pointer at an end of the range is in the markup it names there.
+            const pointers = {
+                start: start === stretch.start ? range.start : { offset: start },
+                end: end === stretch.end ? range.end : { offset: end },
+            };
+            const command = at.edit({ replaceText: { ...rewrite.command.replaceText, range: pointers } });
+            const replaced = replacedIn(execute(session, command, revision));
+            const inserted = replaced?.inserted ?? { start, end: start + Array.from(rewrite.text).length };
+            const gone = replaced?.deleted ?? end - start;
+            return { rewrite, inserted, moved: inserted.end - inserted.start - gone };
+        })
+        .reverse();
+    const moved = rewritten.reduce((sum, { moved: by }) => sum + by, 0);
+    if (styles.some((style) => style !== undefined)) {
+        const places = placesAfter(at.story, stretch, rewritten);
+        let from = 0;
+        lines.forEach(({ text: line }, index) => {
+            const style = styles[index];
+            const to = from + line.length;
+            if (style !== undefined) {
+                const command = { applyParagraphStyle: { range: { start: places[from]!, end: places[to]! }, style } };
+                execute(session, at.edit(command), revision);
+            }
+            from = to + 1;
+        });
+    }
+    return { written: { start: range.start, end: atOffset(range.start, stretch.end + moved) }, moved };
 }
 
 /**
- * Writes `lines` in place of all of `at`'s text, or as the text of a shape
- * that has none, as one step to undo: each paragraph in the format of the one
- * in its place, the last in the last's, and a line with a style put in it
- * after. Resolves with where the lines are.
+ * Writes `lines` in place of all of `at`'s text, as {@link splicing} does, or
+ * as the text of a shape that has none, a line with a style put in it after,
+ * as one step to undo, recorded as a tracked change in `revision` where it's
+ * given. Resolves with where the lines are.
  */
 export function rewritingAll(
     session: WasmSession,
     office: OfficeText,
     at: OfficeTextAt,
     lines: readonly Written[],
+    revision?: RevisionContext,
 ): Range {
+    if (at.story) {
+        const all = { start: { offset: 0 }, end: { offset: storyEnd(at.story) } };
+        return splicing(session, office, at as OfficeTextAt & { story: TextStory }, all, lines, revision);
+    }
     const styles = stylesOf(session, office, lines);
     const text = lines.map(({ text }) => text).join("\n");
-    const commands: UDocCommand[] = [];
-    if (at.story) commands.push(at.edit(rewriting(at.story, text)));
-    else if (at.add && text !== "") commands.push(at.add(rewriting(undefined, text)));
-    else if (!at.add) throw new ToolError("no_text", `${capital(at.name)} holds no text.`);
-    if (commands.length > 0) commands.push(...restyling(0, lines, styles).map((command) => at.edit(command)));
-    executeAll(session, commands);
-    return { start: { offset: 0 }, end: { offset: lengthOf(lines) } };
+    if (!at.add) throw new ToolError("no_text", `${capital(at.name)} holds no text.`);
+    const add = at.add;
+    if (text !== "") {
+        inOneStep(session, () => {
+            execute(session, add(writing(text)), revision);
+            for (const command of restyling(0, lines, styles)) execute(session, at.edit(command), revision);
+        });
+    }
+    return { start: { offset: 0 }, end: { offset: Array.from(text).length } };
 }
 
 /** The ids of the styles `lines` are in, where `office` has styles: undefined for a line with none. */
@@ -358,34 +401,11 @@ function restyling(start: number, lines: readonly Written[], styles: readonly (s
     return commands;
 }
 
-/**
- * `lines` as paragraphs, in the format of `story`'s text where `range` starts:
- * its character's, else the one's before it, and its paragraph's. The engine
- * keeps the paragraph at each end of what's replaced, so the first joins the
- * text before and the last the text after.
- */
-function blocksAt(story: TextStory, range: Range, lines: readonly Written[]): TextBlock[] {
-    const { paragraph, characters } = formatAt(story, range.start.offset);
-    const mark = paragraph?.end !== undefined && paragraph.end !== "none" ? paragraph.end.mark.properties : characters;
-    return lines.map(({ text }) => ({
-        paragraph: {
-            properties: paragraph?.properties ?? { props: [] },
-            end: { mark: { properties: mark } },
-            spans: text ? [{ regular: { properties: characters, text } }] : [],
-        },
-    }));
-}
-
 /** `range` of `story` short of its last paragraph's end, which a text keeps, as all of it selected leaves it. */
 export function keepingLast(story: TextStory, range: Range): Range {
     const last = storyEnd(story);
     const kept = (pointer: TextStoryPointer): TextStoryPointer => (pointer.offset > last ? { offset: last } : pointer);
     return { start: kept(range.start), end: kept(range.end) };
-}
-
-/** How long `lines` are, as the engine counts: their characters, and a paragraph's end between each. */
-function lengthOf(lines: readonly Written[]): number {
-    return lines.reduce((sum, { text }) => sum + Array.from(text).length, 0) + lines.length - 1;
 }
 
 /** A pointer `offset` into the text `like` points into, in the markup it's in. */

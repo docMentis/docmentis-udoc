@@ -169,18 +169,21 @@ Its tools so far:
   the comment threads, each with who wrote it, when, what it says, what it's
   on, the text it's on quoted with the path to it or the cell it's on, and its
   replies. Resolved threads are left out unless asked for.
-- `find_and_replace_text` types new text over every match in a presentation or
-  a Word document, as the editor's Replace All does, as one step to undo,
-  leaving the selection as it was. A match no path reaches, such as one
+- `find_and_replace_text` makes every match in a presentation or a Word
+  document the new text, as the editor's Replace All does, writing only what
+  differs, as `replace_text` does, as one step to undo, leaving the selection
+  as it was. A match no path reaches, such as one
   in a Word document's header, is left as it was, and counted.
 - `insert_text`, `delete_text` and `replace_text`, in a presentation or a
-  Word document, insert, delete and replace text where a path reaches, as pasting
-  and typing over it do: paragraphs, the first joining the text before them
-  and the last the text after, in the format where they go. Given no range,
-  `replace_text` rewrites all of a shape's or a cell's text, each paragraph
-  keeping the format of the one in its place: its bullet, level and
-  alignment, and its first character's font, size and color; a shape without
-  text, such as a drawn rectangle, gets it. In a Word document a paragraph
+  Word document, insert, delete and replace text where a path reaches:
+  paragraphs, the first joining the text before them and the last the text
+  after, in the format where they go. `replace_text` writes only what
+  differs, word by word, so the words it keeps stay as they were, with their
+  format, links, comments and fields. Given no range, it rewrites all of a
+  shape's or a cell's text, each new paragraph in the format of the one in
+  its place: its bullet, level and alignment, and its first character's
+  font, size and color; a shape without text, such as a drawn rectangle,
+  gets it. In a Word document a paragraph
   can name its paragraph style. `delete_text` deletes paragraphs and tables
   whole, a range running over them.
 - `patch_character_properties` and `patch_paragraph_properties` set the
@@ -197,7 +200,7 @@ Its tools so far:
   path reaches in a paragraph style, such as `heading 2` or `List Bullet`, as the
   editor's style gallery does.
 - `set_table_cells`, in a presentation or a Word document, sets a table's
-  cells' text, each in the format it had. `add_table_rows` and
+  cells' text, writing only what differs in each, as `replace_text` does. `add_table_rows` and
   `add_table_columns` add empty ones where they're asked for, formatted as
   those beside them, as the editor's Insert buttons do, and
   `delete_table_rows` and `delete_table_columns` delete them.
@@ -240,6 +243,16 @@ Its tools so far:
   `add_comment_reply` answers a thread, `set_comment_resolved` resolves one or
   opens it again, and `delete_comments` deletes comments, a thread's replies
   with it.
+- In a Word document, an edit can be a suggestion: a tracked change under
+  the agent's name, for the person to accept or reject. Each tool Track
+  Changes can record takes `track` and answers `tracked`, and while the
+  editor tracks changes, as `get_editor_state` says, every edit is one; the
+  tools it can't record, a table's columns and a drawing's fill, outline,
+  visibility and how its text sits, refuse with `untrackable`, changing
+  nothing. `list_tracked_changes` lists the tracked changes as a review pane
+  groups them, each with who made it, when, its text and the path to it, and
+  `accept_tracked_changes` and `reject_tracked_changes` settle them by id, or
+  all of them, as Accept All and Reject All do.
 - `undo` and `redo`, in a presentation, a Word document or a workbook, undo
   the editor's last edit and redo it, a step at a time, as its Undo and Redo
   do: only the edits made in the editor the tools work in, never another

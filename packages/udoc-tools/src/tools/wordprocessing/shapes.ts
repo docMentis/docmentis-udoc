@@ -5,6 +5,7 @@ import { capital } from "../../address.ts";
 import { ToolError } from "../../error.ts";
 import { shapeIdOf } from "../../shapes.ts";
 import { drawingsOf } from "../../text.ts";
+import { WORD_TRACKING } from "../../track.ts";
 import type { OfficeShapes, ShapesAt } from "../drawing/shape/office.ts";
 import { SECTION_TEXT_ERRORS, type SectionTextPath, sectionTextAt, sectionTextPath } from "./address.ts";
 import { type ShapePropertiesRead, shapePropertiesRead } from "../../read-properties.ts";
@@ -50,6 +51,7 @@ const properties = {
  */
 export const wordprocessingShapes = {
     docType: "wordprocessing",
+    tracking: WORD_TRACKING,
     address,
     what: "drawings in the text `at` reaches: its pictures, text boxes and shapes",
     hidden: "in its place in the text",
@@ -71,7 +73,13 @@ export const wordprocessingShapes = {
     unlaid:
         "Drawings in a table cell or a text box aren't laid out where the tools find them: render_pages renders " +
         "the pages whole.",
-} as const satisfies OfficeShapes<typeof address, (typeof SECTION_TEXT_ERRORS)[number], typeof now, typeof properties>;
+} as const satisfies OfficeShapes<
+    typeof address,
+    (typeof SECTION_TEXT_ERRORS)[number],
+    typeof now,
+    typeof properties,
+    typeof WORD_TRACKING
+>;
 
 /**
  * Drawings `drawings` in the text `at` reaches, each once, in the order

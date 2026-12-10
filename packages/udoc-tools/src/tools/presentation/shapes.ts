@@ -4,6 +4,7 @@ import * as z from "zod";
 import { capital } from "../../address.ts";
 import { ToolError } from "../../error.ts";
 import { findShape } from "../../shapes.ts";
+import { NO_TRACKING } from "../../track.ts";
 import type { OfficeShapes, ShapesAt } from "../drawing/shape/office.ts";
 import { type SlideShapesPath, slideShapesPath, treeAt } from "./address.ts";
 import { type ShapePropertiesRead, shapePropertiesRead } from "../../read-properties.ts";
@@ -57,6 +58,7 @@ const properties = {
 /** How a presentation names its shapes for the shape tools: by id, on a slide or in its notes, a group's too. */
 export const presentationShapes = {
     docType: "presentation",
+    tracking: NO_TRACKING,
     address,
     what: "shapes on a slide or in its speaker notes",
     hidden: "where read_slides marks it hidden, and the slide show included",
@@ -76,7 +78,13 @@ export const presentationShapes = {
     pages: { ...presentationSlides, noun: "slide" },
     areas: (session, { at: [first], shapes }) => slideShapesAreas(session, first, [...new Set(shapes)]),
     unlaid: "A slide's speaker notes aren't laid out on it: render_slides renders the slide.",
-} as const satisfies OfficeShapes<typeof address, "no_slide" | "no_shape", typeof now, typeof properties>;
+} as const satisfies OfficeShapes<
+    typeof address,
+    "no_slide" | "no_shape",
+    typeof now,
+    typeof properties,
+    typeof NO_TRACKING
+>;
 
 /**
  * Shapes `shapes` where `at` reaches, a group's included, each once, in the

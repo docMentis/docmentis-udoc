@@ -67,17 +67,18 @@ const TYPES = ["wordprocessing"] as const;
 /** What's open, the mode the agent is in, and who's in the Word document, where and on what. */
 export const wordprocessingGetEditorState = defineTool({
     name: "get_editor_state",
-    description: editorStateDescription(
-        "the page they're on and what they've selected, nested as the editor holds it: text in a section, a " +
-            "header or a footer, or across sections; in a section's text a range of it, or what's selected in a " +
-            "table or a drawing it holds, a cell's text or a text box's, say, and so on down. Each level is named " +
-            "by id, and the innermost has the text selected. The levels on the way down give the steps of `at` " +
-            "the editing tools and read_text take: the `section` as `{ section }`, or a header's or a footer's id " +
-            "as `{ header }` or `{ footer }`, which read_text alone takes yet, then a table's id with the " +
-            "cell's `row` and `column` as `{ table, row, column }`, or a drawing's with the id of the shape in it " +
-            "as `{ drawing, shape }`, and so on; the range's `start` and `end` go beside it. " +
-            'What they\'ve selected is what they mean by "this" or "here".',
-    ),
+    description:
+        editorStateDescription(
+            "the page they're on and what they've selected, nested as the editor holds it: text in a section, a " +
+                "header or a footer, or across sections; in a section's text a range of it, or what's selected in a " +
+                "table or a drawing it holds, a cell's text or a text box's, say, and so on down. Each level is named " +
+                "by id, and the innermost has the text selected. The levels on the way down give the steps of `at` " +
+                "the editing tools and read_text take: the `section` as `{ section }`, or a header's or a footer's id " +
+                "as `{ header }` or `{ footer }`, which read_text alone takes yet, then a table's id with the " +
+                "cell's `row` and `column` as `{ table, row, column }`, or a drawing's with the id of the shape in it " +
+                "as `{ drawing, shape }`, and so on; the range's `start` and `end` go beside it. " +
+                'What they\'ve selected is what they mean by "this" or "here".',
+        ) + " It says too whether the editor tracks changes, which makes each edit you make a tracked change.",
     input: z.strictObject({}),
     output: editorStateOutput(TYPES, "`docx`, say, or `dotx` for a template", {
         page: z
@@ -89,11 +90,20 @@ export const wordprocessingGetEditorState = defineTool({
                     "or in the editor you share, the page in view.",
             ),
         selected: selected.optional().describe("What they've selected. Absent for nothing."),
+    }).extend({
+        trackChanges: z
+            .literal(true)
+            .optional()
+            .describe(
+                "Present where the editor tracks changes: in shared mode the person's Track Changes, in dedicated " +
+                    "mode your own editor's. Each edit you make is then a tracked change under your name, for the " +
+                    "person to accept or reject, and a tool Track Changes can't record refuses. Absent otherwise.",
+            ),
     }),
     readOnly: true,
     docTypes: TYPES,
-    run: async (session, _input, context) =>
-        editorState(session, TYPES, context, (selection, pointed) => {
+    run: async (session, _input, context) => ({
+        ...editorState(session, TYPES, context, (selection, pointed) => {
             const told =
                 selection !== undefined && "wordprocessing" in selection
                     ? tell(session, selection.wordprocessing)
@@ -103,6 +113,8 @@ export const wordprocessingGetEditorState = defineTool({
                 ...(told !== undefined ? { selected: told } : {}),
             };
         }),
+        ...(session.wordprocessing.trackRevisions() ? { trackChanges: true as const } : {}),
+    }),
 });
 
 /** A selection, told level by level. Undefined for none, and where what it names is gone. */

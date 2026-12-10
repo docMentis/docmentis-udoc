@@ -14,6 +14,7 @@ import {
 } from "./read-text.ts";
 import { wordprocessingPages } from "./pages.ts";
 import { paragraphStyle } from "./styles.ts";
+import { WORD_TRACKING } from "../../track.ts";
 
 /** A paragraph a tool writes in a Word document: its text, and its style. */
 const paragraph = {
@@ -39,6 +40,7 @@ const address = { at: sectionTextPath };
  */
 export const wordprocessingText = {
     docType: "wordprocessing",
+    tracking: WORD_TRACKING,
     address,
     text: wordText,
     paragraph,
@@ -65,5 +67,6 @@ export const wordprocessingText = {
     (typeof SECTION_TEXT_ERRORS)[number],
     typeof paragraphProperties & typeof pageParagraphProperties,
     WordTextRead,
-    WordTextPropertiesRead
+    WordTextPropertiesRead,
+    typeof WORD_TRACKING
 >;

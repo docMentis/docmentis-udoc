@@ -1,6 +1,7 @@
 import type * as z from "zod";
 
 import { deleteShapes } from "./delete-shapes.ts";
+import type { Tracking } from "../../../track.ts";
 import type { OfficeShapes } from "./office.ts";
 import { patchShapesLine } from "./patch-shapes-line.ts";
 import { patchShapesTextBodyProperties } from "./patch-shapes-text-body-properties.ts";
@@ -17,9 +18,13 @@ export { readShapeProperties, renderShapes };
  * that holds shapes: shapes deleted and hidden, filled, outlined, and the way
  * their text sits in them set.
  */
-export function shapeTools<Address extends z.ZodRawShape, Code extends string, Now extends z.ZodRawShape>(
-    office: OfficeShapes<Address, Code, Now>,
-) {
+export function shapeTools<
+    Address extends z.ZodRawShape,
+    Code extends string,
+    Now extends z.ZodRawShape,
+    TrackIn extends z.ZodRawShape,
+    TrackOut extends z.ZodRawShape,
+>(office: OfficeShapes<Address, Code, Now, z.ZodRawShape, Tracking<TrackIn, TrackOut>>) {
     return [
         deleteShapes(office),
         setShapesHidden(office),

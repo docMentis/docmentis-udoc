@@ -1,9 +1,9 @@
 /**
  * `find_and_replace_text`: every match replaced where it is, by the text
- * command `replaceText` on the text it's in, the last first, as one step to
- * undo, in the format of its first character, no one's selection touched; a
- * match no address reaches left and counted; and, live, what it does to the
- * demo's samples.
+ * command `replaceText` on what differs in the text it's in, the last first,
+ * as one step to undo, in the format where it lands, no one's selection
+ * touched; a match no address reaches left and counted; and, live, what it
+ * does to the demo's samples.
  */
 
 import assert from "node:assert/strict";
@@ -100,15 +100,15 @@ test("every match is replaced where it is, the last first, in its format, as one
     assert.deepEqual(session.selection(), selection);
 });
 
-test("an empty replacement deletes each match, and a line's end in one makes a paragraph", async () => {
+test("an empty replacement deletes each match, and a line's end in one makes a paragraph, what it keeps kept", async () => {
     const { session, commands } = presentationOf([[0, 2]]);
     await callTool(session, "find_and_replace_text", { query: "Q3", replacement: "" });
     await callTool(session, "find_and_replace_text", { query: "Q3", replacement: "Q3\nQ4" });
     await callTool(session, "find_and_replace_text", { query: "Q3", replacement: "Q3\n" });
     assert.deepEqual(textCommands(commands), [
         replaced(0, 2),
-        replaced(0, 2, bold("Q3"), bold("Q4")),
-        replaced(0, 2, bold("Q3"), bold("")),
+        replaced(2, 2, bold(""), bold("Q4")),
+        replaced(2, 2, bold(""), bold("")),
     ]);
 });
 

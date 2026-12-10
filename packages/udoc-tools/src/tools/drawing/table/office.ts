@@ -5,6 +5,7 @@ import { changedNow, substitutionsOutput } from "../../../settle.ts";
 import type { TableGrid } from "../../../table.ts";
 import type { ToolContext } from "../../../tool.ts";
 import { addressIn } from "../text/office.ts";
+import type { Tracking } from "../../../track.ts";
 
 /**
  * How an Office document of one doc type names its tables, which the table
@@ -16,9 +17,15 @@ export interface OfficeTable<
     Code extends string = string,
     Properties extends z.ZodRawShape = z.ZodRawShape,
     Read = unknown,
+    Tracks extends Tracking = Tracking,
 > {
     /** Its doc type. */
     readonly docType: "presentation" | "wordprocessing";
+    /**
+     * The fields its editing tools take and answer for Track Changes: a Word
+     * document's `track` and `tracked`, none in a presentation.
+     */
+    readonly tracking: Tracks;
     /** The fields of a tool's input that say which table it acts on. */
     readonly address: Address;
     /** The tool that reads its tables, as a description names it: `read_slides`. */

@@ -6,6 +6,7 @@ import { executeAll } from "../../../edit.ts";
 import { ToolError } from "../../../error.ts";
 import { textless } from "../../../shapes.ts";
 import { defineTool } from "../../../tool.ts";
+import { recording, UNTRACKED } from "../../../track.ts";
 import { type OfficeShapes, onEachTree, shapesIn, shapesChanged, shapesNow } from "./office.ts";
 
 /** How far in from a shape's edge its text sits, in points. */
@@ -45,14 +46,20 @@ export function patchShapesTextBodyProperties<
             "each property given, where it sits top to bottom, how far it is from each edge, whether it wraps, and " +
             "what gives where it outgrows its shape. The rest stay as they were. Only a shape that holds text, " +
             "such as a text box, has them." +
-            ` Returns ${office.nowSaid}.`,
+            ` Returns ${office.nowSaid}.` +
+            (office.docType === "wordprocessing" ? UNTRACKED : ""),
         input: z
             .strictObject({ ...office.address, ...textBodyProperties })
             .refine((given: object) => Object.keys(textBodyProperties).some((key) => key in given), {
                 message: `Give at least one property to set: ${Object.keys(textBodyProperties).join(", ")}.`,
             }),
         output: shapesNow(office),
-        errors: [...office.errors, "no_text", "layout_not_ready"],
+        errors: [
+            ...office.errors,
+            ...(office.docType === "wordprocessing" ? (["untrackable"] as const) : []),
+            "no_text",
+            "layout_not_ready",
+        ],
         readOnly: false,
         docTypes: [office.docType],
         run: async (session, input, context) => {
@@ -64,6 +71,7 @@ export function patchShapesTextBodyProperties<
             executeAll(
                 session,
                 onEachTree(at, (ids) => ({ patchShapeTextBodyProperties: { ids, properties } })),
+                recording(session, context),
             );
             return await shapesChanged(session, office, input, context);
         },

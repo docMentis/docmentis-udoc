@@ -13,6 +13,7 @@ import {
     slideTextPropertiesRead,
     slideTextRead,
 } from "./read-slides.ts";
+import { NO_TRACKING } from "../../track.ts";
 
 /** Where a text is in a presentation, as the text tools take it. */
 const address = { at: slideTextPath };
@@ -24,6 +25,7 @@ const address = { at: slideTextPath };
  */
 export const presentationText = {
     docType: "presentation",
+    tracking: NO_TRACKING,
     address,
     text: slideText as z.ZodType<SlideTextRead>,
     paragraph: { text: z.string().describe("Its text. A line's end in it makes a paragraph of each line.") },
@@ -47,5 +49,6 @@ export const presentationText = {
     (typeof SLIDE_TEXT_ERRORS)[number],
     typeof paragraphProperties,
     SlideTextRead,
-    SlideTextPropertiesRead
+    SlideTextPropertiesRead,
+    typeof NO_TRACKING
 >;

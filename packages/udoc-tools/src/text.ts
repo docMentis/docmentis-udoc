@@ -1,4 +1,6 @@
 import type {
+    Revision,
+    TableRowRevision,
     TextBlock,
     TextBody,
     TextCharacterProperties,
@@ -6,6 +8,7 @@ import type {
     TextDrawing,
     TextFragment,
     TextParagraph,
+    TextParagraphProperties,
     TextRegular,
     TextRevision,
     TextSelection,
@@ -13,6 +16,8 @@ import type {
     TextStory,
     TextStoryPointer,
 } from "@docmentis/udoc-wasm";
+
+import { type Change, changesBetween, tokensOf } from "./diff.ts";
 
 /**
  * The story `body` holds: `undefined` for a box continuing a chain of linked
@@ -196,6 +201,88 @@ export function commentedRanges(story: TextStory): Map<string, { start: number; 
 }
 
 /**
+ * Where a tracked change's record is in a text, as read_text counts offsets,
+ * and which way of settling it takes what it covers away: accepting a
+ * deletion or a move's source, rejecting an insertion or a move's
+ * destination. A format's record takes nothing away.
+ */
+export interface RecordPlace {
+    readonly start: number;
+    readonly end: number;
+    readonly gone?: "accept" | "reject";
+}
+
+/**
+ * Where each tracked change's record in `story`'s own text is, by the
+ * record's id, a stretch for each block it's in: one on text, on a run's
+ * format or on a paragraph's mark the offsets it covers; one on a
+ * paragraph's format or its numbering the paragraph's, its end included; and
+ * one on a table's own format or its columns the table's. A record in a
+ * cell's text or a text box's is that text's, and a row's or a cell's isn't
+ * a text's.
+ */
+export function recordsIn(story: TextStory): Map<string, RecordPlace[]> {
+    const places = new Map<string, RecordPlace[]>();
+    // The block each record's last stretch is in, which what follows it in the block extends.
+    const lastIn = new Map<string, number>();
+    let index = 0;
+    const cover = (id: string, start: number, end: number, gone?: "accept" | "reject") => {
+        const stretches = places.get(id) ?? [];
+        const last = stretches.at(-1);
+        if (last && lastIn.get(id) === index && last.end >= start) {
+            stretches[stretches.length - 1] = {
+                ...last,
+                start: Math.min(last.start, start),
+                end: Math.max(last.end, end),
+            };
+        } else stretches.push({ start, end, ...(gone ? { gone } : {}) });
+        places.set(id, stretches);
+        lastIn.set(id, index);
+    };
+    const revised = (revision: TextRevision, start: number, end: number) => {
+        cover(recordOf(revision).id, start, end, removes(revision) ? "accept" : "reject");
+    };
+    for (const [i, { block, start, end }] of blocksOf(story).entries()) {
+        index = i;
+        if ("table" in block) {
+            const { table } = block.table;
+            for (const change of [table.properties?.propertiesChange, table.columnsChange]) {
+                if (change) cover(change.revision.id, start.offset, end.offset);
+            }
+            continue;
+        }
+        const { paragraph } = block;
+        const { propertiesChange, numberingRevisions } = paragraph.properties ?? {};
+        // A paragraph ends with its mark unless it says it has none.
+        const mark = paragraph.end !== undefined && paragraph.end !== "none" ? paragraph.end.mark : undefined;
+        const whole = paragraph.end !== "none" ? end.offset + 1 : end.offset;
+        for (const change of [propertiesChange, numberingRevisions?.numberingChange]) {
+            if (change) cover(change.revision.id, start.offset, whole);
+        }
+        if (numberingRevisions?.insertion) cover(numberingRevisions.insertion.id, start.offset, whole);
+        let at = start.offset;
+        for (const [span, revisions] of revisedLeavesOf(paragraph.spans)) {
+            // As the walk counts: a run's characters, and one for anything else.
+            const length = "regular" in span ? Array.from(span.regular.text).length : 1;
+            for (const revision of revisions) revised(revision, at, at + length);
+            const change = "regular" in span ? span.regular.properties?.propertiesChange : undefined;
+            if (change) cover(change.revision.id, at, at + length);
+            at += length;
+        }
+        for (const revision of mark?.revisions ?? []) revised(revision, at, at + 1);
+        if (mark?.properties?.propertiesChange) cover(mark.properties.propertiesChange.revision.id, at, at + 1);
+    }
+    return places;
+}
+
+/** The record a tracked change of text is: its id, its author and its date. */
+export function recordOf(revision: TextRevision | TableRowRevision): Revision {
+    if ("insertion" in revision) return revision.insertion;
+    if ("deletion" in revision) return revision.deletion;
+    return "moveFrom" in revision ? revision.moveFrom : revision.moveTo;
+}
+
+/**
  * Each place `text` occurs in `story`, as {@link readUnits} reads it, a
  * paragraph's end a line's, between offsets `within` where it's given: the
  * offsets it runs between, in order, none overlapping. Matched as written.
@@ -223,17 +310,195 @@ export function occurrences(
 }
 
 /**
- * Replacing all of `story`'s text, or a new story's none, with `text`, a
- * paragraph per line: each in the format of `story`'s paragraph in its place,
- * the last in its last's, as the engine keeps the paragraph at each end of
- * what's replaced, whose format the first and the last take, and a paragraph
- * past those there were takes the last's. Empty `text` clears it.
+ * Writing `text`, a paragraph per line, as the text of a story that has
+ * none, such as a new cell's or a drawn rectangle's: unformatted, so what
+ * holds it gives its format. Empty `text` writes none.
  */
-export function rewriting(story: TextStory | undefined, text: string): TextCommand {
+export function writing(text: string): TextCommand {
     const lines = text.replace(/\r\n?/gu, "\n").split("\n");
-    const end = story ? storyEnd(story) : 0;
-    const fragment: TextFragment = text === "" ? { blocks: [] } : { blocks: paragraphs(story, lines) };
-    return { replaceText: { range: { start: { offset: 0 }, end: { offset: end } }, fragment } };
+    const blocks: TextBlock[] =
+        text === ""
+            ? []
+            : lines.map((line) => ({
+                  paragraph: {
+                      properties: { props: [] },
+                      end: { mark: { properties: UNFORMATTED } },
+                      spans: line ? [{ regular: { properties: UNFORMATTED, text: line } }] : [],
+                  },
+              }));
+    return { replaceText: { range: { start: { offset: 0 }, end: { offset: 0 } }, fragment: { blocks } } };
+}
+
+/** A stretch of a story a rewrite replaces, by offsets, the text it writes there, and the command writing it. */
+export interface Rewrite {
+    readonly range: { readonly start: number; readonly end: number };
+    readonly text: string;
+    readonly command: Extract<TextCommand, { replaceText: unknown }>;
+}
+
+/**
+ * The edits writing `text`, a paragraph per line, in place of what the
+ * stretch `range` of `story` reads, the last first, so each before it stays
+ * where it was: a `replaceText` for each stretch of tokens `text` doesn't
+ * keep, as {@link changesBetween} finds them, each in the format where it
+ * lands, as typing there takes it. What `text` keeps stays as it is, its runs
+ * and all they hold, a comment's range or a bookmark; a table or a drawing
+ * goes where `text` writes around it, as typing over it does; and a
+ * field's result changes whole. None where `text` reads as the range does.
+ */
+export function rewrites(story: TextStory, range: { start: number; end: number }, text: string): Rewrite[] {
+    const units = comparedUnits(story).slice(range.start, range.end);
+    // The offset of the unit each character read is in.
+    const owner: number[] = [];
+    units.forEach((unit, index) => {
+        for (let i = 0; i < unit.length; i++) owner.push(range.start + index);
+    });
+    const old = tokensOf(units.join(""));
+    const next = tokensOf(text);
+    const changes = changesBetween(
+        old.map((token) => token.text),
+        next.map((token) => token.text),
+    );
+    // Whether old token `k` starts inside the unit the one before it ends in: a field's result, read as words.
+    const inside = (k: number) => k > 0 && k < old.length && owner[old[k]!.start] === owner[old[k - 1]!.end - 1];
+    const whole: Change[] = [];
+    for (const change of changes) {
+        let { from, to, nextFrom, nextTo } = change;
+        // The tokens on each side kept, so each one is the one `next` keeps in its place.
+        while (inside(from)) [from, nextFrom] = [from - 1, nextFrom - 1];
+        while (inside(to)) [to, nextTo] = [to + 1, nextTo + 1];
+        const before = whole.at(-1);
+        if (before && from <= before.to) whole[whole.length - 1] = { ...before, to, nextTo };
+        else whole.push({ from, to, nextFrom, nextTo });
+    }
+    return whole
+        .map(({ from, to, nextFrom, nextTo }) => {
+            const written = next
+                .slice(nextFrom, nextTo)
+                .map((token) => token.text)
+                .join("");
+            const start =
+                from < to ? owner[old[from]!.start]! : from > 0 ? owner[old[from - 1]!.end - 1]! + 1 : range.start;
+            const end = from < to ? owner[old[to - 1]!.end - 1]! + 1 : start;
+            const command = {
+                replaceText: {
+                    range: { start: { offset: start }, end: { offset: end } },
+                    fragment: fragmentIn(story, { start, end }, written),
+                },
+            };
+            return { range: { start, end }, text: written, command };
+        })
+        .reverse();
+}
+
+/** A rewrite as it ran: where its text landed, and how far what follows it moved. */
+export interface Rewritten {
+    readonly rewrite: Rewrite;
+    /** Where its text landed, in the story as it was before the rewrites before it ran. */
+    readonly inserted: { readonly start: number; readonly end: number };
+    /** How far what follows it moved: what it wrote, less what went outright, which Track Changes strikes and keeps. */
+    readonly moved: number;
+}
+
+/**
+ * Where each character of `text` is, once `rewritten`, in order, wrote it in
+ * place of the stretch `range` of `story`: the offset of each of its UTF-16
+ * indices, and one more for its end. What the rewrites kept is where it was,
+ * moved by those before it.
+ */
+export function placesAfter(
+    story: TextStory,
+    range: { start: number; end: number },
+    rewritten: readonly Rewritten[],
+): number[] {
+    const units = comparedUnits(story);
+    const places: number[] = [];
+    let moved = 0;
+    let offset = range.start;
+    const kept = (to: number) => {
+        for (; offset < to; offset++) for (let i = 0; i < units[offset]!.length; i++) places.push(offset + moved);
+    };
+    for (const { rewrite, inserted, moved: by } of rewritten) {
+        kept(rewrite.range.start);
+        let at = inserted.start + moved;
+        for (const character of rewrite.text) {
+            for (let i = 0; i < character.length; i++) places.push(at);
+            at++;
+        }
+        offset = rewrite.range.end;
+        moved += by;
+    }
+    kept(range.end);
+    places.push(range.end + moved);
+    return places;
+}
+
+/**
+ * `text`, a paragraph per line, as a fragment written in place of the
+ * stretch `range` of `story`, each line in the format of the paragraph in its
+ * place, as {@link formatAt} gives it: the first where the stretch starts, a
+ * line after in that of the paragraph the stretch has in its place, and the
+ * last in its last's, each its character's and its paragraph's. The engine
+ * keeps the paragraph at each end of what's replaced, so the first joins the
+ * text before and the last the text after. A format's tracked change,
+ * someone's record of what it was, isn't the new text's.
+ */
+export function fragmentIn(story: TextStory, range: { start: number; end: number }, text: string): TextFragment {
+    if (text === "") return { blocks: [] };
+    const formats = [
+        formatAt(story, range.start),
+        ...blocksOf(story)
+            .filter(
+                ({ block, start }) => "paragraph" in block && start.offset > range.start && start.offset <= range.end,
+            )
+            .map(({ start }) => formatAt(story, start.offset)),
+    ];
+    const lines = text.split("\n");
+    return {
+        blocks: lines.map((line, index) => {
+            const { paragraph, characters } =
+                index === lines.length - 1 ? formats.at(-1)! : formats[Math.min(index, formats.length - 1)]!;
+            const mark =
+                paragraph?.end !== undefined && paragraph.end !== "none" ? paragraph.end.mark.properties : characters;
+            return {
+                paragraph: {
+                    properties: unrecorded(paragraph?.properties) ?? { props: [] },
+                    end: { mark: { properties: unrecorded(mark) ?? UNFORMATTED } },
+                    spans: line ? [{ regular: { properties: unrecorded(characters) ?? UNFORMATTED, text: line } }] : [],
+                },
+            };
+        }),
+    };
+}
+
+/**
+ * `properties` without the records Track Changes keeps beside them of what
+ * they were before someone's change, which aren't the new text's.
+ */
+function unrecorded<Properties extends TextCharacterProperties | TextParagraphProperties | undefined>(
+    properties: Properties,
+): Properties {
+    if (!properties) return properties;
+    const { propertiesChange: _change, ...rest } = properties;
+    if ("numberingRevisions" in rest) delete rest.numberingRevisions;
+    return rest as Properties;
+}
+
+/**
+ * `story`'s text as a rewrite compares it with what's written in its place,
+ * one entry for each of its offsets: as {@link readUnits} reads it, but a
+ * table or a drawing `\uFFFC`, which no text written keeps, and a line break
+ * `\u2028`, which isn't a paragraph's end.
+ */
+function comparedUnits(story: TextStory): string[] {
+    const walked = walk(story, true);
+    const units = [...walked.units];
+    const marks = new Set(walked.blocks.flatMap(({ block, end }) => ("paragraph" in block ? [end.offset] : [])));
+    units.forEach((unit, offset) => {
+        if (unit === "\n" && !marks.has(offset)) units[offset] = "\u2028";
+    });
+    for (const offset of walked.objects) units[offset] = "\uFFFC";
+    return units;
 }
 
 /**
@@ -262,24 +527,6 @@ export function formatAt(
     return { paragraph, characters: before ?? mark ?? UNFORMATTED };
 }
 
-/** `lines` as paragraphs, each in the format of `story`'s paragraph in its place, the last in its last's. */
-function paragraphs(story: TextStory | undefined, lines: readonly string[]): TextBlock[] {
-    const old = story ? paragraphsIn(story.blocks) : [];
-    return lines.map((line, index) => {
-        const was = index === lines.length - 1 ? old.at(-1) : (old[index] ?? old.at(-1));
-        const mark = was?.end !== undefined && was.end !== "none" ? was.end.mark.properties : undefined;
-        const first = was?.spans.find((span) => "regular" in span);
-        const characters: TextCharacterProperties =
-            (first && "regular" in first ? first.regular.properties : mark) ?? UNFORMATTED;
-        const paragraph: TextParagraph = {
-            properties: was?.properties ?? { props: [] },
-            end: { mark: { properties: mark ?? characters } },
-            spans: line ? [{ regular: { properties: characters, text: line } }] : [],
-        };
-        return { paragraph };
-    });
-}
-
 const UNFORMATTED: TextCharacterProperties = { props: [] };
 
 /** The paragraphs in `blocks`, in order, those in a content control or custom XML too. */
@@ -303,12 +550,23 @@ interface Walk {
     readonly ends: Map<string, number>;
     readonly blocks: PlacedBlock[];
     readonly drawings: { drawing: TextDrawing; offset: number }[];
+    /** The offsets of what a reader sees as more than text: a table, and a drawing no tracked change takes away. */
+    readonly objects: number[];
     readonly regulars: Regular[];
     readonly reading: boolean;
 }
 
 function walking(reading: boolean): Walk {
-    return { units: [], starts: new Map(), ends: new Map(), blocks: [], drawings: [], regulars: [], reading };
+    return {
+        units: [],
+        starts: new Map(),
+        ends: new Map(),
+        blocks: [],
+        drawings: [],
+        objects: [],
+        regulars: [],
+        reading,
+    };
 }
 
 function walk(story: TextStory, reading = false): Walk {
@@ -317,6 +575,7 @@ function walk(story: TextStory, reading = false): Walk {
         const at = (offset: number): TextStoryPointer => (markup !== undefined ? { offset, markup } : { offset });
         const start = walked.units.length;
         if ("table" in block) {
+            walked.objects.push(start);
             walked.units.push("");
             walked.blocks.push({ block, start: at(start), end: at(start + 1) });
             continue;
@@ -324,8 +583,9 @@ function walk(story: TextStory, reading = false): Walk {
         const { spans, end } = block.paragraph;
         countSpans(spans, walked);
         walked.blocks.push({ block, start: at(start), end: at(walked.units.length) });
-        // A paragraph ends with its mark unless it says it has none.
-        if (end !== "none") walked.units.push("\n");
+        // A paragraph ends with its mark unless it says it has none; read, a mark a
+        // tracked change takes away is nothing, its paragraph joining the next.
+        if (end !== "none") walked.units.push(reading && (end?.mark.revisions ?? []).some(removes) ? "" : "\n");
     }
     return walked;
 }
@@ -383,7 +643,10 @@ function countSpans(spans: readonly TextSpan[], walked: Walk): void {
             walked.ends.set(span.commentRangeEnd.comment, units.length);
             units.push("");
         } else {
-            if ("drawing" in span) walked.drawings.push({ drawing: span.drawing, offset: units.length });
+            if ("drawing" in span) {
+                walked.drawings.push({ drawing: span.drawing, offset: units.length });
+                if (!gone) walked.objects.push(units.length);
+            }
             units.push("");
         }
     }
