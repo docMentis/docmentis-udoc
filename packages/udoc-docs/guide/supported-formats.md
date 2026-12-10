@@ -41,8 +41,7 @@ format.
    is given, and saves protected by the same password. A password-protected
    Word 97–2003, PowerPoint 97–2003 or Excel 97–2003 file opens once its
    password is given too, and saves as `.docx`, `.pptx` or `.xlsx` protected
-   by the same password; a Word 97–2003 document under Word's weak XOR
-   protection doesn't open yet.
+   by the same password.
 2. A Word 97–2003 document saves as `.docx` and a template as `.dotx`, not in
    its own format. A document from Word 95 or earlier doesn't open yet.
 3. A PowerPoint 97–2003 presentation saves as `.pptx`, a template as `.potx`
@@ -50,9 +49,10 @@ format.
    told from a `.ppt` by its name, so one opened with neither a name nor a
    format opens as a `.ppt`. Its movies and sounds don't open yet.
 4. An Excel 97–2003 workbook saves as `.xlsx` and a template as `.xltx`, not
-   in its own format. A workbook from
-   Excel 5.0 or 95 opens too, unless it is protected by a password. Its form
-   controls don't open yet, nor does a workbook from Excel 4 or earlier.
+   in its own format. A workbook from Excel 5.0 or 95 opens too, protected by
+   a password or not. A workbook encrypted with Excel's default password opens
+   with none asked, as in Excel. Its form controls don't open yet, nor does a
+   workbook from Excel 4 or earlier.
 5. An email saves as Word, text, Markdown or HTML, not `.eml`.
 6. An animated GIF or WebP, or a CMYK JPEG or TIFF, can't be saved once edited.
 7. An SVG, EMF or WMF can't be saved once edited.

@@ -174,7 +174,7 @@ udoc render contract.pdf --page 1 --password "$PASSWORD" --out contract.png
 
 `--password` takes a Word, PowerPoint or Excel file's password, 97–2003 ones too, or a PDF's user or owner password. A PDF protected by an owner password alone opens without one. A Word, PowerPoint or Excel file saved in its own format stays protected by the same password; a 97–2003 one saves as `.docx`, `.pptx` or `.xlsx` protected by it too.
 
-Avoid hardcoding passwords in scripts or CI configuration. Command-line arguments may be visible to other processes or recorded in logs; use suitable precautions for sensitive documents. A Word 97–2003 document under Word's weak XOR protection is not currently supported.
+Avoid hardcoding passwords in scripts or CI configuration. Command-line arguments may be visible to other processes or recorded in logs; use suitable precautions for sensitive documents.
 
 ## Automate document workflows
 

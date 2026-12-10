@@ -10,9 +10,14 @@ listed once, by package. Its major and minor version are those of the
 
 #### Added
 
-- Excel 5.0 and 95 workbooks (`.xls`) open, unless protected by a password,
-  and an Excel 97–2003 workbook's gradient fills are read. A workbook from
-  Excel 4 or earlier doesn't open yet.
+- Excel 5.0 and 95 workbooks (`.xls`) open, protected by a password too, and
+  an Excel 97–2003 workbook's gradient fills are read. A workbook from Excel
+  4 or earlier doesn't open yet.
+- A Word 97–2003 document under Word's weak XOR protection opens once its
+  password is given, as one under its RC4 encryption does.
+- An Excel 97–2003 workbook encrypted with Excel's default password,
+  `VelvetSweatshop`, which Excel tries before it asks for one, opens with
+  none asked, as in Excel. It asked for a password nobody had set.
 - A PowerPoint 97–2003 presentation's speaker notes and comments are read,
   and its slide transitions, hidden slides, animations, embedded objects, and
   what a click on a shape or a hover over it does, which a save as `.pptx`
