@@ -64,8 +64,6 @@ udoc-ui's generated engine version and the CDN URLs the docs write out.
 - Every package except `udoc-docs` is published, with its own copy of
   `LICENSE-MIT` and `LICENSE-APACHE` listed in its `files`, and a
   `repository` naming this repo, which npm's provenance checks.
-  `udoc-tools` is marked `private` until it has tools and its npm
-  placeholder ([`docs/design/releasing.md`](docs/design/releasing.md)).
 - `udoc-demo` is published built, its `dist/`, without the engine: its host
   serves `@docmentis/udoc-wasm` beside it, in `udoc-wasm/`. docmentis-site
   installs it and serves it at `/demo/`, its viewer demo opening `?mode=view`

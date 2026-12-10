@@ -52,6 +52,18 @@ listed once, by package. Its major and minor version are those of the
   after the first showed nothing, and were saved unlinked. A click in a box
   after the first selects the box; the text is edited in the first.
 
+### udoc-tools
+
+The first release: the tools an AI agent or a script reads and edits a
+document with, which the viewer, the editor and udoc-node list and run on
+their open document. `listTools(docType, options)` lists those for a document
+type, each with its name, a description written for a model and the JSON
+Schemas of its input and output, `options.readOnly` leaving out those that
+edit; `callTool(session, name, input, context)` runs one on a
+`@docmentis/udoc-wasm` session, for a host of its own. `toolContent`,
+`parseSource`, `textRangeOf`, `agentBriefing`, `listGuides`, `readGuide` and
+`ToolError` are those udoc-node exports.
+
 ### udoc-viewer and udoc-editor
 
 #### Added

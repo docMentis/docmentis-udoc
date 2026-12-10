@@ -9,7 +9,7 @@ document, and runs a call in the worker that holds the document's session. A
 tool edits through the session as any edit does, so its edits undo, save and
 reach collaborators like any other.
 
-Not published yet. Its tools so far:
+Its tools so far:
 
 - `get_editor_state` says what's open, its format and its file's name, and who
   else is editing it, each where they are and what they've selected, what the

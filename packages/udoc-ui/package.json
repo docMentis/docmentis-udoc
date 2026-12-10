@@ -53,7 +53,7 @@
         "clean": "rm -rf dist"
     },
     "dependencies": {
-        "@docmentis/udoc-tools": "0.8.31",
+        "@docmentis/udoc-tools": "0.8.32",
         "@docmentis/udoc-wasm": "0.8.35"
     },
     "devDependencies": {

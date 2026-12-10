@@ -1,7 +1,6 @@
 {
     "name": "@docmentis/udoc-tools",
-    "version": "0.8.31",
-    "private": true,
+    "version": "0.8.32",
     "description": "Tools for AI agents and scripts to read and edit udoc documents: each a name, a description and a JSON Schema, run on an open document's session.",
     "keywords": [
         "ai",

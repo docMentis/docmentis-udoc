@@ -31,6 +31,7 @@ npm run dev
 ```
 docmentis-udoc/
 ├── packages/
+│   ├── udoc-tools/     # Tools for AI agents and scripts (@docmentis/udoc-tools)
 │   ├── udoc-ui/        # The UI the viewer and the editor are built on (@docmentis/udoc-ui)
 │   ├── udoc-viewer/    # Document viewer (@docmentis/udoc-viewer)
 │   ├── udoc-editor/    # Document editor (@docmentis/udoc-editor)

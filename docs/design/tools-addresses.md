@@ -121,7 +121,7 @@ the rarer way to an address.
 
 - Every editing tool's input in a presentation and a Word document, and the
   output of `find_text`, `read_document`, `read_slides` and `list_comments`.
-  udoc-tools isn't published, so nothing keeps the flat form.
+  udoc-tools wasn't published yet, so nothing kept the flat form.
 - The flat addresses and `slideAddressOf` and `sectionAddressOf` go. The steps,
   their resolvers and the tellers of steps from an engine selection, for a
   search match's, are in `packages/udoc-tools/src/steps.ts`; each doc type's
