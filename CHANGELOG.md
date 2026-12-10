@@ -10,9 +10,15 @@ listed once, by package. Its major and minor version are those of the
 
 #### Added
 
-- A PowerPoint 97–2003 presentation's speaker notes and comments are read.
-- A Word 97–2003 document's tracked changes, bookmarks and table styles are
-  read. Its numbering styles and tracked formatting changes aren't read yet.
+- Excel 5.0 and 95 workbooks (`.xls`) open, unless protected by a password,
+  and an Excel 97–2003 workbook's gradient fills are read. A workbook from
+  Excel 4 or earlier doesn't open yet.
+- A PowerPoint 97–2003 presentation's speaker notes and comments are read,
+  and its slide transitions, hidden slides, animations, embedded objects, and
+  what a click on a shape or a hover over it does, which a save as `.pptx`
+  keeps. Its movies and sounds aren't read yet.
+- A Word 97–2003 document's tracked changes, formatting changes too,
+  bookmarks and table styles are read. Its numbering styles aren't read yet.
 
 #### Changed
 
