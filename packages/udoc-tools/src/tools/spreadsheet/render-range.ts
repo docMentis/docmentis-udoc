@@ -6,7 +6,7 @@ import { png, pngOutput } from "../../image.ts";
 import { LIMIT, MOST_SCALE, SIZES, pagePicture, size } from "../../render.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
 import { defineTool } from "../../tool.ts";
-import { type Area, LAST_COLUMN, LAST_ROW, areaOf, onSheet, rangeOf, sheetNamed } from "./a1.ts";
+import { areaOf, inUse, onSheet, rangeOf, sheetNamed } from "./a1.ts";
 
 /** A range of a sheet's cells, as it looks. */
 export const spreadsheetRenderRange = defineTool({
@@ -104,23 +104,6 @@ export const spreadsheetRenderRange = defineTool({
         return { sheet: name, ...rendered, ...substitutionsOf(session) };
     },
 });
-
-/**
- * `area`, whole columns or rows cut to the rows or columns `used` reaches:
- * none where they reach none. A block stays as it is, whatever is in use.
- */
-function inUse(area: Area, used: Area | undefined): Area | undefined {
-    const allRows = area.top === 1 && area.bottom === LAST_ROW;
-    const allColumns = area.left === 1 && area.right === LAST_COLUMN;
-    if (!allRows && !allColumns) return area;
-    if (!used) return undefined;
-    return {
-        top: allRows ? used.top : area.top,
-        bottom: allRows ? used.bottom : area.bottom,
-        left: allColumns ? used.left : area.left,
-        right: allColumns ? used.right : area.right,
-    };
-}
 
 /**
  * `range`, A1 text naming its sheet, the sheet on `plane`, rendered as it

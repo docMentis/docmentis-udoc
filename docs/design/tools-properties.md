@@ -4,8 +4,8 @@ How the agent reads the properties the editing tools set: a text's
 characters and paragraphs, and shapes; then a Word document's styles and a
 workbook's cells. It's P2 in [Tools Inspection](tools-inspection.md#priorities).
 
-Status: `read_text_properties`, `read_shape_properties` and `list_styles` are
-built. `read_cell_properties` waits on the engine.
+Status: built: `read_text_properties`, `read_shape_properties`, `list_styles`
+and `read_cell_properties`.
 
 ## Why
 
@@ -109,23 +109,30 @@ which no tool takes, aren't given.
 
 ## read_cell_properties
 
-[Tools Inspection](tools-inspection.md#spreadsheet) has it give each cell's
-number format, font, fill, borders and alignment in effect, conditional
-formatting and a table's style applied, its column's width and row's height,
-and its text as shown. The engine works each out, but keeps none to expose:
+In a workbook, a range of a sheet's cells as its grid draws them, the
+range and its paging as `read_cells` has them, 5,000 cells a call. No tool
+edits a workbook's formats yet; the fields are the engine's cell format's,
+by its names, for the tools that will.
 
-- A cell's effective format is `ResolvedCellProperties`, folded during a
-  sheet page's update and dropped after it, its leaf types without serde.
-- Its number format is parsed: the code it was written as can't be read back
-  from it.
-- The laid-out column widths and row heights are crate-private to the
-  spreadsheet layout.
-- The text as shown, `####` or cut off or spilling over, lives only in the
-  cell's composed text body, without a flag for which.
-
-So it needs the engine to keep or recompute a cell's resolved format for a
-read, and to expose its parts and the axis sizes: new engine reads, not an
-existing read exposed as it is.
+- `formats`: each format the cells draw with, once, with the cells that
+  draw with it as A1 ranges, a run of a row's cells alike and the rows
+  below it alike over the same columns one block. A format is its
+  `numberFormat`, the code as written; its `font`; its `fill`, `none`, a
+  solid fill's `#RRGGBB`, a pattern or `gradient`; the `borders` drawn; and
+  its `alignment`. Each is in effect: the cell's own, its row's or its
+  column's, with a table's style laid under it and its true conditional
+  formats over it, as the grid lays them. Which of it a table's style or a
+  conditional format gives isn't said: the engine lays the layers without
+  keeping which one set a value.
+- `columns` and `rows`: each column's width and each row's height in
+  points, in runs alike, `0` for a hidden one.
+- `text`: where a cell's text shows otherwise than `read_cells` gives it,
+  by its address: `shown`, another form its column's width makes, `####` or
+  `1.2E+07`; `spills`, the cells it runs across; `cut`, its text running past
+  its side where it can't run on; and `lines`, where it wraps onto more than
+  one, which the row's height shows how many of show. A line's box takes its
+  leading down, so only across is it a fact where its text stops showing.
+- `merged`: the merged areas among them, as `read_cells` gives them.
 
 ## What the engine provides
 
@@ -145,6 +152,14 @@ Each, an existing engine read or method exposed as it is:
 - `wordprocessing.model.styles.dump()`, `.theme.dump()` and
   `.numbering.level(instance, level)`: the styles part, the theme part, and
   the level a list draws a paragraph at.
+
+- On a sheet's grid, `spreadsheet.layout.plane(plane)`: `update(scope)`,
+  composing its rows; `grid.columns.offset(index)` and `grid.rows.offset`;
+  `grid.resolvedCellProperties(address)`, the `ResolvedCellProperties` the
+  grid draws the cell with, its number format now kept as written; and
+  `grid.cell(address)`, the composed cell's `frame()`, `span()` and
+  `textPlacement()`, and its text frame's `transform()`,
+  `selectionRectsOnLines(start, end)` and `glyphRunTexts()`.
 
 What's set is in the model already: a story's runs and paragraphs, and a
 shape's own properties.

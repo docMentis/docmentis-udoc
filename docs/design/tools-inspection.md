@@ -35,8 +35,8 @@ Status: proposed. Built so far:
   chartsheet whole. Its column letters and row numbers wait for the engine to
   draw them; the UI draws its own.
 - read_text_properties and read_shape_properties in a presentation and a
-  Word document, and list_styles, as [Tools Properties](tools-properties.md)
-  has them. read_cell_properties waits on the engine.
+  Word document, list_styles, and read_cell_properties in a workbook, as
+  [Tools Properties](tools-properties.md) has them.
 - render_shapes and render_text in a presentation and a Word document, as
   [Tools Rendering](tools-rendering.md) has them: a Word drawing renders with
   render_shapes, as the shape tools take it, and a slide's text with
@@ -390,8 +390,7 @@ Reads of the layout that the wasm boundary doesn't have yet:
 - Rendering a rect of a page at any scale; an element cropped to the box it
   paints (its ink bounds), in place or alone, across the pages it's on; marks
   drawn; and several pages in one picture.
-- Spreadsheet: charts and pivot tables; cell formats in effect, conditional
-  formatting applied; text as its column shows it.
+- Spreadsheet: charts and pivot tables.
 - PDF: text blocks with their boxes, and form fields.
 
 The contract's own engine work is in

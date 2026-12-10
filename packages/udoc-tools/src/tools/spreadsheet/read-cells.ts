@@ -215,7 +215,7 @@ function notesOf(session: WasmSession, sheet: string): Map<string, string> {
 }
 
 /** The merged areas of sheet `sheet` that cells of `area` are in, in A1. */
-function mergesIn(session: WasmSession, sheet: string, area: Area): string[] {
+export function mergesIn(session: WasmSession, sheet: string, area: Area): string[] {
     const reads = session.spreadsheet.model.sheet(sheet);
     return reads.merges().flatMap(({ firstRow, firstCol, lastRow, lastCol }) => {
         const first = placeOf(reads.cellAddress({ row: firstRow, column: firstCol }));

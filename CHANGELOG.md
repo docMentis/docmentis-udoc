@@ -33,6 +33,11 @@ listed once, by package. Its major and minor version are those of the
   range: each slide or page showing some of the range, cropped to the lines
   of the paragraphs and tables it runs through, ten pages a call, saying
   where to go on.
+- `read_cell_properties`, in a workbook, reads how a range of a sheet's cells
+  look: each format in effect, a table's style and conditional formats laid
+  on, once with the cells that draw with it; the columns' widths and the rows'
+  heights; and where a cell's text shows `####`, runs on, is cut off or
+  wraps.
 
 #### Changed
 

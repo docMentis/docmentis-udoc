@@ -89,6 +89,23 @@ export function overlap(a: Area, b: Area): Area | undefined {
     return shared.top <= shared.bottom && shared.left <= shared.right ? shared : undefined;
 }
 
+/**
+ * `area`, whole columns or rows cut to the rows or columns `used` reaches:
+ * none where they reach none. A block stays as it is, whatever is in use.
+ */
+export function inUse(area: Area, used: Area | undefined): Area | undefined {
+    const allRows = area.top === 1 && area.bottom === LAST_ROW;
+    const allColumns = area.left === 1 && area.right === LAST_COLUMN;
+    if (!allRows && !allColumns) return area;
+    if (!used) return undefined;
+    return {
+        top: allRows ? used.top : area.top,
+        bottom: allRows ? used.bottom : area.bottom,
+        left: allColumns ? used.left : area.left,
+        right: allColumns ? used.right : area.right,
+    };
+}
+
 /** The block between corners at `row`, `column` and `row2`, `column2`, in order. */
 function block(row: number, column: number, row2: number, column2: number): Area {
     return {

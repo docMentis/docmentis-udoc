@@ -39,6 +39,7 @@ import { spreadsheetComments } from "./tools/spreadsheet/comments.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
 import { spreadsheetGetStructure } from "./tools/spreadsheet/get-structure.ts";
+import { spreadsheetReadCellProperties } from "./tools/spreadsheet/read-cell-properties.ts";
 import { spreadsheetReadCells } from "./tools/spreadsheet/read-cells.ts";
 import { spreadsheetRenderRange } from "./tools/spreadsheet/render-range.ts";
 import { undo } from "./tools/undo.ts";
@@ -77,6 +78,7 @@ const CATALOG = [
     readShapeProperties(presentationShapes),
     readShapeProperties(wordprocessingShapes),
     wordprocessingListStyles,
+    spreadsheetReadCellProperties,
     wordprocessingRenderPages,
     portableRenderPages,
     imageRenderImage,

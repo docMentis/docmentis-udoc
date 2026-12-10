@@ -122,6 +122,15 @@ Its tools so far:
   styles: each by name, the style it's based on, what it sets of its own in
   the patch tools' vocabulary, and how many paragraphs or runs of the body are
   in it; and the document's defaults.
+- `read_cell_properties`, in a workbook, reads how a range of a sheet's cells
+  look, its used range by default, as the sheet draws them: each format once,
+  its number format, font, fill, borders and alignment in effect, a table's
+  style and true conditional formats laid on the cell's own, with the cells
+  that draw with it as ranges; each column's width and row's height in
+  points; and where a cell's text shows otherwise than `read_cells` gives it,
+  `####` or another form its column makes, running into the cells beside it,
+  cut off at its side, or wrapped. It reads 5,000 cells a call and says where
+  to go on.
 - `render_pages`, in a Word document or a PDF, draws a range of pages as
   pictures, as `render_slides` draws slides: a Word document's as Print
   Layout shows them, laid out as far as the last, a PDF's as they show,
