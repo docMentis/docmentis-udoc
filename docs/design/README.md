@@ -118,6 +118,15 @@ the packages here call through — is documented with the engine, not here.
   differs, tracked or not; `list_tracked_changes`, and
   `accept_tracked_changes` and `reject_tracked_changes` by a group's id; and
   the one engine read it needs.
+- [Tools Automation](tools-automation.md) — how the agent helps in each of
+  a document's three states: in a plain document it suggests bindings as tags
+  written with the text tools, checked by `list_bindings` and turned by
+  `make_template` (refused while a tag is in a tracked change); in a template
+  it edits them, `bind_text` and the row, slide and shape binds, `rebind` and
+  `unbind` by each doc type's ref, and the sample data; in an instance it
+  changes a bound value through its data and `refresh_data`. The reads show
+  binding places as `<bind>` markup; the `templates` guide; and the engine's
+  tag parser, its one raw exposure.
 - [Tools Reads](tools-reads.md) — how the reads give text, tables and shapes,
   the sub-domains the engine shares, alike in every doc type: a text as its
   `at` and its blocks, a paragraph's text read alike everywhere, a table's

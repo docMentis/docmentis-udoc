@@ -10,10 +10,13 @@ import type {
 import * as z from "zod";
 
 import { type PointerGiven, pointer } from "../../address.ts";
+import { type RowBindingRead, rowBindings, rowBindingsOf } from "../../binding.ts";
 import { concat, lifted, round, translation } from "../../box.ts";
 import { ToolError } from "../../error.ts";
 import { fitOf, LaidOutText, type Showing, type TextBodyLayout } from "../../laid-out.ts";
 import {
+    bindingsFields,
+    bindingsRead,
     boxFields,
     CELLS,
     cellsRead,
@@ -99,7 +102,9 @@ export interface WordTableRead extends TableRead<WordTextRead>, OnPages {
     kind: "table";
     start: PointerGiven;
     end: PointerGiven;
+    bindings?: string[] | undefined;
     table: string;
+    rowBindings?: RowBindingRead[] | undefined;
 }
 
 /** A paragraph or a table, as read. */
@@ -201,6 +206,7 @@ const paragraph = z.object({
                 "document's default style.",
         ),
     ...shownFields,
+    ...bindingsFields,
     ...saysFields,
     drawings: z
         .array(wordDrawing)
@@ -221,7 +227,9 @@ export const wordTable = z.object({
     start: pointer.describe("Where it is in its text: the one offset a table takes."),
     end: pointer.describe("Where the block after it starts."),
     ...pageFields,
+    ...bindingsFields,
     table: z.string().describe("Its id, a cell's step's `table`."),
+    rowBindings,
     cells: z.array(z.array(wordText)).describe(CELLS),
 });
 
@@ -785,7 +793,17 @@ class Reader {
                 this.text(cell, path, pieces && cellLaid(pieces, ref)),
             );
             const showing = laid?.showing(start.offset, end.offset);
-            return { kind: "table", start, end, ...pagesOf(showing), table: table.id, cells };
+            const rows = rowBindingsOf(table.rows);
+            return {
+                kind: "table",
+                start,
+                end,
+                ...pagesOf(showing),
+                ...bindingsRead(placed),
+                table: table.id,
+                ...(rows.length > 0 ? { rowBindings: rows } : {}),
+                cells,
+            };
         }
         const paragraph = paragraphOf(placed)!;
         const notes: NoteKey[] = [];

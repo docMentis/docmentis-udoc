@@ -20,8 +20,8 @@ function guidesFor(docType: UDocType, readOnly = false): string[] {
 }
 
 test("a document's guides are those for its doc type", () => {
-    assert.deepEqual(guidesFor("presentation"), ["slide-design", "building-slides", "comments"]);
-    assert.deepEqual(guidesFor("wordprocessing"), ["word-styles", "comments"]);
+    assert.deepEqual(guidesFor("presentation"), ["slide-design", "building-slides", "comments", "templates"]);
+    assert.deepEqual(guidesFor("wordprocessing"), ["word-styles", "comments", "templates"]);
     assert.deepEqual(guidesFor("spreadsheet"), ["comments"]);
     assert.deepEqual(guidesFor("portable"), []);
     assert.deepEqual(guidesFor("image"), []);

@@ -4,6 +4,7 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 import { buildingSlides } from "./guides/building-slides.ts";
 import { comments } from "./guides/comments.ts";
 import { slideDesign } from "./guides/slide-design.ts";
+import { templates } from "./guides/templates.ts";
 import { wordStyles } from "./guides/word-styles.ts";
 import type { ToolListOptions } from "./list.ts";
 
@@ -26,7 +27,7 @@ export interface GuideSource extends Guide {
 }
 
 /** Every guide, in the order a model is offered them, each by a name of its own. */
-export const GUIDES: readonly GuideSource[] = [slideDesign, buildingSlides, wordStyles, comments];
+export const GUIDES: readonly GuideSource[] = [slideDesign, buildingSlides, wordStyles, comments, templates];
 
 /**
  * The guides for a document of `docType`, for a host to offer a model with the

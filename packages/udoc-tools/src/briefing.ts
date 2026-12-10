@@ -91,13 +91,16 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "and where, and how tall each text is beside its box; read_text_properties and read_shape_properties " +
             "say how a text and a shape are formatted, as the editing tools set it; render_slides shows how it " +
             "looks: its colors, pictures and charts; render_shapes and render_text show a shape or a text closer, " +
-            "each cropped to it, and render_rect any part of it.",
+            "each cropped to it, and render_rect any part of it. A template's binding places, which a fill " +
+            "writes from data, and an instance's filled values read as `<bind tag='…'>` markup, which " +
+            "list_bindings lists.",
         edits:
             "You can change its text and how it looks, its tables and its speaker notes; where its shapes are and " +
             "their size, fill and outline, and hide or delete them; and its slides: add, copy, move, delete and " +
             "hide them, and put them on another layout. You can't yet add a shape, a picture, a table or a chart, " +
             "change a slide's background, the theme, the slide master or the layouts, or edit a chart, SmartArt, " +
-            "animations or transitions.",
+            "animations or transitions. You can make it a template, bind a template's text and give it sample " +
+            "data, and fill an instance again from new data, as the `templates` guide says.",
         text: true,
     },
     wordprocessing: {
@@ -110,7 +113,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "made it and when; list_styles says what each style sets, and " +
             "read_text_properties and read_shape_properties how a text and a drawing are formatted; render_pages " +
             "shows how its pages look, render_text and render_shapes a text or a drawing closer, each cropped to " +
-            "it, and render_rect any part of a page.",
+            "it, and render_rect any part of a page. A template's binding places, which a fill writes from data, " +
+            "and an instance's filled values read as `<bind tag='…'>` markup, which list_bindings lists.",
         edits:
             "You can change its body's text and how it looks, its paragraphs' styles, its tables' cells, rows and " +
             "columns, and the pictures, text boxes and shapes in its text: fill, outline, hide or delete them. " +
@@ -120,7 +124,9 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "table's columns and a drawing's fill, outline and visibility, which Track Changes can't record, can't " +
             "be changed. accept_tracked_changes and reject_tracked_changes settle tracked changes: someone else's " +
             "only when the person asks, and your own suggestion you withdraw by rejecting it. You can't yet change " +
-            "its headers, footers or footnotes, add a picture, a text box or a table, or change a style itself.",
+            "its headers, footers or footnotes, add a picture, a text box or a table, or change a style itself. " +
+            "You can make it a template, bind a template's text and give it sample data, and fill an instance " +
+            "again from new data, as the `templates` guide says.",
         text: true,
     },
     spreadsheet: {

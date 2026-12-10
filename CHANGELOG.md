@@ -82,8 +82,30 @@ listed once, by package. Its major and minor version are those of the
   groups them, each with who made it and when, its text and where it is, an
   author's or a range's alone; `accept_tracked_changes` and
   `reject_tracked_changes` settle them by id, or all of them.
+- An agent works with a Word document's or a presentation's automation, in
+  each of its three states. `list_bindings` lists its bindings, the data they
+  need and the data it keeps: a template's or an instance's binding places,
+  each with its id, tag, path, where it is and what's wrong with it, or the
+  tags written in a plain document's text, as making a template will read
+  them. In a plain document the agent writes tags with the text tools, and
+  `make_template` makes it a template, with its sample data, refusing while a
+  tag is in a tracked change. In a template, `bind_text` binds text as a
+  variable, a repeat, a condition or a choice, `rebind` binds a binding place
+  by a new tag of its kind, `unbind` takes binding places away, keeping what
+  they hold, and `set_sample_data` gives its sample data. In an instance,
+  `refresh_data` fills it again from new data. Each tag the agent gives is
+  read by the engine's own parser, and refused with its error. The guide
+  `templates` says how, state by state.
 
 #### Changed
+
+- The reads show a template's or an instance's binding places, as they show
+  tracked changes: `<bind tag='{{client.name}}'>` around a binding place's
+  text, `<bind tag='…'/>` for an empty one, `bindings` on the paragraphs and
+  tables a binding place holds whole, `rowBindings` on a table, `binding` on a
+  slide's shape and `bindings` on a slide. `get_editor_state` gives a selected
+  range the binding places it's in. The table tools count the rows a binding
+  place holds, which they skipped.
 
 - `replace_text`, `find_and_replace_text` and `set_table_cells` write only
   what differs, word by word, in a presentation and a Word document alike:

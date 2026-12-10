@@ -1,6 +1,7 @@
 import type { ShapeNode, ShapeTree, TableCellRef, TextStory, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { rowBindings, slideBindingsOf } from "../../binding.ts";
 import { boxOf, concat, lifted, translation } from "../../box.ts";
 import { fitOf, LaidOutText, type ShapesLayout, type TextBodyLayout } from "../../laid-out.ts";
 import {
@@ -92,6 +93,7 @@ export const slideShape = z.object({
         ),
     ...boxFields,
     text: slideText.optional().describe("Its text. Absent for one that says nothing."),
+    rowBindings,
     cells: z.array(z.array(slideText)).optional().describe(CELLS),
     get shapes(): z.ZodOptional<z.ZodArray<z.ZodType<ShapeRead>>> {
         return z
@@ -136,6 +138,14 @@ export const presentationReadSlides = defineTool({
                     .optional()
                     .describe("The name of the slide layout it's built on, such as `Title and Content`."),
                 hidden: z.literal(true).optional().describe("Present for a slide the slide show skips."),
+                bindings: z
+                    .array(z.string())
+                    .optional()
+                    .describe(
+                        "The binding places around whole slides it's in, in a template or an instance, each by " +
+                            "its tag, outermost first: `{{#fund in funds}}`, or a choice's tag and its option's. " +
+                            "Absent for none.",
+                    ),
                 shapes: z.array(slideShape).describe("Its shapes, back to front."),
                 notes: z
                     .array(slideText)
@@ -179,6 +189,8 @@ function slidesRead(session: WasmSession, from: number, to: number | undefined) 
     const slideSize = model.root.slideSize();
     const sized = slideSize !== undefined ? { slideSize: { width: slideSize.width, height: slideSize.height } } : {};
     const layouts = layoutNames(session);
+    // A plain deck has no binding places, and finding them loads every slide.
+    const ranges = model.automation.dump() !== undefined ? model.automation.slideBindingRanges() : [];
     const parts = new Parts(session);
     const slides = [];
     let size = 0;
@@ -190,8 +202,10 @@ function slidesRead(session: WasmSession, from: number, to: number | undefined) 
         const inNotes = new SlideReader({ notes: id }, { slide: n, notes: true });
         const notes = notesOf(model.shapeTree({ notes: id }).dump(), inNotes);
         const own = tree && "group" in tree.root ? tree.root.group.children.map((node) => on.shape(node)) : [];
+        const bindings = slideBindingsOf(ranges, n - 1);
         const slide = {
             ...slideHead(session, id, n, layouts),
+            ...(bindings.length > 0 ? { bindings } : {}),
             shapes: [...(page ? beneath(page, () => parts.of(model.slide(id).slideLayoutId())) : []), ...own],
             ...(notes.length > 0 ? { notes } : {}),
         };

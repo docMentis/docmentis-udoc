@@ -398,7 +398,7 @@ export function tableCells(
     );
 }
 
-/** The rows of `rows`, those inside a content control or custom XML among them. A data binding's rows aren't read. */
+/** The rows of `rows`, those inside a content control, custom XML or a row binding place among them. */
 function rowsOf(rows: readonly TableRow[]): Row[] {
     return regularRowsOf(rows).map(({ row, cells }) => ({
         id: row.id,
@@ -412,15 +412,11 @@ function rowsOf(rows: readonly TableRow[]): Row[] {
 /**
  * The rows of `rows` as the model holds them, each with its cells, as the
  * table tools number them, counting from 1 in order: those inside a content
- * control or custom XML among them, but not a data binding's.
+ * control, custom XML or a row binding place among them, as the engine
+ * counts them, a choice's every option's.
  */
 export function regularRowsOf(rows: readonly TableRow[]): { row: TableRegularRow; cells: TableRegularCell[] }[] {
-    return rows.flatMap((row) => {
-        if ("regular" in row) return [{ row: row.regular, cells: regularCellsOf(row.regular.cells) }];
-        if ("control" in row) return regularRowsOf(row.control.rows ?? []);
-        if ("customXml" in row) return regularRowsOf(row.customXml.rows ?? []);
-        return [];
-    });
+    return [...gridRowsOf(rows)].map((row) => ({ row, cells: regularCellsOf(row.cells) }));
 }
 
 /** The cells of `cells`, those inside a content control or custom XML among them. */

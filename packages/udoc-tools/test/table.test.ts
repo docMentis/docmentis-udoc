@@ -161,10 +161,10 @@ function minter() {
 
 test("a row goes in the list of rows its neighbour is in, like it, merged across as it is", () => {
     const grid = gridOf(nested, "table t", "");
-    // The rows a read numbers: `r0` and `r1`, not the data binding's.
+    // The rows a read numbers: a content control's and a row binding place's too.
     assert.deepEqual(
         grid.rows.map(({ id }) => id),
-        ["r0", "r1"],
+        ["r0", "r1", "r2"],
     );
     assert.deepEqual(rowsInserted(grid, 2, 1, minter()), {
         insertRows: {
@@ -191,10 +191,10 @@ test("a row goes in the list of rows its neighbour is in, like it, merged across
             ],
         },
     });
-    // After the last a read numbers, in its list.
+    // After the last a read numbers, in its list: the row binding place's.
     const after = rowsInserted(grid, undefined, 2, minter());
     assert.ok("insertRows" in after);
-    assert.deepEqual([after.insertRows.parent, after.insertRows.index, after.insertRows.rows.length], ["ctl", 1, 2]);
+    assert.deepEqual([after.insertRows.parent, after.insertRows.index, after.insertRows.rows.length], ["rep", 1, 2]);
 });
 
 test("a column's cells are one for each row of the grid, each like the one beside it, as wide", () => {

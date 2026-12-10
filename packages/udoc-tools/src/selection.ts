@@ -2,9 +2,10 @@ import type { ShapeSelection, ShapeTree, Table, TableSelection, TextSelection, T
 import * as z from "zod";
 
 import { type PointerGiven, ordered, pointer } from "./address.ts";
+import { textTagOf } from "./binding.ts";
 import { type AnyShape, shapesIn } from "./shapes.ts";
 import { cellNumbers, gridOf, tableSelectionText } from "./table.ts";
-import { blocksOf, bodyStory, drawingsOf, readUnits, storyEnd, storyText } from "./text.ts";
+import { bindingRangesIn, blocksOf, bodyStory, drawingsOf, readUnits, storyEnd, storyText } from "./text.ts";
 
 /**
  * A selection, as `get_editor_state` tells it: the engine's, level for level,
@@ -28,7 +29,7 @@ export function cut(text: string): string {
 
 /** What's selected in a text, as told. */
 export type TextTold =
-    | { range: { start: PointerGiven; end: PointerGiven; text: string } }
+    | { range: { start: PointerGiven; end: PointerGiven; text: string; bindings?: string[] | undefined } }
     | { table: { table: string; selection: TableTold } }
     | { drawing: { drawing: string; selection: ShapeTold } };
 
@@ -75,6 +76,14 @@ export const textSelection: z.ZodType<TextTold> = z
                     text: z
                         .string()
                         .describe(`The text selected, ${excerpt}. Empty for a caret, where what they type goes.`),
+                    bindings: z
+                        .array(z.string())
+                        .optional()
+                        .describe(
+                            "The binding places it's in, in a template or an instance, each by its tag, " +
+                                "outermost first, a choice's option after it, as list_bindings lists them. Absent " +
+                                "for none.",
+                        ),
                 })
                 .describe("A range of the text, or a caret in it."),
         }),
@@ -157,6 +166,14 @@ export const shapeSelection: z.ZodType<ShapeTold> = z
     ])
     .meta({ id: "ShapeSelection", description: "What's selected among shapes." });
 
+/** The tags of the binding places in `story` from `start` to `end` is in, outermost first. */
+function bindingsAround(story: TextStory, start: number, end: number): string[] {
+    return [...bindingRangesIn(story).values()]
+        .filter((place) => place.start <= start && end <= place.end)
+        .sort((a, b) => a.start - b.start || b.end - a.end)
+        .map(({ binding }) => textTagOf(binding));
+}
+
 /** A story with no text, as a shape without a text body reads. */
 const EMPTY = { id: "", blocks: [] } as unknown as TextStory;
 
@@ -172,7 +189,15 @@ export function tellText(story: TextStory, selection: TextSelection): TextTold |
         const text = readUnits(story)
             .slice(start.offset, Math.min(end.offset, storyEnd(story)))
             .join("");
-        return { range: { start: given(start), end: given(end), text: cut(text) } };
+        const bindings = bindingsAround(story, start.offset, end.offset);
+        return {
+            range: {
+                start: given(start),
+                end: given(end),
+                text: cut(text),
+                ...(bindings.length > 0 ? { bindings } : {}),
+            },
+        };
     }
     if ("table" in selection) {
         const { offset, table } = selection.table;

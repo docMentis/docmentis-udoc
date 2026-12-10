@@ -44,7 +44,7 @@ test("a tool the document doesn't have is refused, naming those it has", async (
         message:
             "There is no tool `add_chart` for this document. Its tools are `get_editor_state`, `get_structure`, " +
             "`list_slide_layouts`, `read_slides`, `render_slides`, `read_text_properties`, `read_shape_properties`, " +
-            "`render_shapes`, `render_text`, `render_rect`, `find_text`, `list_comments`, " +
+            "`render_shapes`, `render_text`, `render_rect`, `find_text`, `list_comments`, `list_bindings`, " +
             "`find_and_replace_text`, " +
             "`insert_text`, `delete_text`, `replace_text`, `patch_character_properties`, " +
             "`clear_character_properties`, `patch_paragraph_properties`, `clear_paragraph_properties`, " +
@@ -53,7 +53,8 @@ test("a tool the document doesn't have is refused, naming those it has", async (
             "`set_shape_box`, `delete_shapes`, `set_shapes_hidden`, `set_shapes_fill`, `patch_shapes_line`, " +
             "`patch_shapes_text_body_properties`, `add_slide`, `duplicate_slides`, `move_slides`, `delete_slides`, " +
             "`set_slides_hidden`, `set_slides_layout`, " +
-            "`add_comment`, `add_comment_reply`, `set_comment_resolved`, `delete_comments`, `undo`, `redo`.",
+            "`add_comment`, `add_comment_reply`, `set_comment_resolved`, `delete_comments`, `make_template`, " +
+            "`bind_text`, `rebind`, `unbind`, `set_sample_data`, `refresh_data`, `undo`, `redo`.",
     });
     await assert.rejects(callTool(sessionOf("image"), "find_text", { query: "Q3" }), {
         code: "notFound",

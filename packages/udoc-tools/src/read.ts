@@ -12,13 +12,14 @@ import type {
 import * as z from "zod";
 
 import { type PointerGiven, pointer, source } from "./address.ts";
+import { type RowBindingRead, rowBindingsOf, shapeTagOf, textTagOf } from "./binding.ts";
 import { boxOf } from "./box.ts";
 import type { LaidOutText, ShapesLayout, Shown, TableLayout, TextBodyLayout } from "./laid-out.ts";
 import { anyShape, kindOf, SHAPE_KINDS, type ShapeKind } from "./shapes.ts";
 import { sourceUri, type TextSource } from "./source.ts";
 import type { CellStep } from "./steps.ts";
 import { gridOf } from "./table.ts";
-import { blocksOf, bodyStory, type PlacedBlock, revisedLeavesOf, storyText } from "./text.ts";
+import { blocksOf, bodyStory, idOf, type PlacedBlock, storyText, type Wrap, wrappedLeavesOf } from "./text.ts";
 
 /**
  * Text, tables and shapes as the reads give them, alike in every doc type, as
@@ -44,6 +45,7 @@ export interface ParagraphRead {
     kind: "paragraph";
     start: PointerGiven;
     end: PointerGiven;
+    bindings?: string[] | undefined;
     text: string;
     source: string;
 }
@@ -74,6 +76,7 @@ export interface ShapeHead {
     name: string;
     kind: ShapeKind;
     hidden?: true | undefined;
+    binding?: string | undefined;
     alt?: string | undefined;
 }
 
@@ -85,6 +88,7 @@ export interface ShapeRead<Text> extends ShapeHead {
     height?: number | undefined;
     rotation?: number | undefined;
     text?: Text | undefined;
+    rowBindings?: RowBindingRead[] | undefined;
     cells?: Text[][] | undefined;
     shapes?: ShapeRead<Text>[] | undefined;
 }
@@ -120,6 +124,18 @@ export const shownFields = {
         .describe("How many lines it takes as laid out, on all its pages, where it takes more than one."),
 };
 
+/** The block binding places a paragraph or a table is in: a field before what it says, in every doc type. */
+export const bindingsFields = {
+    bindings: z
+        .array(z.string())
+        .optional()
+        .describe(
+            "The binding places around whole paragraphs it's in, in a template or an instance, each by its tag, " +
+                "outermost first: `{{#fund in funds}}`, or a choice's `{{#choose fund.rating}}` and its option's " +
+                '`{{:when "low"}}`. Absent for none.',
+        ),
+};
+
 /** What a paragraph says, and where that is: its last fields but what it holds, in every doc type. */
 export const saysFields = {
     text: z
@@ -127,13 +143,17 @@ export const saysFields = {
         .describe(
             "What it says, empty for an empty paragraph, with tracked changes as markup and a note's mark, " +
                 "`[^id]`, where it's referenced: a line break a line's end, `\\n`, a page break a form feed, " +
-                "`\\f`, and a field its result as last updated.",
+                "`\\f`, and a field its result as last updated. In a template or an instance, a binding place " +
+                "within it is `<bind tag='…'>` markup around what it holds, by its tag: " +
+                "`<bind tag='{{client.name}}'/>` for a template's variable, which holds only its placeholder, and " +
+                "`<bind tag='{{client.name}}'>Alice</bind>` for an instance's, filled; braces typed outside it are " +
+                "only text. A choice holds each option it has as a `<bind>` of its own.",
         ),
     source: source.describe("Where its text is."),
 };
 
 /** The fields of a paragraph as a read gives it, in every doc type, in order: where it is, how it shows, what it says. */
-export const paragraphFields = { ...paragraphHead, ...shownFields, ...saysFields };
+export const paragraphFields = { ...paragraphHead, ...shownFields, ...bindingsFields, ...saysFields };
 
 /** How a box's text fits it, as a read gives it. */
 export const fit = z
@@ -173,6 +193,13 @@ export const shapeFields = {
                 "for a 3D model; `group` for several; `connector`.",
         ),
     hidden: z.literal(true).optional().describe("Present for a hidden one."),
+    binding: z
+        .string()
+        .optional()
+        .describe(
+            "In a template or an instance, the binding that keeps it shown or hides it, by its tag, such as " +
+                "`{{#if deal.hasFees}}`. Absent for none.",
+        ),
     alt: z.string().optional().describe("Its alternative text, which describes a picture to who can't see it."),
 };
 
@@ -259,18 +286,25 @@ export function says(story: TextStory | undefined): story is TextStory {
  */
 export function paragraphRead(
     story: TextStory,
-    { start, end }: PlacedBlock,
+    placed: PlacedBlock,
     paragraph: TextParagraph,
     where: TextSource,
     notes: NoteKey[] = [],
 ): ParagraphRead {
+    const { start, end } = placed;
     return {
         kind: "paragraph",
         start,
         end,
+        ...bindingsRead(placed),
         text: paragraphMarked(paragraph, notes),
         source: sourceUri({ ...where, story: story.id, start: start.offset, end: end.offset }),
     };
+}
+
+/** The block binding places `placed` is in, as a read gives them: by their tags. Nothing for none. */
+export function bindingsRead({ bindings }: PlacedBlock): { bindings?: string[] } {
+    return bindings.length > 0 ? { bindings: bindings.map(textTagOf) } : {};
 }
 
 /**
@@ -329,7 +363,11 @@ export function cellsRead<const At extends readonly unknown[], Cell>(
     );
 }
 
-/** What a shape says of itself, read: its id, here `id`, name and kind, whether it's hidden, and its alt text. */
+/**
+ * What a shape says of itself, read: its id, here `id`, name and kind,
+ * whether it's hidden, the binding that keeps it shown or hides it, and its
+ * alt text.
+ */
 export function shapeHead(id: string, nonVisual: ShapeNonVisualProperties, kind: ShapeKind): ShapeHead {
     const alt = nonVisual.description?.trim();
     return {
@@ -337,6 +375,7 @@ export function shapeHead(id: string, nonVisual: ShapeNonVisualProperties, kind:
         name: nonVisual.name,
         kind,
         ...(nonVisual.hidden ? { hidden: true as const } : {}),
+        ...(nonVisual.binding ? { binding: shapeTagOf(nonVisual.binding) } : {}),
         ...(alt ? { alt } : {}),
     };
 }
@@ -373,7 +412,14 @@ export function shapeRead<Text, Own extends object = object>(
     if ("group" in node) {
         return { ...shape, shapes: node.group.children.map((child) => shapeRead(child, layout, reading)) };
     }
-    if (graphic && "table" in graphic) return { ...shape, cells: reading.cells(id, graphic.table, layout?.table(id)) };
+    if (graphic && "table" in graphic) {
+        const rows = rowBindingsOf(graphic.table.rows);
+        return {
+            ...shape,
+            ...(rows.length > 0 ? { rowBindings: rows } : {}),
+            cells: reading.cells(id, graphic.table, layout?.table(id)),
+        };
+    }
     const story = bodyStory(textBody);
     return says(story) ? { ...shape, text: reading.text(id, story, layout?.textBody(id)) } : shape;
 }
@@ -387,42 +433,78 @@ export interface NoteKey {
 /**
  * `paragraph`'s text as a read gives it: as it reads, with what tracked
  * changes add and take away in `<ins>` and `<del>`, by who and when, a move's
- * `moved`, and its end, `¶`, where a change adds or takes it away; a line
- * break as `\n` and a page break as `\f`; a field as its result; and a note
- * `[^id]` where it's referenced, the note going on `notes`.
+ * `moved`, and its end, `¶`, where a change adds or takes it away; a binding
+ * place in `<bind>` by its tag, a variable's placeholder as nothing inside
+ * it; a line break as `\n` and a page break as `\f`; a field as its result;
+ * and a note `[^id]` where it's referenced, the note going on `notes`.
  */
 function paragraphMarked(paragraph: TextParagraph, notes: NoteKey[]): string {
     const pieces: Piece[] = [];
-    for (const [span, revisions] of revisedLeavesOf(paragraph.spans)) {
+    for (const [span, wraps] of wrappedLeavesOf(paragraph.spans)) {
         const text = spanText(span, notes);
-        if (text) pieces.push({ tags: revisions.map(openTag), text });
+        // A placeholder says nothing, but shows where its binding place is.
+        if (text || "placeholder" in span) pieces.push({ tags: wraps.map(tagOfWrap), text });
     }
     const mark = paragraph.end !== undefined && paragraph.end !== "none" ? (paragraph.end.mark.revisions ?? []) : [];
-    for (const revision of mark) pieces.push({ tags: [openTag(revision)], text: "¶" });
+    for (const revision of mark) pieces.push({ tags: [revisionTag(revision)], text: "¶" });
     return marked(pieces);
 }
 
-/** A run of text and the tracked changes it's in, each as the tag that opens it, outermost first. */
+/** A run of text and the markup it's in, each as the tag that opens it, outermost first. */
 interface Piece {
-    readonly tags: readonly string[];
+    readonly tags: readonly Tag[];
     readonly text: string;
 }
 
-/** `pieces`, one after another, each in its changes' tags: a tag the next is in too left open for it. */
-function marked(pieces: readonly Piece[]): string {
-    let open: readonly string[] = [];
-    let out = "";
-    for (const { tags, text } of pieces) {
-        let kept = 0;
-        while (kept < open.length && kept < tags.length && open[kept] === tags[kept]) kept++;
-        out += open.slice(kept).reverse().map(closeTag).join("") + tags.slice(kept).join("") + text;
-        open = tags;
-    }
-    return out + [...open].reverse().map(closeTag).join("");
+/**
+ * Markup around a run of text, as a read writes it: what opens it and closes
+ * it, what it's written as with nothing in it, where that's shorter, and what
+ * it's the same markup as the next run's by.
+ */
+interface Tag {
+    readonly key: string;
+    readonly open: string;
+    readonly close: string;
+    readonly empty?: string;
 }
 
-/** The tag opening `revision`'s text: `<ins>` or `<del>`, `moved` for a move's, by who and when. */
-function openTag(revision: TextRevision): string {
+/** `pieces`, one after another, each in its markup's tags: a tag the next is in too left open for it. */
+function marked(pieces: readonly Piece[]): string {
+    let open: readonly Tag[] = [];
+    const out: string[] = [];
+    const close = (tags: readonly Tag[]) => {
+        for (const tag of [...tags].reverse()) {
+            // Nothing written since it opened: written empty, where it has a way to be.
+            if (tag.empty !== undefined && out.at(-1) === tag.open) out[out.length - 1] = tag.empty;
+            else out.push(tag.close);
+        }
+    };
+    for (const { tags, text } of pieces) {
+        let kept = 0;
+        while (kept < open.length && kept < tags.length && open[kept]!.key === tags[kept]!.key) kept++;
+        close(open.slice(kept));
+        out.push(...tags.slice(kept).map(({ open }) => open));
+        if (text) out.push(text);
+        open = tags;
+    }
+    close(open);
+    return out.join("");
+}
+
+/** The tag of `wrap`, what a run of text is in. */
+function tagOfWrap(wrap: Wrap): Tag {
+    if ("revision" in wrap) return revisionTag(wrap.revision);
+    const tag = textTagOf(wrap.binding);
+    return {
+        key: `bind ${idOf(wrap.binding)}`,
+        open: `<bind tag='${tag}'>`,
+        close: "</bind>",
+        empty: `<bind tag='${tag}'/>`,
+    };
+}
+
+/** The tag of `revision`'s text: `<ins>` or `<del>`, `moved` for a move's, by who and when. */
+function revisionTag(revision: TextRevision): Tag {
     const [kind, { author, date }] =
         "insertion" in revision
             ? (["ins", revision.insertion] as const)
@@ -431,12 +513,8 @@ function openTag(revision: TextRevision): string {
               : "moveTo" in revision
                 ? (["ins moved", revision.moveTo] as const)
                 : (["del moved", revision.moveFrom] as const);
-    return `<${kind}${author !== undefined ? ` by="${author}"` : ""}${date !== undefined ? ` date="${date}"` : ""}>`;
-}
-
-/** The tag closing the one `open` opens. */
-function closeTag(open: string): string {
-    return open.startsWith("<ins") ? "</ins>" : "</del>";
+    const open = `<${kind}${author !== undefined ? ` by="${author}"` : ""}${date !== undefined ? ` date="${date}"` : ""}>`;
+    return { key: open, open, close: kind.startsWith("ins") ? "</ins>" : "</del>" };
 }
 
 /** What `span`, a leaf, reads as in a paragraph's text; a note's reference its mark, the note going on `notes`. */

@@ -2,6 +2,7 @@ import type * as z from "zod";
 
 import type { Tool } from "./tool.ts";
 import type { Versioned } from "./version.ts";
+import { bindingTools, listBindings } from "./tools/drawing/binding/index.ts";
 import { commentTools, listComments } from "./tools/drawing/comment/index.ts";
 import { readShapeProperties, renderShapes, shapeTools } from "./tools/drawing/shape/index.ts";
 import { tableTools } from "./tools/drawing/table/index.ts";
@@ -17,6 +18,7 @@ import { portableReadPages } from "./tools/portable/read-pages.ts";
 import { portableRenderPages } from "./tools/portable/render-pages.ts";
 import { portableRenderRect } from "./tools/portable/render-rect.ts";
 import { presentationAddSlide } from "./tools/presentation/add-slide.ts";
+import { presentationBindings } from "./tools/presentation/bindings.ts";
 import { presentationComments } from "./tools/presentation/comments.ts";
 import { presentationDeleteSlides } from "./tools/presentation/delete-slides.ts";
 import { presentationDuplicateSlides } from "./tools/presentation/duplicate-slides.ts";
@@ -43,6 +45,7 @@ import { spreadsheetReadCellProperties } from "./tools/spreadsheet/read-cell-pro
 import { spreadsheetReadCells } from "./tools/spreadsheet/read-cells.ts";
 import { spreadsheetRenderRange } from "./tools/spreadsheet/render-range.ts";
 import { undo } from "./tools/undo.ts";
+import { wordprocessingBindings } from "./tools/wordprocessing/bindings.ts";
 import { wordprocessingComments } from "./tools/wordprocessing/comments.ts";
 import { wordprocessingFindText } from "./tools/wordprocessing/find-text.ts";
 import { wordprocessingGetEditorState } from "./tools/wordprocessing/get-editor-state.ts";
@@ -104,6 +107,8 @@ const CATALOG = [
     listComments(wordprocessingComments),
     wordprocessingListTrackedChanges,
     listComments(spreadsheetComments),
+    listBindings(presentationBindings),
+    listBindings(wordprocessingBindings),
     ...textTools(presentationText),
     ...textTools(wordprocessingText),
     setParagraphStyle(wordprocessingText),
@@ -123,6 +128,8 @@ const CATALOG = [
     ...commentTools(spreadsheetComments),
     wordprocessingAcceptTrackedChanges,
     wordprocessingRejectTrackedChanges,
+    ...bindingTools(presentationBindings),
+    ...bindingTools(wordprocessingBindings),
     undo,
     redo,
 ] as const;

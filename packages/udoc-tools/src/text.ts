@@ -1,6 +1,7 @@
 import type {
     Revision,
     TableRowRevision,
+    TextBinding,
     TextBlock,
     TextBody,
     TextCharacterProperties,
@@ -41,6 +42,25 @@ export function bodyStory(body: TextBody | null | undefined): TextStory | undefi
  */
 export function storyUnits(story: TextStory): string[] {
     return walk(story).units;
+}
+
+/**
+ * `story`'s own text as the engine's own reads give it, a character for each
+ * of its offsets: a run's text as it is, what a tracked change deletes too; a
+ * paragraph's end `\n`, a line break `\u000B`, a tab `\t`, and anything else
+ * `\uFFFC`. What the engine reads tags in, so a tag's offsets in it are the
+ * story's.
+ */
+export function engineText(story: TextStory): string {
+    const walked = walk(story);
+    const characters = walked.units.map((unit): string => (unit === "\t" ? "\t" : unit === "\n" ? "\u000B" : "\uFFFC"));
+    for (const { start, run } of walked.regulars) {
+        Array.from(run.text).forEach((character, i) => (characters[start + i] = character));
+    }
+    for (const { block, end } of walked.blocks) {
+        if ("paragraph" in block && block.paragraph.end !== "none") characters[end.offset] = "\n";
+    }
+    return characters.join("");
 }
 
 /** `story`'s text, as a reader reads it, and as the engine copies it: short of its last paragraph's end. */
@@ -100,19 +120,21 @@ export type FlowBlock = Extract<TextBlock, { paragraph: unknown }> | Extract<Tex
  * control, custom XML or a data binding too, in place of what holds them.
  */
 export function* flowOf(blocks: readonly TextBlock[]): Generator<FlowBlock> {
-    for (const [block] of marked(blocks, undefined)) yield block;
+    for (const [block] of marked(blocks, undefined, [])) yield block;
 }
 
 /**
  * A block of a story's flow, where it is: a paragraph from its first offset
  * to its end, short of its mark, or a table, the one offset it takes; and the
  * innermost markup it's in, a content control, say, which a pointer at its
- * edge names to be inside it.
+ * edge names to be inside it. Beside it, the block binding places it's in,
+ * outermost first: a choice's option after its choice.
  */
 export interface PlacedBlock {
     readonly block: FlowBlock;
     readonly start: TextStoryPointer;
     readonly end: TextStoryPointer;
+    readonly bindings: readonly TextBinding[];
 }
 
 /**
@@ -571,18 +593,18 @@ function walking(reading: boolean): Walk {
 
 function walk(story: TextStory, reading = false): Walk {
     const walked = walking(reading);
-    for (const [block, markup] of marked(story.blocks, undefined)) {
+    for (const [block, markup, bindings] of marked(story.blocks, undefined, [])) {
         const at = (offset: number): TextStoryPointer => (markup !== undefined ? { offset, markup } : { offset });
         const start = walked.units.length;
         if ("table" in block) {
             walked.objects.push(start);
             walked.units.push("");
-            walked.blocks.push({ block, start: at(start), end: at(start + 1) });
+            walked.blocks.push({ block, start: at(start), end: at(start + 1), bindings });
             continue;
         }
         const { spans, end } = block.paragraph;
         countSpans(spans, walked);
-        walked.blocks.push({ block, start: at(start), end: at(walked.units.length) });
+        walked.blocks.push({ block, start: at(start), end: at(walked.units.length), bindings });
         // A paragraph ends with its mark unless it says it has none; read, a mark a
         // tracked change takes away is nothing, its paragraph joining the next.
         if (end !== "none") walked.units.push(reading && (end?.mark.revisions ?? []).some(removes) ? "" : "\n");
@@ -603,22 +625,37 @@ function endsWithMark(blocks: readonly TextBlock[]): boolean {
 /**
  * The paragraphs and tables of `blocks`, in reading order, each with the
  * innermost markup it's in, `markup` where it's in none of `blocks`' own: a
- * content control, custom XML, or a data binding's place.
+ * content control, custom XML, or a data binding's place; and the block
+ * binding places it's in, `bindings` and those of `blocks`, outermost first.
  */
-function* marked(blocks: readonly TextBlock[], markup: string | undefined): Generator<[FlowBlock, string | undefined]> {
+function* marked(
+    blocks: readonly TextBlock[],
+    markup: string | undefined,
+    bindings: readonly TextBinding[],
+): Generator<[FlowBlock, string | undefined, readonly TextBinding[]]> {
     for (const block of blocks) {
-        if ("paragraph" in block || "table" in block) yield [block, markup];
-        else if ("control" in block) yield* marked(block.control.blocks ?? [], block.control.control.id);
-        else if ("customXml" in block) yield* marked(block.customXml.blocks ?? [], block.customXml.customXml.id);
-        else {
+        if ("paragraph" in block || "table" in block) yield [block, markup, bindings];
+        else if ("control" in block) yield* marked(block.control.blocks ?? [], block.control.control.id, bindings);
+        else if ("customXml" in block) {
+            yield* marked(block.customXml.blocks ?? [], block.customXml.customXml.id, bindings);
+        } else {
             const binding = block.binding;
             if ("choice" in binding) {
                 const { options = [], otherwise } = binding.choice;
-                for (const option of options) yield* marked(option.blocks ?? [], option.binding.id);
-                if (otherwise) yield* marked(otherwise.blocks ?? [], otherwise.binding.id);
+                const choice = [...bindings, { choice: binding.choice.binding }];
+                for (const option of options) {
+                    yield* marked(option.blocks ?? [], option.binding.id, [...choice, { option: option.binding }]);
+                }
+                if (otherwise) {
+                    const held = [...choice, { otherwise: otherwise.binding }];
+                    yield* marked(otherwise.blocks ?? [], otherwise.binding.id, held);
+                }
             } else {
-                const place = "repeat" in binding ? binding.repeat : binding.condition;
-                yield* marked(place.blocks ?? [], place.binding.id);
+                const [place, held]: [{ blocks?: TextBlock[] }, TextBinding] =
+                    "repeat" in binding
+                        ? [binding.repeat, { repeat: binding.repeat.binding }]
+                        : [binding.condition, { condition: binding.condition.binding }];
+                yield* marked(place.blocks ?? [], idOf(held), [...bindings, held]);
             }
         }
     }
@@ -666,29 +703,99 @@ function* leavesOf(spans: readonly TextSpan[]): Generator<[TextSpan, boolean]> {
  * The spans of `spans` that hold no others, in order, as `leavesOf` gives
  * them, each with the tracked changes it's in, outermost first.
  */
-export function* revisedLeavesOf(
+export function* revisedLeavesOf(spans: readonly TextSpan[]): Generator<[TextSpan, readonly TextRevision[]]> {
+    for (const [span, wraps] of wrappedLeavesOf(spans)) {
+        yield [span, wraps.flatMap((wrap) => ("revision" in wrap ? [wrap.revision] : []))];
+    }
+}
+
+/** What a leaf of a paragraph's spans is in that a read marks: a tracked change, or a binding place. */
+export type Wrap = { readonly revision: TextRevision } | { readonly binding: TextBinding };
+
+/**
+ * The spans of `spans` that hold no others, in order, as `leavesOf` gives
+ * them, each with the tracked changes and binding places it's in, outermost
+ * first, `wraps` before them: a choice's option after its choice, and only
+ * the options and otherwise the choice holds.
+ */
+export function* wrappedLeavesOf(
     spans: readonly TextSpan[],
-    revisions: readonly TextRevision[] = [],
-): Generator<[TextSpan, readonly TextRevision[]]> {
+    wraps: readonly Wrap[] = [],
+): Generator<[TextSpan, readonly Wrap[]]> {
     for (const span of spans) {
-        if ("control" in span) yield* revisedLeavesOf(span.control.spans ?? [], revisions);
-        else if ("customXml" in span) yield* revisedLeavesOf(span.customXml.spans ?? [], revisions);
-        else if ("smartTag" in span) yield* revisedLeavesOf(span.smartTag.spans ?? [], revisions);
+        if ("control" in span) yield* wrappedLeavesOf(span.control.spans ?? [], wraps);
+        else if ("customXml" in span) yield* wrappedLeavesOf(span.customXml.spans ?? [], wraps);
+        else if ("smartTag" in span) yield* wrappedLeavesOf(span.smartTag.spans ?? [], wraps);
         else if ("revision" in span) {
-            yield* revisedLeavesOf(span.revision.spans ?? [], [...revisions, span.revision.revision]);
+            yield* wrappedLeavesOf(span.revision.spans ?? [], [...wraps, { revision: span.revision.revision }]);
         } else if ("binding" in span) {
             const binding = span.binding;
             if ("choice" in binding) {
                 const { options = [], otherwise } = binding.choice;
-                for (const option of options) yield* revisedLeavesOf(option.spans ?? [], revisions);
-                yield* revisedLeavesOf(otherwise?.spans ?? [], revisions);
+                const choice = [...wraps, { binding: { choice: binding.choice.binding } }];
+                for (const option of options) {
+                    yield* wrappedLeavesOf(option.spans ?? [], [...choice, { binding: { option: option.binding } }]);
+                }
+                if (otherwise) {
+                    const held = [...choice, { binding: { otherwise: otherwise.binding } }];
+                    yield* wrappedLeavesOf(otherwise.spans ?? [], held);
+                }
             } else {
-                const inner =
-                    "variable" in binding ? binding.variable : "repeat" in binding ? binding.repeat : binding.condition;
-                yield* revisedLeavesOf(inner.spans ?? [], revisions);
+                const [inner, held]: [{ spans?: TextSpan[] }, TextBinding] =
+                    "variable" in binding
+                        ? [binding.variable, { variable: binding.variable.binding }]
+                        : "repeat" in binding
+                          ? [binding.repeat, { repeat: binding.repeat.binding }]
+                          : [binding.condition, { condition: binding.condition.binding }];
+                yield* wrappedLeavesOf(inner.spans ?? [], [...wraps, { binding: held }]);
             }
-        } else yield [span, revisions];
+        } else yield [span, wraps];
     }
+}
+
+/**
+ * Where each binding place in `story`'s own text is, by its id, its options'
+ * and otherwise's too: from its first offset to its last's end, a block
+ * binding place's from its first block's start to its last's end, short of
+ * its mark; with the binding it is, and its level. Those in a cell's text or
+ * a text box's are that text's.
+ */
+export function bindingRangesIn(
+    story: TextStory,
+): Map<string, { start: number; end: number; binding: TextBinding; level: "span" | "block" }> {
+    const ranges = new Map<string, { start: number; end: number; binding: TextBinding; level: "span" | "block" }>();
+    const cover = (binding: TextBinding, start: number, end: number, level: "span" | "block") => {
+        const id = idOf(binding);
+        const range = ranges.get(id);
+        ranges.set(
+            id,
+            range
+                ? { ...range, start: Math.min(range.start, start), end: Math.max(range.end, end) }
+                : { start, end, binding, level },
+        );
+    };
+    for (const { block, start, end, bindings } of blocksOf(story)) {
+        for (const binding of bindings) cover(binding, start.offset, end.offset, "block");
+        if ("table" in block) continue;
+        let at = start.offset;
+        for (const [span, wraps] of wrappedLeavesOf(block.paragraph.spans)) {
+            // As the walk counts: a run's characters, and one for anything else.
+            const length = "regular" in span ? Array.from(span.regular.text).length : 1;
+            for (const wrap of wraps) if ("binding" in wrap) cover(wrap.binding, at, at + length, "span");
+            at += length;
+        }
+    }
+    return ranges;
+}
+
+/** The id of `binding`, a binding in text of any kind. */
+export function idOf(binding: TextBinding): string {
+    if ("variable" in binding) return binding.variable.id;
+    if ("repeat" in binding) return binding.repeat.id;
+    if ("condition" in binding) return binding.condition.id;
+    if ("choice" in binding) return binding.choice.id;
+    if ("option" in binding) return binding.option.id;
+    return binding.otherwise.id;
 }
 
 /** Whether `revision` takes its text away from where it is: a deletion, or a move's source. */

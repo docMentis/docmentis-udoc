@@ -35,6 +35,7 @@ test("a document's tools come with their input and output as JSON Schema", () =>
             { name: "render_rect", readOnly: true },
             { name: "find_text", readOnly: true },
             { name: "list_comments", readOnly: true },
+            { name: "list_bindings", readOnly: true },
             { name: "find_and_replace_text", readOnly: false },
             { name: "insert_text", readOnly: false },
             { name: "delete_text", readOnly: false },
@@ -67,6 +68,12 @@ test("a document's tools come with their input and output as JSON Schema", () =>
             { name: "add_comment_reply", readOnly: false },
             { name: "set_comment_resolved", readOnly: false },
             { name: "delete_comments", readOnly: false },
+            { name: "make_template", readOnly: false },
+            { name: "bind_text", readOnly: false },
+            { name: "rebind", readOnly: false },
+            { name: "unbind", readOnly: false },
+            { name: "set_sample_data", readOnly: false },
+            { name: "refresh_data", readOnly: false },
             { name: "undo", readOnly: false },
             { name: "redo", readOnly: false },
         ],
@@ -127,6 +134,7 @@ test("a document open read-only keeps the tools that only read", () => {
             "render_rect",
             "find_text",
             "list_comments",
+            "list_bindings",
         ],
     );
 });
