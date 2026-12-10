@@ -24,6 +24,15 @@ listed once, by package. Its major and minor version are those of the
   styles: the style each is based on, what it sets of its own in the patch
   tools' vocabulary, and how much of the body is in it; and the document's
   defaults.
+- `render_shapes`, in a presentation or a Word document, draws shapes on a
+  slide, or drawings in a Word document's text, by the ids the shape tools
+  take: each cropped to what it paints on its slide or page, its shadow and
+  outline included, with 12 points around it, given back with its rect and
+  scale.
+- `render_text` draws a text the text tools edit, by their address and
+  range: each slide or page showing some of the range, cropped to the lines
+  of the paragraphs and tables it runs through, ten pages a call, saying
+  where to go on.
 
 #### Changed
 

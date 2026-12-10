@@ -18,7 +18,8 @@ export const slideDesign: GuideSource = {
         "read_slides says what's on a slide and where, not how it looks. Render a slide with render_slides before " +
             "you change how it looks, and again after, and fix what you see: text running out of its box or off " +
             "the slide, shapes that overlap and shouldn't, a gap where something was deleted. Render the slides " +
-            "you're working on, not all of them: a picture costs as much as some 800 tokens of text.",
+            "you're working on, not all of them: a picture costs as much as some 800 tokens of text. To see a " +
+            "shape or a text closer, render_shapes and render_text crop to it.",
 
         "## Use the layouts",
 

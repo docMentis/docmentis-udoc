@@ -8,7 +8,14 @@ import { drawingsOf } from "../../text.ts";
 import type { OfficeShapes, ShapesAt } from "../drawing/shape/office.ts";
 import { SECTION_TEXT_ERRORS, type SectionTextPath, sectionTextAt, sectionTextPath } from "./address.ts";
 import { type ShapePropertiesRead, shapePropertiesRead } from "../../read-properties.ts";
-import { type DrawingRead, wordDrawing, wordDrawingsPropertiesRead, wordDrawingsRead } from "./read-text.ts";
+import { wordprocessingPages } from "./pages.ts";
+import {
+    type DrawingRead,
+    wordDrawing,
+    wordDrawingsAreas,
+    wordDrawingsPropertiesRead,
+    wordDrawingsRead,
+} from "./read-text.ts";
 
 /** Where shapes are in a Word document: the text they're drawn in, and their drawings' ids. */
 const address = {
@@ -58,6 +65,12 @@ export const wordprocessingShapes = {
     readProperties: (session, { at, drawings }) => ({
         drawings: wordDrawingsPropertiesRead(session, at, [...new Set(drawings)]),
     }),
+    named: "drawings",
+    pages: { ...wordprocessingPages, noun: "page" },
+    areas: (session, { at, drawings }) => wordDrawingsAreas(session, at, [...new Set(drawings)]),
+    unlaid:
+        "Drawings in a table cell or a text box aren't laid out where the tools find them: render_pages renders " +
+        "the pages whole.",
 } as const satisfies OfficeShapes<typeof address, (typeof SECTION_TEXT_ERRORS)[number], typeof now, typeof properties>;
 
 /**

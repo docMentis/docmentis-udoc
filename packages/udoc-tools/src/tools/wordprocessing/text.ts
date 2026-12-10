@@ -8,9 +8,11 @@ import {
     type WordTextRead,
     wordText,
     wordTextProperties,
+    wordTextAreas,
     wordTextPropertiesRead,
     wordTextRead,
 } from "./read-text.ts";
+import { wordprocessingPages } from "./pages.ts";
 import { paragraphStyle } from "./styles.ts";
 
 /** A paragraph a tool writes in a Word document: its text, and its style. */
@@ -49,6 +51,11 @@ export const wordprocessingText = {
     readText: (session, { at }, stretches) => wordTextRead(session, at, stretches),
     properties: wordTextProperties,
     readProperties: (session, { at }, stretch) => wordTextPropertiesRead(session, at, stretch),
+    pages: { ...wordprocessingPages, noun: "page" },
+    areas: (session, { at }, range) => wordTextAreas(session, at, range),
+    unlaid:
+        "the tools find the body's text laid out, its table cells' and its text boxes', no deeper, and a text box's " +
+        "only where the layout places it. render_pages renders the pages whole.",
     whole: ({ at }) => at.length > 1,
     style: paragraphStyle,
     addressOf: sectionStepsOf,

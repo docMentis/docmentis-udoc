@@ -7,7 +7,14 @@ import { findShape } from "../../shapes.ts";
 import type { OfficeShapes, ShapesAt } from "../drawing/shape/office.ts";
 import { type SlideShapesPath, slideShapesPath, treeAt } from "./address.ts";
 import { type ShapePropertiesRead, shapePropertiesRead } from "../../read-properties.ts";
-import { type ShapeRead, slideShape, slideShapesPropertiesRead, slideShapesRead } from "./read-slides.ts";
+import { presentationSlides } from "./place.ts";
+import {
+    type ShapeRead,
+    slideShape,
+    slideShapesAreas,
+    slideShapesPropertiesRead,
+    slideShapesRead,
+} from "./read-slides.ts";
 import { slideNamed } from "./slides.ts";
 
 /**
@@ -65,6 +72,10 @@ export const presentationShapes = {
     readProperties: (session, { at: [first], shapes }) => ({
         shapes: slideShapesPropertiesRead(session, first, [...new Set(shapes)]),
     }),
+    named: "shapes",
+    pages: { ...presentationSlides, noun: "slide" },
+    areas: (session, { at: [first], shapes }) => slideShapesAreas(session, first, [...new Set(shapes)]),
+    unlaid: "A slide's speaker notes aren't laid out on it: render_slides renders the slide.",
 } as const satisfies OfficeShapes<typeof address, "no_slide" | "no_shape", typeof now, typeof properties>;
 
 /**

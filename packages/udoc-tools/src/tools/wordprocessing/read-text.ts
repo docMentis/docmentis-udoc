@@ -10,9 +10,9 @@ import type {
 import * as z from "zod";
 
 import { type PointerGiven, pointer } from "../../address.ts";
-import { round } from "../../box.ts";
+import { concat, lifted, round, translation } from "../../box.ts";
 import { ToolError } from "../../error.ts";
-import { fitOf, LaidOutText, type Showing, type TableLayout, type TextBodyLayout } from "../../laid-out.ts";
+import { fitOf, LaidOutText, type Showing, type TextBodyLayout } from "../../laid-out.ts";
 import {
     boxFields,
     CELLS,
@@ -48,7 +48,9 @@ import {
     type StoryRuns,
     textPropertiesRead,
 } from "../../read-properties.ts";
+import { type PageArea, type ShapeArea, textAreas } from "../../render.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
+import { shapeIdOf } from "../../shapes.ts";
 import { blocksOf, drawingsIn, drawingsOf, type PlacedBlock, storyUnits } from "../../text.ts";
 import { type ParagraphName, pageParagraphProperties, paragraphProperties } from "../../text-properties.ts";
 import { gridOf } from "../../table.ts";
@@ -64,7 +66,7 @@ import {
     sectionTextAt,
     sectionTextPath,
 } from "./address.ts";
-import { BodyLayout, type DrawingLayout } from "./body-layout.ts";
+import { BodyLayout, type DrawingLayout, type TablePiece } from "./body-layout.ts";
 import { bodyParagraphs, placeKey } from "./order.ts";
 
 /** The most characters of blocks one call gives back, as JSON: some 15,000 tokens. */
@@ -583,6 +585,42 @@ export function wordDrawingsPropertiesRead(
     });
 }
 
+/**
+ * Where the blocks of the text `at` reaches from the one `range` starts in to
+ * the one it ends in show, on each page, as render_text renders them.
+ * Undefined for a text the body's layout doesn't lay out: one deeper than a
+ * cell or a text box in the body, or one it places nowhere.
+ */
+export function wordTextAreas(
+    session: WasmSession,
+    at: SectionTextPath,
+    range: { start: number; end: number },
+): PageArea[] | undefined {
+    const { story } = sectionTextAt(session, at);
+    const { laid } = story ? readerAt(session, at).laidAt(at) : {};
+    return story && laid && textAreas(story, laid, range).map(({ tag, rect, from }) => ({ n: tag, rect, from }));
+}
+
+/**
+ * Where drawings `ids` in the text `at` reaches paint on their pages, as
+ * render_shapes renders them, each by its drawing's id. Undefined where the
+ * body's layout doesn't lay them out: in a cell or a text box.
+ */
+export function wordDrawingsAreas(
+    session: WasmSession,
+    at: SectionTextPath,
+    ids: readonly string[],
+): ShapeArea[] | undefined {
+    if (at.length > 1 || !("section" in at[0])) return undefined;
+    const { story } = sectionTextAt(session, at);
+    const reader = readerAt(session, at);
+    return ids.map((id) => {
+        const area = story && reader.drawingArea(story, at, id);
+        if (!area) throw new Error(`The text has no drawing ${id}.`);
+        return area;
+    });
+}
+
 /** Drawings `ids` in the text `at` reaches, as read_text reads them now. */
 export function wordDrawingsRead(session: WasmSession, at: ReadTextPath, ids: readonly string[]): DrawingRead[] {
     const { story } = readTextAt(session, at);
@@ -714,7 +752,7 @@ class Reader {
         const drawing = slot !== undefined ? this.#layout.drawing(section, slot) : undefined;
         const body = drawing?.shapes.textBody(step.shape);
         const fit = fitOf(body);
-        return body && drawing ? { laid: boxLaid(drawing, body), ...(fit ? { fit } : {}) } : {};
+        return body && drawing ? { laid: boxLaid(drawing, step.shape, body), ...(fit ? { fit } : {}) } : {};
     }
 
     /** `placed`, a block of `story`, the text `at` reaches, read as `laid` lays it out. */
@@ -780,6 +818,19 @@ class Reader {
         return { ...shapePropertiesOf(drawing.drawing.tree.root, laid?.shapes, this.#reading.colors), id };
     }
 
+    /**
+     * Where drawing `id` in `story`, the text `at` reaches, paints on its
+     * page, as render_shapes renders it. Undefined for a drawing it hasn't.
+     */
+    drawingArea(story: TextStory, at: SectionTextPath, id: string): ShapeArea | undefined {
+        const drawing = drawingsOf(story).find((placed) => placed.drawing.id === id);
+        if (!drawing) return undefined;
+        const laid = at.length === 1 ? this.#layout?.drawing(at[0].section, drawing.offset) : undefined;
+        const root = shapeIdOf(drawing.drawing.tree.root);
+        const [placement, ink] = [laid?.shapes.placement(root), laid?.shapes.ink(root)];
+        return laid && placement && ink ? { id, n: laid.page, rect: lifted(ink, placement[1]) } : { id };
+    }
+
     /** The slot each drawing of `story` stands at, by its id. */
     #slotsOf(story: TextStory): Map<string, number> {
         let slots = this.#slots.get(story);
@@ -815,7 +866,12 @@ class Reader {
         const wrap = floating ? wrapOf(placement.floating.wrap) : undefined;
         const reading: ShapeReading<WordTextRead> = {
             text: (shape, story, body) =>
-                this.text(story, [...at, { drawing: id, shape }], body && laid && boxLaid(laid, body), fitOf(body)),
+                this.text(
+                    story,
+                    [...at, { drawing: id, shape }],
+                    body && laid && boxLaid(laid, shape, body),
+                    fitOf(body),
+                ),
             // A drawing in a Word document holds no table: a text box's text does.
             cells: () => [],
         };
@@ -834,13 +890,23 @@ class Reader {
 }
 
 /** A cell's text, `ref`'s, as laid out in `pieces`, a table's: a frame a piece, each known by its page. */
-function cellLaid(pieces: readonly { table: TableLayout; page: number }[], ref: TableCellRef): LaidOutText<number> {
-    return new LaidOutText(pieces.map(({ table, page }) => ({ frame: table.cell(ref).content, tag: page })));
+function cellLaid(pieces: readonly TablePiece[], ref: TableCellRef): LaidOutText<number> {
+    return new LaidOutText(
+        pieces.map(({ table, page, onto }) => ({
+            frame: table.cell(ref).content,
+            tag: page,
+            // The cell's space into the piece's, from the cell's corner; then onto the page.
+            onto: () => {
+                const [placed, corner] = [onto(), table.cellRect(ref)];
+                return placed && corner && concat(placed, translation(corner.x0, corner.y0));
+            },
+        })),
+    );
 }
 
-/** A text box's text, as `body` lays it out in `drawing`: one frame, known by the drawing's page. */
-function boxLaid(drawing: DrawingLayout, body: TextBodyLayout): LaidOutText<number> {
-    return new LaidOutText([{ frame: body.frame, tag: drawing.page }]);
+/** Text box `id`'s text, as `body` lays it out in `drawing`: one frame, known by the drawing's page. */
+function boxLaid(drawing: DrawingLayout, id: string, body: TextBodyLayout): LaidOutText<number> {
+    return new LaidOutText([{ frame: body.frame, tag: drawing.page, onto: () => drawing.shapes.placement(id)?.[1] }]);
 }
 
 /** The pages a block `showing` shows on, as read: its first, and its last where it runs on. */

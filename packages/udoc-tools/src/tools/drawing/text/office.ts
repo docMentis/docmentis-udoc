@@ -13,6 +13,7 @@ import { type Range, type RangeGiven, type TextAt, capital, pointer, rangeIn } f
 import { executeAll } from "../../../edit.ts";
 import { ToolError } from "../../../error.ts";
 import type { Stretch, TextRead } from "../../../read.ts";
+import type { PageArea, Paged } from "../../../render.ts";
 import { changedNow, substitutionsOutput } from "../../../settle.ts";
 import { formatAt, rewriting, storyEnd } from "../../../text.ts";
 import type { ToolContext } from "../../../tool.ts";
@@ -65,6 +66,20 @@ export interface OfficeText<
      * of its blocks `stretch` takes in.
      */
     readProperties(session: WasmSession, address: z.output<z.ZodObject<Address>>, stretch: Stretch): PropertiesRead;
+    /** The pages its texts are laid out on, as render_text renders them, and what one is called. */
+    readonly pages: Paged & { readonly noun: "slide" | "page" };
+    /**
+     * Where the blocks of the text `address` names from the one `range`
+     * starts in to the one it ends in show, on each page that shows some of
+     * the range, in order. Undefined for a text not laid out.
+     */
+    areas(
+        session: WasmSession,
+        address: z.output<z.ZodObject<Address>>,
+        range: { start: number; end: number },
+    ): PageArea[] | undefined;
+    /** What render_text says of a text it can't render, as it isn't laid out: which aren't, and where to see them. */
+    readonly unlaid: string;
     /**
      * Whether a tool given no range of the text `address` names takes all of
      * it: not a Word section's, which is all of its body.

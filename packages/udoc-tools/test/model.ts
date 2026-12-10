@@ -166,8 +166,12 @@ export interface StandInSlide {
     texts?: Record<string, StandInText>;
     /** Its shapes' properties in effect as laid out, by id. */
     resolved?: Record<string, ResolvedShapeProperties>;
+    /** What its shapes paint as laid out, by id: each one's ink in its own space, where `placements` gives its box. */
+    ink?: Record<string, Rect>;
     /** Its tables' cells' texts as laid out, by the cell's row's and column's ids, `row/column`. */
     cells?: Record<string, StandInText>;
+    /** Its tables' cells' boxes in their table's space as laid out, by the cell's row's and column's ids. */
+    cellRects?: Record<string, Rect>;
     /** The shapes of its slide layout and master shown beneath its own, bottom up, by id, each placed as `placements` are. */
     beneath?: Record<string, [Rect, Affine]>;
     /** Whether it fails to lay out. */
@@ -195,11 +199,16 @@ export interface StandInText {
     runs?: [{ start: number; end: number }, ResolvedCharacterProperties][];
     /** Its text body properties in effect. */
     body?: TextBodyProperties;
+    /** Where its frame stands in its shape or cell. Where its holder's space is, by default. */
+    frame?: Affine;
+    /** The rect each line of each paragraph takes in its frame, by the offset the paragraph starts at. A unit one by default. */
+    rects?: Record<number, Rect[]>;
 }
 
 /** The reads of a text frame laid out as `text` says: none for no text. */
 export function standInFrame(text: StandInText | undefined) {
     return {
+        transform: () => text && (text.frame ?? IDENTITY),
         settings: { height: () => (text ? text.room : undefined) },
         paragraphLabels: () => text?.labels ?? [],
         resolvedParagraphs: () => {
@@ -211,7 +220,7 @@ export function standInFrame(text: StandInText | undefined) {
         },
         resolvedCharacterRuns: () => text?.runs ?? [],
         selectionRectsOnLines: (start: number) =>
-            (text ? (text.lines?.[start] ?? [0]) : []).map((line) => [line, ANY_RECT]),
+            (text ? (text.lines?.[start] ?? [0]) : []).map((line, n) => [line, text?.rects?.[start]?.[n] ?? ANY_RECT]),
     };
 }
 
@@ -272,7 +281,12 @@ export interface StandInPresentation {
     onLayout?: () => void;
     /** The fonts it names that aren't here, and what stood in for each. */
     standIns?: ReturnType<WasmSession["fontStandIns"]>;
+    /** Where it logs each rect of a slide it renders: the slide's index, the scale and the rect. */
+    rendered?: Rendered[];
 }
+
+/** A rect of a page a stand-in session rendered: the page's index, the scale, and the rect, in its points. */
+export type Rendered = [number, number, Rect];
 
 /**
  * A stand-in session on a presentation of `slides`, in their order, with what
@@ -371,7 +385,10 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
                 const laid = plane === 0 ? slides[index] : undefined;
                 return {
                     nodePlacement: (id: string) => laid?.placements?.[id],
-                    node: (id: string) => ({ resolvedProperties: () => laid?.resolved?.[id] }),
+                    node: (id: string) => ({
+                        resolvedProperties: () => laid?.resolved?.[id],
+                        inkBounds: () => laid?.ink?.[id],
+                    }),
                     underlayNodes: () => Object.keys(laid?.beneath ?? {}),
                     underlayPlacement: (id: string) => laid?.beneath?.[id],
                     textBody: (id: string) => standInTextBody(laid?.texts?.[id]),
@@ -380,6 +397,7 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
                             cell: ({ row, column }: TableCellRef) => ({
                                 content: standInFrame(laid?.cells?.[`${row}/${column}`]),
                             }),
+                            cellRect: ({ row, column }: TableCellRef) => laid?.cellRects?.[`${row}/${column}`],
                         },
                     }),
                 };
@@ -394,6 +412,11 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
         presentation: { model, layout },
         fontStandIns: () => more.standIns ?? [],
         mintId: () => `id${++minted}`,
+        pageDisplaySize: () => more.size ?? { width: 960, height: 540 },
+        exportPageRectToBytes: (_plane: number, page: number, format: { png: { scale: number } }, bbox: Rect) => {
+            more.rendered?.push([page, format.png.scale, bbox]);
+            return new Uint8Array([page]);
+        },
     } as unknown as WasmSession;
 }
 
@@ -447,6 +470,8 @@ export interface DocumentParts {
     readonly styles?: Styles;
     /** Its theme. None by default. */
     readonly theme?: Theme;
+    /** Where it logs each rect of a page it renders, its pages Letter's size. */
+    readonly rendered?: Rendered[];
     /** The level each list draws its paragraphs at, by the list's instance and the level, `instance/level`. */
     readonly lists?: Record<string, TextNumberingLevel>;
 }
@@ -478,6 +503,8 @@ export interface StandInDrawing {
     readonly placements?: Record<string, [Rect, Affine]>;
     /** Its shapes' texts as laid out, by the shape's id. */
     readonly texts?: Record<string, StandInText>;
+    /** What its shapes paint, by id: each one's ink in its own space, where `placements` gives its box. */
+    readonly ink?: Record<string, Rect>;
 }
 
 /** The stand-in Word layout's reads of `pages`, each page's body frames, calling `onLayout` as it lays them out. */
@@ -505,6 +532,7 @@ function wordLayout(pages: readonly StandInBody[][], onLayout?: () => void) {
                     transform: () => drawing?.transform,
                     tree: {
                         nodePlacement: (id: string) => drawing?.placements?.[id],
+                        node: (id: string) => ({ inkBounds: () => drawing?.ink?.[id] }),
                         textBody: (id: string) => standInTextBody(drawing?.texts?.[id]),
                     },
                 };
@@ -514,6 +542,9 @@ function wordLayout(pages: readonly StandInBody[][], onLayout?: () => void) {
                 return {
                     count: () => pieces.length,
                     at: (n: number) => ({
+                        // Each piece at its frame's corner, each cell at the piece's.
+                        transform: () => IDENTITY,
+                        cellRect: () => ({ x0: 0, y0: 0, x1: 0, y1: 0 }),
                         cell: ({ row, column }: TableCellRef) => ({
                             content: standInFrame(pieces[n]?.[`${row}/${column}`]),
                         }),
@@ -599,6 +630,11 @@ export function documentSession(
         paragraphStyleSummaries: () => styles,
         fontStandIns: () => parts.standIns ?? [],
         mintId: () => `id${++minted}`,
+        pageDisplaySize: () => ({ width: 612, height: 792 }),
+        exportPageRectToBytes: (_plane: number, page: number, format: { png: { scale: number } }, bbox: Rect) => {
+            parts.rendered?.push([page, format.png.scale, bbox]);
+            return new Uint8Array([page]);
+        },
     } as unknown as WasmSession;
 }
 

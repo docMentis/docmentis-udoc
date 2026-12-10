@@ -14,6 +14,7 @@ import { patchParagraphProperties } from "./patch-paragraph-properties.ts";
 import { replaceText } from "./replace-text.ts";
 
 export { readTextProperties } from "./read-text-properties.ts";
+export { renderText } from "./render-text.ts";
 export { setParagraphStyle } from "./set-paragraph-style.ts";
 
 /**

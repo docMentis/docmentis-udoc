@@ -3,11 +3,13 @@ import * as z from "zod";
 import { paragraphProperties } from "../../text-properties.ts";
 import type { OfficeText } from "../drawing/text/office.ts";
 import { SLIDE_TEXT_ERRORS, slideStepsOf, slideTextAt, slideTextPath } from "./address.ts";
+import { presentationSlides } from "./place.ts";
 import {
     type SlideTextPropertiesRead,
     type SlideTextRead,
     slideText,
     slideTextProperties,
+    slideTextAreas,
     slideTextPropertiesRead,
     slideTextRead,
 } from "./read-slides.ts";
@@ -34,6 +36,9 @@ export const presentationText = {
     readText: (session, { at }, stretches) => slideTextRead(session, at, stretches),
     properties: slideTextProperties,
     readProperties: (session, { at }, stretch) => slideTextPropertiesRead(session, at, stretch),
+    pages: { ...presentationSlides, noun: "slide" },
+    areas: (session, { at }, range) => slideTextAreas(session, at, range),
+    unlaid: "speaker notes aren't laid out on their slide, and read_slides gives their text.",
     whole: () => true,
     addressOf: slideStepsOf,
 } as const satisfies OfficeText<

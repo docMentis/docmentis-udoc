@@ -65,3 +65,25 @@ export function concat(outer: Affine, inner: Affine): Affine {
         translateY: outer.skewY * inner.translateX + outer.scaleY * inner.translateY + outer.translateY,
     };
 }
+
+/** The rect `rect` covers once `transform` lifts it: where a turned one stands, upright, on its page. */
+export function lifted(rect: Rect, transform: Affine): Rect {
+    const at = (x: number, y: number): [number, number] => [
+        transform.scaleX * x + transform.skewX * y + transform.translateX,
+        transform.skewY * x + transform.scaleY * y + transform.translateY,
+    ];
+    const corners = [at(rect.x0, rect.y0), at(rect.x1, rect.y0), at(rect.x0, rect.y1), at(rect.x1, rect.y1)];
+    const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+    return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+
+/** The rect `a` and `b` cover together: `b` where `a` is none. */
+export function union(a: Rect | undefined, b: Rect): Rect {
+    if (!a) return b;
+    return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) };
+}
+
+/** The transform that moves a space by `x` across and `y` down: a cell's space into its table's, from its corner. */
+export function translation(x: number, y: number): Affine {
+    return { scaleX: 1, skewY: 0, skewX: 0, scaleY: 1, translateX: x, translateY: y };
+}

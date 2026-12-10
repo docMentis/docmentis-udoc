@@ -90,7 +90,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "the like, give the slide's content its place and its text its look. read_slides says what's on a slide " +
             "and where, and how tall each text is beside its box; read_text_properties and read_shape_properties " +
             "say how a text and a shape are formatted, as the editing tools set it; render_slides shows how it " +
-            "looks: its colors, pictures and charts, and render_rect shows a part of it closer.",
+            "looks: its colors, pictures and charts; render_shapes and render_text show a shape or a text closer, " +
+            "each cropped to it, and render_rect any part of it.",
         edits:
             "You can change its text and how it looks, its tables and its speaker notes; where its shapes are and " +
             "their size, fill and outline, and hide or delete them; and its slides: add, copy, move, delete and " +
@@ -107,7 +108,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "each is in and the page it's on, or reads the text on some pages. read_text reads its headers, footers " +
             "and notes too, and its tracked changes as markup; list_styles says what each style sets, and " +
             "read_text_properties and read_shape_properties how a text and a drawing are formatted; render_pages " +
-            "shows how its pages look, and render_rect a part of one closer.",
+            "shows how its pages look, render_text and render_shapes a text or a drawing closer, each cropped to " +
+            "it, and render_rect any part of a page.",
         edits:
             "You can change its body's text and how it looks, its paragraphs' styles, its tables' cells, rows and " +
             "columns, and the pictures, text boxes and shapes in its text: fill, outline, hide or delete them. You " +

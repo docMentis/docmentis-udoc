@@ -105,6 +105,12 @@ the packages here call through — is documented with the engine, not here.
   `read_shape_properties` give the patch tools' fields, as they take them,
   each value in effect and whether it's set on the text or the shape itself;
   then `list_styles` and `read_cell_properties`.
+- [Tools Rendering](tools-rendering.md) — how the agent sees a part of a
+  document by the ids and addresses the reads give: `render_shapes` and
+  `render_text`, each cropped to what it paints or to the lines the range runs
+  through, with a margin of what's beside it; their names, the engine's reads
+  under them, and what waits: `alone`, `marks`, `grid` and a workbook's
+  drawings.
 - [Tools Reads](tools-reads.md) — how the reads give text, tables and shapes,
   the sub-domains the engine shares, alike in every doc type: a text as its
   `at` and its blocks, a paragraph's text read alike everywhere, a table's

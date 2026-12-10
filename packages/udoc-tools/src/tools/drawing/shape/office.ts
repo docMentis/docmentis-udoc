@@ -1,6 +1,7 @@
 import type { ShapeCommand, ShapeNode, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import type { Paged, ShapeArea } from "../../../render.ts";
 import { changedNow, substitutionsOutput } from "../../../settle.ts";
 import type { ToolContext } from "../../../tool.ts";
 import { addressIn } from "../text/office.ts";
@@ -37,6 +38,17 @@ export interface OfficeShapes<
     shapesAt(session: WasmSession, address: z.output<z.ZodObject<Address>>): ShapesAt;
     /** The shapes `address` names, each once, as its read gives them now, laid out, in `now`'s fields. */
     readShapes(session: WasmSession, address: z.output<z.ZodObject<Address>>): z.output<z.ZodObject<Now>>;
+    /** The field of its address and its answers that names its shapes: `shapes`, or a Word document's `drawings`. */
+    readonly named: "shapes" | "drawings";
+    /** The pages its shapes are laid out on, as render_shapes renders them, and what one is called. */
+    readonly pages: Paged & { readonly noun: "slide" | "page" };
+    /**
+     * Where the shapes `address` names paint, each once, in the order given:
+     * on its page, where it shows. Undefined where they aren't laid out.
+     */
+    areas(session: WasmSession, address: z.output<z.ZodObject<Address>>): ShapeArea[] | undefined;
+    /** What render_shapes says of shapes it can't render, as they aren't laid out: where else to see them. */
+    readonly unlaid: string;
     /** The fields of what read_shape_properties answers: the shapes, read for their properties, as the address names them. */
     readonly properties: Properties;
     /** The shapes `address` names, each once, read for their properties now, laid out, in `properties`' fields. */

@@ -8,7 +8,7 @@ import type {
     TextBodyProperties,
 } from "@docmentis/udoc-wasm";
 
-import { round } from "./box.ts";
+import { concat, lifted, round, union } from "./box.ts";
 import type { Fit } from "./read.ts";
 
 /**
@@ -24,6 +24,8 @@ import type { Fit } from "./read.ts";
 
 /** A text frame as laid out: a stretch of a story, set in lines. */
 export interface FrameLayout {
+    /** The transform that lifts its space, where its rects are, into its holder's: a shape's, a cell's, a page's. */
+    transform(): Affine | undefined;
     paragraphLabels(): [number, string][];
     selectionRectsOnLines(start: number, end: number): [number | null, Rect][];
     resolvedParagraphs(start: number, end: number): [number, ResolvedParagraphProperties][];
@@ -42,6 +44,8 @@ export interface TextBodyLayout {
 /** A table, or the piece of one a page or a column holds, as laid out: each cell's text frame. */
 export interface TableLayout {
     cell(cell: TableCellRef): { readonly content: FrameLayout };
+    /** Cell `cell`'s box in the table's space: the corner its text frame's holder, the cell, stands at. */
+    cellRect(cell: TableCellRef): Rect | undefined;
 }
 
 /**
@@ -51,6 +55,8 @@ export interface TableLayout {
  */
 export interface ShapesLayout {
     placement(id: string): [Rect, Affine] | undefined;
+    /** What shape `id` paints, in the space `placement` gives its box in: its line, effects and text past its box. */
+    ink(id: string): Rect | undefined;
     resolved(id: string): ResolvedShapeProperties | undefined;
     textBody(id: string): TextBodyLayout | undefined;
     table(id: string): TableLayout | undefined;
@@ -62,6 +68,15 @@ export interface Laid<Tag> {
     readonly tag: Tag;
     readonly from?: number;
     readonly to?: number;
+    /** The transform that lifts the space the frame stands in, its holder's, onto its page, where it's known: read once rendered. */
+    readonly onto?: () => Affine | undefined;
+}
+
+/** Where a text shows on one of its pages: the page, as its tag; a rect on it; and where the page's stretch starts. */
+export interface Area<Tag> {
+    readonly tag: Tag;
+    readonly rect: Rect;
+    readonly from?: number | undefined;
 }
 
 /** What the layout shows of a block of a text: the frames it shows in, its first and its last. */
@@ -163,6 +178,36 @@ export class LaidOutText<Tag = undefined> {
         runs.sort((a, b) => a.start - b.start);
         // A frame that repeats a stretch another gave gives it once.
         return runs.filter((run, i) => i === 0 || run.start >= runs[i - 1]!.end);
+    }
+
+    /**
+     * Where `blocks`, a text's, show on each page the stretch from `start` to
+     * short of `end` shows on, in order: the rect their lines take there, on
+     * the page, a turned frame's upright. A page that shows none of the
+     * stretch isn't given, and a frame whose place on its page isn't known
+     * isn't counted.
+     */
+    areas(start: number, end: number, blocks: readonly { start: number; end: number }[]): Area<Tag>[] {
+        const areas: { tag: Tag; rect: Rect; from?: number | undefined }[] = [];
+        // A place, an empty stretch, shows where the character after it does.
+        const to = Math.max(end, start + 1);
+        for (const laid of this.#reaching(start, to)) {
+            if (laid.frame.selectionRectsOnLines(start, to).length === 0) continue;
+            const [onto, placed] = [laid.onto?.(), laid.frame.transform()];
+            if (!onto || !placed) continue;
+            const toPage = concat(onto, placed);
+            let rect: Rect | undefined;
+            for (const block of blocks) {
+                for (const [, line] of laid.frame.selectionRectsOnLines(block.start, block.end)) {
+                    rect = union(rect, lifted(line, toPage));
+                }
+            }
+            if (!rect) continue;
+            const last = areas.at(-1);
+            if (last && last.tag === laid.tag) last.rect = union(last.rect, rect);
+            else areas.push({ tag: laid.tag, rect, from: laid.from });
+        }
+        return areas;
     }
 
     /** The frames that may hold some of the stretch from `start` to short of `end`. */

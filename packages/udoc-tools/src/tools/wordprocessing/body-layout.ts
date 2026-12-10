@@ -23,6 +23,16 @@ export interface BodyPlace {
     readonly offset: number;
 }
 
+/** A piece of a table in the body as laid out: the page it's on, counting from 1, and the transform onto it, where known. */
+export interface TablePiece {
+    readonly table: TableLayout;
+    readonly page: number;
+    readonly onto: () => Affine | undefined;
+}
+
+/** The transform that leaves a space as it is. */
+const IDENTITY: Affine = { scaleX: 1, skewY: 0, skewX: 0, scaleY: 1, translateX: 0, translateY: 0 };
+
 /** A drawing in the body as laid out: the page it stands on, counting from 1, and its shapes as laid out there. */
 export interface DrawingLayout {
     readonly page: number;
@@ -72,6 +82,8 @@ export class BodyLayout {
                         tag: frame.page + 1,
                         from: frame.start,
                         to: frame.end,
+                        // A body frame stands on its page.
+                        onto: () => IDENTITY,
                     }),
                 );
             text = new LaidOutText(frames);
@@ -101,6 +113,7 @@ export class BodyLayout {
                         const placement = drawing.tree.nodePlacement(id);
                         return placement && [placement[0], concat(toPage, placement[1])];
                     },
+                    ink: (id) => drawing.tree.node(id).inkBounds(),
                     resolved: (id) => drawing.tree.node(id).resolvedProperties(),
                     textBody: (id) => drawing.tree.textBody(id),
                     table: () => undefined,
@@ -113,12 +126,22 @@ export class BodyLayout {
     /**
      * The pieces of the table at `slot` in section `section`'s text as laid
      * out, one for each page and column it runs through, each known by its
-     * page: what a cell's text is laid out in.
+     * page, and with the transform that lifts it onto its page where that's
+     * known: what a cell's text is laid out in.
      */
-    table(section: string, slot: number): { table: TableLayout; page: number }[] {
+    table(section: string, slot: number): TablePiece[] {
         return this.#holding(section, slot).flatMap((frame) => {
-            const pieces = this.#frame(frame).tablePieces(slot);
-            return Array.from({ length: pieces.count() }, (_, n) => ({ table: pieces.at(n), page: frame.page + 1 }));
+            const laid = this.#frame(frame);
+            const pieces = laid.tablePieces(slot);
+            return Array.from({ length: pieces.count() }, (_, n) => ({
+                table: pieces.at(n),
+                page: frame.page + 1,
+                // The piece's space onto its frame's, then the frame's onto the page's.
+                onto: () => {
+                    const [onto, stands] = [laid.transform(), pieces.at(n).transform()];
+                    return onto && stands && concat(onto, stands);
+                },
+            }));
         });
     }
 

@@ -3,9 +3,9 @@ import type * as z from "zod";
 import type { Tool } from "./tool.ts";
 import type { Versioned } from "./version.ts";
 import { commentTools, listComments } from "./tools/drawing/comment/index.ts";
-import { readShapeProperties, shapeTools } from "./tools/drawing/shape/index.ts";
+import { readShapeProperties, renderShapes, shapeTools } from "./tools/drawing/shape/index.ts";
 import { tableTools } from "./tools/drawing/table/index.ts";
-import { readTextProperties, setParagraphStyle, textTools } from "./tools/drawing/text/index.ts";
+import { readTextProperties, renderText, setParagraphStyle, textTools } from "./tools/drawing/text/index.ts";
 import { findText } from "./tools/find-text.ts";
 import { imageGetEditorState } from "./tools/image/get-editor-state.ts";
 import { imageGetStructure } from "./tools/image/get-structure.ts";
@@ -81,6 +81,10 @@ const CATALOG = [
     portableRenderPages,
     imageRenderImage,
     spreadsheetRenderRange,
+    renderShapes(presentationShapes),
+    renderShapes(wordprocessingShapes),
+    renderText(presentationText),
+    renderText(wordprocessingText),
     presentationRenderRect,
     wordprocessingRenderRect,
     portableRenderRect,

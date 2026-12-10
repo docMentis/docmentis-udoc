@@ -1,9 +1,11 @@
-import type { Rect, WasmSession } from "@docmentis/udoc-wasm";
+import type { Rect, TextStory, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { ToolError } from "./error.ts";
 import { png, pngOutput } from "./image.ts";
+import type { Area, LaidOutText } from "./laid-out.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "./settle.ts";
+import { blocksOf, indexAt } from "./text.ts";
 import type { ToolContext } from "./tool.ts";
 
 /** The pixels on a whole page's picture's long side, by the size asked for. */
@@ -172,9 +174,20 @@ export async function rectRendered(
                 "left corner, across and down.",
         );
     }
-    const bbox: Rect = { x0, y0, x1, y1 };
+    return { ...pictureOf(session, paged.plane, index, { x0, y0, x1, y1 }, unit), ...substitutionsOf(session) };
+}
+
+/**
+ * `bbox`, a rect on page `index` of `plane` as it shows, in its points,
+ * rendered to fill {@link RECT} pixels on its long side, up to
+ * {@link MOST_SCALE} to a point, or to one of the page's own pixels, `unit`
+ * points each: the picture, and the rect and scale it's at in the page's
+ * unit.
+ */
+function pictureOf(session: WasmSession, plane: number, index: number, bbox: Rect, unit = 1) {
+    const { x0, y0, x1, y1 } = bbox;
     const scale = Math.min(RECT / Math.max(x1 - x0, y1 - y0), MOST_SCALE / unit);
-    const image = png(session.exportPageRectToBytes(paged.plane, index, { png: { scale } }, bbox));
+    const image = png(session.exportPageRectToBytes(plane, index, { png: { scale } }, bbox));
     return {
         rect: {
             x: round(x0 / unit),
@@ -184,8 +197,90 @@ export async function rectRendered(
         },
         scale: round(scale * unit, 1000),
         image,
-        ...substitutionsOf(session),
     };
+}
+
+/**
+ * The points of what's around an element its picture shows on each side, a
+ * sixth of an inch: its neighbors' near edges, to see it in place.
+ */
+export const MARGIN = 12;
+
+/** What an element's picture gives: the rect of its page it shows, its scale and the picture. */
+export const elementOutput = (unit: string) => {
+    const { scale, image } = rectOutput(unit);
+    return {
+        rect: rect(unit).describe(
+            `What's rendered, in ${unit} from the page's top left corner: what it paints, with ${MARGIN} points ` +
+                "around it, cut to the page.",
+        ),
+        scale,
+        image,
+    };
+};
+
+/**
+ * `ink`, what an element paints on page `n` of `paged`, in its points, with
+ * {@link MARGIN} around it, cut to the page, rendered as {@link pictureOf}
+ * renders a rect. Undefined for an element off the page.
+ */
+export function elementPicture(session: WasmSession, paged: Paged, n: number, ink: Rect) {
+    const index = n - 1;
+    const page = session.pageDisplaySize(paged.plane, index);
+    const bbox = {
+        x0: Math.max(0, ink.x0 - MARGIN),
+        y0: Math.max(0, ink.y0 - MARGIN),
+        x1: Math.min(page.width, ink.x1 + MARGIN),
+        y1: Math.min(page.height, ink.y1 + MARGIN),
+    };
+    if (bbox.x1 <= bbox.x0 || bbox.y1 <= bbox.y0) return undefined;
+    return pictureOf(session, paged.plane, index, bbox);
+}
+
+/**
+ * Where a text shows on one of its pages, as render_text renders it: the
+ * page, a rect on it, and where the page's stretch of the text starts.
+ */
+export interface PageArea {
+    readonly n: number;
+    readonly rect: Rect;
+    readonly from?: number | undefined;
+}
+
+/** `{ [key]: value }`, its key's own type kept: a field a doc type names, such as its pages' `slides`. */
+export function keyed<Key extends string, Value>(key: Key, value: Value): { [K in Key]: Value } {
+    return { [key]: value } as { [K in Key]: Value };
+}
+
+/**
+ * Where a shape paints, as render_shapes renders it: its id, and its slide or
+ * page and a rect on it where it shows.
+ */
+export interface ShapeArea {
+    readonly id: string;
+    readonly n?: number;
+    readonly rect?: Rect;
+}
+
+/**
+ * Where the blocks of `story` from the one `start` is in to the one `end`
+ * is in show, as `laid` lays them out, on each page the text between them
+ * shows on, as {@link LaidOutText.areas} has them.
+ */
+export function textAreas<Tag>(
+    story: TextStory,
+    laid: LaidOutText<Tag>,
+    { start, end }: { start: number; end: number },
+): Area<Tag>[] {
+    const blocks = blocksOf(story);
+    const through = blocks
+        .slice(indexAt(blocks, start), indexAt(blocks, end) + 1)
+        .map(({ block, start: from, end: to }) => ({
+            start: from.offset,
+            // A paragraph through its mark, which an empty one's line holds; a table its one place.
+            end: to.offset + ("table" in block ? 0 : 1),
+        }));
+    return laid.areas(start, end, through);
 }
 
 /** `n` to a tenth, or to `per` parts of one. */

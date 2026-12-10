@@ -133,6 +133,20 @@ Its tools so far:
   in Normal view, and in Page Layout view one for each printed page it
   reaches. A chartsheet draws whole. It measures the range on its own sheet,
   whichever one the view shows, and leaves the view where it was.
+- `render_shapes`, in a presentation or a Word document, draws shapes on a
+  slide, or drawings in a Word document's text, by the ids the shape tools
+  take: a picture of each on its slide or page, cropped to what it paints,
+  its outline, shadow and text past its box included, with 12 points around
+  it, so what's beside it, over it and under it shows too. Each is 1,024
+  pixels on its long side, up to 8 to a point, ten at most a call, and comes
+  with the slide or page it's on, the rect it shows and its scale, as
+  `render_rect` gives them. One that shows nowhere, hidden or off its page,
+  comes without a picture.
+- `render_text` draws a text the text tools edit, by the address and range
+  they take: a picture of each slide or page showing some of the range,
+  cropped to the lines of the paragraphs and tables it runs through, with 12
+  points around them, each with its rect and scale. It draws ten pages at
+  most a call and says where to go on.
 - `render_rect` draws a rect of a slide, a page or an image, in its points or
   an image's pixels from its top left corner as it shows, to see a part
   closer: a picture 1,024 pixels on its long side, zoomed in up to 8 pixels

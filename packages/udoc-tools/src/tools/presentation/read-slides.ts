@@ -1,7 +1,7 @@
 import type { ShapeNode, ShapeTree, TableCellRef, TextStory, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
-import { boxOf } from "../../box.ts";
+import { boxOf, concat, lifted, translation } from "../../box.ts";
 import { fitOf, LaidOutText, type ShapesLayout, type TextBodyLayout } from "../../laid-out.ts";
 import {
     boxFields,
@@ -34,6 +34,7 @@ import {
     paragraphValues,
     textPropertiesRead,
 } from "../../read-properties.ts";
+import { type PageArea, type ShapeArea, textAreas } from "../../render.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
 import { anyShape, kindOf, shapesOf } from "../../shapes.ts";
 import type { TextSource } from "../../source.ts";
@@ -285,6 +286,43 @@ export function slideShapesRead(
     return ids.map((id) => reader.shape(shapeNodeIn(tree, id)));
 }
 
+/**
+ * Where the blocks of the text `at` reaches from the one `range` starts in to
+ * the one it ends in show on its slide, as render_text renders them.
+ * Undefined for a text the slide doesn't lay out: a notes page's.
+ */
+export function slideTextAreas(
+    session: WasmSession,
+    at: SlideTextPath,
+    range: { start: number; end: number },
+): PageArea[] | undefined {
+    const { story, ref } = slideTextAt(session, at);
+    const [step] = at;
+    if (!story || "notes" in step) return undefined;
+    const laid = readerOn(session, step).laidAt(at, ref);
+    const n = session.presentation.model.root.slideIds().indexOf(step.slide) + 1;
+    return laid && textAreas(story, laid, range).map(({ rect, from }) => ({ n, rect, from }));
+}
+
+/**
+ * Where shapes `ids` on the slide `step` reaches paint on it, as
+ * render_shapes renders them. Undefined for a notes page's, which isn't laid
+ * out.
+ */
+export function slideShapesAreas(
+    session: WasmSession,
+    step: SlideStep | NotesStep,
+    ids: readonly string[],
+): ShapeArea[] | undefined {
+    if ("notes" in step) return undefined;
+    const n = session.presentation.model.root.slideIds().indexOf(step.slide) + 1;
+    const page = laidOut(session, n);
+    return ids.map((id) => {
+        const [placement, ink] = [page?.nodePlacement(id), page?.node(id).inkBounds()];
+        return placement && ink ? { id, n, rect: lifted(ink, placement[1]) } : { id };
+    });
+}
+
 /** A reader of the shapes `step` reaches: a slide's, laid out, or its notes page's, which isn't. */
 function readerOn(session: WasmSession, step: SlideStep | NotesStep): SlideReader {
     const notes = "notes" in step;
@@ -307,6 +345,7 @@ class SlideReader {
         this.#where = where;
         this.#layout = page && {
             placement: (id) => page.nodePlacement(id),
+            ink: (id) => page.node(id).inkBounds(),
             resolved: (id) => page.node(id).resolvedProperties(),
             textBody: (id) => page.textBody(id),
             table: (id) => page.table(id).wax,
@@ -358,11 +397,21 @@ class SlideReader {
      */
     laidAt(at: SlideTextPath, ref: TableCellRef | undefined): LaidOutText | undefined {
         const [, step] = at;
-        const frame =
-            "shape" in step
-                ? this.#layout?.textBody(step.shape)?.frame
-                : ref && this.#layout?.table(step.table)?.cell(ref).content;
-        return frame && new LaidOutText([{ frame, tag: undefined }]);
+        const layout = this.#layout;
+        if (!layout) return undefined;
+        if ("shape" in step) {
+            const frame = layout.textBody(step.shape)?.frame;
+            const onto = () => layout.placement(step.shape)?.[1];
+            return frame && new LaidOutText([{ frame, tag: undefined, onto }]);
+        }
+        const table = ref && layout.table(step.table);
+        if (!ref || !table) return undefined;
+        // The cell's space into the table's, which is its shape's, from the cell's corner; then onto the slide.
+        const onto = () => {
+            const [placed, corner] = [layout.placement(step.table), table.cellRect(ref)];
+            return placed && corner && concat(placed[1], translation(corner.x0, corner.y0));
+        };
+        return new LaidOutText([{ frame: table.cell(ref).content, tag: undefined, onto }]);
     }
 
     /**

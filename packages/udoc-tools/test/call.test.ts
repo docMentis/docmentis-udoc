@@ -44,7 +44,7 @@ test("a tool the document doesn't have is refused, naming those it has", async (
         message:
             "There is no tool `add_chart` for this document. Its tools are `get_editor_state`, `get_structure`, " +
             "`list_slide_layouts`, `read_slides`, `render_slides`, `read_text_properties`, `read_shape_properties`, " +
-            "`render_rect`, `find_text`, `list_comments`, " +
+            "`render_shapes`, `render_text`, `render_rect`, `find_text`, `list_comments`, " +
             "`find_and_replace_text`, " +
             "`insert_text`, `delete_text`, `replace_text`, `patch_character_properties`, " +
             "`clear_character_properties`, `patch_paragraph_properties`, `clear_paragraph_properties`, " +

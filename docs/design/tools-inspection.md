@@ -37,6 +37,10 @@ Status: proposed. Built so far:
 - read_text_properties and read_shape_properties in a presentation and a
   Word document, and list_styles, as [Tools Properties](tools-properties.md)
   has them. read_cell_properties waits on the engine.
+- render_shapes and render_text in a presentation and a Word document, as
+  [Tools Rendering](tools-rendering.md) has them: a Word drawing renders with
+  render_shapes, as the shape tools take it, and a slide's text with
+  render_text. `alone`, and a workbook's render_drawings, wait on the engine.
 
 ## Three facets
 
@@ -106,16 +110,16 @@ What the tools give today, by step:
 Each tool by the step it serves, and the facets it gives: **M** model, **L**
 layout, **R** rendering.
 
-| Step           | Presentation                                                | Word                                                                            | Spreadsheet                               | PDF                                   | Image                                 |
-| -------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------- | ------------------------------------- |
-| 1 Context      | get_editor_state **M+L**                                    | get_editor_state **M+L**                                                        | get_editor_state **M+L**                  | get_editor_state **M+L**              | get_editor_state **M**                |
-| 2 Orient       | get_structure **M**                                         | get_structure **M+L**                                                           | get_structure **M**                       | get_structure **M**                   | get_structure **M**                   |
-| 3 Locate       | find_text **M**                                             | find_text **M+L**                                                               | find_text **M**                           | find_text **L**                       |                                       |
-| 4 Read         | read_slides **M+L**, read_charts **M**                      | read_text **M+L**, read_pages **L**, read_charts **M**                          | read_cells **M**, read_charts **M**       | read_pages **L**, read_form **M+L**   |                                       |
-| 5 Properties   | read_text_properties **M+L**, read_shape_properties **M+L** | read_text_properties **M+L**, read_shape_properties **M+L**, list_styles **M**  | read_cell_properties **M+L**              |                                       |                                       |
-| 6 Geometry     | read_slides                                                 | read_text, read_pages                                                           | read_cell_properties                      | read_pages                            | get_structure                         |
-| 7 See          | render_slides **R**, render_shapes **R**, render_rect **R** | render_pages **R**, render_text **R**, render_drawings **R**, render_rect **R** | render_range **R**, render_drawings **R** | render_pages **R**, render_rect **R** | render_image **R**, render_rect **R** |
-| 8 Keep current | the reads, again                                            | the reads, again                                                                | the reads, again                          | the reads, again                      | the reads, again                      |
+| Step           | Presentation                                                                   | Word                                                                           | Spreadsheet                               | PDF                                   | Image                                 |
+| -------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------- | ------------------------------------- | ------------------------------------- |
+| 1 Context      | get_editor_state **M+L**                                                       | get_editor_state **M+L**                                                       | get_editor_state **M+L**                  | get_editor_state **M+L**              | get_editor_state **M**                |
+| 2 Orient       | get_structure **M**                                                            | get_structure **M+L**                                                          | get_structure **M**                       | get_structure **M**                   | get_structure **M**                   |
+| 3 Locate       | find_text **M**                                                                | find_text **M+L**                                                              | find_text **M**                           | find_text **L**                       |                                       |
+| 4 Read         | read_slides **M+L**, read_charts **M**                                         | read_text **M+L**, read_pages **L**, read_charts **M**                         | read_cells **M**, read_charts **M**       | read_pages **L**, read_form **M+L**   |                                       |
+| 5 Properties   | read_text_properties **M+L**, read_shape_properties **M+L**                    | read_text_properties **M+L**, read_shape_properties **M+L**, list_styles **M** | read_cell_properties **M+L**              |                                       |                                       |
+| 6 Geometry     | read_slides                                                                    | read_text, read_pages                                                          | read_cell_properties                      | read_pages                            | get_structure                         |
+| 7 See          | render_slides **R**, render_shapes **R**, render_text **R**, render_rect **R** | render_pages **R**, render_text **R**, render_shapes **R**, render_rect **R**  | render_range **R**, render_drawings **R** | render_pages **R**, render_rect **R** | render_image **R**, render_rect **R** |
+| 8 Keep current | the reads, again                                                               | the reads, again                                                               | the reads, again                          | the reads, again                      | the reads, again                      |
 
 ### The verbs
 
@@ -207,7 +211,7 @@ anything it can edit by the same address.
   [Tools Properties](tools-properties.md) has it, for the text in a shape, a
   cell or the speaker notes.
 - **read_charts**: each chart's type, title, series and their values.
-- **render_slides**, **render_shapes**, **render_rect**.
+- **render_slides**, **render_shapes**, **render_text**, **render_rect**.
 
 ### Word
 
@@ -263,9 +267,10 @@ they mean, and get_structure gives it.
 - **list_styles**: each style, what it sets, the style it's based on, and
   whether any text is in it.
 - **read_charts**.
-- **render_pages**, **render_text**, **render_drawings**, **render_rect**.
+- **render_pages**, **render_text**, **render_shapes**, **render_rect**.
   render_text takes a range as read_text does, and renders the paragraphs and
-  tables it runs through as they show on their pages.
+  tables it runs through as they show on their pages; render_shapes takes
+  drawings by id, as the shape tools do.
 
 ### Spreadsheet
 
@@ -329,12 +334,12 @@ Three tools in each doc type, one for each way of saying what to render:
   render_pages take `grid` too: many slides or pages in one picture, to see a
   deck or a document whole.
 - **Elements**, by the ids and addresses the reads give: render_shapes,
-  render_text and render_drawings. Each is cropped to its box as it paints,
-  shadow and outline included, with a margin of what's around it, as it
-  stands on its page: what covers it and what it covers are in the picture.
-  `alone` renders it without the rest of the page, to see one that others
-  cover. An element on more than one page, a table that breaks, comes as a
-  picture for each page.
+  render_text, and a workbook's render_drawings. Each is cropped to its box
+  as it paints, shadow and outline included, with a margin of what's around
+  it, as it stands on its page: what covers it and what it covers are in the
+  picture. `alone` renders it without the rest of the page, to see one that
+  others cover. An element on more than one page, a table that breaks, comes
+  as a picture for each page.
 - **An area**: render_rect, a rect on a page in the page's points, or an
   image's pixels. That's the space the reads' boxes are in, so a box from a
   read, or two boxes together, is a rect to render. It's for what isn't one
