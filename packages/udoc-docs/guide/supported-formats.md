@@ -11,11 +11,11 @@ format.
 | --------------------------- | --------------------------------------------------------------------------------------------------------- | ---- | ---- | ----------------------- |
 | PDF                         | `.pdf`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | Word                        | `.docx`, `.docm`, `.dotx`, `.dotm`                                                                        | ✓¹   | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| Word 97–2003                | `.doc`                                                                                                    | ✓¹   | ✓²   | PDF,&nbsp;SVG,&nbsp;PNG |
+| Word 97–2003                | `.doc`, `.dot`                                                                                            | ✓¹   | ✓²   | PDF,&nbsp;SVG,&nbsp;PNG |
 | PowerPoint                  | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`                                                      | ✓¹   | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| PowerPoint 97–2003          | `.ppt`                                                                                                    | ✓¹   | ✓³   | PDF,&nbsp;SVG,&nbsp;PNG |
+| PowerPoint 97–2003          | `.ppt`, `.pot`, `.pps`                                                                                    | ✓¹   | ✓³   | PDF,&nbsp;SVG,&nbsp;PNG |
 | Excel                       | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`                                                                        | ✓¹   | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| Excel 97–2003               | `.xls`                                                                                                    | ✓¹   | ✓⁴   | PDF,&nbsp;SVG,&nbsp;PNG |
+| Excel 97–2003               | `.xls`, `.xlt`                                                                                            | ✓¹   | ✓⁴   | PDF,&nbsp;SVG,&nbsp;PNG |
 | Plain text                  | `.txt`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | Markdown                    | `.md`, `.markdown`                                                                                        | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | HTML                        | `.html`, `.htm`                                                                                           | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
@@ -43,11 +43,14 @@ format.
    password is given too, and saves as `.docx`, `.pptx` or `.xlsx` protected
    by the same password; a Word 97–2003 document under Word's weak XOR
    protection doesn't open yet.
-2. A Word 97–2003 document saves as `.docx`, not `.doc`. A document from
-   Word 95 or earlier doesn't open yet.
-3. A PowerPoint 97–2003 presentation saves as `.pptx`, not `.ppt`. Its movies
-   and sounds don't open yet.
-4. An Excel 97–2003 workbook saves as `.xlsx`, not `.xls`. A workbook from
+2. A Word 97–2003 document saves as `.docx` and a template as `.dotx`, not in
+   its own format. A document from Word 95 or earlier doesn't open yet.
+3. A PowerPoint 97–2003 presentation saves as `.pptx`, a template as `.potx`
+   and a slide show as `.ppsx`, not in its own format. A `.pot` or `.pps` is
+   told from a `.ppt` by its name, so one opened with neither a name nor a
+   format opens as a `.ppt`. Its movies and sounds don't open yet.
+4. An Excel 97–2003 workbook saves as `.xlsx` and a template as `.xltx`, not
+   in its own format. A workbook from
    Excel 5.0 or 95 opens too, unless it is protected by a password. Its form
    controls don't open yet, nor does a workbook from Excel 4 or earlier.
 5. An email saves as Word, text, Markdown or HTML, not `.eml`.

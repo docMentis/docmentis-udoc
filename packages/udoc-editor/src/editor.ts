@@ -46,8 +46,9 @@ export interface UDocEditorEvents extends UDocEvents {
 export interface GenerateOptions {
     /** The format to save the instance as, one of the template's doc type's own.
      *  Default the template's own format, a PowerPoint template's (`"potx"`,
-     *  `"potm"`) as a presentation's (`"pptx"`, `"pptm"`), a Word template's
-     *  (`"dotx"`, `"dotm"`) as a document's (`"docx"`, `"docm"`). */
+     *  `"potm"`, `"pot"`) as a presentation's (`"pptx"`, `"pptm"`, `"pptx"`),
+     *  a Word template's (`"dotx"`, `"dotm"`, `"dot"`) as a document's
+     *  (`"docx"`, `"docm"`, `"docx"`). */
     format?: FileFormat;
 }
 

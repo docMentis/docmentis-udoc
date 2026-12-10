@@ -111,6 +111,6 @@ export function findSample(file: string | null): SampleDoc | undefined {
 }
 
 export const FILE_ACCEPT =
-    ".pdf,.pptx,.pptm,.potx,.potm,.ppsx,.ppsm,.ppt,.docx,.docm,.dotx,.dotm,.doc,.txt,.md,.markdown,.html,.htm,.eml,.xlsx,.xlsm,.xltx,.xltm,.xls,.csv,.tsv,.tab,.psv,.svg,.jpg,.jpeg,.png,.gif,.bmp,.tiff,.tif,.webp,.ico," +
+    ".pdf,.pptx,.pptm,.potx,.potm,.ppsx,.ppsm,.ppt,.pot,.pps,.docx,.docm,.dotx,.dotm,.doc,.dot,.txt,.md,.markdown,.html,.htm,.eml,.xlsx,.xlsm,.xltx,.xltm,.xls,.xlt,.csv,.tsv,.tab,.psv,.svg,.jpg,.jpeg,.png,.gif,.bmp,.tiff,.tif,.webp,.ico," +
     // The media document's files.
     ".mp4,.m4v,.mov,.webm,.mp3,.m4a,.aac,.wav,.ogg,.oga,.ogv,.opus,.flac";

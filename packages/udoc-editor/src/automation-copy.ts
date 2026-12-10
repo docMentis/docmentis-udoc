@@ -96,10 +96,14 @@ export function instanceFormat(source: FileFormat): FileFormat {
             return "pptx";
         case "potm":
             return "pptm";
+        case "pot":
+            return "pptx";
         case "dotx":
             return "docx";
         case "dotm":
             return "docm";
+        case "dot":
+            return "docx";
         default:
             return source;
     }

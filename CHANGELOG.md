@@ -19,6 +19,13 @@ listed once, by package. Its major and minor version are those of the
   keeps. Its movies and sounds aren't read yet.
 - A Word 97–2003 document's tracked changes, formatting changes too,
   bookmarks and table styles are read. Its numbering styles aren't read yet.
+- Word, PowerPoint and Excel 97–2003 templates (`.dot`, `.pot`, `.xlt`) and
+  PowerPoint 97–2003 slide shows (`.pps`) open as `.doc`, `.ppt` and `.xls`
+  do, and save as `.dotx`, `.potx`, `.xltx` and `.ppsx`. A `.pot` or `.pps`
+  is told from a `.ppt` by its name, so one opened with no format, in
+  udoc-node or udoc-server, opens as a `.ppt`. An instance of a `.pot` or
+  `.dot` saves as `.pptx` or `.docx`, and in udoc-server an instance of an
+  `.xlt` as `.xlsx`.
 
 #### Changed
 

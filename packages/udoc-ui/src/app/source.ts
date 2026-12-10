@@ -194,8 +194,9 @@ export function sourceName(source: OpenSource): string | undefined {
 /**
  * The format `name`'s extension names when the bytes can't say it: a CSV's, a
  * TSV's, a PSV's, a text file's, a Markdown file's or an email's, which have no
- * signature for the engine to detect, or an HTML file's, which needn't open
- * with the `<!DOCTYPE html>` or `<html>` the engine detects one by.
+ * signature for the engine to detect, an HTML file's, which needn't open
+ * with the `<!DOCTYPE html>` or `<html>` the engine detects one by, or a
+ * PowerPoint 97–2003 template's or slide show's, which hold what a `.ppt` does.
  * `undefined` for any other name, and for none.
  */
 export function signaturelessFormat(name: string | undefined): FileFormat | undefined {
@@ -217,6 +218,10 @@ export function signaturelessFormat(name: string | undefined): FileFormat | unde
             return "html";
         case "eml":
             return "eml";
+        case "pot":
+            return "pot";
+        case "pps":
+            return "pps";
         default:
             return undefined;
     }
@@ -245,8 +250,9 @@ export function csvPreviewLines(bytes: Uint8Array): string[] {
 /**
  * The format a changed document in `format` downloads as: its own, else the
  * Office format of its doc type where its own can't hold the change — a Word,
- * Excel or PowerPoint 97–2003 file, which isn't written yet, or text, which
- * keeps no comments or formatting.
+ * Excel or PowerPoint 97–2003 file, which isn't written yet, a template as a
+ * template and a slide show as a slide show, or text, which keeps no comments
+ * or formatting.
  */
 export function changedFormat(format: FileFormat): FileFormat {
     return CHANGED_FORMATS[format] ?? format;
@@ -254,12 +260,16 @@ export function changedFormat(format: FileFormat): FileFormat {
 
 const CHANGED_FORMATS: Partial<Record<FileFormat, FileFormat>> = {
     doc: "docx",
+    dot: "dotx",
     txt: "docx",
     md: "docx",
     html: "docx",
     eml: "docx",
     ppt: "pptx",
+    pot: "potx",
+    pps: "ppsx",
     xls: "xlsx",
+    xlt: "xltx",
     csv: "xlsx",
     tsv: "xlsx",
     psv: "xlsx",
@@ -281,6 +291,7 @@ const MEDIA_TYPES: Record<FileFormat, string> = {
     dotx: "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
     dotm: "application/vnd.ms-word.template.macroEnabled.12",
     doc: "application/msword",
+    dot: "application/msword",
     txt: "text/plain",
     md: "text/markdown",
     html: "text/html",
@@ -292,11 +303,14 @@ const MEDIA_TYPES: Record<FileFormat, string> = {
     ppsx: "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
     ppsm: "application/vnd.ms-powerpoint.slideshow.macroEnabled.12",
     ppt: "application/vnd.ms-powerpoint",
+    pot: "application/vnd.ms-powerpoint",
+    pps: "application/vnd.ms-powerpoint",
     xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     xlsm: "application/vnd.ms-excel.sheet.macroEnabled.12",
     xltx: "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
     xltm: "application/vnd.ms-excel.template.macroEnabled.12",
     xls: "application/vnd.ms-excel",
+    xlt: "application/vnd.ms-excel",
     csv: "text/csv",
     tsv: "text/tab-separated-values",
     // A PSV has no media type of its own.

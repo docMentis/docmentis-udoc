@@ -790,10 +790,13 @@ function instanceFormatOf(format: FileFormat): FileFormat {
     const made: Partial<Record<FileFormat, FileFormat>> = {
         potx: "pptx",
         potm: "pptm",
+        pot: "pptx",
         dotx: "docx",
         dotm: "docm",
+        dot: "docx",
         xltx: "xlsx",
         xltm: "xlsm",
+        xlt: "xlsx",
     };
     return made[format] ?? format;
 }
