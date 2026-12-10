@@ -31,6 +31,10 @@ listed once, by package. Its major and minor version are those of the
   udoc-node or udoc-server, opens as a `.ppt`. An instance of a `.pot` or
   `.dot` saves as `.pptx` or `.docx`, and in udoc-server an instance of an
   `.xlt` as `.xlsx`.
+- An RTF document (`.rtf`) opens, as a word document, and saves as `.docx`.
+  Its frames, Word 6 numbering, table styles and equations don't open yet,
+  nor does text in a Chinese, Japanese or Korean code page that the file
+  doesn't also give as Unicode, as Word writes it.
 
 #### Changed
 

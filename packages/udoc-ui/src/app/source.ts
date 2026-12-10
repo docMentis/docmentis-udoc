@@ -250,7 +250,7 @@ export function csvPreviewLines(bytes: Uint8Array): string[] {
 /**
  * The format a changed document in `format` downloads as: its own, else the
  * Office format of its doc type where its own can't hold the change — a Word,
- * Excel or PowerPoint 97–2003 file, which isn't written yet, a template as a
+ * Excel or PowerPoint 97–2003 file or an RTF one, which isn't written yet, a template as a
  * template and a slide show as a slide show, or text, which keeps no comments
  * or formatting.
  */
@@ -265,6 +265,7 @@ const CHANGED_FORMATS: Partial<Record<FileFormat, FileFormat>> = {
     md: "docx",
     html: "docx",
     eml: "docx",
+    rtf: "docx",
     ppt: "pptx",
     pot: "potx",
     pps: "ppsx",
@@ -296,6 +297,7 @@ const MEDIA_TYPES: Record<FileFormat, string> = {
     md: "text/markdown",
     html: "text/html",
     eml: "message/rfc822",
+    rtf: "application/rtf",
     pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     pptm: "application/vnd.ms-powerpoint.presentation.macroEnabled.12",
     potx: "application/vnd.openxmlformats-officedocument.presentationml.template",

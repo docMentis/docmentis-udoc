@@ -20,6 +20,7 @@ format.
 | Markdown                    | `.md`, `.markdown`                                                                                        | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | HTML                        | `.html`, `.htm`                                                                                           | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | Email                       | `.eml`                                                                                                    | ✓    | ✓⁵   | PDF,&nbsp;SVG,&nbsp;PNG |
+| Rich Text Format            | `.rtf`                                                                                                    | ✓    | ✓⁸   | PDF,&nbsp;SVG,&nbsp;PNG |
 | CSV                         | `.csv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | TSV                         | `.tsv`, `.tab`                                                                                            | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | PSV                         | `.psv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
@@ -56,6 +57,10 @@ format.
 5. An email saves as Word, text, Markdown or HTML, not `.eml`.
 6. An animated GIF or WebP, or a CMYK JPEG or TIFF, can't be saved once edited.
 7. An SVG, EMF or WMF can't be saved once edited.
+8. An RTF document saves as `.docx`, not in its own format. Its frames,
+   Word 6 numbering, table styles and equations don't open yet, nor does text
+   in a Chinese, Japanese or Korean code page that the file doesn't also give
+   as Unicode, as Word writes it.
 
 [Extension documents](./extension-documents) describes the video, audio and web formats, and how to add your own.
 
@@ -74,6 +79,6 @@ needs them to last across an upgrade.
 
 ## Not supported today
 
-- OpenDocument files (`.odt`, `.ods`, `.odp`) and RTF.
+- OpenDocument files (`.odt`, `.ods`, `.odp`).
 - HEIC, AVIF, ICO, TGA, PPM, HDR, EXR and QOI images.
 - MKV, AVI and WMV video, and DASH streams.

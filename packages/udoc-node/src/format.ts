@@ -20,6 +20,7 @@ const FILE_FORMATS = {
     md: true,
     html: true,
     eml: true,
+    rtf: true,
     pptx: true,
     pptm: true,
     potx: true,

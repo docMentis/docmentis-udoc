@@ -294,9 +294,9 @@ For deployment, configure upload limits, session pooling and idle timeouts as ap
 
 ## Supported formats
 
-The Server processes native formats supported by the shared document engine, including PDF, DOCX, PPTX, XLSX, compatible text and tabular formats, email and images. Support for opening, rendering, editing and saving differs by format.
+The Server processes native formats supported by the shared document engine, including PDF, DOCX, RTF, PPTX, XLSX, compatible text and tabular formats, email and images. Support for opening, rendering, editing and saving differs by format.
 
-Browser-only video, audio, web and custom viewer extensions are not server-side document formats. OpenDocument and RTF are not supported. See the [supported formats guide](https://www.docmentis.com/docs/guide/supported-formats) for details.
+Browser-only video, audio, web and custom viewer extensions are not server-side document formats. OpenDocument is not supported. See the [supported formats guide](https://www.docmentis.com/docs/guide/supported-formats) for details.
 
 ## Licensing
 

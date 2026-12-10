@@ -756,7 +756,7 @@ test("a copy is saved as its own format by the strategy asked, or as a package, 
         400,
         "invalidRequest",
     ]);
-    assert.deepEqual(await errorOf(await request("GET", `/documents/${id}/file.rtf`)), [404, "notFound"]);
+    assert.deepEqual(await errorOf(await request("GET", `/documents/${id}/file.odt`)), [404, "notFound"]);
     assert.deepEqual(await errorOf(await request("PUT", `/documents/${id}/file.pdf`)), [405, "methodNotAllowed"]);
     // Each reached the session by the strategy asked, none past a refused
     // request; and a copy is a flat baseline, kept nowhere.
@@ -909,7 +909,7 @@ test("one checkpoint's copy is saved in a session of its own, closed after", asy
 
     const opens = udoc.opened.length;
     assert.deepEqual(await errorOf(await request("GET", `/documents/${id}/checkpoints/7/file.pdf`)), [404, "notFound"]);
-    assert.deepEqual(await errorOf(await request("GET", `/documents/${id}/checkpoints/1/file.rtf`)), [404, "notFound"]);
+    assert.deepEqual(await errorOf(await request("GET", `/documents/${id}/checkpoints/1/file.odt`)), [404, "notFound"]);
     assert.equal(udoc.opened.length, opens, "neither opened a session");
 });
 
