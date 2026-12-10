@@ -8,6 +8,11 @@ listed once, by package. Its major and minor version are those of the
 
 ### All packages
 
+#### Added
+
+- A Word 97–2003 document's tracked changes, bookmarks and table styles are
+  read. Its numbering styles and tracked formatting changes aren't read yet.
+
 #### Changed
 
 - A Word, PowerPoint or Excel 97–2003 file opened with its password saves as
