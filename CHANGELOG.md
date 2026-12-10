@@ -451,6 +451,11 @@ edit; `callTool(session, name, input, context)` runs one on a
   are signed Claude. The document takes the room, the chat docked beside it
   at 400 pixels, wider or narrower by dragging the bar between them, or its
   arrow keys, and kept so for the next visit; a double click puts it back.
+- Co-edit with AI asks for the visitor's Claude API key in a dialog over the
+  chat, which links to the Claude Console to create one and says the key
+  goes from their browser to the Claude API alone, never to docMentis. They
+  keep it in the tab, forgotten when it closes, or in the browser, until
+  Forget key; a key Claude turns down brings the dialog back.
 - Claude in Co-edit with AI is briefed on working in docMentis and on the
   document open, and reads a guide before a task one covers, such as
   changing how slides look, with a `read_guide` tool of the demo's own.

@@ -6,8 +6,26 @@ import { h, svg } from "../dom.js";
 import { ICONS } from "../icons.js";
 import { showSource } from "./citation.js";
 
-/** Where the visitor's API key is kept: this tab's session storage, gone with the tab. */
+/**
+ * The visitor's API key, under this name in the storage they pick: this tab's
+ * session storage, gone with the tab, or this browser's local storage, kept
+ * until they forget it.
+ */
 const KEY_ITEM = "udoc-demo:anthropic-api-key";
+
+/** Where the visitor makes a Claude API key. */
+const KEYS_URL = "https://platform.claude.com/settings/keys";
+
+/** The visitor's API key, from the storage they kept it in; none before they give one. */
+function storedKey(): string | null {
+    return sessionStorage.getItem(KEY_ITEM) ?? localStorage.getItem(KEY_ITEM);
+}
+
+/** Forget the visitor's API key, from either storage. */
+function forgetKey(): void {
+    sessionStorage.removeItem(KEY_ITEM);
+    localStorage.removeItem(KEY_ITEM);
+}
 
 /**
  * Claude's replies, which are markdown. HTML in them stays text, as
@@ -80,13 +98,63 @@ export function aiPanel(ai: Promise<UDocBase>, user: Promise<UDocBase>): HTMLEle
         type: "password",
         placeholder: "sk-ant-…",
         autocomplete: "off",
+        spellcheck: "false",
+        required: true,
     });
+    const keyError = h("p", { class: "key-error", role: "alert" });
+    // With no key, a dialog over the chat asks for one, and where to keep it.
     const keyForm = h(
         "form",
-        { class: "chat-form chat-key" },
-        h("p", {}, "Claude runs on your own Claude API key. It stays in this tab and goes only to the Claude API."),
-        keyInput,
-        h("button", { class: "chat-send", type: "submit" }, "Start"),
+        { class: "key-dialog", role: "dialog", "aria-label": "Your Claude API key" },
+        h(
+            "div",
+            { class: "key-intro" },
+            svg(ICONS.sparkle, "0 0 24 24", "key-icon"),
+            h("h2", { class: "key-title" }, "Add your Claude API key"),
+            h(
+                "p",
+                { class: "key-lead" },
+                "Claude reads and edits this document with you, on your own Claude API key. Paste it here to get started.",
+            ),
+        ),
+        h("label", { class: "key-field" }, h("span", { class: "key-label" }, "Claude API key"), keyInput),
+        h(
+            "p",
+            { class: "key-hint" },
+            "No key yet? ",
+            h(
+                "a",
+                { href: KEYS_URL, target: "_blank", rel: "noopener noreferrer" },
+                "Create one in the Claude Console",
+            ),
+            ".",
+        ),
+        h(
+            "fieldset",
+            { class: "key-where" },
+            h("legend", { class: "key-label" }, "Where to keep it"),
+            keyChoice("session", "This tab only", "Session storage: forgotten when you close the tab.", true),
+            keyChoice("local", "This browser", "Local storage: remembered on this device until you forget it."),
+        ),
+        h(
+            "p",
+            { class: "key-private" },
+            svg(ICONS.lock),
+            h(
+                "span",
+                {},
+                h("strong", {}, "Your key is never sent to docMentis. "),
+                "It stays in your browser, which talks to the Claude API directly: the key is only ever between you and Claude.",
+            ),
+        ),
+        keyError,
+        h("button", { class: "chat-send key-start", type: "submit" }, "Start chatting"),
+    );
+    const keyOverlay = h("div", { class: "key-overlay" }, keyForm);
+    const forget = h(
+        "button",
+        { class: "chat-forget", type: "button", title: "Forget your Claude API key in this browser" },
+        "Forget key",
     );
     /** The conversation so far, as the Claude API takes it. */
     const messages: Anthropic.Beta.BetaMessageParam[] = [];
@@ -148,20 +216,31 @@ export function aiPanel(ai: Promise<UDocBase>, user: Promise<UDocBase>): HTMLEle
         log.scrollTop = log.scrollHeight;
     }
 
-    function showForm(): void {
-        const key = sessionStorage.getItem(KEY_ITEM);
-        keyForm.hidden = key !== null;
-        chat.hidden = key === null;
+    /** Show the chat, or, with no key to run on, the dialog over it that asks for one, saying `error` if there's one. */
+    function showForm(error = ""): void {
+        const missing = storedKey() === null;
+        keyOverlay.hidden = !missing;
+        forget.hidden = missing;
+        log.inert = chat.inert = missing;
+        keyError.textContent = error;
     }
 
     keyForm.addEventListener("submit", (event) => {
         event.preventDefault();
         const key = keyInput.value.trim();
         if (!key) return;
-        sessionStorage.setItem(KEY_ITEM, key);
+        const local = new FormData(keyForm).get("key-where") === "local";
+        forgetKey();
+        (local ? localStorage : sessionStorage).setItem(KEY_ITEM, key);
         keyInput.value = "";
         showForm();
         input.focus();
+    });
+
+    forget.addEventListener("click", () => {
+        forgetKey();
+        showForm();
+        keyInput.focus();
     });
 
     /**
@@ -271,8 +350,9 @@ export function aiPanel(ai: Promise<UDocBase>, user: Promise<UDocBase>): HTMLEle
         } catch (error) {
             messages.length = start;
             if (error instanceof Anthropic.AuthenticationError) {
-                sessionStorage.removeItem(KEY_ITEM);
-                showForm();
+                forgetKey();
+                showForm("Claude didn't accept that key. Check it, or create another, and paste it again.");
+                keyInput.focus();
             }
             say("note", error instanceof Error ? error.message : String(error));
         } finally {
@@ -282,7 +362,7 @@ export function aiPanel(ai: Promise<UDocBase>, user: Promise<UDocBase>): HTMLEle
 
     /** Ask Claude, run the tools it calls on `editor`, and repeat until it has answered. */
     async function converse(editor: UDocBase): Promise<void> {
-        const client = new Anthropic({ apiKey: sessionStorage.getItem(KEY_ITEM), dangerouslyAllowBrowser: true });
+        const client = new Anthropic({ apiKey: storedKey(), dangerouslyAllowBrowser: true });
         const tools = await editor.listTools();
         // There are tools only for a document the engine opened, so with them the doc type is the engine's.
         const docType = tools.length > 0 ? (editor.docType as UDocType) : null;
@@ -391,9 +471,20 @@ export function aiPanel(ai: Promise<UDocBase>, user: Promise<UDocBase>): HTMLEle
             { class: "chat-title-row" },
             svg(ICONS.sparkle, "0 0 24 24", "chat-spark"),
             h("span", { class: "chat-title" }, "AI Assistant"),
+            forget,
         ),
     );
-    return h("div", { class: "chat-panel" }, head, log, keyForm, chat);
+    return h("div", { class: "chat-panel" }, head, log, chat, keyOverlay);
+}
+
+/** One of the key dialog's choices of where to keep the key: `storage`, its `title` and what it means. */
+function keyChoice(storage: string, title: string, hint: string, checked = false): HTMLElement {
+    return h(
+        "label",
+        { class: "key-choice" },
+        h("input", { type: "radio", name: "key-where", value: storage, checked }),
+        h("span", {}, h("span", { class: "key-choice-title" }, title), h("span", { class: "key-choice-hint" }, hint)),
+    );
 }
 
 /** `json` laid out to read, two spaces an indent. */
