@@ -258,7 +258,7 @@ const REVIEWS = {
                 const where = `slide ${slides.indexOf(slide)}`;
                 if (at.anchor.shape) return `${where}, shape ${at.anchor.shape.shape}`;
                 const shape = shapeOf(J(entries, `parts/slide_${slide}.json`), at.anchor.text.shape);
-                return `${where}, "${bracketed(shape.textBody.story, comment)}"`;
+                return `${where}, "${bracketed(shape.textBody.content.story, comment)}"`;
             }
             return null;
         },

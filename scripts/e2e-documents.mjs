@@ -182,7 +182,7 @@ const shape = (id, story, x) => ({
         style: null,
         textBody: {
             properties: {},
-            story: { id: story, blocks: [{ paragraph: { properties: { props: [] }, spans: [] } }] },
+            content: { story: { id: story, blocks: [{ paragraph: { properties: { props: [] }, spans: [] } }] } },
         },
         textTransform: null,
         diagramPoint: null,
@@ -336,7 +336,7 @@ export const DOCUMENTS = {
                     .filter(Boolean);
             const texted = (id) =>
                 kids(id)
-                    .filter((k) => k.textBody?.story?.blocks?.some((b) => b.paragraph?.spans?.length))
+                    .filter((k) => k.textBody?.content?.story?.blocks?.some((b) => b.paragraph?.spans?.length))
                     .map((k) => k.id);
             return {
                 slides,
