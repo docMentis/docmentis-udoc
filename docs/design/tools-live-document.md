@@ -6,8 +6,9 @@ arrive, and which others edit as the agent works. What each tool gives is in
 [Tools Inspection](tools-inspection.md).
 
 Status: proposed. Built so far: `version` on every answer, the settled
-layout and `substitutions`, in render_slides and in get_structure in a Word
-document.
+layout and `substitutions`, in the render tools and in get_structure in a Word
+document. what_changed and `basedOn` are deferred, as
+[Others' edits](#others-edits) tells.
 
 ## The rule
 
@@ -46,22 +47,27 @@ font and picture those pages ask for.
   download.
 - Past a time limit, the tool fails with `layout_not_ready`, naming what it's
   waiting for, so the agent can call it again. It never gives a partial answer.
-- The engine composes the tools' layout ahead in the background from the
-  moment the document opens, so a settled page is mostly there when a tool
-  asks for it, a whole Word document's for get_structure among them.
+- The engine composes the layout ahead in the background from the moment
+  the document opens, so a settled page is mostly there when a tool asks for
+  it, a whole Word document's for get_structure among them.
 
-## The agent's own layout
+## The layout the tools read
 
-What the agent measures is the document's, not the person's view.
+A session has one layout, the viewer's, and the tools read it in both modes.
 
-- The tools read a layout of their own, apart from every viewer's, at the
-  document's own settings: as it prints.
-- Nothing about a view changes it: zoom, formatting marks, a sheet in Normal or
-  Page Layout view, the notes pane's width, how tracked changes show.
-- That holds in shared mode too. The agent shares the person's selection and
-  what's in view, which get_editor_state gives, not their view's settings.
-- Where a viewer's settings match the document's, the engine can share its
-  composed pages with the tools' layout.
+- A read names the plane and the page it reads, as an export does, or the
+  sheet a range is on, and lays them out where they aren't. That moves no
+  view: render_range renders a sheet no one shows, and the view stays where
+  it was.
+- A view's settings are the layout's, so the tools see what they set: a sheet
+  in Page Layout view renders on its printed pages, and a Word document's
+  pages are those Print Layout shows. An export leaves formatting marks out,
+  as a print does.
+- Where a tool needs the view itself, it drives the viewer. In shared mode
+  that's the person's, the two at one keyboard and mouse: the agent moving to
+  a sheet or a page is how they work together, and get_editor_state says
+  where the view is. In dedicated mode the viewer is the agent's own, and
+  nothing it does there reaches the person's.
 
 ## One version
 
@@ -79,43 +85,71 @@ What the agent measures is the document's, not the person's view.
 
 ## Others' edits
 
-- **what_changed** takes a version and lists what changed since: the slides,
-  shapes, text ranges, cells and sheets, and who changed each. The agent reads
-  again what it's working on when that changed, rather than the whole
-  document.
-- An edit takes `basedOn`, the version its target was read at, beside the
-  quote it takes today. An edit whose target changed since is refused, naming
-  what changed. One whose target didn't change goes through, even where others
-  changed the document elsewhere.
+The agent keeps current by reading again what it's about to change, not by
+asking what changed:
+
+- Every read gives the document as it is now, and the agent reads what it
+  changes just before it changes it, a slide or a range at a time.
+- Ids stay the same as others edit, so an edit by id reaches its target
+  wherever others moved it.
+- A text edit takes `quote`, found again where others' edits moved it, and
+  refused as `stale` where it changed: a check of the content, which is what
+  the agent read.
+- What others are working on now is their selection, which get_editor_state
+  gives.
 - An edit's result gives the new version and the settled layout of what it
   touched: whether the shape's text still fits, the page the paragraph is on
   now. That checks an edit without another call.
+
+An edit of anything but text has no check yet: a cell set by number moves
+with an inserted row. That's closed the way text is, with a quote of the
+cell's text (the open question in [Tools Selection](tools-selection.md)), not
+with versions.
+
+### Deferred: what_changed and basedOn
+
+what_changed was to list what changed since a version, and who changed each;
+`basedOn`, on every edit, to refuse one whose target changed since the version
+it was read at. Neither earns its cost yet:
+
+- Who changed something decides nothing the agent does.
+- Reading again what it acts on costs the agent a narrow read, and spares an
+  engine read in every doc type.
+- `basedOn` adds a parameter to every edit tool and asks the model to keep
+  versions, bookkeeping models do poorly. Two people changing one shape at
+  once is collaboration the CRDT merges, for an agent as for a person.
+- The engine records no author. A change carries its peer's id, and a name
+  lives in presence only while its peer is connected. In shared mode the agent
+  and the person edit through one session, as one peer.
+
+They come back when agents are seen acting on stale reads, in the `stale`
+refusals and the edits over others' work the demo's AI panel shows. The
+engine has what they'd need: its log names the containers each peer's edits
+touched between two versions, which lead to model ids as the diff decode
+routes a peer's edit, and its diff between two versions says what is
+different, an edit that was undone being no change.
 
 ## What it costs
 
 - **Waiting.** A read of page 200 of a Word document lays out the 200 pages
   before it, and a first read waits for fonts to download. Composing ahead
   hides most of it.
-- **A second layout.** The tools' layout composes only what tools ask for, in
-  memory beside the viewers', except where the two share pages.
 - **Edits.** An edit's result waits for its layout to settle.
 
 ## What the engine provides
 
-- A settle call: compose these pages of the tools' layout and wait for every
-  font and picture they ask for, up to a time limit, giving the substitutions.
-- A layout apart from every viewer's, at the document's own settings.
-- A version token for the state a read sees, and what changed between two
-  versions, by object and by author.
-- A check that an edit's target is unchanged since a version.
+- A settle call: compose these pages and wait for every font and picture
+  they ask for, up to a time limit, giving the substitutions.
+- A range's place measured on its own sheet, shown or not: cellRects.
+- A version token for the state a read sees: the frontier.
 
 ## Open questions
 
-- **Tracked changes in the tools' layout.** Word lays a document out
-  differently with markup shown and without, and pages move between the two.
-  Which one the tools' layout shows decides which pages the agent reports.
+- **Tracked changes.** Word lays a document out differently with markup
+  shown and without, and pages move between the two. The tools report the
+  pages as the view shows them; whether an answer should say which it is
+  stays open.
 - **The time limit**, and whether a long document's first get_structure should
   start laying out before the agent asks for it.
-- **what_changed's grain in a long text**: the paragraph, or the range.
 - **Missing or slow.** Whether the answer tells a font the host can't fetch
   at all apart from one that's slow to arrive.

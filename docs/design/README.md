@@ -104,9 +104,9 @@ the packages here call through — is documented with the engine, not here.
   document that loads lazily, lays out on demand and is co-edited: every
   answer complete, settled and of one version; parts loaded and waited for; a
   layout settled with its fonts and pictures, or `layout_not_ready`, and the
-  fonts substituted named; the tools' own layout at the document's settings,
-  apart from the person's view; versions, `what_changed`, and edits based on
-  a version.
+  fonts substituted named; the session's one layout, read through the viewer
+  in both modes; versions, and keeping current by reading again,
+  `what_changed` and `basedOn` deferred.
 
 ### Examples
 

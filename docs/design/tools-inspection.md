@@ -13,18 +13,16 @@ Status: proposed. Built so far:
   into it. A workbook's pivot tables are said to be there, not where: the
   engine doesn't read their parts yet.
 - read_text, replacing read_document, but for each block's page, a
-  drawing's box on its page and reading by `pages`, which wait for the tools'
-  own layout instance; a note's mark is its id, `[^0-2]`, its number as shown
-  being the layout's.
+  drawing's box on its page and reading by `pages`, not built yet; a note's
+  mark is its id, `[^0-2]`, its number as shown being the layout's.
 - read_cells.
 - read_pages, but for a box for each block of text, which waits for the
   engine to give a page's text in blocks.
 - render_slides, render_pages, render_image and render_rect, but for `grid`
   and `marks`, which are P1. render_rect's picture comes with the rect it
   drew, cut to the page, and its scale, the rect's corner being the page's
-  point at its upper left. render_range waits for the tools' own layout
-  instance: the engine measures a range only on the sheet a viewer shows,
-  and the person's viewer isn't the tools' to move. Its column letters and
+  point at its upper left. render_range waits for the engine to measure a
+  range on any sheet, not only the one a viewer shows. Its column letters and
   row numbers wait for the engine to draw them; the UI draws its own.
 
 ## Three facets
@@ -55,7 +53,8 @@ and 7 after each edit, to check it:
 5. **Formatting.** How it's styled: as authored, and as it takes effect.
 6. **Geometry.** Where it stands, how large, and whether it fits.
 7. **See.** How it looks.
-8. **Keep current.** What others changed since it last looked.
+8. **Keep current.** Reading again what it's about to change, as others edit
+   too.
 
 ## Why it changes
 
@@ -103,7 +102,7 @@ layout, **R** rendering.
 | 5 Formatting   | read_shape_formatting **M+L**                               | read_text_formatting **M+L**, read_drawing_formatting **M+L**, list_styles **M** | read_cell_formatting **M+L**              |                                       |                                       |
 | 6 Geometry     | read_slides                                                 | read_text, read_pages                                                            | read_cell_formatting                      | read_pages                            | get_structure                         |
 | 7 See          | render_slides **R**, render_shapes **R**, render_rect **R** | render_pages **R**, render_text **R**, render_drawings **R**, render_rect **R**  | render_range **R**, render_drawings **R** | render_pages **R**, render_rect **R** | render_image **R**, render_rect **R** |
-| 8 Keep current | what_changed **M**                                          | what_changed **M**                                                               | what_changed **M**                        | what_changed **M**                    | what_changed **M**                    |
+| 8 Keep current | the reads, again                                            | the reads, again                                                                 | the reads, again                          | the reads, again                      | the reads, again                      |
 
 ### The verbs
 
@@ -127,8 +126,8 @@ An `inspect` verb beside `read` would say neither what it gives nor how it
 differs, and "inspect the shapes" reads as looking at them closely, their
 text too.
 
-what_changed is the one exception: list_changes would fit, but in a Word
-document "changes" are its tracked changes.
+what_changed, deferred, would be the one exception: list_changes would fit,
+but in a Word document "changes" are its tracked changes.
 
 Each doc type reads its content in its own unit: read_slides, read_text,
 read_cells, read_pages. read_text is Word's alone, Word being the one doc type
@@ -318,8 +317,8 @@ they mean, and get_structure gives it.
 - **find_text**: as today, with `at` for a match in a Word header, footer or
   note.
 - **list_comments**: as today, with the page each comment is on in Word.
-- **what_changed**: what others changed since a version, as
-  [Tools Live Document](tools-live-document.md) tells.
+- **what_changed**: deferred, the agent reading again what it acts on, as
+  [Tools Live Document](tools-live-document.md#others-edits) tells.
 
 ### Rendering
 
@@ -421,7 +420,8 @@ The contract's own engine work is in
 - New tools: read_text, read_pages, read_cells, read_charts, read_form,
   read_shape_formatting, read_text_formatting, read_drawing_formatting,
   read_cell_formatting, list_styles, render_pages, render_range, render_image,
-  render_shapes, render_text, render_drawings, render_rect and what_changed.
+  render_shapes, render_text, render_drawings and render_rect. what_changed
+  is deferred.
 - The briefing's "can't" for each gap goes as the gap closes.
 - list_slide_layouts, for building slides, is unchanged.
 
