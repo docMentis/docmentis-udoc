@@ -99,8 +99,10 @@ listed once, by package. Its major and minor version are those of the
   `read_slides` reads a range of slides: each one's
   shapes back to front, with their names, kinds, placeholders, where they
   stand on the slide as laid out and their text, a table's cells and a
-  picture's alternative text, and its speaker notes, with the shape they're
-  in, each text with where it is as a `source`, and `render_slides`
+  picture's alternative text, and its speaker notes, each text, a shape's, a
+  cell's or the notes', as `read_text` reads a Word document's, with its
+  address and its paragraphs, each with its range and where it is as a
+  `source`, and `render_slides`
   draws a range of slides as pictures, PNGs 1,024 pixels on their long
   side, or 512 as thumbnails, for the agent to see how they look, once the
   fonts and pictures they ask for have arrived, failing with
@@ -114,9 +116,10 @@ listed once, by package. Its major and minor version are those of the
   paragraph and table with its range, which the tools that take one take as
   given, each paragraph's text with its tracked changes as markup, who made
   each and when, its style and a list item's number as shown, a table's id
-  and cells, each cell with its own address, the pictures and text boxes in
-  the text, inline or floating, and a note's text after the paragraph that
-  refers to it, each text with where it is as a `source`; in a workbook,
+  and cells, the pictures and text boxes in the text, inline or floating, and
+  a note's text after the paragraph that refers to it, a cell's, a text box's
+  and a note's text read as any text is, with its own address, each
+  paragraph with where it is as a `source`; in a workbook,
   `read_cells` reads a range of a sheet's cells, row by row, each as it
   displays, and beside it its formula, its value where the display rounds or
   formats it, and the comment on it, with the merged areas among them; in a
@@ -155,7 +158,8 @@ listed once, by package. Its major and minor version are those of the
   paragraph style, as the style gallery does; in a presentation or a Word
   document, `set_table_cells` sets a table's cells' text, `add_table_rows`,
   `add_table_columns`, `delete_table_rows` and `delete_table_columns` add and
-  delete a table's rows and columns, `patch_cell_character_properties` and
+  delete a table's rows and columns, each giving back the table's cells after
+  as the reads give them, `patch_cell_character_properties` and
   `patch_cell_paragraph_properties` set the properties given of the text of
   its cells, and `delete_shapes`, `set_shapes_hidden`, `set_shapes_fill`,
   `patch_shapes_line` and `patch_shapes_text_body_properties` delete, hide,

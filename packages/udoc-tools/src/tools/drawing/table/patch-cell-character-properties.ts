@@ -10,7 +10,8 @@ export function patchCellCharacterProperties<
     Address extends z.ZodRawShape,
     Code extends string,
     Properties extends z.ZodRawShape,
->(office: OfficeTable<Address, Code, Properties>) {
+    Cell,
+>(office: OfficeTable<Address, Code, Properties, Cell>) {
     return defineTool({
         name: "patch_cell_character_properties",
         description:

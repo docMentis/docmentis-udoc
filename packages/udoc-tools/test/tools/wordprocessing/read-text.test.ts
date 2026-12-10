@@ -3,8 +3,9 @@
  * section by section in reading order, each block where it is in its text,
  * each paragraph with its style, its list label and its text, tracked changes
  * as markup and notes' marks where they're referenced, the notes after their
- * block; each table with its cells, each with its `at`; each drawing with how
- * it stands and its text boxes' text with their `at`; a range, from the block
+ * block; each table with its cells, each a text with its `at`, read alike;
+ * each drawing with how it stands and its text boxes' text with their `at`,
+ * read alike; a range, from the block
  * `start` is in to the one `end` is in, into a later section's body; a
  * header's, a footer's and a note's text; stopping short at its size limit,
  * saying where to go on; and, live, the corpus' documents, a heading's part
@@ -26,7 +27,8 @@ import { bodyParagraphs } from "../../../src/tools/wordprocessing/order.ts";
 import { readText } from "../../../src/text.ts";
 import type { wordprocessingGetStructure } from "../../../src/tools/wordprocessing/get-structure.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, documentSession, paragraph, shape, table } from "../../model.ts";
+import type { WordTextRead } from "../../../src/tools/wordprocessing/read-text.ts";
+import { VERSION, documentSession, paragraph, shape, table, textRead } from "../../model.ts";
 
 const STYLES = [
     { id: "Normal", name: "Normal", default: true, inGallery: true },
@@ -56,15 +58,22 @@ function cellStory(grid: Table, row: number, column: number): TextStory {
 /** What get_structure gives in a Word document. */
 type Structure = z.output<typeof wordprocessingGetStructure.output>;
 
-/** What a read gives, by the path to each text and its blocks' text. */
-type Read = { texts: { at: unknown[]; blocks: { text?: string | undefined }[] }[] };
+/** A block of a text, as a read gives it. */
+type Block = WordTextRead["blocks"][number];
+
+/** The paragraphs of `blocks`, short of the tables. */
+function paragraphsOf(blocks: readonly Block[]) {
+    return blocks.flatMap((block) => (block.kind === "paragraph" ? [block] : []));
+}
+
+/** What `block` says: a table nothing. */
+function textOf(block: Block | undefined): string {
+    return block?.kind === "paragraph" ? block.text : "";
+}
 
 /** The text of each block of each text `read` gives, by its path's first step's id. */
-function texts(read: Read): [string, string[]][] {
-    return read.texts.map(({ at, blocks }) => [
-        Object.values(at[0] as Record<string, string>)[0]!,
-        blocks.map(({ text }) => text ?? ""),
-    ]);
+function texts(read: { texts: WordTextRead[] }): [string, string[]][] {
+    return read.texts.map(({ at, blocks }) => [Object.values(at[0] as Record<string, string>)[0]!, blocks.map(textOf)]);
 }
 
 test("a document's paragraphs and tables are told in reading order, section by section, each where it is", async () => {
@@ -112,10 +121,10 @@ test("a document's paragraphs and tables are told in reading order, section by s
     // Where a paragraph's text is: its section's story, and the range of it.
     const source = (section: string, start: number, end: number) =>
         `udoc:text?story=${section}-story&start=${start}&end=${end}`;
-    // A cell's: its own story, which the test's cells all call `story`.
-    const cell = "udoc:text?story=story";
+    // A cell's and a text box's text is read as any is, in its own story, which the test's all call `story`.
     const body = [{ section: "section1" }];
     const outerCell = (row: number, column: number) => [...body, { table: "table", row, column }];
+    const inCell = (offset: number, end: number) => `udoc:text?story=story&start=${offset}&end=${end}`;
     assert.deepEqual(await callTool(session, "read_text", {}), {
         texts: [
             {
@@ -164,45 +173,53 @@ test("a document's paragraphs and tables are told in reading order, section by s
                         start: at(0),
                         end: at(1),
                         table: "table",
-                        // An empty cell says nothing, so nothing says where.
                         cells: [
+                            [textRead(outerCell(1, 1), ["Mission"]), textRead(outerCell(1, 2), ["Status"])],
                             [
-                                { at: outerCell(1, 1), text: "Mission", source: cell },
-                                { at: outerCell(1, 2), text: "Status", source: cell },
-                            ],
-                            [
-                                { at: outerCell(2, 1), text: "Artemis II", source: cell },
-                                // Its text, short of the table's and the text box's, is two empty lines.
+                                textRead(outerCell(2, 1), ["Artemis II"]),
+                                // An empty paragraph, a table of its own, and a paragraph holding a text box.
                                 {
                                     at: outerCell(2, 2),
-                                    text: "\n",
-                                    tables: [
+                                    blocks: [
                                         {
+                                            kind: "paragraph",
+                                            start: at(0),
+                                            end: at(0),
+                                            text: "",
+                                            source: inCell(0, 0),
+                                        },
+                                        {
+                                            kind: "table",
+                                            start: at(1),
+                                            end: at(2),
                                             table: "inner",
                                             cells: [
                                                 [
-                                                    {
-                                                        at: [...outerCell(2, 2), { table: "inner", row: 1, column: 1 }],
-                                                        text: "Go",
-                                                        source: cell,
-                                                    },
+                                                    textRead(
+                                                        [...outerCell(2, 2), { table: "inner", row: 1, column: 1 }],
+                                                        ["Go"],
+                                                    ),
                                                 ],
                                             ],
                                         },
-                                    ],
-                                    drawings: [
                                         {
-                                            id: "d3",
-                                            name: "Text Box 3",
-                                            kind: "shape",
-                                            width: 50,
-                                            height: 20,
-                                            placement: "inline",
-                                            texts: [
+                                            kind: "paragraph",
+                                            start: at(2),
+                                            end: at(3),
+                                            text: "",
+                                            source: inCell(2, 3),
+                                            drawings: [
                                                 {
-                                                    at: [...outerCell(2, 2), { drawing: "d3", shape: "t2" }],
-                                                    text: "Crewed",
-                                                    source: cell,
+                                                    id: "d3",
+                                                    name: "Text Box 3",
+                                                    kind: "shape",
+                                                    width: 50,
+                                                    height: 20,
+                                                    placement: "inline",
+                                                    text: textRead(
+                                                        [...outerCell(2, 2), { drawing: "d3", shape: "t2" }],
+                                                        ["Crewed"],
+                                                    ),
                                                 },
                                             ],
                                         },
@@ -223,10 +240,10 @@ test("a document's paragraphs and tables are told in reading order, section by s
                                 id: "d1",
                                 name: "Picture 1",
                                 kind: "picture",
+                                alt: "The rocket",
                                 width: 200,
                                 height: 400,
                                 placement: "inline",
-                                alt: "The rocket",
                             },
                             {
                                 id: "d2",
@@ -236,14 +253,7 @@ test("a document's paragraphs and tables are told in reading order, section by s
                                 height: 50.5,
                                 placement: "floating",
                                 wrap: "square",
-                                // A text box's text is all of its story.
-                                texts: [
-                                    {
-                                        at: [...body, { drawing: "d2", shape: "t1" }],
-                                        text: "Callout\ntwo",
-                                        source: "udoc:text?story=story",
-                                    },
-                                ],
+                                text: textRead([...body, { drawing: "d2", shape: "t1" }], ["Callout", "two"]),
                             },
                         ],
                     },
@@ -283,7 +293,7 @@ test("tracked changes read as markup, by who and when, each run of like changes 
     const [first] = (await callTool(session, "read_text", {})).texts[0]!.blocks;
     const by = 'by="Ann" date="2026-11-06T00:00:00Z"';
     assert.equal(
-        first!.text,
+        textOf(first),
         `Was <del ${by}>late</del><ins ${by}>on time</ins>. <del by="Bo"><ins ${by}>Soon</ins></del>` +
             `<del moved by="Bo">A</del><ins moved by="Bo">B</ins><ins ${by}>¶</ins>`,
     );
@@ -318,27 +328,24 @@ test("a note shows where it's referenced, and its text after its block, which it
             endnotes: { e1: [paragraph("See appendix")] },
         },
     );
-    const [block] = (await callTool(session, "read_text", {})).texts[0]!.blocks;
+    const [block] = paragraphsOf((await callTool(session, "read_text", {})).texts[0]!.blocks);
     assert.equal(block!.text, "Claim[^n1] and more[^e1][^n1]");
-    assert.deepEqual(block!.notes, [
-        { at: [{ footnote: "n1" }], text: " Source: NASA" },
-        { at: [{ endnote: "e1" }], text: "See appendix" },
-    ]);
-    assert.deepEqual(await callTool(session, "read_text", { at: [{ footnote: "n1" }] }), {
-        texts: [
+    // Each note a text read alike: the footnote's mark, which counts, says nothing.
+    const footnote = {
+        at: [{ footnote: "n1" }],
+        blocks: [
             {
-                at: [{ footnote: "n1" }],
-                blocks: [
-                    {
-                        kind: "paragraph",
-                        start: { offset: 0 },
-                        end: { offset: 14 },
-                        text: " Source: NASA",
-                        source: "udoc:text?story=footnote-n1-story&start=0&end=14",
-                    },
-                ],
+                kind: "paragraph",
+                start: { offset: 0 },
+                end: { offset: 14 },
+                text: " Source: NASA",
+                source: "udoc:text?story=footnote-n1-story&start=0&end=14",
             },
         ],
+    };
+    assert.deepEqual(block!.notes, [footnote, textRead([{ endnote: "e1" }], ["See appendix"], "", "endnote-e1-story")]);
+    assert.deepEqual(await callTool(session, "read_text", { at: [{ footnote: "n1" }] }), {
+        texts: [footnote],
         version: VERSION,
     });
     await assert.rejects(callTool(session, "read_text", { at: [{ endnote: "x" }] }), {
@@ -407,11 +414,14 @@ test("a list item's label is the one the engine gives its paragraph, a cell's to
         { labels: [null, "1.", "a)", "b)", null, "2."] },
     );
     const read = await callTool(session, "read_text", {});
-    const labels = read.texts.map(({ blocks }) => blocks.map((block) => block.label ?? null));
+    const labels = read.texts.map(({ blocks }) =>
+        blocks.map((block) => (block.kind === "paragraph" ? (block.label ?? null) : null)),
+    );
     assert.deepEqual(labels, [[null, "1.", null], ["2."]]);
     const label = async (row: number, column: number) =>
-        (await callTool(session, "read_text", { at: [{ section: "section0" }, { table: "table", row, column }] }))
-            .texts[0]!.blocks[0]!.label;
+        (
+            await callTool(session, "read_text", { at: [{ section: "section0" }, { table: "table", row, column }] })
+        ).texts[0]!.blocks.flatMap((block) => (block.kind === "paragraph" ? [block.label] : []))[0];
     assert.equal(await label(1, 1), "a)");
     assert.equal(await label(1, 2), undefined);
     assert.equal(await label(2, 1), "b)");
@@ -497,8 +507,8 @@ test("a long document is read short of its size limit, saying where to go on", a
 });
 
 /** The text of each block of `read`'s, one after another. */
-function blockTexts(read: { texts: { blocks: { text?: string | undefined }[] }[] }): string[] {
-    return read.texts.flatMap(({ blocks }) => blocks.map(({ text }) => text ?? ""));
+function blockTexts(read: { texts: WordTextRead[] }): string[] {
+    return read.texts.flatMap(({ blocks }) => blocks.map(textOf));
 }
 
 test("live: the sample document's body is read in order, each block where it is", live, async () => {
@@ -513,33 +523,34 @@ test("live: the sample document's body is read in order, each block where it is"
             assert.ok(block.start.offset <= block.end.offset);
             if (index > 0) assert.ok(block.start.offset > blocks[index - 1]!.start.offset);
         }
-        const heading = blocks.find(({ text }) => text === "1. Executive Summary");
+        const paragraphs = paragraphsOf(blocks);
+        const heading = paragraphs.find(({ text }) => text === "1. Executive Summary");
         assert.equal(heading?.style, "heading 1");
-        assert.ok(blocks.some(({ style }) => style === "List Bullet"));
-        const tables = blocks.filter(({ kind }) => kind === "table");
+        assert.ok(paragraphs.some(({ style }) => style === "List Bullet"));
+        const tables = blocks.flatMap((block) => (block.kind === "table" ? [block] : []));
         assert.match(tables[0]?.table ?? "", /\S/);
-        const header = tables[0]!.cells![0]!;
-        assert.deepEqual(
-            header.map(({ text }) => text),
-            ["Mission", "Type", "Key Objectives", "Status"],
-        );
-        // Each cell's `at` reads its text.
+        const header = tables[0]!.cells[0]!;
+        const said = (cell: WordTextRead) => blockTexts({ texts: [cell] }).join("\n");
+        assert.deepEqual(header.map(said), ["Mission", "Type", "Key Objectives", "Status"]);
+        // Each cell's `at` reads it again.
         for (const cell of header) {
-            assert.equal(blockTexts(await callTool(session, "read_text", { at: cell.at })).join("\n"), cell.text);
+            assert.deepEqual((await callTool(session, "read_text", { at: cell.at })).texts, [cell]);
         }
         // Each cell's text is in a story of its own, where find_text finds it.
-        const stories = header.map(({ source }) => parseSource(source!)?.story);
+        const stories = header.map(
+            ({ blocks: [first] }) => first?.kind === "paragraph" && parseSource(first.source)?.story,
+        );
         assert.equal(new Set(stories).size, 4, JSON.stringify(stories));
         const found = await callTool(session, "find_text", { query: "Key Objectives" });
         assert.ok(found.matches.some((match) => "source" in match && parseSource(match.source)?.story === stories[2]));
-        const pictures = blocks.flatMap(({ drawings = [] }) => drawings);
+        const pictures = paragraphs.flatMap(({ drawings = [] }) => drawings);
         assert.ok(pictures.length >= 3, `${pictures.length} pictures`);
         for (const { kind, width, height } of pictures) {
             assert.equal(kind, "picture");
             assert.ok(width > 0 && height > 0);
         }
         // A page break reads as a form feed, not a line's end.
-        assert.ok(blocks.some(({ text }) => text === "\f"));
+        assert.ok(paragraphs.some(({ text }) => text === "\f"));
         // A read from a block's start is the blocks of the whole from there.
         const from = await callTool(session, "read_text", { at, start: heading!.start });
         assert.deepEqual(from.texts[0]?.blocks, blocks.slice(blocks.indexOf(heading!)));
@@ -611,9 +622,9 @@ test("live: a tracked change reads as markup, by who made it and when", live, as
         session.setSelection(0, session.searchMatchSelection(matches[0]!.location)!);
         session.executeOnSelection(0, { wordprocessing: { common: { text: { insertText: { text: "is" } } } } });
         const { texts } = await callTool(session, "read_text", {});
-        const changed = texts[0]!.blocks.find(({ text }) => text?.startsWith("The Artemis program"))!;
+        const changed = paragraphsOf(texts[0]!.blocks).find(({ text }) => text.startsWith("The Artemis program"))!;
         assert.match(
-            changed.text!,
+            changed.text,
             /^The Artemis program <del by="Ann" date="[^"]+">represents<\/del><ins by="Ann" date="[^"]+">is<\/ins> NASA's/u,
         );
         // A quote is the text with the change made.
@@ -625,15 +636,15 @@ test("live: a tracked change reads as markup, by who made it and when", live, as
 test("live: a note's mark shows where it's referenced, and its text after the block", live, async () => {
     await withSample(corpus("footnote_beneath_text"), async (session) => {
         const blocks = await wholeBody(session);
-        const noted = blocks.filter(({ notes }) => notes);
+        const noted = paragraphsOf(blocks).filter(({ notes }) => notes);
         assert.ok(noted.length > 0);
         for (const { text, notes } of noted) {
-            for (const { at, text: said } of notes!) {
-                const [step] = at;
-                const id = "footnote" in step ? step.footnote : step.endnote;
-                assert.ok(text!.includes(`[^${id}]`), text);
-                // Its `at` reads it.
-                assert.equal(blockTexts(await callTool(session, "read_text", { at })).join("\n"), said);
+            for (const note of notes!) {
+                const [step] = note.at;
+                const id = "footnote" in step ? step.footnote : "endnote" in step ? step.endnote : undefined;
+                assert.ok(text.includes(`[^${id}]`), text);
+                // Its `at` reads it again.
+                assert.deepEqual((await callTool(session, "read_text", { at: note.at })).texts, [note]);
             }
         }
     });
@@ -659,7 +670,7 @@ test("live: a header is read by its id, and find_text gives its path", live, asy
 test("live: each list label the engine gives lands on its paragraph", live, async () => {
     await withSample(corpus("ca_business_process_modeling"), async (session) => {
         const labels = session.wordprocessing.paragraphLabels().filter((label) => label !== null);
-        const labelled = (await wholeBody(session)).filter(({ label }) => label);
+        const labelled = paragraphsOf(await wholeBody(session)).filter(({ label }) => label);
         assert.equal(labelled.length, labels.length);
         assert.deepEqual(
             labelled.slice(0, 3).map(({ label, text }) => [label, text]),

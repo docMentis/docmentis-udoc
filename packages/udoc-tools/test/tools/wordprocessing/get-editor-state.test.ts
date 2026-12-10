@@ -362,6 +362,7 @@ test("live: a collaborator's selection is told by its section, its range and its
             // The address reads what it selects.
             const { texts } = await callTool(agent, "read_text", { at: [{ section }], start });
             const block = texts[0]!.blocks[0]!;
+            assert.ok(block.kind === "paragraph");
             assert.equal(block.text, "1. Executive Summary");
             assert.equal(end.offset - start.offset, text.length);
             assert.equal(start.offset - block.start.offset, "1. ".length);

@@ -2,12 +2,15 @@ import * as z from "zod";
 
 import { rowsDeleted } from "../../../table.ts";
 import { defineTool } from "../../../tool.ts";
-import { type OfficeTable, tableIn, tableNow, textNow } from "./office.ts";
+import { cellsNow, type OfficeTable, tableIn, tableNow } from "./office.ts";
 
 /** Rows deleted from a table. */
-export function deleteTableRows<Address extends z.ZodRawShape, Code extends string, Properties extends z.ZodRawShape>(
-    office: OfficeTable<Address, Code, Properties>,
-) {
+export function deleteTableRows<
+    Address extends z.ZodRawShape,
+    Code extends string,
+    Properties extends z.ZodRawShape,
+    Cell,
+>(office: OfficeTable<Address, Code, Properties, Cell>) {
     return defineTool({
         name: "delete_table_rows",
         description:
@@ -26,7 +29,7 @@ export function deleteTableRows<Address extends z.ZodRawShape, Code extends stri
             const table = tableIn(session, office, input);
             const { rows } = input as unknown as { rows: number[] };
             session.execute(table.edit(rowsDeleted(table, rows)));
-            return textNow(session, office, input);
+            return cellsNow(session, office, input);
         },
     });
 }

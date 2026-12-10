@@ -90,13 +90,12 @@ Replacing `Q3` in cell 2, 1 of a table in cell 3, 2 of a Word table:
 - `find_text` gives each match's `at`, `start` and `end`; the text matched is
   its quote. `find_and_replace_text` resolves a match by the same steps, so it
   reaches every match `find_text` gives an `at` for.
-- `read_text` gives each block's `at`, `start` and `end`, and each cell's and
-  each text box's text with its own `at`, the tables and drawings a cell
-  holds read as the body's are. The steps to anything it gives are the levels
-  it nests it in, a cell's row and column its place in the table. A group
-  drawing's shapes' text isn't read yet, as before.
-- `read_slides` gives the speaker notes' shape id with their text, where one
-  shape says them.
+- `read_text` and `read_slides` give every text as `{ at, blocks }`, each
+  block with its `start` and `end` in it: a Word section's body, a header, a
+  note, a cell, a text box, a group's shapes' too; a slide shape's, a slide
+  table cell's and the speaker notes' ([Tools Reads](tools-reads.md)). The
+  steps to anything they give are the levels they nest it in, a cell's row
+  and column its place in the table.
 - `list_comments` gives each thread's `at`, `start`, `end` and `quote`; in a
   Word document in the order of the text, a cell's text where its table is.
 - `get_editor_state` is unchanged; its description says how a selection's

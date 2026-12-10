@@ -11,7 +11,7 @@ import { test } from "node:test";
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, executing, shape, slidesSession } from "../../model.ts";
+import { VERSION, executing, said, shape, slidesSession } from "../../model.ts";
 
 test("slides put on the layout named, each with its placeholders after", async () => {
     const shapes = [
@@ -74,7 +74,9 @@ test("live: a slide put on another layout, its new placeholders filled, and undo
         const after = await read();
         assert.equal(after.layout, "Title Only");
         assert.equal(after.shapes.length, before.shapes.length + 1);
-        assert.ok(after.shapes.some(({ placeholder, text }) => placeholder === "title" && text === "Overview"));
+        assert.ok(
+            after.shapes.some(({ placeholder, text }) => placeholder === "title" && text && said(text) === "Overview"),
+        );
 
         await callTool(session, "undo", {});
         await callTool(session, "undo", {});

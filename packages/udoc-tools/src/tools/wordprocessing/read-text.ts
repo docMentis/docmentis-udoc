@@ -1,25 +1,34 @@
 import type {
     ParagraphStyleSummary,
+    ShapeNode,
     Table,
     TextDrawing,
     TextFloatingWrap,
-    TextNoteKind,
     TextParagraph,
-    TextRevision,
-    TextSpan,
     TextStory,
-    TextStoryPointer,
     WasmSession,
 } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
-import { pointer, source } from "../../address.ts";
+import { type PointerGiven, pointer } from "../../address.ts";
 import { ToolError } from "../../error.ts";
-import { anyShape, kindOf, SHAPE_KINDS, type ShapeKind, shapesIn } from "../../shapes.ts";
-import { sourceUri } from "../../source.ts";
-import { endnoteStep, footnoteStep, type TextStep } from "../../steps.ts";
-import { gridOf } from "../../table.ts";
-import { blocksOf, drawingsIn, type PlacedBlock, revisedLeavesOf, storyUnits } from "../../text.ts";
+import {
+    CELLS,
+    cellsRead,
+    type NoteKey,
+    type ParagraphRead,
+    paragraphFields,
+    paragraphRead,
+    says,
+    type ShapeHead,
+    shapeFields,
+    shapeHead,
+    type TableRead,
+    type TextRead,
+    textRead,
+} from "../../read.ts";
+import { anyShape, kindOf } from "../../shapes.ts";
+import { blocksOf, drawingsIn, type PlacedBlock, storyUnits } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 import { READ_TEXT_ERRORS, type ReadTextPath, rangeEnd, readTextAt, readTextPath } from "./address.ts";
 import { bodyParagraphs, placeKey } from "./order.ts";
@@ -30,72 +39,67 @@ const LIMIT = 60_000;
 /** How a picture or a shape stands in the text, as read. */
 const WRAPS = ["none", "square", "tight", "through", "topAndBottom"] as const;
 
-/** A text a read gives with the path to it: a cell's, a text box's. */
-export interface TextRead {
-    at: ReadTextPath;
-    text: string;
-    source?: string | undefined;
+/** A text of a Word document, as read: the path to it, and its paragraphs and tables. */
+export type WordTextRead = TextRead<ReadTextPath, BlockRead>;
+
+/** A paragraph of a Word document, as read: with its style, its list label, the drawings in it and its notes. */
+interface WordParagraphRead extends ParagraphRead {
+    style?: string | undefined;
+    label?: string | undefined;
+    drawings?: DrawingRead[] | undefined;
+    notes?: WordTextRead[] | undefined;
 }
 
-/** A picture or a shape in the text, as read. */
-export interface DrawingRead {
-    id: string;
-    name: string;
-    kind: ShapeKind;
+/** A table of a Word document, as read: where it is in its text, its id, and its cells. */
+interface WordTableRead extends TableRead<WordTextRead> {
+    kind: "table";
+    start: PointerGiven;
+    end: PointerGiven;
+    table: string;
+}
+
+/** A paragraph or a table, as read. */
+type BlockRead = WordParagraphRead | WordTableRead;
+
+/** A shape of a drawing in the text, as read: what it is, its text, and a group's shapes. */
+interface DrawnShapeRead extends ShapeHead {
+    text?: WordTextRead | undefined;
+    shapes?: DrawnShapeRead[] | undefined;
+}
+
+/** A picture or a shape in the text, as read: its shape, and how large it is and how it stands in the text. */
+export interface DrawingRead extends DrawnShapeRead {
     width: number;
     height: number;
     placement: "inline" | "floating";
     wrap?: (typeof WRAPS)[number] | undefined;
     behindText?: true | undefined;
-    texts?: TextRead[] | undefined;
-    alt?: string | undefined;
 }
 
-/** A table, as read: its id and its cells. */
-export interface TableRead {
-    table: string;
-    cells: CellRead[][];
-}
+/** A text of a Word document, as read: the path to it, and its blocks, each read alike. */
+export const wordText: z.ZodType<WordTextRead> = z
+    .object({
+        at: readTextPath.describe("The path to it, which a read or an edit takes."),
+        get blocks(): z.ZodArray<z.ZodType<BlockRead>> {
+            return z.array(block).describe("Its paragraphs and tables, in reading order.");
+        },
+    })
+    .meta({ id: "Text" });
 
-/** A table's cell, as read: its text and the path to it, and the tables and drawings in it. */
-export interface CellRead extends TextRead {
-    tables?: TableRead[] | undefined;
-    drawings?: DrawingRead[] | undefined;
-}
+/** The fields of a drawing's shape, as read. */
+const drawnShapeFields = {
+    ...shapeFields,
+    text: wordText.optional().describe("A text box's text. Absent for one that says nothing."),
+    get shapes(): z.ZodOptional<z.ZodArray<z.ZodType<DrawnShapeRead>>> {
+        return z.array(drawnShape).optional().describe("A group's shapes, back to front.");
+    },
+};
 
-/** A footnote or an endnote a block references, as read. */
-interface NoteRead {
-    at: [{ footnote: string } | { endnote: string }];
-    text: string;
-}
-
-/** A paragraph or a table, as read. */
-interface BlockRead {
-    kind: "paragraph" | "table";
-    start: TextStoryPointer;
-    end: TextStoryPointer;
-    style?: string;
-    label?: string;
-    text?: string;
-    source?: string;
-    drawings?: DrawingRead[];
-    table?: string;
-    cells?: CellRead[][];
-    notes?: NoteRead[];
-}
-
-const textRead = z.object({
-    at: readTextPath.describe("The path to its text, which a read or an edit takes."),
-    text: z.string().describe("Its text, a line per paragraph, read as a paragraph's is."),
-    source: source.optional().describe("Where its text is. Absent for one that says nothing."),
-});
+const drawnShape: z.ZodType<DrawnShapeRead> = z.object(drawnShapeFields).meta({ id: "DrawnShape" });
 
 const drawing = z.object({
+    ...drawnShapeFields,
     id: z.string().describe("Its id: a step's `drawing`, and one of the shape tools' `drawings`."),
-    name: z.string().describe("Its name, such as `Picture 1`. Empty for one without."),
-    kind: z
-        .enum(SHAPE_KINDS)
-        .describe("What it is: `picture` for an image, `shape` for a text box or a drawn shape, `group` for several."),
     width: z.number().describe("Its width, in points, 72 to the inch."),
     height: z.number().describe("Its height, in points."),
     placement: z
@@ -112,42 +116,16 @@ const drawing = z.object({
                 "an inline one, or one that says none.",
         ),
     behindText: z.literal(true).optional().describe("Whether a floating one is behind the text. Absent for in front."),
-    texts: z
-        .array(textRead)
-        .optional()
-        .describe("A text box's text, or each of a group's shapes' that has some. Absent for one without text."),
-    alt: z.string().optional().describe("Its alternative text, which describes a picture to who can't see it."),
 });
 
-/** A table's cells, as read: each with its text and the path to it, and the tables and drawings in it, read alike. */
-const cells: z.ZodType<CellRead[][]> = z
-    .array(
-        z.array(
-            textRead
-                .extend({
-                    get tables() {
-                        return z
-                            .array(z.object({ table: z.string(), cells }))
-                            .optional()
-                            .describe("The tables in it, read alike. Absent for a cell without.");
-                    },
-                    drawings: z.array(drawing).optional().describe("The pictures and shapes in it, in order."),
-                })
-                .meta({ id: "Cell" }),
-        ),
-    )
-    .describe("A table's cells, row by row, each with its text and its `at`, and the tables and drawings in it.");
-
-const block = z.object({
-    kind: z.enum(["paragraph", "table"]).describe("What it is."),
-    start: pointer.describe("Where it starts in its text."),
-    end: pointer.describe("Where it ends: a paragraph's, short of its end."),
+const paragraph = z.object({
+    ...paragraphFields,
     style: z
         .string()
         .optional()
         .describe(
-            "The name of the paragraph style a paragraph is in, such as `heading 1` or `List Bullet`. Absent for " +
-                "one in the document's default style.",
+            "The name of the paragraph style it's in, such as `heading 1` or `List Bullet`. Absent for one in the " +
+                "document's default style.",
         ),
     label: z
         .string()
@@ -158,30 +136,33 @@ const block = z.object({
         ),
     text: z
         .string()
-        .optional()
         .describe(
-            "A paragraph's text, empty for an empty paragraph, with its tracked changes as markup and its notes " +
-                "where they're referenced. A line break is a line's end, a page break a form feed, `\\f`.",
+            "What it says, empty for an empty paragraph, with its tracked changes as markup and its notes where " +
+                "they're referenced. A line break is a line's end, `\\n`, a page break a form feed, `\\f`, and a " +
+                "field its result as last updated.",
         ),
-    source: source.optional().describe("Where a paragraph's text is."),
     drawings: z
         .array(drawing)
         .optional()
-        .describe("The pictures and shapes in a paragraph's text, in order. Absent for one without."),
-    table: z.string().optional().describe("A table's id, a cell's step's `table`."),
-    cells: cells.optional(),
+        .describe("The pictures and shapes in its text, in order. Absent for one without."),
     notes: z
-        .array(
-            z.object({
-                at: z
-                    .tuple([z.union([footnoteStep, endnoteStep])])
-                    .describe("The path to its text: `{ footnote }` or `{ endnote }`, by the id its mark gives."),
-                text: z.string().describe("Its text, read as a paragraph's is."),
-            }),
-        )
+        .array(wordText)
         .optional()
-        .describe("The footnotes and endnotes it references, in order. Absent for none."),
+        .describe(
+            "The footnotes and endnotes it references, in order, each a text read alike, `at` `[{ footnote }]` " +
+                "or `[{ endnote }]`. Absent for none.",
+        ),
 });
+
+const table = z.object({
+    kind: z.literal("table").describe("What it is."),
+    start: pointer.describe("Where it is in its text: the one offset a table takes."),
+    end: pointer.describe("Where the block after it starts."),
+    table: z.string().describe("Its id, a cell's step's `table`."),
+    cells: z.array(z.array(wordText)).describe(CELLS),
+});
+
+const block: z.ZodType<BlockRead> = z.discriminatedUnion("kind", [paragraph, table]);
 
 /** Reads any text of a Word document, by its address. */
 export const wordprocessingReadText = defineTool({
@@ -220,12 +201,7 @@ export const wordprocessingReadText = defineTool({
     }),
     output: z.object({
         texts: z
-            .array(
-                z.object({
-                    at: readTextPath.describe("The path to its text: its blocks' `at`."),
-                    blocks: z.array(block).describe("Its paragraphs and tables, in reading order."),
-                }),
-            )
+            .array(wordText)
             .describe("Each text read, in order: one, or in the body each section's the read runs through."),
         next: z
             .object({ at: readTextPath, start: pointer })
@@ -255,7 +231,7 @@ export const wordprocessingReadText = defineTool({
         const to = input.end?.offset;
         checkRange(runs, from, to);
         const reader = new Reader(session, "section" in at[0]);
-        const texts: { at: ReadTextPath; blocks: BlockRead[] }[] = [];
+        const texts: WordTextRead[] = [];
         let size = 0;
         let read = 0;
         for (const [index, run] of runs.entries()) {
@@ -358,6 +334,12 @@ function reaches({ block, end }: PlacedBlock, offset: number): boolean {
     return "table" in block ? end.offset > offset : end.offset >= offset;
 }
 
+/** Each cell of `table`, the one `id` names in the text `at` reaches, as read_text reads it. */
+export function wordCells(session: WasmSession, at: ReadTextPath, id: string, table: Table): WordTextRead[][] {
+    const reader = new Reader(session, "section" in at[0]);
+    return cellsRead(table, id, at, (story, path) => reader.text(story, path));
+}
+
 /** Reads blocks of a Word document's text, with what it needs to: its styles' names, and its list labels. */
 class Reader {
     readonly #session: WasmSession;
@@ -371,112 +353,89 @@ class Reader {
         this.#labels = body ? labelsOf(session) : undefined;
     }
 
+    /** `story`, which `at` reaches, read: each of its blocks, read alike; a note's without the notes it references. */
+    text(story: TextStory, at: ReadTextPath): WordTextRead {
+        return textRead(story, at, (placed) => this.block(story, at, placed));
+    }
+
     /** `placed`, a block of `story`, the text `at` reaches, read. */
-    block(story: TextStory, at: ReadTextPath, { block, start, end }: PlacedBlock): BlockRead {
-        const notes: NoteKey[] = [];
+    block(story: TextStory, at: ReadTextPath, placed: PlacedBlock): BlockRead {
+        const { block, start, end } = placed;
         if ("table" in block) {
             const { table } = block.table;
-            const read: BlockRead = { kind: "table", start, end, ...this.#table(table, at, notes) };
-            return this.#withNotes(read, notes);
+            const cells = cellsRead(table, table.id, at, (cell, path) => this.text(cell, path));
+            return { kind: "table", start, end, table: table.id, cells };
         }
         const { paragraph } = block;
+        const notes: NoteKey[] = [];
+        const { text, source } = paragraphRead(story, placed, paragraph, {}, notes);
         const style = styleOf(paragraph, this.#styles);
         const label = this.#labels?.get(placeKey({ story: story.id, offset: start.offset }));
-        const drawings = drawingsIn(paragraph.spans).map((drawing) => this.#drawing(drawing, at, notes));
-        const read: BlockRead = {
+        const drawings = drawingsIn(paragraph.spans).map((drawing) => this.#drawing(drawing, at));
+        // A note's own references, which it can't have, are left out.
+        const noted = "footnote" in at[0] || "endnote" in at[0] ? [] : this.#notes(notes);
+        return {
             kind: "paragraph",
             start,
             end,
             ...(style !== undefined ? { style } : {}),
             ...(label !== undefined ? { label } : {}),
-            text: paragraphMarked(paragraph, notes),
-            source: sourceUri({ story: story.id, start: start.offset, end: end.offset }),
+            text,
+            source,
             ...(drawings.length > 0 ? { drawings } : {}),
+            ...(noted.length > 0 ? { notes: noted } : {}),
         };
-        return this.#withNotes(read, notes);
     }
 
-    /** `read`, with the text of each note `notes` names, once each. */
-    #withNotes(read: BlockRead, notes: readonly NoteKey[]): BlockRead {
+    /** The text of each note `notes` names, once each, in order. */
+    #notes(notes: readonly NoteKey[]): WordTextRead[] {
         const { model } = this.#session.wordprocessing;
         const seen = new Set<string>();
-        const reads: NoteRead[] = [];
+        const reads: WordTextRead[] = [];
         for (const { kind, note } of notes) {
             if (seen.has(`${kind}:${note}`)) continue;
             seen.add(`${kind}:${note}`);
             const story = kind === "footnote" ? model.footnote(note).story() : model.endnote(note).story();
-            if (!story) continue;
-            const at: NoteRead["at"] = kind === "footnote" ? [{ footnote: note }] : [{ endnote: note }];
-            // A note's own references, which it can't have, are left out.
-            reads.push({ at, text: storyMarked(story, []) });
+            if (story) reads.push(this.text(story, kind === "footnote" ? [{ footnote: note }] : [{ endnote: note }]));
         }
-        return reads.length > 0 ? { ...read, notes: reads } : read;
-    }
-
-    /** `table`, in the text `at` reaches, read: its id, and each cell's text and path, read alike. */
-    #table(table: Table, at: ReadTextPath, notes: NoteKey[]): TableRead {
-        const grid = gridOf(table, "", "");
-        return {
-            table: table.id,
-            cells: grid.rows.map(({ cells: stories }, r) =>
-                stories.map((story, c) =>
-                    this.#cell(story, [...at, { table: table.id, row: r + 1, column: c + 1 }], notes),
-                ),
-            ),
-        };
-    }
-
-    /** The cell whose text is `story`, at `at`, read: its text, and the tables and drawings in it, read alike. */
-    #cell(story: TextStory, at: ReadTextPath, notes: NoteKey[]): CellRead {
-        const text = storyMarked(story, notes);
-        const tables = blocksOf(story).flatMap(({ block }) =>
-            "table" in block ? [this.#table(block.table.table, at, notes)] : [],
-        );
-        const drawings = blocksOf(story).flatMap(({ block }) =>
-            "paragraph" in block
-                ? drawingsIn(block.paragraph.spans).map((drawing) => this.#drawing(drawing, at, notes))
-                : [],
-        );
-        return {
-            at,
-            text,
-            ...(text.trim() ? { source: sourceUri({ story: story.id }) } : {}),
-            ...(tables.length > 0 ? { tables } : {}),
-            ...(drawings.length > 0 ? { drawings } : {}),
-        };
+        return reads;
     }
 
     /**
-     * `drawing`, in the text `at` reaches, read: what it is, how large, how
-     * it stands in the text, each of its shapes' text with the path to it,
-     * and a picture's alt text.
+     * `drawing`, in the text `at` reaches, read: its shape, as any shape in
+     * it is, and how large it is and how it stands in the text.
      */
-    #drawing(drawing: TextDrawing, at: ReadTextPath, notes: NoteKey[]): DrawingRead {
+    #drawing(drawing: TextDrawing, at: ReadTextPath): DrawingRead {
         const { id, extents, tree, placement } = drawing;
-        const { nonVisual } = anyShape(tree.root);
-        const texts: TextRead[] = [];
-        for (const shape of shapesIn(tree)) {
-            const story = shape.textBody?.story;
-            const text = story ? storyMarked(story, notes) : "";
-            if (!story || !text.trim()) continue;
-            const step: TextStep = { drawing: id, shape: shape.id };
-            texts.push({ at: [...at, step], text, source: sourceUri({ story: story.id }) });
-        }
         const floating = placement !== undefined && typeof placement === "object" && "floating" in placement;
         const wrap = floating ? wrapOf(placement.floating.wrap) : undefined;
-        const alt = nonVisual.description?.trim();
+        // What it is, then where it stands, then what it says.
+        const { text, shapes, ...head } = this.#shape(tree.root, id, at);
         return {
+            ...head,
             id,
-            name: nonVisual.name,
-            kind: kindOf(tree.root),
             width: extents.width,
             height: extents.height,
             placement: floating ? "floating" : "inline",
             ...(wrap !== undefined ? { wrap } : {}),
             ...(floating && placement.floating.behindDocument ? { behindText: true as const } : {}),
-            ...(texts.length > 0 ? { texts } : {}),
-            ...(alt ? { alt } : {}),
+            ...(text ? { text } : {}),
+            ...(shapes ? { shapes } : {}),
         };
+    }
+
+    /**
+     * `node`, a shape of drawing `drawing` in the text `at` reaches, read:
+     * what it is, its text, with the path to it, and a group's shapes.
+     */
+    #shape(node: ShapeNode, drawing: string, at: ReadTextPath): DrawnShapeRead {
+        const { id, nonVisual, textBody } = anyShape(node);
+        const shape = shapeHead(id, nonVisual, kindOf(node));
+        if ("group" in node) {
+            return { ...shape, shapes: node.group.children.map((child) => this.#shape(child, drawing, at)) };
+        }
+        const story = textBody?.story;
+        return says(story) ? { ...shape, text: this.text(story, [...at, { drawing, shape: id }]) } : shape;
     }
 }
 
@@ -514,96 +473,4 @@ function styleOf(paragraph: TextParagraph, named: Map<string, string | undefined
             return named.has(property.styleRef) ? named.get(property.styleRef) : property.styleRef;
     }
     return undefined;
-}
-
-/** A note a text references: which kind, and its id. */
-interface NoteKey {
-    readonly kind: TextNoteKind;
-    readonly note: string;
-}
-
-/**
- * `story`'s text as read_text reads it, a line per paragraph, short of its
- * last paragraph's end: each paragraph's as {@link paragraphMarked} reads it.
- * The notes it references go on `notes`.
- */
-function storyMarked(story: TextStory, notes: NoteKey[]): string {
-    const lines: string[] = [];
-    let open = false;
-    for (const { block } of blocksOf(story)) {
-        if (!("paragraph" in block)) continue;
-        const text = paragraphMarked(block.paragraph, notes);
-        // A paragraph that says it has no end runs on into the next.
-        if (open) lines[lines.length - 1] += text;
-        else lines.push(text);
-        open = block.paragraph.end === "none";
-    }
-    return lines.join("\n");
-}
-
-/**
- * `paragraph`'s text as read_text reads it: as it reads, with what tracked
- * changes add and take away in `<ins>` and `<del>`, by who and when, a move's
- * `moved`, and its end, `¶`, where a change adds or takes it away; a note
- * `[^id]` where it's referenced, the note going on `notes`.
- */
-function paragraphMarked(paragraph: TextParagraph, notes: NoteKey[]): string {
-    const pieces: Piece[] = [];
-    for (const [span, revisions] of revisedLeavesOf(paragraph.spans)) {
-        const text = spanText(span, notes);
-        if (text) pieces.push({ tags: revisions.map(openTag), text });
-    }
-    const mark = paragraph.end !== undefined && paragraph.end !== "none" ? (paragraph.end.mark.revisions ?? []) : [];
-    for (const revision of mark) pieces.push({ tags: [openTag(revision)], text: "¶" });
-    return marked(pieces);
-}
-
-/** A run of text and the tracked changes it's in, each as the tag that opens it, outermost first. */
-interface Piece {
-    readonly tags: readonly string[];
-    readonly text: string;
-}
-
-/** `pieces`, one after another, each in its changes' tags: a tag the next is in too left open for it. */
-function marked(pieces: readonly Piece[]): string {
-    let open: readonly string[] = [];
-    let out = "";
-    for (const { tags, text } of pieces) {
-        let kept = 0;
-        while (kept < open.length && kept < tags.length && open[kept] === tags[kept]) kept++;
-        out += open.slice(kept).reverse().map(closeTag).join("") + tags.slice(kept).join("") + text;
-        open = tags;
-    }
-    return out + [...open].reverse().map(closeTag).join("");
-}
-
-/** The tag opening `revision`'s text: `<ins>` or `<del>`, `moved` for a move's, by who and when. */
-function openTag(revision: TextRevision): string {
-    const [kind, { author, date }] =
-        "insertion" in revision
-            ? (["ins", revision.insertion] as const)
-            : "deletion" in revision
-              ? (["del", revision.deletion] as const)
-              : "moveTo" in revision
-                ? (["ins moved", revision.moveTo] as const)
-                : (["del moved", revision.moveFrom] as const);
-    return `<${kind}${author !== undefined ? ` by="${author}"` : ""}${date !== undefined ? ` date="${date}"` : ""}>`;
-}
-
-/** The tag closing the one `open` opens. */
-function closeTag(open: string): string {
-    return open.startsWith("<ins") ? "</ins>" : "</del>";
-}
-
-/** What `span`, a leaf, reads as in read_text's text; a note's reference its mark, the note going on `notes`. */
-function spanText(span: TextSpan, notes: NoteKey[]): string {
-    if ("regular" in span) return span.regular.text;
-    if ("break" in span) return span.break.kind === "page" ? "\f" : "\n";
-    if ("tab" in span) return "\t";
-    if ("simpleField" in span) return span.simpleField.result ?? "";
-    if ("noteRef" in span) {
-        notes.push({ kind: span.noteRef.kind, note: span.noteRef.note });
-        return `[^${span.noteRef.note}]`;
-    }
-    return "";
 }

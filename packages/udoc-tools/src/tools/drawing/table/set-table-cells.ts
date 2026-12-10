@@ -3,12 +3,15 @@ import * as z from "zod";
 import { executeAll } from "../../../edit.ts";
 import { cellsSet } from "../../../table.ts";
 import { defineTool } from "../../../tool.ts";
-import { type OfficeTable, tableIn, tableNow, textNow } from "./office.ts";
+import { cellsNow, type OfficeTable, tableIn, tableNow } from "./office.ts";
 
 /** A table's cells' text, set: what each said replaced whole, in the format it had. */
-export function setTableCells<Address extends z.ZodRawShape, Code extends string, Properties extends z.ZodRawShape>(
-    office: OfficeTable<Address, Code, Properties>,
-) {
+export function setTableCells<
+    Address extends z.ZodRawShape,
+    Code extends string,
+    Properties extends z.ZodRawShape,
+    Cell,
+>(office: OfficeTable<Address, Code, Properties, Cell>) {
     return defineTool({
         name: "set_table_cells",
         description:
@@ -40,7 +43,7 @@ export function setTableCells<Address extends z.ZodRawShape, Code extends string
                 session,
                 cellsSet(table, cells).map((command) => table.edit(command)),
             );
-            return textNow(session, office, input);
+            return cellsNow(session, office, input);
         },
     });
 }

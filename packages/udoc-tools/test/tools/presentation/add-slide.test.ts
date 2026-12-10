@@ -14,7 +14,15 @@ import type { UDocCommand } from "@docmentis/udoc-wasm";
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, executing, presentationStructure, shape, slidesSession, type StandInSlide } from "../../model.ts";
+import {
+    VERSION,
+    executing,
+    presentationStructure,
+    said,
+    shape,
+    slidesSession,
+    type StandInSlide,
+} from "../../model.ts";
 
 /** A stand-in presentation of `slides` that adds slide `new`, a title and a body placeholder on it, where it's asked to. */
 function presentationOf(slides: StandInSlide[]) {
@@ -117,7 +125,7 @@ test("live: a slide added on a layout, filled, and undone", live, async () => {
         assert.equal(slide!.id, added.id);
         assert.equal(slide!.layout, "Title and Content");
         assert.deepEqual(
-            slide!.shapes.map(({ text }) => text),
+            slide!.shapes.map(({ text }) => text && said(text)),
             ["Next steps", "Plan\nBuild"],
         );
 

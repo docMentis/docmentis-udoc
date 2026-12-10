@@ -17,7 +17,7 @@ import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, documentSession, executing, firstSection, paragraph, table } from "../../model.ts";
+import { VERSION, documentSession, executing, firstSection, paragraph, said, table, textRead } from "../../model.ts";
 
 /**
  * A stand-in Word document, which executes nothing, its section `section0`
@@ -56,10 +56,15 @@ test("a Word table's cells are set, its rows and columns inserted and deleted, a
     assert.deepEqual(
         await callTool(session, "set_table_cells", { ...at, cells: [{ row: 2, column: 1, text: "Cee" }] }),
         {
-            table: [
+            // Its cells after, read as read_text reads them.
+            cells: [
                 ["A", "B"],
                 ["C", "D"],
-            ],
+            ].map((row, r) =>
+                row.map((text, c) =>
+                    textRead([{ section: "section0" }, { table: "table", row: r + 1, column: c + 1 }], [text]),
+                ),
+            ),
             version: VERSION,
         },
     );
@@ -168,21 +173,22 @@ test("live: a Word table filled, grown, formatted and shrunk, each one step, the
         const read = async () => await firstSection(session);
         const was = await read();
         const { section } = was;
+        const texts = (cells: { blocks: object[] }[][]) => cells.map((row) => row.map(said));
         const cellsOf = async () => (await read()).blocks.find((block) => block.table === "0-2a")!.cells!;
-        const before = (await cellsOf()).map((row) => row.map(({ text }) => text));
+        const before = texts(await cellsOf());
         assert.deepEqual([before.length, before[0]!.length], [6, 4]);
         const at = { at: [{ section }] as SectionTextPath, table: "0-2a" };
 
         await callTool(session, "set_table_cells", { ...at, cells: [{ row: 2, column: 1, text: "Artemis I" }] });
         await callTool(session, "add_table_rows", { ...at, row: 2 });
-        const { table } = await callTool(session, "add_table_columns", { ...at });
+        const table = texts((await callTool(session, "add_table_columns", { ...at })).cells);
         assert.deepEqual([table.length, table[0]!.length], [7, 5]);
         assert.deepEqual(table[1], ["", "", "", "", ""]);
         assert.equal(table[2]![0], "Artemis I");
         await callTool(session, "patch_cell_character_properties", { ...at, rows: [2], italic: true });
         await callTool(session, "patch_cell_paragraph_properties", { ...at, columns: [5], align: "right" });
         await callTool(session, "delete_table_rows", { ...at, rows: [2] });
-        const { table: shrunk } = await callTool(session, "delete_table_columns", { ...at, columns: [5] });
+        const shrunk = texts((await callTool(session, "delete_table_columns", { ...at, columns: [5] })).cells);
         assert.deepEqual(shrunk.slice(1), before.slice(1));
 
         for (let i = 0; i < 7; i++) await callTool(session, "undo", {});

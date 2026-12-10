@@ -78,11 +78,16 @@ const marker = (column: number | "gone", row: number | "gone", offsets: [number,
     }) as GridDrawingMarker;
 
 /** An anchor of `node`, named `name`, placed at `placement`. */
-function anchor(id: string, node: "chart" | "picture" | "shape", name: string, placement: object): GridDrawingAnchor {
+function anchor(
+    id: string,
+    node: "chart" | "picture" | "shape",
+    name: string,
+    placement: object,
+    more: { hidden?: boolean; description?: string } = {},
+): GridDrawingAnchor {
+    const nonVisual = { name, ...more };
     const root =
-        node === "chart"
-            ? { graphicFrame: { nonVisual: { name }, graphic: { chart: "chart" } } }
-            : { [node]: { nonVisual: { name } } };
+        node === "chart" ? { graphicFrame: { nonVisual, graphic: { chart: "chart" } } } : { [node]: { nonVisual } };
     return { id, placement, tree: { root: root as unknown as ShapeNode } } as GridDrawingAnchor;
 }
 
@@ -132,10 +137,20 @@ test("a workbook's sheets, each with its used range, frozen panes, tables and dr
                     twoCell: { from: marker(2, 2), to: marker(4, 5, [3, 4]), editAs: "twoCell" },
                 }),
                 // Its rows are gone.
-                anchor("d3", "shape", "Line 3", {
-                    twoCell: { from: marker(2, "gone"), to: marker(4, "gone"), editAs: "twoCell" },
-                }),
-                anchor("d4", "picture", "Picture 4", { oneCell: { from: marker(1, 2), extents } }),
+                anchor(
+                    "d3",
+                    "shape",
+                    "Line 3",
+                    { twoCell: { from: marker(2, "gone"), to: marker(4, "gone"), editAs: "twoCell" } },
+                    { hidden: true },
+                ),
+                anchor(
+                    "d4",
+                    "picture",
+                    "Picture 4",
+                    { oneCell: { from: marker(1, 2), extents } },
+                    { description: " Our logo " },
+                ),
                 anchor("d5", "shape", "Shape 5", { absolute: { position: { x: 10, y: 20 }, extents } }),
                 // Once it keeps its size, its far corner places it no more.
                 anchor("d6", "picture", "Picture 6", {
@@ -185,13 +200,14 @@ test("a workbook's sheets, each with its used range, frozen panes, tables and dr
                     { name: "Raw", range: "F1:F9" },
                 ],
                 pivotTables: true,
+                // Each told as any shape is, then where the file anchors it.
                 drawings: [
-                    { id: "d1", kind: "chart", name: "Chart 1", cells: "H2:N18" },
-                    { id: "d2", kind: "shape", name: "Box 2", cells: "C3:E6" },
-                    { id: "d3", kind: "shape", name: "Line 3" },
-                    { id: "d4", kind: "picture", name: "Picture 4", at: "B3", size: extents },
-                    { id: "d5", kind: "shape", name: "Shape 5", position: { x: 10, y: 20 }, size: extents },
-                    { id: "d6", kind: "picture", name: "Picture 6", at: "A1", size: extents },
+                    { id: "d1", name: "Chart 1", kind: "chart", cells: "H2:N18" },
+                    { id: "d2", name: "Box 2", kind: "shape", cells: "C3:E6" },
+                    { id: "d3", name: "Line 3", kind: "shape", hidden: true },
+                    { id: "d4", name: "Picture 4", kind: "picture", alt: "Our logo", cell: "B3", ...extents },
+                    { id: "d5", name: "Shape 5", kind: "shape", x: 10, y: 20, ...extents },
+                    { id: "d6", name: "Picture 6", kind: "picture", cell: "A1", ...extents },
                 ],
             },
             { n: 2, name: "Calc", hidden: true, frozen: { columns: 2 } },
@@ -200,7 +216,7 @@ test("a workbook's sheets, each with its used range, frozen panes, tables and dr
                 name: "Trend",
                 hidden: true,
                 chartsheet: true,
-                drawings: [{ id: "d7", kind: "chart", name: "Chart 1", position: { x: 0, y: 0 }, size: extents }],
+                drawings: [{ id: "d7", name: "Chart 1", kind: "chart", x: 0, y: 0, ...extents }],
             },
         ],
         names: [

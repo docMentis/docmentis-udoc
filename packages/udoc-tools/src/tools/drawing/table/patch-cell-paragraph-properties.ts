@@ -10,7 +10,8 @@ export function patchCellParagraphProperties<
     Address extends z.ZodRawShape,
     Code extends string,
     Properties extends z.ZodRawShape,
->(office: OfficeTable<Address, Code, Properties>) {
+    Cell,
+>(office: OfficeTable<Address, Code, Properties, Cell>) {
     const properties = office.paragraphProperties;
     return defineTool({
         name: "patch_cell_paragraph_properties",

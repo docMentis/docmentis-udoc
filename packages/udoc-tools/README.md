@@ -54,8 +54,9 @@ Not published yet. Its tools so far:
   back to front, by name and kind, with the placeholder each fills, its
   position, size and rotation on the slide as laid out, its text, a table's
   cells, a picture's alternative text and a group's shapes, and the slide's
-  speaker notes, with the shape they're in. It stops short of a size limit
-  and says where to go on. It
+  speaker notes. Each text, a shape's, a cell's or the notes', comes as
+  `read_text` gives a Word document's: its address, and its paragraphs, each
+  with its range. It stops short of a size limit and says where to go on. It
   doesn't say how shapes look.
 - `render_slides` draws a range of slides as pictures, PNGs 1,024 pixels on
   their long side, or 512 as thumbnails, ten at most a call, for the model to
@@ -68,11 +69,12 @@ Not published yet. Its tools so far:
   with its range, which every tool that takes a range takes as given; each
   paragraph's text with its tracked changes as markup, who made each and
   when, its paragraph style and a list item's number as shown, such as `3.2`;
-  each table's id and cells, each cell with its own address; the pictures and
-  text boxes in the text, with their ids, sizes, whether they're inline or
-  floating, and their alternative text; and a note's text after the paragraph
-  that refers to it, `[^id]`. It stops short of a size limit and says where
-  to go on. It doesn't say what page text is on.
+  each table's id and cells; the pictures and text boxes in the text, with
+  their ids, sizes, whether they're inline or floating, and their alternative
+  text; and a note's text after the paragraph that refers to it, `[^id]`. A
+  cell's, a text box's and a note's text is read as any text is, with its own
+  address. It stops short of a size limit and says where to go on. It doesn't
+  say what page text is on.
 - `read_cells`, in a workbook, reads a range of a sheet's cells, its used
   range by default, row by row: each cell's text as it displays, in its
   number format, and beside it only what differs, its formula, its value
@@ -141,7 +143,8 @@ Not published yet. Its tools so far:
   cells' text, each in the format it had. `add_table_rows` and
   `add_table_columns` add empty ones where they're asked for, formatted as
   those beside them, as the editor's Insert buttons do, and
-  `delete_table_rows` and `delete_table_columns` delete them.
+  `delete_table_rows` and `delete_table_columns` delete them. Each gives back
+  the table's cells after, as `read_slides` or `read_text` reads them.
   `patch_cell_character_properties` and `patch_cell_paragraph_properties` set
   the properties given of all the text in a table's cells, whole rows or
   columns of them or every one, as the editor's Text tab does with the cells
@@ -240,10 +243,9 @@ const content = toolContent(await callTool(session, "render_slides", { from: 2, 
 //  { type: "image", mimeType: "image/png", data: "iVBORw0…" }]
 ```
 
-The document's text a tool reads comes with where it is: a paragraph, a text
-box or a table cell `read_text` reads, a shape's text, a table cell or the
-speaker notes `read_slides` reads, a PDF page's text `read_pages` reads, and a
-match `find_text` finds each have a
+The document's text a tool reads comes with where it is: a paragraph
+`read_text` or `read_slides` reads, wherever it is, a PDF page's text
+`read_pages` reads, and a match `find_text` finds each have a
 `source` beside their `text`, a `udoc:text` URI naming the story the text is in
 by id, the range of it, its page or slide, and whether it's in the slide's
 speaker notes.
@@ -261,8 +263,8 @@ as others edit, where a range moves.
 
 ```ts
 const read = toolContent(await callTool(session, "read_slides", { from: 2, to: 2 }));
-// [{ type: "text", text: '{"slides":[{"n":2,…,"shapes":[{"id":"…","text":"[source 1]"}]}]}' },
-//  { type: "source", source: "udoc:text?story=0-c4&slide=2", title: "Slide 2", text: "Q3 Results" }]
+// [{ type: "text", text: '{"slides":[{"n":2,…,"shapes":[{"id":"…",…,"text":{"at":[…],"blocks":[{"kind":"paragraph",…,"text":"[source 1]"}]}}]}]}' },
+//  { type: "source", source: "udoc:text?story=0-c4&start=0&end=10&slide=2", title: "Slide 2", text: "Q3 Results" }]
 ```
 
 A viewer lists the tools with `{ readOnly: true }`, so it offers only those that

@@ -24,7 +24,7 @@ import { ToolError } from "../../../src/error.ts";
 import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { formatAt } from "../../../src/text.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, documentSession, executing, firstSection, shape, table } from "../../model.ts";
+import { VERSION, documentSession, executing, firstSection, said, shape, table } from "../../model.ts";
 
 const STYLES = [
     { id: "Normal", name: "Normal", default: true, inGallery: true },
@@ -561,7 +561,7 @@ test(
                 /^The Artemis program represents NASA's efforts to bring astronauts back to the Moon/u,
             );
             assert.equal(edited.style, "heading 2");
-            assert.equal(now.blocks.find(({ table }) => table === tabled.table)!.cells![1]![3]!.text, "Done");
+            assert.equal(said(now.blocks.find(({ table }) => table === tabled.table)!.cells![1]![3]!), "Done");
             // The words replaced are bold, and those before them aren't.
             const story = session.wordprocessing.model.root.section(section).story()!;
             const bold = (offset: number) =>

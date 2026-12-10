@@ -16,7 +16,7 @@ import type { Affine, Rect, ShapeNode } from "@docmentis/udoc-wasm";
 import { callTool } from "../../../src/call.ts";
 import { parseSource } from "../../../src/source.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, group, shape, slidesSession, tableFrame } from "../../model.ts";
+import { VERSION, group, shape, slidesSession, tableFrame, textRead } from "../../model.ts";
 
 /** A picture, a video where `media` says so, with `alt` as its alternative text. */
 function picture(id: string, name: string, alt: string | null, media = false): ShapeNode {
@@ -56,8 +56,10 @@ test("a slide's shapes are told back to front, by what they are and what they sa
             ],
         },
     ]);
-    // Where each text is: its shape's story, which the test's shapes all call `story`, and its slide.
-    const source = "udoc:text?story=story&slide=1";
+    // Each text is the path to it and its paragraphs, each where it is: its story, which the test's all call
+    // `story`, and its slide.
+    const on = (step: object, texts: string[]) => textRead([{ slide: "a" }, step], texts, "&slide=1");
+    const cell = (row: number, column: number, text: string) => on({ table: "table", row, column }, [text]);
     assert.deepEqual(await callTool(session, "read_slides", {}), {
         slides: [
             {
@@ -70,25 +72,27 @@ test("a slide's shapes are told back to front, by what they are and what they sa
                         name: "Title 1",
                         kind: "shape",
                         placeholder: "title",
-                        text: "Q3 Results",
-                        source,
+                        text: on({ shape: "title" }, ["Q3 Results"]),
                     },
                     { id: "empty", name: "Text Placeholder 2", kind: "shape", placeholder: "body" },
                     { id: "oval", name: "Oval 3", kind: "shape" },
-                    { id: "note", name: "TextBox 4", kind: "shape", hidden: true, text: "Draft\nnot final", source },
+                    {
+                        id: "note",
+                        name: "TextBox 4",
+                        kind: "shape",
+                        hidden: true,
+                        text: on({ shape: "note" }, ["Draft", "not final"]),
+                    },
                     { id: "photo", name: "Picture 5", kind: "picture", alt: "A rocket on its pad" },
                     { id: "clip", name: "Video 6", kind: "media" },
                     {
                         id: "table",
                         name: "Table 7",
                         kind: "table",
-                        // A cell that says nothing has nothing to say where.
-                        table: [
-                            [
-                                { text: "Quarter", source },
-                                { text: "Revenue", source },
-                            ],
-                            [{ text: "Q3", source }, { text: " " }],
+                        // Each cell, one that says nothing too, a text with its path.
+                        cells: [
+                            [cell(1, 1, "Quarter"), cell(1, 2, "Revenue")],
+                            [cell(2, 1, "Q3"), cell(2, 2, " ")],
                         ],
                     },
                     { id: "chart", name: "Chart 8", kind: "chart" },
@@ -97,28 +101,35 @@ test("a slide's shapes are told back to front, by what they are and what they sa
                         id: "group",
                         name: "Group 10",
                         kind: "group",
-                        shapes: [{ id: "label", name: "TextBox 11", kind: "shape", text: "Up 4%", source }],
+                        shapes: [
+                            { id: "label", name: "TextBox 11", kind: "shape", text: on({ shape: "label" }, ["Up 4%"]) },
+                        ],
                     },
                 ],
-                notes: { text: "Speak slowly.", source: `${source}&notes=true`, shape: "body" },
+                notes: [textRead([{ notes: "a" }, { shape: "body" }], ["Speak slowly.", ""], "&slide=1&notes=true")],
             },
         ],
         version: VERSION,
     });
 });
 
-test("notes in more than one placeholder are where their slide is, not one story", async () => {
+test("notes in more than one placeholder are each a text of their own", async () => {
     const session = slidesSession([
         {
             id: "a",
             notes: [
                 shape("one", "Notes Placeholder 1", { placeholder: "body", text: ["Speak slowly."] }),
                 shape("two", "Notes Placeholder 2", { placeholder: "body", text: ["Then pause."] }),
+                shape("three", "Notes Placeholder 3", { placeholder: "body", text: [" "] }),
             ],
         },
     ]);
     const [slide] = (await callTool(session, "read_slides", {})).slides;
-    assert.deepEqual(slide?.notes, { text: "Speak slowly.\nThen pause.", source: "udoc:text?slide=1&notes=true" });
+    const where = "&slide=1&notes=true";
+    assert.deepEqual(slide?.notes, [
+        textRead([{ notes: "a" }, { shape: "one" }], ["Speak slowly."], where),
+        textRead([{ notes: "a" }, { shape: "two" }], ["Then pause."], where),
+    ]);
 });
 
 /**
@@ -214,7 +225,7 @@ test("each shape stands where the slide's layout puts it, in points, turned cloc
     ]);
     // A slide that fails to lay out still reads, without positions.
     assert.deepEqual(read.slides[1]!.shapes.map(box), [{ id: "title" }]);
-    assert.equal(read.slides[1]!.shapes[0]!.text, "Unlaid");
+    assert.equal(read.slides[1]!.shapes[0]!.text?.blocks[0]?.text, "Unlaid");
 });
 
 test("a range reads its slides alone, a hidden one and one on an unnamed layout told as such", async () => {
@@ -264,17 +275,30 @@ test("reading stops short at its size limit, saying where to go on, but always g
 
 test("live: the sample presentation read whole, and a slide of it alone", live, async () => {
     await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
-        const whole = await callTool(session, "read_slides", {});
-        assert.equal(whole.slides.length, 10);
-        assert.equal(whole.next, undefined);
+        // Read whole, a read at a time, each going on where the one before stopped short.
+        const first = await callTool(session, "read_slides", {});
+        const whole = { slideSize: first.slideSize, slides: [...first.slides] };
+        for (let { next } = first; next !== undefined; ) {
+            const more = await callTool(session, "read_slides", { from: next });
+            whole.slides.push(...more.slides);
+            ({ next } = more);
+        }
+        assert.deepEqual(
+            whole.slides.map(({ n }) => n),
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        );
         const second = await callTool(session, "read_slides", { from: 2, to: 2 });
         assert.deepEqual(second.slides, [whole.slides[1]]);
-        const texts = second.slides[0]!.shapes.flatMap(({ text }) => (text ? [text] : []));
+        const said = (shape: (typeof whole.slides)[number]["shapes"][number]) =>
+            shape.text?.blocks.map(({ text }) => text).join("\n");
+        const texts = second.slides[0]!.shapes.flatMap((shape) => said(shape) ?? []);
         assert.ok(texts.includes("MISSION OVERVIEW"), JSON.stringify(texts));
-        // Each text is where its story and slide are, as find_text finds it.
-        const title = second.slides[0]!.shapes.find(({ text }) => text === "MISSION OVERVIEW")!;
-        const story = parseSource(title.source!)?.story;
-        assert.deepEqual(parseSource(title.source!), { story, slide: 2 });
+        // Each paragraph is where its story, its range and its slide are, as find_text finds it.
+        const title = second.slides[0]!.shapes.find((shape) => said(shape) === "MISSION OVERVIEW")!;
+        assert.deepEqual(title.text!.at, [{ slide: second.slides[0]!.id }, { shape: title.id }]);
+        const [paragraph] = title.text!.blocks;
+        const story = parseSource(paragraph!.source)?.story;
+        assert.deepEqual(parseSource(paragraph!.source), { story, start: 0, end: 16, slide: 2 });
         const found = await callTool(session, "find_text", { query: "MISSION OVERVIEW" });
         assert.ok(found.matches.some((match) => "source" in match && parseSource(match.source)?.story === story));
 

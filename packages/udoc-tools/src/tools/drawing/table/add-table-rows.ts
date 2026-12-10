@@ -2,12 +2,15 @@ import * as z from "zod";
 
 import { rowsInserted } from "../../../table.ts";
 import { defineTool } from "../../../tool.ts";
-import { type OfficeTable, minting, tableIn, tableNow, textNow } from "./office.ts";
+import { cellsNow, type OfficeTable, minting, tableIn, tableNow } from "./office.ts";
 
 /** Empty rows added to a table, as the editor's Insert Above and Insert Below add them. */
-export function addTableRows<Address extends z.ZodRawShape, Code extends string, Properties extends z.ZodRawShape>(
-    office: OfficeTable<Address, Code, Properties>,
-) {
+export function addTableRows<
+    Address extends z.ZodRawShape,
+    Code extends string,
+    Properties extends z.ZodRawShape,
+    Cell,
+>(office: OfficeTable<Address, Code, Properties, Cell>) {
     return defineTool({
         name: "add_table_rows",
         description:
@@ -31,7 +34,7 @@ export function addTableRows<Address extends z.ZodRawShape, Code extends string,
             const table = tableIn(session, office, input);
             const { row, count } = input as unknown as { row?: number; count: number };
             session.execute(table.edit(rowsInserted(table, row, count, minting(session))));
-            return textNow(session, office, input);
+            return cellsNow(session, office, input);
         },
     });
 }

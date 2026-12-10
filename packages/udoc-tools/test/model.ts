@@ -33,10 +33,39 @@ import type * as z from "zod";
 
 import { callTool } from "../src/call.ts";
 import type { presentationGetStructure } from "../src/tools/presentation/get-structure.ts";
+import type { WordTextRead } from "../src/tools/wordprocessing/read-text.ts";
 import type { Versioned } from "../src/version.ts";
 
 /** The token of the state of a stand-in session's document, which every answer carries. */
 export const VERSION = "7.2a";
+
+/**
+ * A text as a read gives it, at `at`: `texts`, its paragraphs, one after
+ * another in story `story`, each where it is, its source going on with
+ * `where`, such as `&slide=1`.
+ */
+export function textRead<At>(
+    at: At,
+    texts: readonly string[],
+    where = "",
+    story = "story",
+): { at: At; blocks: object[] } {
+    let offset = 0;
+    const blocks = texts.map((text) => {
+        const [start, end] = [offset, offset + Array.from(text).length];
+        offset = end + 1;
+        const source = `udoc:text?story=${story}&start=${start}&end=${end}${where}`;
+        return { kind: "paragraph", start: { offset: start }, end: { offset: end }, text, source };
+    });
+    return { at, blocks };
+}
+
+/** What a text, as a read gives it, says: its paragraphs' text, a line each. */
+export function said({ blocks }: { blocks: readonly object[] }): string {
+    return blocks
+        .flatMap((block) => ("text" in block && typeof block.text === "string" ? [block.text] : []))
+        .join("\n");
+}
 
 /** A story of `paragraphs`, each a list of spans or the text of one. */
 export function story(...paragraphs: (string | TextSpan[])[]): TextStory {
@@ -44,6 +73,7 @@ export function story(...paragraphs: (string | TextSpan[])[]): TextStory {
         id: "story",
         blocks: paragraphs.map((paragraph) => ({
             paragraph: {
+                properties: { props: [] },
                 spans: typeof paragraph === "string" ? [{ regular: { text: paragraph } }] : paragraph,
             },
         })),
@@ -276,8 +306,16 @@ export async function presentationStructure(session: WasmSession): Promise<Prese
 /** The first section of the body of the Word document `session` is on, as read_text reads it: its id and its blocks. */
 export async function firstSection(session: WasmSession) {
     const [first] = (await callTool(session, "read_text", {})).texts;
-    return { section: (first!.at[0] as { section: string }).section, blocks: first!.blocks };
+    return { section: (first!.at[0] as { section: string }).section, blocks: first!.blocks as AnyBlock[] };
 }
+
+/** A block of a Word document's text, as read_text gives it. */
+type Block = WordTextRead["blocks"][number];
+
+/** A block of a Word document's text, a paragraph's fields and a table's both there to look at, those it lacks absent. */
+export type AnyBlock = Pick<Block, "kind" | "start" | "end"> &
+    Partial<Omit<Extract<Block, { kind: "paragraph" }>, "kind">> &
+    Partial<Omit<Extract<Block, { kind: "table" }>, "kind">>;
 
 /** A paragraph of `text`, its spans or the text of one, in the paragraph style `style` where it names one. */
 export function paragraph(text: string | TextSpan[], style?: string): TextBlock {

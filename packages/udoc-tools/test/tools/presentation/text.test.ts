@@ -22,7 +22,7 @@ import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import type { SlideTextPath } from "../../../src/tools/presentation/address.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, executing, group, shape, slidesSession, tableFrame } from "../../model.ts";
+import { VERSION, executing, group, said, shape, slidesSession, tableFrame } from "../../model.ts";
 
 /** A paragraph of `text` aligned `align`, its characters and its end `size` points and its characters bold. */
 function paragraph(text: string, align: string, size: number): TextBlock {
@@ -541,7 +541,7 @@ test(
             const named = (name: string) => slide.shapes.find((candidate) => candidate.name === name)!;
             const [text, rectangle] = [named("TextBox 18"), named("Rounded Rectangle 14")];
             assert.equal(
-                text.text,
+                said(text.text!),
                 "Observe the first galaxies\nthat formed after the Big Bang,\nover 13.5 billion years ago",
             );
             assert.equal(rectangle.text, undefined);
@@ -592,8 +592,11 @@ test(
                 paragraphs: [{ text: "Inside" }],
             });
             let after = await read();
-            assert.equal(after.shapes.find(({ id }) => id === text.id)!.text, "Light from\nall\nthe earliest galaxies");
-            assert.equal(after.shapes.find(({ id }) => id === rectangle.id)!.text, "Inside");
+            assert.equal(
+                said(after.shapes.find(({ id }) => id === text.id)!.text!),
+                "Light from\nall\nthe earliest galaxies",
+            );
+            assert.equal(said(after.shapes.find(({ id }) => id === rectangle.id)!.text!), "Inside");
             for (const span of spans()) assert.deepEqual("regular" in span && span.regular.properties, format);
 
             // `all` and its paragraph's end, whole.
@@ -606,7 +609,10 @@ test(
             await callTool(session, "patch_character_properties", { ...at, quote: "earliest", bold: true, size: 30 });
             await callTool(session, "patch_paragraph_properties", { ...at, align: "center" });
             after = await read();
-            assert.equal(after.shapes.find(({ id }) => id === text.id)!.text, "Light from\nthe earliest galaxies");
+            assert.equal(
+                said(after.shapes.find(({ id }) => id === text.id)!.text!),
+                "Light from\nthe earliest galaxies",
+            );
             const bold = spans().find((span) => "regular" in span && span.regular.text === "earliest");
             assert.ok(bold && "regular" in bold);
             assert.ok(bold.regular.properties.props.some((prop) => "bold" in prop && prop.bold));

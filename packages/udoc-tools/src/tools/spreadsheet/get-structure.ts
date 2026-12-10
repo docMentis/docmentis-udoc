@@ -7,15 +7,13 @@ import type {
 } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
-import { anyShape, kindOf, SHAPE_KINDS } from "../../shapes.ts";
+import { shapeFields, shapeHead } from "../../read.ts";
+import { anyShape, kindOf } from "../../shapes.ts";
 import { defineTool } from "../../tool.ts";
 import { addressOf, placeOf } from "./a1.ts";
 
 /** A sheet's reads, as the engine gives them: `spreadsheet.model.sheet(id)`. */
 type SheetReads = ReturnType<WasmSession["spreadsheet"]["model"]["sheet"]>;
-
-/** A size, in points. */
-const size = z.object({ width: z.number(), height: z.number() });
 
 /**
  * A workbook's structure: its sheets in order, each with where its cells
@@ -83,13 +81,7 @@ export const spreadsheetGetStructure = defineTool({
                 drawings: z
                     .array(
                         z.object({
-                            id: z.string().describe("Its id."),
-                            kind: z
-                                .enum(SHAPE_KINDS)
-                                .describe(
-                                    "What it is: `shape` for a text box or a drawn shape, `diagram` for a SmartArt " +
-                                        "graphic, `object` for an embedded one.",
-                                ),
+                            ...shapeFields,
                             name: z.string().describe("Its name, as the Selection Pane lists it."),
                             cells: z
                                 .string()
@@ -99,29 +91,39 @@ export const spreadsheetGetStructure = defineTool({
                                         "one its top-left corner is in to the one its bottom-right corner is in, " +
                                         "such as `E2:K18`.",
                                 ),
-                            at: z
+                            cell: z
                                 .string()
                                 .optional()
                                 .describe(
                                     "For one that moves with a cell but keeps its size: the cell its top-left " +
                                         "corner is in, such as `E2`.",
                                 ),
-                            position: z
-                                .object({ x: z.number(), y: z.number() })
+                            x: z
+                                .number()
                                 .optional()
                                 .describe(
-                                    "For one that stays put as its cells move: its top-left corner, in points " +
-                                        "from the sheet's top-left corner.",
+                                    "For one that stays put as its cells move: how far its left edge is from the " +
+                                        "sheet's, in points.",
                                 ),
-                            size: size
+                            y: z
+                                .number()
                                 .optional()
-                                .describe("For one that keeps its size, with `at` or `position`: its size, in points."),
+                                .describe(
+                                    "For one that stays put: how far its top edge is from the sheet's, in points.",
+                                ),
+                            width: z
+                                .number()
+                                .optional()
+                                .describe(
+                                    "For one that keeps its size, with `cell` or `x` and `y`: its width, in points.",
+                                ),
+                            height: z.number().optional().describe("Its height, in points, with `width`."),
                         }),
                     )
                     .optional()
                     .describe(
                         "Its charts, pictures and shapes, back to front, each where the file anchors it. One whose " +
-                            "rows or columns are gone has none of `cells`, `at` and `position`.",
+                            "rows or columns are gone has none of `cells`, `cell` and `x`.",
                     ),
             }),
         ),
@@ -227,33 +229,30 @@ function frozenOf(sheet: SheetReads, view: WorksheetView | undefined, a1: GridCe
 
 /** `anchor`'s object, what it is, and where the file anchors it on `sheet`. */
 function drawingOf(sheet: SheetReads, { id, placement, tree }: GridDrawingAnchor) {
-    const told = { id, kind: kindOf(tree.root), name: anyShape(tree.root).nonVisual.name };
+    const told = shapeHead(id, anyShape(tree.root).nonVisual, kindOf(tree.root));
     if ("oneCell" in placement) return { ...told, ...atCell(sheet, placement.oneCell.from, placement.oneCell.extents) };
-    if ("absolute" in placement) {
-        const { position, extents } = placement.absolute;
-        return { ...told, position: { x: position.x, y: position.y }, size: sized(extents) };
-    }
+    if ("absolute" in placement) return { ...told, ...fixed(placement.absolute.position, placement.absolute.extents) };
     const { from, to, editAs } = placement.twoCell;
     // Once it keeps its size, or its place, that's what places it, not its corners.
     if (typeof editAs === "object" && "oneCell" in editAs && editAs.oneCell.kept) {
         return { ...told, ...atCell(sheet, from, editAs.oneCell.kept) };
     }
     if (typeof editAs === "object" && "absolute" in editAs && editAs.absolute.kept) {
-        const [position, extents] = editAs.absolute.kept;
-        return { ...told, position: { x: position.x, y: position.y }, size: sized(extents) };
+        return { ...told, ...fixed(...editAs.absolute.kept) };
     }
     const cells = cellsBetween(sheet, from, to);
     return { ...told, ...(cells !== undefined ? { cells } : {}) };
 }
 
 /** An object at `from`'s cell on `sheet`, `extents` in size: none of the cell where its row or column is gone. */
-function atCell(sheet: SheetReads, from: GridDrawingMarker, extents: { width: number; height: number }) {
-    const at = sheet.cellAddress({ row: from.row, column: from.column });
-    return { ...(at !== undefined ? { at } : {}), size: sized(extents) };
+function atCell(sheet: SheetReads, from: GridDrawingMarker, { width, height }: { width: number; height: number }) {
+    const cell = sheet.cellAddress({ row: from.row, column: from.column });
+    return { ...(cell !== undefined ? { cell } : {}), width, height };
 }
 
-function sized({ width, height }: { width: number; height: number }) {
-    return { width, height };
+/** An object fixed at `position` on its sheet, `extents` in size. */
+function fixed({ x, y }: { x: number; y: number }, { width, height }: { width: number; height: number }) {
+    return { x, y, width, height };
 }
 
 /**

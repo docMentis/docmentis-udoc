@@ -27,7 +27,7 @@ import { callTool } from "../../../src/call.ts";
 import type { ToolOutput } from "../../../src/catalog.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, executing, shape, slidesSession, story } from "../../model.ts";
+import { VERSION, executing, said, shape, slidesSession, story } from "../../model.ts";
 
 /** The threads presentation's `list_comments` lists, by slide, as Word's aren't. */
 type Threads = Extract<ToolOutput<"list_comments">["threads"][number], { n: number }>[];
@@ -298,7 +298,7 @@ test("comments are deleted each once, and what isn't there is refused before any
 test("live: threads added, answered, resolved and deleted, then undone", live, async () => {
     await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
         const slide = (await callTool(session, "read_slides", { from: 2, to: 2 })).slides[0]!;
-        const title = slide.shapes.find((one) => one.text === "MISSION OVERVIEW")!;
+        const title = slide.shapes.find((one) => one.text && said(one.text) === "MISSION OVERVIEW")!;
         const claude = { agentName: "Claude" };
         const onSlide = await callTool(
             session,
@@ -370,7 +370,7 @@ test("live: threads added, answered, resolved and deleted, then undone", live, a
         );
         // The quote's marks don't change what the shape reads.
         const read = (await callTool(session, "read_slides", { from: 2, to: 2 })).slides[0]!;
-        assert.equal(read.shapes.find((one) => one.id === title.id)!.text, "MISSION OVERVIEW");
+        assert.equal(said(read.shapes.find((one) => one.id === title.id)!.text!), "MISSION OVERVIEW");
 
         assert.deepEqual(
             await callTool(session, "delete_comments", { slide: slide.id, comments: [onSlide.id, onText.id] }),

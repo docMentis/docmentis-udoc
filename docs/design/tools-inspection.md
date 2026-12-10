@@ -16,6 +16,9 @@ Status: proposed. Built so far:
   drawing's box on its page and reading by `pages`, not built yet; a note's
   mark is its id, `[^0-2]`, its number as shown being the layout's.
 - read_cells.
+- read_slides and read_text giving text, tables and shapes alike, as
+  [Tools Reads](tools-reads.md) has it: every text with its `at` and its
+  paragraphs, each with its range.
 - read_pages, but for a box for each block of text, which waits for the
   engine to give a page's text in blocks.
 - render_slides, render_pages, render_image and render_rect, but for `grid`

@@ -100,6 +100,12 @@ the packages here call through — is documented with the engine, not here.
   grids; the verbs the names use; the order the tools land in, by what the
   agent can do once each does; and the reads of the layout the engine is to
   provide.
+- [Tools Reads](tools-reads.md) — how the reads give text, tables and shapes,
+  the sub-domains the engine shares, alike in every doc type: a text as its
+  `at` and its blocks, a paragraph's text read alike everywhere, a table's
+  cells each a text, a shape what it is, then where it stands in its doc
+  type's terms, then what it holds; what each read gave before, and what the
+  ranges cost in room.
 - [Tools Live Document](tools-live-document.md) — how the tools answer on a
   document that loads lazily, lays out on demand and is co-edited: every
   answer complete, settled and of one version; parts loaded and waited for; a

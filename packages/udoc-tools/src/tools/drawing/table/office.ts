@@ -1,8 +1,9 @@
-import type { TableCommand, TextStory, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
+import type { Table, TableCommand, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { addressIn } from "../text/office.ts";
-import { type TableGrid, tableText } from "../../../table.ts";
+import { CELLS } from "../../../read.ts";
+import type { TableGrid } from "../../../table.ts";
 
 /**
  * How an Office document of one doc type names its tables, which the table
@@ -13,6 +14,7 @@ export interface OfficeTable<
     Address extends z.ZodRawShape = z.ZodRawShape,
     Code extends string = string,
     Properties extends z.ZodRawShape = z.ZodRawShape,
+    Cell = unknown,
 > {
     /** Its doc type. */
     readonly docType: "presentation" | "wordprocessing";
@@ -26,8 +28,10 @@ export interface OfficeTable<
     readonly errors: readonly Code[];
     /** The paragraph properties its paragraphs take, as the text tools' {@link OfficeText} gives them. */
     readonly paragraphProperties: Properties;
-    /** A cell's text, as its read gives it. */
-    cellText(story: TextStory): string;
+    /** A table's cells, as its read gives them: each a text, with the path to it. */
+    readonly cells: z.ZodType<Cell[][]>;
+    /** Each cell of `table`, the one `address` names, as its read gives it. */
+    readCells(session: WasmSession, address: z.output<z.ZodObject<Address>>, table: Table): Cell[][];
     /** The table `address` names, as it is now. */
     tableAt(session: WasmSession, address: z.output<z.ZodObject<Address>>): TableAt;
 }
@@ -43,16 +47,19 @@ export function tableIn(session: WasmSession, office: OfficeTable, input: object
     return office.tableAt(session, addressIn(office, input));
 }
 
-/** What a tool that changes a table's cells returns: what they say after, as `office`'s read gives them. */
-export function tableNow(office: OfficeTable) {
-    return z.object({
-        table: z.array(z.array(z.string())).describe(`Its cells' text now, row by row, as ${office.reads} gives it.`),
-    });
+/** What a tool that changes a table's cells returns: its cells after, as `office`'s read gives them. */
+export function tableNow<Cell>(office: OfficeTable<z.ZodRawShape, string, z.ZodRawShape, Cell>) {
+    return z.object({ cells: office.cells.describe(`${CELLS} Its cells now, as ${office.reads} gives them.`) });
 }
 
-/** What each cell of the table `input` names says now, row by row. */
-export function textNow(session: WasmSession, office: OfficeTable, input: object): { table: string[][] } {
-    return { table: tableText(tableIn(session, office, input).table, (story) => office.cellText(story)) };
+/** Each cell of the table `input` names, as it is now, as `office`'s read gives it. */
+export function cellsNow<Address extends z.ZodRawShape, Cell>(
+    session: WasmSession,
+    office: OfficeTable<Address, string, z.ZodRawShape, Cell>,
+    input: object,
+): { cells: Cell[][] } {
+    const address = addressIn(office, input);
+    return { cells: office.readCells(session, address, office.tableAt(session, address).table) };
 }
 
 /** The ids `session` mints, one a call. */

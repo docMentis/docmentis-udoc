@@ -20,7 +20,7 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, executing, shape, slidesSession, tableFrame } from "../../model.ts";
+import { VERSION, executing, said, shape, slidesSession, tableFrame, textRead } from "../../model.ts";
 
 const CELLS = [
     ["Name", "Role"],
@@ -72,8 +72,13 @@ test("cells are each rewritten, a cell given twice to its last text, all one ste
         { row: 1, column: 1, text: "Who" },
         { row: 2, column: 2, text: "Host" },
     ];
+    // Its cells after, read as read_slides reads them.
     assert.deepEqual(await callTool(session, "set_table_cells", { at: [{ slide: "s1" }], table: "tbl", cells }), {
-        table: CELLS,
+        cells: CELLS.map((row, r) =>
+            row.map((text, c) =>
+                textRead([{ slide: "s1" }, { table: "tbl", row: r + 1, column: c + 1 }], [text], "&slide=1"),
+            ),
+        ),
         version: VERSION,
     });
     assert.deepEqual(tableEdits(commands), [
@@ -285,6 +290,7 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
             const read = (await callTool(session, "read_slides", { from: 2, to: 2 })).slides[0]!;
             return read.shapes.find((one) => one.kind === "table");
         };
+        const texts = (cells: { blocks: object[] }[][]) => cells.map((row) => row.map(said));
         const inserted = (await table())!;
         const shape = inserted.id;
 
@@ -294,16 +300,16 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
             { row: 2, column: 1, text: "NIRCam" },
             { row: 2, column: 2, text: "0.6–5 µm\nnear infrared" },
         ];
-        assert.deepEqual(await callTool(session, "set_table_cells", { at: [{ slide }], table: shape, cells }), {
-            table: [
-                ["Instrument", "Band", ""],
-                ["NIRCam", "0.6–5 µm\nnear infrared", ""],
-            ],
-            version: session.frontier(),
-        });
+        const set = await callTool(session, "set_table_cells", { at: [{ slide }], table: shape, cells });
+        assert.deepEqual(texts(set.cells), [
+            ["Instrument", "Band", ""],
+            ["NIRCam", "0.6–5 µm\nnear infrared", ""],
+        ]);
+        assert.deepEqual(set.cells[1]![1]!.at, [{ slide }, { table: shape, row: 2, column: 2 }]);
+        assert.equal(set.version, session.frontier());
         await callTool(session, "add_table_rows", { at: [{ slide }], table: shape, row: 2, count: 2 });
         assert.deepEqual(
-            (await callTool(session, "add_table_columns", { at: [{ slide }], table: shape, column: 1 })).table,
+            texts((await callTool(session, "add_table_columns", { at: [{ slide }], table: shape, column: 1 })).cells),
             [
                 ["", "Instrument", "Band", ""],
                 ["", "", "", ""],
@@ -340,7 +346,10 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
 
         await callTool(session, "delete_table_rows", { at: [{ slide }], table: shape, rows: [2, 3] });
         assert.deepEqual(
-            (await callTool(session, "delete_table_columns", { at: [{ slide }], table: shape, columns: [1, 4] })).table,
+            texts(
+                (await callTool(session, "delete_table_columns", { at: [{ slide }], table: shape, columns: [1, 4] }))
+                    .cells,
+            ),
             [
                 ["Instrument", "Band"],
                 ["NIRCam", "0.6–5 µm\nnear infrared"],
@@ -349,10 +358,10 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
 
         // One step each, back to the table as inserted.
         for (let i = 0; i < 6; i++) await callTool(session, "undo", {});
-        // Empty, each cell's text, with nothing to say where.
-        assert.deepEqual((await table())!.table, [
-            [{ text: "" }, { text: "" }, { text: "" }],
-            [{ text: "" }, { text: "" }, { text: "" }],
+        // Empty, each cell's text an empty paragraph.
+        assert.deepEqual(texts((await table())!.cells!), [
+            ["", "", ""],
+            ["", "", ""],
         ]);
     });
 });
