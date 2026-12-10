@@ -202,18 +202,49 @@ export const boxFields = {
 };
 
 /**
+ * A stretch of a text, by offsets, whose blocks a read gives: from the block
+ * `from` is in to the one `to` is in, to the text's end where `to` is absent.
+ */
+export interface Stretch {
+    readonly from: number;
+    readonly to?: number | undefined;
+}
+
+/**
  * `story`, which `at` reaches, read: how it fits its box where it's a
  * shape's text `body` lays out, then each block of it as `block` reads it,
- * in reading order, but for one it reads as nothing.
+ * in reading order, but for one it reads as nothing: all of them, or those of
+ * the `stretches` an edit changed.
  */
 export function textRead<At, Block>(
     story: TextStory,
     at: At,
     block: (placed: PlacedBlock) => Block | undefined,
     fit?: Fit,
+    stretches?: readonly Stretch[],
 ): TextRead<At, Block> {
-    const blocks = blocksOf(story).flatMap((placed) => block(placed) ?? []);
+    const placed = blocksOf(story);
+    const changed = stretches && new Set(stretches.flatMap((stretch) => blocksIn(placed, stretch)));
+    const blocks = placed.flatMap((candidate) => (changed && !changed.has(candidate) ? [] : (block(candidate) ?? [])));
     return fit ? { at, fit, blocks } : { at, blocks };
+}
+
+/**
+ * The blocks of `placed`, a text's, from the one `from` is in to the one `to`
+ * is in, as a read of a stretch gives them: the block `to` is at the start of
+ * is left out, but for the one the stretch starts in.
+ */
+export function blocksIn(placed: readonly PlacedBlock[], { from, to }: Stretch): PlacedBlock[] {
+    const opening = placed.findIndex((candidate) => reaches(candidate, from));
+    if (opening < 0) return [];
+    return placed.filter(
+        (candidate, i) => i === opening || (i > opening && (to === undefined || candidate.start.offset < to)),
+    );
+}
+
+/** Whether `placed` is at `offset` or past it: a paragraph through its end, a table short of the block after. */
+export function reaches({ block, end }: PlacedBlock, offset: number): boolean {
+    return "table" in block ? end.offset > offset : end.offset >= offset;
 }
 
 /** Whether `story` says anything: a text with nothing but spaces in it doesn't. */

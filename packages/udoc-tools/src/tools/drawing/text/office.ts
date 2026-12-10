@@ -9,10 +9,13 @@ import type {
 } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
-import { type Range, type RangeGiven, type TextAt, capital, rangeIn } from "../../../address.ts";
+import { type Range, type RangeGiven, type TextAt, capital, pointer, rangeIn } from "../../../address.ts";
 import { executeAll } from "../../../edit.ts";
 import { ToolError } from "../../../error.ts";
+import type { Stretch, TextRead } from "../../../read.ts";
+import { changedNow, substitutionsOutput } from "../../../settle.ts";
 import { formatAt, rewriting, storyEnd } from "../../../text.ts";
+import type { ToolContext } from "../../../tool.ts";
 
 /**
  * How an Office document of one doc type names its texts, which the text
@@ -24,11 +27,14 @@ export interface OfficeText<
     Paragraph extends { text: z.ZodString } = { text: z.ZodString },
     Code extends string = string,
     Properties extends z.ZodRawShape = z.ZodRawShape,
+    Read extends TextRead<unknown, unknown> = TextRead<unknown, unknown>,
 > {
     /** Its doc type. */
     readonly docType: "presentation" | "wordprocessing";
     /** The fields of a tool's input that say which text it acts on. */
     readonly address: Address;
+    /** A text as its read gives it. */
+    readonly text: z.ZodType<Read>;
     /** The fields of a paragraph a tool writes: its text, and its style where the document has styles. */
     readonly paragraph: Paragraph;
     /** Where a text is, as a description says it: `a shape's, a table cell's with …`. */
@@ -37,8 +43,6 @@ export interface OfficeText<
     readonly all: string;
     /** The tool that reads its texts, as a description names it: `read_slides`. */
     readonly reads: string;
-    /** What a description says of text written, where there's something to say: whether it fits. */
-    readonly written: string;
     /** The codes of the `ToolError`s finding a text rejects with. */
     readonly errors: readonly Code[];
     /**
@@ -48,6 +52,11 @@ export interface OfficeText<
     readonly paragraphProperties: Properties;
     /** The text `address` names, as it is now. */
     textAt(session: WasmSession, address: z.output<z.ZodObject<Address>>): OfficeTextAt;
+    /**
+     * The text `address` names, as its read gives it now, laid out: those of
+     * its blocks `stretches` take in.
+     */
+    readText(session: WasmSession, address: z.output<z.ZodObject<Address>>, stretches: readonly Stretch[]): Read;
     /**
      * Whether a tool given no range of the text `address` names takes all of
      * it: not a Word section's, which is all of its body.
@@ -64,6 +73,98 @@ export interface OfficeText<
      * address names, such as a header's text.
      */
     addressOf(session: WasmSession, selection: UDocSelection): (z.output<z.ZodObject<Address>> & Range) | undefined;
+}
+
+/** The most characters of what an edit changed its answer gives back, as JSON: some 5,000 tokens. */
+const CHANGED_LIMIT = 20_000;
+
+/** How a description says what a tool that changes a text answers with, in `office`'s documents. */
+export function textSaid(office: OfficeText): string {
+    return `the paragraphs it changed, as ${office.reads} gives them now, laid out, and how their text fits its box`;
+}
+
+/**
+ * The fields of what a tool that changes a text answers: the text, as
+ * `office`'s read gives it, laid out, with the blocks it changed; and the
+ * fonts that stood in for others.
+ */
+export function textNow<Read extends TextRead<unknown, unknown>>(
+    office: OfficeText<z.ZodRawShape, { text: z.ZodString }, string, z.ZodRawShape, Read>,
+) {
+    return {
+        text: office.text.describe(
+            `The text it changed, as ${office.reads} gives it now, laid out: its \`at\`, how it fits its box, and ` +
+                "its blocks from the one the change starts in to the one it ends in.",
+        ),
+        next: pointer
+            .optional()
+            .describe(
+                "Where the blocks it changed go on, where this stopped short to keep its answer short: the start " +
+                    `of the first it left out, which ${office.reads} reads from. Absent where it gave them all.`,
+            ),
+        substitutions: substitutionsOutput,
+    };
+}
+
+/**
+ * The text `address` names, as `office`'s read gives it once the pages it's
+ * on are settled, after an edit: those of its blocks `stretches` take in, as
+ * many as {@link CHANGED_LIMIT} holds, at least one, and where the rest go
+ * on; and the fonts that stood in for others.
+ */
+export async function textChanged<Address extends z.ZodRawShape, Read extends TextRead<unknown, unknown>>(
+    session: WasmSession,
+    office: OfficeText<Address, { text: z.ZodString }, string, z.ZodRawShape, Read>,
+    address: z.output<z.ZodObject<Address>>,
+    stretches: readonly Stretch[],
+    context: ToolContext,
+) {
+    return await changedNow(session, context, office.reads, () =>
+        shortened(office.readText(session, address, stretches)),
+    );
+}
+
+/**
+ * `texts` with as many of their blocks, in order, as {@link CHANGED_LIMIT}
+ * holds, at least one, each text with any; and how many it left out.
+ */
+export function shortenedAll<Read extends TextRead<unknown, unknown>>(
+    texts: readonly Read[],
+): { texts: Read[]; more?: number } {
+    let size = 0;
+    let given = 0;
+    let more = 0;
+    const kept = texts.flatMap((text) => {
+        size += JSON.stringify({ ...text, blocks: [] }).length;
+        const blocks = text.blocks.filter((block) => {
+            size += JSON.stringify(block).length;
+            if (size > CHANGED_LIMIT && given > 0) {
+                more++;
+                return false;
+            }
+            given++;
+            return true;
+        });
+        return blocks.length > 0 ? [{ ...text, blocks }] : [];
+    });
+    return { texts: kept, ...(more > 0 ? { more } : {}) };
+}
+
+/** The stretch of a text `range` runs over, by offsets, whose blocks an edit's answer gives. */
+export function stretchOf(range: { start: number | { offset: number }; end: number | { offset: number } }): Stretch {
+    const offset = (place: number | { offset: number }) => (typeof place === "number" ? place : place.offset);
+    return { from: offset(range.start), to: offset(range.end) };
+}
+
+/** `text` with as many of its blocks as {@link CHANGED_LIMIT} holds, at least one, and where the rest go on. */
+function shortened<Read extends TextRead<unknown, unknown>>(text: Read): { text: Read; next?: { offset: number } } {
+    let size = JSON.stringify({ ...text, blocks: [] }).length;
+    const kept = text.blocks.findIndex(
+        (block, index) => (size += JSON.stringify(block).length) > CHANGED_LIMIT && index > 0,
+    );
+    if (kept < 0) return { text };
+    const next = (text.blocks[kept] as { start: { offset: number } }).start;
+    return { text: { ...text, blocks: text.blocks.slice(0, kept) }, next: { offset: next.offset } };
 }
 
 /** A text an address names, and for a shape without text, the command giving it some. */

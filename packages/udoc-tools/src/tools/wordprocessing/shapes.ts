@@ -7,6 +7,7 @@ import { shapeIdOf } from "../../shapes.ts";
 import { drawingsOf } from "../../text.ts";
 import type { OfficeShapes, ShapesAt } from "../drawing/shape/office.ts";
 import { SECTION_TEXT_ERRORS, type SectionTextPath, sectionTextAt, sectionTextPath } from "./address.ts";
+import { type DrawingRead, wordDrawing, wordDrawingsRead } from "./read-text.ts";
 
 /** Where shapes are in a Word document: the text they're drawn in, and their drawings' ids. */
 const address = {
@@ -15,6 +16,16 @@ const address = {
         .array(z.string())
         .min(1)
         .describe("The drawings' ids, as read_text gives them among a paragraph's drawings."),
+};
+
+/** What a shape tool answers with in a Word document: the drawings, as read_text gives them now. */
+const now = {
+    drawings: z
+        .array(wordDrawing as z.ZodType<DrawingRead>)
+        .describe(
+            "The drawings now, as read_text gives them, laid out: the page each stands on and where, but a hidden " +
+                "one, and how a text box's text fits it.",
+        ),
 };
 
 /**
@@ -28,8 +39,14 @@ export const wordprocessingShapes = {
     what: "drawings in the text `at` reaches: its pictures, text boxes and shapes",
     hidden: "in its place in the text",
     errors: SECTION_TEXT_ERRORS,
+    reads: "read_text",
+    nowSaid:
+        "the drawings, as read_text gives them now, laid out: the page each stands on, where, and how a text " +
+        "box's text fits it",
+    now,
     shapesAt,
-} as const satisfies OfficeShapes<typeof address, (typeof SECTION_TEXT_ERRORS)[number]>;
+    readShapes: (session, { at, drawings }) => ({ drawings: wordDrawingsRead(session, at, [...new Set(drawings)]) }),
+} as const satisfies OfficeShapes<typeof address, (typeof SECTION_TEXT_ERRORS)[number], typeof now>;
 
 /**
  * Drawings `drawings` in the text `at` reaches, each once, in the order

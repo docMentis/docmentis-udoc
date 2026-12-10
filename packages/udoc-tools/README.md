@@ -156,8 +156,7 @@ Its tools so far:
   cells' text, each in the format it had. `add_table_rows` and
   `add_table_columns` add empty ones where they're asked for, formatted as
   those beside them, as the editor's Insert buttons do, and
-  `delete_table_rows` and `delete_table_columns` delete them. Each gives back
-  the table's cells after, as `read_slides` or `read_text` reads them.
+  `delete_table_rows` and `delete_table_columns` delete them.
   `patch_cell_character_properties` and `patch_cell_paragraph_properties` set
   the properties given of all the text in a table's cells, whole rows or
   columns of them or every one, as the editor's Text tab does with the cells
@@ -173,6 +172,15 @@ Its tools so far:
   document these but `set_shape_box` work on the drawings in a text, by the
   ids `read_text` gives them: its pictures, text boxes and
   shapes, a drawing deleted with the place it takes in the text.
+- An edit of text, a table or shapes answers with what it changed, as
+  `read_slides` or `read_text` reads it, once the fonts and pictures it asks
+  for have arrived: a text edit the paragraphs it changed, from the one it
+  starts in to the one it ends in, with how their text fits its box or, in a
+  Word document, the pages they're on, and `find_and_replace_text` each text
+  it changed so; a table edit the table; a shape edit the shapes, each where
+  it stands. Where they haven't arrived in 30 seconds, it fails with
+  `layout_not_ready`, saying the edit is made. A long answer stops short, and
+  says where the blocks it changed go on.
 - `add_slide` adds a slide on the slide layout named, with the layout's
   placeholders, empty, for `replace_text` to fill, as the editor's New Slide
   does.

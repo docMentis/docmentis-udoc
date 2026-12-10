@@ -1,9 +1,10 @@
-import type { Table, TableCommand, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
+import type { TableCommand, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
-import { addressIn } from "../text/office.ts";
-import { CELLS } from "../../../read.ts";
+import { changedNow, substitutionsOutput } from "../../../settle.ts";
 import type { TableGrid } from "../../../table.ts";
+import type { ToolContext } from "../../../tool.ts";
+import { addressIn } from "../text/office.ts";
 
 /**
  * How an Office document of one doc type names its tables, which the table
@@ -14,24 +15,26 @@ export interface OfficeTable<
     Address extends z.ZodRawShape = z.ZodRawShape,
     Code extends string = string,
     Properties extends z.ZodRawShape = z.ZodRawShape,
-    Cell = unknown,
+    Read = unknown,
 > {
     /** Its doc type. */
     readonly docType: "presentation" | "wordprocessing";
     /** The fields of a tool's input that say which table it acts on. */
     readonly address: Address;
-    /** The tool that reads its tables' cells, as a description names it: `read_slides`. */
+    /** The tool that reads its tables, as a description names it: `read_slides`. */
     readonly reads: string;
+    /** What a table is as its read gives it, as a description says it: `a shape, where it stands and its cells`. */
+    readonly read: string;
     /** What deletes a table whole, as a description says it: `delete_shapes deletes a table whole`. */
     readonly deletes: string;
     /** The codes of the `ToolError`s finding a table rejects with. */
     readonly errors: readonly Code[];
     /** The paragraph properties its paragraphs take, as the text tools' {@link OfficeText} gives them. */
     readonly paragraphProperties: Properties;
-    /** A table's cells, as its read gives them: each a text, with the path to it. */
-    readonly cells: z.ZodType<Cell[][]>;
-    /** Each cell of `table`, the one `address` names, as its read gives it. */
-    readCells(session: WasmSession, address: z.output<z.ZodObject<Address>>, table: Table): Cell[][];
+    /** A table as its read gives it, its cells each a text with the path to it. */
+    readonly table: z.ZodType<Read>;
+    /** The table `address` names, as its read gives it now. */
+    readTable(session: WasmSession, address: z.output<z.ZodObject<Address>>): Read;
     /** The table `address` names, as it is now. */
     tableAt(session: WasmSession, address: z.output<z.ZodObject<Address>>): TableAt;
 }
@@ -47,19 +50,29 @@ export function tableIn(session: WasmSession, office: OfficeTable, input: object
     return office.tableAt(session, addressIn(office, input));
 }
 
-/** What a tool that changes a table's cells returns: its cells after, as `office`'s read gives them. */
-export function tableNow<Cell>(office: OfficeTable<z.ZodRawShape, string, z.ZodRawShape, Cell>) {
-    return z.object({ cells: office.cells.describe(`${CELLS} Its cells now, as ${office.reads} gives them.`) });
+/**
+ * What a tool that changes a table answers: the table after, as `office`'s
+ * read gives it, laid out, and the fonts that stood in for others.
+ */
+export function tableNow<Read>(office: OfficeTable<z.ZodRawShape, string, z.ZodRawShape, Read>) {
+    return z.object({
+        table: office.table.describe(`The table now, as ${office.reads} gives it: ${office.read}, as laid out.`),
+        substitutions: substitutionsOutput,
+    });
 }
 
-/** Each cell of the table `input` names, as it is now, as `office`'s read gives it. */
-export function cellsNow<Address extends z.ZodRawShape, Cell>(
+/**
+ * The table `input` names, as `office`'s read gives it once the pages it's
+ * on are settled, after an edit; and the fonts that stood in for others.
+ */
+export async function tableChanged<Address extends z.ZodRawShape, Read>(
     session: WasmSession,
-    office: OfficeTable<Address, string, z.ZodRawShape, Cell>,
+    office: OfficeTable<Address, string, z.ZodRawShape, Read>,
     input: object,
-): { cells: Cell[][] } {
+    context: ToolContext,
+) {
     const address = addressIn(office, input);
-    return { cells: office.readCells(session, address, office.tableAt(session, address).table) };
+    return await changedNow(session, context, office.reads, () => ({ table: office.readTable(session, address) }));
 }
 
 /** The ids `session` mints, one a call. */

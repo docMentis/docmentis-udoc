@@ -74,16 +74,15 @@ test("on the slide itself, the box is the transform, what isn't given kept", asy
             a: [box(0, 0, 200, 80), here],
         },
     );
-    assert.deepEqual(
-        await callTool(session, "set_shape_box", { at: [{ slide: "s1" }], shape: "a", x: 10, rotation: 30 }),
-        {
-            x: 100,
-            y: 50,
-            width: 200,
-            height: 80,
-            version: VERSION,
-        },
-    );
+    // The shape as read_slides reads it, where the slide's layout stands it.
+    const { shape, version } = await callTool(session, "set_shape_box", {
+        at: [{ slide: "s1" }],
+        shape: "a",
+        x: 10,
+        rotation: 30,
+    });
+    assert.deepEqual(shape, { id: "a", name: "a", kind: "shape", x: 100, y: 50, width: 200, height: 80 });
+    assert.equal(version, VERSION);
     const set = transformSet(commands) as ShapeTransform;
     assert.equal(set.rotation, 30);
     assert.deepEqual(set.extents, { width: 200, height: 80 });
@@ -177,12 +176,14 @@ test(
                 shape: string,
                 box: { x?: number; y?: number; width?: number; height?: number; rotation?: number },
             ) => {
-                const { version, ...output } = await callTool(session, "set_shape_box", {
+                const { version, shape: now } = await callTool(session, "set_shape_box", {
                     at: [{ slide: slide.id }],
                     shape,
                     ...box,
                 });
                 assert.equal(version, session.frontier(), "it says the version it reflects");
+                const { x, y, width, height, rotation } = now;
+                const output = { x, y, width, height, ...(rotation !== undefined ? { rotation } : {}) };
                 assert.deepEqual(await standing(shape), output, "it says where it now stands");
                 return output;
             };

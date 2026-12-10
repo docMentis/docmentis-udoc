@@ -43,7 +43,9 @@ const LIVE =
 
 const EDITING =
     "Your tools are how you see the document and change it. They edit it as the editor does, so the people with it " +
-    "open see each edit as you make it, and each call that edits is one step to undo.";
+    "open see each edit as you make it, and each call that edits is one step to undo. An edit of text, a table or " +
+    "shapes answers with what it changed, as your reads give it, laid out: check the edit there, such as whether " +
+    "the text still fits its shape, rather than reading it again.";
 
 const READING =
     "Your tools are how you see the document, and they only read it: you can't change it, or comment on it. When " +

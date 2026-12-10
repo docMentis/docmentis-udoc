@@ -3,7 +3,7 @@ import * as z from "zod";
 import { tableInTree } from "../../steps.ts";
 import type { OfficeTable } from "../drawing/table/office.ts";
 import { DELETING_TABLE, slideShapesPath, treeAt } from "./address.ts";
-import { type SlideTextRead, slideCells, slideText } from "./read-slides.ts";
+import { type ShapeRead, slideShape, slideShapesRead } from "./read-slides.ts";
 import { presentationText } from "./text.ts";
 
 /** Where a table is in a presentation: the graphic frame on a slide, or in its speaker notes, that holds it. */
@@ -20,15 +20,16 @@ export const presentationTable = {
     docType: "presentation",
     address,
     reads: "read_slides",
+    read: "a shape, where it stands on the slide and its cells",
     deletes: "delete_shapes deletes a table whole",
     errors: ["no_slide", "no_shape", "no_table"],
     paragraphProperties: presentationText.paragraphProperties,
-    cells: z.array(z.array(slideText)),
-    readCells: (session, { at: [first], table }, grid) => slideCells(session, first, table, grid),
+    table: slideShape as z.ZodType<ShapeRead>,
+    readTable: (session, { at: [first], table }) => slideShapesRead(session, first, [table])[0]!,
     tableAt: (session, { at: [first], table }) => tableInTree(treeAt(session, first), table, DELETING_TABLE),
 } as const satisfies OfficeTable<
     typeof address,
     "no_slide" | "no_shape" | "no_table",
     typeof presentationText.paragraphProperties,
-    SlideTextRead
+    ShapeRead
 >;

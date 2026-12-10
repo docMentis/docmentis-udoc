@@ -37,7 +37,8 @@ export const slideDesign: GuideSource = {
         "## Make text fit",
 
         "Text too long for its shape overflows it, shrinks, or grows the shape, as " +
-            "patch_shapes_text_body_properties sets. read_slides gives each shape's text its `fit`: how tall it " +
+            "patch_shapes_text_body_properties sets. read_slides gives each shape's text its `fit`, as an edit of the " +
+            "text does in its answer: how tall it " +
             "is, the `room` its shape holds it in, and how far autofit shrinks it; a text taller than its room " +
             "runs out of its shape. Where you wrote the text, shorten it first: a slide carries " +
             "a few short points, and detail can go in the speaker notes. Where the text is the person's, ask " +

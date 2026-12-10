@@ -1,9 +1,11 @@
 import type { TextStory } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import type { TextRead } from "../../../read.ts";
 import { searchAll, searchInput } from "../../../search.ts";
+import { changedNow, substitutionsOutput } from "../../../settle.ts";
 import { defineTool } from "../../../tool.ts";
-import { type OfficeText, type OfficeTextAt, linesOf, splice } from "./office.ts";
+import { type OfficeText, type OfficeTextAt, addressIn, linesOf, shortenedAll, splice } from "./office.ts";
 
 /**
  * Every match of a search replaced, as the editor's Replace All replaces
@@ -15,13 +17,15 @@ export function findAndReplaceText<
     Paragraph extends { text: z.ZodString },
     Code extends string,
     Properties extends z.ZodRawShape,
->(office: OfficeText<Address, Paragraph, Code, Properties>) {
+    Read extends TextRead<unknown, unknown>,
+>(office: OfficeText<Address, Paragraph, Code, Properties, Read>) {
     return defineTool({
         name: "find_and_replace_text",
         description:
             "Replaces text in the document, as the editor's Replace All does: every match of the query, as " +
             "find_text finds them, typed over with `replacement` in the format of the match's first character, " +
-            "all as one step to undo. Returns how many it replaced.",
+            "all as one step to undo. Returns how many it replaced, and the paragraphs it changed, as " +
+            `${office.reads} gives them now, laid out, and how their text fits its box.`,
         input: searchInput.extend({
             replacement: z.string().describe("The text to put in place of each match. Empty deletes them."),
         }),
@@ -32,16 +36,37 @@ export function findAndReplaceText<
                 .min(1)
                 .optional()
                 .describe("How many it left as they were, where no `at` reaches, such as in a header."),
+            texts: z
+                .array(office.text)
+                .describe(
+                    `Each text it changed, as ${office.reads} gives it now, laid out: its \`at\`, how it fits its ` +
+                        "box, and the blocks it changed in it, in the order find_text finds them.",
+                ),
+            more: z
+                .int()
+                .min(1)
+                .optional()
+                .describe(
+                    "How many more blocks it changed, left out to keep its answer short: find_text finds what it " +
+                        "wrote. Absent where it gave them all.",
+                ),
+            substitutions: substitutionsOutput,
         }),
+        errors: ["layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
-        run: async (session, { replacement, ...search }) => {
+        run: async (session, { replacement, ...search }, context) => {
             const lines = linesOf([{ text: replacement }]);
             // The last first, so each match before it stays where the search found
             // it, all in one undo group. A match the engine won't edit is passed
             // over; with none replaced, the first refusal is the failure.
             let [replaced, skipped] = [0, 0];
             let refused: unknown = null;
+            // Each text it changed, by its address, with what it wrote there: the last first, as it writes them.
+            const changed = new Map<
+                string,
+                { address: z.output<z.ZodObject<Address>>; stretches: { from: number; to: number }[] }
+            >();
             session.beginUndoGroup();
             try {
                 for (const { location } of searchAll(session, search).reverse()) {
@@ -54,10 +79,21 @@ export function findAndReplaceText<
                     }
                     const { start, end } = address;
                     const textAt = at as OfficeTextAt & { story: TextStory };
-                    const { commands } = splice(session, office, textAt, { start, end }, lines);
+                    const { commands, written } = splice(session, office, textAt, { start, end }, lines);
                     try {
                         for (const command of commands) session.execute(command);
                         replaced++;
+                        const own = addressIn(office, address);
+                        const key = JSON.stringify(own);
+                        const text = changed.get(key) ?? { address: own, stretches: [] };
+                        changed.set(key, text);
+                        // What it wrote after this, in the same text, moves on by what this one adds.
+                        const added = written.end.offset - written.start.offset - (end.offset - start.offset);
+                        for (const stretch of text.stretches) {
+                            stretch.from += added;
+                            stretch.to += added;
+                        }
+                        text.stretches.unshift({ from: written.start.offset, to: written.end.offset });
                     } catch (error) {
                         refused ??= error;
                     }
@@ -66,7 +102,12 @@ export function findAndReplaceText<
                 session.endUndoGroup();
             }
             if (replaced === 0 && refused !== null) throw refused;
-            return { replaced, ...(skipped > 0 ? { skipped } : {}) };
+            // In the order find_text finds them, each text's blocks it changed.
+            const texts = [...changed.values()].reverse();
+            const now = await changedNow(session, context, office.reads, () =>
+                shortenedAll(texts.map(({ address, stretches }) => office.readText(session, address, stretches))),
+            );
+            return { replaced, ...(skipped > 0 ? { skipped } : {}), ...now };
         },
     });
 }

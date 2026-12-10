@@ -3,15 +3,28 @@ import * as z from "zod";
 import { range } from "../../../address.ts";
 import { partOf } from "../../../edit.ts";
 import { ToolError } from "../../../error.ts";
+import type { TextRead } from "../../../read.ts";
 import { defineTool } from "../../../tool.ts";
-import { type OfficeText, RANGE_ERRORS, addressIn, paragraphsSaid, propertiesAt, rangeGivenIn } from "./office.ts";
+import {
+    type OfficeText,
+    RANGE_ERRORS,
+    addressIn,
+    paragraphsSaid,
+    propertiesAt,
+    rangeGivenIn,
+    stretchOf,
+    textChanged,
+    textNow,
+    textSaid,
+} from "./office.ts";
 
 /** The paragraphs of a text of an Office document put in a paragraph style: the engine's `applyParagraphStyle`. */
 export function setParagraphStyle<
     Address extends z.ZodRawShape,
     Paragraph extends { text: z.ZodString },
     Code extends string,
->(office: OfficeText<Address, Paragraph, Code> & Required<Pick<OfficeText, "style">>) {
+    Read extends TextRead<unknown, unknown>,
+>(office: OfficeText<Address, Paragraph, Code, z.ZodRawShape, Read> & Required<Pick<OfficeText, "style">>) {
     return defineTool({
         name: "set_paragraph_style",
         description:
@@ -19,7 +32,8 @@ export function setParagraphStyle<
             `${paragraphsSaid(office)}. A style makes a heading, such as \`heading 2\`, a list item, such as ` +
             `\`List Bullet\`, or body text, \`Normal\`: ${office.reads} says which each paragraph is in. As the ` +
             "gallery does, it clears the properties set on the paragraphs and their text, such as bold: " +
-            "patch_character_properties sets them again after.",
+            "patch_character_properties sets them again after." +
+            ` Returns ${textSaid(office)}.`,
         input: z.strictObject({
             ...office.address,
             ...range,
@@ -30,11 +44,11 @@ export function setParagraphStyle<
                     `The style's name, such as \`heading 2\`, as ${office.reads} gives it, in any case, or its id.`,
                 ),
         }),
-        output: z.object({}),
-        errors: [...office.errors, "no_style", ...RANGE_ERRORS],
+        output: z.object(textNow(office)),
+        errors: [...office.errors, "no_style", ...RANGE_ERRORS, "layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
-        run: async (session, input) => {
+        run: async (session, input, context) => {
             const style = office.style(session, (input as unknown as { style: string }).style);
             if (!partOf(rangeGivenIn(input)) && !office.whole(addressIn(office, input))) {
                 throw new ToolError(
@@ -44,7 +58,7 @@ export function setParagraphStyle<
             }
             const { at, range } = propertiesAt(session, office, input);
             session.execute(at.edit({ applyParagraphStyle: { range, style } }));
-            return {};
+            return await textChanged(session, office, addressIn(office, input), [stretchOf(range)], context);
         },
     });
 }

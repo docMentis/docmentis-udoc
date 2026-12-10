@@ -6,7 +6,7 @@ import { executeAll } from "../../../edit.ts";
 import { ToolError } from "../../../error.ts";
 import { textless } from "../../../shapes.ts";
 import { defineTool } from "../../../tool.ts";
-import { type OfficeShapes, onEachTree, shapesIn } from "./office.ts";
+import { type OfficeShapes, onEachTree, shapesIn, shapesChanged, shapesNow } from "./office.ts";
 
 /** How far in from a shape's edge its text sits, in points. */
 const inset = z.number().min(0).max(1584).optional();
@@ -33,26 +33,29 @@ type TextBodyGiven = {
 };
 
 /** How text sits in shapes, the rest kept: the engine's `patchShapeTextBodyProperties`. */
-export function patchShapesTextBodyProperties<Address extends z.ZodRawShape, Code extends string>(
-    office: OfficeShapes<Address, Code>,
-) {
+export function patchShapesTextBodyProperties<
+    Address extends z.ZodRawShape,
+    Code extends string,
+    Now extends z.ZodRawShape,
+>(office: OfficeShapes<Address, Code, Now>) {
     return defineTool({
         name: "patch_shapes_text_body_properties",
         description:
             `Sets how text sits in ${office.what}, as one step to undo: ` +
             "each property given, where it sits top to bottom, how far it is from each edge, whether it wraps, and " +
             "what gives where it outgrows its shape. The rest stay as they were. Only a shape that holds text, " +
-            "such as a text box, has them.",
+            "such as a text box, has them." +
+            ` Returns ${office.nowSaid}.`,
         input: z
             .strictObject({ ...office.address, ...textBodyProperties })
             .refine((given: object) => Object.keys(textBodyProperties).some((key) => key in given), {
                 message: `Give at least one property to set: ${Object.keys(textBodyProperties).join(", ")}.`,
             }),
-        output: z.object({}),
-        errors: [...office.errors, "no_text"],
+        output: shapesNow(office),
+        errors: [...office.errors, "no_text", "layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
-        run: async (session, input) => {
+        run: async (session, input, context) => {
             const at = shapesIn(session, office, input);
             for (const { name, node } of at.trees.flatMap(({ shapes }) => shapes)) {
                 if (!("shape" in node)) throw new ToolError("no_text", `${capital(name)} ${textless(node)}`);
@@ -62,7 +65,7 @@ export function patchShapesTextBodyProperties<Address extends z.ZodRawShape, Cod
                 session,
                 onEachTree(at, (ids) => ({ patchShapeTextBodyProperties: { ids, properties } })),
             );
-            return {};
+            return await shapesChanged(session, office, input, context);
         },
     });
 }

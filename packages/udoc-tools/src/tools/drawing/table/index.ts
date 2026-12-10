@@ -15,8 +15,8 @@ import { setTableCells } from "./set-table-cells.ts";
  * that holds tables: a table's cells' text set, its rows and columns added
  * and deleted, and the properties of its cells' text and paragraphs set.
  */
-export function tableTools<Address extends z.ZodRawShape, Code extends string, Properties extends z.ZodRawShape, Cell>(
-    office: OfficeTable<Address, Code, Properties, Cell>,
+export function tableTools<Address extends z.ZodRawShape, Code extends string, Properties extends z.ZodRawShape, Read>(
+    office: OfficeTable<Address, Code, Properties, Read>,
 ) {
     return [
         setTableCells(office),

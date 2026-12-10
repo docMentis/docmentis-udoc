@@ -1,6 +1,5 @@
 import type {
     ParagraphStyleSummary,
-    Table,
     TableCellRef,
     TextDrawing,
     TextFloatingWrap,
@@ -23,6 +22,7 @@ import {
     type NoteKey,
     paragraphHead,
     paragraphOf,
+    reaches,
     type ShapeRead,
     type ShapeReading,
     type ShownParagraphRead,
@@ -31,6 +31,7 @@ import {
     shapeRead,
     shownFields,
     shownParagraphRead,
+    type Stretch,
     type TableRead,
     type TextRead,
     textRead,
@@ -69,7 +70,7 @@ interface WordParagraphRead extends ShownParagraphRead, OnPages {
 }
 
 /** A table of a Word document, as read: where it is in its text, its pages, its id, and its cells. */
-interface WordTableRead extends TableRead<WordTextRead>, OnPages {
+export interface WordTableRead extends TableRead<WordTextRead>, OnPages {
     kind: "table";
     start: PointerGiven;
     end: PointerGiven;
@@ -135,7 +136,8 @@ const pageFields = {
     endPage: z.int().min(1).optional().describe("The page it ends on, where it runs on past `page`."),
 };
 
-const drawing = z.object({
+/** A picture or a shape in a Word document's text, as read. */
+export const wordDrawing = z.object({
     ...shapeFields,
     id: z.string().describe("Its id: a step's `drawing`, and one of the shape tools' `drawings`."),
     page: pageFields.page.describe(
@@ -176,7 +178,7 @@ const paragraph = z.object({
     ...shownFields,
     ...saysFields,
     drawings: z
-        .array(drawing)
+        .array(wordDrawing)
         .optional()
         .describe("The pictures and shapes in its text, in order. Absent for one without."),
     notes: z
@@ -188,7 +190,8 @@ const paragraph = z.object({
         ),
 });
 
-const table = z.object({
+/** A table of a Word document, as read: a block of its text. */
+export const wordTable = z.object({
     kind: z.literal("table").describe("What it is."),
     start: pointer.describe("Where it is in its text: the one offset a table takes."),
     end: pointer.describe("Where the block after it starts."),
@@ -197,7 +200,7 @@ const table = z.object({
     cells: z.array(z.array(wordText)).describe(CELLS),
 });
 
-const block: z.ZodType<BlockRead> = z.discriminatedUnion("kind", [paragraph, table]);
+const block: z.ZodType<BlockRead> = z.discriminatedUnion("kind", [paragraph, wordTable]);
 
 /** Reads any text of a Word document, by its address. */
 export const wordprocessingReadText = defineTool({
@@ -443,15 +446,43 @@ function runsOf(
     });
 }
 
-/** Whether `placed` is at `offset` or past it: a paragraph through its end, a table short of the block after. */
-function reaches({ block, end }: PlacedBlock, offset: number): boolean {
-    return "table" in block ? end.offset > offset : end.offset >= offset;
+/**
+ * The text `at` reaches, as read_text reads it now: those of its blocks
+ * `stretches` take in, where an edit gives them, else all of them, the
+ * body's and what's in it laid out.
+ */
+export function wordTextRead(session: WasmSession, at: ReadTextPath, stretches?: readonly Stretch[]): WordTextRead {
+    const { story } = readTextAt(session, at);
+    if (!story) return { at, blocks: [] };
+    const reader = readerAt(session, at);
+    const { laid, fit } = reader.laidAt(at);
+    return reader.text(story, at, laid, fit, stretches);
 }
 
-/** Each cell of `table`, the one `id` names in the text `at` reaches, as read_text reads it. */
-export function wordCells(session: WasmSession, at: ReadTextPath, id: string, table: Table): WordTextRead[][] {
-    const reader = new Reader(session, "section" in at[0]);
-    return cellsRead(table, id, at, (story, path) => reader.text(story, path));
+/** Table `id` in the text `at` reaches, as read_text reads it now: a block of the text. */
+export function wordTableRead(session: WasmSession, at: ReadTextPath, id: string): WordTableRead {
+    const { story } = readTextAt(session, at);
+    const placed = story && blocksOf(story).find(({ block }) => "table" in block && block.table.table.id === id);
+    if (!story || !placed) throw new Error(`The text has no table ${id}.`);
+    const reader = readerAt(session, at);
+    return reader.block(story, at, placed, reader.laidAt(at).laid) as WordTableRead;
+}
+
+/** Drawings `ids` in the text `at` reaches, as read_text reads them now. */
+export function wordDrawingsRead(session: WasmSession, at: ReadTextPath, ids: readonly string[]): DrawingRead[] {
+    const { story } = readTextAt(session, at);
+    const reader = readerAt(session, at);
+    return ids.map((id) => {
+        const drawing = story && reader.drawingIn(story, at, id);
+        if (!drawing) throw new Error(`The text has no drawing ${id}.`);
+        return drawing;
+    });
+}
+
+/** A reader of the text `at` reaches, with the body's layout where it's the body's or in it. */
+function readerAt(session: WasmSession, at: ReadTextPath): Reader {
+    const body = "section" in at[0];
+    return new Reader(session, body, body ? new BodyLayout(session) : undefined);
 }
 
 /**
@@ -485,8 +516,14 @@ class Reader {
      * `laid` lays it out, each frame known by its page; how it fits its box,
      * `fit`, where it's a text box's; a note's without the notes it references.
      */
-    text(story: TextStory, at: ReadTextPath, laid?: LaidOutText<number>, fit?: Fit): WordTextRead {
-        return textRead(story, at, (placed) => this.block(story, at, placed, laid), fit);
+    text(
+        story: TextStory,
+        at: ReadTextPath,
+        laid?: LaidOutText<number>,
+        fit?: Fit,
+        stretches?: readonly Stretch[],
+    ): WordTextRead {
+        return textRead(story, at, (placed) => this.block(story, at, placed, laid), fit, stretches);
     }
 
     /**
@@ -553,6 +590,20 @@ class Reader {
             ...(drawings.length > 0 ? { drawings } : {}),
             ...(noted.length > 0 ? { notes: noted } : {}),
         };
+    }
+
+    /**
+     * Drawing `id` in `story`, the text `at` reaches, read as a paragraph's
+     * drawings are, placed where it's in the body's own text. Undefined for
+     * one `story` hasn't.
+     */
+    drawingIn(story: TextStory, at: ReadTextPath, id: string): DrawingRead | undefined {
+        const drawing = drawingsOf(story).find((placed) => placed.drawing.id === id);
+        if (!drawing) return undefined;
+        const [step] = at;
+        const section = at.length === 1 && "section" in step ? step.section : undefined;
+        const laid = section !== undefined ? this.#layout?.drawing(section, drawing.offset) : undefined;
+        return this.#drawing(drawing.drawing, at, laid);
     }
 
     /** The slot each drawing of `story` stands at, by its id. */

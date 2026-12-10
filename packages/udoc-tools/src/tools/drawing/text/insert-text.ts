@@ -4,6 +4,7 @@ import * as z from "zod";
 import { capital, range, rangeIn } from "../../../address.ts";
 import { partOf, written } from "../../../edit.ts";
 import { ToolError } from "../../../error.ts";
+import type { TextRead } from "../../../read.ts";
 import { defineTool } from "../../../tool.ts";
 import {
     type OfficeText,
@@ -17,12 +18,19 @@ import {
     rangeGivenIn,
     rewritingAll,
     splicing,
+    stretchOf,
+    textChanged,
+    textNow,
+    textSaid,
 } from "./office.ts";
 
 /** Paragraphs inserted into a text of an Office document, as pasting them does: the engine's `replaceText` at a place. */
-export function insertText<Address extends z.ZodRawShape, Paragraph extends { text: z.ZodString }, Code extends string>(
-    office: OfficeText<Address, Paragraph, Code>,
-) {
+export function insertText<
+    Address extends z.ZodRawShape,
+    Paragraph extends { text: z.ZodString },
+    Code extends string,
+    Read extends TextRead<unknown, unknown>,
+>(office: OfficeText<Address, Paragraph, Code, z.ZodRawShape, Read>) {
     return defineTool({
         name: "insert_text",
         description:
@@ -36,36 +44,44 @@ export function insertText<Address extends z.ZodRawShape, Paragraph extends { te
                   "gallery does."
                 : ".") +
             (office.docType === "presentation" ? " A shape without text, such as a drawn rectangle, gets it." : "") +
-            ` Returns where the text inserted is. ${office.written}`.trimEnd(),
+            ` Returns where the text inserted is, and ${textSaid(office)}.`,
         input: z.strictObject({
             ...office.address,
             ...range,
             before: z.boolean().default(false).describe("At the start of the text meant, rather than at its end."),
             paragraphs: paragraphsIn(office),
         }),
-        output: written,
-        errors: [...office.errors, ...RANGE_ERRORS, ...(office.style ? (["no_style"] as const) : [])],
+        output: z.object({ ...written.shape, ...textNow(office) }),
+        errors: [
+            ...office.errors,
+            ...RANGE_ERRORS,
+            ...(office.style ? (["no_style"] as const) : []),
+            "layout_not_ready",
+        ],
         readOnly: false,
         docTypes: [office.docType],
-        run: async (session, input) => {
-            const at = office.textAt(session, addressIn(office, input));
+        run: async (session, input, context) => {
+            const address = addressIn(office, input);
+            const at = office.textAt(session, address);
             const given = rangeGivenIn(input);
             const { paragraphs, before } = input as unknown as { paragraphs: Written[]; before: boolean };
             const lines = linesOf(paragraphs);
             if (!at.story) {
                 if (partOf(given))
                     throw new ToolError("no_text", `${capital(at.name)} is empty: insert into all of it.`);
-                return rewritingAll(session, office, at, lines);
+                const all = rewritingAll(session, office, at, lines);
+                return { ...all, ...(await textChanged(session, office, address, [stretchOf(all)], context)) };
             }
             const found = rangeIn(at.story, at.name, given);
             const place = before ? found.start : found.end;
-            return splicing(
+            const now = splicing(
                 session,
                 office,
                 at as OfficeTextAt & { story: TextStory },
                 { start: place, end: place },
                 lines,
             );
+            return { ...now, ...(await textChanged(session, office, address, [stretchOf(now)], context)) };
         },
     });
 }

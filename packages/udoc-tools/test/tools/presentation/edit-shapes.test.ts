@@ -17,7 +17,7 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, executing, group, shape, slidesSession } from "../../model.ts";
+import { VERSION, editOnly, executing, group, shape, slidesSession } from "../../model.ts";
 
 /** A line 2 points wide in the theme's first accent, the rest left to the shape's style. */
 const LINE: PaintLine = {
@@ -68,12 +68,14 @@ test("each asks for its one edit, of each shape once, a group's shapes too", asy
         version: VERSION,
     });
     assert.deepEqual(
-        await callTool(session, "set_shapes_hidden", { at: [{ slide: "s1" }], shapes: ["g"], hidden: true }),
+        editOnly(await callTool(session, "set_shapes_hidden", { at: [{ slide: "s1" }], shapes: ["g"], hidden: true })),
         { version: VERSION },
     );
     await callTool(session, "set_shapes_hidden", { at: [{ slide: "s1" }], shapes: ["b"], hidden: false });
     assert.deepEqual(
-        await callTool(session, "set_shapes_fill", { at: [{ slide: "s1" }], shapes: ["t", "b"], fill: "#FF8000" }),
+        editOnly(
+            await callTool(session, "set_shapes_fill", { at: [{ slide: "s1" }], shapes: ["t", "b"], fill: "#FF8000" }),
+        ),
         { version: VERSION },
     );
     await callTool(session, "set_shapes_fill", { at: [{ slide: "s1" }], shapes: ["t"], fill: "none" });

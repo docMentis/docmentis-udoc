@@ -6,9 +6,10 @@ arrive, and which others edit as the agent works. What each tool gives is in
 [Tools Inspection](tools-inspection.md).
 
 Status: proposed. Built so far: `version` on every answer, the settled
-layout and `substitutions`, in the render tools, read_slides, and in a Word
-document get_structure and read_text's read of the body. An edit's result
-doesn't give its layout yet. what_changed and `basedOn` are deferred, as
+layout and `substitutions`, in the render tools, read_slides, in a Word
+document get_structure and read_text's read of the body, and in what an edit
+of text, a table or shapes answers with. An edit of slides, and undo and redo,
+don't give their layout yet. what_changed and `basedOn` are deferred, as
 [Others' edits](#others-edits) tells.
 
 ## The rule
@@ -48,6 +49,8 @@ font and picture those pages ask for.
   download.
 - Past a time limit, the tool fails with `layout_not_ready`, naming what it's
   waiting for, so the agent can call it again. It never gives a partial answer.
+  An edit's says the edit is made, so the agent reads what it changed rather
+  than make it again.
 - The engine composes the layout ahead in the background from the moment
   the document opens, so a settled page is mostly there when a tool asks for
   it, a whole Word document's for get_structure among them.
@@ -100,7 +103,8 @@ asking what changed:
   gives.
 - An edit's result gives the new version and the settled layout of what it
   touched: whether the shape's text still fits, the page the paragraph is on
-  now. That checks an edit without another call.
+  now, read as the read tools read it ([Tools Reads](tools-reads.md#edits)).
+  That checks an edit without another call.
 
 An edit of anything but text has no check yet: a cell set by number moves
 with an inserted row. That's closed the way text is, with a quote of the

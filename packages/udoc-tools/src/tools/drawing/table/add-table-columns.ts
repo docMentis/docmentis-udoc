@@ -2,15 +2,15 @@ import * as z from "zod";
 
 import { columnsInserted } from "../../../table.ts";
 import { defineTool } from "../../../tool.ts";
-import { cellsNow, type OfficeTable, minting, tableIn, tableNow } from "./office.ts";
+import { type OfficeTable, tableChanged, minting, tableIn, tableNow } from "./office.ts";
 
 /** Empty columns added to a table, as the editor's Insert Left and Insert Right add them. */
 export function addTableColumns<
     Address extends z.ZodRawShape,
     Code extends string,
     Properties extends z.ZodRawShape,
-    Cell,
->(office: OfficeTable<Address, Code, Properties, Cell>) {
+    Read,
+>(office: OfficeTable<Address, Code, Properties, Read>) {
     return defineTool({
         name: "add_table_columns",
         description:
@@ -29,14 +29,14 @@ export function addTableColumns<
             count: z.int().min(1).max(100).default(1).describe("How many to add."),
         }),
         output: tableNow(office),
-        errors: [...office.errors],
+        errors: [...office.errors, "layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
-        run: async (session, input) => {
+        run: async (session, input, context) => {
             const table = tableIn(session, office, input);
             const { column, count } = input as unknown as { column?: number; count: number };
             session.execute(table.edit(columnsInserted(table, column, count, minting(session))));
-            return cellsNow(session, office, input);
+            return await tableChanged(session, office, input, context);
         },
     });
 }

@@ -608,6 +608,14 @@ export function executing(
     return { session, commands, steps, selected };
 }
 
+/** What an edit's answer reads of what it changed, which a test of the edit itself leaves aside. */
+const READ_BACK = ["text", "texts", "more", "next", "table", "shapes", "drawings", "shape", "substitutions"];
+
+/** `answer`, an edit's, without what it reads of what it changed: the edit's own facts and the version. */
+export function editOnly(answer: object): object {
+    return Object.fromEntries(Object.entries(answer).filter(([key]) => !READ_BACK.includes(key)));
+}
+
 /**
  * `session` with a view of its own: on page `page` of plane `plane`, `-1` for
  * none, with `selection` selected in it. The editor an agent in shared mode

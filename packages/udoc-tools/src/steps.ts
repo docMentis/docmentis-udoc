@@ -3,6 +3,7 @@ import type {
     ShapeNode,
     ShapeSelection,
     ShapeTree,
+    TableCellRef,
     TableCommand,
     TextCommand,
     TextSelection,
@@ -82,6 +83,8 @@ export interface TreeAt {
 export interface PathText extends TextAt {
     /** `command`, run on the shape to give it text, where it has none yet. */
     readonly add?: ((command: TextCommand) => UDocCommand) | undefined;
+    /** Where it's a table cell's text, the cell, by which the layout gives its frame. */
+    readonly ref?: TableCellRef | undefined;
 }
 
 /** A table a path reaches: its grid, and how a table command runs on it. */
@@ -210,6 +213,7 @@ function cellOf(table: PathTable, row: number, column: number): PathText {
         story,
         name: `cell ${row}, ${column} of ${table.name}`,
         edit: (command) => table.edit({ editCellText: { cell: ref, command } }),
+        ref,
     };
 }
 

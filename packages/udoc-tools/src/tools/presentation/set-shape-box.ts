@@ -3,9 +3,11 @@ import * as z from "zod";
 
 import { type Box, exactBox } from "../../box.ts";
 import { ToolError } from "../../error.ts";
+import { changedNow, substitutionsOutput } from "../../settle.ts";
 import { slideStep } from "../../steps.ts";
 import { defineTool } from "../../tool.ts";
-import { SLIDES, placer } from "./place.ts";
+import { SLIDES } from "./place.ts";
+import { type ShapeRead, slideShape, slideShapesRead } from "./read-slides.ts";
 import { shapeOn } from "./shapes.ts";
 
 /** A shape moved, sized or turned on its slide, to a box as read_slides gives one. */
@@ -14,8 +16,9 @@ export const presentationSetShapeBox = defineTool({
     description:
         "Moves, sizes or turns a shape on its slide, as one step to undo: its box as read_slides gives it, each of " +
         "`x`, `y`, `width`, `height` and `rotation` that's given set and the rest kept, in points from the slide's " +
-        "upper left, a shape's in a group too. A group moves, sizes and turns with its shapes. Returns its box as " +
-        "it now stands. render_slides shows how it looks.",
+        "upper left, a shape's in a group too. A group moves, sizes and turns with its shapes. Returns the shape " +
+        "as read_slides gives it now, laid out: its box as it now stands and how its text fits it. render_slides " +
+        "shows how it looks.",
     input: z.strictObject({
         at: z.tuple([slideStep]).describe("Where the shape is: `[{ slide }]`, the slide's id."),
         shape: z.string().describe("The shape's id, as read_slides gives it."),
@@ -32,16 +35,15 @@ export const presentationSetShapeBox = defineTool({
         rotation: z.number().optional().describe("How far it's to be turned clockwise about its center, in degrees."),
     }),
     output: z.object({
-        x: z.number(),
-        y: z.number(),
-        width: z.number(),
-        height: z.number(),
-        rotation: z.number().optional().describe("Absent for a shape that isn't turned."),
+        shape: (slideShape as z.ZodType<ShapeRead>).describe(
+            "The shape now, as read_slides gives it, laid out: where it stands on the slide and how its text fits it.",
+        ),
+        substitutions: substitutionsOutput,
     }),
-    errors: ["no_slide", "no_shape", "no_place"],
+    errors: ["no_slide", "no_shape", "no_place", "layout_not_ready"],
     readOnly: false,
     docTypes: ["presentation"],
-    run: async (session, { at: [{ slide }], shape, ...wanted }) => {
+    run: async (session, { at: [{ slide }], shape, ...wanted }, context) => {
         const { node, groups } = shapeOn(session, slide, shape);
         const n = session.presentation.model.root.slideIds().indexOf(slide) + 1;
         const { layout } = session.presentation;
@@ -69,7 +71,9 @@ export const presentationSetShapeBox = defineTool({
                 editShape: { container: { slide }, command: { setShapeTransform: { id: shape, transform } } },
             },
         });
-        return placer(session, n)(shape) ?? box;
+        return await changedNow(session, context, "read_slides", () => ({
+            shape: slideShapesRead(session, { slide }, [shape])[0]!,
+        }));
     },
 });
 

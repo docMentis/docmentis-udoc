@@ -6,6 +6,7 @@ import { ToolError } from "../../error.ts";
 import { findShape } from "../../shapes.ts";
 import type { OfficeShapes, ShapesAt } from "../drawing/shape/office.ts";
 import { type SlideShapesPath, slideShapesPath, treeAt } from "./address.ts";
+import { type ShapeRead, slideShape, slideShapesRead } from "./read-slides.ts";
 import { slideNamed } from "./slides.ts";
 
 /**
@@ -28,6 +29,16 @@ const address = {
     shapes: z.array(z.string()).min(1).describe("The shapes' ids, as read_slides gives them."),
 };
 
+/** What a shape tool answers with in a presentation: the shapes, as read_slides gives them now. */
+const now = {
+    shapes: z
+        .array(slideShape as z.ZodType<ShapeRead>)
+        .describe(
+            "The shapes now, as read_slides gives them, laid out: where each stands on the slide, but a hidden " +
+                "one, and how its text fits it.",
+        ),
+};
+
 /** How a presentation names its shapes for the shape tools: by id, on a slide or in its notes, a group's too. */
 export const presentationShapes = {
     docType: "presentation",
@@ -35,8 +46,14 @@ export const presentationShapes = {
     what: "shapes on a slide or in its speaker notes",
     hidden: "where read_slides marks it hidden, and the slide show included",
     errors: ["no_slide", "no_shape"],
+    reads: "read_slides",
+    nowSaid: "the shapes, as read_slides gives them now, laid out: where each stands and how its text fits it",
+    now,
     shapesAt,
-} as const satisfies OfficeShapes<typeof address, "no_slide" | "no_shape">;
+    readShapes: (session, { at: [first], shapes }) => ({
+        shapes: slideShapesRead(session, first, [...new Set(shapes)]),
+    }),
+} as const satisfies OfficeShapes<typeof address, "no_slide" | "no_shape", typeof now>;
 
 /**
  * Shapes `shapes` where `at` reaches, a group's included, each once, in the

@@ -8,7 +8,7 @@ it is, and adds beside it what only its doc type has. The selection
 `get_editor_state` reports has the same three levels
 ([Tools Selection](tools-selection.md)).
 
-Status: built in `read_slides`, `read_text`, the table tools' answers and a
+Status: built in `read_slides`, `read_text`, the edit tools' answers and a
 workbook's drawings in `get_structure`, with the layout's facts wherever the
 read lays its text out: a slide's shapes, their text and their tables' cells;
 a Word section's body, its tables' cells, and its drawings, their shapes and
@@ -82,8 +82,7 @@ A table gives `cells`, row by row, each a text whose `at` ends with the cell's
 step, `{ table, row, column }`: the address the text and table tools take,
 and laid out as any text is. In Word a table is a block,
 `{ kind: "table", start, end, table, cells }`, with its pages; on a slide it's
-a shape of kind `table`, its `id` the step's `table`. The table tools answer
-with the table's `cells` after their edit, read alike.
+a shape of kind `table`, its `id` the step's `table`.
 
 ## Shapes
 
@@ -107,6 +106,25 @@ beneath its own, bottom up, each with `from: "layout"` or `"master"` and its
 box, but no text: a logo or a band the slide's content should keep clear of.
 They're the page's underlay, which leaves out placeholders, and a slide or
 layout that hides its master's graphics shows none of the master's.
+
+## Edits
+
+An edit answers with what it changed, read as the read tools read it, laid
+out once its pages settle, with their `substitutions`, so the agent checks it
+without another call:
+
+- A text edit gives `text`: the text at its `at`, its `fit`, and the blocks
+  from the one the change starts in to the one it ends in, as they are now.
+  find_and_replace gives `texts`, each text it changed with the blocks it
+  changed in it.
+- A table edit gives `table`: on a slide the table's shape, with its box and
+  `cells`; in Word the table's block, with its pages.
+- A shape edit gives the shapes, `shapes` on a slide and `drawings` in Word;
+  set_shape_box gives the one `shape`.
+
+An answer stops near 20,000 characters, keeping at least one block: a text
+gives `next`, the start of the first block left out, where read_slides or
+read_text reads on, and find_and_replace gives `more`, how many it left out.
 
 ## Cost
 

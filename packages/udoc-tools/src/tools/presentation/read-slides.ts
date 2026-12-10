@@ -1,4 +1,4 @@
-import type { ShapeNode, ShapeTree, Table, TextStory, WasmSession } from "@docmentis/udoc-wasm";
+import type { ShapeNode, ShapeTree, TableCellRef, TextStory, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { boxOf } from "../../box.ts";
@@ -19,16 +19,17 @@ import {
     shapeHead,
     shapeRead,
     shownParagraphRead,
+    type Stretch,
     type TextRead,
     textRead,
 } from "../../read.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
 import { anyShape, kindOf, shapesOf } from "../../shapes.ts";
 import type { TextSource } from "../../source.ts";
-import type { NotesStep, SlideStep } from "../../steps.ts";
+import { type NotesStep, type SlideStep, shapeNodeIn } from "../../steps.ts";
 import { bodyStory } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
-import { type SlideTextPath, slideTextPath } from "./address.ts";
+import { type SlideTextPath, slideTextAt, slideTextPath, treeAt } from "./address.ts";
 import { type SlidePage, laidOut } from "./place.ts";
 import { layoutNames, slideHead } from "./slides.ts";
 
@@ -59,7 +60,8 @@ export const slideText = z.object({
     blocks: z.array(z.object(paragraphFields)).describe("Its paragraphs, in order."),
 });
 
-const shape = z.object({
+/** A shape on a slide, as read. */
+export const slideShape = z.object({
     ...shapeFields,
     from: z
         .enum(["layout", "master"])
@@ -80,7 +82,7 @@ const shape = z.object({
     cells: z.array(z.array(slideText)).optional().describe(CELLS),
     get shapes(): z.ZodOptional<z.ZodArray<z.ZodType<ShapeRead>>> {
         return z
-            .array(shape as z.ZodType<ShapeRead>)
+            .array(slideShape as z.ZodType<ShapeRead>)
             .optional()
             .describe("A group's shapes, back to front.");
     },
@@ -121,7 +123,7 @@ export const presentationReadSlides = defineTool({
                     .optional()
                     .describe("The name of the slide layout it's built on, such as `Title and Content`."),
                 hidden: z.literal(true).optional().describe("Present for a slide the slide show skips."),
-                shapes: z.array(shape).describe("Its shapes, back to front."),
+                shapes: z.array(slideShape).describe("Its shapes, back to front."),
                 notes: z
                     .array(slideText)
                     .optional()
@@ -189,18 +191,33 @@ function slidesRead(session: WasmSession, from: number, to: number | undefined) 
 }
 
 /**
- * Each cell of `table`, table shape `id`'s, on the slide or the notes page
- * `step` reaches, as read_slides reads it.
+ * The text `at` reaches, a shape's or a table cell's on a slide or in its
+ * notes, as read_slides reads it now: those of its blocks `stretches` take in,
+ * where an edit gives them, else all of them.
  */
-export function slideCells(
+export function slideTextRead(session: WasmSession, at: SlideTextPath, stretches?: readonly Stretch[]): SlideTextRead {
+    const { story, ref } = slideTextAt(session, at);
+    return readerOn(session, at[0]).textAt(at, story, ref, stretches);
+}
+
+/** Shapes `ids` on the slide or the notes page `step` reaches, a group's too, as read_slides reads them now. */
+export function slideShapesRead(
     session: WasmSession,
     step: SlideStep | NotesStep,
-    id: string,
-    table: Table,
-): SlideTextRead[][] {
+    ids: readonly string[],
+): ShapeRead[] {
+    const tree = treeAt(session, step);
+    const reader = readerOn(session, step);
+    return ids.map((id) => reader.shape(shapeNodeIn(tree, id)));
+}
+
+/** A reader of the shapes `step` reaches: a slide's, laid out, or its notes page's, which isn't. */
+function readerOn(session: WasmSession, step: SlideStep | NotesStep): SlideReader {
     const notes = "notes" in step;
     const n = session.presentation.model.root.slideIds().indexOf(notes ? step.notes : step.slide) + 1;
-    return new SlideReader(step, notes ? { slide: n, notes } : { slide: n }).cells(id, table);
+    return notes
+        ? new SlideReader(step, { slide: n, notes })
+        : new SlideReader(step, { slide: n }, laidOut(session, n));
 }
 
 /** Reads the shapes on a slide, or on its notes page, and their text, as every doc type reads them. */
@@ -238,22 +255,56 @@ class SlideReader {
         return shapeRead(node, this.#layout, this.#reading);
     }
 
-    /** The cells of `table`, table shape `id`'s, read. */
-    cells(id: string, table: Table): SlideTextRead[][] {
-        return this.#reading.cells(id, table, this.#layout?.table(id));
+    /**
+     * The text `at` reaches, `story`, the text of cell `ref` where `at` ends
+     * at a table cell, read as the slide lays it out: those of its blocks
+     * `stretches` take in, where given.
+     */
+    textAt(
+        at: SlideTextPath,
+        story: TextStory | undefined,
+        ref: TableCellRef | undefined,
+        stretches?: readonly Stretch[],
+    ): SlideTextRead {
+        const [, step] = at;
+        if (!story) return { at, blocks: [] };
+        if ("shape" in step) return this.shapeText(step.shape, story, this.#layout?.textBody(step.shape), stretches);
+        const cell = ref && this.#layout?.table(step.table)?.cell(ref);
+        return this.text(
+            story,
+            at,
+            cell && new LaidOutText([{ frame: cell.content, tag: undefined }]),
+            undefined,
+            stretches,
+        );
     }
 
     /**
      * The text of shape `id`, `story`, read as `body` lays it out: how it
-     * fits its box, and how each paragraph shows.
+     * fits its box, and how each paragraph shows; those `stretches` take in,
+     * where given.
      */
-    shapeText(id: string, story: TextStory, body: TextBodyLayout | undefined): SlideTextRead {
+    shapeText(
+        id: string,
+        story: TextStory,
+        body: TextBodyLayout | undefined,
+        stretches?: readonly Stretch[],
+    ): SlideTextRead {
         const laid = body && new LaidOutText([{ frame: body.frame, tag: undefined }]);
-        return this.text(story, [this.#step, { shape: id }], laid, fitOf(body));
+        return this.text(story, [this.#step, { shape: id }], laid, fitOf(body), stretches);
     }
 
-    /** `story`, which `at` reaches, read: its paragraphs, each as `laid` shows it; how it fits its box, `fit`. */
-    text(story: TextStory, at: SlideTextPath, laid?: LaidOutText, fit?: Fit): SlideTextRead {
+    /**
+     * `story`, which `at` reaches, read: its paragraphs, each as `laid` shows
+     * it, those `stretches` take in where given; how it fits its box, `fit`.
+     */
+    text(
+        story: TextStory,
+        at: SlideTextPath,
+        laid?: LaidOutText,
+        fit?: Fit,
+        stretches?: readonly Stretch[],
+    ): SlideTextRead {
         return textRead(
             story,
             at,
@@ -262,6 +313,7 @@ class SlideReader {
                 return paragraph && shownParagraphRead(story, placed, paragraph, this.#where, laid).read;
             },
             fit,
+            stretches,
         );
     }
 }

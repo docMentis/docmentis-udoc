@@ -73,15 +73,21 @@ test("cells are each rewritten, a cell given twice to its last text, all one ste
         { row: 1, column: 1, text: "Who" },
         { row: 2, column: 2, text: "Host" },
     ];
-    // Its cells after, read as read_slides reads them.
-    assert.deepEqual(await callTool(session, "set_table_cells", { at: [{ slide: "s1" }], table: "tbl", cells }), {
-        cells: CELLS.map((row, r) =>
+    // The table after, a shape read as read_slides reads it: here a table the layout doesn't place.
+    const { table, version } = await callTool(session, "set_table_cells", {
+        at: [{ slide: "s1" }],
+        table: "tbl",
+        cells,
+    });
+    assert.deepEqual(
+        table.cells,
+        CELLS.map((row, r) =>
             row.map((text, c) =>
                 textRead([{ slide: "s1" }, { table: "tbl", row: r + 1, column: c + 1 }], [text], "&slide=1"),
             ),
         ),
-        version: VERSION,
-    });
+    );
+    assert.equal(version, VERSION);
     assert.deepEqual(tableEdits(commands), [
         { id: "tbl", command: { editCellText: { cell: { row: "r1", column: "c1" }, command: rewrite(4, "Host") } } },
         { id: "tbl", command: { editCellText: { cell: { row: "r0", column: "c0" }, command: rewrite(4, "Who") } } },
@@ -304,15 +310,18 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
             { row: 2, column: 2, text: "0.6–5 µm\nnear infrared" },
         ];
         const set = await callTool(session, "set_table_cells", { at: [{ slide }], table: shape, cells });
-        assert.deepEqual(texts(set.cells), [
+        assert.deepEqual(texts(set.table.cells!), [
             ["Instrument", "Band", ""],
             ["NIRCam", "0.6–5 µm\nnear infrared", ""],
         ]);
-        assert.deepEqual(set.cells[1]![1]!.at, [{ slide }, { table: shape, row: 2, column: 2 }]);
+        assert.deepEqual(set.table.cells![1]![1]!.at, [{ slide }, { table: shape, row: 2, column: 2 }]);
         assert.equal(set.version, session.frontier());
         await callTool(session, "add_table_rows", { at: [{ slide }], table: shape, row: 2, count: 2 });
         assert.deepEqual(
-            texts((await callTool(session, "add_table_columns", { at: [{ slide }], table: shape, column: 1 })).cells),
+            texts(
+                (await callTool(session, "add_table_columns", { at: [{ slide }], table: shape, column: 1 })).table
+                    .cells!,
+            ),
             [
                 ["", "Instrument", "Band", ""],
                 ["", "", "", ""],
@@ -351,7 +360,7 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
         assert.deepEqual(
             texts(
                 (await callTool(session, "delete_table_columns", { at: [{ slide }], table: shape, columns: [1, 4] }))
-                    .cells,
+                    .table.cells!,
             ),
             [
                 ["Instrument", "Band"],

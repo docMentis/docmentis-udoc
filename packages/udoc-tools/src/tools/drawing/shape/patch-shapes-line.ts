@@ -4,7 +4,7 @@ import * as z from "zod";
 import { executeAll } from "../../../edit.ts";
 import { COLORS, color, paint } from "../../../paint.ts";
 import { defineTool } from "../../../tool.ts";
-import { type OfficeShapes, shapesIn } from "./office.ts";
+import { type OfficeShapes, shapesIn, shapesChanged, shapesNow } from "./office.ts";
 
 /** The dashes a line takes, by the names the engine gives them. */
 const DASHES = ["solid", "dot", "dash", "largeDash", "dashDot", "largeDashDot", "largeDashDotDot"] as const;
@@ -20,15 +20,16 @@ interface LineGiven {
  * The outline of shapes set, each property given over the line each has, the
  * rest kept: the engine's `setShapeLine`, which sets the line as one value.
  */
-export function patchShapesLine<Address extends z.ZodRawShape, Code extends string>(
-    office: OfficeShapes<Address, Code>,
+export function patchShapesLine<Address extends z.ZodRawShape, Code extends string, Now extends z.ZodRawShape>(
+    office: OfficeShapes<Address, Code, Now>,
 ) {
     return defineTool({
         name: "patch_shapes_line",
         description:
             `Sets the outline of ${office.what}, as one step to undo, as the editor's Line does: each property ` +
             "given, on each shape's own line, the rest of it kept, so a new width keeps its color. A shape with no " +
-            "line takes one with `color`; `none` takes it away. A picture's outline is its border.",
+            "line takes one with `color`; `none` takes it away. A picture's outline is its border." +
+            ` Returns ${office.nowSaid}.`,
         input: z
             .strictObject({
                 ...office.address,
@@ -42,11 +43,11 @@ export function patchShapesLine<Address extends z.ZodRawShape, Code extends stri
             .refine((given: object) => ["color", "width", "dash"].some((key) => key in given), {
                 message: "Give at least one of `color`, `width` and `dash`.",
             }),
-        output: z.object({}),
-        errors: [...office.errors],
+        output: shapesNow(office),
+        errors: [...office.errors, "layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
-        run: async (session, input) => {
+        run: async (session, input, context) => {
             const given = input as unknown as LineGiven;
             const commands = shapesIn(session, office, input).trees.flatMap((tree) =>
                 tree.shapes.map(({ id, node }) =>
@@ -54,7 +55,7 @@ export function patchShapesLine<Address extends z.ZodRawShape, Code extends stri
                 ),
             );
             executeAll(session, commands);
-            return {};
+            return await shapesChanged(session, office, input, context);
         },
     });
 }

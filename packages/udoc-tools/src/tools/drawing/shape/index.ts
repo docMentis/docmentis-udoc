@@ -13,7 +13,9 @@ import { setShapesHidden } from "./set-shapes-hidden.ts";
  * that holds shapes: shapes deleted and hidden, filled, outlined, and the way
  * their text sits in them set.
  */
-export function shapeTools<Address extends z.ZodRawShape, Code extends string>(office: OfficeShapes<Address, Code>) {
+export function shapeTools<Address extends z.ZodRawShape, Code extends string, Now extends z.ZodRawShape>(
+    office: OfficeShapes<Address, Code, Now>,
+) {
     return [
         deleteShapes(office),
         setShapesHidden(office),

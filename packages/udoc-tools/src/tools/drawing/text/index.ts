@@ -1,5 +1,7 @@
 import type * as z from "zod";
 
+import type { TextRead } from "../../../read.ts";
+
 import { clearCharacterProperties } from "./clear-character-properties.ts";
 import { clearParagraphProperties } from "./clear-paragraph-properties.ts";
 import { deleteText } from "./delete-text.ts";
@@ -27,7 +29,8 @@ export function textTools<
     Paragraph extends { text: z.ZodString },
     Code extends string,
     Properties extends z.ZodRawShape,
->(office: OfficeText<Address, Paragraph, Code, Properties>) {
+    Read extends TextRead<unknown, unknown>,
+>(office: OfficeText<Address, Paragraph, Code, Properties, Read>) {
     return [
         findAndReplaceText(office),
         insertText(office),

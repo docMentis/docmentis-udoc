@@ -3,15 +3,15 @@ import * as z from "zod";
 import { executeAll } from "../../../edit.ts";
 import { cellsSet } from "../../../table.ts";
 import { defineTool } from "../../../tool.ts";
-import { cellsNow, type OfficeTable, tableIn, tableNow } from "./office.ts";
+import { type OfficeTable, tableChanged, tableIn, tableNow } from "./office.ts";
 
 /** A table's cells' text, set: what each said replaced whole, in the format it had. */
 export function setTableCells<
     Address extends z.ZodRawShape,
     Code extends string,
     Properties extends z.ZodRawShape,
-    Cell,
->(office: OfficeTable<Address, Code, Properties, Cell>) {
+    Read,
+>(office: OfficeTable<Address, Code, Properties, Read>) {
     return defineTool({
         name: "set_table_cells",
         description:
@@ -33,17 +33,17 @@ export function setTableCells<
                 .describe("The cells to set."),
         }),
         output: tableNow(office),
-        errors: [...office.errors, "no_cell"],
+        errors: [...office.errors, "no_cell", "layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
-        run: async (session, input) => {
+        run: async (session, input, context) => {
             const table = tableIn(session, office, input);
             const { cells } = input as unknown as { cells: { row: number; column: number; text: string }[] };
             executeAll(
                 session,
                 cellsSet(table, cells).map((command) => table.edit(command)),
             );
-            return cellsNow(session, office, input);
+            return await tableChanged(session, office, input, context);
         },
     });
 }

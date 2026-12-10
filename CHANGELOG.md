@@ -6,6 +6,26 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-tools
+
+#### Changed
+
+- An edit of text, a table or shapes answers with what it changed, as
+  `read_slides` or `read_text` reads it, once the fonts and pictures it asks
+  for have arrived, with the fonts that stood in for others as
+  `substitutions`, so the agent checks an edit without another call. A text
+  edit gives `text`, the paragraphs it changed, with how their text fits its
+  box or the pages they're on, and `find_and_replace_text` gives `texts`, each
+  text it changed; a long answer stops short and says where they go on. The
+  table tools give `table` in place of its `cells`: on a slide the table's
+  shape, with its box, and in Word the table's block, with its pages.
+  `set_shapes_hidden`, `set_shapes_fill`, `patch_shapes_line` and
+  `patch_shapes_text_body_properties` give the shapes, `shapes` on a slide
+  and `drawings` in Word, where they gave nothing, and `set_shape_box` gives
+  the shape as `shape` in place of its box. Where the fonts and pictures
+  haven't arrived in 30 seconds, an edit fails with `layout_not_ready`, saying
+  it's made.
+
 ### udoc-viewer and udoc-editor
 
 #### Fixed

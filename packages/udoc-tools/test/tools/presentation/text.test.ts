@@ -23,7 +23,7 @@ import { ToolError } from "../../../src/error.ts";
 import { bodyStory } from "../../../src/text.ts";
 import type { SlideTextPath } from "../../../src/tools/presentation/address.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, executing, group, said, shape, slidesSession, tableFrame } from "../../model.ts";
+import { VERSION, editOnly, executing, group, said, shape, slidesSession, tableFrame } from "../../model.ts";
 
 /** A paragraph of `text` aligned `align`, its characters and its end `size` points and its characters bold. */
 function paragraph(text: string, align: string, size: number): TextBlock {
@@ -89,7 +89,7 @@ async function refused(call: Promise<unknown>, code: string, message: RegExp): P
 test("replace_text rewrites all of a shape's text, each paragraph in the format of the one in its place", async () => {
     const { session, commands } = slideOf(textBox("box", alpha, beta, gamma));
     const written = await callTool(session, "replace_text", { ...box, paragraphs: [{ text: "One\r\nTwo" }] });
-    assert.deepEqual(written, { start: { offset: 0 }, end: { offset: 7 }, version: VERSION });
+    assert.deepEqual(editOnly(written), { start: { offset: 0 }, end: { offset: 7 }, version: VERSION });
     // A paragraph past those there were takes the last's format.
     await callTool(session, "replace_text", { ...box, paragraphs: [{ text: "1" }, { text: "2\n" }, { text: "4" }] });
     assert.deepEqual(commands[0], {
@@ -133,7 +133,7 @@ test("replace_text and insert_text give a shape without text some, and leave it 
     const rect = { at: [{ slide: "s1" }, { shape: "rect" }] } satisfies { at: SlideTextPath };
     await callTool(session, "replace_text", { ...rect, paragraphs: [{ text: "" }] });
     assert.deepEqual(commands, [], "no text for none");
-    assert.deepEqual(await callTool(session, "insert_text", { ...rect, paragraphs: [{ text: "Hi" }] }), {
+    assert.deepEqual(editOnly(await callTool(session, "insert_text", { ...rect, paragraphs: [{ text: "Hi" }] })), {
         start: { offset: 0 },
         end: { offset: 2 },
         version: VERSION,
@@ -185,14 +185,14 @@ test("replace_text replaces part of a text, by its range or its quote, in the fo
     const { session, commands } = slideOf(textBox("box", alpha, beta, gamma));
     // `Alpha\nBeta\nGamma`: Beta runs from 6 to 10.
     const quoted = await callTool(session, "replace_text", { ...box, quote: "Beta", paragraphs: [{ text: "Better" }] });
-    assert.deepEqual(quoted, { start: { offset: 6 }, end: { offset: 12 }, version: VERSION });
+    assert.deepEqual(editOnly(quoted), { start: { offset: 6 }, end: { offset: 12 }, version: VERSION });
     const ranged = await callTool(session, "replace_text", {
         ...box,
         start: { offset: 11 },
         end: { offset: 13 },
         paragraphs: [{ text: "Two" }, { text: "lines" }],
     });
-    assert.deepEqual(ranged, { start: { offset: 11 }, end: { offset: 20 }, version: VERSION });
+    assert.deepEqual(editOnly(ranged), { start: { offset: 11 }, end: { offset: 20 }, version: VERSION });
     assert.deepEqual(textCommands(commands), [
         {
             replaceText: {
@@ -217,7 +217,7 @@ test("insert_text goes in after the text meant, or before it, a paragraph of its
         quote: "Beta",
         paragraphs: [{ text: "" }, { text: "Beta and a half" }],
     });
-    assert.deepEqual(after, { start: { offset: 10 }, end: { offset: 26 }, version: VERSION });
+    assert.deepEqual(editOnly(after), { start: { offset: 10 }, end: { offset: 26 }, version: VERSION });
     await callTool(session, "insert_text", { ...box, quote: "Gamma", before: true, paragraphs: [{ text: "Not " }] });
     // At the end of all of it, where nothing says where.
     await callTool(session, "insert_text", { ...box, paragraphs: [{ text: "!" }] });
@@ -236,7 +236,7 @@ test("insert_text goes in after the text meant, or before it, a paragraph of its
 
 test("delete_text deletes the text meant, or all of it, a text keeping its last paragraph's end", async () => {
     const { session, commands } = slideOf(textBox("box", alpha, beta, gamma));
-    assert.deepEqual(await callTool(session, "delete_text", { ...box, quote: "Beta\n" }), {
+    assert.deepEqual(editOnly(await callTool(session, "delete_text", { ...box, quote: "Beta\n" })), {
         start: { offset: 6 },
         version: VERSION,
     });
@@ -308,7 +308,7 @@ test("a table cell's text, and a shape's in the speaker notes", async () => {
     );
     const cell = { at: [{ slide: "s1" }, { table: "table", row: 2, column: 2 }] } satisfies { at: SlideTextPath };
     const written = await callTool(session, "replace_text", { ...cell, quote: "elt", paragraphs: [{ text: "ELT" }] });
-    assert.deepEqual(written, { start: { offset: 1 }, end: { offset: 4 }, version: VERSION });
+    assert.deepEqual(editOnly(written), { start: { offset: 1 }, end: { offset: 4 }, version: VERSION });
     await callTool(session, "patch_character_properties", { ...cell, italic: true });
     await callTool(session, "replace_text", {
         at: [{ notes: "s1" }, { shape: "notes" }],
@@ -386,7 +386,7 @@ test("patch_character_properties sets each one given over all of the text, its l
         letterSpacing: -0.5,
         link: "https://example.com/",
     } as const;
-    assert.deepEqual(await callTool(session, "patch_character_properties", { ...box, ...properties }), {
+    assert.deepEqual(editOnly(await callTool(session, "patch_character_properties", { ...box, ...properties })), {
         version: VERSION,
     });
     // A presentation's subscript is lowered by a share of the size, as PowerPoint writes it.
@@ -579,11 +579,19 @@ test(
                 quote: "first",
                 paragraphs: [{ text: "earliest" }],
             });
-            assert.deepEqual(phrase, {
+            assert.deepEqual(editOnly(phrase), {
                 start: { offset: 15 },
                 end: { offset: 23 },
                 version: session.frontier(),
             });
+            // The paragraph it changed, as read_slides reads it now, laid out, and how the box holds it.
+            assert.deepEqual(phrase.text.at, at.at);
+            assert.deepEqual(
+                phrase.text.blocks.map((block) => (block as { text: string }).text),
+                ["the earliest galaxies"],
+            );
+            const { fit } = phrase.text;
+            assert.ok(fit && fit.height > 0 && fit.room! > 0);
             await callTool(session, "insert_text", {
                 ...at,
                 quote: "Light from",

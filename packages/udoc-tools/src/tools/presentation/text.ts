@@ -3,6 +3,7 @@ import * as z from "zod";
 import { paragraphProperties } from "../../text-properties.ts";
 import type { OfficeText } from "../drawing/text/office.ts";
 import { SLIDE_TEXT_ERRORS, slideStepsOf, slideTextAt, slideTextPath } from "./address.ts";
+import { type SlideTextRead, slideText, slideTextRead } from "./read-slides.ts";
 
 /** Where a text is in a presentation, as the text tools take it. */
 const address = { at: slideTextPath };
@@ -15,19 +16,21 @@ const address = { at: slideTextPath };
 export const presentationText = {
     docType: "presentation",
     address,
+    text: slideText as z.ZodType<SlideTextRead>,
     paragraph: { text: z.string().describe("Its text. A line's end in it makes a paragraph of each line.") },
     where: "the text `at` reaches",
     all: "all of it",
     reads: "read_slides",
-    written: "Text longer than what it replaces can overflow its shape: render_slides shows whether it fits.",
     errors: SLIDE_TEXT_ERRORS,
     paragraphProperties,
     textAt: (session, { at }) => slideTextAt(session, at),
+    readText: (session, { at }, stretches) => slideTextRead(session, at, stretches),
     whole: () => true,
     addressOf: slideStepsOf,
 } as const satisfies OfficeText<
     typeof address,
     { text: z.ZodString },
     (typeof SLIDE_TEXT_ERRORS)[number],
-    typeof paragraphProperties
+    typeof paragraphProperties,
+    SlideTextRead
 >;

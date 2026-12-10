@@ -1,6 +1,8 @@
 import type { ShapeCommand, ShapeNode, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
-import type * as z from "zod";
+import * as z from "zod";
 
+import { changedNow, substitutionsOutput } from "../../../settle.ts";
+import type { ToolContext } from "../../../tool.ts";
 import { addressIn } from "../text/office.ts";
 
 /**
@@ -9,7 +11,11 @@ import { addressIn } from "../text/office.ts";
  * one set, each doc type running them on the shape trees it holds, a slide's
  * or a drawing's in a Word document's text.
  */
-export interface OfficeShapes<Address extends z.ZodRawShape = z.ZodRawShape, Code extends string = string> {
+export interface OfficeShapes<
+    Address extends z.ZodRawShape = z.ZodRawShape,
+    Code extends string = string,
+    Now extends z.ZodRawShape = z.ZodRawShape,
+> {
     /** Its doc type. */
     readonly docType: "presentation" | "wordprocessing";
     /** The fields of a tool's input that say which shapes it acts on: where they are, and their ids. */
@@ -20,8 +26,40 @@ export interface OfficeShapes<Address extends z.ZodRawShape = z.ZodRawShape, Cod
     readonly hidden: string;
     /** The codes of the `ToolError`s finding the shapes rejects with. */
     readonly errors: readonly Code[];
+    /** The tool that reads its shapes, as a description names it: `read_slides`. */
+    readonly reads: string;
+    /** What a tool that changes shapes answers with, as a description says it: `the shapes, as read_slides …`. */
+    readonly nowSaid: string;
+    /** The fields of what a tool that changes shapes answers: the shapes, as its read gives them, laid out. */
+    readonly now: Now;
     /** The shapes `address` names, each once, as they are now. */
     shapesAt(session: WasmSession, address: z.output<z.ZodObject<Address>>): ShapesAt;
+    /** The shapes `address` names, each once, as its read gives them now, laid out, in `now`'s fields. */
+    readShapes(session: WasmSession, address: z.output<z.ZodObject<Address>>): z.output<z.ZodObject<Now>>;
+}
+
+/**
+ * What a tool that changes shapes answers: the shapes after, as `office`'s
+ * read gives them, laid out, and the fonts that stood in for others.
+ */
+export function shapesNow<Now extends z.ZodRawShape>(office: OfficeShapes<z.ZodRawShape, string, Now>) {
+    return z.object({ ...office.now, substitutions: substitutionsOutput });
+}
+
+/**
+ * The shapes `input` names, as `office`'s read gives them once the pages
+ * they're on are settled, after an edit; and the fonts that stood in.
+ */
+export async function shapesChanged<Address extends z.ZodRawShape, Now extends z.ZodRawShape>(
+    session: WasmSession,
+    office: OfficeShapes<Address, string, Now>,
+    input: object,
+    context: ToolContext,
+): Promise<z.output<ReturnType<typeof shapesNow<Now>>>> {
+    const address = addressIn(office, input);
+    const now = await changedNow(session, context, office.reads, () => office.readShapes(session, address));
+    // What `now`'s fields and the fonts that stood in give, which a generic `Now` hides from the compiler.
+    return now as z.output<ReturnType<typeof shapesNow<Now>>>;
 }
 
 /** The shapes an address names. */

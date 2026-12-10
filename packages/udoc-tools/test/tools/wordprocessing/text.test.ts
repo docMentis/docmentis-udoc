@@ -24,7 +24,7 @@ import { ToolError } from "../../../src/error.ts";
 import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { formatAt } from "../../../src/text.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, documentSession, executing, firstSection, said, shape, table } from "../../model.ts";
+import { VERSION, documentSession, editOnly, executing, firstSection, said, shape, table } from "../../model.ts";
 
 const STYLES = [
     { id: "Normal", name: "Normal", default: true, inGallery: true },
@@ -126,16 +126,24 @@ test("replace_text replaces part of a section's text in the format where it star
     const { session, commands, steps } = document();
     const first = { at: [{ section: "section0" }] as SectionTextPath, ...range(6, 22) };
     assert.deepEqual(
-        await callTool(session, "replace_text", { ...first, quote: "paragraph", paragraphs: [{ text: "passage" }] }),
+        editOnly(
+            await callTool(session, "replace_text", {
+                ...first,
+                quote: "paragraph",
+                paragraphs: [{ text: "passage" }],
+            }),
+        ),
         { ...range(12, 19), version: VERSION },
     );
     // `First paragraph.` whole, as two paragraphs, the second a heading.
     assert.deepEqual(
-        await callTool(session, "replace_text", {
-            ...first,
-            quote: "First paragraph.",
-            paragraphs: [{ text: "One" }, { text: "Two", style: "HEADING 1" }],
-        }),
+        editOnly(
+            await callTool(session, "replace_text", {
+                ...first,
+                quote: "First paragraph.",
+                paragraphs: [{ text: "One" }, { text: "Two", style: "HEADING 1" }],
+            }),
+        ),
         { ...range(6, 13), version: VERSION },
     );
     assert.deepEqual(commands, [
@@ -151,16 +159,18 @@ test("replace_text replaces all of a table cell's text, or part of a text box's"
     const cell = { at: [{ section: "section0" }, { table: "table", row: 2, column: 1 }] } satisfies {
         at: SectionTextPath;
     };
-    assert.deepEqual(await callTool(session, "replace_text", { ...cell, paragraphs: [{ text: "Cee" }] }), {
+    assert.deepEqual(editOnly(await callTool(session, "replace_text", { ...cell, paragraphs: [{ text: "Cee" }] })), {
         ...range(0, 3),
         version: VERSION,
     });
     assert.deepEqual(
-        await callTool(session, "replace_text", {
-            at: [{ section: "section1" }, { drawing: "box", shape: "t" }],
-            quote: "text",
-            paragraphs: [{ text: "words" }],
-        }),
+        editOnly(
+            await callTool(session, "replace_text", {
+                at: [{ section: "section1" }, { drawing: "box", shape: "t" }],
+                quote: "text",
+                paragraphs: [{ text: "words" }],
+            }),
+        ),
         { ...range(4, 9), version: VERSION },
     );
     const [whole, box] = commands as [UDocCommand, UDocCommand];
@@ -190,30 +200,36 @@ test("insert_text inserts after the text meant, before it or at the end, an empt
     const { session, commands } = document();
     // After `First paragraph.`: the empty first joins it, so `Heading` is a paragraph of its own.
     assert.deepEqual(
-        await callTool(session, "insert_text", {
-            at: [{ section: "section0" }],
-            ...range(6, 22),
-            quote: "First paragraph.",
-            paragraphs: [{ text: "" }, { text: "Heading", style: "heading 1" }],
-        }),
+        editOnly(
+            await callTool(session, "insert_text", {
+                at: [{ section: "section0" }],
+                ...range(6, 22),
+                quote: "First paragraph.",
+                paragraphs: [{ text: "" }, { text: "Heading", style: "heading 1" }],
+            }),
+        ),
         { ...range(22, 30), version: VERSION },
     );
     // Before `Last one.`, a paragraph of its own, given with a line's end.
     assert.deepEqual(
-        await callTool(session, "insert_text", {
-            at: [{ section: "section0" }],
-            quote: "Last",
-            before: true,
-            paragraphs: [{ text: "Two\n", style: "ListBullet" }],
-        }),
+        editOnly(
+            await callTool(session, "insert_text", {
+                at: [{ section: "section0" }],
+                quote: "Last",
+                before: true,
+                paragraphs: [{ text: "Two\n", style: "ListBullet" }],
+            }),
+        ),
         { ...range(24, 28), version: VERSION },
     );
     // At the end of the section's text, and of a cell's.
     assert.deepEqual(
-        await callTool(session, "insert_text", {
-            at: [{ section: "section0" }],
-            paragraphs: [{ text: "" }, { text: "End" }],
-        }),
+        editOnly(
+            await callTool(session, "insert_text", {
+                at: [{ section: "section0" }],
+                paragraphs: [{ text: "" }, { text: "End" }],
+            }),
+        ),
         { ...range(33, 37), version: VERSION },
     );
     await callTool(session, "insert_text", {
@@ -426,13 +442,15 @@ test("the properties patched and cleared, as the Text tab sets them, a Word docu
     const { session, commands, steps } = document();
     const first = { at: [{ section: "section0" }] as SectionTextPath, ...range(6, 22) };
     assert.deepEqual(
-        await callTool(session, "patch_character_properties", {
-            ...first,
-            quote: "First",
-            italic: true,
-            baseline: "superscript",
-            link: "https://example.com/",
-        }),
+        editOnly(
+            await callTool(session, "patch_character_properties", {
+                ...first,
+                quote: "First",
+                italic: true,
+                baseline: "superscript",
+                link: "https://example.com/",
+            }),
+        ),
         { version: VERSION },
     );
     await callTool(session, "patch_character_properties", {
@@ -495,8 +513,10 @@ test("the properties patched and cleared, as the Text tab sets them, a Word docu
 test("indent_paragraphs and set_paragraph_style act on the paragraphs a range touches, a style by name or id", async () => {
     const { session, commands } = document();
     const first = { at: [{ section: "section0" }] as SectionTextPath, ...range(6, 22) };
-    assert.deepEqual(await callTool(session, "indent_paragraphs", { ...first, levels: 2 }), { version: VERSION });
-    assert.deepEqual(await callTool(session, "set_paragraph_style", { ...first, style: "HEADING 1" }), {
+    assert.deepEqual(editOnly(await callTool(session, "indent_paragraphs", { ...first, levels: 2 })), {
+        version: VERSION,
+    });
+    assert.deepEqual(editOnly(await callTool(session, "set_paragraph_style", { ...first, style: "HEADING 1" })), {
         version: VERSION,
     });
     await callTool(session, "set_paragraph_style", {
@@ -601,7 +621,7 @@ test(
                     { text: "A bullet", style: "List Bullet" },
                 ],
             });
-            assert.deepEqual(after, {
+            assert.deepEqual(editOnly(after), {
                 start: heading.end,
                 end: { offset: heading.end.offset + "\nFirst new.\nA bullet".length },
                 version: session.frontier(),

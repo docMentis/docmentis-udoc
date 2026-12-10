@@ -19,9 +19,11 @@ export const SETTLE_LIMIT_MS = 30_000;
  * session's doesn't, what `compose` gives first is settled.
  *
  * Rejects with `layout_not_ready` past {@link SETTLE_LIMIT_MS}, so the answer
- * is never one laid out in a stand-in for a font still on its way.
+ * is never one laid out in a stand-in for a font still on its way: saying,
+ * after an edit, that it's made, so it isn't made again, and that `reads`
+ * reads what it changed.
  */
-export async function settled<T>(context: ToolContext, compose: () => T): Promise<T> {
+export async function settled<T>(context: ToolContext, compose: () => T, edited?: { reads: string }): Promise<T> {
     let composed = compose();
     const { settle } = context;
     if (settle === undefined) return composed;
@@ -34,13 +36,30 @@ export async function settled<T>(context: ToolContext, compose: () => T): Promis
         clearTimeout(timer);
     }
     if (signal.aborted) {
+        const waiting = `still waiting, after ${SETTLE_LIMIT_MS / 1000} seconds, for fonts or pictures they ask for to arrive`;
         throw new ToolError(
             "layout_not_ready",
-            `The pages are still waiting, after ${SETTLE_LIMIT_MS / 1000} seconds, for fonts or pictures they ` +
-                "ask for to arrive. Call it again in a moment.",
+            edited
+                ? `The edit is made, but the pages it changed are ${waiting}. Don't make it again: read what it ` +
+                      `changed with ${edited.reads} in a moment.`
+                : `The pages are ${waiting}. Call it again in a moment.`,
         );
     }
     return composed;
+}
+
+/**
+ * What an edit changed, as `read` reads it once the pages it lays out are
+ * settled, as {@link settled} has them, `reads` being the tool that reads
+ * it; with the fonts that stood in for others where any did.
+ */
+export async function changedNow<T extends object>(
+    session: WasmSession,
+    context: ToolContext,
+    reads: string,
+    read: () => T,
+): Promise<T & { substitutions?: z.infer<typeof substitutionsOutput> }> {
+    return { ...(await settled(context, read, { reads })), ...substitutionsOf(session) };
 }
 
 /** The fonts the document names that aren't here, and what stood in for each, as a tool gives them. */
