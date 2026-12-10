@@ -9,9 +9,13 @@ import { setParagraphStyle, textTools } from "./tools/drawing/text/index.ts";
 import { findText } from "./tools/find-text.ts";
 import { imageGetEditorState } from "./tools/image/get-editor-state.ts";
 import { imageGetStructure } from "./tools/image/get-structure.ts";
+import { imageRenderImage } from "./tools/image/render-image.ts";
+import { imageRenderRect } from "./tools/image/render-rect.ts";
 import { portableGetEditorState } from "./tools/portable/get-editor-state.ts";
 import { portableGetStructure } from "./tools/portable/get-structure.ts";
 import { portableReadPages } from "./tools/portable/read-pages.ts";
+import { portableRenderPages } from "./tools/portable/render-pages.ts";
+import { portableRenderRect } from "./tools/portable/render-rect.ts";
 import { presentationAddSlide } from "./tools/presentation/add-slide.ts";
 import { presentationComments } from "./tools/presentation/comments.ts";
 import { presentationDeleteSlides } from "./tools/presentation/delete-slides.ts";
@@ -22,6 +26,7 @@ import { presentationGetStructure } from "./tools/presentation/get-structure.ts"
 import { presentationListSlideLayouts } from "./tools/presentation/list-slide-layouts.ts";
 import { presentationMoveSlides } from "./tools/presentation/move-slides.ts";
 import { presentationReadSlides } from "./tools/presentation/read-slides.ts";
+import { presentationRenderRect } from "./tools/presentation/render-rect.ts";
 import { presentationRenderSlides } from "./tools/presentation/render-slides.ts";
 import { presentationSetShapeBox } from "./tools/presentation/set-shape-box.ts";
 import { presentationSetSlidesHidden } from "./tools/presentation/set-slides-hidden.ts";
@@ -41,6 +46,8 @@ import { wordprocessingFindText } from "./tools/wordprocessing/find-text.ts";
 import { wordprocessingGetEditorState } from "./tools/wordprocessing/get-editor-state.ts";
 import { wordprocessingGetStructure } from "./tools/wordprocessing/get-structure.ts";
 import { wordprocessingReadText } from "./tools/wordprocessing/read-text.ts";
+import { wordprocessingRenderPages } from "./tools/wordprocessing/render-pages.ts";
+import { wordprocessingRenderRect } from "./tools/wordprocessing/render-rect.ts";
 import { wordprocessingShapes } from "./tools/wordprocessing/shapes.ts";
 import { wordprocessingTable } from "./tools/wordprocessing/table.ts";
 import { wordprocessingText } from "./tools/wordprocessing/text.ts";
@@ -63,6 +70,13 @@ const CATALOG = [
     wordprocessingReadText,
     spreadsheetReadCells,
     portableReadPages,
+    wordprocessingRenderPages,
+    portableRenderPages,
+    imageRenderImage,
+    presentationRenderRect,
+    wordprocessingRenderRect,
+    portableRenderRect,
+    imageRenderRect,
     findText,
     presentationFindText,
     wordprocessingFindText,

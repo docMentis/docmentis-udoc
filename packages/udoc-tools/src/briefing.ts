@@ -87,7 +87,7 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "A presentation is slides, each built on a slide layout, whose placeholders, for its title, its body and " +
             "the like, give the slide's content its place and its text its look. read_slides says what's on a slide " +
             "and where; only render_slides shows how it looks: its colors, pictures and charts, and whether its text " +
-            "fits.",
+            "fits, and render_rect shows a part of it closer.",
         edits:
             "You can change its text and how it looks, its tables and its speaker notes; where its shapes are and " +
             "their size, fill and outline, and hide or delete them; and its slides: add, copy, move, delete and " +
@@ -102,7 +102,7 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "A Word document's body is sections of paragraphs and tables, with pictures and text boxes in its text. " +
             "Its paragraph styles make a paragraph a heading, a list item or body text, and read_text says which " +
             "each is in. read_text reads its headers, footers and notes too, and its tracked changes as markup; " +
-            "nothing shows how its pages look.",
+            "render_pages shows how its pages look, and render_rect a part of one closer.",
         edits:
             "You can change its body's text and how it looks, its paragraphs' styles, its tables' cells, rows and " +
             "columns, and the pictures, text boxes and shapes in its text: fill, outline, hide or delete them. You " +
@@ -126,13 +126,14 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
         about:
             "get_structure gives the PDF's pages and their sizes, and its bookmarks; " +
             "find_text finds its text, with the page each match is on; read_pages reads its pages' text, links and " +
-            "annotations, and says which pages have no text, a scan's. You can't yet see how a page looks.",
+            "annotations, and says which pages have no text, a scan's. render_pages shows how its pages look, a " +
+            "scan's text among them, and render_rect a part of one closer, its small print.",
     },
     image: {
         title: "The image",
         about:
-            "get_structure gives the image's pages, their sizes in pixels and their resolution. You can't see the " +
-            "picture itself.",
+            "get_structure gives the image's pages, their sizes in pixels and their resolution; render_image shows " +
+            "it, and render_rect a part of it closer.",
     },
 };
 

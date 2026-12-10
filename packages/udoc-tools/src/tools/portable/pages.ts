@@ -1,6 +1,9 @@
 import type { Action, Annotation, Destination, Page, Rect, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import type { Paged } from "../../render.ts";
+import { VIEWER } from "../../search.ts";
+
 /**
  * The index of the page a bookmark or a link goes to, as a reader follows
  * it: where its action goes, else to its destination, a named one through the
@@ -61,3 +64,13 @@ export function kindOf({ kind }: Annotation): string {
     if ("unknown" in kind) return kind.unknown.subtype;
     return Object.keys(kind)[0] ?? "unknown";
 }
+
+/** A PDF's pages, each laid out on its own, all of them known from the open. */
+export const portablePages: Paged = {
+    plane: 0,
+    layOut(session, first, last) {
+        const count = session.portable.model.root.pageIds().length;
+        if (first < count) session.updateLayout(VIEWER, { pages: { start: first, limit: Math.min(last, count - 1) } });
+        return count;
+    },
+};

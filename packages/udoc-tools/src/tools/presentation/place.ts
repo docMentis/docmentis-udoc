@@ -1,5 +1,7 @@
 import type { Affine, Rect, WasmSession } from "@docmentis/udoc-wasm";
 
+import type { Paged } from "../../render.ts";
+
 /** The plane of a presentation's slides: a page per slide, in slide order. */
 export const SLIDES = 0;
 
@@ -79,3 +81,16 @@ export function exactBox(bounds: Rect, transform: Affine): Required<Box> {
 function round(value: number): number {
     return Math.round(value * 10) / 10 || 0;
 }
+
+/** A presentation's slides, each laid out on its own, all of them known from the open. */
+export const presentationSlides: Paged = {
+    plane: SLIDES,
+    layOut(session, first, last) {
+        const count = session.presentation.model.root.slideIds().length;
+        const { layout } = session.presentation;
+        for (let page = first; page <= Math.min(last, count - 1); page++) {
+            layout.plane(SLIDES).update({ pages: { start: page, limit: page } });
+        }
+        return count;
+    },
+};

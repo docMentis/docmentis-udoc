@@ -1,9 +1,10 @@
 /**
  * `render_slides`: the slides laid out and settled, then each rendered as a
- * PNG 1024 pixels on its long side; at most 10 a call, saying where to go on;
- * the fonts that stood in for others said; no picture drawn in a stand-in for
- * a font on its way; and, live, the demo's sample presentation's slides as
- * pictures.
+ * PNG 1024 pixels on its long side, or 512 as a thumbnail; at most 10 a call,
+ * saying where to go on; the fonts that stood in for others said; no picture
+ * drawn in a stand-in for a font on its way. `render_rect` on a slide: a
+ * slide there isn't refused. And, live, the demo's sample presentation's
+ * slides, and a part of one, as pictures.
  */
 
 import assert from "node:assert/strict";
@@ -121,6 +122,23 @@ test("a call renders at most 10, saying where to go on", async () => {
     assert.equal(rest.next, undefined);
 });
 
+test("a thumbnail is 512 pixels across", async () => {
+    const { session, log } = presentationOf(1);
+    await callTool(session, "render_slides", { size: "thumbnail" });
+    assert.deepEqual(log, [
+        ["laid out", 0, 0, 0],
+        ["rendered", 0, 0, 512 / 960],
+    ]);
+});
+
+test("a rect of a slide there isn't is refused, saying how many there are", async () => {
+    const { session } = presentationOf(3);
+    await assert.rejects(callTool(session, "render_rect", { slide: 4, rect: { x: 0, y: 0, width: 10, height: 10 } }), {
+        code: "no_slide",
+        message: "The document has 3 slides, not 4.",
+    });
+});
+
 test("live: the sample presentation's slides, as PNGs 1024 pixels across", live, async () => {
     await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
         const { slides, next, substitutions } = await callTool(session, "render_slides", { from: 1, to: 2 });
@@ -144,5 +162,21 @@ test("live: the sample presentation's slides, as PNGs 1024 pixels across", live,
             assert.equal(view.getUint32(16), 1024);
             assert.equal(view.getUint32(20), 576);
         }
+    });
+});
+
+test("live: a part of a slide, as a PNG 1024 pixels on its long side", live, async () => {
+    await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
+        const output = await callTool(session, "render_rect", {
+            slide: 2,
+            rect: { x: 0, y: 0, width: 400, height: 120 },
+        });
+        assert.ok("slide" in output);
+        assert.deepEqual(
+            { slide: output.slide, rect: output.rect, scale: output.scale },
+            { slide: 2, rect: { x: 0, y: 0, width: 400, height: 120 }, scale: 2.56 },
+        );
+        const view = new DataView(Uint8Array.from(atob(output.image.data), (c) => c.charCodeAt(0)).buffer);
+        assert.deepEqual([view.getUint32(16), view.getUint32(20)], [1024, 307]);
     });
 });

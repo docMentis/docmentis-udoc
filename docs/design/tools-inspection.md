@@ -19,6 +19,13 @@ Status: proposed. Built so far:
 - read_cells.
 - read_pages, but for a box for each block of text, which waits for the
   engine to give a page's text in blocks.
+- render_slides, render_pages, render_image and render_rect, but for `grid`
+  and `marks`, which are P1. render_rect's picture comes with the rect it
+  drew, cut to the page, and its scale, the rect's corner being the page's
+  point at its upper left. render_range waits for the tools' own layout
+  instance: the engine measures a range only on the sheet a viewer shows,
+  and the person's viewer isn't the tools' to move. Its column letters and
+  row numbers wait for the engine to draw them; the UI draws its own.
 
 ## Three facets
 
@@ -426,6 +433,8 @@ The contract's own engine work is in
 - **Charts' values.** The cache the file keeps, or computed again from the
   cells.
 - **Picture sizes, the zoom limit and a grid's limit.** Decided by what
-  models can make out in them.
+  models can make out in them. Built at 1,024 and 512 pixels on the long
+  side, ten pictures a call, and a zoom up to 8 pixels to a point, or to an
+  image's pixel, to measure against.
 - **An element's margin.** How much of what's around an element its picture
   shows: enough to see it in place, not so much it shrinks.

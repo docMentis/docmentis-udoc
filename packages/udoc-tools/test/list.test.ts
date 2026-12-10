@@ -28,6 +28,7 @@ test("a document's tools come with their input and output as JSON Schema", () =>
             { name: "list_slide_layouts", readOnly: true },
             { name: "read_slides", readOnly: true },
             { name: "render_slides", readOnly: true },
+            { name: "render_rect", readOnly: true },
             { name: "find_text", readOnly: true },
             { name: "list_comments", readOnly: true },
             { name: "find_and_replace_text", readOnly: false },
@@ -99,7 +100,7 @@ test("a tool's name is one tool for each doc type, with what it returns there", 
 test("every document says who's in it, and one with no text has no tool to find it", () => {
     assert.deepEqual(
         listTools("image").map(({ name }) => name),
-        ["get_editor_state", "get_structure"],
+        ["get_editor_state", "get_structure", "render_image", "render_rect"],
     );
     for (const docType of ["portable", "presentation", "spreadsheet", "wordprocessing"] as const) {
         assert.equal(listTools(docType)[0]?.name, "get_editor_state", docType);
@@ -115,6 +116,7 @@ test("a document open read-only keeps the tools that only read", () => {
             "list_slide_layouts",
             "read_slides",
             "render_slides",
+            "render_rect",
             "find_text",
             "list_comments",
         ],

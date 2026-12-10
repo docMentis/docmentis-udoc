@@ -58,8 +58,9 @@ Not published yet. Its tools so far:
   and says where to go on. It
   doesn't say how shapes look.
 - `render_slides` draws a range of slides as pictures, PNGs 1,024 pixels on
-  their long side, ten at most a call, for the model to see how they look:
-  their colors and pictures, how shapes sit together, whether text fits.
+  their long side, or 512 as thumbnails, ten at most a call, for the model to
+  see how they look: their colors and pictures, how shapes sit together,
+  whether text fits.
 - `read_text`, in a Word document, reads any text of it by its address: the
   body by default, running on across sections, a range of it, such as a
   heading's part `get_structure` gives, a header or a footer by its id, a
@@ -85,6 +86,17 @@ Not published yet. Its tools so far:
   replies to it. Each link and annotation has its box on the page as it
   shows, turned as it's turned. It stops short of a size limit and says where
   to go on.
+- `render_pages`, in a Word document or a PDF, draws a range of pages as
+  pictures, as `render_slides` draws slides: a Word document's as Print
+  Layout shows them, laid out as far as the last, a PDF's as they show,
+  turned as they're turned. `render_image` draws an image's pages so, never
+  with more pixels than it has.
+- `render_rect` draws a rect of a slide, a page or an image, in its points or
+  an image's pixels from its top left corner as it shows, to see a part
+  closer: a picture 1,024 pixels on its long side, zoomed in up to 8 pixels
+  to a point, or to one of the image's. It gives back the rect it drew, cut
+  to the page, and its scale, so a place on the picture is a place on the
+  page.
 - `find_text` finds text in the document: each match with its page and the
   words around it, and in a presentation or a Word document the path to its
   text, or in a workbook its sheet and its cell.
@@ -208,7 +220,7 @@ otherwise, saying why: no document open, no such tool, input its schema
 rejects, or the engine failing. A host hands the model the output as JSON, or
 the error's message, marked as an error.
 
-An output can hold pictures, as `render_slides`'s does: `{ type: "image",
+An output can hold pictures, as the render tools' do: `{ type: "image",
 mimeType, data }`, the data base64, as MCP gives an image. `toolContent(output)`
 turns an output into content for the model, as MCP's and the Claude API's tool
 results take it: the output's JSON as text, each picture marked there

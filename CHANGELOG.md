@@ -102,9 +102,10 @@ listed once, by package. Its major and minor version are those of the
   picture's alternative text, and its speaker notes, with the shape they're
   in, each text with where it is as a `source`, and `render_slides`
   draws a range of slides as pictures, PNGs 1,024 pixels on their long
-  side, for the agent to see how they look, once the fonts and pictures they
-  ask for have arrived, failing with `layout_not_ready` where they haven't
-  in 30 seconds, and says in `substitutions` which fonts the deck names that
+  side, or 512 as thumbnails, for the agent to see how they look, once the
+  fonts and pictures they ask for have arrived, failing with
+  `layout_not_ready` where they haven't in 30 seconds, and says in
+  `substitutions` which fonts the deck names that
   aren't here, what stood in for each and whether it's made to the font's
   measure, as Carlito is to Calibri's; in a Word document,
   `read_text` reads any text of it by its address, the body by default,
@@ -123,6 +124,13 @@ listed once, by package. Its major and minor version are those of the
   none to read, a scan's, their links with the page or the address each goes
   to, and their annotations with who made each and what it says, each with
   its box on the page as it shows;
+  `render_pages` draws a Word document's or a PDF's pages as `render_slides`
+  draws slides, a Word document's as Print Layout shows them and a PDF's
+  turned as they're turned, and `render_image` an image's, never with more
+  pixels than it has; `render_rect` draws a rect of a slide, a page or an
+  image, in its points or the image's pixels, as a picture 1,024 pixels on
+  its long side, zoomed in up to 8 to a point or to one of the image's
+  pixels, and gives back the rect it drew and its scale;
   `find_text` finds text in a PDF, a presentation, a Word document or a
   workbook, each match with its page and the words around it, and the path to
   its text and its `source`, or in a workbook its sheet and its cell;
@@ -224,7 +232,8 @@ listed once, by package. Its major and minor version are those of the
   `ToolError`, exported, for the tool's own failure, as the viewer and the
   editor do, with their tools: `get_editor_state`, `get_structure`,
   `list_slide_layouts`, `read_slides`, `render_slides`,
-  `read_text`, `read_cells`, `read_pages`, `find_text`, `list_comments`,
+  `read_text`, `read_cells`, `read_pages`, `render_pages`, `render_image`,
+  `render_rect`, `find_text`, `list_comments`,
   `find_and_replace_text`,
   `insert_text`, `delete_text`, `replace_text`, `patch_character_properties`,
   `clear_character_properties`, `patch_paragraph_properties`,
@@ -242,7 +251,7 @@ listed once, by package. Its major and minor version are those of the
   and the agent's, which its comments are signed with; the agent is always in
   `dedicated` mode, as `get_editor_state` tells it, a session being no one's
   screen. Every answer carries the `version` of the document it reflects, and
-  a tool that draws pages, as `render_slides` does, fetches the fonts they ask
+  a tool that draws pages, as the render tools do, fetches the fonts they ask
   for first. `toolContent(output)`
   turns what a tool returned into content for a model, its pictures as images
   and the document's text it read, with its `source`, as sources a model

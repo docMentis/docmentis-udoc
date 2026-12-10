@@ -17,12 +17,7 @@ import { drawingsIn, flowOf } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 import { type RangeEnd, rangeEnd } from "./address.ts";
 import { type BodyParagraph, bodyParagraphs } from "./order.ts";
-
-/** The plane a Word document's pages are on, as Print Layout shows them. */
-const PAGES = 0;
-
-/** All of a plane's pages, as a layout scope's `limit` reaches the last. */
-const WHOLE = { pages: { start: 0, limit: 0xffff_ffff } };
+import { PAGES, WHOLE } from "./pages.ts";
 
 /** The headers or footers a section names of its own, by slot. */
 const references = (which: string) =>
