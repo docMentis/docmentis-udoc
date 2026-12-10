@@ -113,6 +113,14 @@ the packages here call through — is documented with the engine, not here.
   fonts substituted named; the session's one layout, read through the viewer
   in both modes; versions, and keeping current by reading again,
   `what_changed` and `basedOn` deferred.
+- [Tools MCP](tools-mcp.md) — the tools to an agent outside docMentis:
+  `@docmentis/udoc-mcp`, a stdio server and a mountable handler on udoc-node,
+  with its MCP App view in the same package; one document per connection, the
+  list changing to its type's tools, the host tools, the briefing split and
+  the results mapped; the view running the real viewer, the sandboxes Claude
+  Desktop, VS Code and ChatGPT were measured to give it, the one CSP
+  declaration that works on all three and the page pictures it falls back to;
+  the view's origins and licensing, and udoc-ui's two fixes the probe found.
 
 ### Examples
 
