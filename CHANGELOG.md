@@ -50,6 +50,25 @@ listed once, by package. Its major and minor version are those of the
   after the first showed nothing, and were saved unlinked. A click in a box
   after the first selects the box; the text is edited in the first.
 
+### udoc-viewer and udoc-editor
+
+#### Changed
+
+- Download gives the file the document was opened from, byte for byte, until
+  something changes it, a PDF's and an Office document's too. Once changed, a
+  Word, Excel or PowerPoint 97–2003 file, or a text, Markdown, HTML, email,
+  CSV, TSV or PSV file, downloads as `.docx`, `.xlsx` or `.pptx`, which can
+  hold the change, and its name takes the new extension.
+
+#### Fixed
+
+- A Word, Excel or PowerPoint document's download in the viewer keeps the
+  comments made in it. The viewer downloaded the file as it was opened.
+- The editor downloads a Word, Excel or PowerPoint 97–2003 file. Its download
+  failed, since no 97–2003 format is written.
+- The viewer downloads a document opened from a `.udoc` package, which keeps
+  no original file. Its download failed.
+
 ## [0.8.32] - 2026-12-06
 
 Built on `@docmentis/udoc-wasm` 0.8.35.

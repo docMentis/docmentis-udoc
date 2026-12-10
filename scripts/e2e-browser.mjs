@@ -1,5 +1,5 @@
-// The log cut, and opening one checkpoint read-only, with the real editor and
-// viewer, their real workers and the real server, in headless Chrome
+// The log cut, opening one checkpoint read-only, and the viewer's Download, with
+// the real editor and viewer, their real workers and the real server, in headless Chrome
 // (scripts/e2e.mjs). The checks are scripts/e2e-browser-page.mjs,
 // which Vite serves on the packages as `npm run build` left them, with the server
 // behind it so that the page reaches both from one origin.
@@ -7,12 +7,12 @@
 // The browser is the machine's Chrome, as scripts/headless.mjs says, or else
 // Playwright's Chromium.
 /* global window */
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { createServer } from "vite";
-import { check, finish, serve, temporaryStore, upload } from "./e2e-harness.mjs";
+import { check, finish, SAMPLES, serve, temporaryStore, upload } from "./e2e-harness.mjs";
 import { licensed } from "./e2e-identity.mjs";
 import { root } from "./packages.mjs";
 
@@ -30,6 +30,13 @@ const DOCUMENTS = {
         file: "xlsx/nasa_asp_schedule_2026_01.xlsx",
         insert: { spreadsheet: {} },
     },
+};
+
+/** What the viewer downloads unchanged, by the name it opens each under. */
+const DOWNLOADS = {
+    "report.docx": "docx/nasa-artemis-status-report.docx",
+    "fact-sheet.pdf": "pdf/nasa-hubble-fact-sheet-mission-operations.pdf",
+    "deck.pptx": "pptx/james-webb-space-telescope.pptx",
 };
 
 const only = process.argv[2];
@@ -86,6 +93,28 @@ try {
         for (const route of ["cuts", "cuts/1/crdt", "cuts/2/crdt"]) {
             check(`the browser fetched package/${route}`, fetched.has(route));
         }
+        check("nothing uncaught in the page", uncaught.length === 0, uncaught.slice(0, 4).join(" | "));
+        await context.close();
+    }
+    if (!only || only === "download") {
+        console.log("\n[e2e] === download");
+        const context = await browser.newContext();
+        const page = await context.newPage();
+        const uncaught = [];
+        page.on("pageerror", (error) => uncaught.push(error.message));
+        await page.goto(`${vite.resolvedUrls.local[0]}e2e-browser.html`);
+        await page.waitForFunction("window.cutReady === true", null, { timeout: 120_000 });
+        const files = Object.fromEntries(
+            Object.entries(DOWNLOADS).map(([name, file]) => [
+                name,
+                readFileSync(join(SAMPLES, file)).toString("base64"),
+            ]),
+        );
+        const results = await page.evaluate(
+            ([files, options]) => window.runDownloads(files, options),
+            [files, licensed],
+        );
+        for (const { name, ok, detail } of results) check(name, ok, detail);
         check("nothing uncaught in the page", uncaught.length === 0, uncaught.slice(0, 4).join(" | "));
         await context.close();
     }

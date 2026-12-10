@@ -3189,8 +3189,13 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 reply(id, buffer, undefined, [buffer]);
                 break;
             }
-            case "originalBytes": {
-                if (!session) throw new Error("engine worker: originalBytes before open");
+            case "unmodifiedOriginal": {
+                if (!session) throw new Error("engine worker: unmodifiedOriginal before open");
+                // A package keeps no original, and one edited isn't the file anymore.
+                if (session.fromPackage() || session.isModified()) {
+                    reply(id, null);
+                    break;
+                }
                 const buffer = session.originalBytes().slice().buffer;
                 reply(id, buffer, undefined, [buffer]);
                 break;

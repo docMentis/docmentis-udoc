@@ -2364,11 +2364,12 @@ export interface SaveToBytesRequest {
 }
 
 /**
- * Read the file the open document was opened from, byte for byte, whatever has
- * been edited since. Replies with the bytes (an `ArrayBuffer`).
+ * Read the file the open document was opened from, byte for byte, while the
+ * document is still that file. Replies with the bytes (an `ArrayBuffer`), or
+ * null once it is edited, or when it was opened from a package.
  */
-export interface OriginalBytesRequest {
-    type: "originalBytes";
+export interface UnmodifiedOriginalRequest {
+    type: "unmodifiedOriginal";
 }
 
 /**
@@ -2797,7 +2798,7 @@ export type WorkerRequest =
     | SelectRevisionGroupRequest
     | SnapshotRequest
     | SaveToBytesRequest
-    | OriginalBytesRequest
+    | UnmodifiedOriginalRequest
     | SaveToPackageRequest
     | ExportToBytesRequest
     | ExportPageToBytesRequest

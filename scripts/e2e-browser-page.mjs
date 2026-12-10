@@ -208,6 +208,77 @@ async function checkpoints(id, before, insert) {
     editor.destroy();
 }
 
+/** What `ui.download()` hands the browser: the file's name, and its bytes. */
+async function downloaded(ui) {
+    const createObjectURL = URL.createObjectURL;
+    let blob;
+    URL.createObjectURL = (object) => {
+        blob = object;
+        return createObjectURL.call(URL, object);
+    };
+    let filename;
+    const off = ui.on("document:downloaded", (event) => (filename = event.filename));
+    try {
+        await ui.download();
+    } finally {
+        URL.createObjectURL = createObjectURL;
+        off();
+    }
+    return { filename, bytes: new Uint8Array(await blob.arrayBuffer()) };
+}
+
+const same = (a, b) => a.length === b.length && a.every((byte, at) => byte === b[at]);
+
+/** Download: the file opened while nothing changes it, in the viewer; else a save, as `.xlsx` for a CSV, in the editor. */
+window.runDownloads = async (files, options) => {
+    const viewer = await UDocViewer.create(null, options);
+    const editor = await UDocEditor.create(null, options);
+    const decode = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    try {
+        for (const [filename, base64] of Object.entries(files)) {
+            const bytes = decode(base64);
+            await viewer.open(bytes, { filename });
+            const got = await downloaded(viewer);
+            check(
+                `download: an unchanged ${filename} is the file opened`,
+                got.filename === filename && same(got.bytes, bytes),
+                got.filename,
+            );
+        }
+
+        const deck = decode(files["deck.pptx"]);
+        await editor.open(deck, { filename: "deck.pptx" });
+        const slides = editor.pageCount;
+        await editor.execute({ presentation: { editSlide: { command: { createSlide: { index: 0 } } } } });
+        const saved = await downloaded(editor);
+        check("download: a changed deck is saved", saved.filename === "deck.pptx" && !same(saved.bytes, deck));
+        await viewer.open(saved.bytes);
+        check("download: with the change", viewer.pageCount === slides + 1, viewer.pageCount);
+
+        const csv = new TextEncoder().encode("Name,Price\r\nTea,1.5\r\n");
+        await editor.open(csv, { filename: "prices.csv" });
+        const unchanged = await downloaded(editor);
+        check("download: an unchanged CSV is the file opened", same(unchanged.bytes, csv), unchanged.filename);
+        await editor.execute({
+            spreadsheet: { editWorkbook: { command: { createWorksheet: { index: 1, name: "Added" } } } },
+        });
+        const workbook = await downloaded(editor);
+        check("download: a changed CSV is saved as .xlsx", workbook.filename === "prices.xlsx", workbook.filename);
+        await viewer.open(workbook.bytes);
+        check(
+            "download: with the change",
+            viewer.sourceFormat === "xlsx" && viewer.sheetCount === 2,
+            `${viewer.sourceFormat} ${viewer.sheetCount}`,
+        );
+    } catch (error) {
+        check("the downloads ran to their end", false, error?.stack ?? error);
+    } finally {
+        viewer.destroy();
+        editor.destroy();
+    }
+    return results;
+};
+
 window.runCut = async (id, command, options) => {
     licensed = options;
     try {

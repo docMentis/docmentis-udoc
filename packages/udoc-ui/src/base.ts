@@ -431,8 +431,9 @@ export interface SavePackageOptions {
 
 /** Options for {@link UDocBase.download}. Every field is optional; each says its default. */
 export interface DownloadOptions {
-    /** The downloaded file's name. Default the name {@link UDocBase.open} was
-     *  given, else `document.<format>`. */
+    /** The downloaded file's name, used as given. Default the name
+     *  {@link UDocBase.open} was given — its extension the new format's where
+     *  the download changes the format — else `document.<format>`. */
     filename?: string;
 }
 
@@ -1502,16 +1503,22 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
-     * Save the open document as its source format and hand it to the browser
-     * as a download, named as {@link DownloadOptions} says. What the toolbar's
-     * Download does.
+     * Hand the open document to the browser as a download, named as
+     * {@link DownloadOptions} says. What the toolbar's Download does.
      *
-     * It saves by the strategy that keeps the most of the original the format
-     * can: a PDF appends its edits as a new revision, so its signatures stay
-     * valid; an OOXML document writes its modified parts over the original; an
-     * image rewrites. A document opened with {@link openRemote} asks its server
-     * for that copy ({@link requestRemoteCopy}). Rejects as
-     * {@link saveToBytes} does.
+     * Unchanged, it is the file the document was opened from, byte for byte.
+     * Changed — edited, annotated or commented on, here or by a collaborator —
+     * it is saved by the strategy that keeps the most of the original the
+     * format can: a PDF appends its edits as a new revision, so its signatures
+     * stay valid; an OOXML document writes its modified parts over the
+     * original; an image rewrites. A format that can't hold the change saves as
+     * the Office format of its kind, its name's extension changed with it: a
+     * Word 97–2003 document, a text, Markdown, HTML or email file as `.docx`;
+     * an Excel 97–2003 workbook, a CSV, TSV or PSV file as `.xlsx`; a
+     * PowerPoint 97–2003 presentation as `.pptx`. A document opened from a
+     * package is saved, and one opened with {@link openRemote} asks its server
+     * for the copy ({@link requestRemoteCopy}). Rejects as {@link saveToBytes}
+     * does.
      */
     download(options?: DownloadOptions): Promise<void>;
     /** @deprecated Pass the name as {@link DownloadOptions}' `filename`: `download({ filename })`. */

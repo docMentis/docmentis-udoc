@@ -166,7 +166,7 @@ import type { AnnotationStyleChange, Comment } from "./annotations.js";
 import { fillKind, toggled, widgetAlternateNames, widgetFills } from "./forms.js";
 import type { FillKind } from "./forms.js";
 import { follow, textLinkFollows, textLinkUrl } from "./destinations.js";
-import { isFileFormat, mediaType, signaturelessFormat, sourceName, sourceReader } from "./source.js";
+import { changedFormat, isFileFormat, mediaType, signaturelessFormat, sourceName, sourceReader } from "./source.js";
 import type { OpenSource } from "./source.js";
 import { canvaDocument } from "./canva-document.js";
 import { createExtensionDocuments } from "./extension-documents.js";
@@ -4331,9 +4331,9 @@ export function mountUIShell(
     }
 
     /**
-     * The open document saved as `format`, its source format, by the engine's
-     * strategy for it. Both saves read their bytes into an ArrayBuffer, never
-     * a shared one.
+     * The open document saved as `format`, one of its doc type's, by the
+     * engine's strategy for it. Both saves read their bytes into an
+     * ArrayBuffer, never a shared one.
      */
     async function savedCopy(format: FileFormat): Promise<Uint8Array<ArrayBuffer>> {
         // Only the server holds the original of a document opened from it.
@@ -4349,16 +4349,19 @@ export function mountUIShell(
     }
 
     async function download({ filename }: DownloadOptions = {}): Promise<void> {
-        const format = store.getState().sourceFormat;
-        if (format === null) throw new Error("download: there is no open document with a source format to save as");
-        // Named before the save, which another open could overtake.
-        const name = filename ?? sourceFilename ?? `document.${format}`;
-        // A viewer edits only a PDF — its annotations and form fields — so any
-        // other document it holds the original of downloads as that file.
-        const bytes =
-            extension === null && format !== "pdf" && remotePackage === undefined
-                ? ((await client.originalBytes()) as Uint8Array<ArrayBuffer>)
-                : await savedCopy(format);
+        const source = store.getState().sourceFormat;
+        if (source === null) throw new Error("download: there is no open document with a source format to save as");
+        // Named before the reads, which another open could overtake.
+        const opened = sourceFilename;
+        // The file it was opened from while it is still that file; else a
+        // save, in an Office format where its own can't hold the change.
+        const original = (await client.unmodifiedOriginal()) as Uint8Array<ArrayBuffer> | null;
+        const format = original ? source : changedFormat(source);
+        const name =
+            filename ??
+            (format === source ? opened : opened?.replace(/(\.[^.]+)?$/, `.${format}`)) ??
+            `document.${format}`;
+        const bytes = original ?? (await savedCopy(format));
         const url = URL.createObjectURL(new Blob([bytes], { type: mediaType(format) }));
         const link = document.createElement("a");
         link.href = url;

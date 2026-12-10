@@ -18,8 +18,8 @@ leaves the ones before in place. It stays set across `open`, and setting it befo
 the first `open` means no frame ever shows without it.
 
 ::: warning A watermark is not saved or enforced
-`saveToBytes` and the Download button give the document as it is, in its own
-format, with no watermark. Set `showDownloadButton: false` if that file shouldn't
+`saveToBytes` and the Download button give the document as it is, with no
+watermark. Set `showDownloadButton: false` if that file shouldn't
 be handed out, or offer `exportToBytes("pdf")` instead. In a browser a watermark
 deters; it doesn't protect, because the document is already on the viewer's machine.
 :::

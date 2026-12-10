@@ -9,7 +9,7 @@
 //   scripts/e2e-log-cut.mjs         the server's own cuts, and editors back from behind them
 //   scripts/e2e-copies.mjs          the server's copies: what each keeps of the original
 //   scripts/e2e-branches.mjs        branches: comments made in one, merged back past the document's edits
-//   scripts/e2e-browser.mjs         the log cuts with the real editor, in headless Chrome
+//   scripts/e2e-browser.mjs         the log cuts with the real editor, and Download, in headless Chrome
 //
 // usage: npm run e2e -- [suite] [document type], after a build. It runs on the
 // packages as `npm run build` left them, and on the engine they link or pin, with

@@ -243,6 +243,29 @@ export function csvPreviewLines(bytes: Uint8Array): string[] {
 }
 
 /**
+ * The format a changed document in `format` downloads as: its own, else the
+ * Office format of its doc type where its own can't hold the change — a Word,
+ * Excel or PowerPoint 97–2003 file, which isn't written yet, or text, which
+ * keeps no comments or formatting.
+ */
+export function changedFormat(format: FileFormat): FileFormat {
+    return CHANGED_FORMATS[format] ?? format;
+}
+
+const CHANGED_FORMATS: Partial<Record<FileFormat, FileFormat>> = {
+    doc: "docx",
+    txt: "docx",
+    md: "docx",
+    html: "docx",
+    eml: "docx",
+    ppt: "pptx",
+    xls: "xlsx",
+    csv: "xlsx",
+    tsv: "xlsx",
+    psv: "xlsx",
+};
+
+/**
  * The media type of a file in `format`, for a download of it: what lets the
  * browser give a name without an extension the right one, where an untyped
  * Blob is sniffed — a PDF's as text, saved `.txt`.

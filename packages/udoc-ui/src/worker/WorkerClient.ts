@@ -2133,12 +2133,13 @@ export class WorkerClient {
     }
 
     /**
-     * Read the file the open document was opened from, byte for byte, whatever
-     * has been edited since — the original the session's loader holds.
+     * Read the file the open document was opened from, byte for byte, while the
+     * document is still that file: null once it is edited, or when it was
+     * opened from a package, which keeps no original.
      */
-    async originalBytes(): Promise<Uint8Array> {
-        const buffer = (await this.#send({ type: "originalBytes" })) as ArrayBuffer;
-        return new Uint8Array(buffer);
+    async unmodifiedOriginal(): Promise<Uint8Array | null> {
+        const buffer = (await this.#send({ type: "unmodifiedOriginal" })) as ArrayBuffer | null;
+        return buffer && new Uint8Array(buffer);
     }
 
     /**
