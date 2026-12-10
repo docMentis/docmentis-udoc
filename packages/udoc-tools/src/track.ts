@@ -211,8 +211,8 @@ function untrackable(kind: string): never {
     throw new ToolError(
         "untrackable",
         `Your edits here are tracked changes, and Track Changes can't record this one (\`${kind}\`), so nothing ` +
-            "changed: a drawing's look, size or place, a table's columns and its merged cells have no record. The " +
-            "person can make it with Track Changes off.",
+            "changed: a drawing's look, size or place, a table's columns, its merged cells and a binding around its " +
+            "rows have no record. The person can make it with Track Changes off.",
     );
 }
 

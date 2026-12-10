@@ -90,9 +90,12 @@ listed once, by package. Its major and minor version are those of the
   them. In a plain document the agent writes tags with the text tools, and
   `make_template` makes it a template, with its sample data, refusing while a
   tag is in a tracked change. In a template, `bind_text` binds text as a
-  variable, a repeat, a condition or a choice, `rebind` binds a binding place
-  by a new tag of its kind, `unbind` takes binding places away, keeping what
-  they hold, and `set_sample_data` gives its sample data. In an instance,
+  variable, a repeat, a condition or a choice, `bind_table_rows` a run of a
+  table's rows, and in a presentation `bind_slides` a run of slides and
+  `bind_shapes` a shape by a condition; `rebind` binds a binding place
+  by a new tag of its kind, `add_binding_option` and `delete_binding_option`
+  add and delete a choice's options, `unbind` takes binding places away,
+  keeping what they hold, and `set_sample_data` gives its sample data. In an instance,
   `refresh_data` fills it again from new data. Each tag the agent gives is
   read by the engine's own parser, and refused with its error. The guide
   `templates` says how, state by state.

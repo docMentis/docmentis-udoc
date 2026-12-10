@@ -54,7 +54,9 @@ test("a tool the document doesn't have is refused, naming those it has", async (
             "`patch_shapes_text_body_properties`, `add_slide`, `duplicate_slides`, `move_slides`, `delete_slides`, " +
             "`set_slides_hidden`, `set_slides_layout`, " +
             "`add_comment`, `add_comment_reply`, `set_comment_resolved`, `delete_comments`, `make_template`, " +
-            "`bind_text`, `rebind`, `unbind`, `set_sample_data`, `refresh_data`, `undo`, `redo`.",
+            "`bind_text`, `bind_table_rows`, `bind_slides`, `bind_shapes`, `rebind`, `add_binding_option`, " +
+            "`delete_binding_option`, `unbind`, `set_sample_data`, " +
+            "`refresh_data`, `undo`, `redo`.",
     });
     await assert.rejects(callTool(sessionOf("image"), "find_text", { query: "Q3" }), {
         code: "notFound",

@@ -3,6 +3,8 @@ import type * as z from "zod";
 import type { Tool } from "./tool.ts";
 import type { Versioned } from "./version.ts";
 import { bindingTools, listBindings } from "./tools/drawing/binding/index.ts";
+import { presentationBindShapes } from "./tools/presentation/bind-shapes.ts";
+import { presentationBindSlides } from "./tools/presentation/bind-slides.ts";
 import { commentTools, listComments } from "./tools/drawing/comment/index.ts";
 import { readShapeProperties, renderShapes, shapeTools } from "./tools/drawing/shape/index.ts";
 import { tableTools } from "./tools/drawing/table/index.ts";
@@ -128,8 +130,8 @@ const CATALOG = [
     ...commentTools(spreadsheetComments),
     wordprocessingAcceptTrackedChanges,
     wordprocessingRejectTrackedChanges,
-    ...bindingTools(presentationBindings),
-    ...bindingTools(wordprocessingBindings),
+    ...bindingTools(presentationBindings, presentationTable, [presentationBindSlides, presentationBindShapes]),
+    ...bindingTools(wordprocessingBindings, wordprocessingTable, []),
     undo,
     redo,
 ] as const;

@@ -99,8 +99,9 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "their size, fill and outline, and hide or delete them; and its slides: add, copy, move, delete and " +
             "hide them, and put them on another layout. You can't yet add a shape, a picture, a table or a chart, " +
             "change a slide's background, the theme, the slide master or the layouts, or edit a chart, SmartArt, " +
-            "animations or transitions. You can make it a template, bind a template's text and give it sample " +
-            "data, and fill an instance again from new data, as the `templates` guide says.",
+            "animations or transitions. You can make it a template, bind a template's text, table rows, slides " +
+            "and shapes and give it sample data, and fill an instance again from new data, as the `templates` " +
+            "guide says.",
         text: true,
     },
     wordprocessing: {
@@ -125,8 +126,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "be changed. accept_tracked_changes and reject_tracked_changes settle tracked changes: someone else's " +
             "only when the person asks, and your own suggestion you withdraw by rejecting it. You can't yet change " +
             "its headers, footers or footnotes, add a picture, a text box or a table, or change a style itself. " +
-            "You can make it a template, bind a template's text and give it sample data, and fill an instance " +
-            "again from new data, as the `templates` guide says.",
+            "You can make it a template, bind a template's text and table rows and give it sample data, and fill " +
+            "an instance again from new data, as the `templates` guide says.",
         text: true,
     },
     spreadsheet: {

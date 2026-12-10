@@ -204,124 +204,128 @@ test("an instance is filled again from new data, what it lacks and what's unused
     });
 });
 
-test("a table's rows are a binding place, read, listed, bound anew and unbound", live, async () => {
+test("a table's rows are bound, read, listed, bound anew and unbound", live, async () => {
     await withSample(WORD, async (session) => {
+        const at = bodyOf(session);
         await callTool(session, "make_template", {});
         const { texts } = await callTool(session, "read_text", {});
         const table = texts[0]!.blocks.find((block) => block.kind === "table")!;
         assert.ok(table.kind === "table");
-        const story = session.wordprocessing.model.root.section(bodyOf(session)[0].section).story()!;
-        const held = story.blocks.find((block) => "table" in block);
-        assert.ok(held && "table" in held);
-        const rows = held.table.table.rows.map((row) => ("regular" in row ? row.regular.id : ""));
-        session.execute({
-            wordprocessing: {
-                editSectionText: {
-                    story: story.id,
-                    command: {
-                        editTable: {
-                            offset: table.start.offset,
-                            command: {
-                                bindRows: {
-                                    rows: [rows[1]!, rows[2]!],
-                                    place: {
-                                        repeat: {
-                                            id: session.mintId()!,
-                                            binding: { item: "m", path: "missions" },
-                                            rows: [],
-                                        },
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
-            },
-        });
-        const now = await callTool(session, "read_text", { start: table.start, end: table.end });
-        const read = now.texts[0]!.blocks.find((block) => block.kind === "table")!;
-        assert.ok(read.kind === "table");
-        // The rows it holds are numbered with the rest.
-        assert.equal(read.cells.length, rows.length);
-        assert.deepEqual(read.rowBindings, [{ tag: "{{#m in missions}}", rows: { from: 2, to: 3 } }]);
-        const { bindings } = await callTool(session, "list_bindings", {});
-        const place = bindings.find((binding) => binding.rows)!;
+        const bindRows = (input: object) =>
+            callTool(session, "bind_table_rows", { at, table: table.table, ...input } as never);
+        // Nothing stands between two rows, and a variable binds text.
+        const tags = ['{{#m in missions join ", "}}', "{{m.name}}", "{{#choose m.status}}"];
+        for (const tag of tags)
+            assert.equal((await refusal(bindRows({ rows: { from: 2, to: 3 }, tag }))).code, "bad_tag");
+
+        const repeat = await bindRows({ rows: { from: 2, to: 3 }, tag: "{{#m in missions}}" });
         assert.deepEqual(
-            { ...place, id: undefined },
+            { ...repeat.bound, id: undefined },
             {
                 id: undefined,
                 tag: "{{#m in missions}}",
                 path: "missions",
-                at: bodyOf(session),
+                at,
                 table: table.table,
                 rows: { from: 2, to: 3 },
             },
         );
-        await callTool(session, "rebind", { bindings: [{ id: place.id!, tag: "{{#mission in missions}}" }] });
-        await callTool(session, "unbind", { bindings: [{ id: place.id! }] });
+        const read = repeat.table;
+        assert.ok("kind" in read && read.kind === "table");
+        // The rows it holds are numbered with the rest.
+        assert.equal(read.cells?.length, table.cells.length);
+        assert.deepEqual(read.rowBindings, [{ tag: "{{#m in missions}}", rows: { from: 2, to: 3 } }]);
+        // A choice holds its rows in its first option.
+        const choice = await bindRows({
+            rows: { from: 5, to: 5 },
+            tag: "{{#choose status}}",
+            option: '{{:when "go"}}',
+        });
+        assert.deepEqual(
+            [choice.bound.tag, choice.bound.rows, choice.bound.options?.map(({ tag }) => tag)],
+            ["{{#choose status}}", { from: 5, to: 5 }, ['{{:when "go"}}']],
+        );
+
+        const ids = [repeat.bound.id!, choice.bound.id!];
+        await callTool(session, "rebind", { bindings: [{ id: ids[0]!, tag: "{{#mission in missions}}" }] });
+        // While the editor tracks changes, rows aren't bound or unbound: Word records no binding around them.
+        session.wordprocessing.setTrackRevisions(true);
+        assert.equal((await refusal(bindRows({ rows: { from: 6, to: 6 }, tag: "{{#if x}}" }))).code, "untrackable");
+        assert.equal((await refusal(callTool(session, "unbind", { bindings: [{ id: ids[0]! }] }))).code, "untrackable");
+        session.wordprocessing.setTrackRevisions(false);
+        await callTool(session, "unbind", { bindings: ids.map((id) => ({ id })) });
         assert.deepEqual((await callTool(session, "list_bindings", {})).bindings, []);
     });
 });
 
-test("a deck's shape and slides are binding places, read, listed, bound anew and unbound", live, async () => {
+test("a deck's shapes and slides are bound, read, listed, bound anew and unbound", live, async () => {
     await withSample(DECK, async (session) => {
         const ids = session.presentation.model.root.slideIds();
         const [first] = (await callTool(session, "read_slides", { from: 1, to: 1 })).slides;
         const shape = first!.shapes.find((candidate) => candidate.text && !candidate.from)!;
         const at = shape.text!.at;
         await callTool(session, "replace_text", { at, quote: "NASA", paragraphs: [{ text: "{{agency}}" }] });
+        const bindSlides = (input: object) => callTool(session, "bind_slides", input as never);
+        const bindShapes = (input: object) => callTool(session, "bind_shapes", input as never);
+        assert.equal((await refusal(bindSlides({ slides: [ids[1]!], tag: "{{#f in funds}}" }))).code, "not_template");
         const made = await callTool(session, "make_template", { sampleData: { agency: "NASA" } });
         assert.deepEqual(
             made.bindings.map(({ tag, at: where }) => [tag, where]),
             [["{{agency}}", at]],
         );
-        session.execute({
-            presentation: {
-                editSlide: {
-                    command: {
-                        bindSlides: { ids: [ids[1]!, ids[2]!], binding: { repeat: { item: "f", path: "funds" } } },
-                    },
-                },
-            },
-        });
-        session.execute({
-            presentation: {
-                editShape: {
-                    container: { slide: ids[0]! },
-                    command: {
-                        setShapeBinding: {
-                            ids: [shape.id],
-                            binding: { condition: { not: false, path: "showAgency" } },
-                        },
-                    },
-                },
-            },
-        });
-        const { slides } = await callTool(session, "read_slides", { from: 1, to: 3 });
+        assert.equal(
+            (await refusal(bindSlides({ slides: [ids[1]!], tag: '{{#f in funds last " and "}}' }))).code,
+            "bad_tag",
+        );
+        assert.equal(
+            (await refusal(bindShapes({ at: [{ slide: ids[0]! }], shapes: [shape.id], tag: "{{#f in funds}}" }))).code,
+            "bad_tag",
+        );
+        assert.equal(
+            (await refusal(bindShapes({ at: [{ slide: ids[0]! }], shapes: ["nope"], tag: "{{#if x}}" }))).code,
+            "no_shape",
+        );
+
+        const repeat = await bindSlides({ slides: [ids[2]!, ids[1]!], tag: "{{#f in funds}}" });
+        assert.deepEqual(
+            [repeat.bound.tag, repeat.bound.path, repeat.bound.slides],
+            ["{{#f in funds}}", "funds", [ids[1], ids[2]]],
+        );
+        const choice = await bindSlides({ slides: [ids[4]!], tag: "{{#choose kind}}", option: '{{:when "pooled"}}' });
+        assert.deepEqual(
+            [choice.bound.tag, choice.bound.slides, choice.bound.options?.map(({ tag }) => tag)],
+            ["{{#choose kind}}", [ids[4]], ['{{:when "pooled"}}']],
+        );
+        const onShape = await bindShapes({ at: [{ slide: ids[0]! }], shapes: [shape.id], tag: "{{#if showAgency}}" });
+        assert.deepEqual(
+            onShape.bound.map(({ tag, at: where, shape: id }) => [tag, where, id]),
+            [["{{#if showAgency}}", [{ slide: ids[0] }], shape.id]],
+        );
+
+        const { slides } = await callTool(session, "read_slides", { from: 1, to: 5 });
         assert.equal(slides[0]!.shapes.find(({ id }) => id === shape.id)?.binding, "{{#if showAgency}}");
         assert.deepEqual(
             slides.map(({ bindings }) => bindings),
-            [undefined, ["{{#f in funds}}"], ["{{#f in funds}}"]],
+            [
+                undefined,
+                ["{{#f in funds}}"],
+                ["{{#f in funds}}"],
+                undefined,
+                ["{{#choose kind}}", '{{:when "pooled"}}'],
+            ],
         );
-        const { bindings } = await callTool(session, "list_bindings", {});
-        const onShape = bindings.find((binding) => binding.shape)!;
-        const onSlides = bindings.find((binding) => binding.slides)!;
-        assert.deepEqual(
-            [onShape.tag, onShape.at, onShape.shape],
-            ["{{#if showAgency}}", [{ slide: ids[0] }], shape.id],
-        );
-        assert.deepEqual([onSlides.tag, onSlides.slides], ["{{#f in funds}}", [ids[1], ids[2]]]);
         const rebound = await callTool(session, "rebind", {
             bindings: [
-                { id: onShape.id!, tag: "{{#if not hideAgency}}" },
-                { id: onSlides.id!, tag: "{{#fund in funds}}" },
+                { id: onShape.bound[0]!.id!, tag: "{{#if not hideAgency}}" },
+                { id: repeat.bound.id!, tag: "{{#fund in funds}}" },
             ],
         });
         assert.deepEqual(
             rebound.bindings.map(({ tag }) => tag),
             ["{{#if not hideAgency}}", "{{#fund in funds}}"],
         );
-        await callTool(session, "unbind", { bindings: [{ id: onShape.id! }, { id: onSlides.id! }] });
+        const places = [onShape.bound[0]!.id!, repeat.bound.id!, choice.bound.id!];
+        await callTool(session, "unbind", { bindings: places.map((id) => ({ id })) });
         assert.deepEqual(
             (await callTool(session, "list_bindings", {})).bindings.map(({ tag }) => tag),
             ["{{agency}}"],
@@ -388,5 +392,107 @@ test("a tracked bind deletes what a variable covers, its placeholder inserted", 
                 ["insertion", ""],
             ],
         );
+    });
+});
+
+test("a choice's options are added, written and deleted, in text, rows and slides", live, async () => {
+    await withSample(WORD, async (session) => {
+        const at = bodyOf(session);
+        await callTool(session, "make_template", {});
+        const { bound } = await callTool(session, "bind_text", {
+            places: [
+                {
+                    at,
+                    start: { offset: 216 },
+                    end: { offset: 244 },
+                    quote: "Public Release",
+                    tag: "{{#choose report.kind}}",
+                    option: '{{:when "public"}}',
+                },
+            ],
+        });
+        const choice = bound[0]!.id!;
+        const [otherwise] = bound[0]!.options!.filter(({ tag }) => tag === "{{:otherwise}}");
+        const add = (options: object[]) => callTool(session, "add_binding_option", { options } as never);
+        assert.equal((await refusal(add([{ choice: otherwise!.id, tag: '{{:when "x"}}' }]))).code, "no_binding");
+        assert.equal((await refusal(add([{ choice, tag: "{{x}}" }]))).code, "bad_tag");
+
+        const added = await add([{ choice, tag: '{{:when "internal"}}' }]);
+        const [internal] = added.added;
+        assert.deepEqual([internal?.tag, internal?.choice, internal?.at], ['{{:when "internal"}}', choice, at]);
+        assert.deepEqual(
+            added.bindings[0]!.options!.map(({ tag }) => tag),
+            ['{{:when "public"}}', '{{:when "internal"}}', "{{:otherwise}}"],
+        );
+        // It holds its placeholder, which the text written takes the place of.
+        await callTool(session, "replace_text", {
+            at,
+            start: internal!.start!,
+            end: internal!.end!,
+            paragraphs: [{ text: "Internal Use Only" }],
+        });
+        const said = (await textOf(session, 200, 300)).join("\n");
+        assert.ok(
+            said.includes(
+                "<bind tag='{{:when \"internal\"}}'>Internal Use Only</bind><bind tag='{{:otherwise}}'/></bind>",
+            ),
+            said,
+        );
+        const deleted = await callTool(session, "delete_binding_option", { options: [otherwise!.id] });
+        assert.deepEqual(
+            deleted.bindings[0]!.options!.map(({ tag }) => tag),
+            ['{{:when "public"}}', '{{:when "internal"}}'],
+        );
+        assert.equal(
+            (await refusal(callTool(session, "delete_binding_option", { options: [choice] }))).code,
+            "no_binding",
+        );
+
+        // A choice of rows takes a copy of its last option's rows.
+        const { texts } = await callTool(session, "read_text", {});
+        const table = texts[0]!.blocks.find((block) => block.kind === "table")!;
+        assert.ok(table.kind === "table");
+        const rows = await callTool(session, "bind_table_rows", {
+            at,
+            table: table.table,
+            rows: { from: 2, to: 3 },
+            tag: "{{#choose status}}",
+            option: '{{:when "go"}}',
+        });
+        const withRows = await add([
+            { choice: rows.bound.id!, tag: '{{:when "hold"}}' },
+            { choice: rows.bound.id!, tag: "{{:otherwise}}" },
+        ]);
+        assert.deepEqual(
+            withRows.added.map(({ tag, rows: held }) => [tag, held]),
+            [
+                ['{{:when "hold"}}', { from: 4, to: 5 }],
+                ["{{:otherwise}}", { from: 6, to: 7 }],
+            ],
+        );
+        await callTool(session, "delete_binding_option", { options: withRows.added.map(({ id }) => id) });
+        const listedRows = (await callTool(session, "list_bindings", {})).bindings.find(
+            ({ id }) => id === rows.bound.id,
+        );
+        assert.deepEqual(
+            [listedRows?.rows, listedRows?.options?.map(({ tag }) => tag)],
+            [{ from: 2, to: 3 }, ['{{:when "go"}}']],
+        );
+    });
+    await withSample(DECK, async (session) => {
+        const ids = session.presentation.model.root.slideIds();
+        await callTool(session, "make_template", {});
+        const choice = await callTool(session, "bind_slides", {
+            slides: [ids[1]!],
+            tag: "{{#choose kind}}",
+            option: '{{:when "pooled"}}',
+        });
+        const added = await callTool(session, "add_binding_option", {
+            options: [{ choice: choice.bound.id!, tag: '{{:when "segregated"}}' }],
+        });
+        assert.equal((added.added[0]?.slides as string[] | undefined)?.length, 1);
+        assert.equal(session.presentation.model.root.slideIds().length, ids.length + 1);
+        await callTool(session, "delete_binding_option", { options: [added.added[0]!.id] });
+        assert.deepEqual(session.presentation.model.root.slideIds(), ids);
     });
 });

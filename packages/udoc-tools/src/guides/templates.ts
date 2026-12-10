@@ -45,7 +45,7 @@ export const templates: GuideSource = {
 
         "In your reply, name each tag and the text it replaced: that's the sample data, what the template shows " +
             "its tags with. Name too what a tag can't say: a table's rows repeated, slides repeated, or a shape " +
-            "shown only sometimes. The person binds those in the editor.",
+            "shown only sometimes. Those are bound once it's a template.",
 
         "Make it a template with make_template, with the sample data, only when the person asks: they may want to " +
             "check the tags first, or press Template themselves.",
@@ -56,7 +56,10 @@ export const templates: GuideSource = {
             "place as `<bind tag='…'>` markup. bind_text binds text, every place find_text gives in one call. A " +
             "variable's placeholder takes the place of the text it covers: put that text in the sample data with " +
             "set_sample_data. rebind changes a binding where it stands, renaming a path in every binding place in " +
-            "one call; unbind takes one away, keeping what it holds.",
+            "one call; unbind takes one away, keeping what it holds. bind_table_rows binds a run of a table's " +
+            "rows, a repeat writing them again for each item. A presentation's slides, and its shapes by a " +
+            "condition, have bind tools of their own. add_binding_option adds a choice's options, and " +
+            "delete_binding_option deletes one with what it holds.",
 
         "## An instance",
 
