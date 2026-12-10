@@ -39,6 +39,21 @@ export interface ParagraphRead {
     source: string;
 }
 
+/** A paragraph as a read gives it, with its list level, and the label and lines its layout shows it with. */
+export interface ShownParagraphRead extends ParagraphRead {
+    level?: number | undefined;
+    label?: string | undefined;
+    lines?: number | undefined;
+}
+
+/** How a text fits its box, as a read gives it: its height beside the box's, and how far autofit shrinks it. */
+export interface Fit {
+    height: number;
+    room?: number | undefined;
+    fontScale?: number | undefined;
+    lineSpacingReduction?: number | undefined;
+}
+
 /** A table, as a read gives it: each cell's text, row by row, read as any text is. */
 export interface TableRead<Cell> {
     cells: Cell[][];
@@ -66,6 +81,44 @@ export const paragraphFields = {
         ),
     source: source.describe("Where its text is."),
 };
+
+/** The fields of a paragraph's list level, and the label and lines its layout shows it with, as a read gives them. */
+export const shownFields = {
+    level: z
+        .int()
+        .min(2)
+        .optional()
+        .describe("Its list level, 1 the outermost, as the text tools' `level` sets it. Absent for 1."),
+    label: z
+        .string()
+        .optional()
+        .describe(
+            "The bullet or number it shows before its text, such as `•` or `3.`, as laid out. Absent for one " +
+                "that shows none.",
+        ),
+    lines: z.int().min(2).optional().describe("How many lines it takes as laid out, where it takes more than one."),
+};
+
+/** How a box's text fits it, as a read gives it. */
+export const fit = z
+    .object({
+        height: z.number().describe("How far its lines stack down, in points, its empty paragraphs too."),
+        room: z
+            .number()
+            .optional()
+            .describe(
+                "The height its box holds it in, inside the box's margins, in points. Absent where none bounds it.",
+            ),
+        fontScale: z
+            .number()
+            .optional()
+            .describe("How far autofit shrinks its text, as a share of its size: `0.9` for 90%. Absent at full size."),
+        lineSpacingReduction: z
+            .number()
+            .optional()
+            .describe("How far autofit cuts its line spacing: `0.2` takes 100% to 80%. Absent for none."),
+    })
+    .describe("How it fits its box as laid out. Absent where it isn't laid out.");
 
 /** What a table's `cells` are, for a description. */
 export const CELLS =
@@ -123,6 +176,12 @@ export function paragraphRead(
         text: paragraphMarked(paragraph, notes),
         source: sourceUri({ ...where, story: story.id, start: start.offset, end: end.offset }),
     };
+}
+
+/** `paragraph`'s list level, 1 the outermost, as the text tools' `level` gives it. */
+export function levelOf(paragraph: TextParagraph): number {
+    for (const property of paragraph.properties.props) if ("level" in property) return property.level + 1;
+    return 1;
 }
 
 /** The paragraph `placed` is: undefined for a table. */

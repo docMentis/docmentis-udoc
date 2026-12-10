@@ -17,22 +17,31 @@ export interface Box {
 /** Where a shape stands, by its id: undefined for one with nowhere to stand. */
 export type Place = (id: string) => Box | undefined;
 
+/** A slide's page as laid out: what the layout says of the slide. */
+export type SlidePage = ReturnType<ReturnType<WasmSession["presentation"]["layout"]["plane"]>["page"]>;
+
+/**
+ * Slide `n`'s page, the slide laid out where it isn't current: undefined for
+ * a slide that fails to lay out, which still reads.
+ */
+export function laidOut(session: WasmSession, n: number): SlidePage | undefined {
+    const plane = session.presentation.layout.plane(SLIDES);
+    try {
+        plane.update({ pages: { start: n - 1, limit: n - 1 } });
+    } catch {
+        return undefined;
+    }
+    return plane.page(n - 1);
+}
+
 /**
  * Where each shape on slide `n` stands, the slide laid out where it isn't
  * current. Nowhere on a slide that fails to lay out, which still reads.
  */
 export function placer(session: WasmSession, n: number): Place {
-    const { layout } = session.presentation;
-    try {
-        layout.plane(SLIDES).update({ pages: { start: n - 1, limit: n - 1 } });
-    } catch {
-        return () => undefined;
-    }
+    const page = laidOut(session, n);
     return (id) => {
-        const placement = layout
-            .plane(SLIDES)
-            .page(n - 1)
-            .nodePlacement(id);
+        const placement = page?.nodePlacement(id);
         return placement && boxOf(...placement);
     };
 }
@@ -78,7 +87,7 @@ export function exactBox(bounds: Rect, transform: Affine): Required<Box> {
 }
 
 /** `value` to a tenth, closer than anyone places a shape by hand. */
-function round(value: number): number {
+export function round(value: number): number {
     return Math.round(value * 10) / 10 || 0;
 }
 

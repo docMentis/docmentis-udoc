@@ -37,7 +37,9 @@ export const slideDesign: GuideSource = {
         "## Make text fit",
 
         "Text too long for its shape overflows it, shrinks, or grows the shape, as " +
-            "patch_shapes_text_body_properties sets. Where you wrote the text, shorten it first: a slide carries " +
+            "patch_shapes_text_body_properties sets. read_slides gives each shape's text its `fit`: how tall it " +
+            "is, the `room` its shape holds it in, and how far autofit shrinks it; a text taller than its room " +
+            "runs out of its shape. Where you wrote the text, shorten it first: a slide carries " +
             "a few short points, and detail can go in the speaker notes. Where the text is the person's, ask " +
             "before cutting it. Only then make the shape larger with set_shape_box, or the text smaller, alike on " +
             "slides alike.",
@@ -46,6 +48,8 @@ export const slideDesign: GuideSource = {
 
         "Positions are in points from the slide's upper left, and read_slides gives the slide's size. Shapes " +
             "that belong together share an edge or a center, and keep the margins the placeholders keep from the " +
-            "slide's edges. What's on several slides, such as a caption or a logo, sits in the same place on each.",
+            "slide's edges. What's on several slides, such as a caption or a logo, sits in the same place on each. " +
+            "read_slides gives the shapes a slide's layout and master put on it, such as a logo or a band, " +
+            "marked `from`: keep the slide's own clear of them.",
     ].join("\n\n"),
 };

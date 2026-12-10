@@ -3,7 +3,9 @@
  * they are and what they say, a group's within it, and its speaker notes,
  * each text with where it is;
  * where each stands on the slide as laid out, turned or mirrored, and none
- * on a slide that fails to lay out; the slides of a range; stopping short at
+ * on a slide that fails to lay out; how a shape's text fits its box, and each
+ * paragraph's level, label and lines; the shapes its layout and master show
+ * beneath its own; the slides of a range; stopping short at
  * its size limit, saying where to go on; and, live, the demo's sample
  * presentation's.
  */
@@ -228,6 +230,100 @@ test("each shape stands where the slide's layout puts it, in points, turned cloc
     assert.equal(read.slides[1]!.shapes[0]!.text?.blocks[0]?.text, "Unlaid");
 });
 
+/** `node`, a shape whose text has a paragraph `index`, with that paragraph at list level `level`, 0 the outermost. */
+function leveled(node: ShapeNode, index: number, level: number): ShapeNode {
+    const blocks = ("shape" in node ? node.shape.textBody?.story.blocks : undefined) ?? [];
+    const block = blocks[index]!;
+    if ("paragraph" in block) block.paragraph.properties.props.push({ level });
+    return node;
+}
+
+test("a shape's text says how it fits its box, and each paragraph its level, and its label and lines as laid out", async () => {
+    const session = slidesSession([
+        {
+            id: "a",
+            shapes: [
+                leveled(
+                    shape("body", "Content Placeholder 2", {
+                        placeholder: "body",
+                        text: ["Revenue grew in every region", "Asia", "", "Costs fell"],
+                    }),
+                    1,
+                    1,
+                ),
+                shape("box", "TextBox 3", { text: ["Draft"] }),
+                shape("unlaid", "TextBox 4", { text: ["Not laid out"] }),
+            ],
+            texts: {
+                body: {
+                    height: 120.04,
+                    room: 100,
+                    fontScale: 0.925,
+                    lineSpaceReduction: 0.2,
+                    labels: [
+                        [0, "•"],
+                        [29, "– "],
+                    ],
+                    lines: { 0: [0, 1], 29: [2], 34: [3], 35: [4] },
+                },
+                box: { height: 14.4, room: null },
+            },
+        },
+    ]);
+    const on = (id: string, texts: string[]) => textRead([{ slide: "a" }, { shape: id }], texts, "&slide=1");
+    const [body, box, unlaid] = (await callTool(session, "read_slides", {})).slides[0]!.shapes;
+    const { at, blocks } = on("body", ["Revenue grew in every region", "Asia", "", "Costs fell"]);
+    const [revenue, asia, empty, costs] = blocks as object[];
+    assert.deepEqual(body!.text, {
+        at,
+        // Shrunk to fit, but still taller than its box.
+        fit: { height: 120, room: 100, fontScale: 0.925, lineSpacingReduction: 0.2 },
+        blocks: [
+            // Each paragraph's bullet as it shows, trimmed, and its lines where it takes more than one.
+            { ...revenue, label: "•", lines: 2 },
+            { ...asia, level: 2, label: "–" },
+            empty,
+            costs,
+        ],
+    });
+    // A text in a box that grows to fit it has no room to tell.
+    assert.deepEqual(box!.text, { ...on("box", ["Draft"]), fit: { height: 14.4 } });
+    // One the layout gives nothing of reads as written.
+    assert.deepEqual(unlaid!.text, on("unlaid", ["Not laid out"]));
+});
+
+test("the shapes a slide's layout and master show beneath its own come first, each from where it is", async () => {
+    const session = slidesSession([
+        {
+            id: "a",
+            shapes: [shape("title", "Title 1", { placeholder: "title", text: ["Q3 Results"] })],
+            placements: { title: placed(36, 20, 648, 60) },
+            beneath: { logo: placed(650, 10, 60, 30), band: placed(0, 380, 720, 25) },
+        },
+        // One that fails to lay out shows none.
+        { id: "b", beneath: { logo: placed(650, 10, 60, 30) }, unlaid: true },
+    ]);
+    const [a, b] = (await callTool(session, "read_slides", {})).slides;
+    assert.deepEqual(
+        a!.shapes.map(({ id, name, kind, from, x, y, width, height }) => ({
+            id,
+            name,
+            kind,
+            from,
+            x,
+            y,
+            width,
+            height,
+        })),
+        [
+            { id: "logo", name: "Logo 2", kind: "shape", from: "master", x: 650, y: 10, width: 60, height: 30 },
+            { id: "band", name: "Rectangle 6", kind: "shape", from: "layout", x: 0, y: 380, width: 720, height: 25 },
+            { id: "title", name: "Title 1", kind: "shape", from: undefined, x: 36, y: 20, width: 648, height: 60 },
+        ],
+    );
+    assert.deepEqual(b!.shapes, []);
+});
+
 test("a range reads its slides alone, a hidden one and one on an unnamed layout told as such", async () => {
     const session = slidesSession([
         { id: "a" },
@@ -301,6 +397,14 @@ test("live: the sample presentation read whole, and a slide of it alone", live, 
         assert.deepEqual(parseSource(paragraph!.source), { story, start: 0, end: 16, slide: 2 });
         const found = await callTool(session, "find_text", { query: "MISSION OVERVIEW" });
         assert.ok(found.matches.some((match) => "source" in match && parseSource(match.source)?.story === story));
+        // Each text of a shape says how it fits its box, and a paragraph that wraps how many lines it takes.
+        assert.deepEqual(title.text!.fit, { height: 13.2, room: 21.6 });
+        const overview = second.slides[0]!.shapes.find((shape) => said(shape)?.startsWith("The James Webb"))!;
+        assert.equal(overview.text!.blocks[0]!.lines, 4);
+        for (const slide of whole.slides) {
+            for (const shape of slide.shapes)
+                assert.ok(!shape.text || shape.text.fit!.height > 0, JSON.stringify(shape));
+        }
 
         // Every shape that shows stands where its own transform puts it, or,
         // a placeholder without one, where its slide layout's does.

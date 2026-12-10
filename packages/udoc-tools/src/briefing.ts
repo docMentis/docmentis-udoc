@@ -86,8 +86,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
         about:
             "A presentation is slides, each built on a slide layout, whose placeholders, for its title, its body and " +
             "the like, give the slide's content its place and its text its look. read_slides says what's on a slide " +
-            "and where; only render_slides shows how it looks: its colors, pictures and charts, and whether its text " +
-            "fits, and render_rect shows a part of it closer.",
+            "and where, and how tall each text is beside its box; only render_slides shows how it looks: its " +
+            "colors, pictures and charts, and render_rect shows a part of it closer.",
         edits:
             "You can change its text and how it looks, its tables and its speaker notes; where its shapes are and " +
             "their size, fill and outline, and hide or delete them; and its slides: add, copy, move, delete and " +

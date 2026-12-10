@@ -4,14 +4,18 @@ import * as z from "zod";
 import {
     CELLS,
     cellsRead,
-    type ParagraphRead,
+    type Fit,
+    fit,
+    levelOf,
     paragraphFields,
     paragraphOf,
     paragraphRead,
     says,
     type ShapeHead,
+    type ShownParagraphRead,
     shapeFields,
     shapeHead,
+    shownFields,
     type TextRead,
     textRead,
 } from "../../read.ts";
@@ -20,31 +24,46 @@ import type { TextSource } from "../../source.ts";
 import type { NotesStep, SlideStep } from "../../steps.ts";
 import { defineTool } from "../../tool.ts";
 import { type SlideTextPath, slideTextPath } from "./address.ts";
-import { type Box, type Place, placer } from "./place.ts";
+import { type Box, type SlidePage, boxOf, laidOut, round } from "./place.ts";
 import { layoutNames, slideHead } from "./slides.ts";
 
 /** The most characters of slides one call gives back, as JSON: some 15,000 tokens. */
 const LIMIT = 60_000;
 
-/** A text on a slide or in its notes, as read: a shape's, or a table cell's. */
-export type SlideTextRead = TextRead<SlideTextPath, ParagraphRead>;
+/** A text on a slide or in its notes, as read: a shape's, how it fits its box too, or a table cell's. */
+export interface SlideTextRead extends TextRead<SlideTextPath, ShownParagraphRead> {
+    fit?: Fit | undefined;
+}
+
+/** Where a shape a slide shows from its slide layout or slide master is from. */
+type Beneath = "layout" | "master";
 
 /** A shape as read: what it is, where it stands and what it says. */
 export interface ShapeRead extends ShapeHead, Partial<Box> {
+    from?: Beneath | undefined;
     placeholder?: string | undefined;
     text?: SlideTextRead | undefined;
     cells?: SlideTextRead[][] | undefined;
     shapes?: ShapeRead[] | undefined;
 }
 
-/** A text on a slide, as read: the path to it, and its paragraphs. */
+/** A text on a slide, as read: the path to it, how it fits its box, and its paragraphs. */
 export const slideText = z.object({
     at: slideTextPath.describe("The path to it, which the editing tools take: `[{ slide }, { shape }]`, say."),
-    blocks: z.array(z.object(paragraphFields)).describe("Its paragraphs, in order."),
+    fit: fit.optional(),
+    blocks: z.array(z.object({ ...paragraphFields, ...shownFields })).describe("Its paragraphs, in order."),
 });
 
 const shape = z.object({
     ...shapeFields,
+    from: z
+        .enum(["layout", "master"])
+        .optional()
+        .describe(
+            "Where a shape the slide shows from its slide layout or slide master is from: `layout` or `master`. " +
+                "These come first, beneath the slide's own, without their text, and the editing tools don't take " +
+                "them. Absent for the slide's own.",
+        ),
     placeholder: z
         .string()
         .optional()
@@ -85,12 +104,14 @@ export const presentationReadSlides = defineTool({
     description:
         "Reads the content of slides `from` to `to`, all of them by default: each slide's shapes in stacking " +
         "order, back to front, each with its id, name and kind, the placeholder it fills, its position, size and " +
-        "rotation on the slide, its text, a table's cells, a picture's alternative text and a group's shapes; and " +
-        "the slide's speaker notes. A text, a shape's or a cell's, comes with its `at`, which the editing tools " +
-        "take, and its paragraphs, each with its `start` and `end` in it. Positions are in points from the " +
-        "slide's upper left, a group's shapes' too, and `slideSize` gives the slide's size. It doesn't say how " +
-        "shapes look. On a large presentation it stops short to keep its answer short, and `next` says where to " +
-        "go on. It lays out each slide it gives, so reading a large presentation whole takes a while: " +
+        "rotation on the slide, its text, a table's cells, a picture's alternative text and a group's shapes, " +
+        "beneath them those its slide layout and slide master show on it; and the slide's speaker notes. A text, " +
+        "a shape's or a cell's, comes with its `at`, which the editing tools take, and its paragraphs, each with " +
+        "its `start` and `end` in it and its list level. A shape's text also says how it fits its box, and each " +
+        "of its paragraphs the bullet or number it shows and how many lines it takes. Positions are in points " +
+        "from the slide's upper left, a group's shapes' too, and `slideSize` gives the slide's size. It doesn't " +
+        "say how shapes look. On a large presentation it stops short to keep its answer short, and `next` says " +
+        "where to go on. It lays out each slide it gives, so reading a large presentation whole takes a while: " +
         "get_structure and find_text find the slides you need. Others may be editing as you read, which can " +
         "change what a slide holds, and its number, but never its id.",
     input: z.strictObject({
@@ -140,17 +161,20 @@ export const presentationReadSlides = defineTool({
         const sized =
             slideSize !== undefined ? { slideSize: { width: slideSize.width, height: slideSize.height } } : {};
         const layouts = layoutNames(session);
+        const parts = new Parts(session);
         const slides = [];
         let size = 0;
         for (let n = from; n <= last; n++) {
             const id = ids[n - 1]!;
             const tree = model.shapeTree({ slide: id }).dump();
-            const on = new SlideReader({ slide: id }, { slide: n }, placer(session, n));
+            const page = laidOut(session, n);
+            const on = new SlideReader({ slide: id }, { slide: n }, page);
             const inNotes = new SlideReader({ notes: id }, { slide: n, notes: true });
             const notes = notesOf(model.shapeTree({ notes: id }).dump(), inNotes);
+            const own = tree && "group" in tree.root ? tree.root.group.children.map((node) => on.shape(node)) : [];
             const slide = {
                 ...slideHead(session, id, n, layouts),
-                shapes: tree && "group" in tree.root ? tree.root.group.children.map((node) => on.shape(node)) : [],
+                shapes: [...(page ? beneath(page, () => parts.of(model.slide(id).slideLayoutId())) : []), ...own],
                 ...(notes.length > 0 ? { notes } : {}),
             };
             size += JSON.stringify(slide).length;
@@ -177,17 +201,23 @@ export function slideCells(
     return new SlideReader(step, notes ? { slide: n, notes } : { slide: n }).cells(id, table);
 }
 
+/** What a slide's layout shows of a paragraph of a shape's text, by where it starts and ends in it. */
+interface Shown {
+    label(start: number): string | undefined;
+    lines(start: number, end: number): number;
+}
+
 /** Reads the shapes on a slide, or on its notes page, and their text. */
 class SlideReader {
     readonly #step: SlideStep | NotesStep;
     readonly #where: TextSource;
-    readonly #place: Place;
+    readonly #page: SlidePage | undefined;
 
-    /** A reader of the shapes `step` reaches, their texts' sources `where`, each shape where `place` puts it. */
-    constructor(step: SlideStep | NotesStep, where: TextSource, place: Place = () => undefined) {
+    /** A reader of the shapes `step` reaches, their texts' sources `where`, each shape as `page` lays it out. */
+    constructor(step: SlideStep | NotesStep, where: TextSource, page?: SlidePage) {
         this.#step = step;
         this.#where = where;
-        this.#place = place;
+        this.#page = page;
     }
 
     /** `node` read: what it is, where it stands, what it says or its table's cells, and a group's shapes. */
@@ -209,18 +239,125 @@ class SlideReader {
         return cellsRead(table, id, [this.#step], (story, at) => this.text(story, at));
     }
 
-    /** The text of shape `id`, `story`, read. */
+    /**
+     * The text of shape `id`, `story`, read: as laid out too, where it is, how
+     * it fits its box, and each paragraph's label and lines.
+     */
     shapeText(id: string, story: TextStory): SlideTextRead {
-        return this.text(story, [this.#step, { shape: id }]);
+        const at: SlideTextPath = [this.#step, { shape: id }];
+        const body = this.#page?.textBody(id);
+        const height = body?.contentHeight();
+        if (!body || height === undefined) return this.text(story, at);
+        const labels = new Map(body.frame.paragraphLabels());
+        const { blocks } = this.text(story, at, {
+            label: (start) => labels.get(start)?.trim() || undefined,
+            lines: (start, end) =>
+                new Set(body.frame.selectionRectsOnLines(start, end).flatMap(([line]) => line ?? [])).size,
+        });
+        const room = body.frame.settings.height();
+        const scale = body.fontScale() ?? 1;
+        const reduction = body.lineSpaceReduction() ?? 0;
+        const fit = {
+            height: round(height),
+            ...(room != null ? { room: round(room) } : {}),
+            ...(scale < 1 ? { fontScale: share(scale) } : {}),
+            ...(reduction > 0 ? { lineSpacingReduction: share(reduction) } : {}),
+        };
+        return { at, fit, blocks };
     }
 
-    /** `story`, which `at` reaches, read: its paragraphs. */
-    text(story: TextStory, at: SlideTextPath): SlideTextRead {
-        return textRead(story, at, (placed) => {
+    /** `story`, which `at` reaches, read: its paragraphs, each with its level, and as `shown` shows it. */
+    text(story: TextStory, at: SlideTextPath, shown?: Shown): SlideTextRead {
+        return textRead(story, at, (placed): ShownParagraphRead | undefined => {
             const paragraph = paragraphOf(placed);
-            return paragraph && paragraphRead(story, placed, paragraph, this.#where);
+            if (!paragraph) return undefined;
+            const level = levelOf(paragraph);
+            const [start, end] = [placed.start.offset, placed.end.offset];
+            const label = shown?.label(start);
+            // Its end, the mark, too: an empty paragraph takes a line.
+            const lines = shown?.lines(start, end + 1) ?? 1;
+            return {
+                ...paragraphRead(story, placed, paragraph, this.#where),
+                ...(level > 1 ? { level } : {}),
+                ...(label !== undefined ? { label } : {}),
+                ...(lines > 1 ? { lines } : {}),
+            };
         });
     }
+
+    /** Where shape `id` stands, as laid out. */
+    #place(id: string): Box | undefined {
+        const placement = this.#page?.nodePlacement(id);
+        return placement && boxOf(...placement);
+    }
+}
+
+/** `value`, a share, to a thousandth: autofit's 92.5% as `0.925`. */
+function share(value: number): number {
+    return Math.round(value * 1000) / 1000;
+}
+
+/** A shape of a slide layout or slide master, and which. */
+interface PartShape {
+    node: ShapeNode;
+    from: Beneath;
+}
+
+/** The shapes of the presentation's slide layouts and slide masters, each part's loaded once. */
+class Parts {
+    readonly #session: WasmSession;
+    readonly #masters: { id: string; slideLayouts: { id: string }[] }[];
+    readonly #layouts = new Map<string, Map<string, PartShape>>();
+
+    constructor(session: WasmSession) {
+        this.#session = session;
+        this.#masters = session.presentation.model.slideMasters.summary();
+    }
+
+    /** The shapes of slide layout `id` and of its slide master, by id. */
+    of(id: string): Map<string, PartShape> {
+        let shapes = this.#layouts.get(id);
+        if (!shapes) {
+            const { model } = this.#session.presentation;
+            const master = this.#masters.find(({ slideLayouts }) => slideLayouts.some((layout) => layout.id === id));
+            shapes = new Map([
+                ...topOf(master && model.slideMaster(master.id).shapeTree.dump(), "master"),
+                ...topOf(model.slideLayout(id).shapeTree.dump(), "layout"),
+            ]);
+            this.#layouts.set(id, shapes);
+        }
+        return shapes;
+    }
+}
+
+/** The shapes at the top of `tree`, a part's, by id, each `from` it. */
+function topOf(tree: ShapeTree | undefined, from: Beneath): [string, PartShape][] {
+    if (!tree || !("group" in tree.root)) return [];
+    return tree.root.group.children.map((node) => [anyShape(node).id, { node, from }]);
+}
+
+/**
+ * The shapes `page` shows beneath a slide's own, from its slide layout and
+ * slide master, whose shapes `parts` gives, read where it shows any: bottom
+ * up, each with where it's from and where it stands, without its text.
+ */
+function beneath(page: SlidePage, parts: () => ReadonlyMap<string, PartShape>): ShapeRead[] {
+    const ids = page.underlayNodes();
+    if (ids.length === 0) return [];
+    const shapes = parts();
+    return ids.flatMap((id) => {
+        const shape = shapes.get(id);
+        if (!shape) return [];
+        const { nonVisual } = anyShape(shape.node);
+        const placement = nonVisual.hidden ? undefined : page.underlayPlacement(id);
+        return [
+            {
+                ...shapeHead(id, nonVisual, kindOf(shape.node)),
+                from: shape.from,
+                ...(placement && boxOf(...placement)),
+            },
+        ];
+    });
 }
 
 /**

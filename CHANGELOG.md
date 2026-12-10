@@ -99,10 +99,12 @@ listed once, by package. Its major and minor version are those of the
   `read_slides` reads a range of slides: each one's
   shapes back to front, with their names, kinds, placeholders, where they
   stand on the slide as laid out and their text, a table's cells and a
-  picture's alternative text, and its speaker notes, each text, a shape's, a
-  cell's or the notes', as `read_text` reads a Word document's, with its
-  address and its paragraphs, each with its range and where it is as a
-  `source`, and `render_slides`
+  picture's alternative text, the shapes its slide layout and master show
+  beneath them, and its speaker notes, each text, a shape's, a cell's or the
+  notes', as `read_text` reads a Word document's, with its address and its
+  paragraphs, each with its range, its list level and where it is as a
+  `source`, a shape's text with how it fits its box and each paragraph's
+  bullet or number and lines as laid out, and `render_slides`
   draws a range of slides as pictures, PNGs 1,024 pixels on their long
   side, or 512 as thumbnails, for the agent to see how they look, once the
   fonts and pictures they ask for have arrived, failing with

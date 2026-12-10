@@ -53,11 +53,14 @@ Not published yet. Its tools so far:
 - `read_slides` reads a range of slides, all by default: each slide's shapes
   back to front, by name and kind, with the placeholder each fills, its
   position, size and rotation on the slide as laid out, its text, a table's
-  cells, a picture's alternative text and a group's shapes, and the slide's
-  speaker notes. Each text, a shape's, a cell's or the notes', comes as
-  `read_text` gives a Word document's: its address, and its paragraphs, each
-  with its range. It stops short of a size limit and says where to go on. It
-  doesn't say how shapes look.
+  cells, a picture's alternative text and a group's shapes, beneath them the
+  shapes its slide layout and master show on it, and the slide's speaker
+  notes. Each text, a shape's, a cell's or the notes', comes as `read_text`
+  gives a Word document's: its address, and its paragraphs, each with its
+  range and list level. A shape's text says too how it fits its box, its
+  height beside the box's and autofit's shrink, and each paragraph's bullet
+  or number as shown and how many lines it takes. It stops short of a size
+  limit and says where to go on. It doesn't say how shapes look.
 - `render_slides` draws a range of slides as pictures, PNGs 1,024 pixels on
   their long side, or 512 as thumbnails, ten at most a call, for the model to
   see how they look: their colors and pictures, how shapes sit together,

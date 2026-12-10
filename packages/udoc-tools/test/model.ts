@@ -155,10 +155,27 @@ export interface StandInSlide {
     notes?: ShapeNode[];
     /** Where its shapes stand when it's laid out, by id: each one's box in its own space, and the transform onto the slide. */
     placements?: Record<string, [Rect, Affine]>;
+    /** Its shapes' texts as laid out, by the shape's id. */
+    texts?: Record<string, StandInText>;
+    /** The shapes of its slide layout and master shown beneath its own, bottom up, by id, each placed as `placements` are. */
+    beneath?: Record<string, [Rect, Affine]>;
     /** Whether it fails to lay out. */
     unlaid?: boolean;
     /** Its comments, each at its anchor, where it has any. */
     comments?: CommentAt<SlideCommentAnchor>[];
+}
+
+/** A shape's text as laid out, as the reads of its text body give it. */
+export interface StandInText {
+    /** How far its lines stack down, and the height its frame holds, null where it grows. */
+    height: number;
+    room: number | null;
+    fontScale?: number;
+    lineSpaceReduction?: number;
+    /** The bullet or number each paragraph that shows one shows, by the offset it starts at. */
+    labels?: [number, string][];
+    /** The lines each paragraph takes, by the offset it starts at: their indices. One line where it isn't given. */
+    lines?: Record<number, number[]>;
 }
 
 /** A theme font collection whose Latin typeface is `latin`, naming none for other scripts. */
@@ -192,6 +209,9 @@ export const PALETTE: ThemeSchemeColorPalette = {
     followedHyperlink: "#954F72",
 };
 
+/** A rect where none is read. */
+const ANY_RECT: Rect = { x0: 0, y0: 0, x1: 1, y1: 1 };
+
 /** What else a stand-in presentation holds besides its slides. */
 export interface StandInPresentation {
     /** Its slides' size in points, where it gives one. */
@@ -219,7 +239,17 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
             customShows: () => (more.shows ?? []).map((show, index) => ({ id: index, ...show })),
         },
         automation: { dump: () => more.role && { id: "automation", role: more.role } },
+        // `master`'s placeholders, a title, and a shape of its own, `logo`.
         slideMaster: (id: string) => ({
+            shapeTree: {
+                dump: () => {
+                    if (id !== "master") throw new Error("no such slide master");
+                    return shapeTree(
+                        shape("mt", "Title Placeholder 1", { placeholder: "title" }),
+                        shape("logo", "Logo 2"),
+                    );
+                },
+            },
             theme: {
                 dump: () => {
                     if (id !== "master") throw new Error("no such slide master");
@@ -240,7 +270,8 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
                 },
             ],
         },
-        // `content`'s placeholders: a title and a body, and a date, a footer and a slide number.
+        // `content`'s placeholders: a title and a body, and a date, a footer and a slide number; and a shape of its
+        // own, `band`.
         slideLayout: (id: string) => ({
             shapeTree: {
                 dump: () =>
@@ -251,6 +282,7 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
                               shape("ld", "Date Placeholder 3", { placeholder: "dateTime" }),
                               shape("lf", "Footer Placeholder 4", { placeholder: "footer" }),
                               shape("ln", "Slide Number Placeholder 5", { placeholder: "slideNumber" }),
+                              shape("band", "Rectangle 6"),
                           )
                         : shapeTree(),
             },
@@ -280,9 +312,28 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
             update: ({ pages }: { pages: { start: number } }) => {
                 if (slides[pages.start]?.unlaid) throw new Error("the slide fails to lay out");
             },
-            page: (index: number) => ({
-                nodePlacement: (id: string) => (plane === 0 ? slides[index]?.placements?.[id] : undefined),
-            }),
+            page: (index: number) => {
+                const laid = plane === 0 ? slides[index] : undefined;
+                return {
+                    nodePlacement: (id: string) => laid?.placements?.[id],
+                    underlayNodes: () => Object.keys(laid?.beneath ?? {}),
+                    underlayPlacement: (id: string) => laid?.beneath?.[id],
+                    textBody: (id: string) => {
+                        const text = laid?.texts?.[id];
+                        return {
+                            contentHeight: () => text?.height,
+                            fontScale: () => text && (text.fontScale ?? 1),
+                            lineSpaceReduction: () => text && (text.lineSpaceReduction ?? 0),
+                            frame: {
+                                settings: { height: () => (text ? text.room : undefined) },
+                                paragraphLabels: () => text?.labels ?? [],
+                                selectionRectsOnLines: (start: number) =>
+                                    (text ? (text.lines?.[start] ?? [0]) : []).map((line) => [line, ANY_RECT]),
+                            },
+                        };
+                    },
+                };
+            },
         }),
     };
     // Ids minted in turn: `id1`, `id2`, ….
