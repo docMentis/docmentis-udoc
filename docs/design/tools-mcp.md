@@ -6,9 +6,10 @@ chat as the agent works on it. What the tools give is in
 [Tools Inspection](tools-inspection.md), and how they answer on a live
 document in [Tools Live Document](tools-live-document.md).
 
-Status: proposed. Nothing is built. The MCP App's sandbox was measured in
-Claude Desktop, VS Code and ChatGPT on 2026-12-10, with a probe kept outside
-the repo; [The hosts' sandboxes](#the-hosts-sandboxes) gives what it found.
+Status: proposed. Built so far: [udoc-ui's two fixes](#fixes-in-udoc-ui).
+The MCP App's sandbox was measured in Claude Desktop, VS Code and ChatGPT on
+2026-12-10, with a probe kept outside the repo;
+[The hosts' sandboxes](#the-hosts-sandboxes) gives what it found.
 
 ## The package
 
@@ -200,17 +201,21 @@ licensing decision. The server's own sessions license as any Node host's.
 
 ## Fixes in udoc-ui
 
-The probe found two faults, which matter outside MCP too:
+The probe found two faults, which mattered outside MCP too, and both are
+fixed:
 
-- **An empty license domain in a `srcdoc` frame.** The worker takes the
-  domain from `location.hostname` (`WorkerClient.ts`), which is `""` in a
-  `srcdoc` iframe while `self.origin` is the embedder's, so `open` fails
+- **An empty license domain in a `srcdoc` frame.** The domain was
+  `location.hostname`, which is `""` in a `srcdoc` iframe, so `open` failed
   with "permit issued for '127.0.0.1', not ''". None of the three hosts loads
-  a view that way, but a page that embeds the viewer can. The fix falls back
-  to `self.origin`'s host.
-- **`create` never settles when the policy blocks its worker**, seen locally
-  and in VS Code without `blob:`. It should reject, naming the cause, soon
-  enough for the view to fall back.
+  a view that way, but a page that embeds the viewer can. It falls back now
+  to the host of the origin the frame shares with its parent. A sandbox
+  without `allow-same-origin` has no domain at all, and still can't open.
+- **`create` never settled when the policy blocked its worker**, seen locally
+  and in VS Code without `blob:`: the worker's error rejected the first wasm
+  candidate, and the next went to a worker that would never answer. A worker
+  that never starts now rejects every request, and `create` rejects as
+  `unsupported` in a few seconds, saying the policy must allow `blob:`
+  workers.
 
 ## How it was measured
 
@@ -228,11 +233,10 @@ same way.
 
 ## Order
 
-1. udoc-ui's two fixes.
-2. The stdio server, one document per connection, with an e2e suite on a real
+1. The stdio server, one document per connection, with an e2e suite on a real
    MCP client and the real engine.
-3. The view: the viewer, and the pages as pictures behind it.
-4. The remote handler, dogfooded in shockwave.
+2. The view: the viewer, and the pages as pictures behind it.
+3. The remote handler, dogfooded in shockwave.
 
 Later: a `.mcpb` bundle for Claude Desktop, and an entry in the MCP Registry.
 

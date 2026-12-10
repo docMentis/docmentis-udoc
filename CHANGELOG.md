@@ -6,6 +6,17 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-viewer and udoc-editor
+
+#### Fixed
+
+- A viewer or editor in a frame its page writes, a `srcdoc` or `about:blank`
+  iframe, opens documents. It took the frame's domain to be empty, so the
+  permit, issued for the page's domain, was refused.
+- `create` rejects as `unsupported` where a Content Security Policy blocks
+  its render worker, saying the policy must allow `blob:` workers. It never
+  settled.
+
 ## [0.9.0] - 2026-12-09
 
 Built on `@docmentis/udoc-wasm` 0.9.0.

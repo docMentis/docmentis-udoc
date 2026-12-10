@@ -283,13 +283,24 @@ function getOrCreateDistinctId(): string | undefined {
 }
 
 /**
+ * The page's domain: its hostname, or in a frame its parent wrote (`srcdoc`,
+ * `about:blank`), which has none, the host of the origin it shares with that
+ * parent. Empty under an opaque origin, a sandbox without `allow-same-origin`,
+ * which has no domain at all.
+ */
+function pageDomain(): string {
+    if (window.location.hostname) return window.location.hostname;
+    return window.origin === "null" ? "" : new URL(window.origin).hostname;
+}
+
+/**
  * What a session this page starts is started with: `options`, as the embedder
  * declared them, the page's own domain, and the `wrapper` it runs in.
  */
 export function sessionConfigOf(options: LicenseOptions, wrapper: Wrapper): SessionConfig {
     const distinctId = options.disableTelemetry ? undefined : getOrCreateDistinctId();
     return {
-        domain: typeof window === "undefined" ? "unknown" : window.location.hostname,
+        domain: typeof window === "undefined" ? "unknown" : pageDomain(),
         wrapper: wrapper.name,
         wrapperVersion: wrapper.version,
         ...(options.license !== undefined ? { license: options.license } : {}),
@@ -311,6 +322,9 @@ export function sessionConfigOf(options: LicenseOptions, wrapper: Wrapper): Sess
 export class WorkerClient {
     readonly #worker: Worker;
     readonly #pending = new Map<number, Pending>();
+    /** Why the worker never started, once that's known: every request rejects
+     *  with it, as nothing will answer. */
+    #notStarted: UDocError | undefined;
     /** What each session is started with. Fixed for the client's life — a
      *  license change means a new client. */
     readonly #config: SessionConfig;
@@ -391,8 +405,20 @@ export class WorkerClient {
             options.googleFontEndpoint === undefined ? CSS2_ENDPOINT : new URL(options.googleFontEndpoint).href;
         this.#enableCanvasFonts = options.enableCanvasFonts !== false;
         worker.onmessage = (ev: MessageEvent<WorkerOutbound>) => this.#onMessage(ev.data);
-        worker.onerror = (ev) =>
-            this.#failAll(new UDocError("crashed", ev instanceof ErrorEvent ? ev.message : "worker error"));
+        worker.onerror = (ev) => {
+            if (ev instanceof ErrorEvent) {
+                this.#failAll(new UDocError("crashed", ev.message));
+                return;
+            }
+            // A bare Event is a worker whose script never ran: a Content
+            // Security Policy blocked it, or it wasn't found.
+            this.#notStarted = new UDocError(
+                "unsupported",
+                "The render worker didn't start. Where a Content Security Policy applies, it must " +
+                    "allow blob: workers, in worker-src or else script-src.",
+            );
+            this.#failAll(this.#notStarted);
+        };
     }
 
     /**
@@ -2562,6 +2588,7 @@ export class WorkerClient {
         transfer?: Transferable[],
         changesDocument = MUTATING_REQUESTS.has(msg.type),
     ): Promise<unknown> {
+        if (this.#notStarted) return Promise.reject(this.#notStarted);
         const _id = this.#nextId++;
         const promise = new Promise<unknown>((resolve, reject) => {
             this.#pending.set(_id, { resolve, reject });
