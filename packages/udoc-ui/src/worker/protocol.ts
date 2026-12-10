@@ -984,14 +984,16 @@ export interface GetCellContentRequest {
 }
 
 /**
- * Where the cells an A1 range names stand on the sheet shown: the range measured,
- * grown over the merged cells it meets, and its rectangles, each with its page
- * and in that page's points. A range on another sheet has none. Rejects as the
- * engine refuses the range.
+ * Where the cells an A1 range names stand, on the sheet shown for a range naming
+ * none: the range measured, grown over the merged cells it meets, and its
+ * rectangles, each with its page and in that page's points. A range on a sheet
+ * that isn't shown has none unless `anySheet`. Rejects as the engine refuses the
+ * range.
  */
 export interface GetCellRectsRequest {
     type: "getCellRects";
     range: string;
+    anySheet?: boolean;
 }
 
 /**

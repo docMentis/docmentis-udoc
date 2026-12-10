@@ -3,7 +3,6 @@ import * as z from "zod";
 
 import { commentRead } from "../../comments.ts";
 import { ToolError } from "../../error.ts";
-import { VIEWER } from "../../search.ts";
 import { defineTool } from "../../tool.ts";
 import { type Area, areaOf, columnName, onSheet, overlap, placeOf, rangeOf, sheetNamed } from "./a1.ts";
 import { commentsOn } from "./comments.ts";
@@ -136,7 +135,7 @@ export const spreadsheetReadCells = defineTool({
                 break;
             }
             const block = { ...area, top, bottom: Math.min(area.bottom, top + step - 1) };
-            const content = session.spreadsheet.cellContent(VIEWER, onSheet(name, rangeOf(block)));
+            const content = session.spreadsheet.cellContent(onSheet(name, rangeOf(block)));
             for (const [index, cells] of content.entries()) {
                 const read = rowRead(top + index, area.left, cells, notes);
                 if (!read) continue;

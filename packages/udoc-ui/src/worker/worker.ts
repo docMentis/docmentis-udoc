@@ -1613,6 +1613,38 @@ function rasterOf(img: PageImage): ThumbnailResult {
 }
 
 /**
+ * Where the cells `range` names stand: on the sheet shown for a range naming
+ * none, and on a sheet that isn't shown, nowhere unless `anySheet` — an
+ * overlay draws over the sheet shown only.
+ */
+function cellRectsOf(
+    s: WasmSession,
+    range: string,
+    anySheet: boolean,
+): ReturnType<WasmSession["spreadsheet"]["cellRects"]> {
+    const measured = s.spreadsheet.cellRects(onShownSheet(s, range));
+    const shown = s.planeName(s.currentPlane(VIEWER)) ?? "";
+    return anySheet || sheetOf(measured.range) === shown ? measured : { range: measured.range, rects: [] };
+}
+
+/** A1 text `range`, on the sheet shown where it names none, as the engine takes a range. */
+function onShownSheet(s: WasmSession, range: string): string {
+    // A sheet's name may hold a `!`, but the cells after it never do.
+    if (range.includes("!")) return range;
+    const shown = s.planeName(s.currentPlane(VIEWER)) ?? "";
+    return `'${shown.replace(/'/gu, "''")}'!${range}`;
+}
+
+/**
+ * The sheet a range the engine measured names, unquoted — it quotes a name
+ * only where it must, doubling its `'`.
+ */
+function sheetOf(range: string): string {
+    const name = range.slice(0, range.lastIndexOf("!"));
+    return name.startsWith("'") ? name.slice(1, -1).replace(/''/gu, "'") : name;
+}
+
+/**
  * The plane roster of `s` (the sheet tabs): count + active + each plane's name,
  * tab colour, kind, visibility and sheet layout mode — the colour, kind and
  * mode of the sheets loaded so far, the rest following from the sheet walk. A
@@ -2545,15 +2577,17 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 break;
             }
             case "getCellContent": {
-                // A pure read: the cells an A1 range names, as plain values; the
-                // engine loads their sheet. A refusal throws, and rejects.
-                reply(id, session ? session.spreadsheet.cellContent(VIEWER, msg.range) : null);
+                // A pure read: the cells an A1 range names, on the sheet shown for
+                // one naming none, as plain values; the engine loads their sheet. A
+                // refusal throws, and rejects.
+                reply(id, session ? session.spreadsheet.cellContent(onShownSheet(session, msg.range)) : null);
                 break;
             }
             case "getCellRects": {
-                // A pure read of the layout: where an A1 range stands on the sheet
-                // shown, page by page. A refusal throws, and rejects.
-                reply(id, session ? session.spreadsheet.cellRects(VIEWER, msg.range) : null);
+                // Where an A1 range stands on its sheet, page by page; the engine
+                // composes the sheet if it isn't shown. A refusal throws, and
+                // rejects.
+                reply(id, session ? cellRectsOf(session, msg.range, msg.anySheet === true) : null);
                 break;
             }
             case "selectTableRows":

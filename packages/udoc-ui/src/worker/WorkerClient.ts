@@ -1452,13 +1452,17 @@ export class WorkerClient {
     }
 
     /**
-     * Where the cells an A1 range names stand on the sheet shown: the range
-     * measured, grown over the merged cells it meets, and its rectangles, each
-     * with its page and in that page's points. A pure read; rejects as the
-     * engine refuses the range.
+     * Where the cells an A1 range names stand, on the sheet shown for a range
+     * naming none: the range measured, grown over the merged cells it meets,
+     * and its rectangles, each with its page and in that page's points. A range
+     * on a sheet that isn't shown has none unless `anySheet`. A read; rejects
+     * as the engine refuses the range.
      */
-    cellRects(range: string): Promise<{ range: string; rects: { page: number; rect: PageRect }[] }> {
-        return this.#send({ type: "getCellRects", range }) as Promise<{
+    cellRects(
+        range: string,
+        anySheet?: boolean,
+    ): Promise<{ range: string; rects: { page: number; rect: PageRect }[] }> {
+        return this.#send({ type: "getCellRects", range, anySheet }) as Promise<{
             range: string;
             rects: { page: number; rect: PageRect }[];
         }>;

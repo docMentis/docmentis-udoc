@@ -115,8 +115,9 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
         about:
             "A workbook is sheets of cells, a cell named by its sheet and its A1 address, such as `B3`. " +
             "get_structure gives its sheets, each with its used range, its tables and its charts and pictures, and " +
-            "the names it defines; find_text finds text in its cells, and read_cells reads a range of them as they " +
-            "display, with their formulas. Nothing shows how they look.",
+            "the names it defines; find_text finds text in its cells, read_cells reads a range of them as they " +
+            "display, with their formulas, and render_range shows how a range looks, with the charts and pictures " +
+            "over it.",
         edits:
             "You can leave comments on its cells and answer them. You can't yet change a cell, a formula, a format " +
             "or a sheet.",

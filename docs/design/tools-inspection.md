@@ -21,9 +21,11 @@ Status: proposed. Built so far:
 - render_slides, render_pages, render_image and render_rect, but for `grid`
   and `marks`, which are P1. render_rect's picture comes with the rect it
   drew, cut to the page, and its scale, the rect's corner being the page's
-  point at its upper left. render_range waits for the engine to measure a
-  range on any sheet, not only the one a viewer shows. Its column letters and
-  row numbers wait for the engine to draw them; the UI draws its own.
+  point at its upper left.
+- render_range, its range measured on its own sheet, shown or not, and drawn
+  as one picture in Normal view or one a printed page in Page Layout view; a
+  chartsheet whole. Its column letters and row numbers wait for the engine to
+  draw them; the UI draws its own.
 
 ## Three facets
 

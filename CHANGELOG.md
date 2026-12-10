@@ -127,10 +127,13 @@ listed once, by package. Its major and minor version are those of the
   `render_pages` draws a Word document's or a PDF's pages as `render_slides`
   draws slides, a Word document's as Print Layout shows them and a PDF's
   turned as they're turned, and `render_image` an image's, never with more
-  pixels than it has; `render_rect` draws a rect of a slide, a page or an
-  image, in its points or the image's pixels, as a picture 1,024 pixels on
-  its long side, zoomed in up to 8 to a point or to one of the image's
-  pixels, and gives back the rect it drew and its scale;
+  pixels than it has; `render_range` draws a range of a sheet's cells as the
+  sheet shows it, with the charts and pictures over it, whichever sheet is
+  shown, one picture in Normal view or one a printed page in Page Layout
+  view, and a chartsheet whole; `render_rect` draws a rect of a slide, a
+  page or an image, in its points or the image's pixels, as a picture 1,024
+  pixels on its long side, zoomed in up to 8 to a point or to one of the
+  image's pixels, and gives back the rect it drew and its scale;
   `find_text` finds text in a PDF, a presentation, a Word document or a
   workbook, each match with its page and the words around it, and the path to
   its text and its `source`, or in a workbook its sheet and its cell;
@@ -204,6 +207,9 @@ listed once, by package. Its major and minor version are those of the
   `building-slides`, `word-styles` and `comments` so far, each by its name and
   when to read it, and `readGuide(name)` gives one whole, for a host to offer
   the model to read when it needs one. Both are markdown.
+- `getCellRects(range, { anySheet: true })` measures a range on a sheet that
+  isn't shown too, where it stands on its own sheet, which is laid out for
+  it; without the option, such a range has no rectangles, as before.
 
 #### Changed
 
@@ -233,7 +239,7 @@ listed once, by package. Its major and minor version are those of the
   editor do, with their tools: `get_editor_state`, `get_structure`,
   `list_slide_layouts`, `read_slides`, `render_slides`,
   `read_text`, `read_cells`, `read_pages`, `render_pages`, `render_image`,
-  `render_rect`, `find_text`, `list_comments`,
+  `render_range`, `render_rect`, `find_text`, `list_comments`,
   `find_and_replace_text`,
   `insert_text`, `delete_text`, `replace_text`, `patch_character_properties`,
   `clear_character_properties`, `patch_paragraph_properties`,

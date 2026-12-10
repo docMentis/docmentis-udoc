@@ -121,7 +121,7 @@ export async function pagesRendered(
 }
 
 /** Page `index` of `plane` rendered whole, as it shows, turned as it's turned, `long` pixels on its long side. */
-function pagePicture(session: WasmSession, plane: number, index: number, long: number) {
+export function pagePicture(session: WasmSession, plane: number, index: number, long: number) {
     const { width, height } = session.pageDisplaySize(plane, index);
     const scale = long / Math.max(width, height);
     return png(session.exportPageToBytes(plane, index, { png: { scale } }));

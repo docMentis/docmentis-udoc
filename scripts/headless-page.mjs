@@ -253,6 +253,8 @@ async function workbook(Class, label) {
         const [{ page, rect }] = block.rects;
         expect(page === 0 && rect.x1 > rect.x0 && rect.y1 > rect.y0 && rect.x0 > 0, `${JSON.stringify(rect)}`);
         // The title's merged cells: a cell in them measures as the merge.
+        const anySheet = await ui.getCellRects("bd107:BB103", { anySheet: true });
+        expect(JSON.stringify(anySheet) === JSON.stringify(block), `on any sheet ${JSON.stringify(anySheet)}`);
         const merged = await ui.getCellRects("B3");
         expect(!merged.range.endsWith("!B3"), `a merged cell measured as ${merged.range}`);
         await rejectsWith(ui.getCellRects("Nowhere!A1"), "invalidRequest");

@@ -40,6 +40,7 @@ import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
 import { spreadsheetGetStructure } from "./tools/spreadsheet/get-structure.ts";
 import { spreadsheetReadCells } from "./tools/spreadsheet/read-cells.ts";
+import { spreadsheetRenderRange } from "./tools/spreadsheet/render-range.ts";
 import { undo } from "./tools/undo.ts";
 import { wordprocessingComments } from "./tools/wordprocessing/comments.ts";
 import { wordprocessingFindText } from "./tools/wordprocessing/find-text.ts";
@@ -73,6 +74,7 @@ const CATALOG = [
     wordprocessingRenderPages,
     portableRenderPages,
     imageRenderImage,
+    spreadsheetRenderRange,
     presentationRenderRect,
     wordprocessingRenderRect,
     portableRenderRect,

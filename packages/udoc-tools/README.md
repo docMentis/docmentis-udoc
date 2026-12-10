@@ -91,6 +91,12 @@ Not published yet. Its tools so far:
   Layout shows them, laid out as far as the last, a PDF's as they show,
   turned as they're turned. `render_image` draws an image's pages so, never
   with more pixels than it has.
+- `render_range`, in a workbook, draws a range of a sheet's cells, its used
+  range by default, as the sheet shows it, with the charts and pictures over
+  it, as `render_slides` draws slides, up to 8 pixels to a point: one picture
+  in Normal view, and in Page Layout view one for each printed page it
+  reaches. A chartsheet draws whole. It measures the range on its own sheet,
+  whichever one the view shows, and leaves the view where it was.
 - `render_rect` draws a rect of a slide, a page or an image, in its points or
   an image's pixels from its top left corner as it shows, to see a part
   closer: a picture 1,024 pixels on its long side, zoomed in up to 8 pixels

@@ -73,8 +73,7 @@ function workbook(
                 },
                 sheet,
             },
-            cellContent: (viewer: number, range: string) => {
-                assert.equal(viewer, 0);
+            cellContent: (range: string) => {
                 fetched.push(range);
                 const [, name, a1] = /^'(.*)'!(.*)$/u.exec(range)!;
                 assert.equal(name, "Sales");

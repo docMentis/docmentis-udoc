@@ -1069,10 +1069,12 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * with the index of the page it is on and in that page's points, the space
      * an overlay frame and {@link goToRect} take: one in Normal view, one per
      * printed page the range reaches in Page Layout view. A range on a sheet
-     * that isn't shown has none, as no page shows it. The rectangles hold
-     * until the sheet changes — a column widened, a row inserted, its view
-     * switched — so read them again on `"document:edited"` and
-     * `"sheetView:changed"`.
+     * that isn't shown has none, as no page shows it, unless
+     * `options.anySheet`: then it is measured where it stands on its own sheet,
+     * which is laid out for it, as it will show once its sheet is shown. The
+     * rectangles hold until the sheet changes — a column widened, a row
+     * inserted, its view switched — so read them again on `"document:edited"`
+     * and `"sheetView:changed"`.
      *
      * Rejects with no workbook open, or for text that isn't an A1 range, a name
      * no sheet has, a chartsheet, or a range past the sheet's last row or
@@ -1080,11 +1082,12 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      */
     async getCellRects(
         range: GridRangeAddress,
+        options?: { anySheet?: boolean },
     ): Promise<{ range: GridRangeAddress; rects: { page: number; rect: PageRect }[] }> {
         if (this.shell.getState().docType !== "spreadsheet") {
             throw new Error("getCellRects: the open document isn't a workbook");
         }
-        return this.shell.getCellRects(range);
+        return this.shell.getCellRects(range, options);
     }
 
     /**
