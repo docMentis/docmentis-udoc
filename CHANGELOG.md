@@ -10,6 +10,7 @@ listed once, by package. Its major and minor version are those of the
 
 #### Added
 
+- A PowerPoint 97–2003 presentation's speaker notes and comments are read.
 - A Word 97–2003 document's tracked changes, bookmarks and table styles are
   read. Its numbering styles and tracked formatting changes aren't read yet.
 
