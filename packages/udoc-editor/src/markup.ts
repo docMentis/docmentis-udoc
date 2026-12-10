@@ -70,17 +70,19 @@ const ARROWHEAD: PaintLineEnd = { kind: "triangle", width: "medium", length: "me
 function labelBody(story: string, size: number, color: PaintColor): TextBody {
     return {
         properties: { anchor: "center" },
-        story: {
-            id: story,
-            blocks: [
-                {
-                    paragraph: {
-                        properties: { props: [{ align: "center" }] },
-                        end: { mark: { properties: { props: [{ size }, { fill: { solid: color } }] } } },
-                        spans: [],
+        content: {
+            story: {
+                id: story,
+                blocks: [
+                    {
+                        paragraph: {
+                            properties: { props: [{ align: "center" }] },
+                            end: { mark: { properties: { props: [{ size }, { fill: { solid: color } }] } } },
+                            spans: [],
+                        },
                     },
-                },
-            ],
+                ],
+            },
         },
     };
 }
@@ -131,17 +133,19 @@ export function markupTextBox(
             style: null,
             textBody: {
                 properties: { wrap: "square" },
-                story: {
-                    id: story,
-                    blocks: [
-                        {
-                            paragraph: {
-                                properties: { props: [] },
-                                end: { mark: { properties } },
-                                spans: [{ regular: { properties, text } }],
+                content: {
+                    story: {
+                        id: story,
+                        blocks: [
+                            {
+                                paragraph: {
+                                    properties: { props: [] },
+                                    end: { mark: { properties } },
+                                    spans: [{ regular: { properties, text } }],
+                                },
                             },
-                        },
-                    ],
+                        ],
+                    },
                 },
             },
             textTransform: null,
@@ -350,17 +354,19 @@ export function markupTable(
                     properties: { margins: { top: end, bottom: end, left: side, right: side } },
                     body: {
                         properties: {},
-                        story: {
-                            id: story,
-                            blocks: [
-                                {
-                                    paragraph: {
-                                        properties: { props: [] },
-                                        end: { mark: { properties: { props: [{ size: textSize }] } } },
-                                        spans: [],
+                        content: {
+                            story: {
+                                id: story,
+                                blocks: [
+                                    {
+                                        paragraph: {
+                                            properties: { props: [] },
+                                            end: { mark: { properties: { props: [{ size: textSize }] } } },
+                                            spans: [],
+                                        },
                                     },
-                                },
-                            ],
+                                ],
+                            },
                         },
                     },
                 },

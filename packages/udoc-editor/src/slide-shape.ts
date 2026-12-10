@@ -80,7 +80,9 @@ function ownLine(shape: GalleryShape, fill: PaintFill | null): PaintLine | null 
 function emptyBody(story: string): TextBody {
     return {
         properties: { anchor: "center" },
-        story: { id: story, blocks: [{ paragraph: { properties: { props: [{ align: "center" }] }, spans: [] } }] },
+        content: {
+            story: { id: story, blocks: [{ paragraph: { properties: { props: [{ align: "center" }] }, spans: [] } }] },
+        },
     };
 }
 
@@ -114,16 +116,18 @@ export function slideTextBox(id: string, story: string, text: string, p0: ShapeP
             style: null,
             textBody: {
                 properties: { wrap: "square", autoFit: "shape" },
-                story: {
-                    id: story,
-                    blocks: [
-                        {
-                            paragraph: {
-                                properties: { props: [] },
-                                spans: [{ regular: { properties: { props: [] }, text } }],
+                content: {
+                    story: {
+                        id: story,
+                        blocks: [
+                            {
+                                paragraph: {
+                                    properties: { props: [] },
+                                    spans: [{ regular: { properties: { props: [] }, text } }],
+                                },
                             },
-                        },
-                    ],
+                        ],
+                    },
                 },
             },
             textTransform: null,

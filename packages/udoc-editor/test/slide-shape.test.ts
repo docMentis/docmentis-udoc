@@ -7,10 +7,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { PaintFill, Shape, ShapeConnector, ShapeNode } from "@docmentis/udoc-wasm";
+import type { PaintFill, Shape, ShapeConnector, ShapeNode, TextBody, TextStory } from "@docmentis/udoc-wasm";
 
 import type { GalleryShape } from "../src/shape-gallery.ts";
 import { slideShape, slideShapeColors } from "../src/slide-shape.ts";
+
+/** The story `body` holds alone. */
+function storyOf(body: TextBody | null | undefined): TextStory | undefined {
+    const content = body?.content;
+    return content && "story" in content ? content.story : undefined;
+}
 
 /** The gallery's shapes these place, as it describes them. */
 const GALLERY: Readonly<Record<string, GalleryShape>> = {
@@ -98,9 +104,9 @@ test("a shape spans the drag, unflipped, filled and outlined from the theme", ()
 
 test("a shape holds an empty paragraph, centred both ways", () => {
     const shape = shapeOf(slideShape("1-1", "1-2", gallery("ellipse"), { x: 10, y: 20 }, { x: 110, y: 70 }));
-    assert.equal(shape.textBody?.story.id, "1-2");
+    assert.equal(storyOf(shape.textBody)?.id, "1-2");
     assert.equal(shape.textBody?.properties.anchor, "center");
-    const [block] = shape.textBody?.story.blocks ?? [];
+    const [block] = storyOf(shape.textBody)?.blocks ?? [];
     assert.ok(block && "paragraph" in block);
     assert.deepEqual(block.paragraph.spans, []);
     assert.deepEqual(block.paragraph.properties, { props: [{ align: "center" }] });
@@ -111,7 +117,7 @@ test("an arc or a bracket is styled as a line is, and still holds text", () => {
     assert.equal(bracket.style?.lineRef.index, 1);
     assert.equal(bracket.style?.fillRef.index, 0);
     assert.deepEqual(bracket.style?.fontRef.color, { base: { scheme: "text1" }, transforms: [] });
-    assert.equal(bracket.textBody?.story.id, "1-2");
+    assert.equal(storyOf(bracket.textBody)?.id, "1-2");
 });
 
 test("a line is a connector running the way it was dragged", () => {

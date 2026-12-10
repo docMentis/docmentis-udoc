@@ -33,6 +33,21 @@ listed once, by package. Its major and minor version are those of the
   protected by the same password. In udoc-node, one opened with no format
   has no `docType` or `sourceFormat` until `authenticate` unlocks it.
 
+#### Changed
+
+- A text body (`TextBody`) holds its story under `content`, as
+  `{ story }`. The first box of a chain of linked text boxes holds
+  `{ chainStart }`, and a box continuing a chain holds
+  `{ chainNext: { story, sequence } }`, naming the first box's story and
+  holding none of its own. A body used to hold its story as `story`.
+
+#### Fixed
+
+- A Word document's linked text boxes show their text running on from one
+  box to the next, and stay linked when the document is saved. The boxes
+  after the first showed nothing, and were saved unlinked. A click in a box
+  after the first selects the box; the text is edited in the first.
+
 ## [0.8.32] - 2026-12-06
 
 Built on `@docmentis/udoc-wasm` 0.8.35.

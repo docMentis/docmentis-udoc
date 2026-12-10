@@ -8,7 +8,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { PaintColor, PaintFill, Shape, ShapeGraphicFrame, ShapeNode, Table } from "@docmentis/udoc-wasm";
+import type {
+    PaintColor,
+    PaintFill,
+    Shape,
+    ShapeGraphicFrame,
+    ShapeNode,
+    Table,
+    TextBody,
+    TextStory,
+} from "@docmentis/udoc-wasm";
 
 import {
     markupLineWeight,
@@ -20,6 +29,12 @@ import {
 } from "../src/markup.ts";
 import type { MarkupPaint, MarkupTablePaint } from "../src/markup.ts";
 import type { GalleryShape } from "../src/shape-gallery.ts";
+
+/** The story `body` holds alone. */
+function storyOf(body: TextBody | null | undefined): TextStory | undefined {
+    const content = body?.content;
+    return content && "story" in content ? content.story : undefined;
+}
 
 /** A page of a screenshot's size, in points. */
 const PAGE = { width: 1440, height: 810 };
@@ -108,9 +123,9 @@ test("a box takes a label: an empty paragraph, centred, in the text's color", ()
     const box = shapeOf(
         markupShape("1-1", "1-2", gallery("ellipse"), { x: 10, y: 20 }, { x: 110, y: 70 }, PAGE, PAINT),
     );
-    assert.equal(box.textBody?.story.id, "1-2");
+    assert.equal(storyOf(box.textBody)?.id, "1-2");
     assert.equal(box.textBody?.properties.anchor, "center");
-    const [block] = box.textBody?.story.blocks ?? [];
+    const [block] = storyOf(box.textBody)?.blocks ?? [];
     assert.ok(block && "paragraph" in block);
     assert.deepEqual(block.paragraph.spans, []);
     assert.deepEqual(block.paragraph.properties, { props: [{ align: "center" }] });
@@ -159,7 +174,7 @@ test("any gallery shape but a line is a box across the drag, with a label", () =
     assert.equal(star.properties.transform?.flipH, false);
     assert.equal(star.properties.transform?.flipV, false);
     assert.deepEqual(star.properties.fill, FILL);
-    assert.equal(star.textBody?.story.id, "1-2");
+    assert.equal(storyOf(star.textBody)?.id, "1-2");
     assert.equal(star.nonVisual.name, "Star: 5 Points");
 });
 
@@ -184,7 +199,7 @@ test("a text box is in the color it's given, with no fill or outline", () => {
     const box = shapeOf(markupTextBox("1-1", "1-2", "Text", { x: 10, y: 20 }, { x: 410, y: 270 }, PAGE, TEXT));
     assert.equal(box.properties.fill, "none");
     assert.equal(box.properties.line, null);
-    const [block] = box.textBody?.story.blocks ?? [];
+    const [block] = storyOf(box.textBody)?.blocks ?? [];
     assert.ok(block && "paragraph" in block);
     assert.deepEqual(block.paragraph.end, {
         mark: { properties: { props: [{ size: 27 }, { fill: { solid: TEXT } }] } },
@@ -246,7 +261,7 @@ test("a table's cells are set at a label's size, with a deck's margins scaled al
     const [cell] = row.regular.cells;
     assert.ok(cell && "regular" in cell);
     assert.deepEqual(cell.regular.properties?.margins, { top: 5.4, bottom: 5.4, left: 10.8, right: 10.8 });
-    const [block] = cell.regular.body.story.blocks;
+    const [block] = storyOf(cell.regular.body)?.blocks ?? [];
     assert.ok(block && "paragraph" in block);
     assert.deepEqual(block.paragraph.end, { mark: { properties: { props: [{ size: 27 }] } } });
 });
@@ -294,7 +309,9 @@ test("a table puts the caret at the start of its first cell", () => {
                 cellText: {
                     table: model.id,
                     cell: { row: row.regular.id, column: model.columns[0]?.id },
-                    text: { range: { story: cell.regular.body.story.id, anchor: { offset: 0 }, focus: { offset: 0 } } },
+                    text: {
+                        range: { story: storyOf(cell.regular.body)?.id, anchor: { offset: 0 }, focus: { offset: 0 } },
+                    },
                 },
             },
         ],
