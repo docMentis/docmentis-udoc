@@ -59,7 +59,7 @@ function presentationOf(found: [number, number][], execute?: (command: UDocComma
         shape: {
             id: "box",
             nonVisual: { name: "TextBox 1", placeholder: null, hidden: false },
-            textBody: { story: { id: "story", blocks: [bold("Q3 and Q3")] } },
+            textBody: { content: { story: { id: "story", blocks: [bold("Q3 and Q3")] } } },
         },
     } as unknown as ShapeNode;
     const selection: UDocSelection = { presentation: { slides: { ids: ["s1"] } } };

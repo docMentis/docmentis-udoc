@@ -53,9 +53,8 @@ function picture(id: string, name: string, alt: string | null): ShapeNode {
 
 /** The story of cell `row`, `column` of `grid`, counting from 0. */
 function cellStory(grid: Table, row: number, column: number): TextStory {
-    return (grid.rows[row] as { regular: { cells: { regular: { body: { story: TextStory } } }[] } }).regular.cells[
-        column
-    ]!.regular.body.story;
+    return (grid.rows[row] as { regular: { cells: { regular: { body: { content: { story: TextStory } } } }[] } })
+        .regular.cells[column]!.regular.body.content.story;
 }
 
 /** What get_structure gives in a Word document. */

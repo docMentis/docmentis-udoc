@@ -25,6 +25,7 @@ import {
 import { anyShape, kindOf, shapesOf } from "../../shapes.ts";
 import type { TextSource } from "../../source.ts";
 import type { NotesStep, SlideStep } from "../../steps.ts";
+import { bodyStory } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 import { type SlideTextPath, slideTextPath } from "./address.ts";
 import { type SlidePage, laidOut } from "./place.ts";
@@ -321,7 +322,7 @@ function beneath(page: SlidePage, parts: () => ReadonlyMap<string, PartShape>): 
 function notesOf(tree: ShapeTree | undefined, reader: SlideReader): SlideTextRead[] {
     const notes = [];
     for (const { id, nonVisual, textBody } of tree ? shapesOf(tree) : []) {
-        const story = textBody?.story;
+        const story = bodyStory(textBody);
         if (nonVisual.placeholder?.kind === "body" && says(story)) notes.push(reader.shapeText(id, story, undefined));
     }
     return notes;

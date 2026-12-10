@@ -19,6 +19,7 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
+import { bodyStory } from "../../../src/text.ts";
 import { live, withSample } from "../../live.ts";
 import { VERSION, executing, said, shape, slidesSession, tableFrame, textRead } from "../../model.ts";
 
@@ -96,17 +97,19 @@ test("rows and columns are inserted like those beside them, ids minted, nothing 
     await callTool(session, "add_table_columns", { at: [{ slide: "s1" }], table: "tbl", column: 9, count: 2 });
     const empty = (story: string) => ({
         body: {
-            story: {
-                id: story,
-                blocks: [
-                    {
-                        paragraph: {
-                            properties: { props: [] },
-                            end: { mark: { properties: { props: [] } } },
-                            spans: [],
+            content: {
+                story: {
+                    id: story,
+                    blocks: [
+                        {
+                            paragraph: {
+                                properties: { props: [] },
+                                end: { mark: { properties: { props: [] } } },
+                                spans: [],
+                            },
                         },
-                    },
-                ],
+                    ],
+                },
             },
         },
     });
@@ -336,7 +339,7 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
             assert.ok(first && "regular" in first);
             return first.regular.cells.map((cell) => {
                 assert.ok("regular" in cell);
-                const [block] = cell.regular.body.story.blocks;
+                const [block] = bodyStory(cell.regular.body)!.blocks;
                 assert.ok(block && "paragraph" in block);
                 const [span] = block.paragraph.spans;
                 return span && "regular" in span ? span.regular.properties.props : undefined;

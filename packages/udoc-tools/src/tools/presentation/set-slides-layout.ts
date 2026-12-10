@@ -1,7 +1,7 @@
 import * as z from "zod";
 
 import { shapesOf } from "../../shapes.ts";
-import { storyText } from "../../text.ts";
+import { bodyStory, storyText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 import { layoutNamed, numbered, slidesNamed } from "./slides.ts";
 
@@ -53,7 +53,8 @@ export const presentationSetSlidesLayout = defineTool({
                 const tree = model.shapeTree({ slide: slide.id }).dump();
                 const placeholders = [...(tree ? shapesOf(tree) : [])].flatMap(({ id, nonVisual, textBody }) => {
                     if (!nonVisual.placeholder) return [];
-                    const text = textBody ? storyText(textBody.story).trim() : "";
+                    const story = bodyStory(textBody);
+                    const text = story ? storyText(story).trim() : "";
                     return [
                         {
                             id,

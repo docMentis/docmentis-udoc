@@ -13,7 +13,7 @@ import type {
 
 import { ToolError } from "./error.ts";
 import { sourceUri, type TextSource } from "./source.ts";
-import { paragraphsIn, rewriting, selectedText, storyText } from "./text.ts";
+import { bodyStory, paragraphsIn, rewriting, selectedText, storyText } from "./text.ts";
 
 /** A row of a table: its id, and its cells' text, column by column. */
 export interface Row {
@@ -214,20 +214,22 @@ function emptyRowLike(row: TableRegularRow, mint: () => string): TableRegularRow
  */
 function emptyCellLike(cell: TableRegularCell, story: string): TableRegularCell {
     const properties = without(cell.properties ?? {}, ["conditional", "propertiesChange", "extensionList"]);
-    const first = paragraphsIn(cell.body.story.blocks).find(({ end }) => end !== "none");
+    const first = paragraphsIn(bodyStory(cell.body)?.blocks ?? []).find(({ end }) => end !== "none");
     return {
         ...(Object.keys(properties).length > 0 ? { properties } : {}),
         body: {
             properties: cell.body.properties,
             ...(cell.body.listStyle ? { listStyle: cell.body.listStyle } : {}),
-            story: { id: story, blocks: [{ paragraph: first ? emptyParagraphLike(first) : EMPTY_PARAGRAPH }] },
+            content: {
+                story: { id: story, blocks: [{ paragraph: first ? emptyParagraphLike(first) : EMPTY_PARAGRAPH }] },
+            },
         },
     };
 }
 
 /** An empty cell, its text's id `story`, where there's none to take after. */
 function emptyCell(story: string): TableRegularCell {
-    return { body: { properties: {}, story: { id: story, blocks: [{ paragraph: EMPTY_PARAGRAPH }] } } };
+    return { body: { properties: {}, content: { story: { id: story, blocks: [{ paragraph: EMPTY_PARAGRAPH }] } } } };
 }
 
 /** An empty paragraph like `paragraph`: its properties and its mark's, without what records a change. */
@@ -274,7 +276,9 @@ function slotOf(
 
 /** The story of each cell of `table`, row by row, those a content control, custom XML or a data binding holds too. */
 export function cellStoriesOf(table: Table): TextStory[] {
-    return [...gridRowsOf(table.rows)].flatMap(({ cells }) => gridCellsOf(cells).map((cell) => cell.body.story));
+    return [...gridRowsOf(table.rows)].flatMap(({ cells }) =>
+        gridCellsOf(cells).flatMap((cell) => bodyStory(cell.body) ?? []),
+    );
 }
 
 /**
@@ -288,7 +292,7 @@ export function contentStoriesOf(table: Table): TextStory[] {
         return gridCellsOf(cells).flatMap((cell, index) =>
             cell.horizontal === "merged" || cell.vertical === "merged" || before + index >= table.columns.length
                 ? []
-                : [cell.body.story],
+                : (bodyStory(cell.body) ?? []),
         );
     });
 }
@@ -401,7 +405,10 @@ function rowsOf(rows: readonly TableRow[]): Row[] {
 /** The text of each cell of `cells`, those inside a content control or custom XML among them. */
 function cellsOf(cells: readonly TableCell[]): TextStory[] {
     return cells.flatMap((cell): TextStory[] => {
-        if ("regular" in cell) return [cell.regular.body.story];
+        if ("regular" in cell) {
+            const story = bodyStory(cell.regular.body);
+            return story ? [story] : [];
+        }
         if ("control" in cell) return cellsOf(cell.control.cells ?? []);
         return cellsOf(cell.customXml.cells ?? []);
     });

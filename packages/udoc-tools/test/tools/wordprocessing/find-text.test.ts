@@ -47,8 +47,8 @@ function textBox(id: string, text: string): TextSpan {
  */
 function searching(selections: (UDocSelection | undefined)[]): WasmSession {
     const outer = table([["Quarter"], ["Q3"]]);
-    const cell = (outer.rows[1] as { regular: { cells: { regular: { body: { story: TextStory } } }[] } }).regular
-        .cells[0]!.regular.body.story;
+    const cell = (outer.rows[1] as { regular: { cells: { regular: { body: { content: { story: TextStory } } } }[] } })
+        .regular.cells[0]!.regular.body.content.story;
     (cell.blocks as TextBlock[]).push(
         { table: { table: { ...table([["Q3"]]), id: "inner" } } } as unknown as TextBlock,
         paragraph([textBox("celled", "Q3")]),

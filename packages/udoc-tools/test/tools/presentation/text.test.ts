@@ -20,6 +20,7 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
+import { bodyStory } from "../../../src/text.ts";
 import type { SlideTextPath } from "../../../src/tools/presentation/address.ts";
 import { live, withSample } from "../../live.ts";
 import { VERSION, executing, group, said, shape, slidesSession, tableFrame } from "../../model.ts";
@@ -41,7 +42,7 @@ function textBox(id: string, ...blocks: TextBlock[]): ShapeNode {
         shape: {
             id,
             nonVisual: { name: id, placeholder: null, hidden: false },
-            textBody: { story: { id: "story", blocks } },
+            textBody: { content: { story: { id: "story", blocks } } },
         },
     } as unknown as ShapeNode;
 }
@@ -550,8 +551,9 @@ test(
                 const node =
                     "group" in tree.root &&
                     tree.root.group.children.find((child) => "shape" in child && child.shape.id === text.id);
-                assert.ok(node && "shape" in node && node.shape.textBody);
-                return node.shape.textBody.story;
+                const story = node && "shape" in node ? bodyStory(node.shape.textBody) : undefined;
+                assert.ok(story);
+                return story;
             };
             const spans = () => story().blocks.flatMap((block) => ("paragraph" in block ? block.paragraph.spans : []));
             const was = story();

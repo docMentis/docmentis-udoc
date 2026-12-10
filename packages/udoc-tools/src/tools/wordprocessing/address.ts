@@ -19,7 +19,7 @@ import {
     stepsInText,
 } from "../../steps.ts";
 import { gridOf } from "../../table.ts";
-import { blocksOf, drawingsOf } from "../../text.ts";
+import { blocksOf, bodyStory, drawingsOf } from "../../text.ts";
 
 /** A path to a text in a Word document, as the text, table and shape tools take it. */
 export const sectionTextPath = z
@@ -238,9 +238,11 @@ export function* textsIn(story: TextStory, at: SectionTextPath, order: readonly 
     }
     for (const { drawing, offset } of drawingsOf(story)) {
         for (const [index, shape] of Array.from(shapesIn(drawing.tree)).entries()) {
-            if (!shape.textBody) continue;
+            // A box continuing a chain of linked text boxes holds no story: the chain's first box holds it.
+            const story = bodyStory(shape.textBody);
+            if (!story) continue;
             const step = { drawing: drawing.id, shape: shape.id };
-            yield* textsIn(shape.textBody.story, [...at, step], [...order, offset, index]);
+            yield* textsIn(story, [...at, step], [...order, offset, index]);
         }
     }
 }

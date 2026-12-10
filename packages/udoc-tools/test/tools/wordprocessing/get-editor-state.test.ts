@@ -254,9 +254,11 @@ test("text in a table in a table's cell is told to its depth", async () => {
     (outer as unknown as { rows: { regular: { cells: unknown[] } }[] }).rows[0]!.regular.cells[1] = {
         regular: {
             body: {
-                story: {
-                    id: "cell",
-                    blocks: [paragraph(""), { table: { table: { ...table([["x"], ["Deep"]]), id: "inner" } } }],
+                content: {
+                    story: {
+                        id: "cell",
+                        blocks: [paragraph(""), { table: { table: { ...table([["x"], ["Deep"]]), id: "inner" } } }],
+                    },
                 },
             },
         },

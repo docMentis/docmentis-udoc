@@ -105,7 +105,7 @@ export function shape(
         shape: {
             id,
             nonVisual: { name, placeholder: placeholder ? { kind: placeholder } : null, hidden },
-            textBody: text ? { story: story(...text) } : null,
+            textBody: text ? { content: { story: story(...text) } } : null,
             ...(line !== undefined ? { properties: { line } } : {}),
         },
     } as unknown as ShapeNode;
@@ -128,7 +128,7 @@ export function table(rows: string[][]): Table {
         const paragraphs = blocks.map((block) => ({
             paragraph: { ...(block as { paragraph: object }).paragraph, properties: { props: [] } },
         }));
-        return { regular: { body: { story: { id, blocks: paragraphs } } } };
+        return { regular: { body: { content: { story: { id, blocks: paragraphs } } } } };
     };
     return {
         id: "table",

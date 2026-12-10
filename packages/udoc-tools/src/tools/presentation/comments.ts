@@ -7,7 +7,7 @@ import { partOf } from "../../edit.ts";
 import { ToolError } from "../../error.ts";
 import { findShape, shapesOf } from "../../shapes.ts";
 import { type ShapeStep, type SlideStep, shapeNodeIn, shapeStep, shapeTextIn, slideStep } from "../../steps.ts";
-import { commentedRange, commentedText, occurrences } from "../../text.ts";
+import { bodyStory, commentedRange, commentedText, occurrences } from "../../text.ts";
 import type { CommentsAt, OfficeComments } from "../drawing/comment/office.ts";
 import { RANGE_ERRORS, rangeGivenIn } from "../drawing/text/office.ts";
 import { treeAt } from "./address.ts";
@@ -116,7 +116,7 @@ function anchored(slide: string, anchor: SlideCommentAnchor, id: string, read: (
     const { shape } = anchor.text;
     const tree = read();
     const found = tree && "group" in tree.root ? findShape(tree.root.group, shape) : undefined;
-    const story = found && "shape" in found.node ? found.node.shape.textBody?.story : undefined;
+    const story = found && "shape" in found.node ? bodyStory(found.node.shape.textBody) : undefined;
     const quote = story && commentedText(story, id);
     const at = story && commentedRange(story, id);
     return {
@@ -141,9 +141,10 @@ function placing(session: WasmSession, slide: string, shape: string | undefined,
             );
         }
         if (given.quote === undefined) return { slide: {} };
-        const saying = [...(tree.tree ? shapesOf(tree.tree) : [])].find(
-            ({ textBody }) => textBody && occurrences(textBody.story, given.quote!).length > 0,
-        );
+        const saying = [...(tree.tree ? shapesOf(tree.tree) : [])].find(({ textBody }) => {
+            const story = bodyStory(textBody);
+            return story !== undefined && occurrences(story, given.quote!).length > 0;
+        });
         if (!saying) {
             throw new ToolError(
                 "no_match",

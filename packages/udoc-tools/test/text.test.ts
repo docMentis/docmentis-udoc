@@ -11,6 +11,7 @@ import type { TextBlock, TextSelection, TextSpan, UDocSelection } from "@docment
 
 import { shapesOf } from "../src/shapes.ts";
 import {
+    bodyStory,
     commentedText,
     drawingsIn,
     flowOf,
@@ -153,8 +154,8 @@ test("live: the text a selection selects is the text the engine copies of it", l
             for (const container of [{ slide }, { notes: slide }]) {
                 const tree = model.shapeTree(container).dump();
                 for (const { id, textBody } of tree ? shapesOf(tree) : []) {
-                    if (!textBody) continue;
-                    const { story } = textBody;
+                    const story = bodyStory(textBody);
+                    if (!story) continue;
                     const length = storyUnits(story).length;
                     // The whole story, and a range inside it.
                     for (const [anchor, focus] of [

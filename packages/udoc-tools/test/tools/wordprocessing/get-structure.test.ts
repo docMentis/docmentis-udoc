@@ -122,7 +122,13 @@ const table = (...cells: TextBlock[][]): TextBlock =>
         table: {
             table: {
                 columns: cells.map((_, index) => ({ id: `c${index}` })),
-                rows: [{ regular: { cells: cells.map((blocks) => ({ regular: { body: { story: { blocks } } } })) } }],
+                rows: [
+                    {
+                        regular: {
+                            cells: cells.map((blocks) => ({ regular: { body: { content: { story: { blocks } } } } })),
+                        },
+                    },
+                ],
             },
         },
     }) as unknown as TextBlock;

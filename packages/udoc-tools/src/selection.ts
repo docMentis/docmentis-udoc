@@ -4,7 +4,7 @@ import * as z from "zod";
 import { type PointerGiven, ordered, pointer } from "./address.ts";
 import { type AnyShape, shapesIn } from "./shapes.ts";
 import { cellNumbers, gridOf, tableSelectionText } from "./table.ts";
-import { blocksOf, drawingsOf, readUnits, storyEnd, storyText } from "./text.ts";
+import { blocksOf, bodyStory, drawingsOf, readUnits, storyEnd, storyText } from "./text.ts";
 
 /**
  * A selection, as `get_editor_state` tells it: the engine's, level for level,
@@ -222,14 +222,19 @@ export function tellShape(tree: ShapeTree, selection: ShapeSelection): ShapeTold
     if ("shapes" in selection) {
         const found = selection.shapes.flatMap((id) => shapes.get(id) ?? []);
         if (found.length === 0) return undefined;
-        const text = cut(found.flatMap(({ textBody }) => (textBody ? [storyText(textBody.story)] : [])).join("\n"));
+        const text = cut(
+            found
+                .flatMap(({ textBody }) => bodyStory(textBody) ?? [])
+                .map(storyText)
+                .join("\n"),
+        );
         return { shapes: found.map(named), ...(text ? { text } : {}) };
     }
     if ("shapeText" in selection) {
         const [id, inside] = selection.shapeText;
         const shape = shapes.get(id);
         // A caret in a shape with no text yet reads as one in an empty text.
-        const told = shape && tellText(shape.textBody?.story ?? EMPTY, inside);
+        const told = shape && tellText(bodyStory(shape.textBody) ?? EMPTY, inside);
         return shape && told && { shapeText: { shape: named(shape), selection: told } };
     }
     const [id, inside] = selection.shapeTable;

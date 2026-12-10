@@ -18,7 +18,7 @@ import { anyShape, kindOf, SHAPE_KINDS, type ShapeKind } from "./shapes.ts";
 import { sourceUri, type TextSource } from "./source.ts";
 import type { CellStep } from "./steps.ts";
 import { gridOf } from "./table.ts";
-import { blocksOf, type PlacedBlock, revisedLeavesOf, storyText } from "./text.ts";
+import { blocksOf, bodyStory, type PlacedBlock, revisedLeavesOf, storyText } from "./text.ts";
 
 /**
  * Text, tables and shapes as the reads give them, alike in every doc type, as
@@ -343,7 +343,7 @@ export function shapeRead<Text, Own extends object = object>(
         return { ...shape, shapes: node.group.children.map((child) => shapeRead(child, layout, reading)) };
     }
     if (graphic && "table" in graphic) return { ...shape, cells: reading.cells(id, graphic.table, layout?.table(id)) };
-    const story = textBody?.story;
+    const story = bodyStory(textBody);
     return says(story) ? { ...shape, text: reading.text(id, story, layout?.textBody(id)) } : shape;
 }
 

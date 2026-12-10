@@ -64,17 +64,19 @@ function cell(text: string, fill: string, more: object = {}) {
             properties: { fill, conditional: { firstRow: true }, ...tracked },
             body: {
                 properties: { anchor: "center" },
-                story: {
-                    id: `story-${text}`,
-                    blocks: [
-                        {
-                            paragraph: {
-                                properties: { props: [{ align: "right" }], ...tracked },
-                                end: { mark: { properties: { props: [{ italic: true }], ...tracked } } },
-                                spans: [{ regular: { properties: { props: [] }, text } }],
+                content: {
+                    story: {
+                        id: `story-${text}`,
+                        blocks: [
+                            {
+                                paragraph: {
+                                    properties: { props: [{ align: "right" }], ...tracked },
+                                    end: { mark: { properties: { props: [{ italic: true }], ...tracked } } },
+                                    spans: [{ regular: { properties: { props: [] }, text } }],
+                                },
                             },
-                        },
-                    ],
+                        ],
+                    },
                 },
             },
         },
@@ -133,17 +135,19 @@ function emptyLike(fill: string, story: string, more: object = {}) {
         properties: { fill },
         body: {
             properties: { anchor: "center" },
-            story: {
-                id: story,
-                blocks: [
-                    {
-                        paragraph: {
-                            properties: { props: [{ align: "right" }] },
-                            end: { mark: { properties: { props: [{ italic: true }] } } },
-                            spans: [],
+            content: {
+                story: {
+                    id: story,
+                    blocks: [
+                        {
+                            paragraph: {
+                                properties: { props: [{ align: "right" }] },
+                                end: { mark: { properties: { props: [{ italic: true }] } } },
+                                spans: [],
+                            },
                         },
-                    },
-                ],
+                    ],
+                },
             },
         },
     };
@@ -216,17 +220,19 @@ test("a column's cells are one for each row of the grid, each like the one besid
         {
             body: {
                 properties: {},
-                story: {
-                    id: "id4",
-                    blocks: [
-                        {
-                            paragraph: {
-                                properties: { props: [] },
-                                end: { mark: { properties: { props: [] } } },
-                                spans: [],
+                content: {
+                    story: {
+                        id: "id4",
+                        blocks: [
+                            {
+                                paragraph: {
+                                    properties: { props: [] },
+                                    end: { mark: { properties: { props: [] } } },
+                                    spans: [],
+                                },
                             },
-                        },
-                    ],
+                        ],
+                    },
                 },
             },
         },

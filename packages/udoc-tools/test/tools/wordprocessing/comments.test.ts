@@ -53,7 +53,7 @@ const COMMENTS = [
  */
 function document() {
     const cell = { id: "table", columns: [{ id: "c0" }], rows: [{ regular: { id: "r0", cells: [] as unknown[] } }] };
-    cell.rows[0]!.regular.cells.push({ regular: { body: { story: story(marked("onCell", "Cell")) } } });
+    cell.rows[0]!.regular.cells.push({ regular: { body: { content: { story: story(marked("onCell", "Cell")) } } } });
     const session = documentSession(
         [
             [

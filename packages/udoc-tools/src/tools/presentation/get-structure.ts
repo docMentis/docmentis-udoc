@@ -3,7 +3,7 @@ import * as z from "zod";
 
 import { automationRead, automationSaid } from "../../automation.ts";
 import { shapesOf } from "../../shapes.ts";
-import { oneLine, storyText } from "../../text.ts";
+import { bodyStory, oneLine, storyText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 
 /** A theme's typefaces for one kind of text, by the script they set. */
@@ -222,8 +222,9 @@ function colorsOf({ name: _scheme, ...colors }: ThemeSchemeColorPalette): Omit<T
 function titleOf(tree: ShapeTree | undefined): string | undefined {
     for (const { nonVisual, textBody } of tree ? shapesOf(tree) : []) {
         const kind = nonVisual.placeholder?.kind;
-        if ((kind === "title" || kind === "centeredTitle") && textBody) {
-            const title = oneLine(storyText(textBody.story));
+        const story = bodyStory(textBody);
+        if ((kind === "title" || kind === "centeredTitle") && story) {
+            const title = oneLine(storyText(story));
             if (title) return title;
         }
     }

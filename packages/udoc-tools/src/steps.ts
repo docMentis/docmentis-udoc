@@ -15,7 +15,7 @@ import { type Range, type TextAt, capital, ordered } from "./address.ts";
 import { ToolError } from "./error.ts";
 import { findShape, shapeIdOf, shapesIn, textless } from "./shapes.ts";
 import { type TableGrid, cellNumbers, cellsAt, gridOf } from "./table.ts";
-import { blocksOf, drawingsOf } from "./text.ts";
+import { blocksOf, bodyStory, drawingsOf } from "./text.ts";
 
 /**
  * An address's steps: the path to where a tool acts, a step a level, each
@@ -159,7 +159,7 @@ export function shapeTextIn(tree: TreeAt, id: string): PathText {
         );
     }
     if (!("shape" in node)) throw new ToolError("no_text", `Shape ${id} ${textless(node)}`);
-    const story = node.shape.textBody?.story;
+    const story = bodyStory(node.shape.textBody);
     return {
         story,
         name: `shape ${id}'s text`,
@@ -239,7 +239,8 @@ export function stepsInText(
     if (!found || !("shapeText" in shape)) return undefined;
     const [id, text] = shape.shapeText;
     const inside = Array.from(shapesIn(found.tree)).find((candidate) => candidate.id === id);
-    const inner = inside?.textBody ? stepsInText(inside.textBody.story, text) : undefined;
+    const insideStory = bodyStory(inside?.textBody);
+    const inner = insideStory && stepsInText(insideStory, text);
     return inner && { steps: [{ drawing: found.id, shape: id }, ...inner.steps], range: inner.range };
 }
 

@@ -1,5 +1,6 @@
 import type {
     TextBlock,
+    TextBody,
     TextCharacterProperties,
     TextCommand,
     TextDrawing,
@@ -11,6 +12,19 @@ import type {
     TextStory,
     TextStoryPointer,
 } from "@docmentis/udoc-wasm";
+
+/**
+ * The story `body` holds: `undefined` for a box continuing a chain of linked
+ * text boxes, which holds none, its text the chain's first box's story, and
+ * for no body.
+ */
+export function bodyStory(body: TextBody | null | undefined): TextStory | undefined {
+    if (!body) return undefined;
+    const { content } = body;
+    if ("story" in content) return content.story;
+    if ("chainStart" in content) return content.chainStart;
+    return undefined;
+}
 
 /**
  * `story`'s text as the engine counts it, one entry for each of its offsets:

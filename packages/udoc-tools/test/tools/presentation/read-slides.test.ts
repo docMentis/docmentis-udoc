@@ -18,6 +18,7 @@ import type { Affine, Rect, ShapeNode } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { parseSource } from "../../../src/source.ts";
+import { bodyStory } from "../../../src/text.ts";
 import { live, withSample } from "../../live.ts";
 import { VERSION, group, shape, slidesSession, tableFrame, textRead } from "../../model.ts";
 
@@ -233,7 +234,7 @@ test("each shape stands where the slide's layout puts it, in points, turned cloc
 
 /** `node`, a shape whose text has a paragraph `index`, with that paragraph at list level `level`, 0 the outermost. */
 function leveled(node: ShapeNode, index: number, level: number): ShapeNode {
-    const blocks = ("shape" in node ? node.shape.textBody?.story.blocks : undefined) ?? [];
+    const blocks = ("shape" in node ? bodyStory(node.shape.textBody)?.blocks : undefined) ?? [];
     const block = blocks[index]!;
     if ("paragraph" in block) block.paragraph.properties.props.push({ level });
     return node;

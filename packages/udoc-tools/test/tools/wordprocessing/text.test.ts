@@ -291,8 +291,8 @@ function nesting(command: UDocCommand): string[] {
 test("a path reaches a table in a cell and a text box in it, each tool's command nested a level a step", async () => {
     // Cell 1, 2 holds `In`, from 0 to 2, table `inner` at 3, and text box `box`, whose shape is `t`, at 4.
     const outer = table([["A", "In"]]);
-    const cell = (outer.rows[0] as { regular: { cells: { regular: { body: { story: TextStory } } }[] } }).regular
-        .cells[1]!.regular.body.story;
+    const cell = (outer.rows[0] as { regular: { cells: { regular: { body: { content: { story: TextStory } } } }[] } })
+        .regular.cells[1]!.regular.body.content.story;
     (cell.blocks as TextBlock[]).push(
         { table: { table: { ...table([["Deep"]]), id: "inner" } } } as unknown as TextBlock,
         {
