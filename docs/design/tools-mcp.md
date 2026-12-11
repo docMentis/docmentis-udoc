@@ -13,23 +13,23 @@ The MCP App's sandbox was measured in Claude Desktop, VS Code and ChatGPT on
 
 ## The package
 
-`@docmentis/udoc-mcp` holds the server and its view:
+`@docmentis/udoc-mcp` holds the server and its app:
 
 - `src/server/` builds with tsc for Node, on udoc-node and the MCP TypeScript
   SDK v2 (`@modelcontextprotocol/server`, on zod 4 as udoc-tools is). It
-  imports udoc-node, never the view.
-- `src/view/` builds with Vite into one `dist/view.html`, on udoc-viewer and
+  imports udoc-node, never the app.
+- `src/app/` builds with Vite into one `dist/app.html`, on udoc-viewer and
   `@modelcontextprotocol/ext-apps`. It imports udoc-viewer, never udoc-node.
   `eslint.config.mjs` holds both lines, as it holds udoc-ui's.
 - A `udoc-mcp` bin serves stdio, for Claude Code, Claude Desktop, Cursor and
   VS Code. The SDK's fetch-style handler is exported for an HTTP host to
   mount.
 
-One package, because the view is nothing without its server: the host reads
+One package, because the app is nothing without its server: the host reads
 it from the server's `resources/read`, never from npm, and it works only
 through that server's app-only tools. Together, how the two talk stays
-private, and the view a host shows is always the running server's. It splits
-only if something else comes to need the view.
+private, and the app a host shows is always the running server's. It splits
+only if something else comes to need the app.
 
 ## The server
 
@@ -94,7 +94,7 @@ gate, as shockwave mounts udoc-server behind its tenant's; there's no open
 `/mcp` route. Remotely the agent's edits go into the document's edit log, and
 anyone with the editor open watches them land.
 
-## The view
+## The app
 
 An [MCP App](https://github.com/modelcontextprotocol/ext-apps) is a `ui://`
 resource of HTML, `text/html;profile=mcp-app`, that a tool names in
@@ -102,20 +102,20 @@ resource of HTML, `text/html;profile=mcp-app`, that a tool names in
 tool's result, and it talks to the host and the server over `postMessage`.
 A client without MCP Apps ignores `_meta.ui`.
 
-The view is udoc-viewer, showing the document the agent works on:
+The app is udoc-viewer, showing the document the agent works on:
 
 - `open`, `create` and the edits name it, so the person sees what changed.
 - What the person selects goes to the model through
   `ui/update-model-context`: the "this" that `get_editor_state` gives.
-- Locally, the document reaches the view through app-only tools
-  (`visibility: ["app"]`), and each edit as a patch since the view's version,
-  so the view follows the agent as it follows a collaborator. Claude limits
-  a view's tool call to 45 seconds and 100,000 characters, so a large
+- Locally, the document reaches the app through app-only tools
+  (`visibility: ["app"]`), and each edit as a patch since the app's version,
+  so the app follows the agent as it follows a collaborator. Claude limits
+  an app's tool call to 45 seconds and 100,000 characters, so a large
   document takes many calls.
-- Remotely, the view streams the document from udoc-server and joins its
+- Remotely, the app streams the document from udoc-server and joins its
   collaboration ([Node Streaming](node-streaming.md),
   [Node Collaboration](node-collaboration.md)).
-- The view is 3.7 MB of HTML, the viewer and its worker's code. The engine,
+- The app is 3.7 MB of HTML, the viewer and its worker's code. The engine,
   43 MB, loads from jsDelivr.
 
 ### The hosts' sandboxes
@@ -131,7 +131,7 @@ network, allows neither.
 The hosts are looser than the spec. Measured with the published 0.9.0 viewer
 opening a one-page PDF:
 
-| Host           | WebAssembly | `blob:` worker    | Viewer                                   | View's origin                                                |
+| Host           | WebAssembly | `blob:` worker    | Viewer                                   | App's origin                                                 |
 | -------------- | ----------- | ----------------- | ---------------------------------------- | ------------------------------------------------------------ |
 | Claude Desktop | yes         | yes               | opened in 1–3 s                          | `https://{hash}.claudemcpcontent.com`                        |
 | VS Code 1.149  | yes         | if `blob:` listed | opened in 4 s with `blob:`, hung without | `vscode-webview://{id}`                                      |
@@ -139,7 +139,7 @@ opening a one-page PDF:
 | spec default   | no          | no                | blocked                                  |                                                              |
 
 - **Claude** put `'unsafe-eval'`, `blob:` and `data:` in `script-src`, set
-  `worker-src 'self' blob:`, and added the declared domains. The view loads from a URL marked `stable-origin=true`, and every view in a
+  `worker-src 'self' blob:`, and added the declared domains. The app loads from a URL marked `stable-origin=true`, and every app in a
   conversation got the same host. Claude's docs give a fixed `_meta.ui.domain`
   to remote servers only.
 - **VS Code** applied `script-src 'self' 'unsafe-inline' 'unsafe-eval'` with
@@ -185,14 +185,14 @@ for review since May; workers in
 changes until there's a process for breaking ones. VS Code's `blob:` holds
 only while it doesn't check `resourceDomains`.
 
-So where the engine can't start, the view shows pages the server renders,
+So where the engine can't start, the app shows pages the server renders,
 PNGs through an app-only tool, which the spec's default allows: pictures,
 but of the document the agent works on. That needs `create` to fail fast,
 which it doesn't yet.
 
-## Licensing the view
+## Licensing the app
 
-The browser engine checks a license against the page's hostname, and the view
+The browser engine checks a license against the page's hostname, and the app
 runs on the host's sandbox origin: a different one on each host, with a hash
 neither ours to choose nor to predict, except through Claude's
 `_meta.ui.domain` for a remote server. Free usage worked on all three. A paid
@@ -207,7 +207,7 @@ fixed:
 - **An empty license domain in a `srcdoc` frame.** The domain was
   `location.hostname`, which is `""` in a `srcdoc` iframe, so `open` failed
   with "permit issued for '127.0.0.1', not ''". None of the three hosts loads
-  a view that way, but a page that embeds the viewer can. It falls back now
+  an app that way, but a page that embeds the viewer can. It falls back now
   to the host of the origin the frame shares with its parent. A sandbox
   without `allow-same-origin` has no domain at all, and still can't open.
 - **`create` never settled when the policy blocked its worker**, seen locally
@@ -219,8 +219,8 @@ fixed:
 
 ## How it was measured
 
-A probe server had three tools showing one view under three declarations:
-none, the domains above, and the domains with `blob:`. The view tried each
+A probe server had three tools showing one app under three declarations:
+none, the domains above, and the domains with `blob:`. The app tried each
 thing in turn: WebAssembly on the main thread; `blob:` classic and module
 workers compiling WebAssembly with an OffscreenCanvas; a `data:` worker;
 storage; fetches to jsDelivr and docmentis.com; `import()` from jsDelivr;
@@ -235,7 +235,7 @@ same way.
 
 1. The stdio server, one document per connection, with an e2e suite on a real
    MCP client and the real engine.
-2. The view: the viewer, and the pages as pictures behind it.
+2. The app: the viewer, and the pages as pictures behind it.
 3. The remote handler, dogfooded in shockwave.
 
 Later: a `.mcpb` bundle for Claude Desktop, and an entry in the MCP Registry.
@@ -246,6 +246,6 @@ Later: a `.mcpb` bundle for Claude Desktop, and an entry in the MCP Registry.
   tools named apart and a document argument on each.
 - **Local or remote first.**
 - **A package or a command:** `@docmentis/udoc-mcp`, or `udoc mcp` in the CLI.
-- **The view's origins** in a paid license's domain list.
+- **The app's origins** in a paid license's domain list.
 - **Which clients act on `list_changed`**, and what the server does in one
   that doesn't.
