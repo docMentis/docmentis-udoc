@@ -160,6 +160,17 @@ listed once, by package. Its major and minor version are those of the
   its render worker, saying the policy must allow `blob:` workers. It never
   settled.
 
+### udoc-demo
+
+#### Fixed
+
+- A citation in Co-edit with AI of text an edit has since changed still
+  shows where that text is: clicking its chip highlights what the document
+  says there now, found by the most of the text's start and end still
+  there, and its tooltip says the text has changed. Where less than half of
+  it is left, the chip is struck through, as before, and a caret's mark
+  shows where the text was. Clicking either did nothing.
+
 ## [0.9.0] - 2026-12-09
 
 Built on `@docmentis/udoc-wasm` 0.9.0.

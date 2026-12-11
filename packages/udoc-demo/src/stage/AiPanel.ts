@@ -1,10 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { agentBriefing, listGuides, readGuide, toolContent } from "@docmentis/udoc-editor";
+import { agentBriefing, listGuides, parseSource, readGuide, toolContent } from "@docmentis/udoc-editor";
 import type { Guide, ToolContent, ToolSource, UDocBase, UDocType } from "@docmentis/udoc-editor";
 import MarkdownIt from "markdown-it";
 import { h, svg } from "../dom.js";
 import { ICONS } from "../icons.js";
 import { showSource } from "./citation.js";
+import type { Neighbor, Shown } from "./citation.js";
 
 /**
  * The visitor's API key, under this name in the storage they pick: this tab's
@@ -272,52 +273,59 @@ export function aiPanel(ai: Promise<UDocBase>, user: Promise<UDocBase>): HTMLEle
             );
         for (const chip of reply.querySelectorAll<HTMLButtonElement>(".chat-cite")) {
             const { title, cited_text } = cited[Number(chip.dataset["cite"])]!;
-            chip.title = `${title ?? "Source"}: “${clip(cited_text)}”`;
+            chip.title = chip.dataset["title"] = `${title ?? "Source"}: “${clip(cited_text)}”`;
         }
         citations.set(reply, cited);
     }
 
     /**
-     * The search result `citation` cites, as the request it was made from gave
-     * it: the conversation's search results counted in order, after its tool
-     * results or in them. None where that's no longer the one it names, as
-     * when a turn that failed has gone from the conversation.
+     * The conversation's search results, in the order a citation counts them:
+     * after its tool results or in them.
      */
-    function searchResult(citation: Citation): Anthropic.Beta.BetaSearchResultBlockParam | undefined {
-        let count = 0;
+    function searchResults(): Anthropic.Beta.BetaSearchResultBlockParam[] {
+        const results: Anthropic.Beta.BetaSearchResultBlockParam[] = [];
         for (const { content } of messages) {
             if (!Array.isArray(content)) continue;
             for (const block of content) {
                 const parts = block.type === "tool_result" && Array.isArray(block.content) ? block.content : [block];
-                for (const part of parts) {
-                    if (part.type !== "search_result") continue;
-                    if (count++ === citation.search_result_index) {
-                        return part.source === citation.source ? part : undefined;
-                    }
-                }
+                for (const part of parts) if (part.type === "search_result") results.push(part);
             }
         }
-        return undefined;
+        return results;
     }
 
     /**
      * Show the person, in their editor, the text `citation` cites: the blocks
      * of its search result it cites, each a paragraph or a line of the text
-     * read. A chip whose text the document no longer says is marked.
+     * read, or what an edit has made of them; and, where none of them is
+     * found, where they were: where the line read just after them in their
+     * story starts, or where the one just before ends. A search result that's
+     * no longer the one the citation names, as when a turn that failed has
+     * gone from the conversation, gives only the text it cites. A chip whose
+     * text the document says differently now says so, and one whose text it
+     * no longer says is marked.
      */
     async function showCitation(citation: Citation, chip: HTMLElement): Promise<void> {
-        const result = searchResult(citation);
-        const parts = result
-            ? result.content.slice(citation.start_block_index, citation.end_block_index).map(({ text }) => text)
+        const results = searchResults();
+        const result = results[citation.search_result_index];
+        const named = result?.source === citation.source ? result : undefined;
+        const parts = named
+            ? named.content.slice(citation.start_block_index, citation.end_block_index).map(({ text }) => text)
             : [citation.cited_text];
-        let found = false;
+        let shown: Shown = "gone";
         try {
-            found = await showSource(await user, citation.source, parts);
+            const around = named ? neighbors(results, named, citation) : {};
+            shown = await showSource(await user, citation.source, parts, around);
         } catch (error) {
             console.warn("udoc-demo: couldn't show a citation", error);
         }
-        chip.classList.toggle("stale", !found);
-        if (!found) chip.title = "The document doesn't say this now";
+        chip.classList.toggle("stale", shown === "gone");
+        chip.title =
+            shown === "cited"
+                ? (chip.dataset["title"] ?? "")
+                : shown === "changed"
+                  ? "The document says this differently now: this is what it says there"
+                  : "The document doesn't say this now";
     }
 
     log.addEventListener("click", (event) => {
@@ -510,6 +518,40 @@ function searchResultOf(part: ToolSource): Anthropic.Beta.BetaSearchResultBlockP
         title: part.title,
         content: lines.map((line) => ({ type: "text", text: line })),
         citations: { enabled: true },
+    };
+}
+
+/**
+ * The lines read just before and just after the blocks of `result` that
+ * `citation` cites, in their story: the blocks beside them in `result`, else
+ * the last of the text of `results` in the same story that ends nearest
+ * before them, and the first of the one that starts nearest after them.
+ */
+function neighbors(
+    results: readonly Anthropic.Beta.BetaSearchResultBlockParam[],
+    result: Anthropic.Beta.BetaSearchResultBlockParam,
+    citation: Citation,
+): { before?: Neighbor | undefined; after?: Neighbor | undefined } {
+    const line = (of: Anthropic.Beta.BetaSearchResultBlockParam, block: { text: string } | undefined) =>
+        block && { source: of.source, text: block.text };
+    const where = parseSource(result.source);
+    const start = where?.start ?? 0;
+    const end = where?.end ?? Infinity;
+    const inStory = results.flatMap((other) => {
+        const at = parseSource(other.source);
+        return other !== result && at?.story !== undefined && at.story === where?.story
+            ? [{ other, start: at.start ?? 0, end: at.end ?? Infinity }]
+            : [];
+    });
+    const [before] = inStory.filter((other) => other.end <= start).sort((a, b) => b.end - a.end);
+    const [after] = inStory.filter((other) => other.start >= end).sort((a, b) => a.start - b.start);
+    return {
+        before:
+            line(result, result.content[citation.start_block_index - 1]) ??
+            (before && line(before.other, before.other.content.at(-1))),
+        after:
+            line(result, result.content[citation.end_block_index]) ??
+            (after && line(after.other, after.other.content[0])),
     };
 }
 

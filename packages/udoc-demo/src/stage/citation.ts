@@ -46,38 +46,109 @@ interface Shape {
     readonly points: readonly Point[];
 }
 
+/** A line's characters, in a regular expression: any but those that end a line or a paragraph. */
+const IN_LINE = "[^\\n\\v\\f\\x{2028}\\x{2029}]";
+
 /** Ends the highlight showing, if one is. */
 let ending: (() => void) | undefined;
 
 /**
+ * What {@link showSource} found: the text as it was cited; where it is, an
+ * edit having changed it since; or nothing of it.
+ */
+export type Shown = "cited" | "changed" | "gone";
+
+/** A text read beside a source's, in its story: its own source, and the line of it nearest the source's text. */
+export interface Neighbor {
+    readonly source: string;
+    readonly text: string;
+}
+
+/**
  * Show the person `parts` of the text `source` names, in `editor`: each found
  * where the source says it is, or where it's said once if edits have moved
- * it; the first brought into view, and all highlighted for a moment. Demo code,
- * on the editor's public API: `find`, `searchMatchSelection`, `goToRect` and an
- * overlay. A slide's speaker notes, which the editor's search doesn't reach,
+ * it; the first brought into view, and all highlighted for a moment. A part an
+ * edit has changed is found by what's left of it, and what the document says
+ * there now is highlighted. Where no part is found, where the text was is
+ * marked and brought into view: where the text read `after` it in its story
+ * starts, or where the text read `before` it ends, else its slide or page.
+ * Demo code, on the editor's public API: `find`, `searchMatchSelection`,
+ * `goToRect` and an overlay. A slide's speaker notes, which the editor's search doesn't reach,
  * are shown in its notes panel, on their slide, unchecked and unhighlighted.
- *
- * Resolves false where no part is found: the document no longer says it.
  */
-export async function showSource(editor: UDocBase, source: string, parts: readonly string[]): Promise<boolean> {
+export async function showSource(
+    editor: UDocBase,
+    source: string,
+    parts: readonly string[],
+    around: { readonly before?: Neighbor | undefined; readonly after?: Neighbor | undefined } = {},
+): Promise<Shown> {
     const where = parseSource(source);
-    if (where === undefined) return false;
+    if (where === undefined) return "gone";
     const scope = scopeOf(editor, where);
     const found: SearchMatch[] = [];
+    let changed = false;
     for (const part of parts) {
-        const match = await locate(editor, part.trim(), where, scope);
+        const text = part.trim();
+        const cited = await locate(editor, text, where, where.start ?? 0, scope);
+        const match = cited?.match ?? (await locateChanged(editor, text, where, scope));
         if (match !== undefined) found.push(match);
+        changed ||= cited === undefined;
     }
     const [first] = found;
-    if (first === undefined) return where.notes === true && showNotes(editor, where);
-    highlight(
-        editor,
-        found.flatMap(({ quads }) => quads),
-    );
-    const onPage = first.quads.filter(({ page }) => page === first.page);
-    if (onPage.length > 0) await editor.goToRect(first.page, bounds(onPage), { scrollAlignment: "center" });
-    else editor.goToPage(first.page);
-    return true;
+    if (first !== undefined) {
+        highlight(
+            editor,
+            found.flatMap(({ quads }) => quads),
+        );
+        await bringIntoView(editor, first);
+        return changed ? "changed" : "cited";
+    }
+    if (where.notes === true && showNotes(editor, where)) return "cited";
+    await showPlace(editor, where, around);
+    return "gone";
+}
+
+/** Bring `match` into view, centered: its lines on the page it starts on. */
+async function bringIntoView(editor: UDocBase, match: SearchMatch): Promise<void> {
+    const onPage = match.quads.filter(({ page }) => page === match.page);
+    if (onPage.length > 0) await editor.goToRect(match.page, bounds(onPage), { scrollAlignment: "center" });
+    else editor.goToPage(match.page);
+}
+
+/**
+ * Show where the text `where` names was, now that none of it is found, with
+ * a caret's mark brought into view and highlighted for a moment: where the
+ * text read `after` it now starts, else where the text read `before` it ends,
+ * where either is still there; else its slide or page, where the source names
+ * one, unmarked.
+ */
+async function showPlace(
+    editor: UDocBase,
+    where: TextSource,
+    { before, after }: { readonly before?: Neighbor | undefined; readonly after?: Neighbor | undefined },
+): Promise<void> {
+    for (const [neighbor, ends] of [
+        [after, false],
+        [before, true],
+    ] as const) {
+        const near = neighbor && parseSource(neighbor.source);
+        if (neighbor === undefined || near === undefined) continue;
+        const found = await locate(editor, neighbor.text.trim(), near, near.start ?? 0, scopeOf(editor, near));
+        const quad = ends ? found?.match.quads.at(-1) : found?.match.quads[0];
+        if (quad === undefined) continue;
+        const mark = caret(quad, ends);
+        highlight(editor, [mark]);
+        return editor.goToRect(mark.page, bounds([mark]), { scrollAlignment: "center" });
+    }
+    const page = where.slide ?? where.page;
+    if (page !== undefined) editor.goToPage(page - 1);
+}
+
+/** A quad as thin as a caret, at the side of `quad` its text starts on, or with `ends` the side it ends on. */
+function caret(quad: SearchQuad, ends: boolean): SearchQuad {
+    // Its corners top-left, top-right, bottom-right, bottom-left, as its text runs.
+    const [top, bottom] = ends ? [quad.points[1], quad.points[2]] : [quad.points[0], quad.points[3]];
+    return { page: quad.page, points: [top, top, bottom, bottom] };
 }
 
 /** Show `where`'s slide, its notes panel open: where its speaker notes are. False for a source on no slide. */
@@ -88,32 +159,111 @@ function showNotes(editor: UDocBase, { slide }: TextSource): boolean {
     return true;
 }
 
+/** A match of a text, with where in its story it starts: none in a PDF's text, which no story holds. */
+interface Found {
+    readonly match: SearchMatch;
+    readonly start?: number;
+}
+
 /**
- * The match of `part` that `where` names: in its story, the one nearest the
- * range it gives; else, where the text has moved to another story or has
- * none, as a PDF's hasn't, the first on its page or slide, or the only one.
+ * The match of `query` that `where` names: in its story, the one nearest
+ * `near`, an offset in it; else, where the text has moved to another story or
+ * has none, as a PDF's hasn't, the first on its page or slide, or the only
+ * one. `query` is text, found fuzzily, or with `regex` a regular expression.
  */
 async function locate(
+    editor: UDocBase,
+    query: string,
+    where: TextSource,
+    near: number,
+    scope: UDocSearchScope | undefined,
+    regex = false,
+): Promise<Found | undefined> {
+    if (!query) return undefined;
+    const matches = await editor.find(query, {
+        ...(regex ? { regex } : { fuzzy: true }),
+        ...(scope !== undefined ? { scope } : {}),
+    });
+    if (where.story !== undefined) {
+        let nearest: Found | undefined;
+        let distance = Infinity;
+        for (const match of matches.slice(0, CHECKED)) {
+            const range = textRangeOf(await editor.searchMatchSelection(match));
+            if (range?.story !== where.story) continue;
+            const off = Math.abs(range.start - near);
+            if (off < distance) [nearest, distance] = [{ match, start: range.start }, off];
+        }
+        if (nearest !== undefined) return nearest;
+    }
+    const page = (where.slide ?? where.page ?? 0) - 1;
+    const match = matches.find((match) => match.page === page) ?? (matches.length === 1 ? matches[0] : undefined);
+    return match && { match };
+}
+
+/**
+ * Where `part`, a line the document no longer says whole, is now that an edit
+ * has changed it: the most of its start and the most of its end the document
+ * still says, each found as {@link locate} finds a text, and what the line
+ * says between them now; with only its start left, from there to the line's
+ * end, and with only its end, from the line's start. Undefined where less
+ * than half of it is left: a word or two of it found elsewhere, as in another
+ * line that starts alike, isn't where it was.
+ */
+async function locateChanged(
     editor: UDocBase,
     part: string,
     where: TextSource,
     scope: UDocSearchScope | undefined,
 ): Promise<SearchMatch | undefined> {
-    if (!part) return undefined;
-    const matches = await editor.find(part, { fuzzy: true, ...(scope !== undefined ? { scope } : {}) });
-    if (where.story !== undefined) {
-        let nearest: SearchMatch | undefined;
-        let distance = Infinity;
-        for (const match of matches.slice(0, CHECKED)) {
-            const range = textRangeOf(await editor.searchMatchSelection(match));
-            if (range?.story !== where.story) continue;
-            const off = Math.abs(range.start - (where.start ?? 0));
-            if (off < distance) [nearest, distance] = [match, off];
-        }
-        if (nearest !== undefined) return nearest;
+    const words = [...part.matchAll(/\S+/g)].map(({ index, 0: word }) => ({ start: index, end: index + word.length }));
+    const most = words.length - 1;
+    const start = where.start ?? 0;
+    // Each with how much of the part it is.
+    const head = await longest(most, async (count) => {
+        const end = words[count - 1]!.end;
+        const found = await locate(editor, part.slice(0, end), where, start, scope);
+        return found && { ...found, kept: end };
+    });
+    const from = head?.start ?? start;
+    const tail = await longest(most, async (count) => {
+        const at = words[words.length - count]!.start;
+        const found = await locate(editor, part.slice(at), where, from + at, scope);
+        return found && { ...found, kept: part.length - at };
+    });
+    const kept = (head?.kept ?? 0) + (tail?.kept ?? 0);
+    if (kept === 0 || kept * 2 < part.length) return undefined;
+    // What the document says at each, as it says it, which the regular expression takes as it is.
+    const [said, ending] = [head, tail].map((found) => found && escapeRegex(found.match.context[1]));
+    const pattern =
+        said !== undefined && ending !== undefined
+            ? `${said}${IN_LINE}*?${ending}`
+            : (said ?? "") + `${IN_LINE}*` + (ending ?? "");
+    const line = await locate(editor, pattern, where, (head ?? tail)!.start ?? start, scope, true);
+    if (line !== undefined) return line.match;
+    // Its start and its end aren't in one line now: what's left of it the longer.
+    return (tail === undefined || (head !== undefined && head.kept >= tail.kept) ? head : tail)?.match;
+}
+
+/**
+ * What `probe` gives for the largest count of words, from 1 to `most`, it
+ * gives anything for, as it gives something for each count below one it
+ * does: as a text's start is there where a longer start of it is.
+ */
+async function longest<T>(most: number, probe: (count: number) => Promise<T | undefined>): Promise<T | undefined> {
+    let [low, high] = [1, most];
+    let best: T | undefined;
+    while (low <= high) {
+        const count = (low + high) >> 1;
+        const found = await probe(count);
+        if (found === undefined) high = count - 1;
+        else [best, low] = [found, count + 1];
     }
-    const page = (where.slide ?? where.page ?? 0) - 1;
-    return matches.find((match) => match.page === page) ?? (matches.length === 1 ? matches[0] : undefined);
+    return best;
+}
+
+/** `text` as a regular expression that matches it, as the engine's `regex-lite` reads one. */
+function escapeRegex(text: string): string {
+    return text.replace(/[\\.+*?()|[\]{}^$#&\-~]/g, "\\$&");
 }
 
 /** The pages to search for a source on its slide or page: a deck's slide, a PDF's page; elsewhere all. */
