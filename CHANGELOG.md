@@ -6,6 +6,15 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Added
+
+- A shape's shadow and pattern fill in a Word, PowerPoint or Excel 97–2003
+  file are drawn where the file keeps them in its own records alone, as one
+  saved by Office 97–2003 or another program does. A file Office 2007 or
+  later saved drew them already.
+
 ## [0.9.1] - 2026-12-11
 
 Built on `@docmentis/udoc-wasm` 0.9.1.
