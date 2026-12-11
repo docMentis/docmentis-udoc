@@ -136,9 +136,11 @@ kind and author, a move whole, and a row's records as one.
     - `id` is its first record's id, which the settle tools take.
     - `kind` is the engine's, as it is: `insertion`, `deletion`, `move`,
       `formatting`, `paragraphFormatting`, `rowInsertion`, `rowDeletion`,
-      `cellInsertion`, `cellDeletion`, `cellMerge`, `tableFormatting`.
+      `cellInsertion`, `cellDeletion`, `cellMerge`, `tableFormatting`,
+      `tagInsertion`, `tagDeletion` (a binding place's or a content
+      control's tag put around text or taken off it).
     - `text` is the text it's on, as written: what it inserted, deleted or
-      reformatted.
+      reformatted, or what a tag's range holds.
     - `at`, `start` and `end` are where it is, as the editing tools take them,
       found by walking the model for its records' ids as read_text counts
       offsets. A row's change names the text its table is in, the table's

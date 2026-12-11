@@ -97,8 +97,11 @@ listed once, by package. Its major and minor version are those of the
   add and delete a choice's options, `unbind` takes binding places away,
   keeping what they hold, and `set_sample_data` gives its sample data. In an instance,
   `refresh_data` fills it again from new data. Each tag the agent gives is
-  read by the engine's own parser, and refused with its error. The guide
-  `templates` says how, state by state.
+  read by the engine's own parser, and refused with its error. In a Word
+  document, a tracked bind around text, or a tracked unbind, is a change of
+  its own, `tagInsertion` or `tagDeletion`, which `list_tracked_changes`
+  lists and the settle tools settle by its id. The guide `templates` says
+  how, state by state.
 
 #### Changed
 
@@ -136,6 +139,11 @@ listed once, by package. Its major and minor version are those of the
 
 #### Fixed
 
+- The review pane lists a tag put around text, or taken off it, with Track
+  Changes on: a binding place's, a template's condition say, or a content
+  control's. Its card, Inserted tag or Deleted tag, is on the text the tag
+  holds, and accepts or rejects it alone. It wasn't listed, and only Accept
+  All or Reject All settled it.
 - A viewer or editor in a frame its page writes, a `srcdoc` or `about:blank`
   iframe, opens documents. It took the frame's domain to be empty, so the
   permit, issued for the page's domain, was refused.

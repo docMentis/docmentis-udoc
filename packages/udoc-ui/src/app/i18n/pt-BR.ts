@@ -374,6 +374,8 @@ export const ptBR: Messages = {
     "revisions.cellDeletion": "Célula excluída",
     "revisions.cellMerge": "Células mescladas",
     "revisions.tableFormatting": "Tabela formatada",
+    "revisions.tagInsertion": "Marcação inserida",
+    "revisions.tagDeletion": "Marcação excluída",
     "data.none": "Nenhuma variável ainda",
     "data.plainNote": "Suas chaves são apenas texto até que seja um modelo.",
     "data.errors": "Erros",

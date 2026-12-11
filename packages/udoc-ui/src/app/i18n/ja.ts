@@ -374,6 +374,8 @@ export const ja: Messages = {
     "revisions.cellDeletion": "セルの削除",
     "revisions.cellMerge": "セルの結合",
     "revisions.tableFormatting": "表の書式変更",
+    "revisions.tagInsertion": "タグの挿入",
+    "revisions.tagDeletion": "タグの削除",
     "data.none": "変数はまだありません",
     "data.plainNote": "テンプレートになるまで、波かっこはただのテキストです。",
     "data.errors": "エラー",

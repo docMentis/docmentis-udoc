@@ -372,6 +372,8 @@ export const ar: Messages = {
     "revisions.cellDeletion": "خلية محذوفة",
     "revisions.cellMerge": "خلايا مدمجة",
     "revisions.tableFormatting": "جدول منسق",
+    "revisions.tagInsertion": "وسم مُدرج",
+    "revisions.tagDeletion": "وسم محذوف",
     "data.none": "لا توجد متغيرات بعد",
     "data.plainNote": "أقواسه نص فقط حتى يصبح قالبًا.",
     "data.errors": "أخطاء",

@@ -45,6 +45,8 @@ const KIND_LABEL: Record<RevisionGroupKind, MessageKey> = {
     cellDeletion: "revisions.cellDeletion",
     cellMerge: "revisions.cellMerge",
     tableFormatting: "revisions.tableFormatting",
+    tagInsertion: "revisions.tagInsertion",
+    tagDeletion: "revisions.tagDeletion",
 };
 
 interface RevisionsPanelSlice {

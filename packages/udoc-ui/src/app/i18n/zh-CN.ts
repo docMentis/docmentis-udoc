@@ -372,6 +372,8 @@ export const zhCN: Messages = {
     "revisions.cellDeletion": "删除单元格",
     "revisions.cellMerge": "合并单元格",
     "revisions.tableFormatting": "表格格式已更改",
+    "revisions.tagInsertion": "插入标记",
+    "revisions.tagDeletion": "删除标记",
     "data.none": "还没有变量",
     "data.plainNote": "在成为模板之前，其中的大括号只是文本。",
     "data.errors": "错误",

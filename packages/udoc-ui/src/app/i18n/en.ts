@@ -375,6 +375,8 @@ export const en: Messages = {
     "revisions.cellDeletion": "Deleted cell",
     "revisions.cellMerge": "Merged cells",
     "revisions.tableFormatting": "Formatted table",
+    "revisions.tagInsertion": "Inserted tag",
+    "revisions.tagDeletion": "Deleted tag",
     "data.none": "No variables yet",
     "data.plainNote": "Its braces are only text until it is a template.",
     "data.errors": "Errors",

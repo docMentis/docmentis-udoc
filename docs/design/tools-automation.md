@@ -269,13 +269,15 @@ bind_table_rows, and unbind for rows, refuse as `untrackable` while tracking,
 as the editor withholds them in review mode.
 
 A tracked variable reads as one: its covered text as `<del>`, its placeholder
-as an `<ins>` inside its `<bind>`. One gap: the engine records a binding
-place's own change, a condition's say, as a revision range beside it (Word's
-custom XML revision range). The engine's revision groups leave it out, so
-the editor's review pane doesn't list it, and neither does
-list_tracked_changes, which gives those groups; the reads don't mark it
-either. A tracked bind around text shows only as its `<bind>`, and is
-settled only by accepting or rejecting every change.
+as an `<ins>` inside its `<bind>`. A tracked bind around text, a condition's
+say, changes no text: the engine records the binding place's own change as a
+revision range around it (Word's custom XML revision range). The engine lists
+it as a group of its own, `tagInsertion`, or `tagDeletion` for a tracked
+unbind, on the text the range holds, so the editor's review pane and
+list_tracked_changes give it, and accept_tracked_changes and
+reject_tracked_changes settle it by its id: accepting keeps the binding
+place, rejecting takes it away. The reads don't mark it: they show the
+`<bind>`, and list_tracked_changes says it's a suggestion.
 
 ## The guide and the briefing
 

@@ -374,6 +374,8 @@ export const de: Messages = {
     "revisions.cellDeletion": "Zelle gelöscht",
     "revisions.cellMerge": "Zellen verbunden",
     "revisions.tableFormatting": "Tabelle formatiert",
+    "revisions.tagInsertion": "Markierung eingefügt",
+    "revisions.tagDeletion": "Markierung gelöscht",
     "data.none": "Noch keine Variablen",
     "data.plainNote": "Seine Klammern sind nur Text, bis es eine Vorlage ist.",
     "data.errors": "Fehler",

@@ -374,6 +374,8 @@ export const es: Messages = {
     "revisions.cellDeletion": "Celda eliminada",
     "revisions.cellMerge": "Celdas combinadas",
     "revisions.tableFormatting": "Tabla con formato",
+    "revisions.tagInsertion": "Etiqueta insertada",
+    "revisions.tagDeletion": "Etiqueta eliminada",
     "data.none": "Aún no hay variables",
     "data.plainNote": "Sus llaves son solo texto hasta que sea una plantilla.",
     "data.errors": "Errores",

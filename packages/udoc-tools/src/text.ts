@@ -238,8 +238,9 @@ export interface RecordPlace {
  * Where each tracked change's record in `story`'s own text is, by the
  * record's id, a stretch for each block it's in: one on text, on a run's
  * format or on a paragraph's mark the offsets it covers; one on a
- * paragraph's format or its numbering the paragraph's, its end included; and
- * one on a table's own format or its columns the table's. A record in a
+ * paragraph's format or its numbering the paragraph's, its end included;
+ * one on a table's own format or its columns the table's; and a tag's, one
+ * stretch from its range's start to its end, across blocks. A record in a
  * cell's text or a text box's is that text's, and a row's or a cell's isn't
  * a text's.
  */
@@ -264,6 +265,9 @@ export function recordsIn(story: TextStory): Map<string, RecordPlace[]> {
     const revised = (revision: TextRevision, start: number, end: number) => {
         cover(recordOf(revision).id, start, end, removes(revision) ? "accept" : "reject");
     };
+    // Where each tag's range open is, by its record: a tag's record is on what its range holds, from its start to
+    // its end, across paragraphs too. Its text stays either way.
+    const tags = new Map<string, number>();
     for (const [i, { block, start, end }] of blocksOf(story).entries()) {
         index = i;
         if ("table" in block) {
@@ -286,6 +290,14 @@ export function recordsIn(story: TextStory): Map<string, RecordPlace[]> {
         for (const [span, revisions] of revisedLeavesOf(paragraph.spans)) {
             // As the walk counts: a run's characters, and one for anything else.
             const length = "regular" in span ? Array.from(span.regular.text).length : 1;
+            if ("customXmlRevisionRangeStart" in span)
+                tags.set(recordOf(span.customXmlRevisionRangeStart.revision).id, at);
+            else if ("customXmlRevisionRangeEnd" in span) {
+                const { id } = span.customXmlRevisionRangeEnd;
+                const opened = tags.get(id);
+                if (opened !== undefined) cover(id, opened, at + length);
+                tags.delete(id);
+            }
             for (const revision of revisions) revised(revision, at, at + length);
             const change = "regular" in span ? span.regular.properties?.propertiesChange : undefined;
             if (change) cover(change.revision.id, at, at + length);

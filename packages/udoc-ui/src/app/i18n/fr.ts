@@ -374,6 +374,8 @@ export const fr: Messages = {
     "revisions.cellDeletion": "Cellule supprimée",
     "revisions.cellMerge": "Cellules fusionnées",
     "revisions.tableFormatting": "Tableau mis en forme",
+    "revisions.tagInsertion": "Balise insérée",
+    "revisions.tagDeletion": "Balise supprimée",
     "data.none": "Aucune variable pour l'instant",
     "data.plainNote": "Ses accolades ne sont que du texte tant qu'il n'est pas un modèle.",
     "data.errors": "Erreurs",

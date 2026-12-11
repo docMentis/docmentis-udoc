@@ -387,8 +387,10 @@ test("a tracked bind deletes what a variable covers, its placeholder inserted", 
         const { changes } = await callTool(session, "list_tracked_changes", {});
         assert.deepEqual(
             changes.map(({ kind, text }) => [kind, text]),
+            // The covered text deleted, the binding place's tag inserted, and its placeholder in it.
             [
                 ["deletion", "Lunar"],
+                ["tagInsertion", ""],
                 ["insertion", ""],
             ],
         );
@@ -494,5 +496,43 @@ test("a choice's options are added, written and deleted, in text, rows and slide
         assert.equal(session.presentation.model.root.slideIds().length, ids.length + 1);
         await callTool(session, "delete_binding_option", { options: [added.added[0]!.id] });
         assert.deepEqual(session.presentation.model.root.slideIds(), ids);
+    });
+});
+
+test("a tracked bind around text is a change of its own, listed and settled alone", live, async () => {
+    for (const settle of ["accept", "reject"] as const) {
+        await withSample(WORD, async (session) => {
+            const at = bodyOf(session);
+            await callTool(session, "make_template", {});
+            const { bound } = await callTool(session, "bind_text", {
+                places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{#if lunar}}" }],
+                track: true,
+            });
+            const { changes } = await callTool(session, "list_tracked_changes", {});
+            assert.deepEqual(
+                changes.map(({ kind, author, text, at: where }) => [kind, author, text, where]),
+                [["tagInsertion", "AI", "Lunar", at]],
+            );
+            await callTool(session, `${settle}_tracked_changes`, { ids: [changes[0]!.id] });
+            assert.deepEqual((await callTool(session, "list_tracked_changes", {})).changes, []);
+            // Accepting keeps the binding place; rejecting takes it away, its text staying.
+            const tags = (await callTool(session, "list_bindings", {})).bindings.map(({ id }) => id);
+            assert.deepEqual(tags, settle === "accept" ? [bound[0]!.id] : []);
+            const [said] = await textOf(session, 22, 50);
+            assert.ok(said!.replace(/<[^>]*>/gu, "").startsWith("Lunar Exploration"), said);
+        });
+    }
+    await withSample(WORD, async (session) => {
+        const at = bodyOf(session);
+        await callTool(session, "make_template", {});
+        const { bound } = await callTool(session, "bind_text", {
+            places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{#if lunar}}" }],
+        });
+        await callTool(session, "unbind", { bindings: [{ id: bound[0]!.id! }], track: true });
+        const { changes } = await callTool(session, "list_tracked_changes", {});
+        assert.deepEqual(
+            changes.map(({ kind, text }) => [kind, text]),
+            [["tagDeletion", "Lunar"]],
+        );
     });
 });

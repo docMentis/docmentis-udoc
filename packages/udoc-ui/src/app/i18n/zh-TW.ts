@@ -372,6 +372,8 @@ export const zhTW: Messages = {
     "revisions.cellDeletion": "刪除儲存格",
     "revisions.cellMerge": "合併儲存格",
     "revisions.tableFormatting": "表格格式已變更",
+    "revisions.tagInsertion": "插入標記",
+    "revisions.tagDeletion": "刪除標記",
     "data.none": "尚無變數",
     "data.plainNote": "在成為範本之前，其中的大括號只是文字。",
     "data.errors": "錯誤",

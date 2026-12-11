@@ -697,6 +697,10 @@ export interface Messages {
     "revisions.cellMerge": string;
     /** Formatted table */
     "revisions.tableFormatting": string;
+    /** Inserted tag */
+    "revisions.tagInsertion": string;
+    /** Deleted tag */
+    "revisions.tagDeletion": string;
 
     // Data panel
     /** No variables yet */

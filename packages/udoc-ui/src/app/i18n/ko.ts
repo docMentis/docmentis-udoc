@@ -374,6 +374,8 @@ export const ko: Messages = {
     "revisions.cellDeletion": "셀 삭제",
     "revisions.cellMerge": "셀 병합",
     "revisions.tableFormatting": "표 서식 변경",
+    "revisions.tagInsertion": "태그 삽입",
+    "revisions.tagDeletion": "태그 삭제",
     "data.none": "아직 변수가 없습니다",
     "data.plainNote": "템플릿이 되기 전까지 중괄호는 텍스트일 뿐입니다.",
     "data.errors": "오류",

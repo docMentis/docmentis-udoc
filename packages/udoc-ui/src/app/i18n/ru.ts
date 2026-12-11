@@ -374,6 +374,8 @@ export const ru: Messages = {
     "revisions.cellDeletion": "Удалена ячейка",
     "revisions.cellMerge": "Объединены ячейки",
     "revisions.tableFormatting": "Изменено форматирование таблицы",
+    "revisions.tagInsertion": "Вставлен тег",
+    "revisions.tagDeletion": "Удалён тег",
     "data.none": "Переменных пока нет",
     "data.plainNote": "Пока это не шаблон, фигурные скобки — просто текст.",
     "data.errors": "Ошибки",

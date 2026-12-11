@@ -35,6 +35,8 @@ const KINDS = everyKind([
     "cellDeletion",
     "cellMerge",
     "tableFormatting",
+    "tagInsertion",
+    "tagDeletion",
 ]);
 
 function everyKind<const Kinds extends readonly RevisionGroupKind[]>(
@@ -53,14 +55,18 @@ const change = z.object({
         .describe(
             "What it is: text's `insertion` or `deletion`, a `move` of text, a change of its `formatting` or of a " +
                 "paragraph's (`paragraphFormatting`), a row's or a cell's insertion or deletion (`rowInsertion`, " +
-                "`rowDeletion`, `cellInsertion`, `cellDeletion`), cells merged (`cellMerge`), or a change of a " +
-                "table's own format (`tableFormatting`).",
+                "`rowDeletion`, `cellInsertion`, `cellDeletion`), cells merged (`cellMerge`), a change of a " +
+                "table's own format (`tableFormatting`), or a tag put around text or taken off it, a binding " +
+                "place's or a content control's, the text staying (`tagInsertion`, `tagDeletion`).",
         ),
     author: z.string().optional().describe("Who made it, as the person or the agent is named in the document."),
     date: z.string().optional().describe("When, as recorded: ISO 8601, with its offset from UTC. Absent for none."),
     text: z
         .string()
-        .describe("The text it's on, as written: what it inserted, deleted or reformatted. Empty for a row or a cell."),
+        .describe(
+            "The text it's on, as written: what it inserted, deleted or reformatted, or what a tag's holds. Empty " +
+                "for a row or a cell.",
+        ),
     at: sectionTextPath
         .optional()
         .describe("The path to the text it's in, as the editing tools take it: a row's or a cell's, its table's."),
