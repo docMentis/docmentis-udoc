@@ -23,6 +23,7 @@ import * as z from "zod";
 
 import { type PointerGiven, pointer } from "./address.ts";
 import type { LaidOutText, ShapesLayout } from "./laid-out.ts";
+import { adjustOf, adjusts } from "./geometry.ts";
 import { colorName } from "./paint.ts";
 import { type Stretch, type TextRead, paragraphHead, shapeHead, textRead } from "./read.ts";
 import { anyShape, kindOf } from "./shapes.ts";
@@ -491,6 +492,7 @@ export const textBodyValues = z
 /** The names of a shape's properties a read says are set on it. */
 const SHAPE_NAMES = [
     "geometry",
+    "adjust",
     "fill",
     "line",
     "anchor",
@@ -510,7 +512,17 @@ export const shapePropertiesRead = z.object({
     geometry: z
         .string()
         .optional()
-        .describe("Its outline, a preset's name such as `rect`, `roundRect` or `ellipse`, or `custom`."),
+        .describe(
+            "Its outline's shape, as `set_shapes_geometry` takes it: a preset's name, such as `rect`, `roundRect` " +
+                "or `ellipse`; or `custom`, drawn point by point, which no tool sets.",
+        ),
+    adjust: z
+        .record(z.string(), z.number())
+        .optional()
+        .describe(
+            "The adjust values that tune its outline's shape, by name, as `set_shapes_geometry` takes them: each " +
+                "its own, else its preset's default. Absent for a shape with none, such as `rect`.",
+        ),
     fill: paintRead.optional().describe(`What fills it. ${paintRead.description}`),
     line: z
         .union([
@@ -567,6 +579,7 @@ export function shapePropertiesOf(
     const ownBody: TextBodyProperties = ("shape" in node && node.shape.textBody?.properties) || {};
     const set = SHAPE_NAMES.filter((name) => {
         if (name === "geometry" || name === "fill" || name === "line") return properties?.[name] != null;
+        if (name === "adjust") return adjusts(properties?.geometry ?? null);
         if (name === "autofit") return ownBody.autoFit !== undefined;
         return ownBody[name] !== undefined;
     });
@@ -584,15 +597,21 @@ export function shapePropertiesOf(
 function resolvedShapeValues(
     resolved: ResolvedShapeProperties,
     colors: ColorResolver,
-): Pick<ShapePropertiesRead, "geometry" | "fill" | "line"> {
+): Pick<ShapePropertiesRead, "geometry" | "adjust" | "fill" | "line"> {
     const geometry =
         resolved.geometry === null
             ? "rect"
             : "preset" in resolved.geometry
               ? resolved.geometry.preset.preset
               : "custom";
+    const adjust = adjustOf(resolved.geometry);
     const fill = fillRead(resolved.fill, colors);
-    return { geometry, ...(fill !== undefined ? { fill } : {}), line: lineRead(resolved.line, colors) };
+    return {
+        geometry,
+        ...(Object.keys(adjust).length > 0 ? { adjust } : {}),
+        ...(fill !== undefined ? { fill } : {}),
+        line: lineRead(resolved.line, colors),
+    };
 }
 
 /** `line`, a shape's outline in effect, as a read gives it. */

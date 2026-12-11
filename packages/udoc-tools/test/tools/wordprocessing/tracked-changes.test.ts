@@ -11,10 +11,13 @@
  */
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { initSync } from "@docmentis/udoc-wasm";
 import type { RevisionGroup, TextBlock, TextSpan, UDocCommand } from "@docmentis/udoc-wasm";
 import { UDocError } from "@docmentis/udoc-wasm/error";
+import { bundledWasmUrl } from "@docmentis/udoc-wasm/meta-url";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
@@ -32,6 +35,9 @@ import {
     slidesSession,
     table,
 } from "../../model.ts";
+
+// A preset's definition is the engine's, read with no session.
+initSync({ module: readFileSync(new URL(bundledWasmUrl)) });
 
 /** A minute, as a tracked change is dated: local time with its offset from UTC. */
 const MINUTE = /^\d{4}-\d\d-\d\dT\d\d:\d\d:00(?:Z|[+-]\d\d:\d\d)$/u;
@@ -208,6 +214,11 @@ test("while the editor tracks changes, a tool Track Changes can't record refuses
         callTool(session, "patch_shapes_line", { ...box, width: 2 }),
         "untrackable",
         untrackable("setShapeLine"),
+    );
+    await refused(
+        callTool(session, "set_shapes_geometry", { ...box, geometry: "ellipse" }),
+        "untrackable",
+        untrackable("setShapeGeometry"),
     );
     await refused(
         callTool(session, "patch_shapes_text_body_properties", { ...box, anchor: "middle" }),

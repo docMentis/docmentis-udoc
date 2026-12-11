@@ -113,11 +113,11 @@ Its tools so far:
   style, and a table with each cell's text read alike. It stops short of a
   size limit and says where to go on.
 - `read_shape_properties` reads shapes on a slide, or drawings in a Word
-  document's text, by the ids the shape tools take: each one's fill, outline
-  and text body properties as `set_shapes_fill`, `patch_shapes_line` and
-  `patch_shapes_text_body_properties` take them, and its outline's shape,
-  each in effect, its placeholder's and its theme style's folded in, with
-  those set on it.
+  document's text, by the ids the shape tools take: each one's fill, outline,
+  text body properties, and outline's shape with its adjust values, as
+  `set_shapes_fill`, `patch_shapes_line`, `patch_shapes_text_body_properties`
+  and `set_shapes_geometry` take them, each in effect, its placeholder's, its
+  theme style's and its preset's defaults folded in, with those set on it.
 - `list_styles`, in a Word document, lists its paragraph and character
   styles: each by name, the style it's based on, what it sets of its own in
   the patch tools' vocabulary, and how many paragraphs or runs of the body are
@@ -213,7 +213,9 @@ Its tools so far:
   isn't given. `delete_shapes` deletes shapes, `set_shapes_hidden` hides them
   or shows them again, `set_shapes_fill` fills them with a color or with
   none, `patch_shapes_line` sets their outline's color, width and dash,
-  keeping what it isn't given, and `patch_shapes_text_body_properties` sets
+  keeping what it isn't given, `set_shapes_geometry` changes their outline's
+  shape to a preset's, with the adjust values given, as Change Shape does,
+  and `patch_shapes_text_body_properties` sets
   how their text sits in them: top to bottom, its distance from each edge,
   whether it wraps and what gives where it outgrows its shape. In a Word
   document these but `set_shape_box` work on the drawings in a text, by the

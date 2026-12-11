@@ -57,6 +57,7 @@ test("a document's tools come with their input and output as JSON Schema", () =>
             { name: "set_shapes_hidden", readOnly: false },
             { name: "set_shapes_fill", readOnly: false },
             { name: "patch_shapes_line", readOnly: false },
+            { name: "set_shapes_geometry", readOnly: false },
             { name: "patch_shapes_text_body_properties", readOnly: false },
             { name: "add_slide", readOnly: false },
             { name: "duplicate_slides", readOnly: false },

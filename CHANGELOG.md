@@ -61,8 +61,15 @@ listed once, by package. Its major and minor version are those of the
   text itself, which the `clear_` tools take back.
 - `read_shape_properties` reads shapes on a slide, or drawings in a Word
   document's text, by the ids the shape tools take: each one's fill, outline,
-  text body properties and outline's shape in effect, as the shape tools take
-  them, with those set on it.
+  text body properties, and outline's shape with its adjust values, in
+  effect, as the shape tools take them, with those set on it. An adjust value
+  the shape doesn't set reads as its preset's default.
+- `set_shapes_geometry` changes the outline's shape of shapes on a slide, or
+  drawings in a Word document's text, to a preset's, as the editor's Change
+  Shape does, keeping each one's place, size, fill, line and text: a
+  rectangle to a rounded one, an ellipse or an arrow, a picture cropped to
+  it. `adjust` tunes it by the preset's names for its adjust values, such as
+  how round a rounded rectangle's corners are, the rest at its defaults.
 - `list_styles`, in a Word document, lists its paragraph and character
   styles: the style each is based on, what it sets of its own in the patch
   tools' vocabulary, and how much of the body is in it; and the document's
@@ -86,7 +93,8 @@ listed once, by package. Its major and minor version are those of the
   can record takes `track`, and answers `tracked`; while the editor tracks
   changes, which `get_editor_state` says as `trackChanges`, every edit is one,
   and the tools it can't record, a table's columns and a drawing's fill,
-  outline, visibility and how its text sits, refuse with `untrackable`,
+  outline, outline's shape, visibility and how its text sits, refuse with
+  `untrackable`,
   changing nothing. `list_tracked_changes` lists the tracked changes as a review pane
   groups them, each with who made it and when, its text and where it is, an
   author's or a range's alone; `accept_tracked_changes` and
@@ -137,8 +145,9 @@ listed once, by package. Its major and minor version are those of the
   text it changed; a long answer stops short and says where they go on. The
   table tools give `table` in place of its `cells`: on a slide the table's
   shape, with its box, and in Word the table's block, with its pages.
-  `set_shapes_hidden`, `set_shapes_fill`, `patch_shapes_line` and
-  `patch_shapes_text_body_properties` give the shapes, `shapes` on a slide
+  `set_shapes_hidden`, `set_shapes_fill`, `patch_shapes_line`,
+  `set_shapes_geometry` and `patch_shapes_text_body_properties` give the
+  shapes, `shapes` on a slide
   and `drawings` in Word, where they gave nothing, and `set_shape_box` gives
   the shape as `shape` in place of its box. Where the fonts and pictures
   haven't arrived in 30 seconds, an edit fails with `layout_not_ready`, saying

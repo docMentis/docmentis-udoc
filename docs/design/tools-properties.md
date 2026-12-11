@@ -89,12 +89,20 @@ The other fields, each in effect, are left out here.
 
 One tool for a slide's shapes and a Word text's drawings, by the ids the
 shape tools take, as they take them: `shapes` on a slide, `drawings` in Word,
-each read by its drawing's id. Each gives `fill`, `line` and `textBody` as
-`set_shapes_fill`, `patch_shapes_line` and
-`patch_shapes_text_body_properties` take them, and `geometry`, its preset
-outline such as `roundRect`, which no tool sets yet; each in effect, its
-placeholder's and its theme style's folded in, with `set`. A picture's fill
-is `picture`. Its box stays `read_slides`' and `read_text`'s.
+each read by its drawing's id. Each gives `fill`, `line`, `textBody`, and
+`geometry` and `adjust`, its outline's shape, as `set_shapes_fill`,
+`patch_shapes_line`, `patch_shapes_text_body_properties` and
+`set_shapes_geometry` take them; each in effect, its placeholder's and its
+theme style's folded in, with `set`. A picture's fill is `picture`. Its box
+stays `read_slides`' and `read_text`'s.
+
+`geometry` is a preset's name, such as `roundRect`, or `custom` for one drawn
+point by point, which no tool sets. `adjust` is its adjust values by name,
+each the number DrawingML writes as `val 16667`: the shape's own over its
+preset's defaults, which the engine's `presetGeometryDefinition` gives, its
+own definition of each preset. `set_shapes_geometry` takes a preset's name and
+the adjust values to set, the rest at the preset's defaults, as Change Shape
+leaves them, so a value read passes to it as it is.
 
 ## list_styles
 

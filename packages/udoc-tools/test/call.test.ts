@@ -51,7 +51,8 @@ test("a tool the document doesn't have is refused, naming those it has", async (
             "`indent_paragraphs`, `set_table_cells`, `add_table_rows`, `add_table_columns`, `delete_table_rows`, " +
             "`delete_table_columns`, `patch_cell_character_properties`, `patch_cell_paragraph_properties`, " +
             "`set_shape_box`, `delete_shapes`, `set_shapes_hidden`, `set_shapes_fill`, `patch_shapes_line`, " +
-            "`patch_shapes_text_body_properties`, `add_slide`, `duplicate_slides`, `move_slides`, `delete_slides`, " +
+            "`set_shapes_geometry`, `patch_shapes_text_body_properties`, `add_slide`, `duplicate_slides`, " +
+            "`move_slides`, `delete_slides`, " +
             "`set_slides_hidden`, `set_slides_layout`, " +
             "`add_comment`, `add_comment_reply`, `set_comment_resolved`, `delete_comments`, `make_template`, " +
             "`bind_text`, `bind_table_rows`, `bind_slides`, `bind_shapes`, `rebind`, `add_binding_option`, " +

@@ -83,7 +83,8 @@ All of it is built (the engine's Wordprocessing Revisions):
   changes.
 - **What Track Changes can't record isn't tracked silently.** These tools are
   add_table_columns, delete_table_columns, set_shapes_fill, patch_shapes_line,
-  set_shapes_hidden and patch_shapes_text_body_properties. DrawingML has no
+  set_shapes_geometry, set_shapes_hidden and
+  patch_shapes_text_body_properties. DrawingML has no
   record, and Word's record of a column leaves the column on a reject. They
   take no `track`. While the editor tracks changes, each refuses with
   `untrackable` before changing anything, naming the command it can't

@@ -1,22 +1,29 @@
 /**
  * The shape tools in a Word document, run on drawings in a section's text,
- * each its own shape tree: hidden, filled, outlined and their text set in
- * them, each drawing's tree its own command, all one step; deleted with the
- * text each is in, the last first; a section or a drawing there isn't
- * refused, naming it, before anything is edited; and, live, the demo's
- * sample document's pictures outlined, hidden and deleted, then undone.
+ * each its own shape tree: hidden, filled, outlined, reshaped and their text
+ * set in them, each drawing's tree its own command, all one step; deleted
+ * with the text each is in, the last first; a section or a drawing there
+ * isn't refused, naming it, before anything is edited; and, live, the demo's
+ * sample document's pictures outlined, cropped to an ellipse, hidden and
+ * deleted, then undone.
  */
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { initSync } from "@docmentis/udoc-wasm";
 import type { TextBlock, TextSpan, UDocCommand } from "@docmentis/udoc-wasm";
+import { bundledWasmUrl } from "@docmentis/udoc-wasm/meta-url";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { live, withSample } from "../../live.ts";
 import { VERSION, documentSession, executing, firstSection, paragraph, shape } from "../../model.ts";
+
+// A preset's definition is the engine's, read with no session.
+initSync({ module: readFileSync(new URL(bundledWasmUrl)) });
 
 /** A drawing `id` of `node`, in the text. */
 function drawing(id: string, node: unknown): TextSpan {
@@ -66,6 +73,7 @@ test("each drawing's tree takes its own command, all one step", async () => {
     await callTool(session, "set_shapes_fill", { ...at, drawings: ["box", "pic", "box"], fill: "background1" });
     await callTool(session, "patch_shapes_line", { ...at, drawings: ["pic"], color: "text1", width: 1 });
     await callTool(session, "patch_shapes_text_body_properties", { ...at, drawings: ["box"], insetLeft: 0 });
+    await callTool(session, "set_shapes_geometry", { ...at, drawings: ["pic"], geometry: "ellipse" });
     const fill = { solid: { base: { scheme: "background1" }, transforms: [] } };
     assert.deepEqual(edits(commands), [
         onDrawing(1, { setShapeHidden: { ids: ["p"], hidden: true } }),
@@ -88,8 +96,11 @@ test("each drawing's tree takes its own command, all one step", async () => {
             },
         }),
         onDrawing(0, { patchShapeTextBodyProperties: { ids: ["t"], properties: { insetLeft: 0 } } }),
+        onDrawing(1, {
+            setShapeGeometry: { ids: ["p"], geometry: { preset: { preset: "ellipse", adjustValues: [] } } },
+        }),
     ]);
-    assert.equal(steps.length, 4);
+    assert.equal(steps.length, 5);
 });
 
 test("drawings are deleted with the text each is in, the last first, as one step", async () => {
@@ -133,7 +144,7 @@ test("a section or a drawing there isn't, or a picture's text, is refused, namin
     assert.deepEqual(commands, []);
 });
 
-test("live: a picture outlined and hidden, another deleted, then undone", live, async () => {
+test("live: a picture outlined, cropped to an ellipse and hidden, another deleted, then undone", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
         const read = async () => await firstSection(session);
         const was = await read();
@@ -157,11 +168,16 @@ test("live: a picture outlined and hidden, another deleted, then undone", live, 
             color: "#1F4E79",
             width: 2,
         });
+        await callTool(session, "set_shapes_geometry", { at: [{ section }], drawings: [first], geometry: "ellipse" });
+        const properties = await callTool(session, "read_shape_properties", { at: [{ section }], drawings: [first] });
+        assert.ok("drawings" in properties);
+        assert.equal(properties.drawings[0]!.geometry, "ellipse");
         await callTool(session, "set_shapes_hidden", { at: [{ section }], drawings: [first], hidden: true });
         assert.deepEqual(
             [tree(first).properties.line?.width, tree(first).properties.line?.fill, tree(first).nonVisual.hidden],
             [2, { solid: { base: { sRgb: { r: 0x1f, g: 0x4e, b: 0x79 } }, transforms: [] } }, true],
         );
+        assert.deepEqual(tree(first).properties.geometry, { preset: { preset: "ellipse", adjustValues: [] } });
         assert.deepEqual(await callTool(session, "delete_shapes", { at: [{ section }], drawings: [second] }), {
             deleted: 1,
             version: session.frontier(),
@@ -169,7 +185,7 @@ test("live: a picture outlined and hidden, another deleted, then undone", live, 
         assert.equal(drawings().length, 2);
         assert.ok(!drawings().some(({ id }) => id === second));
 
-        for (let i = 0; i < 3; i++) await callTool(session, "undo", {});
+        for (let i = 0; i < 4; i++) await callTool(session, "undo", {});
         assert.deepEqual(await read(), was);
         assert.equal(tree(first).properties.line, null);
     });

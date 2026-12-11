@@ -120,3 +120,10 @@ export function textless(node: Exclude<ShapeNode, { shape: unknown }>): string {
         return "is a table, whose text is in its cells: set_table_cells sets them.";
     return "is a chart, a diagram or another graphic, which has no text of its own.";
 }
+
+/** Why `node`, a connector or a graphic frame, takes no other outline's shape, after its name. */
+export function geometryless(node: Extract<ShapeNode, { connector: unknown } | { graphicFrame: unknown }>): string {
+    if ("connector" in node) return "is a connector, a line between shapes, which takes no other outline's shape.";
+    if ("table" in node.graphicFrame.graphic) return "is a table, which has no outline's shape of its own.";
+    return "is a chart, a diagram or another graphic, which has no outline's shape of its own.";
+}

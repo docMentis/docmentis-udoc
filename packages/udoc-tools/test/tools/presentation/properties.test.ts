@@ -2,15 +2,18 @@
  * `read_text_properties` and `read_shape_properties` in a presentation: a
  * text's paragraphs and runs, and shapes, each property in effect as laid
  * out, by the patch tools' names and in their vocabulary, a theme's color by
- * name or as it shows, with those set on it; a run cut where what's in effect
+ * name or as it shows, an outline's adjust values its own over its preset's
+ * defaults, with those set on it; a run cut where what's in effect
  * or what's set changes, and one the layout gives twice given once; a range
  * of a text; a notes page, not laid out, with what's set alone; and, live,
  * a patch read back and cleared.
  */
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { initSync } from "@docmentis/udoc-wasm";
 import type {
     ResolvedCharacterProperties,
     ResolvedParagraphProperties,
@@ -18,11 +21,15 @@ import type {
     ShapeNode,
     TextSpan,
 } from "@docmentis/udoc-wasm";
+import { bundledWasmUrl } from "@docmentis/udoc-wasm/meta-url";
 
 import { callTool } from "../../../src/call.ts";
 import type { ParagraphPropertiesRead } from "../../../src/read-properties.ts";
 import { live, withSample } from "../../live.ts";
 import { VERSION, shape, slidesSession, story } from "../../model.ts";
+
+// A preset's definition is the engine's, read with no session.
+initSync({ module: readFileSync(new URL(bundledWasmUrl)) });
 
 /** A run's character properties in effect: 18-point Calibri in the theme's `text1`, but for `over`. */
 function run(over: object = {}): ResolvedCharacterProperties {
@@ -228,7 +235,7 @@ const BOX = {
         id: "box",
         nonVisual: { name: "Rounded Rectangle 2", placeholder: null, hidden: false },
         properties: {
-            geometry: { preset: { preset: "roundRect" } },
+            geometry: { preset: { preset: "roundRect", adjustValues: [] } },
             fill: { solid: { base: { sRgb: { r: 255, g: 0, b: 0 } }, transforms: [] } },
         },
         textBody: { properties: { anchor: "center" }, content: { story: story("Go") } },
@@ -237,17 +244,40 @@ const BOX = {
 
 /** The box's properties in effect, as laid out: its outline a dashed line in the theme's `accent2`. */
 const BOX_RESOLVED = {
-    geometry: { preset: { preset: "roundRect" } },
+    geometry: { preset: { preset: "roundRect", adjustValues: [] } },
     fill: { solid: { base: { sRgb: { r: 255, g: 0, b: 0 } }, transforms: [] } },
     line: { fill: { solid: { base: { scheme: "accent2" }, transforms: [] } }, width: 1.5, dash: { preset: "dash" } },
 } as unknown as ResolvedShapeProperties;
+
+/** An arrow whose shaft is thinner than its preset's, and a custom outline with an adjust value, a guide computed. */
+const [ARROW, FREE] = [
+    { preset: { preset: "rightArrow", adjustValues: [{ name: "adj1", formula: "val 30000" }] } },
+    {
+        custom: {
+            adjustValues: [
+                { name: "adj", formula: "val 5000" },
+                { name: "half", formula: "*/ adj 1 2" },
+            ],
+        },
+    },
+].map((geometry, i) => ({
+    node: {
+        shape: {
+            id: ["arrow", "free"][i],
+            nonVisual: { name: ["Right Arrow 4", "Freeform 5"][i], placeholder: null, hidden: false },
+            properties: { geometry, fill: null, line: null },
+            textBody: null,
+        },
+    } as unknown as ShapeNode,
+    resolved: { geometry, fill: "none", line: null } as unknown as ResolvedShapeProperties,
+}));
 
 test("shapes come with their fill, line, text body and outline in effect, and those set on them", async () => {
     const session = slidesSession([
         {
             id: "a",
-            shapes: [BOX, shape("oval", "Oval 3")],
-            resolved: { box: BOX_RESOLVED },
+            shapes: [BOX, shape("oval", "Oval 3"), ARROW!.node, FREE!.node],
+            resolved: { box: BOX_RESOLVED, arrow: ARROW!.resolved, free: FREE!.resolved },
             texts: {
                 box: {
                     height: 10,
@@ -259,7 +289,7 @@ test("shapes come with their fill, line, text body and outline in effect, and th
     ]);
     const read = await callTool(session, "read_shape_properties", {
         at: [{ slide: "a" }],
-        shapes: ["box", "oval", "box"],
+        shapes: ["box", "oval", "box", "arrow", "free"],
     });
     assert.deepEqual(read, {
         shapes: [
@@ -268,6 +298,8 @@ test("shapes come with their fill, line, text body and outline in effect, and th
                 name: "Rounded Rectangle 2",
                 kind: "shape",
                 geometry: "roundRect",
+                // Its preset's default, as it sets none of its own.
+                adjust: { adj: 16667 },
                 fill: "#FF0000",
                 line: { color: "accent2", width: 1.5, dash: "dash" },
                 textBody: {
@@ -283,6 +315,26 @@ test("shapes come with their fill, line, text body and outline in effect, and th
             },
             // One the layout gives nothing for comes with what's set alone.
             { id: "oval", name: "Oval 3", kind: "shape", set: [] },
+            {
+                id: "arrow",
+                name: "Right Arrow 4",
+                kind: "shape",
+                geometry: "rightArrow",
+                adjust: { adj1: 30000, adj2: 50000 },
+                fill: "none",
+                line: "none",
+                set: ["geometry", "adjust"],
+            },
+            {
+                id: "free",
+                name: "Freeform 5",
+                kind: "shape",
+                geometry: "custom",
+                adjust: { adj: 5000 },
+                fill: "none",
+                line: "none",
+                set: ["geometry", "adjust"],
+            },
         ],
         version: VERSION,
     });
