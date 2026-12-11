@@ -95,7 +95,7 @@ export const SAMPLE_CREDIT =
     "Samples courtesy of NASA; Webb images NASA, ESA, CSA, STScI. NASA does not endorse docMentis.";
 
 /** What the demo opens on first load. */
-export const DEFAULT_SAMPLE: SampleDoc = SAMPLE_CATEGORIES.find((c) => c.type === "pdf")!.documents[0]!;
+export const DEFAULT_SAMPLE: SampleDoc = SAMPLE_CATEGORIES.find((c) => c.type === "docx")!.documents[0]!;
 
 /**
  * A sample's file name — an online video's slug — what names it in the demo's

@@ -171,6 +171,11 @@ listed once, by package. Its major and minor version are those of the
 
 ### udoc-demo
 
+#### Changed
+
+- The demo opens a Word document, NASA Artemis Status Report, where its
+  address names no document. It opened the Hubble fact sheet PDF.
+
 #### Fixed
 
 - A citation in Co-edit with AI of text an edit has since changed still
