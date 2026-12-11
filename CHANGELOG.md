@@ -171,6 +171,17 @@ listed once, by package. Its major and minor version are those of the
   page, as Word reads it, where the file keeps it in that alone and not also
   as Unicode, as Word writes it. Each character read as an unknown one (�).
 
+### udoc-tools
+
+#### Added
+
+- `set_cells` writes a block of a workbook sheet's cells, each as the text
+  typed into it in Excel: values, text and formulas, `null` leaving a cell
+  and empty text clearing it, as one step to undo. Each cell keeps its
+  format, the formulas reading the cells are calculated again, and it answers
+  with the block as `read_cells` reads it. It's the first tool that changes a
+  workbook's cells: the agent could only comment on them before.
+
 ## [0.9.1] - 2026-12-11
 
 Built on `@docmentis/udoc-wasm` 0.9.1.
