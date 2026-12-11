@@ -48,6 +48,14 @@ listed once, by package. Its major and minor version are those of the
   does, kerns only a font with a legacy kerning table and forms no optional
   ligatures, as Word does, so its lines break where Word breaks them. Such a
   document was kerned in every font, which set some lines a word longer.
+- An empty content control's or binding place's prompt takes up room on its
+  line, so the text around it wraps, and a prompt longer than the line wraps
+  onto the lines after it, as text does. Its paragraph ran on past its width,
+  the text after the prompt off the page, and a prompt in a narrow table cell
+  ran out of the cell.
+- Text with no formatting of its own stays that way when a document is made
+  a template, filled with data or made plain again. Next to a bold tag or a
+  bold variable, it turned bold, its paragraph's mark too.
 
 ### udoc-tools
 
@@ -168,6 +176,14 @@ listed once, by package. Its major and minor version are those of the
 - `create` rejects as `unsupported` where a Content Security Policy blocks
   its render worker, saying the policy must allow `blob:` workers. It never
   settled.
+
+### udoc-editor
+
+#### Fixed
+
+- Accept and Move to Next, with the caret in a replacement's deleted text,
+  goes on to its inserted text beside it. It skipped that to the change
+  after.
 
 ### udoc-demo
 
