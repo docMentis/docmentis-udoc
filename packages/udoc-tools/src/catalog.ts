@@ -8,6 +8,7 @@ import { presentationBindSlides } from "./tools/presentation/bind-slides.ts";
 import { commentTools, listComments } from "./tools/drawing/comment/index.ts";
 import { readShapeProperties, renderShapes, shapeTools } from "./tools/drawing/shape/index.ts";
 import { tableTools } from "./tools/drawing/table/index.ts";
+import { insertTable } from "./tools/drawing/table/insert-table.ts";
 import { readTextProperties, renderText, setParagraphStyle, textTools } from "./tools/drawing/text/index.ts";
 import { findText } from "./tools/find-text.ts";
 import { imageGetEditorState } from "./tools/image/get-editor-state.ts";
@@ -36,7 +37,7 @@ import { presentationSetShapeBox } from "./tools/presentation/set-shape-box.ts";
 import { presentationSetSlidesHidden } from "./tools/presentation/set-slides-hidden.ts";
 import { presentationSetSlidesLayout } from "./tools/presentation/set-slides-layout.ts";
 import { presentationShapes } from "./tools/presentation/shapes.ts";
-import { presentationTable } from "./tools/presentation/table.ts";
+import { presentationTable, presentationTableInserting } from "./tools/presentation/table.ts";
 import { presentationText } from "./tools/presentation/text.ts";
 import { redo } from "./tools/redo.ts";
 import { spreadsheetClearCellProperties, spreadsheetPatchCellProperties } from "./tools/spreadsheet/cell-formats.ts";
@@ -75,7 +76,7 @@ import { wordprocessingReadText } from "./tools/wordprocessing/read-text.ts";
 import { wordprocessingRenderPages } from "./tools/wordprocessing/render-pages.ts";
 import { wordprocessingRenderRect } from "./tools/wordprocessing/render-rect.ts";
 import { wordprocessingShapes } from "./tools/wordprocessing/shapes.ts";
-import { wordprocessingTable } from "./tools/wordprocessing/table.ts";
+import { wordprocessingTable, wordprocessingTableInserting } from "./tools/wordprocessing/table.ts";
 import { wordprocessingText } from "./tools/wordprocessing/text.ts";
 import {
     wordprocessingAcceptTrackedChanges,
@@ -132,6 +133,8 @@ const CATALOG = [
     ...textTools(presentationText),
     ...textTools(wordprocessingText),
     setParagraphStyle(wordprocessingText),
+    insertTable(presentationTable, presentationTableInserting),
+    insertTable(wordprocessingTable, wordprocessingTableInserting),
     ...tableTools(presentationTable),
     ...tableTools(wordprocessingTable),
     presentationSetShapeBox,

@@ -1,11 +1,13 @@
 /**
  * The table tools in a Word document, each the engine's table command it's
- * named for, run on a table in a section's body: its cells' text set, rows
+ * named for, run on a table in a section's body: the table Insert Table makes
+ * put in, before a paragraph at its start or splitting it elsewhere, its
+ * cells filled, as one step, suggested with `track`; its cells' text set, rows
  * and columns inserted like those beside them, deleted, never all of them,
  * and its cells' character and paragraph properties patched, a page property
  * among them; a section or a table there isn't refused before anything is
- * edited; and, live, a table of the demo's sample document edited, then
- * undone.
+ * edited; and, live, tables inserted in the demo's sample document, one
+ * tracked, and a table of it edited, then undone.
  */
 
 import assert from "node:assert/strict";
@@ -16,8 +18,19 @@ import type { TextBlock, UDocCommand } from "@docmentis/udoc-wasm";
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
+import type { WordTableRead } from "../../../src/tools/wordprocessing/read-text.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, documentSession, executing, firstSection, paragraph, said, table, textRead } from "../../model.ts";
+import {
+    type AnyBlock,
+    VERSION,
+    documentSession,
+    executing,
+    firstSection,
+    paragraph,
+    said,
+    table,
+    textRead,
+} from "../../model.ts";
 
 /**
  * A stand-in Word document, which executes nothing, its section `section0`
@@ -173,6 +186,119 @@ test("a section, a table or a row there isn't is refused, and nothing is edited"
     assert.deepEqual(commands, []);
 });
 
+/** What insert_table answers in a Word document. */
+type WordInserted = { table: WordTableRead; tracked?: true; version: string };
+
+/**
+ * Stand-in section `section0` holding `Intro`, from 0 to 5, and `End`, from 6
+ * to 9, which takes a table inserted into it after `Intro`, at 6; whose Insert
+ * Table makes table `table`, a row of two empty cells; and what it was asked.
+ */
+function insertingInto() {
+    const blocks = [paragraph("Intro"), paragraph("End")];
+    const { session, commands, steps } = executing(documentSession([blocks]), (command) => {
+        const { command: edit } = (command as { wordprocessing: { editSectionText: { command: object } } })
+            .wordprocessing.editSectionText;
+        if (!("replaceText" in edit)) return undefined;
+        const { fragment } = (edit as { replaceText: { fragment: { blocks: TextBlock[] } } }).replaceText;
+        const tabled = fragment.blocks.find((block) => "table" in block);
+        if (tabled) blocks.splice(1, 0, tabled);
+        return undefined;
+    });
+    const asked: unknown[] = [];
+    Object.assign(session.wordprocessing, {
+        insertedTable: (section: string, rows: number, columns: number) => {
+            asked.push([section, rows, columns]);
+            return table([["", ""]]);
+        },
+    });
+    return { session, commands, steps, asked };
+}
+
+/** The text command each of `commands` runs on section `section0`'s body. */
+function inBody(commands: UDocCommand[]): Record<string, Record<string, unknown>>[] {
+    return commands.map((command) => {
+        const { story, command: edit } = (
+            command as { wordprocessing: { editSectionText: { story: string; command: unknown } } }
+        ).wordprocessing.editSectionText;
+        assert.equal(story, "section0-story");
+        return edit as Record<string, Record<string, unknown>>;
+    });
+}
+
+test("at a paragraph's start a table goes before it, its cells filled, as one step", async () => {
+    const { session, commands, steps, asked } = insertingInto();
+    const { table: read } = (await callTool(session, "insert_table", {
+        at: [{ section: "section0" }],
+        quote: "End",
+        before: true,
+        rows: [["Name", "Role"]],
+    })) as WordInserted;
+    assert.deepEqual(asked, [["section0", 1, 2]]);
+    assert.equal(steps.length, 1);
+    const [insert, ...fills] = inBody(commands);
+    assert.deepEqual(insert, {
+        replaceText: {
+            range: { start: { offset: 6 }, end: { offset: 6 } },
+            fragment: { blocks: [{ table: { table: table([["", ""]]) } }] },
+        },
+    });
+    // Then each cell given text, as set_table_cells writes it, in the table now at 6.
+    const written = fills.map(({ editTable }) => {
+        const { cell, command } = (editTable!["command"] as { editCellText: { cell: unknown; command: object } })
+            .editCellText;
+        const { blocks } = (command as { replaceText: { fragment: { blocks: TextBlock[] } } }).replaceText.fragment;
+        const { spans } = (blocks[0] as { paragraph: { spans: { regular: { text: string } }[] } }).paragraph;
+        return [editTable!["offset"], cell, spans.map(({ regular }) => regular.text).join("")];
+    });
+    assert.deepEqual(written, [
+        [6, { row: "r0", column: "c0" }, "Name"],
+        [6, { row: "r0", column: "c1" }, "Role"],
+    ]);
+    assert.deepEqual([read.kind, read.start, read.table], ["table", { offset: 6 }, "table"]);
+});
+
+test("elsewhere a table splits the paragraph, the text before it keeping a mark, and with `track` is suggested", async () => {
+    const { session, commands } = insertingInto();
+    const answer = (await callTool(session, "insert_table", {
+        at: [{ section: "section0" }],
+        quote: "Intro",
+        rows: [["x"]],
+        track: true,
+    })) as WordInserted;
+    assert.equal(answer.tracked, true);
+    const [insert, ...fills] = inBody(commands);
+    const { range, fragment, revision } = insert!["replaceText"] as {
+        range: unknown;
+        fragment: { blocks: TextBlock[] };
+        revision: { author: string };
+    };
+    assert.deepEqual(range, { start: { offset: 5 }, end: { offset: 5 } });
+    const empty = { props: [] };
+    assert.deepEqual(fragment.blocks, [
+        { paragraph: { properties: empty, end: { mark: { properties: empty } }, spans: [] } },
+        { table: { table: table([["", ""]]) } },
+        { paragraph: { properties: empty, end: "none", spans: [] } },
+    ]);
+    assert.equal(revision.author, "AI");
+    // The cell's text a suggestion too.
+    assert.equal(fills.length, 1);
+    assert.match(JSON.stringify(fills[0]), /"author":"AI"/u);
+});
+
+test("a table goes only into a section there is, and as text there is", async () => {
+    const { session, commands } = insertingInto();
+    await assert.rejects(
+        callTool(session, "insert_table", { at: [{ section: "section9" }], rows: [["x"]] }),
+        (error: unknown) => error instanceof ToolError && error.code === "no_section",
+    );
+    await assert.rejects(
+        callTool(session, "insert_table", { at: [{ section: "section0" }], quote: "Nowhere", rows: [["x"]] }),
+        (error: unknown) => error instanceof ToolError && error.code === "no_match",
+    );
+    assert.deepEqual(commands, []);
+});
+
 test("live: a Word table filled, grown, formatted and shrunk, each one step, then undone", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
         const read = async () => await firstSection(session);
@@ -200,3 +326,66 @@ test("live: a Word table filled, grown, formatted and shrunk, each one step, the
         assert.deepEqual(await read(), was);
     });
 });
+
+test(
+    "live: Word tables inserted at the body's end and, tracked, before a heading, each one step, then undone",
+    live,
+    async () => {
+        await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
+            const { section } = await firstSection(session);
+            const read = async (offset = 0) =>
+                (await callTool(session, "read_text", { at: [{ section }], start: { offset } })).texts[0]!
+                    .blocks as AnyBlock[];
+            const was = [await read(), await read(7000)];
+            const texts = (cells: { blocks: object[] }[][]) => cells.map((row) => row.map(said));
+
+            // At the end of the body, as Insert Table there: after its last paragraph, an empty one after it.
+            const { table: ended } = (await callTool(session, "insert_table", {
+                at: [{ section }],
+                rows: [
+                    ["Milestone", "Date"],
+                    ["Artemis II", "2026"],
+                ],
+            })) as WordInserted;
+            assert.deepEqual(texts(ended.cells!), [
+                ["Milestone", "Date"],
+                ["Artemis II", "2026"],
+            ]);
+            const end = await read(ended.start.offset - 1);
+            assert.deepEqual(
+                end.map(({ kind, table, text }) => [kind, table ?? text?.slice(0, 12)]),
+                [
+                    ["paragraph", "Distribution"],
+                    ["table", ended.table],
+                    ["paragraph", ""],
+                ],
+            );
+
+            // At a heading's start, before it, suggested: its rows marked inserted.
+            const tracked = (await callTool(session, "insert_table", {
+                at: [{ section }],
+                quote: "1. Executive Summary",
+                before: true,
+                rows: [["Risk", "Owner"]],
+                track: true,
+            })) as WordInserted;
+            assert.equal(tracked.tracked, true);
+            const before = await read(tracked.table.start.offset);
+            assert.deepEqual(
+                before.slice(0, 2).map(({ kind, table, text }) => [kind, table ?? text]),
+                [
+                    ["table", tracked.table.table],
+                    ["paragraph", "1. Executive Summary"],
+                ],
+            );
+            const { changes } = await callTool(session, "list_tracked_changes", {});
+            assert.deepEqual(
+                changes.map(({ kind, start }) => [kind, start]),
+                [["rowInsertion", tracked.table.start]],
+            );
+
+            for (let i = 0; i < 2; i++) await callTool(session, "undo", {});
+            assert.deepEqual([await read(), await read(7000)], was);
+        });
+    },
+);

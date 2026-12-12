@@ -200,6 +200,11 @@ listed once, by package. Its major and minor version are those of the
   `delete_sheets` add, rename, move, hide and delete a workbook's sheets, as
   Excel's sheet tab does, formulas following a renamed sheet and referring
   to `#REF!` for a deleted one.
+- `insert_table` inserts a table in a presentation or a Word document, its
+  cells holding the text given, as the editor's Insert Table makes one: on a
+  slide where it's told or centred, and at a place in a Word document's
+  body, as a tracked change with `track`. Before, the agent could only change
+  the tables a document already had.
 
 ## [0.9.1] - 2026-12-11
 

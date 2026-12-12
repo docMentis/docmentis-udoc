@@ -45,6 +45,7 @@ test("a document's tools come with their input and output as JSON Schema", () =>
             { name: "patch_paragraph_properties", readOnly: false },
             { name: "clear_paragraph_properties", readOnly: false },
             { name: "indent_paragraphs", readOnly: false },
+            { name: "insert_table", readOnly: false },
             { name: "set_table_cells", readOnly: false },
             { name: "add_table_rows", readOnly: false },
             { name: "add_table_columns", readOnly: false },
