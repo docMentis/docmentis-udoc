@@ -33,7 +33,7 @@ export const spreadsheetCreateWorksheet = defineTool({
     description:
         "Inserts an empty worksheet, as one step to undo, as Excel's Insert Sheet does. The sheets from where it " +
         `goes on move along one. A name breaking Excel's rules for one, ${NAME_RULES}, is refused. Returns its number and ` +
-        "name: set_cells fills it.",
+        "name: set_cell_content fills it.",
     input: z.strictObject({
         name: newName.optional().describe(`Its name: ${NAME_RULES}. Absent for the next \`SheetN\` along.`),
         at: z.int().min(1).optional().describe("The number it's to have, in tab order. Absent for after the last."),

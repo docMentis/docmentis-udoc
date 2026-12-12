@@ -72,7 +72,7 @@ export const spreadsheetMergeCells = defineTool({
         const commands: WorksheetCommand[] = [];
         // The merges first, so a merge the engine refuses leaves every cell as it was.
         if (merges.length > 0) commands.push({ setMerges: { merges } });
-        if (emptied.length > 0) commands.push({ setCells: { cells: emptied } });
+        if (emptied.length > 0) commands.push({ setCellContent: { cells: emptied } });
         const centered = center
             ? patching(session, id, name, area, { alignment: { horizontal: "center" } })
             : undefined;

@@ -135,7 +135,7 @@ import { spreadsheetGetStructure } from "./tools/spreadsheet/get-structure.ts";
 import { spreadsheetReadCellProperties } from "./tools/spreadsheet/read-cell-properties.ts";
 import { spreadsheetReadCells } from "./tools/spreadsheet/read-cells.ts";
 import { spreadsheetRenderRange } from "./tools/spreadsheet/render-range.ts";
-import { spreadsheetSetCells } from "./tools/spreadsheet/set-cells.ts";
+import { spreadsheetSetCellContent } from "./tools/spreadsheet/set-cell-content.ts";
 import {
     spreadsheetCreateWorksheet,
     spreadsheetDeleteSheets,
@@ -285,7 +285,7 @@ const CATALOG = [
     spreadsheetDeleteSheets,
     spreadsheetSetSheetState,
     spreadsheetSetSheetTabColor,
-    spreadsheetSetCells,
+    spreadsheetSetCellContent,
     spreadsheetCreateRows,
     spreadsheetCreateColumns,
     spreadsheetDeleteRows,

@@ -133,7 +133,7 @@ test("live: the sample workbook's rows and columns inserted and deleted, formula
                 formulas,
             ]);
         // Past the used range, A1:Z27, in column AB.
-        await callTool(session, "set_cells", {
+        await callTool(session, "set_cell_content", {
             sheet,
             at: "AB1",
             rows: [["1"], ["2"], ["3"], ["=SUM(AB1:AB3)"]],
@@ -156,7 +156,7 @@ test("live: the sample workbook's rows and columns inserted and deleted, formula
         await callTool(session, "create_columns", { sheet, column: "AB", count: 2 });
         assert.deepEqual(await read("AD4"), [[4, ["4"], { AD: "=SUM(AD1:AD3)" }]]);
         // A formula reading a column deleted shows #REF!.
-        await callTool(session, "set_cells", { sheet, at: "AE1", rows: [["=AD1*10"]] });
+        await callTool(session, "set_cell_content", { sheet, at: "AE1", rows: [["=AD1*10"]] });
         await callTool(session, "delete_columns", { sheet, column: "AD" });
         assert.deepEqual(await read("AD1"), [[1, ["#REF!"], { AD: "=#REF!*10" }]]);
         // Each is one step to undo.
@@ -313,7 +313,7 @@ test("live: the sample workbook's columns widened and rows sized, one fitting it
         // holds every row to one default height while none has its own, a
         // row takes that height, its wrapped text cut short.
         const wrapped = async (on: string, at: string) => {
-            await callTool(session, "set_cells", {
+            await callTool(session, "set_cell_content", {
                 sheet: on,
                 at,
                 rows: [["one two three four five six seven eight"]],

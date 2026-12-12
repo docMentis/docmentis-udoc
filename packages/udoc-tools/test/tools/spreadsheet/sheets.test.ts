@@ -172,7 +172,7 @@ test(
                 version: session.frontier(),
             });
             assert.equal((await callTool(session, "create_worksheet", { at: 1 })).name, "Sheet1");
-            await callTool(session, "set_cells", {
+            await callTool(session, "set_cell_content", {
                 sheet: "Summary",
                 at: "A1",
                 rows: [["=COUNTA('6-Month Schedule'!A1:Z27)", "=SUM('6-Month Schedule'!A1:Z27)"]],

@@ -108,7 +108,7 @@ function workbook(
     return state;
 }
 
-/** `address` emptied, as a merge's `SetCells` writes it. */
+/** `address` emptied, as a merge's `SetCellContent` writes it. */
 function emptied(address: string) {
     return { cell: ref(address), content: { value: "empty" } };
 }
@@ -132,7 +132,7 @@ test("a block is merged into one, its other cells emptied, the merges it meets t
                 ],
             },
         },
-        { setCells: { cells: [emptied("C2"), emptied("D3")] } },
+        { setCellContent: { cells: [emptied("C2"), emptied("D3")] } },
     ]);
     assert.equal(state.steps, 1);
 });
@@ -158,7 +158,7 @@ test("with `across` each row is merged on its own, and with `center` the block i
                 ],
             },
         },
-        { setCells: { cells: [emptied("C5"), emptied("C6")] } },
+        { setCellContent: { cells: [emptied("C5"), emptied("C6")] } },
         {
             setCellFormats: {
                 styles: { cellFormats: [["m1", centered]] },
@@ -241,7 +241,7 @@ test("live: the sample workbook's cells merged, across and centered, unmerged, a
     await withSample("xlsx/nasa_asp_schedule_2026_01.xlsx", async (session) => {
         const sheet = "6-Month Schedule";
         // Past the used range, A1:Z27.
-        await callTool(session, "set_cells", {
+        await callTool(session, "set_cell_content", {
             sheet,
             at: "AB1",
             rows: [

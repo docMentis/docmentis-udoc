@@ -12,8 +12,8 @@ import { cellsOutput, cellsRead, worksheetNamed } from "./read-cells.ts";
 const A1 = /^\$?([A-Za-z]{1,3})\$?([1-9]\d*)$/u;
 
 /** Writes a block of a sheet's cells, each as the text typed into it. */
-export const spreadsheetSetCells = defineTool({
-    name: "set_cells",
+export const spreadsheetSetCellContent = defineTool({
+    name: "set_cell_content",
     description:
         "Writes a block of a sheet's cells, as one step to undo, each as if its text were typed into it in " +
         "Excel: `=` starts a formula, `=SUM(B2:B9)`, written as typed and calculated; one Excel wouldn't take is " +
@@ -72,7 +72,7 @@ export const spreadsheetSetCells = defineTool({
             }
         }
         if (cells.length > 0) {
-            execute(session, { spreadsheet: { editWorksheet: { sheet: id, command: { setCells: { cells } } } } });
+            execute(session, { spreadsheet: { editWorksheet: { sheet: id, command: { setCellContent: { cells } } } } });
         }
         return cellsRead(session, name, id, area);
     },

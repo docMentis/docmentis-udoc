@@ -175,9 +175,9 @@ listed once, by package. Its major and minor version are those of the
 
 #### Added
 
-- `set_cells` writes a block of a workbook sheet's cells, each as the text
-  typed into it in Excel: values, text and formulas, `null` leaving a cell
-  and empty text clearing it, as one step to undo. Each cell keeps its
+- `set_cell_content` writes a block of a workbook sheet's cells, each as the
+  text typed into it in Excel: values, text and formulas, `null` leaving a
+  cell and empty text clearing it, as one step to undo. Each cell keeps its
   format, the formulas reading the cells are calculated again, and it answers
   with the block as `read_cells` reads it; a formula is written as typed, one
   Excel wouldn't take included. It's the first tool that changes a

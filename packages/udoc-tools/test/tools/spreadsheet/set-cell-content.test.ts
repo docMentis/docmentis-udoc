@@ -1,5 +1,5 @@
 /**
- * `set_cells` in a workbook: a block of a sheet's cells written from its
+ * `set_cell_content` in a workbook: a block of a sheet's cells written from its
  * top-left cell, each as the text typed into it, as one command, `null`
  * leaving a cell and empty text clearing it; answered with the block as
  * read_cells reads it; each entry's content as Excel parses typed text; a
@@ -58,13 +58,13 @@ function workbook(cells: Record<string, string> = {}): { session: WasmSession; e
                     spreadsheet: {
                         editWorksheet: {
                             sheet: string;
-                            command: { setCells: { cells: { cell: Ref; content: GridCellContent }[] } };
+                            command: { setCellContent: { cells: { cell: Ref; content: GridCellContent }[] } };
                         };
                     };
                 }
             ).spreadsheet.editWorksheet;
             assert.equal(sheet, "s1");
-            for (const { cell, content } of edit.setCells.cells) {
+            for (const { cell, content } of edit.setCellContent.cells) {
                 const address = `${cell.column}${cell.row}`;
                 formulas.delete(address);
                 if ("formula" in content) {
@@ -113,7 +113,7 @@ function workbook(cells: Record<string, string> = {}): { session: WasmSession; e
 
 test("a block is written from its top-left cell, as one command, and read back as read_cells reads it", async () => {
     const { session, executed } = workbook({ A1: "Region", B1: "Units", A2: "North", B2: "3", C2: "old" });
-    const written = await callTool(session, "set_cells", {
+    const written = await callTool(session, "set_cell_content", {
         sheet: "Sales",
         at: "b2",
         rows: [
@@ -128,7 +128,7 @@ test("a block is written from its top-left cell, as one command, and read back a
                 editWorksheet: {
                     sheet: "s1",
                     command: {
-                        setCells: {
+                        setCellContent: {
                             cells: [
                                 { cell: { row: "2", column: "B" }, content: entryContent("4") },
                                 { cell: { row: "2", column: "D" }, content: entryContent("=B2*2") },
@@ -155,7 +155,7 @@ test("a block is written from its top-left cell, as one command, and read back a
 
 test("a block of nothing but nulls writes nothing", async () => {
     const { session, executed } = workbook({ A1: "Region" });
-    const written = await callTool(session, "set_cells", { sheet: "Sales", at: "A1", rows: [[null]] });
+    const written = await callTool(session, "set_cell_content", { sheet: "Sales", at: "A1", rows: [[null]] });
     assert.deepEqual(executed, []);
     assert.deepEqual(written.rows, [{ row: 1, cells: ["Region"] }]);
 });
@@ -208,16 +208,16 @@ test("each entry is the content Excel gives the text typed", () => {
 
 test("a block past the sheet, a sheet there isn't and a chartsheet are refused", async () => {
     const { session, executed } = workbook();
-    await assert.rejects(callTool(session, "set_cells", { sheet: "Sales", at: "XFD1", rows: [["1", "2"]] }), {
+    await assert.rejects(callTool(session, "set_cell_content", { sheet: "Sales", at: "XFD1", rows: [["1", "2"]] }), {
         code: "bad_range",
         message:
             "The block from XFD1, 1 rows down and 2 columns across, runs past the sheet's last row or column, " +
             "XFD1048576.",
     });
-    await assert.rejects(callTool(session, "set_cells", { sheet: "Nope", at: "A1", rows: [["1"]] }), {
+    await assert.rejects(callTool(session, "set_cell_content", { sheet: "Nope", at: "A1", rows: [["1"]] }), {
         code: "no_sheet",
     });
-    await assert.rejects(callTool(session, "set_cells", { sheet: "Chart", at: "A1", rows: [["1"]] }), {
+    await assert.rejects(callTool(session, "set_cell_content", { sheet: "Chart", at: "A1", rows: [["1"]] }), {
         code: "no_cells",
     });
     // Not a cell, or no rows to write, isn't a call the schema takes.
@@ -226,7 +226,7 @@ test("a block past the sheet, a sheet there isn't and a chartsheet are refused",
         { sheet: "Sales", at: "A1", rows: [] },
         { sheet: "Sales", at: "A1", rows: [[]] },
     ]) {
-        await assert.rejects(callTool(session, "set_cells", input), { code: "invalidRequest" });
+        await assert.rejects(callTool(session, "set_cell_content", input), { code: "invalidRequest" });
     }
     assert.deepEqual(executed, []);
 });
@@ -235,7 +235,7 @@ test("live: the sample workbook's cells written, a formula recalculated, and und
     await withSample("xlsx/nasa_asp_schedule_2026_01.xlsx", async (session) => {
         const sheet = "6-Month Schedule";
         // Past the used range, A1:Z27, so nothing there is overwritten.
-        const written = await callTool(session, "set_cells", {
+        const written = await callTool(session, "set_cell_content", {
             sheet,
             at: "AB1",
             rows: [
@@ -258,11 +258,11 @@ test("live: the sample workbook's cells written, a formula recalculated, and und
         assert.deepEqual(second?.cells, ["TRUE", "007", "Plain text"]);
         // What reads a cell is calculated again as it changes: the answer is the block written, read_cells
         // reads the rest.
-        const again = await callTool(session, "set_cells", { sheet, at: "AB1", rows: [["10"]] });
+        const again = await callTool(session, "set_cell_content", { sheet, at: "AB1", rows: [["10"]] });
         assert.deepEqual(again.rows, [{ row: 1, cells: ["10"] }]);
         assert.equal((await callTool(session, "read_cells", { sheet, range: "AD1" })).rows[0]?.cells[0], "20");
         // A formula Excel wouldn't take is written as typed, and shows no value.
-        const unparsed = await callTool(session, "set_cells", { sheet, at: "AB3", rows: [["=SUM("]] });
+        const unparsed = await callTool(session, "set_cell_content", { sheet, at: "AB3", rows: [["=SUM("]] });
         assert.deepEqual(unparsed.rows, [{ row: 3, cells: [""], formulas: { AB: "=SUM(" } }]);
         await callTool(session, "undo", {});
         // Each write is one step to undo.

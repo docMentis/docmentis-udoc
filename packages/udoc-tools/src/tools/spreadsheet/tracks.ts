@@ -155,7 +155,7 @@ function insertTracks<Shape extends z.ZodRawShape, Plural extends "rows" | "colu
             `its cells formatted as that ${key}'s, or as the given ${key}'s at the sheet's ${axis.start}. Formulas ` +
             `keep reading the cells they read, wherever those move. ${refusedOn} Refused too where a ${key} ` +
             `pushed off the sheet's end holds anything, or where they'd cut through an array formula` +
-            `${key === "column" ? " or a table" : ""}. Returns the sheet's used range after: set_cells fills the ` +
+            `${key === "column" ? " or a table" : ""}. Returns the sheet's used range after: set_cell_content fills the ` +
             `new ${plural}.`,
         input: z.strictObject({
             sheet: z.string().describe("The sheet's name, as get_structure gives it."),

@@ -379,7 +379,7 @@ test("live: the sample workbook's cells formatted, patched again, cleared and un
     await withSample("xlsx/nasa_asp_schedule_2026_01.xlsx", async (session) => {
         const sheet = "6-Month Schedule";
         // Past the used range, A1:Z27, in columns AB and AC.
-        await callTool(session, "set_cells", { sheet, at: "AB1", rows: [["0.5"]] });
+        await callTool(session, "set_cell_content", { sheet, at: "AB1", rows: [["0.5"]] });
         const patched = await callTool(session, "patch_cell_properties", {
             sheet,
             range: "AB1:AC2",

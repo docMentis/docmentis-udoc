@@ -28,7 +28,7 @@ interface RowRead {
     comments?: Record<string, string>;
 }
 
-/** The cells of a range, as read_cells reads them, and as set_cells gives back those it wrote. */
+/** The cells of a range, as read_cells reads them, and as set_cell_content gives back those it wrote. */
 export const cellsOutput = z.object({
     sheet: z.string().describe("The sheet's name."),
     range: z
