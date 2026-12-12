@@ -33,6 +33,17 @@ listed once, by package. Its major and minor version are those of the
   word of its text, appears on a click or after the one before, with the
   entrance effect it was given, then dims or hides. It didn't animate.
 
+#### Changed
+
+- A command that builds what it puts in is a `create…` command, and one
+  handed what it puts in an `insert…` command. The slide commands
+  `addSlideBindingOption` and `addSlideBindingOtherwise` are
+  `createSlideBindingOption` and `createSlideBindingOtherwise`, the table
+  commands `insertRowBindingOption` and `insertRowBindingOtherwise` are
+  `createRowBindingOption` and `createRowBindingOtherwise`, the shape command
+  `addShapeText` is `createShapeText`, and the PDF command `addStandardFont`
+  is `insertStandardFont`.
+
 #### Fixed
 
 - Text in an Excel 5.0/95 workbook reads in the workbook's code page: the

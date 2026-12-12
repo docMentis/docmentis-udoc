@@ -166,8 +166,8 @@ export function addBindingOption<
                 if ("slides" in ref) {
                     const command = placeEdit(session, office, finder, place, {
                         slides: option
-                            ? { addSlideBindingOption: { choice, binding: option } }
-                            : { addSlideBindingOtherwise: { choice } },
+                            ? { createSlideBindingOption: { choice, binding: option } }
+                            : { createSlideBindingOtherwise: { choice } },
                     });
                     return { place, tag, command, id: undefined };
                 }
@@ -180,8 +180,8 @@ export function addBindingOption<
                         },
                     },
                     rows: option
-                        ? { insertRowBindingOption: { choice, id, binding: option } }
-                        : { insertRowBindingOtherwise: { choice, id } },
+                        ? { createRowBindingOption: { choice, id, binding: option } }
+                        : { createRowBindingOtherwise: { choice, id } },
                 });
                 return { place, tag, command: revision ? recorded(command, revision) : command, id };
             });

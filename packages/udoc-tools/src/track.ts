@@ -179,9 +179,9 @@ function shapeRecorded(command: ShapeCommand, revision: RevisionContext): ShapeC
         const { id, command: text } = command.editShapeText;
         return { editShapeText: { id, command: textRecorded(text, revision) } };
     }
-    if (typeof command === "object" && "addShapeText" in command) {
-        const { id, command: text } = command.addShapeText;
-        return { addShapeText: { id, command: textRecorded(text, revision) } };
+    if (typeof command === "object" && "createShapeText" in command) {
+        const { id, command: text } = command.createShapeText;
+        return { createShapeText: { id, command: textRecorded(text, revision) } };
     }
     if (typeof command === "object" && "editShapeTable" in command) {
         const { id, command: table } = command.editShapeTable;

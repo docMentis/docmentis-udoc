@@ -236,7 +236,7 @@ async function textBoxFont(host: EditHost): Promise<string | null> {
     const id = known?.generation === generation ? known.id : await host.client.mintId();
     if (id === null) return null;
     textBoxFonts.set(host, { generation, id });
-    await host.commit(() => host.client.execute({ portable: { addStandardFont: { id, font: TEXT_BOX_FONT } } }));
+    await host.commit(() => host.client.execute({ portable: { insertStandardFont: { id, font: TEXT_BOX_FONT } } }));
     return id;
 }
 

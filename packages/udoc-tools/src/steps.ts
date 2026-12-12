@@ -167,7 +167,7 @@ export function shapeTextIn(tree: TreeAt, id: string): PathText {
         story,
         name: `shape ${id}'s text`,
         edit: (command) => tree.edit({ editShapeText: { id, command } }),
-        ...(story ? {} : { add: (command: TextCommand) => tree.edit({ addShapeText: { id, command } }) }),
+        ...(story ? {} : { add: (command: TextCommand) => tree.edit({ createShapeText: { id, command } }) }),
     };
 }
 

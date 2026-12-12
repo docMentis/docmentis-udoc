@@ -68,7 +68,7 @@ function textCommands(commands: unknown[]): unknown[] {
     return commands.map((command) => {
         const shape = (command as { presentation: { editShape: { command: Record<string, unknown> } } }).presentation
             .editShape.command;
-        const edit = (shape["editShapeText"] ?? shape["addShapeText"] ?? shape["editShapeTable"]) as {
+        const edit = (shape["editShapeText"] ?? shape["createShapeText"] ?? shape["editShapeTable"]) as {
             command: unknown;
         };
         const inner = edit.command as { editCellText?: { command: unknown } };
@@ -145,7 +145,7 @@ test("replace_text and insert_text give a shape without text some, and leave it 
                 editShape: {
                     container: { slide: "s1" },
                     command: {
-                        addShapeText: {
+                        createShapeText: {
                             id: "rect",
                             command: {
                                 replaceText: {

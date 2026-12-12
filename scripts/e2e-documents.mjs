@@ -305,7 +305,7 @@ export const DOCUMENTS = {
                 }),
             );
             const font = s.mintId();
-            run(s, "D font", P({ addStandardFont: { id: font, font: "helvetica" } }));
+            run(s, "D font", P({ insertStandardFont: { id: font, font: "helvetica" } }));
             run(
                 s,
                 "D freeText",

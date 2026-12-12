@@ -3204,7 +3204,7 @@ export function mountUIShell(
         if (held) return held.id;
         const id = await mintId();
         if (id === null) return null;
-        await commit(() => client.execute(Command.addStandardFont(id, TEXT_BOX_FONT)));
+        await commit(() => client.execute(Command.insertStandardFont(id, TEXT_BOX_FONT)));
         return id;
     }
 
