@@ -23,6 +23,10 @@ listed once, by package. Its major and minor version are those of the
   arcs and curves, its points where its formulas place them, and its text
   in the rectangle the shape sets. It drew as a rectangle, or as its type's
   built-in shape.
+- A shape in 3-D in a Word, PowerPoint or Excel 97–2003 file is drawn in
+  3-D, extruded and seen from where it was set to be seen, as PowerPoint
+  converts it. It drew flat. Its faces aren't yet lit as PowerPoint lights
+  them.
 
 ## [0.9.1] - 2026-12-11
 
