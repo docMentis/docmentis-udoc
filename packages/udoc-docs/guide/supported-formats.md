@@ -44,7 +44,7 @@ format.
    password is given too, and saves as `.docx`, `.pptx` or `.xlsx` protected
    by the same password.
 2. A Word 97–2003 document saves as `.docx` and a template as `.dotx`, not in
-   its own format. A document from Word 95 or earlier doesn't open yet.
+   its own format. A document from Word 95 or earlier doesn't open.
 3. A PowerPoint 97–2003 presentation saves as `.pptx`, a template as `.potx`
    and a slide show as `.ppsx`, not in its own format. A `.pot` or `.pps` is
    told from a `.ppt` by its name, so one opened with neither a name nor a
