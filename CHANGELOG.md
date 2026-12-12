@@ -120,6 +120,10 @@ listed once, by package. Its major and minor version are those of the
 
 #### Fixed
 
+- A shape's outline in a PowerPoint or Excel 97–2003 file that names no
+  corner style draws sharp (mitered) corners, as PowerPoint and Excel draw
+  it. It drew round corners. A Word 97–2003 document's keep theirs round, as
+  Word draws them.
 - Text in an Excel 5.0/95 workbook reads in the workbook's code page: the
   Mac's, which Excel for Mac wrote, and Central European, Cyrillic, Greek,
   Turkish, Hebrew, Arabic, Baltic, Thai, Vietnamese, Japanese, Chinese and
