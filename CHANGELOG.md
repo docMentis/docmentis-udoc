@@ -35,6 +35,9 @@ listed once, by package. Its major and minor version are those of the
 
 #### Fixed
 
+- A slide in a PowerPoint 97–2003 file whose animations PowerPoint 97 or
+  2000 changed after a later PowerPoint saved it plays them as changed, as
+  PowerPoint does. It played them as the later PowerPoint saved them.
 - A paragraph's tracked formatting change in a Word 97–2003 document that
   Word 2002 or later saved loads as a change, with what the paragraph was
   before. It loaded as the paragraph's formatting alone.
