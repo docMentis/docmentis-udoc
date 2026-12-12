@@ -60,6 +60,8 @@ import {
     spreadsheetDeleteRows,
     spreadsheetInsertColumns,
     spreadsheetInsertRows,
+    spreadsheetSetColumnsWidth,
+    spreadsheetSetRowsHeight,
 } from "./tools/spreadsheet/tracks.ts";
 import { undo } from "./tools/undo.ts";
 import { wordprocessingBindings } from "./tools/wordprocessing/bindings.ts";
@@ -150,6 +152,8 @@ const CATALOG = [
     spreadsheetInsertColumns,
     spreadsheetDeleteRows,
     spreadsheetDeleteColumns,
+    spreadsheetSetColumnsWidth,
+    spreadsheetSetRowsHeight,
     spreadsheetPatchCellProperties,
     spreadsheetClearCellProperties,
     ...commentTools(presentationComments),

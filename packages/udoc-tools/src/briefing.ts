@@ -142,8 +142,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
         edits:
             "You can add, rename, move, hide and delete its sheets; write its cells, values and formulas, as " +
             "typed into them; set and clear how they look, their number format, font, fill, borders and " +
-            "alignment; insert and delete its rows and columns; and leave comments on its cells and answer them. " +
-            "You can't yet change a column's width or a row's height, or merge cells.",
+            "alignment; insert and delete its rows and columns, and set how wide and tall they are; and leave " +
+            "comments on its cells and answer them. You can't yet merge cells.",
     },
     portable: {
         title: "The PDF",

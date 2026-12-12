@@ -3,12 +3,20 @@ import * as z from "zod";
 
 import { execute } from "../../edit.ts";
 import { ToolError } from "../../error.ts";
-import { defineTool } from "../../tool.ts";
-import { LAST_COLUMN, LAST_ROW, columnName, columnNumber } from "./a1.ts";
+import { settled } from "../../settle.ts";
+import { type ToolContext, defineTool } from "../../tool.ts";
+import { type Area, LAST_COLUMN, LAST_ROW, columnName, columnNumber } from "./a1.ts";
+import { cellPropertiesOutput, planeOf, tracksOf } from "./read-cell-properties.ts";
 import { worksheetNamed } from "./read-cells.ts";
 
 /** The most rows or columns one call inserts. */
 const MOST_INSERTED = 1_000;
+
+/** The most rows or columns one call sizes. */
+const MOST_SIZED = 1_000;
+
+/** The tallest a row can be, in points, as Excel holds it. */
+const TALLEST_ROW = 409;
 
 /**
  * A sheet's rows or its columns, as the tools that insert and delete them
@@ -51,6 +59,8 @@ interface Axis<Shape extends z.ZodRawShape, Plural extends "rows" | "columns" = 
     create(before: string, count: number, like: string): WorksheetCommand;
     /** A command deleting `first` to `last`. */
     delete(first: string, last: string): WorksheetCommand;
+    /** The block of cells of those numbered `first` to `last`, in its first row or column. */
+    span(first: number, last: number): Area;
 }
 
 const rows = {
@@ -78,6 +88,7 @@ const rows = {
     cellIn: (number) => `A${number}`,
     create: (before, count, like) => ({ createRows: { before, count, like } }),
     delete: (first, last) => ({ deleteRows: { first, last } }),
+    span: (first, last) => ({ top: first, bottom: last, left: 1, right: 1 }),
 } as const satisfies Axis<z.ZodRawShape>;
 
 /** A column's letters, such as `C`. */
@@ -112,6 +123,7 @@ const columns = {
     cellIn: (number) => `${columnName(number)}1`,
     create: (before, count, like) => ({ createColumns: { before, count, like } }),
     delete: (first, last) => ({ deleteColumns: { first, last } }),
+    span: (first, last) => ({ top: 1, bottom: 1, left: first, right: last }),
 } as const satisfies Axis<z.ZodRawShape>;
 
 /** The sheets the tools that insert and delete rows or columns refuse: those holding what can't yet move. */
@@ -260,3 +272,94 @@ export const spreadsheetDeleteRows = deleteTracks(rows);
 
 /** Columns deleted from a sheet. */
 export const spreadsheetDeleteColumns = deleteTracks(columns);
+
+/** Columns' width set, as Excel's Column Width sets it. */
+export const spreadsheetSetColumnsWidth = defineTool({
+    name: "set_columns_width",
+    description:
+        "Sets columns' width, as one step to undo, as Excel's Column Width does: `count` columns from the one " +
+        "given, each `width` points wide, to within a point, or the sheet's default width. A hidden column " +
+        "stays hidden. read_cell_properties gives each column's width, and the cells whose text shows `####`, " +
+        "runs on or is cut off for want of width. Returns the columns' widths after, as read_cell_properties " +
+        "reads them.",
+    input: z.strictObject({
+        sheet: z.string().describe("The sheet's name, as get_structure gives it."),
+        ...columns.first,
+        count: z.int().min(1).max(MOST_SIZED).default(1).describe("How many to set."),
+        width: z
+            .number()
+            .positive()
+            .nullable()
+            .describe(
+                "Each one's width, in points, as read_cell_properties gives it, or `null` for the sheet's default.",
+            ),
+    }),
+    output: z.object({ sheet: z.string().describe("The sheet's name."), columns: cellPropertiesOutput.shape.columns }),
+    errors: ["no_sheet", "no_cells", "bad_range", "layout_not_ready"],
+    readOnly: false,
+    docTypes: ["spreadsheet"],
+    run: async (session, input, context) => {
+        const width = input.width === null ? null : { points: input.width };
+        const { columns: sized } = await resized(session, context, columns, input, (first, last) => ({
+            resizeColumns: { first, last, width },
+        }));
+        return { sheet: input.sheet, columns: sized };
+    },
+});
+
+/** Rows' height set, as Excel's Row Height sets it, or taken away, leaving the sheet's. */
+export const spreadsheetSetRowsHeight = defineTool({
+    name: "set_rows_height",
+    description:
+        "Sets rows' height, as one step to undo: `count` rows from the one given, each `height` points tall, " +
+        "a height its content doesn't change, as Excel's Row Height does; or none of their own, so each takes " +
+        "the height the sheet gives a row: one fitting its content, its tallest font and its wrapped lines, " +
+        "but on a sheet that holds every row to one default height while no row has its own, that height. A " +
+        "hidden row stays hidden. read_cell_properties gives each row's height, and how many lines a cell's " +
+        "text wraps onto. Returns the rows' heights after, as read_cell_properties reads them.",
+    input: z.strictObject({
+        sheet: z.string().describe("The sheet's name, as get_structure gives it."),
+        ...rows.first,
+        count: z.int().min(1).max(MOST_SIZED).default(1).describe("How many to set."),
+        height: z
+            .number()
+            .positive()
+            .max(TALLEST_ROW)
+            .nullable()
+            .describe(
+                `Each one's height, in points, as read_cell_properties gives it, at most ${TALLEST_ROW}, or ` +
+                    "`null` for none of their own.",
+            ),
+    }),
+    output: z.object({ sheet: z.string().describe("The sheet's name."), rows: cellPropertiesOutput.shape.rows }),
+    errors: ["no_sheet", "no_cells", "bad_range", "layout_not_ready"],
+    readOnly: false,
+    docTypes: ["spreadsheet"],
+    run: async (session, input, context) => {
+        const height = input.height === null ? null : { exact: input.height };
+        const { rows: sized } = await resized(session, context, rows, input, (first, last) => ({
+            resizeRows: { first, last, height },
+        }));
+        return { sheet: input.sheet, rows: sized };
+    },
+});
+
+/**
+ * Sizes the rows or columns on `axis` that `input` asks for, as the command
+ * `resize` makes for their positions, counting from 0, and gives back their
+ * sizes after, once the sheet is laid out with the fonts they ask for.
+ */
+async function resized(
+    session: WasmSession,
+    context: ToolContext,
+    axis: Axis<z.ZodRawShape>,
+    input: object,
+    resize: (first: number, last: number) => WorksheetCommand,
+): Promise<ReturnType<typeof tracksOf>> {
+    const { id, first, count } = tracksAsked(session, axis, input);
+    const last = first + count - 1;
+    execute(session, { spreadsheet: { editWorksheet: { sheet: id, command: resize(first - 1, last - 1) } } });
+    const plane = planeOf(session, id);
+    const edited = { reads: "read_cell_properties" };
+    return await settled(context, () => tracksOf(session, plane, axis.span(first, last), edited), edited);
+}

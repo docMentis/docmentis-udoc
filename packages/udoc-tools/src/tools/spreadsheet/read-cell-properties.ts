@@ -218,14 +218,14 @@ export async function cellPropertiesRead(
     given: Area | undefined,
     edited?: { reads: string },
 ): Promise<Omit<z.infer<typeof cellPropertiesOutput>, "version">> {
-    const plane = session.spreadsheet.model.root.sheetList().sheets.findIndex((sheet) => sheet.id === id);
+    const plane = planeOf(session, id);
     const used = areaOf(session.spreadsheet.model.sheet(id).usedRange() ?? "");
     const area = given ? inUse(given, used) : used;
     if (!area) return { sheet: name, columns: [], rows: [], formats: [], ...substitutionsOf(session) };
     const width = area.right - area.left + 1;
     const rows = Math.max(1, Math.floor(CELLS / width));
     const read: Area = { ...area, bottom: Math.min(area.bottom, area.top + rows - 1) };
-    const properties = await settled(context, () => propertiesOf(session, plane, name, read), edited);
+    const properties = await settled(context, () => propertiesOf(session, plane, name, read, edited), edited);
     const merged = mergesIn(session, id, read);
     return {
         sheet: name,
@@ -241,29 +241,13 @@ export async function cellPropertiesRead(
  * The cells of `area` on sheet `name`, the sheet on `plane`, as its grid
  * composes them: the widths of its columns and the heights of its rows, the
  * formats its cells draw with, and where a cell's text shows otherwise than
- * its value as displayed.
+ * its value as displayed. `edited`, for an edit's answer, says the edit is
+ * made where the sheet isn't laid out.
  */
-function propertiesOf(session: WasmSession, plane: number, name: string, area: Area) {
-    const layout = session.spreadsheet.layout.plane(plane);
-    layout.update({ rows: { start: area.top - 1, limit: area.bottom - 1 } });
-    const { grid } = layout;
+function propertiesOf(session: WasmSession, plane: number, name: string, area: Area, edited?: { reads: string }) {
+    const { columns, rows } = tracksOf(session, plane, area, edited);
+    const { grid } = session.spreadsheet.layout.plane(plane);
     const columnAt = (column: number) => grid.columns.offset(column - 1);
-    const rowAt = (row: number) => grid.rows.offset(row - 1);
-    if (columnAt(area.left) === undefined) {
-        throw new ToolError("layout_not_ready", "The sheet isn't laid out yet. Call it again in a moment.");
-    }
-    const sizes = (from: number, to: number, at: (index: number) => number | undefined) =>
-        Array.from({ length: to - from + 1 }, (_, index) =>
-            round((at(from + index + 1) ?? 0) - (at(from + index) ?? 0)),
-        );
-    const columns = runs(sizes(area.left, area.right, columnAt), area.left).map(({ from, to, value }) => ({
-        columns: `${columnName(from)}:${columnName(to)}`,
-        width: value,
-    }));
-    const rows = runs(sizes(area.top, area.bottom, rowAt), area.top).map(({ from, to, value }) => ({
-        rows: `${from}:${to}`,
-        height: value,
-    }));
 
     const formats: FormatRead[] = [];
     const keys = new Map<string, number>();
@@ -299,6 +283,53 @@ function propertiesOf(session: WasmSession, plane: number, name: string, area: A
         formats: formats.map((format, index) => ({ cells: cells[index] ?? [], ...format })),
         ...(Object.keys(text).length > 0 ? { text } : {}),
     };
+}
+
+/**
+ * The widths of the columns of `area` and the heights of its rows, of the
+ * sheet on `plane`, as its grid composes them, each a run of those alike.
+ * Rejects with a `layout_not_ready` `ToolError` where the sheet isn't laid
+ * out yet, saying the edit is made for `edited`, an edit's answer, and the
+ * tool that reads what it changed.
+ */
+export function tracksOf(
+    session: WasmSession,
+    plane: number,
+    area: Area,
+    edited?: { reads: string },
+): Pick<z.infer<typeof cellPropertiesOutput>, "columns" | "rows"> {
+    const layout = session.spreadsheet.layout.plane(plane);
+    layout.update({ rows: { start: area.top - 1, limit: area.bottom - 1 } });
+    const { grid } = layout;
+    const columnAt = (column: number) => grid.columns.offset(column - 1);
+    const rowAt = (row: number) => grid.rows.offset(row - 1);
+    if (columnAt(area.left) === undefined) {
+        throw new ToolError(
+            "layout_not_ready",
+            edited
+                ? "The edit is made, but the sheet isn't laid out yet. Don't make it again: read what it changed " +
+                      `with ${edited.reads} in a moment.`
+                : "The sheet isn't laid out yet. Call it again in a moment.",
+        );
+    }
+    const sizes = (from: number, to: number, at: (index: number) => number | undefined) =>
+        Array.from({ length: to - from + 1 }, (_, index) =>
+            round((at(from + index + 1) ?? 0) - (at(from + index) ?? 0)),
+        );
+    const columns = runs(sizes(area.left, area.right, columnAt), area.left).map(({ from, to, value }) => ({
+        columns: `${columnName(from)}:${columnName(to)}`,
+        width: value,
+    }));
+    const rows = runs(sizes(area.top, area.bottom, rowAt), area.top).map(({ from, to, value }) => ({
+        rows: `${from}:${to}`,
+        height: value,
+    }));
+    return { columns, rows };
+}
+
+/** The plane worksheet `id` is laid out on: its place in the workbook's sheets. */
+export function planeOf(session: WasmSession, id: string): number {
+    return session.spreadsheet.model.root.sheetList().sheets.findIndex((sheet) => sheet.id === id);
 }
 
 /** The grid of a sheet's layout, as the reads take it. */
