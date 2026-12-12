@@ -48,6 +48,9 @@ interface SearchPanelSlice {
     matches: readonly SearchMatch[];
     activeIndex: number;
     running: boolean;
+    /** Whether the matches are grouped under headers: a schedule's, all in
+     *  its one table, aren't. */
+    grouped: boolean;
     /** Whether a match's group is its sheet — a workbook's — rather than its
      *  page. */
     bySheet: boolean;
@@ -71,6 +74,7 @@ function selectSlice(state: UIState, replaces: (state: UIState) => boolean): Sea
         matches: state.searchMatches,
         activeIndex: state.searchActiveIndex,
         running: state.searchRunning,
+        grouped: state.docType !== "project",
         bySheet: profile.sheetTabs,
         planeNames: state.planeNames,
         pageNoun: profile.pageNoun,
@@ -90,6 +94,7 @@ function sliceEqual(a: SearchPanelSlice, b: SearchPanelSlice): boolean {
         a.matches === b.matches &&
         a.activeIndex === b.activeIndex &&
         a.running === b.running &&
+        a.grouped === b.grouped &&
         a.bySheet === b.bySheet &&
         a.planeNames === b.planeNames &&
         a.pageNoun === b.pageNoun &&
@@ -212,7 +217,7 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
         for (let i = from; i < slice.matches.length; i++) {
             const match = slice.matches[i]!;
             const group = groupLabel(match, slice);
-            if (group !== lastGroup) {
+            if (slice.grouped && group !== lastGroup) {
                 lastGroup = group;
                 const groupHeader = document.createElement("div");
                 groupHeader.className = "udoc-search-result__page-header";

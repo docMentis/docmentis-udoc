@@ -455,16 +455,16 @@ export const WORDPROCESSING_PROFILE: DocProfile = {
 /**
  * The project document type: a schedule from MS Project or P6, shown as its
  * table on the canvas, under its column titles, beside a Gantt pane of its
- * bars on a timescale (`GanttPane`). Viewed, not edited: no side panels — a
- * schedule has no pages to thumbnail, and nothing yet to search or comment
- * on — and its view controls are zoom alone, in a scrolling grid like a
- * sheet's, its bars floating over it.
+ * bars on a timescale (`GanttPane`). Viewed, not edited: Search is its one
+ * side panel — a schedule has no pages to thumbnail, and nothing yet to
+ * comment on — and its view controls are zoom alone, in a scrolling grid like
+ * a sheet's, its bars floating over it.
  */
 export const PROJECT_PROFILE: DocProfile = {
     viewTabs: [],
     sheetTabs: false,
     leftPanels: [],
-    rightPanels: [],
+    rightPanels: ["search"],
     textEditing: false,
     pagedViewControls: false,
     viewControlsPlacement: "floating",

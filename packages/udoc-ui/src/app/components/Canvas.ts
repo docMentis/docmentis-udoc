@@ -416,6 +416,9 @@ export interface CanvasHooks {
     /** An arrow on a schedule's rows, taken before the hidden text input
      *  edits with it; answers whether the rows took it. */
     rowKey?: (ev: KeyboardEvent) => boolean;
+    /** A press on a schedule's toggle: collapse or expand the rows under
+     *  `row`. Without it, the client does. */
+    toggleRow?: (row: ProjectRowId) => void;
     /** Tab at a text caret or in a table, outside a workbook — on to the next
      *  cell, or a tab typed — taken before the hidden text input edits with
      *  it; answers whether it was taken. */
@@ -3717,7 +3720,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             // under it, and selects nothing.
             const toggle = hitRowToggle(hit);
             if (toggle && !ev.shiftKey) {
-                client.project.toggleRow(toggle);
+                (hooks.toggleRow ?? client.project.toggleRow)(toggle);
                 return;
             }
             const selects = textSelectable(st);

@@ -57,8 +57,9 @@ listed once, by package. Its major and minor version are those of the
   dates. Schedules are read in a wasm of their own, which loads only when one
   opens. An `.mpp` protected by a password opens once its
   password is given, apart from one that Project 2007 or later protected with
-  a password to open, which doesn't open yet. A schedule can't be edited,
-  searched or saved yet.
+  a password to open, which doesn't open yet. The Search panel finds text in
+  a schedule's table, apart from rows a collapsed group hides. A schedule
+  can't be edited or saved yet.
 
 #### Changed
 

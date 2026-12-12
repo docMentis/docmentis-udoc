@@ -1066,6 +1066,12 @@ export function mountUIShell(
         },
         cellKey: (ev) => cellKey(ev),
         rowKey: (ev) => rowKey(ev),
+        // The rows a collapse hides, or an expand shows, move the rest: a
+        // search in force finds its matches again where they now stand.
+        toggleRow: (row) => {
+            client.project.toggleRow(row);
+            rerunSearch();
+        },
         textKey: (ev) => textKey(ev),
         beginCellEntry: (text) =>
             typingCell() ? editCellEntry({ text: { edit: { insertText: { text } } } }) : beginCellEntry("enter", text),
@@ -1189,6 +1195,7 @@ export function mountUIShell(
         if (store.getState().status !== "ready" || ev.altKey) return false;
         if ((ev.key === "ArrowLeft" || ev.key === "ArrowRight") && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey) {
             client.project.collapseSelectedRows(ev.key === "ArrowLeft");
+            rerunSearch();
             return true;
         }
         const jump = ev.ctrlKey || ev.metaKey;

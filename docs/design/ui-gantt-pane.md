@@ -91,10 +91,20 @@ The worker sends each viewer the guide of the plane it shows. Both bands are
   (`collapseSelectedRows`). The worker posts the selection again after the
   panes' next paint, as the rows under it have moved.
 
+## Search
+
+The Search panel finds the table's text through the engine's search, as it
+finds a document's. Each match is a cell, highlighted on the table's canvas
+and gone to there, the Gantt pane following its scroll. The results aren't
+grouped under a page, as a schedule's are all in its one table. A collapse
+or an expand, by a toggle or an arrow key, runs the search again
+(`rerunSearch`), as an edit does, since the rows below it move.
+
 ## Profile
 
-`PROJECT_PROFILE` has no view tabs, sheet tabs, side panels, text editing or
-paged view controls, and its view controls float. The editor opens a schedule
+`PROJECT_PROFILE` has no view tabs, sheet tabs, left panels, text editing or
+paged view controls, Search is its one right panel, and its view controls
+float. The editor opens a schedule
 view only too, as the engine's project editor runs no commands.
 
 ## Not yet
@@ -104,4 +114,4 @@ view only too, as the engine's project editor runs no commands.
   starts again at 20 points a day.
 - **The panes keep in step through the store**, so they can show a frame
   apart. The engine's Project Layout doc keeps this open.
-- **Search** finds nothing in a schedule.
+- **Search** doesn't look inside collapsed rows.
