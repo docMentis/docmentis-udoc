@@ -157,7 +157,9 @@ insert_comment. Every edit command gets such a tool, so the agent's verbs are
 the engine's. A tool that composes several commands, or one of several tools
 running the same command in its own way, keeps a name for what it does:
 insert_text, delete_text and find_and_replace_text beside replace_text,
-insert_shape and insert_table beside InsertShapes, merge_cells, rebind.
+insert_shape and insert_table beside InsertShapes, a workbook's merge_cells
+beside SetMerges, rebind. A table's merge_cells runs MergeCells, and is named
+for it.
 
 Each doc type reads its content in its own unit: read_slides, read_text,
 read_cells, read_pages. read_text is Word's alone, Word being the one doc type

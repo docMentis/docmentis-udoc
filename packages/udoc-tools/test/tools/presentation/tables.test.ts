@@ -290,6 +290,155 @@ test("a cell, a table or a slide there isn't is refused, and nothing is edited",
     assert.deepEqual(commands, []);
 });
 
+test("a table's columns, merges, cells, rows and look are set, each by the command a tool is named for", async () => {
+    const { session, commands } = slideOf();
+    const on = { at: [{ slide: "s1" }], table: "tbl" };
+    await callTool(session, "set_column_width", { ...on, columns: [{ column: 2, width: 90 }] });
+    await callTool(session, "merge_cells", { ...on, from: { row: 1, column: 1 }, to: { row: 1, column: 2 } });
+    await callTool(session, "unmerge_cells", { ...on, from: { row: 2, column: 2 }, to: { row: 1, column: 1 } });
+    await callTool(session, "patch_cell_properties", {
+        ...on,
+        rows: [1],
+        fill: "accent1",
+        margins: { left: 4 },
+        anchor: "center",
+    });
+    await callTool(session, "patch_cell_properties", { ...on, columns: [2], fill: "none" });
+    await callTool(session, "patch_cell_borders", { ...on, edges: "outside" });
+    await callTool(session, "patch_cell_borders", {
+        ...on,
+        from: { row: 2, column: 1 },
+        to: { row: 2, column: 2 },
+        edges: "insideVertical",
+        color: "#FF0000",
+        width: 2.5,
+        dash: "dash",
+    });
+    await callTool(session, "patch_cell_borders", { ...on, edges: "all", color: "none" });
+    await callTool(session, "patch_row_properties", { ...on, rows: [2, 2], height: { atLeast: 40 } });
+    await callTool(session, "patch_row_properties", { ...on, height: { atLeast: 20 } });
+    await callTool(session, "patch_table_properties", { ...on, look: { firstRow: true, rowBanding: false } });
+    const cell = (row: string, column: string) => ({ row, column });
+    const line = (fill: unknown, width = 1, dash = "solid") => ({
+        line: {
+            width,
+            cap: null,
+            compound: null,
+            align: null,
+            fill,
+            dash: { preset: dash },
+            join: null,
+            headEnd: null,
+            tailEnd: null,
+        },
+    });
+    const black = { solid: { base: { sRgb: { r: 0, g: 0, b: 0 } }, transforms: [] } };
+    const whole = { anchor: cell("r0", "c0"), focus: cell("r1", "c1") };
+    assert.deepEqual(
+        tableEdits(commands).map((edit) => (edit as { command: unknown }).command),
+        [
+            { setColumnWidth: { columns: [{ id: "c1", width: 90 }] } },
+            { mergeCells: { anchor: cell("r0", "c0"), focus: cell("r0", "c1") } },
+            { unmergeCells: { anchor: cell("r1", "c1"), focus: cell("r0", "c0") } },
+            {
+                patchCellProperties: {
+                    cells: [cell("r0", "c0"), cell("r0", "c1")],
+                    properties: {
+                        fill: { solid: { base: { scheme: "accent1" }, transforms: [] } },
+                        margins: { left: 4 },
+                        anchor: "center",
+                    },
+                },
+            },
+            { patchCellProperties: { cells: [cell("r0", "c1"), cell("r1", "c1")], properties: { fill: "none" } } },
+            // The whole table where no block is given, in the editor's starting pen.
+            { patchCellBorders: { ...whole, edges: "outside", border: line(black) } },
+            {
+                patchCellBorders: {
+                    anchor: cell("r1", "c0"),
+                    focus: cell("r1", "c1"),
+                    edges: "insideVertical",
+                    border: line({ solid: { base: { sRgb: { r: 255, g: 0, b: 0 } }, transforms: [] } }, 2.5, "dash"),
+                },
+            },
+            // No border: a line that paints nothing, as the editor's No Border lays.
+            { patchCellBorders: { ...whole, edges: "all", border: line("none") } },
+            { patchRowProperties: { rows: ["r1"], properties: { height: { atLeast: 40 } } } },
+            { patchRowProperties: { rows: ["r0", "r1"], properties: { height: { atLeast: 20 } } } },
+            // The look whole, as the engine takes it: what's not given as a table stating none has it, off.
+            {
+                patchTableProperties: {
+                    properties: {
+                        look: {
+                            firstRow: true,
+                            lastRow: false,
+                            firstColumn: false,
+                            lastColumn: false,
+                            rowBanding: false,
+                            columnBanding: false,
+                        },
+                    },
+                },
+            },
+        ],
+    );
+});
+
+test("a table's merged cells are read, and a block of one cell isn't merged", async () => {
+    const frame = tableFrame("tbl", "Table 1", [
+        ["Title", "", "x"],
+        ["a", "b", "c"],
+        ["d", "e", "f"],
+    ]);
+    const { rows } = (frame as unknown as { graphicFrame: { graphic: { table: Table } } }).graphicFrame.graphic.table;
+    const cellAt = (r: number, c: number) =>
+        (rows[r] as { regular: { cells: { regular: Record<string, unknown> }[] } }).regular.cells[c]!.regular;
+    // Row 1's first two cells one, and column 3's last two.
+    Object.assign(cellAt(0, 0), { horizontal: { origin: 2 } });
+    Object.assign(cellAt(0, 1), { horizontal: "merged" });
+    Object.assign(cellAt(1, 2), { vertical: { origin: 2 } });
+    Object.assign(cellAt(2, 2), { vertical: "merged" });
+    const { session, commands } = executing(slidesSession([{ id: "s1", shapes: [frame] }]));
+    const [read] = (await callTool(session, "read_slides", {})).slides[0]!.shapes as { merges?: unknown }[];
+    assert.deepEqual(read!.merges, [
+        { row: 1, column: 1, rows: 1, columns: 2 },
+        { row: 2, column: 3, rows: 2, columns: 1 },
+    ]);
+    await assert.rejects(
+        callTool(session, "merge_cells", {
+            at: [{ slide: "s1" }],
+            table: "tbl",
+            from: { row: 2, column: 2 },
+            to: { row: 2, column: 2 },
+        }),
+        (error: unknown) => error instanceof ToolError && error.code === "one_cell",
+    );
+    const invalid = async (tool: string, input: object, message: string) =>
+        await assert.rejects(
+            callTool(session, tool as never, { at: [{ slide: "s1" }], table: "tbl", ...input } as never),
+            (error: unknown) =>
+                error instanceof UDocError &&
+                error.code === "invalidRequest" &&
+                new RegExp(message, "u").test(error.message),
+        );
+    await invalid(
+        "set_column_width",
+        {
+            columns: [
+                { column: 1, width: 9 },
+                { column: 1, width: 8 },
+            ],
+        },
+        "each column once",
+    );
+    await invalid("patch_cell_borders", { from: { row: 1, column: 1 }, edges: "all" }, "both `from` and `to`");
+    // A slide's rows break across no pages: what does is a Word table's.
+    await invalid("patch_row_properties", { header: true }, "header");
+    await invalid("patch_table_properties", { alignment: "center" }, "alignment");
+    await invalid("patch_cell_properties", { rows: [1] }, "at least one property");
+    assert.deepEqual(commands, []);
+});
+
 /**
  * Stand-in slide `s1` of {@link slideOf}, 960 × 540 as the deck gives no
  * size, which takes the shapes inserted on it.
@@ -560,5 +709,53 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
             ["", "", ""],
             ["", "", ""],
         ]);
+    });
+});
+
+test("live: a table's columns, merges, cells, rows and look set, each one step, then undone", live, async () => {
+    await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
+        const slide = session.presentation.model.root.slideIds()[1]!;
+        const read = async () => (await callTool(session, "read_slides", { from: 2, to: 2 })).slides[0]!.shapes;
+        const was = await read();
+        type Read = { id: string; x: number; width: number; height: number; merges?: unknown };
+        const inserted = await callTool(session, "insert_table", {
+            at: [{ slide }],
+            rows: [
+                ["Instrument", "Band", "Notes"],
+                ["NIRCam", "near infrared", ""],
+                ["MIRI", "mid infrared", ""],
+            ],
+        });
+        const first = inserted.table as unknown as Read;
+        const on = { at: [{ slide }], table: first.id };
+        const tableOf = (answer: { table: unknown }) => answer.table as Read;
+
+        const widened = tableOf(
+            await callTool(session, "set_column_width", { ...on, columns: [{ column: 1, width: 250 }] }),
+        );
+        // The table grows by what the column gains, its left edge where it stood, as the read rounds them.
+        assert.ok(Math.abs(widened.width - (first.width + 250 - first.width / 3)) < 0.05, String(widened.width));
+        assert.equal(widened.x, first.x);
+        const header = { from: { row: 1, column: 1 }, to: { row: 1, column: 2 } };
+        assert.deepEqual(tableOf(await callTool(session, "merge_cells", { ...on, ...header })).merges, [
+            { row: 1, column: 1, rows: 1, columns: 2 },
+        ]);
+        // A block cutting into a merged cell takes it whole.
+        const across = { from: { row: 1, column: 3 }, to: { row: 1, column: 2 } };
+        assert.deepEqual(tableOf(await callTool(session, "merge_cells", { ...on, ...across })).merges, [
+            { row: 1, column: 1, rows: 1, columns: 3 },
+        ]);
+        const corner = { from: { row: 1, column: 3 }, to: { row: 1, column: 3 } };
+        assert.equal(tableOf(await callTool(session, "unmerge_cells", { ...on, ...corner })).merges, undefined);
+        await callTool(session, "patch_cell_properties", { ...on, rows: [1], fill: "accent2", anchor: "center" });
+        await callTool(session, "patch_cell_borders", { ...on, edges: "outside", color: "#FF0000", width: 3 });
+        const tall = tableOf(
+            await callTool(session, "patch_row_properties", { ...on, rows: [3], height: { atLeast: 80 } }),
+        );
+        assert.ok(tall.height > widened.height + 40, `${tall.height} after ${widened.height}`);
+        await callTool(session, "patch_table_properties", { ...on, look: { firstColumn: true } });
+
+        for (let i = 0; i < 10; i++) await callTool(session, "undo", {});
+        assert.deepEqual(await read(), was);
     });
 });

@@ -211,6 +211,15 @@ listed once, by package. Its major and minor version are those of the
   line styled from the deck's theme as PowerPoint styles one it inserts: a
   caption, a callout, or a diagram of boxes and arrows. Before, the agent
   could only fill a layout's placeholders and insert tables.
+- `set_column_width`, `merge_cells`, `unmerge_cells`, `patch_cell_properties`,
+  `patch_cell_borders`, `patch_row_properties` and `patch_table_properties`
+  set how a table in a presentation or a Word document looks: its columns'
+  widths, merged cells, its cells' fill, margins and borders, its rows'
+  height, and the parts its style marks out, as the editor's Table tab does.
+  In a Word document all but merging are tracked changes with `track`.
+  Before, every table kept the look Insert Table gave it.
+- A table read, in `read_slides` and `read_text`, gives its merged cells as
+  `merges`.
 
 #### Changed
 

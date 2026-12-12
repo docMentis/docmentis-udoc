@@ -169,6 +169,17 @@ test("while the editor tracks changes, every edit is a tracked change, `track` o
     const rows = await callTool(session, "insert_rows", { at: body, table: "table" }, context);
     assert.equal(trackedIn(rows), true);
     assert.ok("insertRows" in (inBody(commands[1])["editTable"] as { command: object }).command);
+    // How a table looks, but its merged cells, Word records as it does its text.
+    const formats = [
+        ["set_column_width", { columns: [{ column: 1, width: 90 }] }],
+        ["patch_cell_properties", { fill: "#FFFF00" }],
+        ["patch_cell_borders", { edges: "all" }],
+        ["patch_row_properties", { header: true }],
+        ["patch_table_properties", { look: { firstRow: false } }],
+    ] as const;
+    for (const [tool, input] of formats) {
+        assert.equal(trackedIn(await callTool(session, tool, { at: body, table: "table", ...input }, context)), true);
+    }
     const deleted = await callTool(
         session,
         "delete_shapes",
@@ -178,7 +189,7 @@ test("while the editor tracks changes, every edit is a tracked change, `track` o
     assert.deepEqual(editOnly(deleted), { deleted: 1, tracked: true, version: VERSION });
     assert.deepEqual(
         commands.map((command) => revisionOf(command)?.author),
-        ["Claude", "Claude", "Claude"],
+        Array.from({ length: 8 }, () => "Claude"),
     );
 });
 
@@ -200,6 +211,9 @@ test("while the editor tracks changes, a tool Track Changes can't record refuses
         "untrackable",
         untrackable("deleteColumns"),
     );
+    const block = { at: body, table: "table", from: { row: 1, column: 1 }, to: { row: 1, column: 2 } };
+    await refused(callTool(session, "merge_cells", block), "untrackable", untrackable("mergeCells"));
+    await refused(callTool(session, "unmerge_cells", block), "untrackable", untrackable("unmergeCells"));
     await refused(
         callTool(session, "set_shape_fill", { ...box, fill: "#FF0000" }),
         "untrackable",

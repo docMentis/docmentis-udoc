@@ -18,7 +18,9 @@ import type { SectionProperties, Styles, TextBlock, UDocCommand } from "@docment
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
+import { BodyLayout } from "../../../src/tools/wordprocessing/body-layout.ts";
 import type { WordTableRead } from "../../../src/tools/wordprocessing/read-text.ts";
+import { wordprocessingTable } from "../../../src/tools/wordprocessing/table.ts";
 import { live, withSample } from "../../live.ts";
 import {
     type AnyBlock,
@@ -189,6 +191,76 @@ test("a section, a table or a row there isn't is refused, and nothing is edited"
 
 /** What insert_table answers in a Word document. */
 type WordInserted = { table: WordTableRead; tracked?: true; version: string };
+
+test("a Word table's rows break across pages and its table sits across its column, as a slide's can't", async () => {
+    const { session, commands } = document();
+    await callTool(session, "patch_row_properties", { ...at, rows: [1], height: { exact: 30 }, header: true });
+    await callTool(session, "patch_row_properties", { ...at, height: "auto", cantSplit: true });
+    await callTool(session, "patch_table_properties", { ...at, alignment: "center" });
+    assert.deepEqual(tableEdits(commands), [
+        { patchRowProperties: { rows: ["r0"], properties: { height: { exact: 30 }, header: true } } },
+        { patchRowProperties: { rows: ["r0", "r1"], properties: { height: "auto", cantSplit: true } } },
+        { patchTableProperties: { properties: { alignment: "center" } } },
+    ]);
+});
+
+test("a Word table's look is set over the one it shows: its own, its style's, or Word's own", async () => {
+    const look = (on: string[]) =>
+        Object.fromEntries(
+            ["firstRow", "lastRow", "firstColumn", "lastColumn", "rowBanding", "columnBanding"].map((part) => [
+                part,
+                on.includes(part),
+            ]),
+        );
+    const lookSent = async (styled: { style?: string; look?: object }, styles?: Styles) => {
+        const grid = table([["A", "B"]]);
+        const properties = {
+            ...(styled.style ? { style: { id: styled.style } } : {}),
+            ...(styled.look ? { look: styled.look } : {}),
+        };
+        const tabled = { table: { table: { ...grid, properties } } } as unknown as TextBlock;
+        const parts = styles ? { styles } : {};
+        const { session, commands } = executing(documentSession([[paragraph("Intro"), tabled]], [], [], parts));
+        await callTool(session, "patch_table_properties", { ...at, look: { lastRow: true } });
+        const [edit] = tableEdits(commands) as { patchTableProperties: { properties: { look: object } } }[];
+        return edit!.patchTableProperties.properties.look;
+    };
+    const styles = (defaultTable: string | null): Styles =>
+        ({
+            documentDefaults: { paragraph: null, character: { props: [] } },
+            paragraph: [],
+            defaultParagraph: null,
+            character: [],
+            table: [
+                { id: "Plain", basedOn: "Banded" },
+                { id: "Banded", base: { table: { look: look(["columnBanding"]) } } },
+            ],
+            defaultTable,
+        }) as unknown as Styles;
+    // Its own look stated.
+    assert.deepEqual(await lookSent({ look: look(["firstColumn"]) }), look(["firstColumn", "lastRow"]));
+    // None of its own: its style's, from the style it's based on.
+    assert.deepEqual(await lookSent({ style: "Plain" }, styles(null)), look(["columnBanding", "lastRow"]));
+    // Nor a style named: the default table style's.
+    assert.deepEqual(await lookSent({}, styles("Banded")), look(["columnBanding", "lastRow"]));
+    // None stated anywhere: Word's, the first row and column and row bands.
+    assert.deepEqual(await lookSent({}), look(["firstRow", "firstColumn", "rowBanding", "lastRow"]));
+});
+
+test("a Word table's merged cells are read beside its cells", async () => {
+    const grid = table([
+        ["Title", ""],
+        ["C", "D"],
+    ]);
+    const [first, second] = (grid.rows[0] as { regular: { cells: { regular: object }[] } }).regular.cells;
+    Object.assign(first!.regular, { horizontal: { origin: 2 } });
+    Object.assign(second!.regular, { horizontal: "merged" });
+    const tabled = { table: { table: grid } } as unknown as TextBlock;
+    const session = documentSession([[paragraph("Intro"), tabled]]);
+    const { blocks } = await firstSection(session);
+    assert.deepEqual((blocks[1] as WordTableRead).merges, [{ row: 1, column: 1, rows: 1, columns: 2 }]);
+    assert.equal("merges" in blocks[0]!, false);
+});
 
 /**
  * Stand-in section `section0` holding `Intro`, from 0 to 5, and `End`, from 6
@@ -472,6 +544,59 @@ test(
 
             for (let i = 0; i < 2; i++) await callTool(session, "undo", {});
             assert.deepEqual([await read(), await read(7000)], was);
+        });
+    },
+);
+
+test(
+    "live: a Word table's columns, merges, cells, rows and look set, tracked but its merges, then undone",
+    live,
+    async () => {
+        await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
+            const { section, blocks } = await firstSection(session);
+            const read = async () => (await firstSection(session)).blocks;
+            const was = await read();
+            const { start } = blocks.find((block) => (block as WordTableRead).table === "0-2a") as WordTableRead;
+            const on = { at: [{ section }] as SectionTextPath, table: "0-2a" };
+            // A column's width as laid out: its cell's in the table's second row.
+            const widthOf = (column: number) => {
+                const { rows, columns } = wordprocessingTable.tableAt(session, on);
+                const [piece] = new BodyLayout(session).table(section, start.offset);
+                const box = piece!.table.cellRect({ row: rows[1]!.id, column: columns[column - 1]! })!;
+                return box.x1 - box.x0;
+            };
+            const before = [widthOf(1), widthOf(2)];
+
+            const widened = await callTool(session, "set_column_width", {
+                ...on,
+                columns: [{ column: 1, width: 90 }],
+                track: true,
+            });
+            assert.equal(widened.tracked, true);
+            // Word sizes a column by the widths its cells state, which follow the grid's.
+            assert.ok(Math.abs(widthOf(1) - 90) < 0.01, `${widthOf(1)}, ${before[0]} before`);
+            assert.ok(Math.abs(widthOf(2) - before[1]!) < 0.01, `${widthOf(2)}, ${before[1]} before`);
+            const merged = await callTool(session, "merge_cells", {
+                ...on,
+                from: { row: 1, column: 3 },
+                to: { row: 1, column: 4 },
+            });
+            assert.deepEqual((merged.table as WordTableRead).merges, [{ row: 1, column: 3, rows: 1, columns: 2 }]);
+            assert.equal("tracked" in merged, false);
+            const filled = await callTool(session, "patch_cell_properties", {
+                ...on,
+                rows: [2],
+                fill: "#FFF2CC",
+                track: true,
+            });
+            assert.equal(filled.tracked, true);
+            await callTool(session, "patch_cell_borders", { ...on, edges: "inside", color: "#0070C0", dash: "dash" });
+            await callTool(session, "patch_row_properties", { ...on, rows: [3], height: { exact: 40 } });
+            await callTool(session, "patch_table_properties", { ...on, look: { rowBanding: false } });
+
+            for (let i = 0; i < 6; i++) await callTool(session, "undo", {});
+            assert.deepEqual(await read(), was);
+            assert.ok(Math.abs(widthOf(1) - before[0]!) < 0.01);
         });
     },
 );

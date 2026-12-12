@@ -18,7 +18,7 @@ import type { LaidOutText, ShapesLayout, Shown, TableLayout, TextBodyLayout } fr
 import { anyShape, kindOf, SHAPE_KINDS, type ShapeKind } from "./shapes.ts";
 import { sourceUri, type TextSource } from "./source.ts";
 import type { CellStep } from "./steps.ts";
-import { gridOf } from "./table.ts";
+import { gridOf, type MergeRead, mergesOf } from "./table.ts";
 import { blocksOf, bodyStory, idOf, type PlacedBlock, storyText, type Wrap, wrappedLeavesOf } from "./text.ts";
 
 /**
@@ -89,6 +89,7 @@ export interface ShapeRead<Text> extends ShapeHead {
     rotation?: number | undefined;
     text?: Text | undefined;
     rowBindings?: RowBindingRead[] | undefined;
+    merges?: MergeRead[] | undefined;
     cells?: Text[][] | undefined;
     shapes?: ShapeRead<Text>[] | undefined;
 }
@@ -180,6 +181,29 @@ export const fit = z
 export const CELLS =
     "A table's cells, row by row, each a text read as any is: its `at`, ending `{ table, row, column }`, and its " +
     "blocks.";
+
+/** What a table's merged cells are, as a read gives them. */
+export const merges = z
+    .array(
+        z.object({
+            row: z.int().min(1).describe("The row of its top-left cell, counting from 1, as the table tools do."),
+            column: z.int().min(1).describe("The column of its top-left cell."),
+            rows: z.int().min(1).describe("How many rows it takes."),
+            columns: z.int().min(1).describe("How many columns it takes."),
+        }),
+    )
+    .optional()
+    .describe(
+        "Its merged cells, row by row: each one cell over a block, its text its top-left cell's. The cells it " +
+            "covers are in `cells` too, by their own rows and columns, and any text of theirs doesn't show. " +
+            "Absent for none.",
+    );
+
+/** `table`'s merged cells, as a read gives them: none where it has none. */
+export function mergesRead(table: Table): { merges?: MergeRead[] } {
+    const found = mergesOf(table);
+    return found.length > 0 ? { merges: found } : {};
+}
 
 /** The fields of a shape as a read gives it, whatever holds it: what it is. */
 export const shapeFields = {
@@ -417,6 +441,7 @@ export function shapeRead<Text, Own extends object = object>(
         return {
             ...shape,
             ...(rows.length > 0 ? { rowBindings: rows } : {}),
+            ...mergesRead(graphic.table),
             cells: reading.cells(id, graphic.table, layout?.table(id)),
         };
     }

@@ -10,6 +10,7 @@ import {
     cellsRead,
     type Fit,
     fit,
+    merges,
     paragraphFields,
     paragraphOf,
     says,
@@ -94,6 +95,7 @@ export const slideShape = z.object({
     ...boxFields,
     text: slideText.optional().describe("Its text. Absent for one that says nothing."),
     rowBindings,
+    merges,
     cells: z.array(z.array(slideText)).optional().describe(CELLS),
     get shapes(): z.ZodOptional<z.ZodArray<z.ZodType<ShapeRead>>> {
         return z

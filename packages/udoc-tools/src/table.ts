@@ -1,6 +1,7 @@
 import type {
     Table,
     TableCell,
+    TableCellMerge,
     TableCellRef,
     TableCommand,
     TableRegularCell,
@@ -323,6 +324,35 @@ function listsOf(row: TableRow): [string, readonly TableRow[]][] {
     const lists: [string, readonly TableRow[]][] = options.map((option) => [option.id, option.rows ?? []]);
     if (otherwise) lists.push([otherwise.id, otherwise.rows ?? []]);
     return lists;
+}
+
+/** A merged cell of a table, as a read gives it: its top-left cell, counting from 1, and how many rows and columns it takes. */
+export interface MergeRead {
+    row: number;
+    column: number;
+    rows: number;
+    columns: number;
+}
+
+/**
+ * The merged cells of `table`, row by row: each by its top-left cell, as the
+ * table tools number them, and how many rows and columns it takes.
+ */
+export function mergesOf(table: Table): MergeRead[] {
+    return regularRowsOf(table.rows).flatMap(({ cells }, r) =>
+        cells.flatMap((cell, c) => {
+            // A cell a merge covers on either axis isn't one's top left, though it starts a run on the other.
+            if (cell.horizontal === "merged" || cell.vertical === "merged") return [];
+            const rows = spanOf(cell.vertical);
+            const columns = spanOf(cell.horizontal);
+            return rows > 1 || columns > 1 ? [{ row: r + 1, column: c + 1, rows, columns }] : [];
+        }),
+    );
+}
+
+/** How many tracks a merge starting here takes: one where none starts. */
+function spanOf(merge: TableCellMerge | undefined): number {
+    return merge && merge !== "merged" ? Math.max(1, merge.origin) : 1;
 }
 
 /** The cells of `cells`, in the grid's order, those in a content control or custom XML among them. */

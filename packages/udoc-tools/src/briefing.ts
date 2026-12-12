@@ -96,7 +96,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "list_bindings lists.",
         edits:
             "You can insert tables, text boxes, shapes and lines, and change its text and how it looks, its " +
-            "tables and its speaker notes; where its shapes are and their size, fill, outline and outline's shape, " +
+            "tables, their cells, rows and columns and how they look, and its speaker notes; where its shapes are " +
+            "and their size, fill, outline and outline's shape, " +
             "and hide or delete them; and its slides: insert, copy, move, delete and hide them, and put them on " +
             "another layout. You can't yet add a picture or a chart, change a slide's background, the theme, the " +
             "slide master or the layouts, or edit a chart, SmartArt, animations or transitions. You can make it a template, bind a template's text, table " +
@@ -118,13 +119,15 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "and an instance's filled values read as `<bind tag='…'>` markup, which list_bindings lists.",
         edits:
             "You can insert tables, and change its body's text and how it looks, its paragraphs' styles, its " +
-            "tables' cells, rows and columns, and the pictures, text boxes and shapes in its text: fill and outline " +
+            "tables' cells, rows and columns and how they look, and the pictures, text boxes and shapes in its " +
+            "text: fill and outline " +
             "them, change their outline's shape, and hide or delete them. With `track`, an edit is a suggestion " +
             "instead: a tracked " +
             "change under your name, for the person to accept or reject. Suggest your edits that way when they ask " +
             "for suggestions, a redline or changes to approve. While the editor tracks changes, as " +
-            "get_editor_state says, every edit you make is one, and a table's columns and a drawing's fill, " +
-            "outline, outline's shape and visibility, which Track Changes can't record, can't be changed. " +
+            "get_editor_state says, every edit you make is one, and a table's columns inserted or deleted, its " +
+            "cells merged or split, and a drawing's fill, outline, outline's shape and visibility, which Track " +
+            "Changes can't record, can't be changed. " +
             "accept_tracked_changes and reject_tracked_changes settle tracked changes: someone else's only when " +
             "the person asks, and your own suggestion you withdraw by rejecting it. You can't yet change its " +
             "headers, footers or footnotes, add a picture or a text box, or change a style itself. You " +

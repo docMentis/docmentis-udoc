@@ -22,6 +22,8 @@ import {
     cellsRead,
     type Fit,
     fit,
+    merges,
+    mergesRead,
     type NoteKey,
     paragraphHead,
     paragraphOf,
@@ -56,7 +58,7 @@ import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
 import { shapeIdOf } from "../../shapes.ts";
 import { blocksOf, drawingsIn, drawingsOf, type PlacedBlock, storyUnits } from "../../text.ts";
 import { type ParagraphName, pageParagraphProperties, paragraphProperties } from "../../text-properties.ts";
-import { gridOf } from "../../table.ts";
+import { gridOf, type MergeRead } from "../../table.ts";
 import { defineTool } from "../../tool.ts";
 import {
     READ_TEXT_ERRORS,
@@ -105,6 +107,7 @@ export interface WordTableRead extends TableRead<WordTextRead>, OnPages {
     bindings?: string[] | undefined;
     table: string;
     rowBindings?: RowBindingRead[] | undefined;
+    merges?: MergeRead[] | undefined;
 }
 
 /** A paragraph or a table, as read. */
@@ -230,6 +233,7 @@ export const wordTable = z.object({
     ...bindingsFields,
     table: z.string().describe("Its id, a cell's step's `table`."),
     rowBindings,
+    merges,
     cells: z.array(z.array(wordText)).describe(CELLS),
 });
 
@@ -802,6 +806,7 @@ class Reader {
                 ...bindingsRead(placed),
                 table: table.id,
                 ...(rows.length > 0 ? { rowBindings: rows } : {}),
+                ...mergesRead(table),
                 cells,
             };
         }

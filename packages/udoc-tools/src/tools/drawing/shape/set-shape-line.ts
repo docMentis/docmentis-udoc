@@ -8,7 +8,7 @@ import { recording, UNTRACKED } from "../../../track.ts";
 import { type OfficeShapes, shapesIn, shapesChanged, shapesNow } from "./office.ts";
 
 /** The dashes a line takes, by the names the engine gives them. */
-const DASHES = ["solid", "dot", "dash", "largeDash", "dashDot", "largeDashDot", "largeDashDotDot"] as const;
+export const DASHES = ["solid", "dot", "dash", "largeDash", "dashDot", "largeDashDot", "largeDashDotDot"] as const;
 
 /** A line's properties, as a tool's input gives them. */
 interface LineGiven {

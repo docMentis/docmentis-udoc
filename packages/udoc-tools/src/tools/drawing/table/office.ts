@@ -1,8 +1,8 @@
-import type { TableCommand, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
+import type { TableCellRef, TableCommand, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { changedNow, substitutionsOutput } from "../../../settle.ts";
-import type { TableGrid } from "../../../table.ts";
+import { columnAt, rowAt, type TableGrid } from "../../../table.ts";
 import type { ToolContext } from "../../../tool.ts";
 import { addressIn } from "../text/office.ts";
 import type { Tracking } from "../../../track.ts";
@@ -104,3 +104,30 @@ export const cellsGiven = {
         .optional()
         .describe("The numbers of the columns the cells are in. Absent for every column."),
 };
+
+/** A cell of a table, by its row and column, as a tool's input gives it. */
+const cellGiven = z.strictObject({
+    row: z.int().min(1).describe("Its row, counting from 1."),
+    column: z.int().min(1).describe("Its column, counting from 1."),
+});
+
+/** A cell of a table, as a tool's input gives it. */
+export type CellGiven = z.output<typeof cellGiven>;
+
+/** A block of a table's cells, by the cells at two opposite corners, as a tool's input gives it. */
+export const blockGiven = {
+    from: cellGiven.describe("The cell at one corner of the block, such as its top left."),
+    to: cellGiven.describe("The cell at the opposite corner, such as its bottom right. The same cell for one."),
+};
+
+/** The block of `grid` from cell `from` to cell `to`, by its corner cells. Rejects as `rowAt` and `columnAt` do. */
+export function blockOf(
+    grid: TableGrid,
+    from: CellGiven,
+    to: CellGiven,
+): { anchor: TableCellRef; focus: TableCellRef } {
+    return {
+        anchor: { row: rowAt(grid, from.row).id, column: columnAt(grid, from.column) },
+        focus: { row: rowAt(grid, to.row).id, column: columnAt(grid, to.column) },
+    };
+}
