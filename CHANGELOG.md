@@ -35,6 +35,19 @@ listed once, by package. Its major and minor version are those of the
 
 #### Fixed
 
+- Text in an Excel 5.0/95 workbook reads in the workbook's code page: the
+  Mac's, which Excel for Mac wrote, and Central European, Cyrillic, Greek,
+  Turkish, Hebrew, Arabic, Baltic, Thai, Vietnamese, Japanese, Chinese and
+  Korean. It read as Western European (Windows-1252), so a letter outside
+  that came out as another, and Japanese, Chinese or Korean as nonsense.
+- The title, author and other properties of a Word, PowerPoint or Excel
+  97–2003 file read in the code page they were saved in, Japanese, Chinese
+  or Korean among them. They read as Western European unless saved as
+  Unicode.
+- A formula in an Excel 97–2003 workbook writes a sheet's name bare where
+  Excel does: one of letters in any script (`Café!A1`), but not `TRUE` or a
+  name that reads as a cell. It quoted any name with a letter outside ASCII,
+  and didn't quote `TRUE`.
 - A slide in a PowerPoint 97–2003 file whose animations PowerPoint 97 or
   2000 changed after a later PowerPoint saved it plays them as changed, as
   PowerPoint does. It played them as the later PowerPoint saved them.
