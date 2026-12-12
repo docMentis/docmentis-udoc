@@ -184,6 +184,12 @@ listed once, by package. Its major and minor version are those of the
 - `insert_rows`, `insert_columns`, `delete_rows` and `delete_columns` insert
   and delete a workbook sheet's rows and columns, as Excel's Insert and
   Delete Sheet Rows and Columns do, formulas following the cells they read.
+- `patch_cell_properties` sets how a block of a workbook sheet's cells look,
+  as Excel's Format Cells does: their number format, font, fill, borders and
+  alignment, in the fields `read_cell_properties` reads, laid over each
+  cell's own format. `clear_cell_properties` takes them back to the
+  workbook's default, as Clear Formats does. Each answers with the block as
+  `read_cell_properties` reads it.
 
 ## [0.9.1] - 2026-12-11
 

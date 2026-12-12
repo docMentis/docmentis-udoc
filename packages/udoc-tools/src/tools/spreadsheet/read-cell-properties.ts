@@ -11,9 +11,9 @@ import * as z from "zod";
 import { concat, lifted } from "../../box.ts";
 import { ToolError } from "../../error.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
-import { defineTool } from "../../tool.ts";
-import { type Area, LAST_COLUMN, addressOf, areaOf, columnName, inUse, onSheet, rangeOf, sheetNamed } from "./a1.ts";
-import { mergesIn } from "./read-cells.ts";
+import { type ToolContext, defineTool } from "../../tool.ts";
+import { type Area, LAST_COLUMN, addressOf, areaOf, columnName, inUse, onSheet, rangeOf } from "./a1.ts";
+import { mergesIn, worksheetNamed } from "./read-cells.ts";
 
 /** The most cells one call looks through, so it answers soon and short: the rest are `next`'s. */
 const CELLS = 5_000;
@@ -95,6 +95,73 @@ interface ShownRead {
     cut?: true;
 }
 
+/** How a range of cells look, as read_cell_properties reads them, and as patch_cell_properties gives back. */
+export const cellPropertiesOutput = z.object({
+    sheet: z.string().describe("The sheet's name."),
+    range: z
+        .string()
+        .optional()
+        .describe("The cells looked through. Absent for whole columns or rows of a sheet with no cells in use."),
+    columns: z
+        .array(
+            z.object({
+                columns: z.string().describe("A run of columns alike, such as `A:C` or `D:D`."),
+                width: z.number().describe("Each one's width, in points: 0 for a hidden one."),
+            }),
+        )
+        .describe("The columns' widths, in order."),
+    rows: z
+        .array(
+            z.object({
+                rows: z.string().describe("A run of rows alike, such as `1:1` or `2:40`."),
+                height: z.number().describe("Each one's height, in points: 0 for a hidden one."),
+            }),
+        )
+        .describe("The rows' heights, in order."),
+    formats: z.array(formatOutput).describe("Each format the cells draw with, once, in the order they're met."),
+    text: z
+        .record(
+            z.string(),
+            z.object({
+                shown: z
+                    .string()
+                    .optional()
+                    .describe("What it shows where its column's width makes it other than read_cells gives it."),
+                lines: z
+                    .int()
+                    .min(2)
+                    .optional()
+                    .describe(
+                        "How many lines it wraps onto, where it's more than one: the row's height shows how many show.",
+                    ),
+                spills: z
+                    .string()
+                    .optional()
+                    .describe("The cells it runs across, its own among them, such as `B3:E3`, where it does."),
+                cut: z
+                    .literal(true)
+                    .optional()
+                    .describe(
+                        "Its text runs past its left or right side, where it can't run on, and is cut off there.",
+                    ),
+            }),
+        )
+        .optional()
+        .describe(
+            "Where a cell's text shows otherwise than read_cells gives it, by its A1 address: in another " +
+                "form, running into the cells beside it, cut off at its side, or wrapped. Absent for none.",
+        ),
+    merged: z
+        .array(z.string())
+        .optional()
+        .describe("The merged areas among the cells, such as `A1:C1`: the first cell shows. Absent for none."),
+    next: z
+        .string()
+        .optional()
+        .describe("The rest of the range, where this stopped short: read it as `range`. Absent for none."),
+    substitutions: substitutionsOutput,
+});
+
 /** Reads how a range of a sheet's cells look: each cell's format in effect, the columns' widths, the rows' heights. */
 export const spreadsheetReadCellProperties = defineTool({
     name: "read_cell_properties",
@@ -119,81 +186,12 @@ export const spreadsheetReadCellProperties = defineTool({
                     "whole rows, `3:10`, read as far as the sheet's used range reaches. Absent for the used range.",
             ),
     }),
-    output: z.object({
-        sheet: z.string().describe("The sheet's name."),
-        range: z
-            .string()
-            .optional()
-            .describe("The cells looked through. Absent for whole columns or rows of a sheet with no cells in use."),
-        columns: z
-            .array(
-                z.object({
-                    columns: z.string().describe("A run of columns alike, such as `A:C` or `D:D`."),
-                    width: z.number().describe("Each one's width, in points: 0 for a hidden one."),
-                }),
-            )
-            .describe("The columns' widths, in order."),
-        rows: z
-            .array(
-                z.object({
-                    rows: z.string().describe("A run of rows alike, such as `1:1` or `2:40`."),
-                    height: z.number().describe("Each one's height, in points: 0 for a hidden one."),
-                }),
-            )
-            .describe("The rows' heights, in order."),
-        formats: z.array(formatOutput).describe("Each format the cells draw with, once, in the order they're met."),
-        text: z
-            .record(
-                z.string(),
-                z.object({
-                    shown: z
-                        .string()
-                        .optional()
-                        .describe("What it shows where its column's width makes it other than read_cells gives it."),
-                    lines: z
-                        .int()
-                        .min(2)
-                        .optional()
-                        .describe(
-                            "How many lines it wraps onto, where it's more than one: the row's height shows how many show.",
-                        ),
-                    spills: z
-                        .string()
-                        .optional()
-                        .describe("The cells it runs across, its own among them, such as `B3:E3`, where it does."),
-                    cut: z
-                        .literal(true)
-                        .optional()
-                        .describe(
-                            "Its text runs past its left or right side, where it can't run on, and is cut off there.",
-                        ),
-                }),
-            )
-            .optional()
-            .describe(
-                "Where a cell's text shows otherwise than read_cells gives it, by its A1 address: in another " +
-                    "form, running into the cells beside it, cut off at its side, or wrapped. Absent for none.",
-            ),
-        merged: z
-            .array(z.string())
-            .optional()
-            .describe("The merged areas among the cells, such as `A1:C1`: the first cell shows. Absent for none."),
-        next: z
-            .string()
-            .optional()
-            .describe("The rest of the range, where this stopped short: read it as `range`. Absent for none."),
-        substitutions: substitutionsOutput,
-    }),
+    output: cellPropertiesOutput,
     errors: ["no_sheet", "bad_range", "no_cells", "layout_not_ready"],
     readOnly: true,
     docTypes: ["spreadsheet"],
     run: async (session, { sheet: name, range }, context) => {
-        const id = sheetNamed(session, name);
-        const plane = session.spreadsheet.model.root.sheetList().sheets.findIndex((sheet) => sheet.id === id);
-        const sheet = session.spreadsheet.model.sheet(id);
-        if (!sheet.cellRef("A1")) {
-            throw new ToolError("no_cells", `Sheet \`${name}\` is a chartsheet, a chart alone: it has no cells.`);
-        }
+        const id = worksheetNamed(session, name);
         const given = range === undefined ? undefined : areaOf(range);
         if (range !== undefined && !given) {
             throw new ToolError(
@@ -202,24 +200,42 @@ export const spreadsheetReadCellProperties = defineTool({
                     "without the sheet's name.",
             );
         }
-        const used = areaOf(sheet.usedRange() ?? "");
-        const area = given ? inUse(given, used) : used;
-        if (!area) return { sheet: name, columns: [], rows: [], formats: [], ...substitutionsOf(session) };
-        const width = area.right - area.left + 1;
-        const rows = Math.max(1, Math.floor(CELLS / width));
-        const read: Area = { ...area, bottom: Math.min(area.bottom, area.top + rows - 1) };
-        const properties = await settled(context, () => propertiesOf(session, plane, name, read));
-        const merged = mergesIn(session, id, read);
-        return {
-            sheet: name,
-            range: rangeOf(read),
-            ...properties,
-            ...(merged.length > 0 ? { merged } : {}),
-            ...(read.bottom < area.bottom ? { next: rangeOf({ ...area, top: read.bottom + 1 }) } : {}),
-            ...substitutionsOf(session),
-        };
+        return await cellPropertiesRead(session, context, name, id, given);
     },
 });
+
+/**
+ * How the cells `given` names on worksheet `id`, named `name`, look, as
+ * read_cell_properties reads them: as far as its used range reaches, the
+ * used range for none given, once the fonts they ask for are in. `edited`,
+ * for an edit's answer, says the edit is made where the fonts don't come.
+ */
+export async function cellPropertiesRead(
+    session: WasmSession,
+    context: ToolContext,
+    name: string,
+    id: string,
+    given: Area | undefined,
+    edited?: { reads: string },
+): Promise<Omit<z.infer<typeof cellPropertiesOutput>, "version">> {
+    const plane = session.spreadsheet.model.root.sheetList().sheets.findIndex((sheet) => sheet.id === id);
+    const used = areaOf(session.spreadsheet.model.sheet(id).usedRange() ?? "");
+    const area = given ? inUse(given, used) : used;
+    if (!area) return { sheet: name, columns: [], rows: [], formats: [], ...substitutionsOf(session) };
+    const width = area.right - area.left + 1;
+    const rows = Math.max(1, Math.floor(CELLS / width));
+    const read: Area = { ...area, bottom: Math.min(area.bottom, area.top + rows - 1) };
+    const properties = await settled(context, () => propertiesOf(session, plane, name, read), edited);
+    const merged = mergesIn(session, id, read);
+    return {
+        sheet: name,
+        range: rangeOf(read),
+        ...properties,
+        ...(merged.length > 0 ? { merged } : {}),
+        ...(read.bottom < area.bottom ? { next: rangeOf({ ...area, top: read.bottom + 1 }) } : {}),
+        ...substitutionsOf(session),
+    };
+}
 
 /**
  * The cells of `area` on sheet `name`, the sheet on `plane`, as its grid
