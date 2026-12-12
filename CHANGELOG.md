@@ -205,6 +205,11 @@ listed once, by package. Its major and minor version are those of the
   slide where it's told or centred, and at a place in a Word document's
   body, as a tracked change with `track`. Before, the agent could only change
   the tables a document already had.
+- `insert_text_box`, `insert_shape` and `insert_line` insert a text box, a
+  preset shape and a line on a slide, on top of its shapes, the shape and the
+  line styled from the deck's theme as PowerPoint styles one it inserts: a
+  caption, a callout, or a diagram of boxes and arrows. Before, the agent
+  could only fill a layout's placeholders and insert tables.
 
 #### Changed
 

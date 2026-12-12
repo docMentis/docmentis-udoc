@@ -20,7 +20,9 @@ import { portableGetStructure } from "./tools/portable/get-structure.ts";
 import { portableReadPages } from "./tools/portable/read-pages.ts";
 import { portableRenderPages } from "./tools/portable/render-pages.ts";
 import { portableRenderRect } from "./tools/portable/render-rect.ts";
+import { presentationInsertLine, presentationInsertShape } from "./tools/presentation/insert-shape.ts";
 import { presentationInsertSlide } from "./tools/presentation/insert-slide.ts";
+import { presentationInsertTextBox } from "./tools/presentation/insert-text-box.ts";
 import { presentationBindings } from "./tools/presentation/bindings.ts";
 import { presentationComments } from "./tools/presentation/comments.ts";
 import { presentationDeleteSlides } from "./tools/presentation/delete-slides.ts";
@@ -137,6 +139,9 @@ const CATALOG = [
     insertTable(wordprocessingTable, wordprocessingTableInserting),
     ...tableTools(presentationTable),
     ...tableTools(wordprocessingTable),
+    presentationInsertTextBox,
+    presentationInsertShape,
+    presentationInsertLine,
     presentationSetShapeBox,
     ...shapeTools(presentationShapes),
     ...shapeTools(wordprocessingShapes),

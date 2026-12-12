@@ -95,12 +95,11 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "writes from data, and an instance's filled values read as `<bind tag='…'>` markup, which " +
             "list_bindings lists.",
         edits:
-            "You can insert tables, and change its text and how it looks, its tables and its speaker notes; where " +
-            "its shapes are and their size, fill, outline and outline's shape, and hide or delete them; and its " +
-            "slides: insert, copy, move, delete and hide them, and put them on another layout. You can't yet add a " +
-            "shape, a picture or a chart, change a slide's background, the theme, the slide master or the " +
-            "layouts, or edit a " +
-            "chart, SmartArt, animations or transitions. You can make it a template, bind a template's text, table " +
+            "You can insert tables, text boxes, shapes and lines, and change its text and how it looks, its " +
+            "tables and its speaker notes; where its shapes are and their size, fill, outline and outline's shape, " +
+            "and hide or delete them; and its slides: insert, copy, move, delete and hide them, and put them on " +
+            "another layout. You can't yet add a picture or a chart, change a slide's background, the theme, the " +
+            "slide master or the layouts, or edit a chart, SmartArt, animations or transitions. You can make it a template, bind a template's text, table " +
             "rows, slides and shapes and give it sample data, and fill an instance again from new data, as the " +
             "`templates` guide says.",
         text: true,

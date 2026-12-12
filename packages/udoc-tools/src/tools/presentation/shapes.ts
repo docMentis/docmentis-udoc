@@ -2,8 +2,10 @@ import type { ShapeGroup, ShapeNode, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { capital } from "../../address.ts";
+import { execute } from "../../edit.ts";
 import { ToolError } from "../../error.ts";
 import { findShape } from "../../shapes.ts";
+import type { SlideStep } from "../../steps.ts";
 import { NO_TRACKING } from "../../track.ts";
 import type { OfficeShapes, ShapesAt } from "../drawing/shape/office.ts";
 import { type SlideShapesPath, slideShapesPath, treeAt } from "./address.ts";
@@ -30,6 +32,18 @@ export function shapeOn(session: WasmSession, slide: string, id: string): { node
     const found = tree && "group" in tree.root ? findShape(tree.root.group, id) : undefined;
     if (!found) throw new ToolError("no_shape", `Slide ${slide} has no shape with the id ${id}.`);
     return found;
+}
+
+/**
+ * Puts `node` on the slide `step` names, on top of its shapes, as the editor's
+ * Insert puts a shape, a text box or a table. Rejects with a `no_slide`
+ * `ToolError` for a slide there isn't.
+ */
+export function insertOnTop(session: WasmSession, step: SlideStep, node: ShapeNode): void {
+    const tree = treeAt(session, step);
+    const root = tree.tree?.root;
+    const index = root && "group" in root ? root.group.children.length : 0;
+    execute(session, tree.edit({ insertShapes: { parent: null, index, nodes: [node] } }));
 }
 
 /** Where shapes are in a presentation: the slide they're on, or its speaker notes, and their ids. */

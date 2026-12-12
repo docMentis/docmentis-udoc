@@ -6,6 +6,7 @@ import type { TableInserting } from "../drawing/table/insert-table.ts";
 import type { OfficeTable } from "../drawing/table/office.ts";
 import { DELETING_TABLE, slideShapesPath, treeAt } from "./address.ts";
 import { type ShapeRead, slideShape, slideShapesRead } from "./read-slides.ts";
+import { insertOnTop } from "./shapes.ts";
 import { presentationText } from "./text.ts";
 
 /** Where a table is in a presentation: the graphic frame on a slide, or in its speaker notes, that holds it. */
@@ -74,7 +75,6 @@ export const presentationTableInserting = {
     most: { rows: 75, columns: 75, said: "At most 75 rows and 75 columns, as PowerPoint allows." },
     errors: ["no_slide"],
     insert: (session, { at: [first], x, y, width }, rows, columns) => {
-        const tree = treeAt(session, first);
         const node = session.presentation.insertedTable(rows, columns);
         if (!("graphicFrame" in node) || !("table" in node.graphicFrame.graphic)) {
             throw new Error("The engine's Insert Table made no table frame.");
@@ -90,9 +90,7 @@ export const presentationTableInserting = {
             offset: { x: x ?? offset.x + (extents.width - wide) / 2, y: y ?? offset.y },
             extents: { width: wide, height: extents.height },
         };
-        const root = tree.tree?.root;
-        const index = root && "group" in root ? root.group.children.length : 0;
-        session.execute(tree.edit({ insertShapes: { parent: null, index, nodes: [node] } }));
+        insertOnTop(session, first, node);
         return { at: [first], table: frame.id };
     },
 } as const satisfies TableInserting<typeof place, "no_slide", typeof address>;

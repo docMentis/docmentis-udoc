@@ -11,7 +11,8 @@ import { recording, UNTRACKED } from "../../../track.ts";
 import { type OfficeShapes, onEachTree, shapesIn, shapesChanged, shapesNow } from "./office.ts";
 
 /** Presets a description names, of the engine's many. */
-const PRESETS = "`rect`, `roundRect`, `ellipse`, `triangle`, `diamond`, `hexagon`, `rightArrow`, `chevron`, `star5`";
+export const PRESETS =
+    "`rect`, `roundRect`, `ellipse`, `triangle`, `diamond`, `hexagon`, `rightArrow`, `chevron`, `star5`";
 
 /** Shapes given a preset's outline, and its adjust values: the engine's `setShapeGeometry`. */
 export function setShapesGeometry<Address extends z.ZodRawShape, Code extends string, Now extends z.ZodRawShape>(
@@ -85,7 +86,7 @@ export function setShapesGeometry<Address extends z.ZodRawShape, Code extends st
 }
 
 /** Why `geometry` isn't a preset this takes. */
-function noPreset(geometry: string): string {
+export function noPreset(geometry: string): string {
     const instead = `give a preset's name, such as ${PRESETS}.`;
     if (geometry === "custom") return `A \`custom\` outline, drawn point by point, can't be given: ${instead}`;
     return `There's no preset \`${geometry}\`: ${instead}`;

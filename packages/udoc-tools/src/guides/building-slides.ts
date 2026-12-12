@@ -27,6 +27,10 @@ export const buildingSlides: GuideSource = {
             "title, then its body, a paragraph a point, and delete a placeholder you don't need with " +
             "delete_shapes. indent_paragraphs makes a point a point under the one before it.",
 
+        "Fill a layout's placeholders first, as they keep the presentation's look. What a layout has no " +
+            "placeholder for, insert: a table with insert_table, a caption or a note with insert_text_box, and a diagram " +
+            "of boxes and arrows with insert_shape and insert_line, each where read_slides says there's room.",
+
         "To repeat a design, such as a slide for each product, build one, copy it with duplicate_slides, and " +
             "change each copy's text.",
 
