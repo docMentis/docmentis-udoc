@@ -1,5 +1,5 @@
 /**
- * `insert_slide`: a slide made where it's asked for, after the last by default, on
+ * `create_slide`: a slide made where it's asked for, after the last by default, on
  * the slide layout named, in any case, the slide master of the slide before it
  * deciding between two of one name; its placeholders given back; a name no
  * layout has refused, saying which there are; and, live, a slide added to the
@@ -50,7 +50,7 @@ function created(commands: UDocCommand[]): unknown[] {
 
 test("a slide after the last by default, or where it's asked for, with its placeholders", async () => {
     const { session, commands } = presentationOf([{ id: "s1" }, { id: "s2" }]);
-    assert.deepEqual(await callTool(session, "insert_slide", {}), {
+    assert.deepEqual(await callTool(session, "create_slide", {}), {
         n: 3,
         id: "new",
         shapes: [
@@ -59,8 +59,8 @@ test("a slide after the last by default, or where it's asked for, with its place
         ],
         version: VERSION,
     });
-    assert.equal((await callTool(session, "insert_slide", { at: 1, layout: "title AND content" })).n, 1);
-    await callTool(session, "insert_slide", { at: 99 });
+    assert.equal((await callTool(session, "create_slide", { at: 1, layout: "title AND content" })).n, 1);
+    await callTool(session, "create_slide", { at: 99 });
     assert.deepEqual(created(commands), [{ index: 2 }, { index: 0, layout: "content" }, { index: 4 }]);
 });
 
@@ -80,8 +80,8 @@ test("of two layouts of one name, the one in the slide master of the slide befor
             ],
         },
     });
-    await callTool(session, "insert_slide", { at: 3, layout: "Title and Content" });
-    await callTool(session, "insert_slide", { at: 1, layout: "Title and Content" });
+    await callTool(session, "create_slide", { at: 3, layout: "Title and Content" });
+    await callTool(session, "create_slide", { at: 1, layout: "Title and Content" });
     assert.deepEqual(created(commands), [
         { index: 2, layout: "content2" },
         { index: 0, layout: "content" },
@@ -91,7 +91,7 @@ test("of two layouts of one name, the one in the slide master of the slide befor
 test("a layout no slide layout is named, and none to take, are refused, naming those there are", async () => {
     const refused = async (slides: StandInSlide[], input: { layout?: string }, message: RegExp) => {
         const { session, commands } = presentationOf(slides);
-        await assert.rejects(callTool(session, "insert_slide", input), (error: unknown) => {
+        await assert.rejects(callTool(session, "create_slide", input), (error: unknown) => {
             assert.ok(error instanceof ToolError);
             assert.equal(error.code, "no_layout");
             assert.match(error.message, message);
@@ -107,7 +107,7 @@ test("live: a slide added on a layout, filled, and undone", live, async () => {
     await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
         const count = async () => (await presentationStructure(session)).slides.length;
         const before = await count();
-        const added = await callTool(session, "insert_slide", { at: 3, layout: "Title and Content" });
+        const added = await callTool(session, "create_slide", { at: 3, layout: "Title and Content" });
         assert.equal(added.n, 3);
         assert.equal(await count(), before + 1);
         assert.deepEqual(

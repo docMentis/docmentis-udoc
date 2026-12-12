@@ -7,11 +7,11 @@ import { recording, UNTRACKED } from "../../../track.ts";
 import { type OfficeShapes, onEachTree, shapesIn, shapesChanged, shapesNow } from "./office.ts";
 
 /** Shapes filled with a color, or with nothing: the engine's `setShapeFill`. */
-export function setShapesFill<Address extends z.ZodRawShape, Code extends string, Now extends z.ZodRawShape>(
+export function setShapeFill<Address extends z.ZodRawShape, Code extends string, Now extends z.ZodRawShape>(
     office: OfficeShapes<Address, Code, Now>,
 ) {
     return defineTool({
-        name: "set_shapes_fill",
+        name: "set_shape_fill",
         description:
             `Fills ${office.what} with a color, or with none, as one step to undo, as the editor's Fill does: ` +
             "inside a shape's outline, behind its text, or a picture's background where it's transparent." +

@@ -21,11 +21,11 @@ interface LineGiven {
  * The outline of shapes set, each property given over the line each has, the
  * rest kept: the engine's `setShapeLine`, which sets the line as one value.
  */
-export function patchShapesLine<Address extends z.ZodRawShape, Code extends string, Now extends z.ZodRawShape>(
+export function setShapeLine<Address extends z.ZodRawShape, Code extends string, Now extends z.ZodRawShape>(
     office: OfficeShapes<Address, Code, Now>,
 ) {
     return defineTool({
-        name: "patch_shapes_line",
+        name: "set_shape_line",
         description:
             `Sets the outline of ${office.what}, as one step to undo, as the editor's Line does: each property ` +
             "given, on each shape's own line, the rest of it kept, so a new width keeps its color. A shape with no " +

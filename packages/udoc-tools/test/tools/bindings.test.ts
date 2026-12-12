@@ -77,13 +77,10 @@ test("a plain document's tags are checked, refused while tracked, and made a tem
 test("a template's text is bound, bound anew, given sample data and unbound", live, async () => {
     await withSample(WORD, async (session) => {
         const at = bodyOf(session);
-        const bindText = (input: object) => callTool(session, "bind_text", input as never);
-        assert.equal(
-            (await refusal(bindText({ places: [{ at, quote: "Lunar", tag: "{{x}}" }] }))).code,
-            "not_template",
-        );
+        const bind = (input: object) => callTool(session, "bind", input as never);
+        assert.equal((await refusal(bind({ places: [{ at, quote: "Lunar", tag: "{{x}}" }] }))).code, "not_template");
         await callTool(session, "make_template", {});
-        const bound = await bindText({
+        const bound = await bind({
             places: [
                 { at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{report.subject}}" },
                 {
@@ -127,7 +124,7 @@ test("a template's text is bound, bound anew, given sample data and unbound", li
                 "<bind tag='{{:otherwise}}'/></bind>",
         );
         // Tags are the engine's: one that binds nothing, or a choice without its option, refuses.
-        const bad = (tag: string) => refusal(bindText({ places: [{ at, quote: "Status", tag }] }));
+        const bad = (tag: string) => refusal(bind({ places: [{ at, quote: "Status", tag }] }));
         assert.equal((await bad("{{/fund}}")).code, "bad_tag");
         assert.equal((await bad("{{#choose a}}")).code, "bad_tag");
 
@@ -178,10 +175,10 @@ test("an instance is filled again from new data, what it lacks and what's unused
     await withSample(WORD, async (session) => {
         const at = bodyOf(session);
         await callTool(session, "make_template", {});
-        await callTool(session, "bind_text", {
+        await callTool(session, "bind", {
             places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{report.subject}}" }],
         });
-        assert.equal((await refusal(callTool(session, "refresh_data", { data: {} }))).code, "not_instance");
+        assert.equal((await refusal(callTool(session, "apply_data", { data: {} }))).code, "not_instance");
         // Filled as a host makes an instance.
         session.execute({ automation: { applyData: { data: { report: { subject: "Mars" } } } } } as UDocCommand);
         const instance = await callTool(session, "list_bindings", {});
@@ -192,10 +189,10 @@ test("an instance is filled again from new data, what it lacks and what's unused
             "<bind tag='{{report.subject}}'>Mars</bind> Exploration Status Report",
         );
         assert.equal(
-            (await refusal(callTool(session, "bind_text", { places: [{ at, quote: "Status", tag: "{{x}}" }] }))).code,
+            (await refusal(callTool(session, "bind", { places: [{ at, quote: "Status", tag: "{{x}}" }] }))).code,
             "not_template",
         );
-        const refreshed = await callTool(session, "refresh_data", { data: { report: { subject: "Venus" }, other: 1 } });
+        const refreshed = await callTool(session, "apply_data", { data: { report: { subject: "Venus" }, other: 1 } });
         assert.deepEqual([refreshed.missing, refreshed.unused], [[], ["other"]]);
         const said = refreshed.texts.flatMap((text) =>
             text.blocks.flatMap((block) => ("text" in block ? [block.text] : [])),
@@ -212,7 +209,7 @@ test("a table's rows are bound, read, listed, bound anew and unbound", live, asy
         const table = texts[0]!.blocks.find((block) => block.kind === "table")!;
         assert.ok(table.kind === "table");
         const bindRows = (input: object) =>
-            callTool(session, "bind_table_rows", { at, table: table.table, ...input } as never);
+            callTool(session, "bind_rows", { at, table: table.table, ...input } as never);
         // Nothing stands between two rows, and a variable binds text.
         const tags = ['{{#m in missions join ", "}}', "{{m.name}}", "{{#choose m.status}}"];
         for (const tag of tags)
@@ -266,7 +263,7 @@ test("a deck's shapes and slides are bound, read, listed, bound anew and unbound
         const at = shape.text!.at;
         await callTool(session, "replace_text", { at, quote: "NASA", paragraphs: [{ text: "{{agency}}" }] });
         const bindSlides = (input: object) => callTool(session, "bind_slides", input as never);
-        const bindShapes = (input: object) => callTool(session, "bind_shapes", input as never);
+        const bindShapes = (input: object) => callTool(session, "set_shape_binding", input as never);
         assert.equal((await refusal(bindSlides({ slides: [ids[1]!], tag: "{{#f in funds}}" }))).code, "not_template");
         const made = await callTool(session, "make_template", { sampleData: { agency: "NASA" } });
         assert.deepEqual(
@@ -337,7 +334,7 @@ test("the selection says the binding places it's in, outermost first", live, asy
     await withSample(WORD, async (session) => {
         const at = bodyOf(session);
         await callTool(session, "make_template", {});
-        const { bound } = await callTool(session, "bind_text", {
+        const { bound } = await callTool(session, "bind", {
             places: [
                 {
                     at,
@@ -373,7 +370,7 @@ test("a tracked bind deletes what a variable covers, its placeholder inserted", 
     await withSample(WORD, async (session) => {
         const at = bodyOf(session);
         await callTool(session, "make_template", {});
-        const bound = await callTool(session, "bind_text", {
+        const bound = await callTool(session, "bind", {
             places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{report.subject}}" }],
             track: true,
         });
@@ -401,7 +398,7 @@ test("a choice's options are added, written and deleted, in text, rows and slide
     await withSample(WORD, async (session) => {
         const at = bodyOf(session);
         await callTool(session, "make_template", {});
-        const { bound } = await callTool(session, "bind_text", {
+        const { bound } = await callTool(session, "bind", {
             places: [
                 {
                     at,
@@ -454,7 +451,7 @@ test("a choice's options are added, written and deleted, in text, rows and slide
         const { texts } = await callTool(session, "read_text", {});
         const table = texts[0]!.blocks.find((block) => block.kind === "table")!;
         assert.ok(table.kind === "table");
-        const rows = await callTool(session, "bind_table_rows", {
+        const rows = await callTool(session, "bind_rows", {
             at,
             table: table.table,
             rows: { from: 2, to: 3 },
@@ -504,7 +501,7 @@ test("a tracked bind around text is a change of its own, listed and settled alon
         await withSample(WORD, async (session) => {
             const at = bodyOf(session);
             await callTool(session, "make_template", {});
-            const { bound } = await callTool(session, "bind_text", {
+            const { bound } = await callTool(session, "bind", {
                 places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{#if lunar}}" }],
                 track: true,
             });
@@ -525,7 +522,7 @@ test("a tracked bind around text is a change of its own, listed and settled alon
     await withSample(WORD, async (session) => {
         const at = bodyOf(session);
         await callTool(session, "make_template", {});
-        const { bound } = await callTool(session, "bind_text", {
+        const { bound } = await callTool(session, "bind", {
             places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{#if lunar}}" }],
         });
         await callTool(session, "unbind", { bindings: [{ id: bound[0]!.id! }], track: true });

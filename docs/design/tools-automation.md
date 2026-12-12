@@ -8,9 +8,9 @@ makes the document a template. In a template it edits the bindings and the
 sample data. In an instance it refreshes the data.
 
 Status: built (below): the reads, list_bindings, make_template, the guide,
-bind_text, bind_table_rows, bind_slides, bind_shapes, rebind,
+bind, bind_rows, bind_slides, set_shape_binding, rebind,
 add_binding_option, delete_binding_option, unbind, set_sample_data and
-refresh_data, for Word documents and decks.
+apply_data, for Word documents and decks.
 
 ## Why
 
@@ -27,11 +27,11 @@ tool binds or fills anything.
 
 ## Three states
 
-| State    | What the agent does                                 | Tools                                                                                                                  |
-| -------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Plain    | Suggests bindings as tags, makes it a template      | the text tools, list_bindings, make_template                                                                           |
-| Template | Edits the bindings and the sample data              | bind_text, bind_table_rows, bind_slides, bind_shapes, rebind, the option tools, unbind, set_sample_data, list_bindings |
-| Instance | Refreshes the data, edits around the binding places | list_bindings, refresh_data, the edit tools                                                                            |
+| State    | What the agent does                                 | Tools                                                                                                             |
+| -------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Plain    | Suggests bindings as tags, makes it a template      | the text tools, list_bindings, make_template                                                                      |
+| Template | Edits the bindings and the sample data              | bind, bind_rows, bind_slides, set_shape_binding, rebind, the option tools, unbind, set_sample_data, list_bindings |
+| Instance | Refreshes the data, edits around the binding places | list_bindings, apply_data, the edit tools                                                                         |
 
 get_structure says the state, as it does today. Going from a template to an
 instance makes a new document, which is the host's job (below), so no tool
@@ -69,11 +69,11 @@ This is the engine's own path for a plain document: its report lists the tags
 ### Template: the agent edits the bindings
 
 Braces typed in a template are only text, so the agent changes the bindings
-with tools of their own. bind_text adds one over text ("make the date a
+with tools of their own. bind adds one over text ("make the date a
 variable too"). rebind changes one where it stands ("rename `client` to
 `customer`", a default, a repeat's separators, a choice's values). unbind
-takes one away, keeping its content. bind_table_rows, bind_slides and
-bind_shapes bind what tags can't express. set_sample_data gives the sample
+takes one away, keeping its content. bind_rows, bind_slides and
+set_shape_binding bind what tags can't express. set_sample_data gives the sample
 data. To suggest more bindings, the agent describes them in its reply, or in
 Word makes them as tracked changes.
 
@@ -88,7 +88,7 @@ keeping every edit made around them.
    list_bindings gives `data`, what the instance was last filled with, and
    the `schema`.
 2. **Change a value through its data.** For "the fee is now 1.2%", the agent
-   changes the value in `data` and calls refresh_data, rather than editing
+   changes the value in `data` and calls apply_data, rather than editing
    the text. A refresh writes each binding place again, so an edit inside one
    is lost at the next refresh. An edit around the binding places stays.
 3. **Refresh with new data.** The new data comes from the person, or from a
@@ -193,12 +193,12 @@ Template only: a plain document or an instance refuses as `not_template`, as
 the editor offers these only there, saying what the document is and what to
 do instead. A tag the agent gives is read by the engine's own parser, and one
 that doesn't read, or is of the wrong kind, refuses as `bad_tag` with the
-engine's error. Each tool is one step to undo. bind_text and rebind give the
+engine's error. Each tool is one step to undo. bind and rebind give the
 list_bindings entry of each binding place they made or changed, so a path
-that clashes with another's type shows up at once, and bind_text and unbind
+that clashes with another's type shows up at once, and bind and unbind
 the texts they changed, as the reads give them.
 
-- **bind_text** (the text tools, Word and decks): `places`, each an address
+- **bind** (the text tools, Word and decks): `places`, each an address
   as replace_text takes it (`at`, `start`, `end`, `quote`) and a `tag`: a
   variable, or a repeat's, a condition's or a choice's opening tag, with a
   choice's first option as `option`, `{{:when "low"}}`. The agent binds every
@@ -207,7 +207,7 @@ the texts they changed, as the reads give them.
   the selected text the default, but then a document for Bob would say
   "Alice" wherever the data lacks a name. Each bound variable's entry gives
   `covered`, the text its placeholder replaced, for the sample data.
-- **bind_table_rows** (Word and decks): a table by the table tools'
+- **bind_rows** (Word and decks): a table by the table tools'
   address, `rows` as `{ from, to }`, numbered as the table tools number
   them, and a tag: a repeat, with no `join` or `last`, a condition, or a
   choice with its first option as `option`. `BindRows` with ids minted
@@ -216,7 +216,7 @@ the texts they changed, as the reads give them.
   id, and a tag, as for rows. `BindSlides` makes a choice holding
   `{{:when "a"}}`, so the tool rebinds that option to the one given, in the
   same step.
-- **bind_shapes** (decks): shapes on a slide by id, and a condition, by
+- **set_shape_binding** (decks): shapes on a slide by id, and a condition, by
   `SetShapeBinding`. A notes page's shapes aren't bound: the engine's report
   reads only a slide's.
 - **rebind** and **unbind** (Word and decks): binding places by their
@@ -236,9 +236,9 @@ the texts they changed, as the reads give them.
   option's. In Word, text's take `track`; rows' refuse as `untrackable`
   while tracking.
 - **set_sample_data**: `data`, the whole sample data, in place of what it
-  held. It answers with `missing` and `unused`, as refresh_data does.
+  held. It answers with `missing` and `unused`, as apply_data does.
 
-## refresh_data
+## apply_data
 
 Instance only: `ApplyData` with `data`, the whole data, in place of what the
 instance keeps, as the editor's Refresh takes it. One step to undo. A plain
@@ -259,13 +259,13 @@ engine's schema. The engine's fill doesn't report them yet.
 In Word, the tags in a plain document are text, so replace_text and
 find_and_replace_text suggest them as tracked changes as they suggest any
 text ([Tools Tracked Changes](tools-tracked-changes.md)). In a template,
-bind_text and unbind take `track`, and are tracked while the editor tracks
+bind and unbind take `track`, and are tracked while the editor tracks
 changes. A tracked bind marks the binding place inserted, and a variable's
 covered text deleted. rebind runs while tracking, as the editor's does: Word
 records no change to a control's properties. make_template, set_sample_data
-and refresh_data run while tracking, as the editor's Template, Data panel and
+and apply_data run while tracking, as the editor's Template, Data panel and
 Refresh do. The row, slide and shape commands record nothing, so
-bind_table_rows, and unbind for rows, refuse as `untrackable` while tracking,
+bind_rows, and unbind for rows, refuse as `untrackable` while tracking,
 as the editor withholds them in review mode.
 
 A tracked variable reads as one: its covered text as `<del>`, its placeholder
@@ -292,7 +292,7 @@ A guide, `templates`, for Word and decks, follows the three states:
 - plain: write tags, say what each replaced, check with list_bindings, and
   make the template only when the person says to;
 - template: never type tags, use the bind tools;
-- instance: change a bound value through its data and refresh_data, never by
+- instance: change a bound value through its data and apply_data, never by
   editing it, and take new data only from the person or the host.
 
 The briefing's `about` says the reads show binding places as `<bind>`, and
@@ -327,11 +327,11 @@ the next:
    or an instance today, whatever the task.
 2. **Plain:** make_template and the guide. "Turn this into a template" works,
    its tags written with the text tools.
-3. **Template:** bind_text, rebind, unbind and set_sample_data.
-4. **Instance:** refresh_data.
-5. **Template:** bind_table_rows, bind_slides and bind_shapes.
+3. **Template:** bind, rebind, unbind and set_sample_data.
+4. **Instance:** apply_data.
+5. **Template:** bind_rows, bind_slides and set_shape_binding.
 6. **Template:** add_binding_option and delete_binding_option. (`track` on
-   bind_text and unbind, once in this step, came with step 3.)
+   bind and unbind, once in this step, came with step 3.)
 
 Each step is built, and tested live on the real engine, but for a deck's
 table's rows, which the sample deck hasn't, and which run the table tools'

@@ -3,13 +3,13 @@ import type * as z from "zod";
 import { deleteShapes } from "./delete-shapes.ts";
 import type { Tracking } from "../../../track.ts";
 import type { OfficeShapes } from "./office.ts";
-import { patchShapesLine } from "./patch-shapes-line.ts";
-import { patchShapesTextBodyProperties } from "./patch-shapes-text-body-properties.ts";
+import { setShapeLine } from "./set-shape-line.ts";
+import { patchShapeTextBodyProperties } from "./patch-shape-text-body-properties.ts";
 import { readShapeProperties } from "./read-shape-properties.ts";
 import { renderShapes } from "./render-shapes.ts";
-import { setShapesFill } from "./set-shapes-fill.ts";
-import { setShapesGeometry } from "./set-shapes-geometry.ts";
-import { setShapesHidden } from "./set-shapes-hidden.ts";
+import { setShapeFill } from "./set-shape-fill.ts";
+import { setShapeGeometry } from "./set-shape-geometry.ts";
+import { setShapeHidden } from "./set-shape-hidden.ts";
 
 export { readShapeProperties, renderShapes };
 
@@ -28,10 +28,10 @@ export function shapeTools<
 >(office: OfficeShapes<Address, Code, Now, z.ZodRawShape, Tracking<TrackIn, TrackOut>>) {
     return [
         deleteShapes(office),
-        setShapesHidden(office),
-        setShapesFill(office),
-        patchShapesLine(office),
-        setShapesGeometry(office),
-        patchShapesTextBodyProperties(office),
+        setShapeHidden(office),
+        setShapeFill(office),
+        setShapeLine(office),
+        setShapeGeometry(office),
+        patchShapeTextBodyProperties(office),
     ] as const;
 }

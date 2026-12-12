@@ -20,7 +20,7 @@ import {
 } from "./office.ts";
 
 /** The paragraphs of a text of an Office document put in a paragraph style: the engine's `applyParagraphStyle`. */
-export function setParagraphStyle<
+export function applyParagraphStyle<
     Address extends z.ZodRawShape,
     Paragraph extends { text: z.ZodString },
     Code extends string,
@@ -40,7 +40,7 @@ export function setParagraphStyle<
         Required<Pick<OfficeText, "style">>,
 ) {
     return defineTool({
-        name: "set_paragraph_style",
+        name: "apply_paragraph_style",
         description:
             "Puts paragraphs in a paragraph style, as one step to undo, as the editor's style gallery does: " +
             `${paragraphsSaid(office)}. A style makes a heading, such as \`heading 2\`, a list item, such as ` +

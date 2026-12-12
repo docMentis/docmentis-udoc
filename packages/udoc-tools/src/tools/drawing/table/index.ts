@@ -1,9 +1,9 @@
 import type * as z from "zod";
 
-import { insertTableColumns } from "./insert-table-columns.ts";
-import { insertTableRows } from "./insert-table-rows.ts";
-import { deleteTableColumns } from "./delete-table-columns.ts";
-import { deleteTableRows } from "./delete-table-rows.ts";
+import { insertColumns } from "./insert-columns.ts";
+import { insertRows } from "./insert-rows.ts";
+import { deleteColumns } from "./delete-columns.ts";
+import { deleteRows } from "./delete-rows.ts";
 import type { Tracking } from "../../../track.ts";
 import type { OfficeTable } from "./office.ts";
 import { patchCellCharacterProperties } from "./patch-cell-character-properties.ts";
@@ -26,10 +26,10 @@ export function tableTools<
 >(office: OfficeTable<Address, Code, Properties, Read, Tracking<TrackIn, TrackOut>>) {
     return [
         setTableCells(office),
-        insertTableRows(office),
-        insertTableColumns(office),
-        deleteTableRows(office),
-        deleteTableColumns(office),
+        insertRows(office),
+        insertColumns(office),
+        deleteRows(office),
+        deleteColumns(office),
         patchCellCharacterProperties(office),
         patchCellParagraphProperties(office),
     ] as const;

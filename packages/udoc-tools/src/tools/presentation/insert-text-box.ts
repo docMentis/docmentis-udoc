@@ -53,7 +53,7 @@ export const presentationInsertTextBox = defineTool({
         "otherwise. It says it " +
         "fits its text, so PowerPoint resizes it once it's edited there; here it keeps the size it's given. " +
         "Returns it as read_slides gives it, laid out: where it stands and how its text fits it. The text tools " +
-        "format its text, set_shape_box moves and sizes it, and set_shapes_fill and patch_shapes_line give it a " +
+        "format its text, set_shape_transform moves and sizes it, and set_shape_fill and set_shape_line give it a " +
         "fill or an outline.",
     input: z.strictObject({
         at: z.tuple([slideStep]).describe("Where it goes: `[{ slide }]`, the slide's id."),

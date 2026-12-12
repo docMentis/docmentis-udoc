@@ -7,7 +7,7 @@ import { recording, trackAsked, trackedBy, type Tracking } from "../../../track.
 import { type OfficeTable, tableChanged, tableIn, tableNow } from "./office.ts";
 
 /** Rows deleted from a table. */
-export function deleteTableRows<
+export function deleteRows<
     Address extends z.ZodRawShape,
     Code extends string,
     Properties extends z.ZodRawShape,
@@ -16,7 +16,7 @@ export function deleteTableRows<
     TrackOut extends z.ZodRawShape,
 >(office: OfficeTable<Address, Code, Properties, Read, Tracking<TrackIn, TrackOut>>) {
     return defineTool({
-        name: "delete_table_rows",
+        name: "delete_rows",
         description:
             "Deletes rows from a table, as one step to undo, and the table grows shorter. Rows count from 1, as " +
             `${office.reads} gives the table's cells. A table keeps at least one: ${office.deletes}. Returns ` +

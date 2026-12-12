@@ -42,7 +42,7 @@ The engine needs nothing new.
 ### One document per connection
 
 Each doc type has its own tools: a presentation 42, a Word document 35, a
-workbook 12, a PDF 6, an image 4. 25 names, `insert_text` and `add_comment`
+workbook 12, a PDF 6, an image 4. 25 names, `insert_text` and `insert_comment`
 among them, take a different schema in each type, so the lists don't merge,
 and each is some 70 KB of JSON, near 18k tokens. MCP gives a connection one
 list.

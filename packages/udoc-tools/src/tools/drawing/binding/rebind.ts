@@ -5,7 +5,7 @@ import { kindOf } from "../../../binding.ts";
 import { executeAll } from "../../../edit.ts";
 import { ToolError } from "../../../error.ts";
 import { defineTool } from "../../../tool.ts";
-import { tagGiven } from "./bind-text.ts";
+import { tagGiven } from "./bind.ts";
 import { Finder, type OfficeBindings, bindingListed, inState, listed, namedIn, placeEdit, refId } from "./office.ts";
 
 /** `binding`, a binding in text, binding `by` instead: of its kind, by its id, what an instance keeps kept. */

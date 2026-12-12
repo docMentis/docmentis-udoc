@@ -21,11 +21,11 @@ function textsNow(session: WasmSession, office: OfficeBindings): Map<string, str
 }
 
 /** Fills an instance again, from new data. */
-export function refreshData<Read extends TextRead<unknown, unknown>>(
+export function applyData<Read extends TextRead<unknown, unknown>>(
     office: OfficeBindings<z.ZodRawShape, Tracking, Read>,
 ) {
     return defineTool({
-        name: "refresh_data",
+        name: "apply_data",
         description:
             "Fills the instance again from `data`, as the editor's Refresh does, as one step to undo: each " +
             "binding place is written again from it, and every edit made around them stays. An edit inside one is " +

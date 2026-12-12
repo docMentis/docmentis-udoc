@@ -69,11 +69,11 @@ const at = { at: [{ section: "section0" }] as SectionTextPath };
 
 test("each drawing's tree takes its own command, all one step", async () => {
     const { session, commands, steps } = document();
-    await callTool(session, "set_shapes_hidden", { ...at, drawings: ["pic"], hidden: true });
-    await callTool(session, "set_shapes_fill", { ...at, drawings: ["box", "pic", "box"], fill: "background1" });
-    await callTool(session, "patch_shapes_line", { ...at, drawings: ["pic"], color: "text1", width: 1 });
-    await callTool(session, "patch_shapes_text_body_properties", { ...at, drawings: ["box"], insetLeft: 0 });
-    await callTool(session, "set_shapes_geometry", { ...at, drawings: ["pic"], geometry: "ellipse" });
+    await callTool(session, "set_shape_hidden", { ...at, drawings: ["pic"], hidden: true });
+    await callTool(session, "set_shape_fill", { ...at, drawings: ["box", "pic", "box"], fill: "background1" });
+    await callTool(session, "set_shape_line", { ...at, drawings: ["pic"], color: "text1", width: 1 });
+    await callTool(session, "patch_shape_text_body_properties", { ...at, drawings: ["box"], insetLeft: 0 });
+    await callTool(session, "set_shape_geometry", { ...at, drawings: ["pic"], geometry: "ellipse" });
     const fill = { solid: { base: { scheme: "background1" }, transforms: [] } };
     assert.deepEqual(edits(commands), [
         onDrawing(1, { setShapeHidden: { ids: ["p"], hidden: true } }),
@@ -132,12 +132,12 @@ test("a section or a drawing there isn't, or a picture's text, is refused, namin
         /^Section section0's text has no drawing with the id x, y\.$/u,
     );
     await refused(
-        callTool(session, "set_shapes_hidden", { at: [{ section: "section9" }], drawings: ["box"], hidden: true }),
+        callTool(session, "set_shape_hidden", { at: [{ section: "section9" }], drawings: ["box"], hidden: true }),
         "no_section",
         /section9/u,
     );
     await refused(
-        callTool(session, "patch_shapes_text_body_properties", { ...at, drawings: ["box", "pic"], wrap: true }),
+        callTool(session, "patch_shape_text_body_properties", { ...at, drawings: ["box", "pic"], wrap: true }),
         "no_text",
         /^Drawing pic is a picture, which has no text\.$/u,
     );
@@ -162,17 +162,17 @@ test("live: a picture outlined, cropped to an ellipse and hidden, another delete
         };
         const [first, second] = drawings().map(({ id }) => id) as [string, string];
 
-        await callTool(session, "patch_shapes_line", {
+        await callTool(session, "set_shape_line", {
             at: [{ section }],
             drawings: [first],
             color: "#1F4E79",
             width: 2,
         });
-        await callTool(session, "set_shapes_geometry", { at: [{ section }], drawings: [first], geometry: "ellipse" });
+        await callTool(session, "set_shape_geometry", { at: [{ section }], drawings: [first], geometry: "ellipse" });
         const properties = await callTool(session, "read_shape_properties", { at: [{ section }], drawings: [first] });
         assert.ok("drawings" in properties);
         assert.equal(properties.drawings[0]!.geometry, "ellipse");
-        await callTool(session, "set_shapes_hidden", { at: [{ section }], drawings: [first], hidden: true });
+        await callTool(session, "set_shape_hidden", { at: [{ section }], drawings: [first], hidden: true });
         assert.deepEqual(
             [tree(first).properties.line?.width, tree(first).properties.line?.fill, tree(first).nonVisual.hidden],
             [2, { solid: { base: { sRgb: { r: 0x1f, g: 0x4e, b: 0x79 } }, transforms: [] } }, true],

@@ -31,7 +31,7 @@ const characterSet = z
 
 /** A style, as list_styles gives it. */
 const styleRead = z.object({
-    name: z.string().describe("Its name, as set_paragraph_style takes a paragraph style's and read_text gives it."),
+    name: z.string().describe("Its name, as apply_paragraph_style takes a paragraph style's and read_text gives it."),
     kind: z
         .enum(["paragraph", "character"])
         .describe("A paragraph style, which a paragraph is in, or a character style, which a run of text is in."),
@@ -72,7 +72,7 @@ export const wordprocessingListStyles = defineTool({
         "none inherits. What a style sets comes by the names and in the vocabulary patch_paragraph_properties " +
         "and patch_character_properties take, as read_text_properties gives a paragraph's: a paragraph in a " +
         "style takes what the style sets, then its own, which read_text_properties' `set` names. " +
-        "set_paragraph_style puts paragraphs in a paragraph style.",
+        "apply_paragraph_style puts paragraphs in a paragraph style.",
     input: z.strictObject({}),
     output: z.object({
         defaults: z

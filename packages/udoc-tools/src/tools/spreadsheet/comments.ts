@@ -46,7 +46,7 @@ export const spreadsheetComments = {
     anchorErrors: ["no_sheet", "no_cell"],
     commenting:
         "on a cell of a sheet, such as `B3`, as find_text gives it. A cell with a thread already takes a reply, " +
-        "add_comment_reply's, rather than another thread.",
+        "insert_comment_reply's, rather than another thread.",
     inserting: (session, input) => {
         const { sheet: name, cell: address } = input as { sheet: string; cell: string };
         const sheet = sheetNamed(session, name);

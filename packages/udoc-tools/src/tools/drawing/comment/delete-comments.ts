@@ -15,7 +15,7 @@ export function deleteComments<
         name: "delete_comments",
         description:
             `Deletes comments${whereSaid(office)}, as one step to undo: a thread's replies go with it. Delete only ` +
-            "what you've been asked to, or wrote yourself: set_comment_resolved keeps a thread that's done. " +
+            "what you've been asked to, or wrote yourself: set_comment_status keeps a thread that's done. " +
             "Returns how many it deleted, replies among them.",
         input: z.strictObject({
             ...office.address,

@@ -6,19 +6,19 @@ import { rowAt } from "../../../table.ts";
 import { defineTool } from "../../../tool.ts";
 import { recording, UNTRACKED } from "../../../track.ts";
 import { type OfficeTable, minting, tableChanged, tableIn, tableNow } from "../table/office.ts";
-import { type PlaceGiven, placeGiven } from "./bind-text.ts";
+import { type PlaceGiven, placeGiven } from "./bind.ts";
 import { type Listed, type OfficeBindings, bindingListed, inState, listed } from "./office.ts";
 
 /** The kinds of binding a tag binding rows makes: a variable binds text, so not one. */
 const PLACES = ["repeat", "condition", "choice"];
 
 /** Binds a run of a template's table's rows: a repeat, a condition or a choice around them. */
-export function bindTableRows<Address extends z.ZodRawShape, Code extends string, Read>(
+export function bindRows<Address extends z.ZodRawShape, Code extends string, Read>(
     office: OfficeBindings,
     table: OfficeTable<Address, Code, z.ZodRawShape, Read>,
 ) {
     return defineTool({
-        name: "bind_table_rows",
+        name: "bind_rows",
         description:
             "Makes a run of a template's table's rows a binding place, as one step to undo, as the editor's Bind " +
             "on rows does: a repeat, `{{#holding in holdings}}`, which a fill writes the rows again for each item " +

@@ -7,7 +7,7 @@ import { recording, trackAsked, trackedBy, type Tracking } from "../../../track.
 import { type OfficeTable, tableChanged, minting, tableIn, tableNow } from "./office.ts";
 
 /** Empty rows inserted into a table, as the editor's Insert Above and Insert Below insert them. */
-export function insertTableRows<
+export function insertRows<
     Address extends z.ZodRawShape,
     Code extends string,
     Properties extends z.ZodRawShape,
@@ -16,7 +16,7 @@ export function insertTableRows<
     TrackOut extends z.ZodRawShape,
 >(office: OfficeTable<Address, Code, Properties, Read, Tracking<TrackIn, TrackOut>>) {
     return defineTool({
-        name: "insert_table_rows",
+        name: "insert_rows",
         description:
             "Inserts empty rows into a table, as one step to undo, as the editor's Insert Above and Insert Below " +
             "do: the rows from where they go on move down, each new one like the row it's inserted beside, as tall " +

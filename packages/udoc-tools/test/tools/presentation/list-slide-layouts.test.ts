@@ -2,7 +2,7 @@
  * `list_slide_layouts` in a presentation: its slide layouts by name, slide
  * master by slide master, each with the placeholders a slide built on it
  * gets, leaving out one without a name; and, live, the demo's sample
- * presentation's, each with the placeholders insert_slide gives a slide on it.
+ * presentation's, each with the placeholders create_slide gives a slide on it.
  */
 
 import assert from "node:assert/strict";
@@ -86,7 +86,7 @@ test("live: the sample presentation's layouts, each with the placeholders a slid
             { name: "Title and Content", placeholders: ["title", "object"] },
         );
         for (const { name, placeholders } of layouts) {
-            const added = await callTool(session, "insert_slide", { layout: name });
+            const added = await callTool(session, "create_slide", { layout: name });
             assert.deepEqual(
                 added.shapes.map(({ placeholder }) => placeholder),
                 placeholders,

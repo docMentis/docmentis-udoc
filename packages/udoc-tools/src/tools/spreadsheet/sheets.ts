@@ -27,8 +27,8 @@ const sheetOutput = z.object({
 const LAST_VISIBLE = "Refused where it would leave no sheet visible, as Excel refuses.";
 
 /** An empty worksheet, inserted as Excel's Insert Sheet inserts one. */
-export const spreadsheetInsertSheet = defineTool({
-    name: "insert_sheet",
+export const spreadsheetCreateWorksheet = defineTool({
+    name: "create_worksheet",
     description:
         "Inserts an empty worksheet, as one step to undo, as Excel's Insert Sheet does. The sheets from where it " +
         `goes on move along one. A name breaking Excel's rules for one, ${NAME_RULES}, is refused. Returns its number and ` +
@@ -73,8 +73,8 @@ export const spreadsheetRenameSheet = defineTool({
 });
 
 /** Sheets, moved together, as dragging their tabs in Excel moves them. */
-export const spreadsheetMoveSheets = defineTool({
-    name: "move_sheets",
+export const spreadsheetReorderSheets = defineTool({
+    name: "reorder_sheets",
     description:
         "Moves sheets together, in the order given, as one step to undo: the first takes number `to` in tab " +
         "order, the others follow it, and the rest keep their order around them. Formulas keep reading the " +
@@ -117,8 +117,8 @@ export const spreadsheetDeleteSheets = defineTool({
 });
 
 /** Sheets' tabs hidden, or shown again, as Excel's Hide and Unhide do. */
-export const spreadsheetSetSheetsHidden = defineTool({
-    name: "set_sheets_hidden",
+export const spreadsheetSetSheetsState = defineTool({
+    name: "set_sheets_state",
     description:
         "Hides sheets' tabs, or shows them again, as one step to undo, as Excel's Hide and Unhide do. A hidden " +
         "sheet stays in the workbook, where get_structure marks it hidden, and the other tools read and write it " +

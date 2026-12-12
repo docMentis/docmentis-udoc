@@ -53,10 +53,10 @@ export const templates: GuideSource = {
         "## A template",
 
         "In a template, braces typed in the text are only text: never type a tag. The reads show each binding " +
-            "place as `<bind tag='…'>` markup. bind_text binds text, every place find_text gives in one call. A " +
+            "place as `<bind tag='…'>` markup. bind binds text, every place find_text gives in one call. A " +
             "variable's placeholder takes the place of the text it covers: put that text in the sample data with " +
             "set_sample_data. rebind changes a binding where it stands, renaming a path in every binding place in " +
-            "one call; unbind takes one away, keeping what it holds. bind_table_rows binds a run of a table's " +
+            "one call; unbind takes one away, keeping what it holds. bind_rows binds a run of a table's " +
             "rows, a repeat writing them again for each item. A presentation's slides, and its shapes by a " +
             "condition, have bind tools of their own. add_binding_option adds a choice's options, and " +
             "delete_binding_option deletes one with what it holds.",
@@ -65,9 +65,9 @@ export const templates: GuideSource = {
 
         "An instance was filled from data, which it keeps, and the reads show each value filled in `<bind>` " +
             "markup. Change a value through its data: take list_bindings' `data`, change the value, and refresh " +
-            "with refresh_data. Editing the text inside a binding place is lost at the next refresh; an edit around " +
+            "with apply_data. Editing the text inside a binding place is lost at the next refresh; an edit around " +
             "the binding places stays. New data comes from the person or from a tool that reads it: never make a " +
-            "value up. refresh_data says what the data lacks, which keeps its old content, and what no binding " +
+            "value up. apply_data says what the data lacks, which keeps its old content, and what no binding " +
             "uses.",
     ].join("\n\n"),
 };

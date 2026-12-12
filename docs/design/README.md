@@ -122,9 +122,9 @@ the packages here call through — is documented with the engine, not here.
   a document's three states: in a plain document it suggests bindings as tags
   written with the text tools, checked by `list_bindings` and turned by
   `make_template` (refused while a tag is in a tracked change); in a template
-  it edits them, `bind_text` and the row, slide and shape binds, `rebind` and
+  it edits them, `bind` and the row, slide and shape binds, `rebind` and
   `unbind` by each doc type's ref, and the sample data; in an instance it
-  changes a bound value through its data and `refresh_data`. The reads show
+  changes a bound value through its data and `apply_data`. The reads show
   binding places as `<bind>` markup; the `templates` guide; and the engine's
   tag parser, its one raw exposure.
 - [Tools Reads](tools-reads.md) — how the reads give text, tables and shapes,

@@ -7,14 +7,14 @@ import { recording, UNTRACKED } from "../../../track.ts";
 import { type OfficeTable, tableChanged, tableIn, tableNow } from "./office.ts";
 
 /** Columns deleted from a table. */
-export function deleteTableColumns<
+export function deleteColumns<
     Address extends z.ZodRawShape,
     Code extends string,
     Properties extends z.ZodRawShape,
     Read,
 >(office: OfficeTable<Address, Code, Properties, Read>) {
     return defineTool({
-        name: "delete_table_columns",
+        name: "delete_columns",
         description:
             "Deletes columns from a table, as one step to undo, and the table grows narrower. Columns count from " +
             `1, as ${office.reads} gives the table's cells. A table keeps at least one: ${office.deletes}. ` +

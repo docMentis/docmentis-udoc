@@ -15,11 +15,11 @@ export const PRESETS =
     "`rect`, `roundRect`, `ellipse`, `triangle`, `diamond`, `hexagon`, `rightArrow`, `chevron`, `star5`";
 
 /** Shapes given a preset's outline, and its adjust values: the engine's `setShapeGeometry`. */
-export function setShapesGeometry<Address extends z.ZodRawShape, Code extends string, Now extends z.ZodRawShape>(
+export function setShapeGeometry<Address extends z.ZodRawShape, Code extends string, Now extends z.ZodRawShape>(
     office: OfficeShapes<Address, Code, Now>,
 ) {
     return defineTool({
-        name: "set_shapes_geometry",
+        name: "set_shape_geometry",
         description:
             `Changes the shape of the outline of ${office.what} to a preset's, as one step to undo, as the editor's ` +
             "Change Shape does: a rectangle to a rounded one, an ellipse or an arrow, each keeping its place, size, " +

@@ -4,8 +4,8 @@ import { defineTool } from "../../tool.ts";
 import { numbered, slidesNamed } from "./slides.ts";
 
 /** Slides, moved together, as dragging them in the editor's slide list moves them. */
-export const presentationMoveSlides = defineTool({
-    name: "move_slides",
+export const presentationReorderSlides = defineTool({
+    name: "reorder_slides",
     description:
         "Moves slides together, in the order given, as one step to undo: the first takes number `to`, the " +
         "others follow it, and the rest keep their order around them. Returns their numbers after.",

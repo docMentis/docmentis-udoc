@@ -68,23 +68,23 @@ All of it is built (the engine's Wordprocessing Revisions):
 
 ## Which tools record
 
-| Tool                                                                                           | Records                                              |
-| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| insert_text, replace_text, delete_text, find_and_replace_text                                  | `w:ins`, `w:del`                                     |
-| patch_character_properties, clear_character_properties                                         | `w:rPrChange`                                        |
-| patch_paragraph_properties, clear_paragraph_properties, indent_paragraphs, set_paragraph_style | `w:pPrChange`                                        |
-| insert_table_rows, delete_table_rows                                                           | `w:trPr/w:ins`, `w:trPr/w:del`, with the cells' text |
-| set_table_cells                                                                                | `w:ins`, `w:del` in each cell's text                 |
-| patch_cell_character_properties, patch_cell_paragraph_properties                               | `w:rPrChange`, `w:pPrChange`                         |
-| delete_shapes                                                                                  | `w:del` around the drawing's place in the text       |
+| Tool                                                                                             | Records                                              |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| insert_text, replace_text, delete_text, find_and_replace_text                                    | `w:ins`, `w:del`                                     |
+| patch_character_properties, clear_character_properties                                           | `w:rPrChange`                                        |
+| patch_paragraph_properties, clear_paragraph_properties, indent_paragraphs, apply_paragraph_style | `w:pPrChange`                                        |
+| insert_rows, delete_rows                                                                         | `w:trPr/w:ins`, `w:trPr/w:del`, with the cells' text |
+| set_table_cells                                                                                  | `w:ins`, `w:del` in each cell's text                 |
+| patch_cell_character_properties, patch_cell_paragraph_properties                                 | `w:rPrChange`, `w:pPrChange`                         |
+| delete_shapes                                                                                    | `w:del` around the drawing's place in the text       |
 
 - **The text tools are defined once** for presentations and Word documents.
   `track` is in Word's alone, as `style` is: a presentation has no tracked
   changes.
 - **What Track Changes can't record isn't tracked silently.** These tools are
-  insert_table_columns, delete_table_columns, set_shapes_fill, patch_shapes_line,
-  set_shapes_geometry, set_shapes_hidden and
-  patch_shapes_text_body_properties. DrawingML has no
+  insert_columns, delete_columns, set_shape_fill, set_shape_line,
+  set_shape_geometry, set_shape_hidden and
+  patch_shape_text_body_properties. DrawingML has no
   record, and Word's record of a column leaves the column on a reject. They
   take no `track`. While the editor tracks changes, each refuses with
   `untrackable` before changing anything, naming the command it can't

@@ -27,12 +27,12 @@ export const wordStyles: GuideSource = {
             "patch_character_properties, for what's its own: a word in bold or italics, a link. " +
             "read_text_properties says how text is formatted, and which of it is set by hand, its `set`, beside " +
             "what its style gives. " +
-            "set_paragraph_style clears what's set by hand on the paragraphs it touches, so set a paragraph's " +
+            "apply_paragraph_style clears what's set by hand on the paragraphs it touches, so set a paragraph's " +
             "style first, and what's its own after.",
 
         "## Lists",
 
-        "A list is paragraphs in a list style, such as `List Bullet` or `List Number`: set_paragraph_style puts " +
+        "A list is paragraphs in a list style, such as `List Bullet` or `List Number`: apply_paragraph_style puts " +
             "paragraphs in one, and indent_paragraphs moves an item a level in or out.",
     ].join("\n\n"),
 };

@@ -1,10 +1,10 @@
 /**
  * The comment tools: `list_comments` lists threads oldest first, each with
  * its replies and what it's on, the text it's on quoted with where it is,
- * resolved ones left out unless asked for; `add_comment` opens a thread on
+ * resolved ones left out unless asked for; `insert_comment` opens a thread on
  * the slide, a shape, or text in one by its range or its quote, a quote
  * alone in the first shape that says it, signed with the agent's name;
- * `add_comment_reply` and `set_comment_resolved` act on a reply's thread;
+ * `insert_comment_reply` and `set_comment_status` act on a reply's thread;
  * `delete_comments` refuses ids the slide hasn't; and, live, a thread of
  * each kind added to the demo's sample presentation, answered, resolved and
  * deleted, then undone.
@@ -141,23 +141,23 @@ test("threads are listed oldest first, with their replies and what they're on, r
 test("a comment goes on the slide, a shape, or text in one, by its range or its quote, signed by the agent", async () => {
     const { session, commands } = presentation();
     const added = [
-        await callTool(session, "add_comment", { at: [{ slide: "s2" }], text: "Whole slide" }),
+        await callTool(session, "insert_comment", { at: [{ slide: "s2" }], text: "Whole slide" }),
         await callTool(
             session,
-            "add_comment",
+            "insert_comment",
             { at: [{ slide: "s2" }, { shape: "title" }], text: 'a <b> & "c"\r\nline 2' },
             {
                 agentName: "Claude",
             },
         ),
         // `2021` runs from offset 11, after the mark of the comment already on it.
-        await callTool(session, "add_comment", { at: [{ slide: "s2" }], text: "Year", quote: "2021" }),
-        await callTool(session, "add_comment", {
+        await callTool(session, "insert_comment", { at: [{ slide: "s2" }], text: "Year", quote: "2021" }),
+        await callTool(session, "insert_comment", {
             at: [{ slide: "s2" }, { shape: "box" }],
             text: "Word",
             quote: "Launch",
         }),
-        await callTool(session, "add_comment", {
+        await callTool(session, "insert_comment", {
             at: [{ slide: "s2" }, { shape: "box" }],
             text: "Range",
             start: { offset: 7 },
@@ -210,14 +210,17 @@ test("a comment goes on the slide, a shape, or text in one, by its range or its 
 
 test("a reply, and a thread resolved, go to the thread a reply is in", async () => {
     const { session, commands } = presentation();
-    assert.deepEqual(await callTool(session, "add_comment_reply", { slide: "s2", comment: "later", text: "Thanks" }), {
-        id: "id1",
+    assert.deepEqual(
+        await callTool(session, "insert_comment_reply", { slide: "s2", comment: "later", text: "Thanks" }),
+        {
+            id: "id1",
+            version: VERSION,
+        },
+    );
+    assert.deepEqual(await callTool(session, "set_comment_status", { slide: "s2", comment: "later" }), {
         version: VERSION,
     });
-    assert.deepEqual(await callTool(session, "set_comment_resolved", { slide: "s2", comment: "later" }), {
-        version: VERSION,
-    });
-    await callTool(session, "set_comment_resolved", { slide: "s2", comment: "done", resolved: false });
+    await callTool(session, "set_comment_status", { slide: "s2", comment: "done", resolved: false });
     const [reply, resolved, reopened] = commands.map(editOf) as [
         { insertCommentReply: { slide: string; thread: string; comment: { body: string } } },
         unknown,
@@ -257,28 +260,28 @@ test("comments are deleted each once, and what isn't there is refused before any
         "id x, y: list_comments gives them\\.$",
     );
     await refused(
-        callTool(session, "add_comment_reply", { slide: "s1", comment: "onSlide", text: "?" }),
+        callTool(session, "insert_comment_reply", { slide: "s1", comment: "onSlide", text: "?" }),
         "no_comment",
         "Slide s1",
     );
-    await refused(callTool(session, "set_comment_resolved", { slide: "s9", comment: "onSlide" }), "no_slide", "`s9`");
+    await refused(callTool(session, "set_comment_status", { slide: "s9", comment: "onSlide" }), "no_slide", "`s9`");
     await refused(
-        callTool(session, "add_comment", { at: [{ slide: "s2" }, { shape: "x" }], text: "?" }),
+        callTool(session, "insert_comment", { at: [{ slide: "s2" }, { shape: "x" }], text: "?" }),
         "no_shape",
         "id x",
     );
     await refused(
-        callTool(session, "add_comment", { at: [{ slide: "s2" }], text: "?", quote: "2022" }),
+        callTool(session, "insert_comment", { at: [{ slide: "s2" }], text: "?", quote: "2022" }),
         "no_match",
         "^No shape on slide s2 says `2022`",
     );
     await refused(
-        callTool(session, "add_comment", { at: [{ slide: "s1" }, { shape: "other" }], text: "?", quote: "launch" }),
+        callTool(session, "insert_comment", { at: [{ slide: "s1" }, { shape: "other" }], text: "?", quote: "launch" }),
         "no_match",
         "^Shape other's text doesn't say `launch`, as written",
     );
     await refused(
-        callTool(session, "add_comment", {
+        callTool(session, "insert_comment", {
             at: [{ slide: "s2" }],
             text: "?",
             start: { offset: 0 },
@@ -288,7 +291,11 @@ test("comments are deleted each once, and what isn't there is refused before any
         "give the shape as `at`'s second step",
     );
     await refused(
-        callTool(session, "add_comment", { at: [{ slide: "s2" }, { shape: "box" }], text: "?", end: { offset: 99 } }),
+        callTool(session, "insert_comment", {
+            at: [{ slide: "s2" }, { shape: "box" }],
+            text: "?",
+            end: { offset: 99 },
+        }),
         "bad_range",
         "^Shape box's text runs from 0 to 17: 0 to 99",
     );
@@ -302,27 +309,27 @@ test("live: threads added, answered, resolved and deleted, then undone", live, a
         const claude = { agentName: "Claude" };
         const onSlide = await callTool(
             session,
-            "add_comment",
+            "insert_comment",
             { at: [{ slide: slide.id }], text: "Check\nthe dates" },
             claude,
         );
-        const onShape = await callTool(session, "add_comment", {
+        const onShape = await callTool(session, "insert_comment", {
             at: [{ slide: slide.id }, { shape: title.id }],
             text: "Bigger?",
         });
         const onText = await callTool(
             session,
-            "add_comment",
+            "insert_comment",
             { at: [{ slide: slide.id }], text: "Plural?", quote: "OVERVIEW" },
             claude,
         );
-        const reply = await callTool(session, "add_comment_reply", {
+        const reply = await callTool(session, "insert_comment_reply", {
             slide: slide.id,
             comment: onSlide.id,
             text: "Yes",
         });
-        await callTool(session, "add_comment_reply", { slide: slide.id, comment: reply.id, text: "Done" }, claude);
-        await callTool(session, "set_comment_resolved", { slide: slide.id, comment: onShape.id });
+        await callTool(session, "insert_comment_reply", { slide: slide.id, comment: reply.id, text: "Done" }, claude);
+        await callTool(session, "set_comment_status", { slide: slide.id, comment: onShape.id });
 
         const open = (await callTool(session, "list_comments", {})).threads as Threads;
         assert.deepEqual(

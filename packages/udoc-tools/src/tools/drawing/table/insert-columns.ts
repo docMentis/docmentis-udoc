@@ -7,14 +7,14 @@ import { recording, UNTRACKED } from "../../../track.ts";
 import { type OfficeTable, tableChanged, minting, tableIn, tableNow } from "./office.ts";
 
 /** Empty columns inserted into a table, as the editor's Insert Left and Insert Right insert them. */
-export function insertTableColumns<
+export function insertColumns<
     Address extends z.ZodRawShape,
     Code extends string,
     Properties extends z.ZodRawShape,
     Read,
 >(office: OfficeTable<Address, Code, Properties, Read>) {
     return defineTool({
-        name: "insert_table_columns",
+        name: "insert_columns",
         description:
             "Inserts empty columns into a table, as one step to undo, as the editor's Insert Left and Insert " +
             "Right do: the columns from where they go on move right, each new one like the column it's inserted " +

@@ -1,5 +1,5 @@
 /**
- * `set_shape_box`: a box as read_slides gives one taken back into the
+ * `set_shape_transform`: a box as read_slides gives one taken back into the
  * `a:xfrm` the engine places it by, through the group the shape is in, which
  * turns it, and that group's child space, which scales it; the shape's own
  * flips kept, and what isn't given kept as it stands; and, live, shapes of
@@ -75,7 +75,7 @@ test("on the slide itself, the box is the transform, what isn't given kept", asy
         },
     );
     // The shape as read_slides reads it, where the slide's layout stands it.
-    const { shape, version } = await callTool(session, "set_shape_box", {
+    const { shape, version } = await callTool(session, "set_shape_transform", {
         at: [{ slide: "s1" }],
         shape: "a",
         x: 10,
@@ -94,7 +94,7 @@ test("a mirrored shape keeps its flips, its turn read as it shows", async () => 
     const { session, commands } = slideOf([shapeNode("a", { flipV: true })], {
         a: [box(0, 0, 100, 40), { ...IDENTITY, scaleY: -1, translateY: 40 }],
     });
-    await callTool(session, "set_shape_box", {
+    await callTool(session, "set_shape_transform", {
         at: [{ slide: "s1" }],
         shape: "a",
         x: 0,
@@ -122,7 +122,7 @@ test("in a group, the box is taken back through the group's turn and its child s
     );
     // Centered at (260, 160) on the slide, (60, 40) in the group's box; turned
     // with the group, so not in it.
-    await callTool(session, "set_shape_box", {
+    await callTool(session, "set_shape_transform", {
         at: [{ slide: "s1" }],
         shape: "a",
         x: 245,
@@ -144,7 +144,7 @@ test("a shape with nowhere it stands, and one the slide hasn't, are refused", as
     const { session, commands } = slideOf([shapeNode("hidden")], {});
     const refused = async (shape: string, code: string) => {
         await assert.rejects(
-            callTool(session, "set_shape_box", { at: [{ slide: "s1" }], shape, x: 1 }),
+            callTool(session, "set_shape_transform", { at: [{ slide: "s1" }], shape, x: 1 }),
             (error: unknown) => {
                 assert.ok(error instanceof ToolError);
                 assert.equal(error.code, code);
@@ -176,7 +176,7 @@ test(
                 shape: string,
                 box: { x?: number; y?: number; width?: number; height?: number; rotation?: number },
             ) => {
-                const { version, shape: now } = await callTool(session, "set_shape_box", {
+                const { version, shape: now } = await callTool(session, "set_shape_transform", {
                     at: [{ slide: slide.id }],
                     shape,
                     ...box,

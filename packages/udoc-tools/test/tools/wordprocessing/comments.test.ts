@@ -2,9 +2,9 @@
  * The comment tools in a Word document: `list_comments` lists threads in the
  * order of the text they're on, through the sections and the tables' cells,
  * each with its replies, the text it's on quoted with its address, resolved
- * ones left out unless asked for; `add_comment` opens a thread on text in a
+ * ones left out unless asked for; `insert_comment` opens a thread on text in a
  * section, a cell or a text box, signed with the agent's name;
- * `add_comment_reply` and `set_comment_resolved` act on a reply's thread;
+ * `insert_comment_reply` and `set_comment_status` act on a reply's thread;
  * `delete_comments` refuses ids the document hasn't; and, live, threads added
  * to the demo's sample document, on a paragraph's words and a cell's,
  * answered, resolved and deleted, then undone.
@@ -133,14 +133,14 @@ test("threads are listed in the order of their text, with replies, quote and add
 test("a comment goes on text in a section, by its range or its quote, or a cell's, signed by the agent", async () => {
     const { session, commands } = document();
     const added = [
-        await callTool(session, "add_comment", { at: [{ section: "section0" }], quote: "Launch", text: "Hi" }),
+        await callTool(session, "insert_comment", { at: [{ section: "section0" }], quote: "Launch", text: "Hi" }),
         await callTool(
             session,
-            "add_comment",
+            "insert_comment",
             { at: [{ section: "section0" }], start: { offset: 0 }, end: { offset: 6 }, text: "a <b>\nc" },
             { agentName: "Claude" },
         ),
-        await callTool(session, "add_comment", {
+        await callTool(session, "insert_comment", {
             at: [{ section: "section0" }, { table: "table", row: 1, column: 1 }],
             text: "All",
         }),
@@ -170,12 +170,12 @@ test("a comment goes on text in a section, by its range or its quote, or a cell'
 
 test("a reply, and a thread resolved, go to the thread a reply is in; comments are deleted each once", async () => {
     const { session, commands } = document();
-    assert.deepEqual(await callTool(session, "add_comment_reply", { comment: "reply", text: "Thanks" }), {
+    assert.deepEqual(await callTool(session, "insert_comment_reply", { comment: "reply", text: "Thanks" }), {
         id: "id1",
         version: VERSION,
     });
-    assert.deepEqual(await callTool(session, "set_comment_resolved", { comment: "reply" }), { version: VERSION });
-    await callTool(session, "set_comment_resolved", { comment: "onCell", resolved: false });
+    assert.deepEqual(await callTool(session, "set_comment_status", { comment: "reply" }), { version: VERSION });
+    await callTool(session, "set_comment_status", { comment: "onCell", resolved: false });
     assert.deepEqual(await callTool(session, "delete_comments", { comments: ["onYear", "onYear", "onCell"] }), {
         deleted: 3,
         version: VERSION,
@@ -200,26 +200,26 @@ test("what isn't there is refused before anything is edited", async () => {
         });
     };
     await refused(
-        callTool(session, "add_comment", { at: [{ section: "section0" }], text: "?" }),
+        callTool(session, "insert_comment", { at: [{ section: "section0" }], text: "?" }),
         "bad_range",
         /^Give the `start` and `end` of the text it's on, or its `quote`/u,
     );
     await refused(
-        callTool(session, "add_comment", { at: [{ section: "section0" }], quote: "2022", text: "?" }),
+        callTool(session, "insert_comment", { at: [{ section: "section0" }], quote: "2022", text: "?" }),
         "no_match",
         /^Section section0's text doesn't say `2022`/u,
     );
     await refused(
-        callTool(session, "add_comment", { at: [{ section: "x" }], quote: "a", text: "?" }),
+        callTool(session, "insert_comment", { at: [{ section: "x" }], quote: "a", text: "?" }),
         "no_section",
         /id x/u,
     );
     await refused(
-        callTool(session, "add_comment_reply", { comment: "x", text: "?" }),
+        callTool(session, "insert_comment_reply", { comment: "x", text: "?" }),
         "no_comment",
         /^The document has no comment with the id x: list_comments gives them\.$/u,
     );
-    await refused(callTool(session, "set_comment_resolved", { comment: "x" }), "no_comment", /id x/u);
+    await refused(callTool(session, "set_comment_status", { comment: "x" }), "no_comment", /id x/u);
     await refused(
         callTool(session, "delete_comments", { comments: ["onYear", "x", "y"] }),
         "no_comment",
@@ -236,16 +236,16 @@ test("live: threads on words and on a cell added, answered, resolved and deleted
         const claude = { agentName: "Claude" };
         const onWords = await callTool(
             session,
-            "add_comment",
+            "insert_comment",
             { at: [{ section }], start: paragraph.start, end: paragraph.end, quote: "return humans", text: "Crew?" },
             claude,
         );
-        const onCell = await callTool(session, "add_comment", {
+        const onCell = await callTool(session, "insert_comment", {
             at: [{ section }, { table: grid.table!, row: 3, column: 1 }],
             text: "Date?",
         });
-        const reply = await callTool(session, "add_comment_reply", { comment: onWords.id, text: "Yes" });
-        await callTool(session, "set_comment_resolved", { comment: reply.id });
+        const reply = await callTool(session, "insert_comment_reply", { comment: onWords.id, text: "Yes" });
+        await callTool(session, "set_comment_status", { comment: reply.id });
 
         const all = (await callTool(session, "list_comments", { resolved: true })).threads as Threads;
         assert.deepEqual(

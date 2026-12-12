@@ -88,8 +88,8 @@ What the tools give today, by step:
 
 - The agent can't read a workbook's cells or a PDF page's text, or see an
   image, a PDF page or a Word page.
-- Five editing tools write properties no tool reads: `set_shapes_fill`,
-  `patch_shapes_line`, `patch_shapes_text_body_properties`,
+- Five editing tools write properties no tool reads: `set_shape_fill`,
+  `set_shape_line`, `patch_shape_text_body_properties`,
   `patch_character_properties` and `patch_paragraph_properties`. The agent
   edits them blind, or renders and guesses.
 - No read says whether text fits its box, how many lines it takes, which page
@@ -150,15 +150,14 @@ text too.
 what_changed, deferred, would be the one exception: list_changes would fit,
 but in a Word document "changes" are its tracked changes.
 
-An editing tool that makes something new says by its verb whether it goes
-at a place in the document's order:
-
-- **insert**: at a place the tool takes, what's after it moving along:
-  insert_text, insert_table, insert_rows, insert_columns, insert_table_rows,
-  insert_table_columns, insert_slide, insert_sheet. The offsets and numbers
-  after it change, so an address read before may now name something else.
-- **add**: attached to what's there, nothing moving: add_comment,
-  add_comment_reply, add_binding_option.
+An editing tool that runs one engine command is named after it, the
+command's name in snake case: ReorderSlides is reorder_slides, CreateRows
+create_rows, InsertRows (a table's) insert_rows, InsertComment
+insert_comment. Every edit command gets such a tool, so the agent's verbs are
+the engine's. A tool that composes several commands, or one of several tools
+running the same command in its own way, keeps a name for what it does:
+insert_text, delete_text and find_and_replace_text beside replace_text,
+insert_shape and insert_table beside InsertShapes, merge_cells, rebind.
 
 Each doc type reads its content in its own unit: read_slides, read_text,
 read_cells, read_pages. read_text is Word's alone, Word being the one doc type

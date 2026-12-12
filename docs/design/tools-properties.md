@@ -11,8 +11,8 @@ and `read_cell_properties`.
 
 Five editing tools write properties no tool reads:
 `patch_character_properties`, `patch_paragraph_properties`,
-`set_shapes_fill`, `patch_shapes_line` and
-`patch_shapes_text_body_properties`, and their `clear_` and `patch_cell_`
+`set_shape_fill`, `set_shape_line` and
+`patch_shape_text_body_properties`, and their `clear_` and `patch_cell_`
 kin. The agent edits them blind, or renders a slide and guesses a size from
 its pixels. "Make the titles consistent", "match the template" and "why does
 this one look different" each need what a text or a shape has, and why.
@@ -90,9 +90,9 @@ The other fields, each in effect, are left out here.
 One tool for a slide's shapes and a Word text's drawings, by the ids the
 shape tools take, as they take them: `shapes` on a slide, `drawings` in Word,
 each read by its drawing's id. Each gives `fill`, `line`, `textBody`, and
-`geometry` and `adjust`, its outline's shape, as `set_shapes_fill`,
-`patch_shapes_line`, `patch_shapes_text_body_properties` and
-`set_shapes_geometry` take them; each in effect, its placeholder's and its
+`geometry` and `adjust`, its outline's shape, as `set_shape_fill`,
+`set_shape_line`, `patch_shape_text_body_properties` and
+`set_shape_geometry` take them; each in effect, its placeholder's and its
 theme style's folded in, with `set`. A picture's fill is `picture`. Its box
 stays `read_slides`' and `read_text`'s.
 
@@ -100,7 +100,7 @@ stays `read_slides`' and `read_text`'s.
 point by point, which no tool sets. `adjust` is its adjust values by name,
 each the number DrawingML writes as `val 16667`: the shape's own over its
 preset's defaults, which the engine's `presetGeometryDefinition` gives, its
-own definition of each preset. `set_shapes_geometry` takes a preset's name and
+own definition of each preset. `set_shape_geometry` takes a preset's name and
 the adjust values to set, the rest at the preset's defaults, as Change Shape
 leaves them, so a value read passes to it as it is.
 

@@ -16,7 +16,7 @@ import { replaceText } from "./replace-text.ts";
 
 export { readTextProperties } from "./read-text-properties.ts";
 export { renderText } from "./render-text.ts";
-export { setParagraphStyle } from "./set-paragraph-style.ts";
+export { applyParagraphStyle } from "./apply-paragraph-style.ts";
 
 /**
  * The text tools of an Office document of `office`'s doc type, one for each
@@ -24,7 +24,7 @@ export { setParagraphStyle } from "./set-paragraph-style.ts";
  * for every doc type: `replaceText` as `find_and_replace_text`,
  * `insert_text`, `delete_text` and `replace_text`, then the character and
  * paragraph properties patched and cleared, and the paragraphs indented.
- * `set_paragraph_style`, the `applyParagraphStyle` of a document with
+ * `apply_paragraph_style`, the `applyParagraphStyle` of a document with
  * styles, is its own.
  */
 export function textTools<

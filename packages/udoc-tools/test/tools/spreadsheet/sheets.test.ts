@@ -1,6 +1,6 @@
 /**
- * `insert_sheet`, `rename_sheet`, `move_sheets`, `delete_sheets` and
- * `set_sheets_hidden` in a workbook: each one workbook command on the sheets
+ * `create_worksheet`, `rename_sheet`, `reorder_sheets`, `delete_sheets` and
+ * `set_sheets_state` in a workbook: each one workbook command on the sheets
  * named, by their ids, each once; an add answered with its number and name,
  * a move with their numbers; a hide changing only the sheets it changes;
  * names no sheet has refused, nothing done; and, live, the demo's sample
@@ -62,15 +62,15 @@ function sales(): SheetEntry[] {
 
 test("a sheet is added where it's to go, as one command, and answered with its number and name", async () => {
     const { session, executed } = workbook(sales());
-    assert.deepEqual(await callTool(session, "insert_sheet", { name: "Summary", at: 2 }), {
+    assert.deepEqual(await callTool(session, "create_worksheet", { name: "Summary", at: 2 }), {
         n: 2,
         name: "Summary",
         version: VERSION,
     });
     // After the last, past it too, the engine naming it.
     const after = workbook(sales());
-    assert.deepEqual(await callTool(after.session, "insert_sheet", {}), { n: 5, name: "Sheet5", version: VERSION });
-    await callTool(after.session, "insert_sheet", { at: 99, name: "End" });
+    assert.deepEqual(await callTool(after.session, "create_worksheet", {}), { n: 5, name: "Sheet5", version: VERSION });
+    await callTool(after.session, "create_worksheet", { at: 99, name: "End" });
     assert.deepEqual(
         [...executed, ...after.executed],
         [
@@ -88,7 +88,7 @@ test("sheets are renamed, moved and deleted by id, each once, as one command", a
     });
     // Its own name again is no change.
     await callTool(session, "rename_sheet", { sheet: "Sales", name: "Sales" });
-    assert.deepEqual(await callTool(session, "move_sheets", { sheets: ["Notes", "Sales", "Notes"], to: 1 }), {
+    assert.deepEqual(await callTool(session, "reorder_sheets", { sheets: ["Notes", "Sales", "Notes"], to: 1 }), {
         sheets: [
             { n: 1, name: "Notes" },
             { n: 2, name: "Sales" },
@@ -108,10 +108,10 @@ test("sheets are renamed, moved and deleted by id, each once, as one command", a
 
 test("a hide or an unhide changes only the sheets it changes, a very hidden sheet staying so on a hide", async () => {
     const { session, executed } = workbook([...sales(), { id: "s5", name: "Old", state: "hidden" }]);
-    await callTool(session, "set_sheets_hidden", { sheets: ["Sales", "Setup", "Old"], hidden: true });
-    await callTool(session, "set_sheets_hidden", { sheets: ["Costs", "Setup", "Old"], hidden: false });
+    await callTool(session, "set_sheets_state", { sheets: ["Sales", "Setup", "Old"], hidden: true });
+    await callTool(session, "set_sheets_state", { sheets: ["Costs", "Setup", "Old"], hidden: false });
     // Nothing to change, nothing run.
-    await callTool(session, "set_sheets_hidden", { sheets: ["Notes"], hidden: false });
+    await callTool(session, "set_sheets_state", { sheets: ["Notes"], hidden: false });
     assert.deepEqual(executed, [
         { setSheetsState: { ids: ["s1"], state: "hidden" } },
         { setSheetsState: { ids: ["s4", "s5"], state: "visible" } },
@@ -125,15 +125,15 @@ test("names no sheet has are refused, each named, nothing done", async () => {
         message: "The workbook has no sheet named `Q1`, `Q2`: get_structure names them.",
     });
     await assert.rejects(callTool(session, "rename_sheet", { sheet: "sales", name: "Revenue" }), { code: "no_sheet" });
-    await assert.rejects(callTool(session, "move_sheets", { sheets: ["Nope"], to: 1 }), { code: "no_sheet" });
-    await assert.rejects(callTool(session, "set_sheets_hidden", { sheets: ["Nope"], hidden: true }), {
+    await assert.rejects(callTool(session, "reorder_sheets", { sheets: ["Nope"], to: 1 }), { code: "no_sheet" });
+    await assert.rejects(callTool(session, "set_sheets_state", { sheets: ["Nope"], hidden: true }), {
         code: "no_sheet",
     });
     // Not a list, a number or a name the schema takes.
     for (const [tool, input] of [
         ["delete_sheets", { sheets: [] }],
-        ["move_sheets", { sheets: ["Sales"], to: 0 }],
-        ["insert_sheet", { at: 0 }],
+        ["reorder_sheets", { sheets: ["Sales"], to: 0 }],
+        ["create_worksheet", { at: 0 }],
         ["rename_sheet", { sheet: "Sales" }],
     ] as const) {
         await assert.rejects(callTool(session, tool, input as never), { code: "invalidRequest" }, tool);
@@ -156,12 +156,12 @@ test(
                     formulas,
                 ]);
             assert.deepEqual(await tabs(), ["6-Month Schedule"]);
-            assert.deepEqual(await callTool(session, "insert_sheet", { name: "Summary" }), {
+            assert.deepEqual(await callTool(session, "create_worksheet", { name: "Summary" }), {
                 n: 2,
                 name: "Summary",
                 version: session.frontier(),
             });
-            assert.equal((await callTool(session, "insert_sheet", { at: 1 })).name, "Sheet1");
+            assert.equal((await callTool(session, "create_worksheet", { at: 1 })).name, "Sheet1");
             await callTool(session, "set_cells", {
                 sheet: "Summary",
                 at: "A1",
@@ -173,15 +173,15 @@ test(
             await callTool(session, "rename_sheet", { sheet: "6-Month Schedule", name: "Schedule" });
             const renamed = { A: "=COUNTA(Schedule!A1:Z27)", B: "=SUM(Schedule!A1:Z27)" };
             assert.deepEqual(await summary(), [[read, renamed]]);
-            await callTool(session, "move_sheets", { sheets: ["Summary"], to: 1 });
-            await callTool(session, "set_sheets_hidden", { sheets: ["Sheet1"], hidden: true });
+            await callTool(session, "reorder_sheets", { sheets: ["Summary"], to: 1 });
+            await callTool(session, "set_sheets_state", { sheets: ["Sheet1"], hidden: true });
             assert.deepEqual(await tabs(), ["Summary", "(Sheet1)", "Schedule"]);
             // Excel's refusals, from the engine: a name breaking its rules, one
             // taken in another case, and no sheet left to show.
             for (const [tool, input, message] of [
                 ["rename_sheet", { sheet: "Summary", name: "Q1/Q2" }, /can't hold/u],
-                ["insert_sheet", { name: "schedule" }, /already named/u],
-                ["set_sheets_hidden", { sheets: ["Summary", "Schedule"], hidden: true }, /at least one visible/u],
+                ["create_worksheet", { name: "schedule" }, /already named/u],
+                ["set_sheets_state", { sheets: ["Summary", "Schedule"], hidden: true }, /at least one visible/u],
                 ["delete_sheets", { sheets: ["Summary", "Schedule"] }, /at least one visible/u],
             ] as const) {
                 await assert.rejects(

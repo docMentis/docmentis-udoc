@@ -87,10 +87,10 @@ test("a Word table's cells are set, its rows and columns inserted and deleted, a
         ),
     });
     assert.equal(version, VERSION);
-    await callTool(session, "insert_table_rows", { ...at, row: 2 });
-    await callTool(session, "insert_table_columns", { ...at });
-    await callTool(session, "delete_table_rows", { ...at, rows: [1] });
-    await callTool(session, "delete_table_columns", { ...at, columns: [2] });
+    await callTool(session, "insert_rows", { ...at, row: 2 });
+    await callTool(session, "insert_columns", { ...at });
+    await callTool(session, "delete_rows", { ...at, rows: [1] });
+    await callTool(session, "delete_columns", { ...at, columns: [2] });
     const edits = tableEdits(commands) as Record<string, { rows?: unknown[]; index?: number }>[];
     assert.deepEqual(
         edits.map((edit) => Object.keys(edit)[0]),
@@ -165,17 +165,17 @@ test("a section, a table or a row there isn't is refused, and nothing is edited"
         });
     };
     await refused(
-        callTool(session, "insert_table_rows", { at: [{ section: "section9" }], table: "table" }),
+        callTool(session, "insert_rows", { at: [{ section: "section9" }], table: "table" }),
         "no_section",
         /no section with the id section9/u,
     );
     await refused(
-        callTool(session, "insert_table_columns", { at: [{ section: "section0" }], table: "x" }),
+        callTool(session, "insert_columns", { at: [{ section: "section0" }], table: "x" }),
         "no_table",
         /^Section section0's text has no table with the id x/u,
     );
     await refused(
-        callTool(session, "delete_table_rows", { ...at, rows: [2, 1] }),
+        callTool(session, "delete_rows", { ...at, rows: [2, 1] }),
         "whole_table",
         /^That's every row of table table: a table keeps at least one\. Delete_text deletes the table/u,
     );
@@ -397,15 +397,15 @@ test("live: a Word table filled, grown, formatted and shrunk, each one step, the
         const at = { at: [{ section }] as SectionTextPath, table: "0-2a" };
 
         await callTool(session, "set_table_cells", { ...at, cells: [{ row: 2, column: 1, text: "Artemis I" }] });
-        await callTool(session, "insert_table_rows", { ...at, row: 2 });
-        const table = texts((await callTool(session, "insert_table_columns", { ...at })).table.cells!);
+        await callTool(session, "insert_rows", { ...at, row: 2 });
+        const table = texts((await callTool(session, "insert_columns", { ...at })).table.cells!);
         assert.deepEqual([table.length, table[0]!.length], [7, 5]);
         assert.deepEqual(table[1], ["", "", "", "", ""]);
         assert.equal(table[2]![0], "Artemis I");
         await callTool(session, "patch_cell_character_properties", { ...at, rows: [2], italic: true });
         await callTool(session, "patch_cell_paragraph_properties", { ...at, columns: [5], align: "right" });
-        await callTool(session, "delete_table_rows", { ...at, rows: [2] });
-        const shrunk = texts((await callTool(session, "delete_table_columns", { ...at, columns: [5] })).table.cells!);
+        await callTool(session, "delete_rows", { ...at, rows: [2] });
+        const shrunk = texts((await callTool(session, "delete_columns", { ...at, columns: [5] })).table.cells!);
         assert.deepEqual(shrunk.slice(1), before.slice(1));
 
         for (let i = 0; i < 7; i++) await callTool(session, "undo", {});

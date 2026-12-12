@@ -4,13 +4,13 @@ import type { TextRead } from "../../../read.ts";
 import type { Tool } from "../../../tool.ts";
 import type { Tracking } from "../../../track.ts";
 import type { OfficeTable } from "../table/office.ts";
-import { bindTableRows } from "./bind-table-rows.ts";
-import { bindText } from "./bind-text.ts";
+import { bindRows } from "./bind-rows.ts";
+import { bind } from "./bind.ts";
 import { makeTemplate } from "./make-template.ts";
 import { addBindingOption, deleteBindingOption } from "./options.ts";
 import type { OfficeBindings } from "./office.ts";
 import { rebind } from "./rebind.ts";
-import { refreshData } from "./refresh-data.ts";
+import { applyData } from "./apply-data.ts";
 import { setSampleData } from "./set-sample-data.ts";
 import { unbind } from "./unbind.ts";
 
@@ -40,14 +40,14 @@ export function bindingTools<
 ) {
     return [
         makeTemplate(office),
-        bindText(office),
-        bindTableRows(office, table),
+        bind(office),
+        bindRows(office, table),
         ...binds,
         rebind(office),
         addBindingOption(office),
         deleteBindingOption(office),
         unbind(office),
         setSampleData(office),
-        refreshData(office),
+        applyData(office),
     ] as const;
 }

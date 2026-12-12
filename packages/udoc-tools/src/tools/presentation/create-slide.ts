@@ -6,8 +6,8 @@ import { defineTool } from "../../tool.ts";
 import { insertedSlides, layoutList, layoutNamed, numbered } from "./slides.ts";
 
 /** A new slide, built on a slide layout, as the editor's New Slide inserts one. */
-export const presentationInsertSlide = defineTool({
-    name: "insert_slide",
+export const presentationCreateSlide = defineTool({
+    name: "create_slide",
     description:
         "Inserts a slide, as one step to undo, as the editor's New Slide does: built on a slide layout, with the " +
         "layout's placeholders for its title, its body and the like, empty, for replace_text to fill. The " +

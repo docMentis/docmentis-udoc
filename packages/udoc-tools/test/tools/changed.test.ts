@@ -133,7 +133,7 @@ test("a table edit answers with the table, a shape on a slide, where it stands a
 
 test("a shape edit answers with the shapes, each where it stands and how its text fits it", async () => {
     const { session } = slide();
-    const filled = await callTool(session, "set_shapes_fill", {
+    const filled = await callTool(session, "set_shape_fill", {
         at: [{ slide: "a" }],
         shapes: ["box", "box"],
         fill: "none",
@@ -200,7 +200,7 @@ test("an edit's answer waits for the fonts it asks for, and past the time limit 
     const settle = async () => arrivals.shift()!;
     const answer = await callTool(
         session,
-        "set_shapes_fill",
+        "set_shape_fill",
         { at: [{ slide: "a" }], shapes: ["box"], fill: "none" },
         {
             settle,

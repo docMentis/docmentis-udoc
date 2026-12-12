@@ -46,7 +46,7 @@ export function patchParagraphProperties<
             `given, of ${paragraphsSaid(office)}; all of them where none of them is given. The rest stay as they ` +
             "were. clear_paragraph_properties takes one back to what the paragraph inherits" +
             (office.style
-                ? ", from its style. A heading or a list is better a paragraph style: set_paragraph_style sets one."
+                ? ", from its style. A heading or a list is better a paragraph style: apply_paragraph_style sets one."
                 : ", from its placeholder.") +
             ` Returns ${textSaid(office)}.`,
         input: z

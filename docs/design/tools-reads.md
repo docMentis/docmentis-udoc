@@ -120,7 +120,7 @@ without another call:
 - A table edit gives `table`: on a slide the table's shape, with its box and
   `cells`; in Word the table's block, with its pages.
 - A shape edit gives the shapes, `shapes` on a slide and `drawings` in Word;
-  set_shape_box gives the one `shape`.
+  set_shape_transform gives the one `shape`.
 
 An answer stops near 20,000 characters, keeping at least one block: a text
 gives `next`, the start of the first block left out, where read_slides or

@@ -20,8 +20,8 @@ export function readShapeProperties<
         name: "read_shape_properties",
         description:
             `Reads the properties of ${office.what}, by the ids the shape tools take: each one's \`fill\`, \`line\`, ` +
-            "`textBody`, and `geometry` and `adjust`, its outline's shape, as set_shapes_fill, patch_shapes_line, " +
-            "patch_shapes_text_body_properties and set_shapes_geometry take them, so a value read passes to them " +
+            "`textBody`, and `geometry` and `adjust`, its outline's shape, as set_shape_fill, set_shape_line, " +
+            "patch_shape_text_body_properties and set_shape_geometry take them, so a value read passes to them " +
             "as it is, but for a `custom` geometry, which no tool sets. Each value is the one " +
             "in effect, as it's laid out: its own, else what it inherits, from its placeholder or its theme's " +
             "style; `set` names those set on it itself. One the layout doesn't lay out comes with `set` alone. " +

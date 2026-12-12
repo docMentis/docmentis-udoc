@@ -6,11 +6,11 @@ import { recording, UNTRACKED } from "../../../track.ts";
 import { type OfficeShapes, onEachTree, shapesIn, shapesChanged, shapesNow } from "./office.ts";
 
 /** Shapes hidden, or shown again: the engine's `setShapeHidden`. */
-export function setShapesHidden<Address extends z.ZodRawShape, Code extends string, Now extends z.ZodRawShape>(
+export function setShapeHidden<Address extends z.ZodRawShape, Code extends string, Now extends z.ZodRawShape>(
     office: OfficeShapes<Address, Code, Now>,
 ) {
     return defineTool({
-        name: "set_shapes_hidden",
+        name: "set_shape_hidden",
         description:
             `Hides ${office.what}, or shows them again, as one step to undo. A hidden shape stays where it is, ` +
             `${office.hidden}, and shows nowhere.` +

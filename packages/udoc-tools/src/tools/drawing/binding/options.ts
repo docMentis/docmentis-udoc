@@ -9,7 +9,7 @@ import { defineTool } from "../../../tool.ts";
 import { type Tracking, recorded, recording, trackAsked, trackedBy } from "../../../track.ts";
 import { minting } from "../table/office.ts";
 import { shortenedAll } from "../text/office.ts";
-import { tagGiven } from "./bind-text.ts";
+import { tagGiven } from "./bind.ts";
 import {
     Finder,
     type OfficeBindings,

@@ -1,12 +1,12 @@
 /**
- * `insert_rows`, `insert_columns`, `delete_rows` and `delete_columns` in a
+ * `create_rows`, `create_columns`, `delete_rows` and `delete_columns` in a
  * workbook: each one command on the rows or columns given, by their ids, an
  * insert's new rows or columns like those before them, the first's at the
  * sheet's edge; answered with the sheet's used range; rows or columns past
  * the sheet, a sheet there isn't and a chartsheet refused, nothing done; and,
  * live, the demo's sample workbook: formulas following the cells they read,
- * a deleted cell's reader showing #REF!, an undo. `set_columns_width` and
- * `set_rows_height`: one command on the positions given, a width in points,
+ * a deleted cell's reader showing #REF!, an undo. `resize_columns` and
+ * `resize_rows`: one command on the positions given, a width in points,
  * a row's height exact or none of its own, answered with the sizes as the
  * layout gives them after; and, live, a row with none fitting its wrapped
  * text on a new sheet, and held to the default on one holding every row to it.
@@ -64,15 +64,15 @@ function onSales(command: object): UDocCommand {
 
 test("rows and columns are inserted like those before them, as one command, by id", async () => {
     const { session, executed } = workbook("A1:D9");
-    assert.deepEqual(await callTool(session, "insert_rows", { sheet: "Sales", row: 3, count: 2 }), {
+    assert.deepEqual(await callTool(session, "create_rows", { sheet: "Sales", row: 3, count: 2 }), {
         sheet: "Sales",
         usedRange: "A1:D9",
         version: VERSION,
     });
     // At the sheet's edge, like the first.
-    await callTool(session, "insert_rows", { sheet: "Sales", row: 1 });
-    await callTool(session, "insert_columns", { sheet: "Sales", column: "c", count: 3 });
-    await callTool(session, "insert_columns", { sheet: "Sales", column: "A" });
+    await callTool(session, "create_rows", { sheet: "Sales", row: 1 });
+    await callTool(session, "create_columns", { sheet: "Sales", column: "c", count: 3 });
+    await callTool(session, "create_columns", { sheet: "Sales", column: "A" });
     assert.deepEqual(executed, [
         onSales({ createRows: { before: "3", count: 2, like: "2" } }),
         onSales({ createRows: { before: "1", count: 1, like: "1" } }),
@@ -101,7 +101,7 @@ test("rows or columns past the sheet, a sheet there isn't and a chartsheet are r
         code: "bad_range",
         message: "Rows 1048570 to 1048579 run past the sheet's last row, 1048576.",
     });
-    await assert.rejects(callTool(session, "insert_columns", { sheet: "Sales", column: "XFC", count: 3 }), {
+    await assert.rejects(callTool(session, "create_columns", { sheet: "Sales", column: "XFC", count: 3 }), {
         code: "bad_range",
         message: "Columns XFC to XFE run past the sheet's last column, XFD.",
     });
@@ -109,13 +109,13 @@ test("rows or columns past the sheet, a sheet there isn't and a chartsheet are r
         code: "bad_range",
         message: "The sheet has no column ZZZ: its last column is XFD.",
     });
-    await assert.rejects(callTool(session, "insert_rows", { sheet: "Nope", row: 1 }), { code: "no_sheet" });
+    await assert.rejects(callTool(session, "create_rows", { sheet: "Nope", row: 1 }), { code: "no_sheet" });
     await assert.rejects(callTool(session, "delete_rows", { sheet: "Chart", row: 1 }), { code: "no_cells" });
     // Not a row, a column's letters or a count the schema takes.
     for (const [tool, input] of [
-        ["insert_rows", { sheet: "Sales", row: 0 }],
-        ["insert_rows", { sheet: "Sales", row: 3, count: 1_001 }],
-        ["insert_columns", { sheet: "Sales", column: "C3" }],
+        ["create_rows", { sheet: "Sales", row: 0 }],
+        ["create_rows", { sheet: "Sales", row: 3, count: 1_001 }],
+        ["create_columns", { sheet: "Sales", column: "C3" }],
         ["delete_columns", { sheet: "Sales", column: "C", count: 0 }],
     ] as const) {
         await assert.rejects(callTool(session, tool, input), { code: "invalidRequest" }, tool);
@@ -138,7 +138,7 @@ test("live: the sample workbook's rows and columns inserted and deleted, formula
             at: "AB1",
             rows: [["1"], ["2"], ["3"], ["=SUM(AB1:AB3)"]],
         });
-        const inserted = await callTool(session, "insert_rows", { sheet, row: 2 });
+        const inserted = await callTool(session, "create_rows", { sheet, row: 2 });
         assert.equal(inserted.usedRange, "A1:AB28");
         // The sum reads the cells it read, moved down.
         assert.deepEqual(await read("AB1:AB5"), [
@@ -153,7 +153,7 @@ test("live: the sample workbook's rows and columns inserted and deleted, formula
             [3, ["3"], undefined],
             [4, ["4"], { AB: "=SUM(AB1:AB3)" }],
         ]);
-        await callTool(session, "insert_columns", { sheet, column: "AB", count: 2 });
+        await callTool(session, "create_columns", { sheet, column: "AB", count: 2 });
         assert.deepEqual(await read("AD4"), [[4, ["4"], { AD: "=SUM(AD1:AD3)" }]]);
         // A formula reading a column deleted shows #REF!.
         await callTool(session, "set_cells", { sheet, at: "AE1", rows: [["=AD1*10"]] });
@@ -229,25 +229,22 @@ function sheetSized(laidOut = true): { session: WasmSession; executed: UDocComma
 
 test("columns' width and rows' height are set at their positions, as one command, answered as laid out", async () => {
     const { session, executed } = sheetSized();
-    assert.deepEqual(
-        await callTool(session, "set_columns_width", { sheet: "Sales", column: "b", count: 2, width: 100 }),
-        {
-            sheet: "Sales",
-            columns: [{ columns: "B:C", width: 100 }],
-            version: VERSION,
-        },
-    );
-    assert.deepEqual(await callTool(session, "set_columns_width", { sheet: "Sales", column: "B", width: null }), {
+    assert.deepEqual(await callTool(session, "resize_columns", { sheet: "Sales", column: "b", count: 2, width: 100 }), {
+        sheet: "Sales",
+        columns: [{ columns: "B:C", width: 100 }],
+        version: VERSION,
+    });
+    assert.deepEqual(await callTool(session, "resize_columns", { sheet: "Sales", column: "B", width: null }), {
         sheet: "Sales",
         columns: [{ columns: "B:B", width: 64 }],
         version: VERSION,
     });
-    assert.deepEqual(await callTool(session, "set_rows_height", { sheet: "Sales", row: 3, count: 2, height: 40 }), {
+    assert.deepEqual(await callTool(session, "resize_rows", { sheet: "Sales", row: 3, count: 2, height: 40 }), {
         sheet: "Sales",
         rows: [{ rows: "3:4", height: 40 }],
         version: VERSION,
     });
-    await callTool(session, "set_rows_height", { sheet: "Sales", row: 4, height: null });
+    await callTool(session, "resize_rows", { sheet: "Sales", row: 4, height: null });
     assert.deepEqual(executed, [
         onSales({ resizeColumns: { first: 1, last: 2, width: { points: 100 } } }),
         onSales({ resizeColumns: { first: 1, last: 1, width: null } }),
@@ -258,25 +255,22 @@ test("columns' width and rows' height are set at their positions, as one command
 
 test("sizes past the sheet, out of Excel's bounds, a sheet there isn't and a chartsheet are refused", async () => {
     const { session, executed } = sheetSized();
-    await assert.rejects(
-        callTool(session, "set_columns_width", { sheet: "Sales", column: "XFD", count: 2, width: 9 }),
-        {
-            code: "bad_range",
-            message: "Columns XFD to XFE run past the sheet's last column, XFD.",
-        },
-    );
-    await assert.rejects(callTool(session, "set_rows_height", { sheet: "Nope", row: 1, height: 9 }), {
+    await assert.rejects(callTool(session, "resize_columns", { sheet: "Sales", column: "XFD", count: 2, width: 9 }), {
+        code: "bad_range",
+        message: "Columns XFD to XFE run past the sheet's last column, XFD.",
+    });
+    await assert.rejects(callTool(session, "resize_rows", { sheet: "Nope", row: 1, height: 9 }), {
         code: "no_sheet",
     });
-    await assert.rejects(callTool(session, "set_rows_height", { sheet: "Chart", row: 1, height: 9 }), {
+    await assert.rejects(callTool(session, "resize_rows", { sheet: "Chart", row: 1, height: 9 }), {
         code: "no_cells",
     });
     for (const [tool, input] of [
-        ["set_columns_width", { sheet: "Sales", column: "C", width: 0 }],
-        ["set_columns_width", { sheet: "Sales", column: "C", count: 1_001, width: 9 }],
-        ["set_columns_width", { sheet: "Sales", column: "C" }],
-        ["set_rows_height", { sheet: "Sales", row: 1, height: 410 }],
-        ["set_rows_height", { sheet: "Sales", row: 0, height: 9 }],
+        ["resize_columns", { sheet: "Sales", column: "C", width: 0 }],
+        ["resize_columns", { sheet: "Sales", column: "C", count: 1_001, width: 9 }],
+        ["resize_columns", { sheet: "Sales", column: "C" }],
+        ["resize_rows", { sheet: "Sales", row: 1, height: 410 }],
+        ["resize_rows", { sheet: "Sales", row: 0, height: 9 }],
     ] as const) {
         await assert.rejects(
             callTool(session, tool, input as never),
@@ -289,7 +283,7 @@ test("sizes past the sheet, out of Excel's bounds, a sheet there isn't and a cha
 
 test("a size set on a sheet not yet laid out says the edit is made", async () => {
     const { session, executed } = sheetSized(false);
-    await assert.rejects(callTool(session, "set_rows_height", { sheet: "Sales", row: 2, height: 30 }), {
+    await assert.rejects(callTool(session, "resize_rows", { sheet: "Sales", row: 2, height: 30 }), {
         code: "layout_not_ready",
         message:
             "The edit is made, but the sheet isn't laid out yet. Don't make it again: read what it changed with " +
@@ -305,10 +299,10 @@ test("live: the sample workbook's columns widened and rows sized, one fitting it
             const { columns, rows } = await callTool(session, "read_cell_properties", { sheet, range });
             return { columns, rows };
         };
-        const widened = await callTool(session, "set_columns_width", { sheet, column: "B", count: 2, width: 100 });
+        const widened = await callTool(session, "resize_columns", { sheet, column: "B", count: 2, width: 100 });
         assert.deepEqual(widened.columns, [{ columns: "B:C", width: 100 }]);
         // Within a point, as the sheet stores widths.
-        const [{ width: near }] = (await callTool(session, "set_columns_width", { sheet, column: "D", width: 37.5 }))
+        const [{ width: near }] = (await callTool(session, "resize_columns", { sheet, column: "D", width: 37.5 }))
             .columns as unknown as [{ width: number }];
         assert.ok(Math.abs(near - 37.5) <= 1, String(near));
         assert.deepEqual((await tracks("B1:D1")).columns, [
@@ -327,21 +321,20 @@ test("live: the sample workbook's columns widened and rows sized, one fitting it
             await callTool(session, "patch_cell_properties", { sheet: on, range: at, alignment: { wrapText: true } });
         };
         await wrapped(sheet, "AB30");
-        assert.deepEqual((await callTool(session, "set_rows_height", { sheet, row: 30, height: 18 })).rows, [
+        assert.deepEqual((await callTool(session, "resize_rows", { sheet, row: 30, height: 18 })).rows, [
             { rows: "30:30", height: 18 },
         ]);
-        assert.deepEqual((await callTool(session, "set_rows_height", { sheet, row: 30, height: null })).rows, [
+        assert.deepEqual((await callTool(session, "resize_rows", { sheet, row: 30, height: null })).rows, [
             { rows: "30:30", height: 20 },
         ]);
         // On a new sheet, a row with none of its own fits its wrapped lines.
-        await callTool(session, "insert_sheet", { name: "Notes" });
+        await callTool(session, "create_worksheet", { name: "Notes" });
         await wrapped("Notes", "A1");
         const { text } = await callTool(session, "read_cell_properties", { sheet: "Notes", range: "A1" });
         const lines = text?.["A1"]?.lines ?? 1;
-        await callTool(session, "set_rows_height", { sheet: "Notes", row: 1, height: 18 });
-        const [{ height: fitted }] = (
-            await callTool(session, "set_rows_height", { sheet: "Notes", row: 1, height: null })
-        ).rows as unknown as [{ height: number }];
+        await callTool(session, "resize_rows", { sheet: "Notes", row: 1, height: 18 });
+        const [{ height: fitted }] = (await callTool(session, "resize_rows", { sheet: "Notes", row: 1, height: null }))
+            .rows as unknown as [{ height: number }];
         const [{ height: line }] = (await callTool(session, "read_cell_properties", { sheet: "Notes", range: "A2" }))
             .rows as unknown as [{ height: number }];
         assert.ok(lines > 1 && fitted >= line * lines, `${lines} lines in ${fitted}pt, a line ${line}pt`);

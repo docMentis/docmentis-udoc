@@ -8,10 +8,10 @@ import { defineTool } from "../../tool.ts";
 export const presentationListSlideLayouts = defineTool({
     name: "list_slide_layouts",
     description:
-        "Lists the presentation's slide layouts by name, as the editor's New Slide menu does: those insert_slide and " +
+        "Lists the presentation's slide layouts by name, as the editor's New Slide menu does: those create_slide and " +
         "set_slides_layout take, by name. Each comes with the placeholders a slide built on it gets, such as a " +
-        "`title` and a `body`, as insert_slide gives them, empty. A presentation with more than one slide master has " +
-        "layouts of each, and where two have a layout of one name, insert_slide takes the one in the slide master of " +
+        "`title` and a `body`, as create_slide gives them, empty. A presentation with more than one slide master has " +
+        "layouts of each, and where two have a layout of one name, create_slide takes the one in the slide master of " +
         "the slide before the new one, and set_slides_layout the one in the slides' own. It reads the slide " +
         "masters and their layouts, no slide, so it's quick. get_structure says which slides are on which layout.",
     input: z.strictObject({}),

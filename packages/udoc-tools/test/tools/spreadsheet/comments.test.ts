@@ -1,9 +1,9 @@
 /**
  * The comment tools in a workbook: `list_comments` lists threads sheet by
  * sheet and row by row, each with its replies and its cell, resolved ones
- * left out unless asked for; `add_comment` opens a thread on a cell of a
+ * left out unless asked for; `insert_comment` opens a thread on a cell of a
  * sheet named, by its address, signed with the agent's name;
- * `add_comment_reply` and `set_comment_resolved` act on a reply's thread;
+ * `insert_comment_reply` and `set_comment_status` act on a reply's thread;
  * a sheet, a cell or a comment there isn't is refused before anything is
  * edited; and, live, threads added to the demo's sample workbook, answered,
  * resolved and deleted, then undone.
@@ -141,10 +141,10 @@ test("a comment goes on a cell of a sheet named, by its address, signed by the a
     const { session, commands } = workbook();
     assert.deepEqual(
         [
-            await callTool(session, "add_comment", { sheet: "Q1 Sales", cell: "b3", text: "Hi" }),
+            await callTool(session, "insert_comment", { sheet: "Q1 Sales", cell: "b3", text: "Hi" }),
             await callTool(
                 session,
-                "add_comment",
+                "insert_comment",
                 { sheet: "Budget", cell: "$C$7", text: "a\nb" },
                 { agentName: "Claude" },
             ),
@@ -172,14 +172,14 @@ test("a comment goes on a cell of a sheet named, by its address, signed by the a
 test("a reply, and a thread resolved, go to the thread a reply is in; comments are deleted each once", async () => {
     const { session, commands } = workbook();
     const at = { sheet: "Budget" };
-    assert.deepEqual(await callTool(session, "add_comment_reply", { ...at, comment: "reply", text: "Thanks" }), {
+    assert.deepEqual(await callTool(session, "insert_comment_reply", { ...at, comment: "reply", text: "Thanks" }), {
         id: "id1",
         version: VERSION,
     });
-    assert.deepEqual(await callTool(session, "set_comment_resolved", { ...at, comment: "reply" }), {
+    assert.deepEqual(await callTool(session, "set_comment_status", { ...at, comment: "reply" }), {
         version: VERSION,
     });
-    await callTool(session, "set_comment_resolved", { ...at, comment: "done", resolved: false });
+    await callTool(session, "set_comment_status", { ...at, comment: "done", resolved: false });
     assert.deepEqual(await callTool(session, "delete_comments", { ...at, comments: ["first", "first", "done"] }), {
         deleted: 3,
         version: VERSION,
@@ -210,24 +210,24 @@ test("a sheet, a cell or a comment there isn't is refused before anything is edi
         });
     };
     await refused(
-        callTool(session, "add_comment", { sheet: "Actuals", cell: "B3", text: "?" }),
+        callTool(session, "insert_comment", { sheet: "Actuals", cell: "B3", text: "?" }),
         "no_sheet",
         /^The workbook has no sheet named `Actuals`: get_structure names them\.$/u,
     );
     await refused(
-        callTool(session, "add_comment", { sheet: "Budget", cell: "XFE1", text: "?" }),
+        callTool(session, "insert_comment", { sheet: "Budget", cell: "XFE1", text: "?" }),
         "no_cell",
         /^Sheet `Budget` has no cell XFE1\.$/u,
     );
-    await assert.rejects(callTool(session, "add_comment", { sheet: "Budget", cell: "Budget!B3", text: "?" }), {
+    await assert.rejects(callTool(session, "insert_comment", { sheet: "Budget", cell: "Budget!B3", text: "?" }), {
         code: "invalidRequest",
     });
     await refused(
-        callTool(session, "add_comment_reply", { sheet: "Q1 Sales", comment: "first", text: "?" }),
+        callTool(session, "insert_comment_reply", { sheet: "Q1 Sales", comment: "first", text: "?" }),
         "no_comment",
         /^Sheet `Q1 Sales` has no comment with the id first: list_comments gives them\.$/u,
     );
-    await refused(callTool(session, "set_comment_resolved", { sheet: "Budget", comment: "x" }), "no_comment", /id x/u);
+    await refused(callTool(session, "set_comment_status", { sheet: "Budget", comment: "x" }), "no_comment", /id x/u);
     await refused(
         callTool(session, "delete_comments", { sheet: "Budget", comments: ["first", "x", "y"] }),
         "no_comment",
@@ -247,13 +247,13 @@ test("live: threads added to cells, answered, resolved and deleted, then undone"
 
         const onB3 = await callTool(
             session,
-            "add_comment",
+            "insert_comment",
             { sheet, cell: "B3", text: "Date?" },
             { agentName: "Claude" },
         );
-        const onA1 = await callTool(session, "add_comment", { sheet, cell: "A1", text: "Title?" });
-        const reply = await callTool(session, "add_comment_reply", { sheet, comment: onB3.id, text: "Yes" });
-        await callTool(session, "set_comment_resolved", { sheet, comment: reply.id });
+        const onA1 = await callTool(session, "insert_comment", { sheet, cell: "A1", text: "Title?" });
+        const reply = await callTool(session, "insert_comment_reply", { sheet, comment: onB3.id, text: "Yes" });
+        await callTool(session, "set_comment_status", { sheet, comment: reply.id });
 
         assert.deepEqual(
             (await list(true)).map(({ id, author, text, resolved, sheet: on, cell, replies }) => ({

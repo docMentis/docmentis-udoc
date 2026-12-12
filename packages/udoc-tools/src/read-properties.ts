@@ -472,7 +472,7 @@ function alike(a: Piece, b: Piece): boolean {
 
 // ---- Shapes ---------------------------------------------------------------
 
-/** A shape's text body properties in effect, as a read gives them: what `patch_shapes_text_body_properties` takes. */
+/** A shape's text body properties in effect, as a read gives them: what `patch_shape_text_body_properties` takes. */
 export const textBodyValues = z
     .object({
         anchor: z
@@ -513,14 +513,14 @@ export const shapePropertiesRead = z.object({
         .string()
         .optional()
         .describe(
-            "Its outline's shape, as `set_shapes_geometry` takes it: a preset's name, such as `rect`, `roundRect` " +
+            "Its outline's shape, as `set_shape_geometry` takes it: a preset's name, such as `rect`, `roundRect` " +
                 "or `ellipse`; or `custom`, drawn point by point, which no tool sets.",
         ),
     adjust: z
         .record(z.string(), z.number())
         .optional()
         .describe(
-            "The adjust values that tune its outline's shape, by name, as `set_shapes_geometry` takes them: each " +
+            "The adjust values that tune its outline's shape, by name, as `set_shape_geometry` takes them: each " +
                 "its own, else its preset's default. Absent for a shape with none, such as `rect`.",
         ),
     fill: paintRead.optional().describe(`What fills it. ${paintRead.description}`),
@@ -533,11 +533,11 @@ export const shapePropertiesRead = z.object({
                 dash: z
                     .string()
                     .optional()
-                    .describe("Whether it's solid, dotted or dashed, as `patch_shapes_line` takes it."),
+                    .describe("Whether it's solid, dotted or dashed, as `set_shape_line` takes it."),
             }),
         ])
         .optional()
-        .describe("Its outline, as `patch_shapes_line` takes it, or `none`."),
+        .describe("Its outline, as `set_shape_line` takes it, or `none`."),
     textBody: textBodyValues.optional(),
     set: z
         .array(z.enum(SHAPE_NAMES))

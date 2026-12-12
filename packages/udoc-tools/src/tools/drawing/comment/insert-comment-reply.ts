@@ -5,7 +5,7 @@ import { defineTool } from "../../../tool.ts";
 import { commentIds, commentsIn, type OfficeComments, threadIn, whereSaid } from "./office.ts";
 
 /** A reply to a comment thread. */
-export function addCommentReply<
+export function insertCommentReply<
     Address extends z.ZodRawShape,
     Code extends string,
     Anchor extends z.ZodRawShape,
@@ -13,7 +13,7 @@ export function addCommentReply<
     On extends z.ZodRawShape,
 >(office: OfficeComments<Address, Code, Anchor, AnchorCode, On>) {
     return defineTool({
-        name: "add_comment_reply",
+        name: "insert_comment_reply",
         description:
             `Replies to a comment thread${whereSaid(office)}, as one step to undo, signed with your name: ` +
             "list_comments gives the threads. A reply to a reply goes in its thread. Returns the reply's id.",

@@ -34,13 +34,13 @@ type TextBodyGiven = {
 };
 
 /** How text sits in shapes, the rest kept: the engine's `patchShapeTextBodyProperties`. */
-export function patchShapesTextBodyProperties<
+export function patchShapeTextBodyProperties<
     Address extends z.ZodRawShape,
     Code extends string,
     Now extends z.ZodRawShape,
 >(office: OfficeShapes<Address, Code, Now>) {
     return defineTool({
-        name: "patch_shapes_text_body_properties",
+        name: "patch_shape_text_body_properties",
         description:
             `Sets how text sits in ${office.what}, as one step to undo: ` +
             "each property given, where it sits top to bottom, how far it is from each edge, whether it wraps, and " +

@@ -3,9 +3,9 @@
  * named for, run on a table shape: `insert_table` puts a table as Insert Table
  * makes on top of a slide's shapes, its box as given, its cells filled, as
  * one step; `set_table_cells` rewrites each cell
- * given, the last text given a cell, as one step; `insert_table_rows` and
- * `insert_table_columns` insert rows and columns like those beside them, ids
- * minted, nothing selected; `delete_table_rows` and `delete_table_columns`
+ * given, the last text given a cell, as one step; `insert_rows` and
+ * `insert_columns` insert rows and columns like those beside them, ids
+ * minted, nothing selected; `delete_rows` and `delete_columns`
  * delete each once, never the whole table; the cells' character and paragraph
  * properties patched, a block of cells or every one; cells, tables and
  * slides there aren't are refused before anything is edited; and, live,
@@ -100,10 +100,10 @@ test("cells are each rewritten, a cell given twice to its last text, all one ste
 
 test("rows and columns are inserted like those beside them, ids minted, nothing selected", async () => {
     const { session, commands, selected } = slideOf();
-    await callTool(session, "insert_table_rows", { at: [{ slide: "s1" }], table: "tbl" });
-    await callTool(session, "insert_table_rows", { at: [{ slide: "s1" }], table: "tbl", row: 1, count: 2 });
-    await callTool(session, "insert_table_columns", { at: [{ slide: "s1" }], table: "tbl", column: 2 });
-    await callTool(session, "insert_table_columns", { at: [{ slide: "s1" }], table: "tbl", column: 9, count: 2 });
+    await callTool(session, "insert_rows", { at: [{ slide: "s1" }], table: "tbl" });
+    await callTool(session, "insert_rows", { at: [{ slide: "s1" }], table: "tbl", row: 1, count: 2 });
+    await callTool(session, "insert_columns", { at: [{ slide: "s1" }], table: "tbl", column: 2 });
+    await callTool(session, "insert_columns", { at: [{ slide: "s1" }], table: "tbl", column: 9, count: 2 });
     const empty = (story: string) => ({
         body: {
             content: {
@@ -217,8 +217,8 @@ test("the cells' character and paragraph properties are patched, of a block of c
 
 test("rows and columns are deleted each once, never every one", async () => {
     const { session, commands } = slideOf();
-    await callTool(session, "delete_table_rows", { at: [{ slide: "s1" }], table: "tbl", rows: [2, 2] });
-    await callTool(session, "delete_table_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [1] });
+    await callTool(session, "delete_rows", { at: [{ slide: "s1" }], table: "tbl", rows: [2, 2] });
+    await callTool(session, "delete_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [1] });
     assert.deepEqual(tableEdits(commands), [
         { id: "tbl", command: { deleteRows: { rows: ["r1"] } } },
         { id: "tbl", command: { deleteColumns: { columns: ["c0"] } } },
@@ -247,28 +247,28 @@ test("a cell, a table or a slide there isn't is refused, and nothing is edited",
         "has 2 columns: no column 5",
     );
     await refused(
-        callTool(session, "delete_table_rows", { at: [{ slide: "s1" }], table: "tbl", rows: [1, 2] }),
+        callTool(session, "delete_rows", { at: [{ slide: "s1" }], table: "tbl", rows: [1, 2] }),
         "whole_table",
         "every row",
     );
     await refused(
-        callTool(session, "delete_table_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [2, 1, 2] }),
+        callTool(session, "delete_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [2, 1, 2] }),
         "whole_table",
         "every column",
     );
     await refused(
-        callTool(session, "delete_table_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [4] }),
+        callTool(session, "delete_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [4] }),
         "no_cell",
         "no column 4",
     );
     await refused(
-        callTool(session, "insert_table_rows", { at: [{ slide: "s1" }], table: "box" }),
+        callTool(session, "insert_rows", { at: [{ slide: "s1" }], table: "box" }),
         "no_table",
         "^Shape box isn't a table",
     );
-    await refused(callTool(session, "insert_table_columns", { at: [{ slide: "s1" }], table: "x" }), "no_shape", "id x");
+    await refused(callTool(session, "insert_columns", { at: [{ slide: "s1" }], table: "x" }), "no_shape", "id x");
     await refused(
-        callTool(session, "delete_table_rows", { at: [{ slide: "s9" }], table: "tbl", rows: [1] }),
+        callTool(session, "delete_rows", { at: [{ slide: "s9" }], table: "tbl", rows: [1] }),
         "no_slide",
         "`s9`",
     );
@@ -502,11 +502,10 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
         ]);
         assert.deepEqual(set.table.cells![1]![1]!.at, [{ slide }, { table: shape, row: 2, column: 2 }]);
         assert.equal(set.version, session.frontier());
-        await callTool(session, "insert_table_rows", { at: [{ slide }], table: shape, row: 2, count: 2 });
+        await callTool(session, "insert_rows", { at: [{ slide }], table: shape, row: 2, count: 2 });
         assert.deepEqual(
             texts(
-                (await callTool(session, "insert_table_columns", { at: [{ slide }], table: shape, column: 1 })).table
-                    .cells!,
+                (await callTool(session, "insert_columns", { at: [{ slide }], table: shape, column: 1 })).table.cells!,
             ),
             [
                 ["", "Instrument", "Band", ""],
@@ -542,11 +541,11 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
         };
         assert.deepEqual(header()[1], [{ bold: true }], "`Instrument` made bold");
 
-        await callTool(session, "delete_table_rows", { at: [{ slide }], table: shape, rows: [2, 3] });
+        await callTool(session, "delete_rows", { at: [{ slide }], table: shape, rows: [2, 3] });
         assert.deepEqual(
             texts(
-                (await callTool(session, "delete_table_columns", { at: [{ slide }], table: shape, columns: [1, 4] }))
-                    .table.cells!,
+                (await callTool(session, "delete_columns", { at: [{ slide }], table: shape, columns: [1, 4] })).table
+                    .cells!,
             ),
             [
                 ["Instrument", "Band"],

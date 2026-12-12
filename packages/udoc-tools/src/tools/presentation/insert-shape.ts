@@ -19,7 +19,7 @@ import { presetDefinition } from "../../geometry.ts";
 import { changedNow, substitutionsOutput } from "../../settle.ts";
 import { slideStep, type SlideStep } from "../../steps.ts";
 import { defineTool, type ToolContext } from "../../tool.ts";
-import { noPreset, PRESETS } from "../drawing/shape/set-shapes-geometry.ts";
+import { noPreset, PRESETS } from "../drawing/shape/set-shape-geometry.ts";
 import { minting } from "../drawing/table/office.ts";
 import { type ShapeRead, slideShape, slideShapesRead } from "./read-slides.ts";
 import { insertOnTop } from "./shapes.ts";
@@ -182,7 +182,7 @@ export const presentationInsertShape = defineTool({
         "a shape it inserts: filled with the theme's first accent color, outlined in a darker shade of it, its " +
         "text in the theme's light text color, centred both ways. An arc, a bracket or a brace is outlined " +
         "alone, in the accent, its text in the dark text color. Returns it as read_slides gives it, laid out. " +
-        "set_shapes_fill, patch_shapes_line and set_shapes_geometry change it after, and the text tools its " +
+        "set_shape_fill, set_shape_line and set_shape_geometry change it after, and the text tools its " +
         "text; insert_line inserts a line or an arrow.",
     input: z.strictObject({
         at,
@@ -233,7 +233,7 @@ export const presentationInsertLine = defineTool({
         "from the slide's upper left, straight unless `geometry` bends it, with arrowheads where `arrows` says, " +
         "named after its preset. It's outlined in the theme's first accent color, as PowerPoint styles a line it " +
         "inserts. It isn't joined to the shapes it runs between: moving them leaves it where it is. Returns it " +
-        "as read_slides gives it, laid out. patch_shapes_line changes its color, weight and dash after.",
+        "as read_slides gives it, laid out. set_shape_line changes its color, weight and dash after.",
     input: z.strictObject({
         at,
         from: point.describe("Where it starts."),

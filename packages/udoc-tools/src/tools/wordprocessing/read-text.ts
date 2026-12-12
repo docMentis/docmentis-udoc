@@ -259,7 +259,7 @@ const paragraphProperties_ = z.object(
                 .string()
                 .optional()
                 .describe(
-                    "The name of the paragraph style it's in, such as `heading 1`, as set_paragraph_style takes " +
+                    "The name of the paragraph style it's in, such as `heading 1`, as apply_paragraph_style takes " +
                         "it: what it inherits the most from. Absent for the document's default style.",
                 ),
         },

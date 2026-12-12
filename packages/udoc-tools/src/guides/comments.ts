@@ -26,9 +26,9 @@ export const comments: GuideSource = {
 
         "## Answering",
 
-        "list_comments gives the threads still open. Answer one in its thread with add_comment_reply, rather " +
+        "list_comments gives the threads still open. Answer one in its thread with insert_comment_reply, rather " +
             "than starting another. When you've done what a thread asks, say so in a reply, and resolve it with " +
-            "set_comment_resolved.",
+            "set_comment_status.",
 
         "## Tidying up",
 

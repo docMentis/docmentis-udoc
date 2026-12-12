@@ -21,7 +21,7 @@ export function setTableCells<
             "Sets the text of a table's cells, as one step to undo: each cell's made its `text`, a paragraph per " +
             "line, as replace_text writes it, only what differs, the rest kept as it is. Rows and columns " +
             `count from 1, as ${office.reads} gives the table's cells. Returns what every cell says after. ` +
-            "insert_table_rows and insert_table_columns make room for more.",
+            "insert_rows and insert_columns make room for more.",
         input: z.strictObject({
             ...office.address,
             cells: z

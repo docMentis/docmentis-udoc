@@ -69,7 +69,7 @@ export const wordprocessingTableInserting = {
     most: {
         rows: 1000,
         columns: 63,
-        said: "At most 63 columns, as Word allows, and 1000 rows a call: insert_table_rows inserts more.",
+        said: "At most 63 columns, as Word allows, and 1000 rows a call: insert_rows inserts more.",
     },
     errors: ["no_section", ...RANGE_ERRORS],
     insert: (session, input, rows, columns, revision) => {

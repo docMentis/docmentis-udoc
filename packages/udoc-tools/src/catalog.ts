@@ -3,13 +3,13 @@ import type * as z from "zod";
 import type { Tool } from "./tool.ts";
 import type { Versioned } from "./version.ts";
 import { bindingTools, listBindings } from "./tools/drawing/binding/index.ts";
-import { presentationBindShapes } from "./tools/presentation/bind-shapes.ts";
+import { presentationSetShapeBinding } from "./tools/presentation/set-shape-binding.ts";
 import { presentationBindSlides } from "./tools/presentation/bind-slides.ts";
 import { commentTools, listComments } from "./tools/drawing/comment/index.ts";
 import { readShapeProperties, renderShapes, shapeTools } from "./tools/drawing/shape/index.ts";
 import { tableTools } from "./tools/drawing/table/index.ts";
 import { insertTable } from "./tools/drawing/table/insert-table.ts";
-import { readTextProperties, renderText, setParagraphStyle, textTools } from "./tools/drawing/text/index.ts";
+import { readTextProperties, renderText, applyParagraphStyle, textTools } from "./tools/drawing/text/index.ts";
 import { findText } from "./tools/find-text.ts";
 import { imageGetEditorState } from "./tools/image/get-editor-state.ts";
 import { imageGetStructure } from "./tools/image/get-structure.ts";
@@ -21,7 +21,7 @@ import { portableReadPages } from "./tools/portable/read-pages.ts";
 import { portableRenderPages } from "./tools/portable/render-pages.ts";
 import { portableRenderRect } from "./tools/portable/render-rect.ts";
 import { presentationInsertLine, presentationInsertShape } from "./tools/presentation/insert-shape.ts";
-import { presentationInsertSlide } from "./tools/presentation/insert-slide.ts";
+import { presentationCreateSlide } from "./tools/presentation/create-slide.ts";
 import { presentationInsertTextBox } from "./tools/presentation/insert-text-box.ts";
 import { presentationBindings } from "./tools/presentation/bindings.ts";
 import { presentationComments } from "./tools/presentation/comments.ts";
@@ -31,12 +31,12 @@ import { presentationFindText } from "./tools/presentation/find-text.ts";
 import { presentationGetEditorState } from "./tools/presentation/get-editor-state.ts";
 import { presentationGetStructure } from "./tools/presentation/get-structure.ts";
 import { presentationListSlideLayouts } from "./tools/presentation/list-slide-layouts.ts";
-import { presentationMoveSlides } from "./tools/presentation/move-slides.ts";
+import { presentationReorderSlides } from "./tools/presentation/reorder-slides.ts";
 import { presentationReadSlides } from "./tools/presentation/read-slides.ts";
 import { presentationRenderRect } from "./tools/presentation/render-rect.ts";
 import { presentationRenderSlides } from "./tools/presentation/render-slides.ts";
-import { presentationSetShapeBox } from "./tools/presentation/set-shape-box.ts";
-import { presentationSetSlidesHidden } from "./tools/presentation/set-slides-hidden.ts";
+import { presentationSetShapeTransform } from "./tools/presentation/set-shape-transform.ts";
+import { presentationSetSlidesShow } from "./tools/presentation/set-slides-show.ts";
 import { presentationSetSlidesLayout } from "./tools/presentation/set-slides-layout.ts";
 import { presentationShapes } from "./tools/presentation/shapes.ts";
 import { presentationTable, presentationTableInserting } from "./tools/presentation/table.ts";
@@ -53,19 +53,19 @@ import { spreadsheetReadCells } from "./tools/spreadsheet/read-cells.ts";
 import { spreadsheetRenderRange } from "./tools/spreadsheet/render-range.ts";
 import { spreadsheetSetCells } from "./tools/spreadsheet/set-cells.ts";
 import {
-    spreadsheetInsertSheet,
+    spreadsheetCreateWorksheet,
     spreadsheetDeleteSheets,
-    spreadsheetMoveSheets,
+    spreadsheetReorderSheets,
     spreadsheetRenameSheet,
-    spreadsheetSetSheetsHidden,
+    spreadsheetSetSheetsState,
 } from "./tools/spreadsheet/sheets.ts";
 import {
     spreadsheetDeleteColumns,
     spreadsheetDeleteRows,
-    spreadsheetInsertColumns,
-    spreadsheetInsertRows,
-    spreadsheetSetColumnsWidth,
-    spreadsheetSetRowsHeight,
+    spreadsheetCreateColumns,
+    spreadsheetCreateRows,
+    spreadsheetResizeColumns,
+    spreadsheetResizeRows,
 } from "./tools/spreadsheet/tracks.ts";
 import { undo } from "./tools/undo.ts";
 import { wordprocessingBindings } from "./tools/wordprocessing/bindings.ts";
@@ -134,7 +134,7 @@ const CATALOG = [
     listBindings(wordprocessingBindings),
     ...textTools(presentationText),
     ...textTools(wordprocessingText),
-    setParagraphStyle(wordprocessingText),
+    applyParagraphStyle(wordprocessingText),
     insertTable(presentationTable, presentationTableInserting),
     insertTable(wordprocessingTable, wordprocessingTableInserting),
     ...tableTools(presentationTable),
@@ -142,27 +142,27 @@ const CATALOG = [
     presentationInsertTextBox,
     presentationInsertShape,
     presentationInsertLine,
-    presentationSetShapeBox,
+    presentationSetShapeTransform,
     ...shapeTools(presentationShapes),
     ...shapeTools(wordprocessingShapes),
-    presentationInsertSlide,
+    presentationCreateSlide,
     presentationDuplicateSlides,
-    presentationMoveSlides,
+    presentationReorderSlides,
     presentationDeleteSlides,
-    presentationSetSlidesHidden,
+    presentationSetSlidesShow,
     presentationSetSlidesLayout,
-    spreadsheetInsertSheet,
+    spreadsheetCreateWorksheet,
     spreadsheetRenameSheet,
-    spreadsheetMoveSheets,
+    spreadsheetReorderSheets,
     spreadsheetDeleteSheets,
-    spreadsheetSetSheetsHidden,
+    spreadsheetSetSheetsState,
     spreadsheetSetCells,
-    spreadsheetInsertRows,
-    spreadsheetInsertColumns,
+    spreadsheetCreateRows,
+    spreadsheetCreateColumns,
     spreadsheetDeleteRows,
     spreadsheetDeleteColumns,
-    spreadsheetSetColumnsWidth,
-    spreadsheetSetRowsHeight,
+    spreadsheetResizeColumns,
+    spreadsheetResizeRows,
     spreadsheetPatchCellProperties,
     spreadsheetClearCellProperties,
     spreadsheetMergeCells,
@@ -172,7 +172,7 @@ const CATALOG = [
     ...commentTools(spreadsheetComments),
     wordprocessingAcceptTrackedChanges,
     wordprocessingRejectTrackedChanges,
-    ...bindingTools(presentationBindings, presentationTable, [presentationBindSlides, presentationBindShapes]),
+    ...bindingTools(presentationBindings, presentationTable, [presentationBindSlides, presentationSetShapeBinding]),
     ...bindingTools(wordprocessingBindings, wordprocessingTable, []),
     undo,
     redo,

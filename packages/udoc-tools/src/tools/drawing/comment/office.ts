@@ -35,14 +35,14 @@ export interface OfficeComments<
     /** The comments `address` names. Rejects with a `ToolError` for a place there isn't. */
     commentsAt(session: WasmSession, address: z.infer<z.ZodObject<Address>>): CommentsAt;
 
-    /** The fields of `add_comment`'s input that say what a comment is on, and where that is. */
+    /** The fields of `insert_comment`'s input that say what a comment is on, and where that is. */
     readonly anchor: Anchor;
     /** The codes of the `ToolError`s finding what a comment is on, and where, rejects with. */
     readonly anchorErrors: readonly AnchorCode[];
-    /** What a comment goes on, as `add_comment`'s description says it, a sentence or two. */
+    /** What a comment goes on, as `insert_comment`'s description says it, a sentence or two. */
     readonly commenting: string;
     /**
-     * The command inserting a comment on what `input`, `add_comment`'s, says
+     * The command inserting a comment on what `input`, `insert_comment`'s, says
      * it's on, by its anchor. Rejects with a `ToolError` for something there
      * isn't, before any comment is drafted.
      */

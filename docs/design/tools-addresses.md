@@ -7,7 +7,7 @@ Status: implemented.
 [Headers, footers, notes and the body across sections](#headers-footers-notes-and-the-body-across-sections)
 are for the reads alone so far: `read_text` takes them, `find_text` and
 `get_editor_state` give a header's and a footer's, and `get_structure` gives a
-heading's part across sections. The editing tools, `add_comment` and
+heading's part across sections. The editing tools, `insert_comment` and
 `list_comments` don't take them yet.
 
 ## What it follows
@@ -77,11 +77,11 @@ Replacing `Q3` in cell 2, 1 of a table in cell 3, 2 of a Word table:
 
 | Tools                        | Input                                                     |
 | ---------------------------- | --------------------------------------------------------- |
-| text tools, `add_comment`    | `at`, to a text; `start`, `end`, `quote`                  |
+| text tools, `insert_comment` | `at`, to a text; `start`, `end`, `quote`                  |
 | table tools                  | `at`, to what holds the table; `table`                    |
 | shape tools                  | `at`, to what holds them; `shapes`, or `drawings` in Word |
-| `set_shape_box`              | `at`, to the slide; `shape`                               |
-| `insert_table_rows`, columns | `row` and `column` for where they go, once `at`           |
+| `set_shape_transform`        | `at`, to the slide; `shape`                               |
+| `insert_rows`, columns       | `row` and `column` for where they go, once `at`           |
 | slide tools                  | `slides`, as today                                        |
 | the rest of comment tools    | `slide` in a presentation, nothing in Word, as today      |
 
@@ -180,7 +180,7 @@ those texts, which the briefing says they can't yet.
    text `at` reaches: only where `at` is a section's body at its top level,
    `[{ section }]`, and only to a section after it.
 7. **The tools that read or show a range take it**: `read_text`,
-   `render_text` and `read_text_properties`; and `add_comment`, a comment's
+   `render_text` and `read_text_properties`; and `insert_comment`, a comment's
    range being `insertCommentBetween`'s. The tools that change text keep to
    one text, as the engine edits one story at a time: their `end` takes no
    `section`, and their schema refuses one.
@@ -215,7 +215,7 @@ Built so far, for the reads: the first steps in `read_text`; `find_text`'s
 `at` for a header's or a footer's match, the engine's search walking no
 note's text, so none for a note; `get_editor_state`'s header and footer by id,
 with the pages they're on; and `end` naming its section in `read_text` and in a
-heading's part. `list_comments` and `add_comment` keep to one section's text.
+heading's part. `list_comments` and `insert_comment` keep to one section's text.
 
 ## Open questions
 

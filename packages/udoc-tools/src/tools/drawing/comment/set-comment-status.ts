@@ -4,7 +4,7 @@ import { defineTool } from "../../../tool.ts";
 import { commentsIn, type OfficeComments, threadIn, whereSaid } from "./office.ts";
 
 /** A comment thread resolved, or opened again. */
-export function setCommentResolved<
+export function setCommentStatus<
     Address extends z.ZodRawShape,
     Code extends string,
     Anchor extends z.ZodRawShape,
@@ -12,7 +12,7 @@ export function setCommentResolved<
     On extends z.ZodRawShape,
 >(office: OfficeComments<Address, Code, Anchor, AnchorCode, On>) {
     return defineTool({
-        name: "set_comment_resolved",
+        name: "set_comment_status",
         description:
             `Resolves a comment thread${whereSaid(office)}, as one step to undo, once what it asks is done, or ` +
             "with `resolved` false, opens it again. A resolved thread stays, with its replies, for whoever wants " +

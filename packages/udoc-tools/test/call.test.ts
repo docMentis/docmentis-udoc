@@ -48,16 +48,16 @@ test("a tool the document doesn't have is refused, naming those it has", async (
             "`find_and_replace_text`, " +
             "`insert_text`, `delete_text`, `replace_text`, `patch_character_properties`, " +
             "`clear_character_properties`, `patch_paragraph_properties`, `clear_paragraph_properties`, " +
-            "`indent_paragraphs`, `insert_table`, `set_table_cells`, `insert_table_rows`, `insert_table_columns`, `delete_table_rows`, " +
-            "`delete_table_columns`, `patch_cell_character_properties`, `patch_cell_paragraph_properties`, " +
-            "`insert_text_box`, `insert_shape`, `insert_line`, `set_shape_box`, `delete_shapes`, `set_shapes_hidden`, `set_shapes_fill`, `patch_shapes_line`, " +
-            "`set_shapes_geometry`, `patch_shapes_text_body_properties`, `insert_slide`, `duplicate_slides`, " +
-            "`move_slides`, `delete_slides`, " +
-            "`set_slides_hidden`, `set_slides_layout`, " +
-            "`add_comment`, `add_comment_reply`, `set_comment_resolved`, `delete_comments`, `make_template`, " +
-            "`bind_text`, `bind_table_rows`, `bind_slides`, `bind_shapes`, `rebind`, `add_binding_option`, " +
+            "`indent_paragraphs`, `insert_table`, `set_table_cells`, `insert_rows`, `insert_columns`, `delete_rows`, " +
+            "`delete_columns`, `patch_cell_character_properties`, `patch_cell_paragraph_properties`, " +
+            "`insert_text_box`, `insert_shape`, `insert_line`, `set_shape_transform`, `delete_shapes`, `set_shape_hidden`, `set_shape_fill`, `set_shape_line`, " +
+            "`set_shape_geometry`, `patch_shape_text_body_properties`, `create_slide`, `duplicate_slides`, " +
+            "`reorder_slides`, `delete_slides`, " +
+            "`set_slides_show`, `set_slides_layout`, " +
+            "`insert_comment`, `insert_comment_reply`, `set_comment_status`, `delete_comments`, `make_template`, " +
+            "`bind`, `bind_rows`, `bind_slides`, `set_shape_binding`, `rebind`, `add_binding_option`, " +
             "`delete_binding_option`, `unbind`, `set_sample_data`, " +
-            "`refresh_data`, `undo`, `redo`.",
+            "`apply_data`, `undo`, `redo`.",
     });
     await assert.rejects(callTool(sessionOf("image"), "find_text", { query: "Q3" }), {
         code: "notFound",

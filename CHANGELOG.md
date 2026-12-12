@@ -182,7 +182,7 @@ listed once, by package. Its major and minor version are those of the
   with the block as `read_cells` reads it; a formula is written as typed, one
   Excel wouldn't take included. It's the first tool that changes a
   workbook's cells: the agent could only comment on them before.
-- `insert_rows`, `insert_columns`, `delete_rows` and `delete_columns` insert
+- `create_rows`, `create_columns`, `delete_rows` and `delete_columns` insert
   and delete a workbook sheet's rows and columns, as Excel's Insert and
   Delete Sheet Rows and Columns do, formulas following the cells they read.
 - `patch_cell_properties` sets how a block of a workbook sheet's cells look,
@@ -191,13 +191,13 @@ listed once, by package. Its major and minor version are those of the
   cell's own format. `clear_cell_properties` takes them back to the
   workbook's default, as Clear Formats does. Each answers with the block as
   `read_cell_properties` reads it.
-- `set_columns_width` and `set_rows_height` set a workbook sheet's columns'
+- `resize_columns` and `resize_rows` set a workbook sheet's columns'
   width and rows' height in points, as Excel's Column Width and Row Height
   do, or take them back to the sheet's, and answer with the sizes after.
 - `merge_cells` and `unmerge_cells` merge a block of a workbook sheet's
   cells, as Excel's Merge Cells, Merge Across and Merge & Center do, and
   take merges away, as Unmerge Cells does.
-- `insert_sheet`, `rename_sheet`, `move_sheets`, `set_sheets_hidden` and
+- `create_worksheet`, `rename_sheet`, `reorder_sheets`, `set_sheets_state` and
   `delete_sheets` insert, rename, move, hide and delete a workbook's sheets, as
   Excel's sheet tab does, formulas following a renamed sheet and referring
   to `#REF!` for a deleted one.
@@ -214,12 +214,21 @@ listed once, by package. Its major and minor version are those of the
 
 #### Changed
 
-- `add_slide`, `add_table_rows` and `add_table_columns` are now
-  `insert_slide`, `insert_table_rows` and `insert_table_columns`, under the
-  old names no longer. A tool that makes something at a place in the
-  document's order, moving what's after it along, is named `insert_`, as
-  `insert_text` and `insert_rows` are; `add_` is left to what's attached
-  without moving anything: a comment, a reply, a binding option.
+- A tool that runs one engine command is named after it now, and the old
+  names are gone: `add_slide` is `create_slide`, `move_slides`
+  `reorder_slides`, `set_slides_hidden` `set_slides_show`, `bind_shapes`
+  `set_shape_binding`, `set_shape_box` `set_shape_transform`,
+  `set_shapes_hidden` `set_shape_hidden`, `set_shapes_fill`
+  `set_shape_fill`, `patch_shapes_line` `set_shape_line`,
+  `patch_shapes_text_body_properties` `patch_shape_text_body_properties`,
+  `set_shapes_geometry` `set_shape_geometry`, `add_table_rows`
+  `insert_rows`, `add_table_columns` `insert_columns`, `delete_table_rows`
+  `delete_rows`, `delete_table_columns` `delete_columns`,
+  `bind_table_rows` `bind_rows`, `bind_text` `bind`, `refresh_data`
+  `apply_data`, `set_paragraph_style` `apply_paragraph_style`,
+  `add_comment` `insert_comment`, `add_comment_reply`
+  `insert_comment_reply` and `set_comment_resolved` `set_comment_status`.
+  A tool composing several commands keeps a name for what it does.
 
 ## [0.9.1] - 2026-12-11
 

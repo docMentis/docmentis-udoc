@@ -5,7 +5,7 @@ import { defineTool } from "../../../tool.ts";
 import { commentIds, type OfficeComments } from "./office.ts";
 
 /** A comment thread opened on what the input says it's on. */
-export function addComment<
+export function insertComment<
     Address extends z.ZodRawShape,
     Code extends string,
     Anchor extends z.ZodRawShape,
@@ -13,7 +13,7 @@ export function addComment<
     On extends z.ZodRawShape,
 >(office: OfficeComments<Address, Code, Anchor, AnchorCode, On>) {
     return defineTool({
-        name: "add_comment",
+        name: "insert_comment",
         description:
             `Leaves a comment, as one step to undo, signed with your name: ${office.commenting} The people ` +
             "working on the document see it beside what it's on, and answer it there. Leave one when you're asked " +

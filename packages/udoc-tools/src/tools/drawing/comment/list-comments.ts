@@ -18,8 +18,8 @@ export function listComments<
         description:
             `Lists the comment threads ${office.listed}: those the people working on it leave each other, and ` +
             `you. Each says who wrote it, when, what it says, and ${office.said}; with its replies, oldest ` +
-            "first. Resolved threads are left out unless `resolved` asks for them. add_comment_reply answers one, " +
-            "and set_comment_resolved resolves it.",
+            "first. Resolved threads are left out unless `resolved` asks for them. insert_comment_reply answers one, " +
+            "and set_comment_status resolves it.",
         input: z.strictObject({
             resolved: z.boolean().default(false).describe("List resolved threads too."),
         }),

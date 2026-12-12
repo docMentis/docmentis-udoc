@@ -232,7 +232,7 @@ test("live: the sample workbook's cells, and a comment added on one", live, asyn
             "NASA Airborne Science Program 6-Month Schedule starting January 2026 (generated 3/27/2026)",
         ]);
         assert.ok((read.merged ?? []).length > 0);
-        await callTool(session, "add_comment", { sheet, cell: "B1", text: "Which year?" }, { agentName: "Claude" });
+        await callTool(session, "insert_comment", { sheet, cell: "B1", text: "Which year?" }, { agentName: "Claude" });
         const [first] = (await callTool(session, "read_cells", { sheet, range: "B1" })).rows;
         assert.deepEqual(first?.comments, { B: "Which year?" });
     });

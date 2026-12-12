@@ -11,8 +11,8 @@ import { type ShapeRead, slideShape, slideShapesRead } from "./read-slides.ts";
 import { shapeOn } from "./shapes.ts";
 
 /** A shape moved, sized or turned on its slide, to a box as read_slides gives one. */
-export const presentationSetShapeBox = defineTool({
-    name: "set_shape_box",
+export const presentationSetShapeTransform = defineTool({
+    name: "set_shape_transform",
     description:
         "Moves, sizes or turns a shape on its slide, as one step to undo: its box as read_slides gives it, each of " +
         "`x`, `y`, `width`, `height` and `rotation` that's given set and the rest kept, in points from the slide's " +

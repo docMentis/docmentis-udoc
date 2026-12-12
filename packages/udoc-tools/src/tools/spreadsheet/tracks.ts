@@ -147,7 +147,7 @@ const tracksOutput = z.object({
 function insertTracks<Shape extends z.ZodRawShape, Plural extends "rows" | "columns">(axis: Axis<Shape, Plural>) {
     const { key, plural } = axis;
     return defineTool({
-        name: `insert_${plural}`,
+        name: `create_${plural}`,
         description:
             `Inserts empty ${plural} into a sheet, as one step to undo, as Excel's ${axis.excel.insert} does: ` +
             `${axis.beside} the ${key} given, which moves ${axis.on} with every ${key} ${axis.past} it, the first ` +
@@ -262,10 +262,10 @@ function usedAfter(session: WasmSession, name: string, id: string): Omit<z.infer
 }
 
 /** Empty rows inserted into a sheet. */
-export const spreadsheetInsertRows = insertTracks(rows);
+export const spreadsheetCreateRows = insertTracks(rows);
 
 /** Empty columns inserted into a sheet. */
-export const spreadsheetInsertColumns = insertTracks(columns);
+export const spreadsheetCreateColumns = insertTracks(columns);
 
 /** Rows deleted from a sheet. */
 export const spreadsheetDeleteRows = deleteTracks(rows);
@@ -274,8 +274,8 @@ export const spreadsheetDeleteRows = deleteTracks(rows);
 export const spreadsheetDeleteColumns = deleteTracks(columns);
 
 /** Columns' width set, as Excel's Column Width sets it. */
-export const spreadsheetSetColumnsWidth = defineTool({
-    name: "set_columns_width",
+export const spreadsheetResizeColumns = defineTool({
+    name: "resize_columns",
     description:
         "Sets columns' width, as one step to undo, as Excel's Column Width does: `count` columns from the one " +
         "given, each `width` points wide, to within a point, or the sheet's default width. A hidden column " +
@@ -308,8 +308,8 @@ export const spreadsheetSetColumnsWidth = defineTool({
 });
 
 /** Rows' height set, as Excel's Row Height sets it, or taken away, leaving the sheet's. */
-export const spreadsheetSetRowsHeight = defineTool({
-    name: "set_rows_height",
+export const spreadsheetResizeRows = defineTool({
+    name: "resize_rows",
     description:
         "Sets rows' height, as one step to undo: `count` rows from the one given, each `height` points tall, " +
         "a height its content doesn't change, as Excel's Row Height does; or none of their own, so each takes " +

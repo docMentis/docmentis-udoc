@@ -371,8 +371,8 @@ test(
             ]);
 
             const shapes = { at: [{ slide: slide.id }] as [{ slide: string }], shapes: [shape.id] };
-            await callTool(session, "set_shapes_fill", { ...shapes, fill: "accent1" });
-            await callTool(session, "patch_shapes_line", { ...shapes, color: "#FF0000", width: 2, dash: "dash" });
+            await callTool(session, "set_shape_fill", { ...shapes, fill: "accent1" });
+            await callTool(session, "set_shape_line", { ...shapes, color: "#FF0000", width: 2, dash: "dash" });
             const answer = await callTool(session, "read_shape_properties", shapes);
             assert.ok("shapes" in answer);
             const [read] = answer.shapes;

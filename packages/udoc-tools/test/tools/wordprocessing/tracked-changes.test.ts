@@ -166,7 +166,7 @@ test("while the editor tracks changes, every edit is a tracked change, `track` o
         context,
     );
     assert.equal(trackedIn(inserted), true);
-    const rows = await callTool(session, "insert_table_rows", { at: body, table: "table" }, context);
+    const rows = await callTool(session, "insert_rows", { at: body, table: "table" }, context);
     assert.equal(trackedIn(rows), true);
     assert.ok("insertRows" in (inBody(commands[1])["editTable"] as { command: object }).command);
     const deleted = await callTool(
@@ -191,37 +191,37 @@ test("while the editor tracks changes, a tool Track Changes can't record refuses
         );
     const box = { at: [{ section: "section1" }] as SectionTextPath, drawings: ["box"] };
     await refused(
-        callTool(session, "insert_table_columns", { at: body, table: "table" }),
+        callTool(session, "insert_columns", { at: body, table: "table" }),
         "untrackable",
         untrackable("insertColumns"),
     );
     await refused(
-        callTool(session, "delete_table_columns", { at: body, table: "table", columns: [1] }),
+        callTool(session, "delete_columns", { at: body, table: "table", columns: [1] }),
         "untrackable",
         untrackable("deleteColumns"),
     );
     await refused(
-        callTool(session, "set_shapes_fill", { ...box, fill: "#FF0000" }),
+        callTool(session, "set_shape_fill", { ...box, fill: "#FF0000" }),
         "untrackable",
         untrackable("setShapeFill"),
     );
     await refused(
-        callTool(session, "set_shapes_hidden", { ...box, hidden: true }),
+        callTool(session, "set_shape_hidden", { ...box, hidden: true }),
         "untrackable",
         untrackable("setShapeHidden"),
     );
     await refused(
-        callTool(session, "patch_shapes_line", { ...box, width: 2 }),
+        callTool(session, "set_shape_line", { ...box, width: 2 }),
         "untrackable",
         untrackable("setShapeLine"),
     );
     await refused(
-        callTool(session, "set_shapes_geometry", { ...box, geometry: "ellipse" }),
+        callTool(session, "set_shape_geometry", { ...box, geometry: "ellipse" }),
         "untrackable",
         untrackable("setShapeGeometry"),
     );
     await refused(
-        callTool(session, "patch_shapes_text_body_properties", { ...box, anchor: "middle" }),
+        callTool(session, "patch_shape_text_body_properties", { ...box, anchor: "middle" }),
         "untrackable",
         untrackable("patchShapeTextBodyProperties"),
     );
@@ -229,7 +229,7 @@ test("while the editor tracks changes, a tool Track Changes can't record refuses
 
     // With Track Changes off, each edits as ever.
     const off = documentOf();
-    await callTool(off.session, "insert_table_columns", { at: body, table: "table" });
+    await callTool(off.session, "insert_columns", { at: body, table: "table" });
     assert.equal(off.commands.length, 1);
     assert.equal(revisionOf(off.commands[0]), undefined);
 });
@@ -442,10 +442,10 @@ test(
                 true,
             );
             const tabled = was.blocks.find(({ kind }) => kind === "table")!;
-            const rows = await callTool(session, "insert_table_rows", { at, table: tabled.table! }, context);
+            const rows = await callTool(session, "insert_rows", { at, table: tabled.table! }, context);
             assert.equal(trackedIn(rows), true);
             await refused(
-                callTool(session, "insert_table_columns", { at, table: tabled.table! }, context),
+                callTool(session, "insert_columns", { at, table: tabled.table! }, context),
                 "untrackable",
                 /`insertColumns`/u,
             );

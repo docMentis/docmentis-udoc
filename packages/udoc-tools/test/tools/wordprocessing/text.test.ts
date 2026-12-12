@@ -510,21 +510,21 @@ test("the properties patched and cleared, as the Text tab sets them, a Word docu
     assert.equal(steps.length, 6);
 });
 
-test("indent_paragraphs and set_paragraph_style act on the paragraphs a range touches, a style by name or id", async () => {
+test("indent_paragraphs and apply_paragraph_style act on the paragraphs a range touches, a style by name or id", async () => {
     const { session, commands } = document();
     const first = { at: [{ section: "section0" }] as SectionTextPath, ...range(6, 22) };
     assert.deepEqual(editOnly(await callTool(session, "indent_paragraphs", { ...first, levels: 2 })), {
         version: VERSION,
     });
-    assert.deepEqual(editOnly(await callTool(session, "set_paragraph_style", { ...first, style: "HEADING 1" })), {
+    assert.deepEqual(editOnly(await callTool(session, "apply_paragraph_style", { ...first, style: "HEADING 1" })), {
         version: VERSION,
     });
-    await callTool(session, "set_paragraph_style", {
+    await callTool(session, "apply_paragraph_style", {
         at: [{ section: "section0" }],
         quote: "Last",
         style: "ListBullet",
     });
-    await callTool(session, "set_paragraph_style", {
+    await callTool(session, "apply_paragraph_style", {
         at: [{ section: "section0" }, { table: "table", row: 2, column: 2 }],
         style: "normal",
     });
@@ -536,12 +536,12 @@ test("indent_paragraphs and set_paragraph_style act on the paragraphs a range to
         inCell("r1", "c1", { applyParagraphStyle: { range: { start: 0, end: 2 }, style: "Normal" } }),
     ]);
     await refused(
-        callTool(session, "set_paragraph_style", { ...first, style: "Title" }),
+        callTool(session, "apply_paragraph_style", { ...first, style: "Title" }),
         "no_style",
         /^The document has no paragraph style named `Title`\. Those in its style gallery: `Normal`, `heading 1`\.$/u,
     );
     await refused(
-        callTool(session, "set_paragraph_style", { at: [{ section: "section0" }], style: "Normal" }),
+        callTool(session, "apply_paragraph_style", { at: [{ section: "section0" }], style: "Normal" }),
         "bad_range",
         /^Give the `start` and `end` of the paragraphs to style, or a `quote`\.$/u,
     );
@@ -566,7 +566,7 @@ test(
             // The range it wrote, without the version beside it.
             const words = { start, end };
             // A style clears the properties set on the text, so it goes first.
-            await callTool(session, "set_paragraph_style", { at: [{ section }], ...words, style: "heading 2" });
+            await callTool(session, "apply_paragraph_style", { at: [{ section }], ...words, style: "heading 2" });
             await callTool(session, "patch_character_properties", { at: [{ section }], ...words, bold: true });
             const tabled = was.blocks.find(({ kind }) => kind === "table")!;
             await callTool(session, "replace_text", {
