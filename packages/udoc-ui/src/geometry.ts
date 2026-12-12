@@ -486,14 +486,14 @@ export type TextEditKind =
     | "applyParagraphStyle"
     | "acceptRevisions"
     | "rejectRevisions"
-    | "bind"
-    | "rebind"
-    | "unbind"
-    | "insertBindingOption"
-    | "insertBindingOtherwise"
-    | "deleteBindingOption"
-    | "deleteBindingOtherwise"
-    | "rebindOption";
+    | "bindText"
+    | "rebindText"
+    | "unbindText"
+    | "createTextBindingOption"
+    | "createTextBindingOtherwise"
+    | "deleteTextBindingOption"
+    | "deleteTextBindingOtherwise"
+    | "rebindTextBindingOption";
 
 /**
  * Whether `caps` allows the text edit `kind` — the text cousin of

@@ -1986,29 +1986,29 @@ export type SelectionEdit =
      *  around the characters a range within a paragraph covers, around the
      *  paragraphs a range across a paragraph's end touches, or at a caret one
      *  holding its placeholder. Offered in a template's text alone. */
-    | { family: "text"; kind: "bind"; binding: Binding }
+    | { family: "text"; kind: "bindText"; binding: Binding }
     /** Text: bind the binding place `bindingPlace`, in the selected text, by
      *  `binding` instead. */
-    | { family: "text"; kind: "rebind"; bindingPlace: TextBindingId; binding: Binding }
+    | { family: "text"; kind: "rebindText"; bindingPlace: TextBindingId; binding: Binding }
     /** Text: dissolve the binding place `bindingPlace`, in the selected text,
      *  keeping its content. */
-    | { family: "text"; kind: "unbind"; bindingPlace: TextBindingId }
-    /** Text: insert `binding`, an option kept for its values, into the choice
+    | { family: "text"; kind: "unbindText"; bindingPlace: TextBindingId }
+    /** Text: create `binding`, an option kept for its values, in the choice
      *  `choice`, in the selected text, holding its placeholder: before the
      *  choice's otherwise, or last where it has none. */
-    | { family: "text"; kind: "insertBindingOption"; choice: TextBindingId; binding: BindingOption }
-    /** Text: insert an otherwise into the choice `choice`, in the selected text,
+    | { family: "text"; kind: "createTextBindingOption"; choice: TextBindingId; binding: BindingOption }
+    /** Text: create an otherwise in the choice `choice`, in the selected text,
      *  holding its placeholder, after its options. Declined where it holds one. */
-    | { family: "text"; kind: "insertBindingOtherwise"; choice: TextBindingId }
+    | { family: "text"; kind: "createTextBindingOtherwise"; choice: TextBindingId }
     /** Text: delete the option `option`, in the selected text, from its
      *  choice with all it holds. A choice keeps an option or its otherwise. */
-    | { family: "text"; kind: "deleteBindingOption"; option: TextBindingId }
+    | { family: "text"; kind: "deleteTextBindingOption"; option: TextBindingId }
     /** Text: delete the otherwise `otherwise`, in the selected text, from its
      *  choice with all it holds. Declined for a choice holding no option. */
-    | { family: "text"; kind: "deleteBindingOtherwise"; otherwise: TextBindingId }
+    | { family: "text"; kind: "deleteTextBindingOtherwise"; otherwise: TextBindingId }
     /** Text: keep the option `option`, in the selected text, for the values
      *  `binding` instead. */
-    | { family: "text"; kind: "rebindOption"; option: TextBindingId; binding: BindingOption }
+    | { family: "text"; kind: "rebindTextBindingOption"; option: TextBindingId; binding: BindingOption }
     /** Shapes: make each selected whole shape a binding place binding
      *  `binding` — so far a condition, which a fill shows the shape by or hides
      *  it by. Offered in a template alone. */
@@ -2085,19 +2085,19 @@ export type SelectionEdit =
     /** Presentation, a template: take the slide binding place `bindingPlace`'s
      *  marks off its slides, every slide staying. */
     | { family: "slide"; kind: "unbindSlides"; bindingPlace: SlideBindingId }
-    /** Presentation, a template: add to the choice of slides `choice` an
+    /** Presentation, a template: create in the choice of slides `choice` an
      *  option kept for `binding`'s values, after its last option and before its
      *  otherwise, holding a copy of its last option's slides. */
-    | { family: "slide"; kind: "addSlideBindingOption"; choice: SlideBindingId; binding: BindingOption }
-    /** Presentation, a template: add an otherwise to the choice of slides
+    | { family: "slide"; kind: "createSlideBindingOption"; choice: SlideBindingId; binding: BindingOption }
+    /** Presentation, a template: create an otherwise in the choice of slides
      *  `choice`, last, holding a copy of its last option's slides. */
-    | { family: "slide"; kind: "addSlideBindingOtherwise"; choice: SlideBindingId }
+    | { family: "slide"; kind: "createSlideBindingOtherwise"; choice: SlideBindingId }
     /** Presentation, a template: take the option `option` of a choice of
      *  slides out, with its slides; a choice keeps its last part. */
-    | { family: "slide"; kind: "removeSlideBindingOption"; option: SlideBindingId }
+    | { family: "slide"; kind: "deleteSlideBindingOption"; option: SlideBindingId }
     /** Presentation, a template: take the otherwise `otherwise` of a choice of
      *  slides out, with its slides; a choice keeps its last part. */
-    | { family: "slide"; kind: "removeSlideBindingOtherwise"; otherwise: SlideBindingId }
+    | { family: "slide"; kind: "deleteSlideBindingOtherwise"; otherwise: SlideBindingId }
     // A deck's sections — the edits of a section selection, picked by the
     // headers in the thumbnails.
     /** Presentation: rename the selected section. */

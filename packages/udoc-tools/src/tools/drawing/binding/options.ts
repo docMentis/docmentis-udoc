@@ -173,12 +173,9 @@ export function addBindingOption<
                 }
                 const id = mint();
                 const command = placeEdit(session, office, finder, place, {
-                    text: {
-                        insertBindingOption: {
-                            choice,
-                            option: option ? { option: { id, binding: option } } : { otherwise: { id } },
-                        },
-                    },
+                    text: option
+                        ? { createTextBindingOption: { choice, option: { id, binding: option } } }
+                        : { createTextBindingOtherwise: { choice, otherwise: { id } } },
                     rows: option
                         ? { createRowBindingOption: { choice, id, binding: option } }
                         : { createRowBindingOtherwise: { choice, id } },
@@ -254,8 +251,12 @@ export function deleteBindingOption<
                 choices.add(refId(place.ref));
                 const otherwise = kindOf(option.binding) === "otherwise";
                 const command = placeEdit(session, office, finder, place, {
-                    text: { deleteBindingOption: { option: id } },
-                    rows: { deleteRowBindingOption: { option: id } },
+                    text: otherwise
+                        ? { deleteTextBindingOtherwise: { otherwise: id } }
+                        : { deleteTextBindingOption: { option: id } },
+                    rows: otherwise
+                        ? { deleteRowBindingOtherwise: { otherwise: id } }
+                        : { deleteRowBindingOption: { option: id } },
                     slides: otherwise
                         ? { deleteSlideBindingOtherwise: { otherwise: id } }
                         : { deleteSlideBindingOption: { option: id } },

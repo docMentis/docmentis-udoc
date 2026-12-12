@@ -319,11 +319,11 @@ export function editMode(options: UDocEditorOptions): EditMode {
                 onAddOption: (option) =>
                     choiceId === null
                         ? Promise.resolve(null)
-                        : edit({ family: "table", kind: "insertRowBindingOption", choice: choiceId, binding: option }),
+                        : edit({ family: "table", kind: "createRowBindingOption", choice: choiceId, binding: option }),
                 onAddOtherwise: () =>
                     choiceId === null
                         ? Promise.resolve(null)
-                        : edit({ family: "table", kind: "insertRowBindingOtherwise", choice: choiceId }),
+                        : edit({ family: "table", kind: "createRowBindingOtherwise", choice: choiceId }),
                 onRemoveAlternative: async (removed) => {
                     const part = alternativeId("option" in removed ? removed.option : removed.otherwise);
                     const choice = await edit(
@@ -402,7 +402,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
                     await mounted.commit(() =>
                         mounted.client.executeOnSelection({
                             family: "text",
-                            kind: "insertBindingOption",
+                            kind: "createTextBindingOption",
                             choice: choiceId,
                             binding: option,
                         }),
@@ -415,7 +415,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
                     await mounted.commit(() =>
                         mounted.client.executeOnSelection({
                             family: "text",
-                            kind: "insertBindingOtherwise",
+                            kind: "createTextBindingOtherwise",
                             choice: choiceId,
                         }),
                     );
@@ -429,10 +429,10 @@ export function editMode(options: UDocEditorOptions): EditMode {
                     await mounted.commit(() =>
                         mounted.client.executeOnSelection(
                             "option" in removed
-                                ? { family: "text", kind: "deleteBindingOption", option: alternative.text.id }
+                                ? { family: "text", kind: "deleteTextBindingOption", option: alternative.text.id }
                                 : {
                                       family: "text",
-                                      kind: "deleteBindingOtherwise",
+                                      kind: "deleteTextBindingOtherwise",
                                       otherwise: alternative.text.id,
                                   },
                         ),
@@ -449,7 +449,12 @@ export function editMode(options: UDocEditorOptions): EditMode {
                     if ("otherwise" in binding) return done();
                     const edit =
                         "option" in binding
-                            ? ({ family: "text", kind: "rebindOption", option: id, binding: binding.option } as const)
+                            ? ({
+                                  family: "text",
+                                  kind: "rebindTextBindingOption",
+                                  option: id,
+                                  binding: binding.option,
+                              } as const)
                             : bindingPlace.geometry.level === "shape"
                               ? "condition" in binding
                                   ? ({
@@ -459,7 +464,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
                                         binding: { condition: binding.condition },
                                     } as const)
                                   : null
-                              : ({ family: "text", kind: "rebind", bindingPlace: id, binding } as const);
+                              : ({ family: "text", kind: "rebindText", bindingPlace: id, binding } as const);
                     if (edit) await mounted.commit(() => mounted.client.executeOnSelection(edit));
                     done();
                 },
@@ -471,7 +476,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
                                   mounted.client.executeOnSelection(
                                       bindingPlace.geometry.level === "shape"
                                           ? { family: "shape", kind: "unbindShape", shape: id }
-                                          : { family: "text", kind: "unbind", bindingPlace: id },
+                                          : { family: "text", kind: "unbindText", bindingPlace: id },
                                   ),
                               )
                               .then(done),
@@ -533,17 +538,17 @@ export function editMode(options: UDocEditorOptions): EditMode {
             onAddOption: (option) =>
                 choiceId === null
                     ? Promise.resolve(null)
-                    : edit({ family: "slide", kind: "addSlideBindingOption", choice: choiceId, binding: option }),
+                    : edit({ family: "slide", kind: "createSlideBindingOption", choice: choiceId, binding: option }),
             onAddOtherwise: () =>
                 choiceId === null
                     ? Promise.resolve(null)
-                    : edit({ family: "slide", kind: "addSlideBindingOtherwise", choice: choiceId }),
+                    : edit({ family: "slide", kind: "createSlideBindingOtherwise", choice: choiceId }),
             onRemoveAlternative: async (removed) => {
                 const part = alternativeId("option" in removed ? removed.option : removed.otherwise);
                 const choice = await edit(
                     "option" in removed
-                        ? { family: "slide", kind: "removeSlideBindingOption", option: part }
-                        : { family: "slide", kind: "removeSlideBindingOtherwise", otherwise: part },
+                        ? { family: "slide", kind: "deleteSlideBindingOption", option: part }
+                        : { family: "slide", kind: "deleteSlideBindingOtherwise", otherwise: part },
                 );
                 // The part the popover is for gone with it, it closes.
                 if (part === id) return null;

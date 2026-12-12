@@ -61,6 +61,33 @@ listed once, by package. Its major and minor version are those of the
       `setObjectNonstrokingStyle` and `setObjectStrokingStyle`.
     - A deck's and a Word document's `automation` command is `editAutomation`.
       The top-level `automation` command is unchanged.
+- A choice's options and its otherwise are now created and deleted the same
+  way in text, in a table's rows and on slides, by commands and selection
+  edits of the same names:
+    - The text command `insertBindingOption` is `createTextBindingOption`,
+      taking `option: { id, binding }`, for an option, and
+      `createTextBindingOtherwise`, taking `otherwise: { id }`, for an
+      otherwise. `deleteBindingOption` is `deleteTextBindingOption` and
+      `deleteTextBindingOtherwise`, and `reorderBindingOption` is
+      `reorderTextBindingOption`.
+    - The table command `deleteRowBindingOtherwise` takes an otherwise out,
+      which `deleteRowBindingOption` no longer does.
+    - Deleting an option by an otherwise's id, or an otherwise by an option's,
+      is an error.
+    - The text selection edits `bind`, `rebind` and `unbind` are `bindText`,
+      `rebindText` and `unbindText`; `insertBindingOption`,
+      `insertBindingOtherwise`, `deleteBindingOption`, `deleteBindingOtherwise`
+      and `rebindOption` are `createTextBindingOption`,
+      `createTextBindingOtherwise`, `deleteTextBindingOption`,
+      `deleteTextBindingOtherwise` and `rebindTextBindingOption`.
+    - The table selection edits `insertRowBindingOption` and
+      `insertRowBindingOtherwise` are `createRowBindingOption` and
+      `createRowBindingOtherwise`.
+    - The slide selection edits `addSlideBindingOption`,
+      `addSlideBindingOtherwise`, `removeSlideBindingOption` and
+      `removeSlideBindingOtherwise` are `createSlideBindingOption`,
+      `createSlideBindingOtherwise`, `deleteSlideBindingOption` and
+      `deleteSlideBindingOtherwise`.
 
 #### Fixed
 

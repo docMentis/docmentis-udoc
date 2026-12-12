@@ -250,9 +250,11 @@ const TEXT_RECORDS = recordable<TextCommand>()([
     "unwrapMarkup",
     "bindText",
     "unbindText",
-    "insertBindingOption",
-    "reorderBindingOption",
-    "deleteBindingOption",
+    "createTextBindingOption",
+    "createTextBindingOtherwise",
+    "reorderTextBindingOption",
+    "deleteTextBindingOption",
+    "deleteTextBindingOtherwise",
 ]);
 
 const TABLE_RECORDS = recordable<TableCommand>()([

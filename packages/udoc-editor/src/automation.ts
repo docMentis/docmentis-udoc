@@ -170,7 +170,7 @@ async function insertBinding(
         host.client.executeOnSelection(
             ofShapes && shapeBinding
                 ? { family: "shape", kind: "bindShapes", binding: shapeBinding }
-                : { family: "text", kind: "bind", binding: made },
+                : { family: "text", kind: "bindText", binding: made },
         ),
     );
     await bindingPlaces.edit(made);
@@ -216,7 +216,7 @@ function insertCommand(
         },
         enabledWhen: (c) =>
             template(c) &&
-            (allowsTextEdit(c.selection, "bind") ||
+            (allowsTextEdit(c.selection, "bindText") ||
                 (takes.shapes && allowsEdit(c.selection, "shape.bindShapes")) ||
                 (takes.slides && allowsEdit(c.selection, "slide.bindSlides")) ||
                 (takes.rows && allowsEdit(c.selection, "table.bindRows"))),
