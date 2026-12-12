@@ -16,7 +16,15 @@ heights, is in the engine's Project Layout doc.
   Gantt, with `goToPlane`.
 - **A splitter** on the pane's left edge sets the table's width, by drag or
   by the arrow keys, leaving each pane at least 40 px. A schedule opens with
-  its table as wide as its columns, up to 55% of the row.
+  its table as wide as its columns, up to 55% of the row. While the canvas
+  waits for the frame at its new width, it doesn't shift the old frame to
+  re-centre a table narrower than the pane, as it does a page: the engine
+  keeps the table at the pane's top-left, so the shift would jump back.
+- **The brand decal** goes in the Gantt's corner, the view's bottom-right:
+  the engine paints it on the Gantt's viewer, held in by the bars' thickness
+  (`setBrandingInset`), and reports its rect (`onBrandingRect`), over which
+  the pane lays the attribution link. A Gantt too narrow for it hands it
+  back to the table's canvas.
 
 ## Scrolling and zoom
 

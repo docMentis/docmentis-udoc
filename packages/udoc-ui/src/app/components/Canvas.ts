@@ -812,13 +812,14 @@ function room(s: UIState, axis: "x" | "y", size: number): number {
 /**
  * Whether the engine centres the content of `s` along `axis`, painted in a
  * pane `size` along it: it fits the pane's span there, on a plane that
- * centres — not a pageless word document's, held at the pane's top-left as a
- * sheet's grid is. Centred content re-centres as the pane's span changes;
- * content that overflows it keeps its scroll, its near edge riding the pane's.
+ * centres — not a pageless word document's or a schedule's table, held at the
+ * pane's top-left as a sheet's grid is. Centred content re-centres as the
+ * pane's span changes; content that overflows it keeps its scroll, its near
+ * edge riding the pane's.
  */
 function centredOn(s: UIState, axis: "x" | "y", size: number): boolean {
     const z = renderZoom(s);
-    if (z <= 0 || showsPageless(s)) return false;
+    if (z <= 0 || showsPageless(s) || s.docType === "project") return false;
     const extent = axis === "y" ? s.scrollSize.height : s.scrollSize.width;
     return extent <= visibleSpan(s, axis, size) / (z * cssPxPerPt(viewDpi(s))) + PAGE_EDGE_EPSILON;
 }
@@ -840,6 +841,39 @@ function zoomFollows(s: UIState, axis: "x" | "y", painted: PaneSize, next: numbe
     const before = room(s, axis, painted[axis]);
     const after = room(s, axis, next);
     return mode === "both" ? Math.min(before, after) <= across : Math.max(before, after) >= across;
+}
+
+/**
+ * The "Powered by docMentis" attribution link: a transparent click target the
+ * host lays over the mark the engine paints in a viewer's corner, hidden until
+ * the mark's rect is known — see {@link placeBrandingLink}. A press over it
+ * must not start a canvas gesture, so it swallows `pointerdown`.
+ */
+export function createBrandingLink(i18n: I18n): HTMLAnchorElement {
+    const link = document.createElement("a");
+    link.className = "udoc-ui__branding";
+    link.href = "https://docmentis.com";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.title = i18n.t("branding.title");
+    link.setAttribute("aria-label", i18n.t("branding.label"));
+    link.style.display = "none";
+    link.addEventListener("pointerdown", (e) => e.stopPropagation());
+    return link;
+}
+
+/** Lay `link` over the mark at `rect`, CSS px in its viewer's canvas host, or
+ *  hide it where the viewer carries no mark (`null`). */
+export function placeBrandingLink(link: HTMLAnchorElement, rect: Rect | null): void {
+    if (!rect) {
+        link.style.display = "none";
+        return;
+    }
+    link.style.left = `${rect.x}px`;
+    link.style.top = `${rect.y}px`;
+    link.style.width = `${rect.width}px`;
+    link.style.height = `${rect.height}px`;
+    link.style.display = "block";
 }
 
 export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHooks = {}) {
@@ -1047,17 +1081,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
 
     // The "Powered by docMentis" attribution: the mark itself is painted into
     // the canvas by the engine; this is the transparent click target laid over
-    // it (the engine streams its CSS rect via `onBrandingRect`). A press over it
-    // must not start a canvas gesture, so it swallows `pointerdown`.
-    const brandingLink = document.createElement("a");
-    brandingLink.className = "udoc-ui__branding";
-    brandingLink.href = "https://docmentis.com";
-    brandingLink.target = "_blank";
-    brandingLink.rel = "noopener noreferrer";
-    brandingLink.title = i18n.t("branding.title");
-    brandingLink.setAttribute("aria-label", i18n.t("branding.label"));
-    brandingLink.style.display = "none";
-    brandingLink.addEventListener("pointerdown", (e) => e.stopPropagation());
+    // it (the engine streams its CSS rect via `onBrandingRect`).
+    const brandingLink = createBrandingLink(i18n);
     el.appendChild(brandingLink);
 
     // The repaint-area box (developer option "Show Repaint Area"): an outline
@@ -2303,15 +2328,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             annotationHover.setBrandingRect(rect);
             selection.setBrandingRect(rect);
             renderOverlays({ views: lastViews, scale: lastScale, branding: rect, sheet: lastSheet });
-            if (!rect) {
-                brandingLink.style.display = "none";
-                return;
-            }
-            brandingLink.style.left = `${rect.x}px`;
-            brandingLink.style.top = `${rect.y}px`;
-            brandingLink.style.width = `${rect.width}px`;
-            brandingLink.style.height = `${rect.height}px`;
-            brandingLink.style.display = "block";
+            placeBrandingLink(brandingLink, rect);
         });
         cleanups.push(offBranding);
 

@@ -8,7 +8,7 @@ import type { Action } from "../actions.js";
 import type { UIState } from "../state.js";
 import { renderZoom, viewDpi } from "../state.js";
 import type { I18n } from "../i18n/index.js";
-import { DRAG_THRESHOLD } from "./Canvas.js";
+import { DRAG_THRESHOLD, createBrandingLink, placeBrandingLink } from "./Canvas.js";
 import { GuideBands, scheduleText } from "./GuideBands.js";
 import { ResizeCover } from "./ResizeCover.js";
 import { SCROLLBAR_THICKNESS_PX, createScrollbar, thumbPlacement } from "./Scrollbar.js";
@@ -84,7 +84,10 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     const thumb = document.createElement("div");
     thumb.className = "udoc-ui__scrollbar-thumb";
     track.appendChild(thumb);
-    host.append(canvas, track);
+    // The attribution link over the mark the engine paints in the Gantt's
+    // corner: a schedule's goes there, at the view's bottom-right.
+    const brandingLink = createBrandingLink(i18n);
+    host.append(canvas, track, brandingLink);
     el.append(bandCorner, bandTop, bandLeft, layers.top, layers.left, host, layers.pane, splitter);
     const resizeCover = new ResizeCover(canvas);
 
@@ -377,6 +380,9 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
                     opened = false;
                     applyTableWidth();
                     void viewer.goToPlane(GANTT_PLANE);
+                    // The brand decal goes in the Gantt's corner, clear of the
+                    // bars over the pane's right and bottom edges.
+                    viewer.setBrandingInset(SCROLLBAR_THICKNESS_PX);
                     sendViewport();
                 },
             ),
@@ -403,6 +409,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
                 if (!opened && next.plane === GANTT_PLANE) openGantt();
             }),
         );
+        cleanups.push(viewer.onBrandingRect((rect) => placeBrandingLink(brandingLink, rect)));
         cleanups.push(
             viewer.onResized(({ width: w, height: h, frame: copy }) => {
                 commitCanvasSize(w, h);

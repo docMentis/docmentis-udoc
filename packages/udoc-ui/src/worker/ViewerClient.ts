@@ -7,12 +7,20 @@ import type {
     PageGap,
     PageView,
     PageViewsFrame,
+    Rect,
     RgbColor,
     ScrollMode,
     TextSelectOptions,
     Viewport,
 } from "../geometry.js";
-import type { AnchorShift, PageViewsReport, ResizeAck, ResizedReport, WorkerRequest } from "./protocol.js";
+import type {
+    AnchorShift,
+    BrandingRectReport,
+    PageViewsReport,
+    ResizeAck,
+    ResizedReport,
+    WorkerRequest,
+} from "./protocol.js";
 
 /** Floats per page in a {@link PageViewsReport} buffer:
  *  `[index, x, y, w, h, rotation]`. */
@@ -67,6 +75,9 @@ export class ViewerClient {
     readonly #transport: ViewerTransport;
     readonly #pageViewListeners = new Set<(frame: PageViewsFrame) => void>();
     readonly #resizedListeners = new Set<(ack: ResizeAck) => void>();
+    readonly #brandingRectListeners = new Set<(rect: Rect | null) => void>();
+    /** The brand decal's rect as last reported; `undefined` before any. */
+    #brandingRect: Rect | null | undefined = undefined;
     /** Seq of the latest viewport sent; reports echoing it are `fresh`. */
     #viewportSeq = 0;
     /** The `anchorShift` of the latest fresh report — what the host's scroll,
@@ -171,9 +182,30 @@ export class ViewerClient {
         return () => this.#resizedListeners.delete(listener);
     }
 
+    /** Hold the brand decal `inset` CSS px in from the viewport's bottom and
+     *  right edges — the thickness of scrollbars over the canvas — should this
+     *  viewer carry it, as a schedule's Gantt does. */
+    setBrandingInset(inset: number): void {
+        this.#transport.post({ type: "setBrandingInset", viewer: this.index, inset });
+    }
+
+    /** Listen for the CSS-px rect of the brand decal the engine paints in this
+     *  viewer's corner, to lay the attribution link over it: `null` while it
+     *  carries none. Called at once with the latest, if any. */
+    onBrandingRect(listener: (rect: Rect | null) => void): () => void {
+        this.#brandingRectListeners.add(listener);
+        if (this.#brandingRect !== undefined) listener(this.#brandingRect);
+        return () => this.#brandingRectListeners.delete(listener);
+    }
+
     /** Take a report the worker posted for this viewer — the {@link WorkerClient}
      *  routes them here. */
-    receive(report: PageViewsReport | ResizedReport): void {
+    receive(report: PageViewsReport | ResizedReport | BrandingRectReport): void {
+        if (report.type === "brandingRect") {
+            this.#brandingRect = report.rect;
+            for (const listener of this.#brandingRectListeners) listener(report.rect);
+            return;
+        }
         if (report.type === "resized") {
             for (const listener of this.#resizedListeners) {
                 listener({ width: report.width, height: report.height, frame: report.frame });

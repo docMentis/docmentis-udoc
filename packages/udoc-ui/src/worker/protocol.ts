@@ -548,7 +548,7 @@ export interface SetPageBorderRequest extends ViewerScoped {
  * subsequently opened document. Latest-wins, fire-and-forget; the worker
  * re-posts the moved {@link BrandingRectReport}.
  */
-export interface SetBrandingInsetRequest {
+export interface SetBrandingInsetRequest extends ViewerScoped {
     type: "setBrandingInset";
     inset: number;
 }
@@ -3129,6 +3129,9 @@ export interface ResizedReport extends ResizeAck {
  */
 export interface BrandingRectReport {
     type: "brandingRect";
+    /** The viewer whose canvas the mark is in, or isn't: it goes on one, a
+     *  schedule's Gantt, else the session's own. */
+    viewer: number;
     rect: { x: number; y: number; width: number; height: number } | null;
 }
 

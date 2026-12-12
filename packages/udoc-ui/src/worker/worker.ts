@@ -690,21 +690,31 @@ function flushResizeAck(s: WasmSession, v: number): void {
     // The brand decal is screen-fixed, so its CSS rect changes only with the
     // viewport — re-post it on the same beat as the resize ack so the host can
     // reposition the attribution click target over the freshly-placed mark.
-    if (v === VIEWER) emitBrandingRect(s);
+    emitBrandingRects(s);
 }
 
+/** Each viewer's brand decal rect as last posted, JSON — so a rect is posted
+ *  only as it changes. */
+const postedBrandingRects = new Map<number, string>();
+
 /**
- * Stream the brand decal's CSS-px rect so the main thread can place the
- * attribution link over it. `null` when no viewport is known yet (the host
- * hides the link). Posted on resize and on an inset change — the mark is
- * otherwise screen-fixed.
+ * Stream each viewer's brand decal CSS-px rect so the main thread can place
+ * the attribution link over it. `null` where the viewer carries no decal, or
+ * no viewport is known yet (the host hides the link there). The mark is
+ * screen-fixed, and goes on one viewer — a schedule's Gantt, else the first —
+ * so a viewer's rect changes only with a viewport, an inset, a plane or the
+ * document: each is checked on those beats and on every frame, and posted as
+ * it changes.
  */
-function emitBrandingRect(s: WasmSession): void {
-    const r = s.brandingRect(VIEWER);
-    scope.postMessage({
-        type: "brandingRect",
-        rect: r.length === 4 ? { x: r[0]!, y: r[1]!, width: r[2]!, height: r[3]! } : null,
-    });
+function emitBrandingRects(s: WasmSession): void {
+    for (let v = 0; v < viewers.length; v++) {
+        const r = s.brandingRect(v);
+        const rect = r.length === 4 ? { x: r[0]!, y: r[1]!, width: r[2]!, height: r[3]! } : null;
+        const key = JSON.stringify(rect);
+        if (postedBrandingRects.get(v) === key) continue;
+        postedBrandingRects.set(v, key);
+        scope.postMessage({ type: "brandingRect", viewer: v, rect });
+    }
 }
 
 /**
@@ -785,8 +795,9 @@ function emitPageViews(s: WasmSession, v: number, frame = false): void {
         },
         resized?.frame ? [rects.buffer, resized.frame] : [rects.buffer],
     );
-    // The decal's rect moves with the viewport — see `flushResizeAck`.
-    if (resized && v === VIEWER) emitBrandingRect(s);
+    // The decal's rect moves with a viewport, and from viewer to viewer with a
+    // plane or a document — see `emitBrandingRects`.
+    emitBrandingRects(s);
 }
 
 /**
@@ -2143,8 +2154,8 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 // Sticky in Rust, like the backdrop. The decal moves, so re-post
                 // its rect for the attribution link as well as repainting it.
                 if (session) {
-                    session.setBrandingInset(VIEWER, msg.inset);
-                    emitBrandingRect(session);
+                    session.setBrandingInset(msg.viewer ?? VIEWER, msg.inset);
+                    emitBrandingRects(session);
                 }
                 scheduleFrame();
                 break;

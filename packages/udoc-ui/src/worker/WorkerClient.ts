@@ -2683,6 +2683,10 @@ export class WorkerClient {
                     }
                     return;
                 case "brandingRect":
+                    if (msg.viewer !== 0) {
+                        this.#viewers[msg.viewer - 1]?.receive(msg);
+                        return;
+                    }
                     this.#lastBrandingRect = msg.rect;
                     for (const listener of this.#brandingRectListeners) listener(msg.rect);
                     return;
