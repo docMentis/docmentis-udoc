@@ -1,5 +1,5 @@
-import { cssPxPerPt } from "../../geometry.js";
-import type { ContentPadding, PageGap, PageViewsFrame, RgbColor } from "../../geometry.js";
+import { EMPTY_SELECTION_CAPABILITIES, cssPxPerPt } from "../../geometry.js";
+import type { ContentPadding, PageGap, PageViewsFrame, RgbColor, SelectionState } from "../../geometry.js";
 import { subscribeSelector } from "../../framework/index.js";
 import type { Store } from "../../framework/index.js";
 import type { WorkerClient } from "../../worker/WorkerClient.js";
@@ -12,6 +12,7 @@ import { DRAG_THRESHOLD, createBrandingLink, placeBrandingLink } from "./Canvas.
 import { GuideBands, scheduleText } from "./GuideBands.js";
 import { ResizeCover } from "./ResizeCover.js";
 import { SCROLLBAR_THICKNESS_PX, createScrollbar, thumbPlacement } from "./Scrollbar.js";
+import { SelectionLayer } from "./SelectionLayer.js";
 
 /** The plane a schedule's Gantt is: the table is the first, the Gantt the
  *  second. */
@@ -43,7 +44,9 @@ const WHEEL_LINE_PX = 16;
  * table shows: the store's vertical scroll and zoom are the canvas's, which
  * a wheel or the vertical bar here moves, and the bar is the only one, at
  * the far right. It scrolls sideways on its own, and Ctrl+wheel zooms its
- * timescale about the pointer. A splitter on its left edge sets how wide the
+ * timescale about the pointer. A press selects rows as a press on the table
+ * does: the table shows them, and the Gantt frames their bars and marks their
+ * arrows. A divider between the two, a column of its own, sets how wide the
  * table is.
  */
 export function createGanttPane(i18n: I18n, client: WorkerClient) {
@@ -87,8 +90,13 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     // The attribution link over the mark the engine paints in the Gantt's
     // corner: a schedule's goes there, at the view's bottom-right.
     const brandingLink = createBrandingLink(i18n);
-    host.append(canvas, track, brandingLink);
-    el.append(bandCorner, bandTop, bandLeft, layers.top, layers.left, host, layers.pane, splitter);
+    // The selected rows, drawn as the table's are.
+    const selectionHost = document.createElement("div");
+    selectionHost.className = "udoc-ui__selection";
+    const selection = new SelectionLayer(selectionHost);
+    selection.setEditable(false);
+    host.append(canvas, selectionHost, track, brandingLink);
+    el.append(bandCorner, bandTop, bandLeft, layers.top, layers.left, host, layers.pane);
     const resizeCover = new ResizeCover(canvas);
 
     const bands = new GuideBands(el, bandCorner, bandTop, bandLeft, layers, scheduleText(i18n));
@@ -120,6 +128,17 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     let tableWidth: number | null = null;
     // Whether the schedule's Gantt has been sent where it opens.
     let opened = false;
+    // A press selecting rows: where it fell (CSS px in the pane), whether
+    // Shift extends the run, and the point a drag last streamed. A finger's
+    // selects on a tap alone.
+    let press: {
+        x: number;
+        y: number;
+        pointerId: number;
+        extend: boolean;
+        touch: boolean;
+        last: { x: number; y: number } | null;
+    } | null = null;
 
     /** Whether the pane shows in `state`: a schedule open. */
     function showsIn(state: UIState): boolean {
@@ -263,10 +282,70 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         });
     }
 
+    /** `ev`'s point, local to the pane's canvas (CSS px). */
+    function local(ev: MouseEvent): { x: number; y: number } {
+        const rect = host.getBoundingClientRect();
+        return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+    }
+
+    /** Select the rows from the press to `to`, in the Gantt's viewer. */
+    function selectRows(to: { x: number; y: number }, dragging: boolean): void {
+        if (!press) return;
+        client.project.selectRows({ x: press.x, y: press.y }, to, press.extend, dragging, viewer.index);
+    }
+
+    const onPressDown = (ev: PointerEvent) => {
+        // The bars and the decal's link take their own presses.
+        if (ev.button !== 0 || ev.target !== canvas) return;
+        ev.preventDefault();
+        const at = local(ev);
+        press = { ...at, pointerId: ev.pointerId, extend: ev.shiftKey, touch: ev.pointerType === "touch", last: null };
+        host.setPointerCapture(ev.pointerId);
+    };
+    const onPressMove = (ev: PointerEvent) => {
+        if (!press || ev.pointerId !== press.pointerId) return;
+        const at = local(ev);
+        if (press.touch) {
+            if (Math.hypot(at.x - press.x, at.y - press.y) >= DRAG_THRESHOLD) press.last = at;
+            return;
+        }
+        press.last = at;
+        selectRows(at, true);
+    };
+    const onPressUp = (ev: PointerEvent) => {
+        if (!press || ev.pointerId !== press.pointerId) return;
+        // A finger that moved was no tap.
+        if (!press.touch || press.last === null) selectRows(local(ev), false);
+        press = null;
+    };
+    const onPressCancel = (ev: PointerEvent) => {
+        if (!press || ev.pointerId !== press.pointerId) return;
+        // A drag streamed as it went; a cancel ends it where it last stood.
+        if (!press.touch && press.last) selectRows(press.last, false);
+        press = null;
+    };
+
+    /** Adopt the selection as the pane's viewer projects it. */
+    function adoptSelection(state: SelectionState): void {
+        const own = state.viewers.find((entry) => entry.viewer === viewer.index);
+        selection.setState({
+            local: own?.geometry ?? { objects: [], annotations: [], cells: [], text: [], caret: null, headers: null },
+            peers: own?.peers ?? [],
+            capabilities: EMPTY_SELECTION_CAPABILITIES,
+            properties: null,
+            slideSections: [],
+            viewers: [],
+            cellEntries: 0,
+            selection: state.selection,
+            dragging: state.dragging,
+            localChanged: state.localChanged,
+        });
+    }
+
     /** Make the table `next` CSS px wide, leaving each pane its narrowest. */
     function setTableWidth(next: number): void {
         const container = el.parentElement;
-        const most = container ? container.clientWidth - MIN_PANE : Infinity;
+        const most = container ? container.clientWidth - splitter.offsetWidth - MIN_PANE : Infinity;
         tableWidth = Math.round(Math.max(MIN_PANE, Math.min(most, next)));
         applyTableWidth();
     }
@@ -286,7 +365,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         const startX = ev.clientX;
         const startWidth = table.getBoundingClientRect().width;
         let dragging = false;
-        el.classList.add("udoc-ui__gantt--resizing");
+        splitter.classList.add("udoc-ui__gantt-splitter--active");
         splitter.setPointerCapture(ev.pointerId);
         const onMove = (e: PointerEvent) => {
             if (!dragging && Math.abs(e.clientX - startX) <= DRAG_THRESHOLD) return;
@@ -297,7 +376,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
             splitter.removeEventListener("pointermove", onMove);
             splitter.removeEventListener("pointerup", onUp);
             splitter.removeEventListener("pointercancel", onUp);
-            el.classList.remove("udoc-ui__gantt--resizing");
+            splitter.classList.remove("udoc-ui__gantt-splitter--active");
         };
         splitter.addEventListener("pointermove", onMove);
         splitter.addEventListener("pointerup", onUp);
@@ -324,10 +403,15 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     function mount(container: HTMLElement, beside: HTMLElement, s: Store<UIState, Action>): void {
         store = s;
         table = beside;
-        container.appendChild(el);
+        // The divider is a column of its own, between the table and the pane.
+        container.append(splitter, el);
         vScrollbar.mount(host, s);
 
         listen(host, "wheel", onWheel, { passive: false });
+        listen(host, "pointerdown", onPressDown);
+        listen(host, "pointermove", onPressMove);
+        listen(host, "pointerup", onPressUp);
+        listen(host, "pointercancel", onPressCancel);
         listen(thumb, "pointerdown", onThumbDown);
         listen(track, "pointerdown", onTrackDown);
         listen(splitter, "pointerdown", onSplitterDown);
@@ -336,6 +420,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         const applyShown = (state: UIState) => {
             shown = showsIn(state);
             el.style.display = shown ? "" : "none";
+            splitter.style.display = shown ? "" : "none";
             applyTableWidth();
         };
         applyShown(s.getState());
@@ -405,11 +490,13 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
                 frame = next;
                 if (next.fresh) scrollX = next.scroll.x;
                 bands.render(next.guide, null, next.scale);
+                selection.render({ views: next.views, scale: next.scale });
                 renderScrollbar();
                 if (!opened && next.plane === GANTT_PLANE) openGantt();
             }),
         );
         cleanups.push(viewer.onBrandingRect((rect) => placeBrandingLink(brandingLink, rect)));
+        cleanups.push(client.onSelection(adoptSelection));
         cleanups.push(
             viewer.onResized(({ width: w, height: h, frame: copy }) => {
                 commitCanvasSize(w, h);
@@ -435,6 +522,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         resizeCover.destroy();
         bands.destroy();
         if (table) table.style.flex = "";
+        splitter.remove();
         el.remove();
     }
 

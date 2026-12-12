@@ -37,6 +37,7 @@ import type {
     PresentationBindingOptionRef,
     PresentationBindingOtherwiseRef,
     PresentationBindingPlaceRef,
+    ProjectRowMove,
     Rect as CornerRect,
     RevisionDisplay,
     RevisionGeometry,
@@ -1709,6 +1710,33 @@ export interface SetDayWidthRequest {
 }
 
 /**
+ * Select a schedule's rows between two points (CSS px) of `viewer`, the
+ * table's pane or the Gantt's: a click passes one point twice. With `extend`
+ * (Shift) the selection keeps its anchor and only its focus moves. Presence
+ * only, like {@link SelectCellsRequest}; `dragging` marks a step of a drag,
+ * as there.
+ */
+export interface SelectProjectRowsRequest {
+    type: "selectProjectRows";
+    viewer: number;
+    anchor: { x: number; y: number };
+    focus: { x: number; y: number };
+    extend: boolean;
+    dragging?: boolean;
+}
+
+/**
+ * Move a schedule's selected rows' focus per a key's `movement`: with
+ * `extend` (Shift) the anchor stays, and otherwise the selection is the one
+ * row moved to. Presence only, like {@link MoveCellSelectionRequest}.
+ */
+export interface MoveRowSelectionRequest {
+    type: "moveRowSelection";
+    movement: ProjectRowMove;
+    extend: boolean;
+}
+
+/**
  * Read where a view of a schedule's Gantt opens, points across its page: the
  * Monday of the week before its first bar, though its timescale may reach back
  * to a status date long before. Replies with the x, or null before a viewer lays the
@@ -2832,6 +2860,8 @@ export type WorkerRequest =
     | SlideIdRequest
     | SetDayWidthRequest
     | GanttOpeningRequest
+    | SelectProjectRowsRequest
+    | MoveRowSelectionRequest
     | CommentGeometryRequest
     | BindingGeometryRequest
     | ShowBindingOptionRequest

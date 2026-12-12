@@ -31,6 +31,7 @@ import type {
     CommentGeometry,
     CommentCommand,
     GridCellSelectionMove,
+    ProjectRowMove,
     ScrollAlignment,
     RevisionGroup,
     RevisionDisplay,
@@ -1064,6 +1065,7 @@ export function mountUIShell(
             if (typingCell()) editCellEntry({ text: { edit: { deleteText: { forward } } } });
         },
         cellKey: (ev) => cellKey(ev),
+        rowKey: (ev) => rowKey(ev),
         textKey: (ev) => textKey(ev),
         beginCellEntry: (text) =>
             typingCell() ? editCellEntry({ text: { edit: { insertText: { text } } } }) : beginCellEntry("enter", text),
@@ -1174,6 +1176,24 @@ export function mountUIShell(
     // Set by a move the keyboard makes, so the selection it reports is
     // scrolled into view.
     let followCell = false;
+    // A schedule's arrows not answered yet, each of whose reports follows
+    // the focus row: counted, as a held key sends moves faster than their
+    // reports come back.
+    let unansweredRowMoves = 0;
+
+    /** Take an arrow pressed on a schedule's rows, answering whether it did:
+     *  up or down a row, or with Ctrl or Cmd to the first or the last, Shift
+     *  extending the run from its anchor. */
+    function rowKey(ev: KeyboardEvent): boolean {
+        if (store.getState().status !== "ready" || ev.altKey) return false;
+        const jump = ev.ctrlKey || ev.metaKey;
+        const movement: ProjectRowMove | null =
+            ev.key === "ArrowUp" ? (jump ? "first" : "up") : ev.key === "ArrowDown" ? (jump ? "last" : "down") : null;
+        if (movement === null) return false;
+        unansweredRowMoves++;
+        client.project.moveRowSelection(movement, ev.shiftKey);
+        return true;
+    }
 
     /** Take a key pressed on a workbook's grid, answering whether it did. */
     /**
@@ -1284,7 +1304,9 @@ export function mountUIShell(
     }
 
     /** Scroll a cell block the keyboard moved to into view — the least that
-     *  shows it, its top-left where it is larger than the view. */
+     *  shows it, its top-left where it is larger than the view. A schedule's
+     *  focus row scrolls into view only down, as its panes scroll across
+     *  apart. */
     function followCellBlock(box: { rect: { x0: number; y0: number; x1: number; y1: number } } | undefined): void {
         if (!followCell || !box) return;
         followCell = false;
@@ -1295,7 +1317,7 @@ export function mountUIShell(
         const { x0, y0, x1, y1 } = box.rect;
         const into = (scroll: number, near: number, far: number, span: number) =>
             near < scroll ? near : far > scroll + span ? Math.min(near, far - span) : scroll;
-        const x = into(state.scrollX, x0, x1, width);
+        const x = state.docType === "project" ? state.scrollX : into(state.scrollX, x0, x1, width);
         const y = into(state.scrollY, y0, y1, height);
         if (x !== state.scrollX || y !== state.scrollY) store.dispatch({ type: "SCROLL_TO", x, y });
     }
@@ -2745,7 +2767,12 @@ export function mountUIShell(
                     ? { reference: cell.reference, input: cell.input, entry: cell.entry ?? null }
                     : null,
         });
-        followCellBlock(state.local.cells[0]);
+        if (store.getState().docType !== "project") followCellBlock(state.local.cells[0]);
+        else if (unansweredRowMoves > 0 && state.localChanged) {
+            unansweredRowMoves--;
+            followCell = true;
+            followCellBlock(state.local.focus ?? undefined);
+        }
         if (!state.localChanged) return;
         const change: SelectionChange = {
             selection: state.selection,

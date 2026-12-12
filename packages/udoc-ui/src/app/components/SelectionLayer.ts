@@ -343,6 +343,8 @@ export class SelectionLayer {
     #guides: { page: number; lines: readonly SnapGuide[] } | null = null;
     /** Pooled snap guide lines, one per guide drawn this frame. */
     readonly #guideLines: SVGLineElement[] = [];
+    /** The pooled SVG paths the local selection's lines stroke. */
+    readonly #pathEls: SVGPathElement[] = [];
     /** Pooled peer pointers — the arrow and its name pill, one per peer whose
      *  pointer rests on a page drawn this frame. */
     readonly #pointerEls: HTMLElement[] = [];
@@ -960,11 +962,42 @@ export class SelectionLayer {
         }
         while (this.#polys.length > used) this.#polys.pop()!.remove();
 
+        this.#renderPaths(byPage);
         this.#renderGuides(byPage);
         this.#renderCarets(byPage, flags, flaggedPeers);
         this.#renderLabels(flags);
         this.#renderHandles();
         this.#renderPointers(byPage);
+    }
+
+    /**
+     * Stroke the lines the local selection marks — a selected Gantt bar's
+     * frame, and the arrows into and out of it — each run through its page's
+     * on-screen box. Nothing for a line whose page is off screen.
+     */
+    #renderPaths(byPage: Map<number, PageView>): void {
+        let used = 0;
+        for (const path of this.#state.local.paths ?? []) {
+            const view = byPage.get(path.page);
+            if (!view || path.points.length < 2) continue;
+            let el = this.#pathEls[used];
+            if (!el) {
+                el = document.createElementNS(SVG_NS, "path");
+                el.setAttribute("class", "udoc-ui__selection-path");
+                this.#svg.appendChild(el);
+                this.#pathEls.push(el);
+            }
+            const m = this.#viewportOf(view);
+            const d = path.points
+                .map((point, i) => {
+                    const at = applyPoint(m, point.x, point.y);
+                    return `${i === 0 ? "M" : "L"}${at.x},${at.y}`;
+                })
+                .join("");
+            el.setAttribute("d", path.closed ? `${d}Z` : d);
+            used++;
+        }
+        while (this.#pathEls.length > used) this.#pathEls.pop()!.remove();
     }
 
     /**

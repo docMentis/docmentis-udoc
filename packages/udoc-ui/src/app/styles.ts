@@ -2896,7 +2896,6 @@ export const uiStyles = css`
     .udoc-ui-root .udoc-ui__gantt {
         flex: 1 1 0;
         width: auto;
-        border-left: 1px solid var(--udoc-color-outline-variant);
     }
     .udoc-ui-root .udoc-ui__gantt-host {
         grid-column: 2;
@@ -2916,19 +2915,34 @@ export const uiStyles = css`
         left: 0;
     }
     /* The splitter along its left edge, which sets the table's width. */
+    /* The divider between a schedule's table and its Gantt: a column of its
+   own, in the bands' ground between two lines, with a grip at its middle. */
     .udoc-ui-root .udoc-ui__gantt-splitter {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        width: 6px;
+        position: relative;
+        flex: 0 0 8px;
+        box-sizing: border-box;
+        background: var(--udoc-canvas-guide-background);
+        border-left: 1px solid var(--udoc-color-outline-variant);
+        border-right: 1px solid var(--udoc-color-outline-variant);
         cursor: col-resize;
-        z-index: 4;
         outline: none;
+        touch-action: none;
+    }
+    .udoc-ui-root .udoc-ui__gantt-splitter::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 2px;
+        height: 24px;
+        border-radius: 1px;
+        transform: translate(-50%, -50%);
+        background: var(--udoc-color-on-surface-variant);
+        opacity: 0.5;
     }
     .udoc-ui-root .udoc-ui__gantt-splitter:hover,
     .udoc-ui-root .udoc-ui__gantt-splitter:focus-visible,
-    .udoc-ui-root .udoc-ui__gantt--resizing .udoc-ui__gantt-splitter {
+    .udoc-ui-root .udoc-ui__gantt-splitter--active {
         background: var(--udoc-state-selected);
     }
     /* In the dark theme the notes show inverted, their dark text light, hues
@@ -3104,6 +3118,14 @@ export const uiStyles = css`
         fill: none;
         stroke: var(--udoc-canvas-selection);
         stroke-width: 1.5px;
+    }
+    /* A line a selection marks — a selected Gantt bar's frame, and the arrows
+   into and out of it — stroked in the selection color. */
+    .udoc-ui-root .udoc-ui__selection-path {
+        fill: none;
+        stroke: var(--udoc-canvas-selection);
+        stroke-width: 2px;
+        stroke-linejoin: round;
     }
     /* The box you are typing in, dashed as Word's and PowerPoint's are: a caret or
    a range in a text box or a shape's text, where a solid box is a shape picked.

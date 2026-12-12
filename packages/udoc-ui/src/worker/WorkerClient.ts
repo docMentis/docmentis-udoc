@@ -54,6 +54,7 @@ import type {
     Outline,
     PageExportFormat,
     PageMode,
+    ProjectRowMove,
     SlideBindingRange,
     RevisionGeometry,
     RevisionDisplay,
@@ -1894,6 +1895,33 @@ export class WorkerClient {
          * other document. A read.
          */
         ganttOpening: (): Promise<number | null> => this.#send({ type: "ganttOpening" }) as Promise<number | null>,
+
+        /**
+         * Select the rows between two points (CSS px) of the viewer at
+         * `viewer`, the table's pane (the session's own) or the Gantt's: a
+         * click passes one point twice. With `extend` (Shift) the selection
+         * keeps its anchor and only its focus moves; a press off the rows
+         * clears it. `dragging` marks a drag's step. Geometry arrives via
+         * {@link onSelection}. Fire-and-forget.
+         */
+        selectRows: (
+            anchor: { x: number; y: number },
+            focus: { x: number; y: number },
+            extend: boolean,
+            dragging = false,
+            viewer = MAIN_VIEWER,
+        ): void => {
+            this.#post({ type: "selectProjectRows", viewer, anchor, focus, extend, dragging });
+        },
+
+        /**
+         * Move the selected rows' focus per a key's `movement`: with `extend`
+         * (Shift) the anchor stays, and otherwise the selection is the one row
+         * moved to. Geometry arrives via {@link onSelection}. Fire-and-forget.
+         */
+        moveRowSelection: (movement: ProjectRowMove, extend: boolean): void => {
+            this.#post({ type: "moveRowSelection", movement, extend });
+        },
     };
 
     /**

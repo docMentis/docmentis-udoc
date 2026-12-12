@@ -8,14 +8,16 @@ heights, is in the engine's Project Layout doc.
 ## Two panes
 
 - **The panes** are a flex row in the viewport slot (`.udoc-ui__panes`): the
-  canvas's grid, which shows the table on viewer 0, then the Gantt pane's
-  grid (`createGanttPane`). The Gantt pane shows only while a schedule is
-  open. For any other document it is hidden, and the canvas fills the row.
+  canvas's grid, which shows the table on viewer 0, then the divider, then
+  the Gantt pane's grid (`createGanttPane`). The divider and the Gantt pane
+  show only while a schedule is open. For any other document they are
+  hidden, and the canvas fills the row.
 - **The Gantt pane** is a second viewer, from `client.addViewer`, with no
   page border, spacing or scrollbar gutter. Each open puts it on plane 1, the
   Gantt, with `goToPlane`.
-- **A splitter** on the pane's left edge sets the table's width, by drag or
-  by the arrow keys, leaving each pane at least 40 px. A schedule opens with
+- **The divider** is a column of its own, 8 px wide, in the bands' ground
+  between two lines, with a grip at its middle. It sets the table's width,
+  by drag or by the arrow keys, leaving each pane at least 40 px. A schedule opens with
   its table as wide as its columns, up to 55% of the row. While the canvas
   waits for the frame at its new width, it doesn't shift the old frame to
   re-centre a table narrower than the pane, as it does a page: the engine
@@ -65,6 +67,23 @@ The worker sends each viewer the guide of the plane it shows. Both bands are
   fall back to a shorter form. A label is centred in the part of its cell
   that shows. A quarter reads `Q{quarter}` (from i18n) with its year.
 
+## Selection
+
+- **A press in either pane selects rows**, through
+  `client.project.selectRows` with the pane's viewer: a click its row, a
+  drag the rows it crosses, Shift the run from its anchor. In the table it is
+  the canvas's `cellSelect` gesture, as on a sheet's grid; the Gantt pane
+  takes its own presses. A finger selects on a tap.
+- **Each pane draws the run** with a `SelectionLayer` of its own, the
+  canvas's from the report's geometry and the Gantt's from its viewer's entry
+  in `viewers`, as the notes pane's does. The table tints the run's rows;
+  the Gantt strokes the geometry's `paths` in the selection color, a frame
+  round each of the run's bars and the arrows into and out of them.
+- **The arrows** move the focus row (`rowKey`), with Ctrl or Cmd to the first
+  or the last row and Shift extending, while the canvas's hidden input holds
+  the keyboard, which it takes while rows are selected. The focus row
+  scrolls into view down only, so neither pane scrolls across.
+
 ## Profile
 
 `PROJECT_PROFILE` has no view tabs, sheet tabs, side panels, text editing or
@@ -73,8 +92,7 @@ view only too, as the engine's project editor runs no commands.
 
 ## Not yet
 
-- **Pointing in the Gantt.** The pane takes no clicks or hovers, and there is
-  nothing to select: the engine's project selection is always empty.
+- **Hover in the Gantt.** A bar shows nothing more under the pointer.
 - **The timescale's zoom** has no control besides Ctrl+wheel, and each open
   starts again at 20 points a day.
 - **The panes keep in step through the store**, so they can show a frame

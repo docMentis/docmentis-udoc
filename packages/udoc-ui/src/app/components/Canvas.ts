@@ -405,6 +405,9 @@ export interface CanvasHooks {
      *  taken before the hidden text input edits with it; answers whether the
      *  grid took it. */
     cellKey?: (ev: KeyboardEvent) => boolean;
+    /** An arrow on a schedule's rows, taken before the hidden text input
+     *  edits with it; answers whether the rows took it. */
+    rowKey?: (ev: KeyboardEvent) => boolean;
     /** Tab at a text caret or in a table, outside a workbook — on to the next
      *  cell, or a tab typed — taken before the hidden text input edits with
      *  it; answers whether it was taken. */
@@ -967,7 +970,12 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             unansweredMoves++;
             client.moveTextCaret(movement, extend);
         },
-        key: (ev) => (store?.getState().docType === "spreadsheet" ? hooks.cellKey?.(ev) : hooks.textKey?.(ev)) ?? false,
+        key: (ev) => {
+            const docType = store?.getState().docType;
+            const take =
+                docType === "spreadsheet" ? hooks.cellKey : docType === "project" ? hooks.rowKey : hooks.textKey;
+            return take?.(ev) ?? false;
+        },
         beginTyping: (text) => hooks.beginCellEntry?.(text),
         keyboard: (held) => hooks.keyboard?.(held),
     });
@@ -989,7 +997,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         // A workbook types into a cell where an entry is open, and a character
         // typed on a selected cell opens one.
         const cell = st.docType === "spreadsheet" ? st.activeCell : null;
-        textInput.setFocused(editable || (copyable && copyAllowed(st)) || cell !== null);
+        textInput.setFocused(editable || (copyable && copyAllowed(st)) || cell !== null || rowsSelected);
         textInput.setEditingText(caretLive(st));
         textInput.setTypingBegins(st.mode !== VIEW_MODE && cell !== null && cell.entry === null);
     }
@@ -1428,6 +1436,9 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     // Whether the selection copies — which, in view mode, opens the hidden text
     // input as the clipboard sink alone, where the host leaves copy on.
     let copyable = false;
+    // Whether a schedule's rows are selected, which the arrows move: the
+    // hidden text input takes the keys for them.
+    let rowsSelected = false;
     // Set on a committed edit (move / resize / rotate) so the next selection
     // report (the edited geometry) clears the live preview instead of an
     // unrelated update doing so.
@@ -2269,6 +2280,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 state.viewers.some(({ geometry }) => geometry.caret != null || geometry.text.length > 0);
             annotationSelected = g.annotations.length > 0;
             copyable = state.capabilities.copyable;
+            rowsSelected = s.getState().docType === "project" && g.cells.length > 0;
             syncTextInput();
             textInput.setPosition(selection.caretViewportRect());
         });
@@ -2969,6 +2981,26 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
      * a text caret / word / paragraph, a grid cell, or an object pick (touch has
      * no modifiers, so text / cell never extend and an object pick replaces).
      */
+    /** Whether a view-mode press selects a block — a spreadsheet's cells, or
+     *  a schedule's rows — rather than text. */
+    function selectsBlocks(st: UIState): boolean {
+        return st.docType === "spreadsheet" || st.docType === "project";
+    }
+
+    /** Select the cells — or in a schedule, the rows — from the press at
+     *  `start` to `(x, y)`, holding the selection's anchor where `extend`;
+     *  `dragging` marks a drag's step. */
+    function selectBlock(
+        start: { x: number; y: number },
+        x: number,
+        y: number,
+        extend: boolean,
+        dragging = false,
+    ): void {
+        if (store?.getState().docType === "project") client.project.selectRows(start, { x, y }, extend, dragging);
+        else client.selectSheetCells(start, { x, y }, { extend }, dragging);
+    }
+
     function runTap(tap: TapAction, x: number, y: number): void {
         if (tap.kind === "text") {
             // A tap on a linked run follows its link, as a click does.
@@ -2977,7 +3009,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             else if (!tap.selects) client.clearSelection();
             else client.selectText({ x, y }, { x, y }, { granularity: tap.granularity, global: tap.global });
         } else if (tap.kind === "cell") {
-            client.selectSheetCells({ x, y }, { x, y }, {});
+            selectBlock({ x, y }, x, y, false);
         } else {
             resolveClick(x, y, tap.mode, false);
         }
@@ -3657,9 +3689,10 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         // re-anchoring. Object move/resize is edit-only — an annotation press
         // took edit mode's path above — so view never reaches those. A
         // spreadsheet has no flow text, and view mode picks none of its
-        // drawing's objects, so a grid press selects a cell block instead; the
-        // hover probe that classifies the other doc types is edit-only, so
-        // this reads the doc type directly. A click on a link
+        // drawing's objects, so a grid press selects a cell block instead, and
+        // a schedule's selects a run of rows; the hover probe that classifies
+        // the other doc types is edit-only, so this reads the doc type
+        // directly. A click on a link
         // follows it and a link-key click picks it (see `resolveClick`).
         if (!editable) {
             const hit = hitAt(x, y);
@@ -3674,7 +3707,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                     ev,
                     x,
                     y,
-                    st.docType === "spreadsheet"
+                    selectsBlocks(st)
                         ? { kind: "cell" }
                         : picks
                           ? { kind: "object", mode: "replace" }
@@ -3683,33 +3716,32 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 capture();
                 return;
             }
-            gesture =
-                st.docType === "spreadsheet"
-                    ? {
-                          kind: "cellSelect",
-                          startX: x,
-                          startY: y,
-                          pointerId: ev.pointerId,
-                          extend: ev.shiftKey,
-                          moved: false,
-                      }
-                    : {
-                          kind: "textSelect",
-                          startX: x,
-                          startY: y,
-                          pointerId: ev.pointerId,
-                          global: true,
-                          granularity: granularityFor(chainClick(x, y)),
-                          extend: ev.shiftKey,
-                          linkKey: linkKeyDown(ev),
-                          moved: false,
-                          markup: null,
-                          // A click on an annotation picks it, so it can be
-                          // edited — a link's follows it, and a widget's runs
-                          // its action; a drag still selects the text under it.
-                          clickPicks: picks,
-                          selects,
-                      };
+            gesture = selectsBlocks(st)
+                ? {
+                      kind: "cellSelect",
+                      startX: x,
+                      startY: y,
+                      pointerId: ev.pointerId,
+                      extend: ev.shiftKey,
+                      moved: false,
+                  }
+                : {
+                      kind: "textSelect",
+                      startX: x,
+                      startY: y,
+                      pointerId: ev.pointerId,
+                      global: true,
+                      granularity: granularityFor(chainClick(x, y)),
+                      extend: ev.shiftKey,
+                      linkKey: linkKeyDown(ev),
+                      moved: false,
+                      markup: null,
+                      // A click on an annotation picks it, so it can be
+                      // edited — a link's follows it, and a widget's runs
+                      // its action; a drag still selects the text under it.
+                      clickPicks: picks,
+                      selects,
+                  };
             capture();
             return;
         }
@@ -4104,12 +4136,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 // border) is the feedback — no marquee band.
                 gesture.lastX = x;
                 gesture.lastY = y;
-                client.selectSheetCells(
-                    { x: gesture.startX, y: gesture.startY },
-                    { x, y },
-                    { extend: gesture.extend },
-                    true,
-                );
+                selectBlock({ x: gesture.startX, y: gesture.startY }, x, y, gesture.extend, true);
                 return;
             }
             const dx = x - gesture.startX;
@@ -4313,7 +4340,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         if (g.kind === "cellSelect") {
             // A click sets the active cell; a drag already streamed the block on
             // move. Assert the final anchor (active) → focus block.
-            client.selectSheetCells({ x: g.startX, y: g.startY }, { x, y }, { extend: g.extend });
+            selectBlock({ x: g.startX, y: g.startY }, x, y, g.extend);
             return;
         }
         if (g.moving) {
@@ -4353,7 +4380,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         // A drag streamed its selection as it went; a cancel ends it where it
         // last stood, so the selection reports its drag over.
         if (g.kind === "cellSelect" && g.lastX !== undefined && g.lastY !== undefined) {
-            client.selectSheetCells({ x: g.startX, y: g.startY }, { x: g.lastX, y: g.lastY }, { extend: g.extend });
+            selectBlock({ x: g.startX, y: g.startY }, g.lastX, g.lastY, g.extend);
         }
         if (g.kind === "textSelect" && g.selects && g.lastX !== undefined && g.lastY !== undefined) {
             client.selectText(

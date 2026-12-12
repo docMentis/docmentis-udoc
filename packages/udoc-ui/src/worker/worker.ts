@@ -3073,6 +3073,30 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 }
                 break;
             }
+            case "selectProjectRows": {
+                // A press or drag in either of a schedule's panes: presence
+                // only. The report's geometry is the session's viewer's, read
+                // afresh for a select made in the Gantt's.
+                if (session?.docType() === "project" && msg.viewer < viewers.length) {
+                    const geometry = session.project.selectRows(
+                        msg.viewer,
+                        msg.anchor.x,
+                        msg.anchor.y,
+                        msg.focus.x,
+                        msg.focus.y,
+                        msg.extend,
+                    );
+                    emitSelection(true, msg.viewer === VIEWER ? geometry : undefined, msg.dragging);
+                }
+                break;
+            }
+            case "moveRowSelection": {
+                // An arrow on a schedule's rows: presence only, as a cell move is.
+                if (session?.docType() === "project") {
+                    emitSelection(true, session.project.moveRowSelection(VIEWER, msg.movement, msg.extend));
+                }
+                break;
+            }
             case "ganttOpening": {
                 // A read of the Gantt as laid out: none before a viewer lays
                 // it out, nor for what else is open.
