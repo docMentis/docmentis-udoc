@@ -10,7 +10,7 @@ format.
 | Format                      | Extension                                                                                                 | View | Edit | Export                  |
 | --------------------------- | --------------------------------------------------------------------------------------------------------- | ---- | ---- | ----------------------- |
 | PDF                         | `.pdf`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
-| Word                        | `.docx`, `.docm`, `.dotx`, `.dotm`                                                                        | ✓¹   | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
+| Word                        | `.docx`, `.docm`, `.dotx`, `.dotm`                                                                        | ✓¹   | ✓⁹   | PDF,&nbsp;SVG,&nbsp;PNG |
 | Word 97–2003                | `.doc`, `.dot`                                                                                            | ✓¹   | ✓²   | PDF,&nbsp;SVG,&nbsp;PNG |
 | PowerPoint                  | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`                                                      | ✓¹   | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | PowerPoint 97–2003          | `.ppt`, `.pot`, `.pps`                                                                                    | ✓¹   | ✓³   | PDF,&nbsp;SVG,&nbsp;PNG |
@@ -44,16 +44,25 @@ format.
    password is given too, and saves as `.docx`, `.pptx` or `.xlsx` protected
    by the same password.
 2. A Word 97–2003 document saves as `.docx` and a template as `.dotx`, not in
-   its own format. A document from Word 95 or earlier doesn't open.
+   its own format. A document from Word 95 or earlier doesn't open. Its frames
+   and drop caps aren't positioned yet: their text reads in place. Its WordArt
+   bends by its type's default amount (an arch's angle, a wave's depth), not
+   the file's, and its vertical text, letter spacing and fit options don't show
+   yet.
 3. A PowerPoint 97–2003 presentation saves as `.pptx`, a template as `.potx`
    and a slide show as `.ppsx`, not in its own format. A `.pot` or `.pps` is
    told from a `.ppt` by its name, so one opened with neither a name nor a
-   format opens as a `.ppt`. Its movies and sounds don't open yet.
-4. An Excel 97–2003 workbook saves as `.xlsx` and a template as `.xltx`, not
-   in its own format. A workbook from Excel 5.0 or 95 opens too, protected by
-   a password or not. A workbook encrypted with Excel's default password opens
+   format opens as a `.ppt`. Its movies and sounds don't open yet. Its WordArt
+   bends by its type's default amount (an arch's angle, a wave's depth), not
+   the file's, and its vertical text, letter spacing and fit options don't show
+   yet.
+4. An Excel 97–2003 workbook saves as `.xlsx` and a template as `.xltx`, not in
+   its own format. A workbook from Excel 5.0 or 95 opens too, protected by a
+   password or not. A workbook encrypted with Excel's default password opens
    with none asked, as in Excel. Its form controls don't open yet, nor does a
-   workbook from Excel 4 or earlier.
+   workbook from Excel 4 or earlier. Its WordArt bends by its type's default
+   amount (an arch's angle, a wave's depth), not the file's, and its vertical
+   text, letter spacing and fit options don't show yet.
 5. An email saves as Word, text, Markdown or HTML, not `.eml`.
 6. An animated GIF or WebP, or a CMYK JPEG or TIFF, can't be saved once edited.
 7. An SVG, EMF or WMF can't be saved once edited.
@@ -61,6 +70,8 @@ format.
    Word 6 numbering, table styles and equations don't open yet, nor does
    Korean text in the Johab code page that the file doesn't also give as
    Unicode, as Word writes it.
+9. A frame or a drop cap in a Word document isn't positioned yet: its text
+   reads in place.
 
 [Extension documents](./extension-documents) describes the video, audio and web formats, and how to add your own.
 
