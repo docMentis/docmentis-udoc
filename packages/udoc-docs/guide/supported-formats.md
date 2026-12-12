@@ -58,9 +58,9 @@ format.
 6. An animated GIF or WebP, or a CMYK JPEG or TIFF, can't be saved once edited.
 7. An SVG, EMF or WMF can't be saved once edited.
 8. An RTF document saves as `.docx`, not in its own format. Its frames,
-   Word 6 numbering, table styles and equations don't open yet, nor does text
-   in a Chinese, Japanese or Korean code page that the file doesn't also give
-   as Unicode, as Word writes it.
+   Word 6 numbering, table styles and equations don't open yet, nor does
+   Korean text in the Johab code page that the file doesn't also give as
+   Unicode, as Word writes it.
 
 [Extension documents](./extension-documents) describes the video, audio and web formats, and how to add your own.
 

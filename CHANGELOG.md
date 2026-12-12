@@ -117,6 +117,10 @@ listed once, by package. Its major and minor version are those of the
       `rotateEachObject` and `scaleEachObject` are `rotateShapes`,
       `scaleShapes`, `rotateObjects` and `scaleObjects`.
     - The worksheet command `setCells` is `setCellContent`.
+- An RTF file opens in the second wasm,
+  `wasm/udoc_format_office_binary_bg.wasm`, as a Word, PowerPoint or Excel
+  97–2003 file does, fetched the first time one of them opens. It opened in
+  the first wasm.
 
 #### Fixed
 
@@ -156,6 +160,9 @@ listed once, by package. Its major and minor version are those of the
 - A tracked formatting change in a Word 97–2003 document that keeps nothing
   of what the formatting was is no change, as Word reads it. It loaded as a
   change from no formatting, which rejecting it would have cleared.
+- Japanese, Chinese and Korean text in an RTF document reads in its code
+  page, as Word reads it, where the file keeps it in that alone and not also
+  as Unicode, as Word writes it. Each character read as an unknown one (�).
 
 ## [0.9.1] - 2026-12-11
 
