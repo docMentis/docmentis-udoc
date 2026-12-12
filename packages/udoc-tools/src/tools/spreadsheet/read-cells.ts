@@ -237,14 +237,18 @@ function notesOf(session: WasmSession, sheet: string): Map<string, string> {
     return notes;
 }
 
-/** The merged areas of sheet `sheet` that cells of `area` are in, in A1. */
+/** The merged areas of sheet `sheet` that cells of `area` are in, in A1, row by row. */
 export function mergesIn(session: WasmSession, sheet: string, area: Area): string[] {
     const reads = session.spreadsheet.model.sheet(sheet);
-    return reads.merges().flatMap(({ firstRow, firstCol, lastRow, lastCol }) => {
-        const first = placeOf(reads.cellAddress({ row: firstRow, column: firstCol }));
-        const last = placeOf(reads.cellAddress({ row: lastRow, column: lastCol }));
-        if (!first || !last) return [];
-        const merge = { top: first.row, left: first.column, bottom: last.row, right: last.column };
-        return overlap(merge, area) ? [rangeOf(merge)] : [];
-    });
+    return reads
+        .merges()
+        .flatMap(({ firstRow, firstCol, lastRow, lastCol }) => {
+            const first = placeOf(reads.cellAddress({ row: firstRow, column: firstCol }));
+            const last = placeOf(reads.cellAddress({ row: lastRow, column: lastCol }));
+            if (!first || !last) return [];
+            const merge = { top: first.row, left: first.column, bottom: last.row, right: last.column };
+            return overlap(merge, area) ? [merge] : [];
+        })
+        .sort((a, b) => a.top - b.top || a.left - b.left)
+        .map(rangeOf);
 }

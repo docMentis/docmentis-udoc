@@ -116,6 +116,41 @@ function block(row: number, column: number, row2: number, column2: number): Area
     };
 }
 
+/** The most cells one call to a tool that formats or merges cells takes. */
+export const MOST_CELLS = 10_000;
+
+/**
+ * The block of cells `range` names, for a tool that does `act` to them, done
+ * `done`: `format`, `formatted`. Rejects with a `bad_range` `ToolError` for
+ * text that isn't one, whole rows or columns, and more cells than one call
+ * takes.
+ */
+export function blockOf(range: string, { act, done }: { act: string; done: string }): Area {
+    const area = areaOf(range);
+    if (!area) {
+        throw new ToolError(
+            "bad_range",
+            `\`${range}\` isn't a block of cells in A1: give \`B3:F40\` or \`B3\`, without the sheet's name.`,
+        );
+    }
+    if ((area.top === 1 && area.bottom === LAST_ROW) || (area.left === 1 && area.right === LAST_COLUMN)) {
+        throw new ToolError(
+            "bad_range",
+            `\`${range}\` is whole rows or columns, which aren't ${done} yet: give the block of cells they hold, ` +
+                "such as `C2:C40`.",
+        );
+    }
+    const count = (area.bottom - area.top + 1) * (area.right - area.left + 1);
+    if (count > MOST_CELLS) {
+        throw new ToolError(
+            "bad_range",
+            `\`${range}\` is ${count.toLocaleString("en-US")} cells: ${act} at most ` +
+                `${MOST_CELLS.toLocaleString("en-US")} a call.`,
+        );
+    }
+    return area;
+}
+
 /** The id of the sheet named `name`. Rejects with a `no_sheet` `ToolError` for a name no sheet has. */
 export function sheetNamed(session: WasmSession, name: string): string {
     const found = session.spreadsheet.model.root.sheetList().sheets.find((sheet) => sheet.name === name);

@@ -41,6 +41,7 @@ import { presentationText } from "./tools/presentation/text.ts";
 import { redo } from "./tools/redo.ts";
 import { spreadsheetClearCellProperties, spreadsheetPatchCellProperties } from "./tools/spreadsheet/cell-formats.ts";
 import { spreadsheetComments } from "./tools/spreadsheet/comments.ts";
+import { spreadsheetMergeCells, spreadsheetUnmergeCells } from "./tools/spreadsheet/merges.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
 import { spreadsheetGetStructure } from "./tools/spreadsheet/get-structure.ts";
@@ -156,6 +157,8 @@ const CATALOG = [
     spreadsheetSetRowsHeight,
     spreadsheetPatchCellProperties,
     spreadsheetClearCellProperties,
+    spreadsheetMergeCells,
+    spreadsheetUnmergeCells,
     ...commentTools(presentationComments),
     ...commentTools(wordprocessingComments),
     ...commentTools(spreadsheetComments),

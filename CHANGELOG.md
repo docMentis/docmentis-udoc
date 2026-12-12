@@ -193,6 +193,9 @@ listed once, by package. Its major and minor version are those of the
 - `set_columns_width` and `set_rows_height` set a workbook sheet's columns'
   width and rows' height in points, as Excel's Column Width and Row Height
   do, or take them back to the sheet's, and answer with the sizes after.
+- `merge_cells` and `unmerge_cells` merge a block of a workbook sheet's
+  cells, as Excel's Merge Cells, Merge Across and Merge & Center do, and
+  take merges away, as Unmerge Cells does.
 - `add_sheet`, `rename_sheet`, `move_sheets`, `set_sheets_hidden` and
   `delete_sheets` add, rename, move, hide and delete a workbook's sheets, as
   Excel's sheet tab does, formulas following a renamed sheet and referring

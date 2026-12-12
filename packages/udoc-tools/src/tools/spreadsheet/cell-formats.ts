@@ -10,6 +10,7 @@ import type {
     GridStyles,
     GridStylesAddition,
     WasmSession,
+    WorksheetCommand,
 } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
@@ -17,12 +18,9 @@ import { execute } from "../../edit.ts";
 import { ToolError } from "../../error.ts";
 import { type ToolContext, defineTool } from "../../tool.ts";
 import { minting } from "../drawing/table/office.ts";
-import { type Area, LAST_COLUMN, LAST_ROW, addressOf, areaOf } from "./a1.ts";
+import { type Area, addressOf, blockOf } from "./a1.ts";
 import { cellPropertiesOutput, cellPropertiesRead } from "./read-cell-properties.ts";
 import { worksheetNamed } from "./read-cells.ts";
-
-/** The most cells one call formats. */
-const MOST_CELLS = 10_000;
 
 /** A color as a patch takes it, and a read gives it. */
 const color = z
@@ -149,7 +147,7 @@ const patch = {
 };
 
 /** What patch_cell_properties lays over each cell's format. */
-type Patch = {
+export type Patch = {
     [Key in keyof typeof patch]?: z.infer<(typeof patch)[Key]>;
 };
 
@@ -229,7 +227,42 @@ async function formatted(
     lay: (styles: GridStyles) => Laying,
 ): Promise<Omit<z.infer<typeof cellPropertiesOutput>, "version">> {
     const id = worksheetNamed(session, name);
-    const area = blockOf(range);
+    const area = blockOf(range, FORMATTING);
+    const command = formatting(session, id, name, area, lay);
+    if (command) execute(session, { spreadsheet: { editWorksheet: { sheet: id, command } } });
+    return await cellPropertiesRead(session, context, name, id, area, { reads: "read_cell_properties" });
+}
+
+/** What the tools that format cells do to them, in their refusals. */
+const FORMATTING = { act: "format", done: "formatted" } as const;
+
+/**
+ * The `SetCellFormats` that lays `patch` over the format of each cell of
+ * `area`, on worksheet `id`, named `name`, as patch_cell_properties lays it:
+ * none where each is in the format it'd take already.
+ */
+export function patching(
+    session: WasmSession,
+    id: string,
+    name: string,
+    area: Area,
+    patch: Patch,
+): WorksheetCommand | undefined {
+    return formatting(session, id, name, area, (styles) => laying(session, styles, patch));
+}
+
+/**
+ * The `SetCellFormats` that gives each cell of `area`, on worksheet `id`,
+ * named `name`, the format `lay` makes of its own: none where each is in the
+ * format it'd take already.
+ */
+function formatting(
+    session: WasmSession,
+    id: string,
+    name: string,
+    area: Area,
+    lay: (styles: GridStyles) => Laying,
+): WorksheetCommand | undefined {
     const pools = session.spreadsheet.model.styles.dump();
     const first = firstFormat(pools);
     const laying = lay(pools);
@@ -245,47 +278,12 @@ async function formatted(
             if (format !== undefined && format !== (base ?? first)) cells.push({ cell, format });
         }
     }
-    if (cells.length > 0) {
-        // The pools' lists with nothing added are left out.
-        const styles: GridStylesAddition = Object.fromEntries(
-            Object.entries(laying.styles).filter(([, added]: [string, unknown[]]) => added.length > 0),
-        );
-        execute(session, {
-            spreadsheet: { editWorksheet: { sheet: id, command: { setCellFormats: { styles, cells } } } },
-        });
-    }
-    return await cellPropertiesRead(session, context, name, id, area, { reads: "read_cell_properties" });
-}
-
-/**
- * The block of cells `range` names. Rejects with a `bad_range` `ToolError`
- * for text that isn't one, whole rows or columns, and more cells than one
- * call formats.
- */
-function blockOf(range: string): Area {
-    const area = areaOf(range);
-    if (!area) {
-        throw new ToolError(
-            "bad_range",
-            `\`${range}\` isn't a block of cells in A1: give \`B3:F40\` or \`B3\`, without the sheet's name.`,
-        );
-    }
-    if ((area.top === 1 && area.bottom === LAST_ROW) || (area.left === 1 && area.right === LAST_COLUMN)) {
-        throw new ToolError(
-            "bad_range",
-            `\`${range}\` is whole rows or columns, which aren't formatted yet: give the block of cells they hold, ` +
-                "such as `C2:C40`.",
-        );
-    }
-    const count = (area.bottom - area.top + 1) * (area.right - area.left + 1);
-    if (count > MOST_CELLS) {
-        throw new ToolError(
-            "bad_range",
-            `\`${range}\` is ${count.toLocaleString("en-US")} cells: format at most ` +
-                `${MOST_CELLS.toLocaleString("en-US")} a call.`,
-        );
-    }
-    return area;
+    if (cells.length === 0) return undefined;
+    // The pools' lists with nothing added are left out.
+    const styles: GridStylesAddition = Object.fromEntries(
+        Object.entries(laying.styles).filter(([, added]: [string, unknown[]]) => added.length > 0),
+    );
+    return { setCellFormats: { styles, cells } };
 }
 
 /** The workbook's first cell format, which a cell naming none draws with: none where it holds none. */
