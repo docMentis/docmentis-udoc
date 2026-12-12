@@ -2,19 +2,20 @@
  * `set_cells` in a workbook: a block of a sheet's cells written from its
  * top-left cell, each as the text typed into it, as one command, `null`
  * leaving a cell and empty text clearing it; answered with the block as
- * read_cells reads it; a formula refused, a block past the sheet, a sheet
- * there isn't and a chartsheet refused, nothing written; and, live, the
- * demo's sample workbook: numbers, text, a formula recalculated, an undo.
+ * read_cells reads it; each entry's content as Excel parses typed text; a
+ * block past the sheet, a sheet there isn't and a chartsheet refused,
+ * nothing written; and, live, the demo's sample workbook: numbers, text, a
+ * formula recalculated, one that doesn't parse written as typed, an undo.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { GridCellContentPlain, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
-import { UDocError } from "@docmentis/udoc-wasm/error";
+import type { GridCellContent, GridCellContentPlain, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { addressOf, areaOf, columnName, placeOf, rangeOf } from "../../../src/tools/spreadsheet/a1.ts";
+import { entryContent } from "../../../src/tools/spreadsheet/entry.ts";
 import { live, withSample } from "../../live.ts";
 import { VERSION } from "../../model.ts";
 
@@ -24,17 +25,10 @@ interface Ref {
     column: string;
 }
 
-/** What the stand-in's `entryContent` gives: the text typed, and whether it's a formula. */
-interface Typed {
-    typed: string;
-}
-
 /**
  * A stand-in workbook whose sheet `Sales` holds `cells`, each cell's text by
- * A1 address, and a chartsheet, `Chart`. Its `entryContent` refuses a formula
- * whose brackets don't close, and gives anything else as typed; its
- * `execute` writes each typed text as the cell's, a formula's as its formula
- * shown as `0`.
+ * A1 address, and a chartsheet, `Chart`. Its `execute` writes each content's
+ * value as the cell's text, a formula's as `=` and its text, shown as `0`.
  */
 function workbook(cells: Record<string, string> = {}): { session: WasmSession; executed: UDocCommand[] } {
     const texts = new Map(Object.entries(cells));
@@ -64,7 +58,7 @@ function workbook(cells: Record<string, string> = {}): { session: WasmSession; e
                     spreadsheet: {
                         editWorksheet: {
                             sheet: string;
-                            command: { setCells: { cells: { cell: Ref; content: Typed }[] } };
+                            command: { setCells: { cells: { cell: Ref; content: GridCellContent }[] } };
                         };
                     };
                 }
@@ -73,11 +67,13 @@ function workbook(cells: Record<string, string> = {}): { session: WasmSession; e
             for (const { cell, content } of edit.setCells.cells) {
                 const address = `${cell.column}${cell.row}`;
                 formulas.delete(address);
-                if (content.typed === "") texts.delete(address);
-                else if (content.typed.startsWith("=")) {
+                if ("formula" in content) {
                     texts.set(address, "0");
-                    formulas.set(address, content.typed);
-                } else texts.set(address, content.typed);
+                    formulas.set(address, `=${content.formula.formula.formula.text}`);
+                } else if ("value" in content && content.value !== "empty") {
+                    const value = content.value;
+                    texts.set(address, "number" in value ? String(value.number) : "text" in value ? value.text : "?");
+                } else texts.delete(address);
             }
         },
         spreadsheet: {
@@ -97,16 +93,6 @@ function workbook(cells: Record<string, string> = {}): { session: WasmSession; e
                     merges: () => [],
                     comments: { dump: () => undefined },
                 }),
-            },
-            entryContent: (sheet: string, cell: Ref, text: string): Typed => {
-                assert.equal(sheet, "s1");
-                assert.ok(cell.row && cell.column);
-                const opened = [...text].filter((c) => c === "(").length;
-                const closed = [...text].filter((c) => c === ")").length;
-                if (text.startsWith("=") && opened !== closed) {
-                    throw new UDocError("invalidRequest", `spreadsheet.entryContent: not a formula: ${text}`);
-                }
-                return { typed: text };
             },
             cellContent: (range: string) => {
                 const [, name, a1] = /^'(.*)'!(.*)$/u.exec(range)!;
@@ -144,10 +130,10 @@ test("a block is written from its top-left cell, as one command, and read back a
                     command: {
                         setCells: {
                             cells: [
-                                { cell: { row: "2", column: "B" }, content: { typed: "4" } },
-                                { cell: { row: "2", column: "D" }, content: { typed: "=B2*2" } },
-                                { cell: { row: "3", column: "B" }, content: { typed: "" } },
-                                { cell: { row: "3", column: "C" }, content: { typed: "'007" } },
+                                { cell: { row: "2", column: "B" }, content: entryContent("4") },
+                                { cell: { row: "2", column: "D" }, content: entryContent("=B2*2") },
+                                { cell: { row: "3", column: "B" }, content: entryContent("") },
+                                { cell: { row: "3", column: "C" }, content: entryContent("'007") },
                             ],
                         },
                     },
@@ -161,7 +147,7 @@ test("a block is written from its top-left cell, as one command, and read back a
         columns: ["B", "C", "D"],
         rows: [
             { row: 2, cells: ["4", "old", "0"], formulas: { D: "=B2*2" } },
-            { row: 3, cells: ["", "'007"] },
+            { row: 3, cells: ["", "007"] },
         ],
         version: VERSION,
     });
@@ -174,14 +160,54 @@ test("a block of nothing but nulls writes nothing", async () => {
     assert.deepEqual(written.rows, [{ row: 1, cells: ["Region"] }]);
 });
 
-test("a formula that doesn't parse, a block past the sheet, a sheet there isn't and a chartsheet are refused", async () => {
-    const { session, executed } = workbook();
-    await assert.rejects(callTool(session, "set_cells", { sheet: "Sales", at: "A1", rows: [["1", "=SUM(A1"]] }), {
-        code: "bad_formula",
-        message:
-            "B1's `=SUM(A1` isn't a formula Excel takes, so nothing was written. Correct it, or start it " +
-            "with `'` to write it as text.",
+test("each entry is the content Excel gives the text typed", () => {
+    const formula = (text: string): GridCellContent => ({
+        formula: {
+            formula: { formula: { text, grammar: "cell", cellRefMode: "a1", bindings: null }, kind: "normal" },
+            cachedValue: "empty",
+        },
     });
+    for (const [typed, content] of [
+        ["", { value: "empty" }],
+        ["=SUM(B2:B9)  ", formula("SUM(B2:B9)")],
+        ["=SUM(", formula("SUM(")],
+        ["=", { value: { text: "=" } }],
+        ["'007", { value: { text: "007" } }],
+        ["'=1", { value: { text: "=1" } }],
+        ["true", { value: { bool: true } }],
+        ["False", { value: { bool: false } }],
+        ["#n/a", { value: { error: "#N/A" } }],
+        ["#div/0!", { value: { error: "#DIV/0!" } }],
+        ["42", { value: { number: 42 } }],
+        [" 1,234.5 ", { value: { number: 1234.5 } }],
+        ["1,23", { value: { text: "1,23" } }],
+        ["50%", { value: { number: 0.5 } }],
+        ["%50", { value: { number: 0.5 } }],
+        ["-$5", { value: { number: -5 } }],
+        ["$-5", { value: { number: -5 } }],
+        ["5€", { value: { number: 5 } }],
+        ["(1,000)", { value: { number: -1000 } }],
+        ["(-5)", { value: { text: "(-5)" } }],
+        [".5", { value: { number: 0.5 } }],
+        ["5.", { value: { number: 5 } }],
+        [".", { value: { text: "." } }],
+        ["1e3", { value: { number: 1000 } }],
+        ["1e", { value: { text: "1e" } }],
+        ["1 1/2", { value: { number: 1.5 } }],
+        ["1 1/0", { value: { text: "1 1/0" } }],
+        ["1/2", { value: { text: "1/2" } }],
+        ["-0", { value: { number: 0 } }],
+        ["1234567890123456789", { value: { number: 1234567890123450000 } }],
+        ["1e999", { value: { text: "1e999" } }],
+        ["Plain text", { value: { text: "Plain text" } }],
+    ] as const) {
+        assert.deepEqual(entryContent(typed), content, typed);
+    }
+    assert.ok(Object.is((entryContent("-0") as { value: { number: number } }).value.number, 0));
+});
+
+test("a block past the sheet, a sheet there isn't and a chartsheet are refused", async () => {
+    const { session, executed } = workbook();
     await assert.rejects(callTool(session, "set_cells", { sheet: "Sales", at: "XFD1", rows: [["1", "2"]] }), {
         code: "bad_range",
         message:
@@ -235,9 +261,10 @@ test("live: the sample workbook's cells written, a formula recalculated, and und
         const again = await callTool(session, "set_cells", { sheet, at: "AB1", rows: [["10"]] });
         assert.deepEqual(again.rows, [{ row: 1, cells: ["10"] }]);
         assert.equal((await callTool(session, "read_cells", { sheet, range: "AD1" })).rows[0]?.cells[0], "20");
-        await assert.rejects(callTool(session, "set_cells", { sheet, at: "AB3", rows: [["=SUM("]] }), {
-            code: "bad_formula",
-        });
+        // A formula Excel wouldn't take is written as typed, and shows no value.
+        const unparsed = await callTool(session, "set_cells", { sheet, at: "AB3", rows: [["=SUM("]] });
+        assert.deepEqual(unparsed.rows, [{ row: 3, cells: [""], formulas: { AB: "=SUM(" } }]);
+        await callTool(session, "undo", {});
         // Each write is one step to undo.
         await callTool(session, "undo", {});
         assert.equal((await callTool(session, "read_cells", { sheet, range: "AB1:AD1" })).rows[0]?.cells[2], "2468");

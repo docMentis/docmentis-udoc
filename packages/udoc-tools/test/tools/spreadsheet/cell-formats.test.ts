@@ -91,7 +91,6 @@ function workbook(formats: Record<string, string>): { session: WasmSession; exec
         execute: (command: UDocCommand) => void executed.push(command),
         mintId: () => `m${++minted}`,
         spreadsheet: {
-            builtInNumberFormat: (code: string) => ({ General: 0, "0.00%": 10 })[code],
             model: {
                 root: {
                     sheetList: () => ({

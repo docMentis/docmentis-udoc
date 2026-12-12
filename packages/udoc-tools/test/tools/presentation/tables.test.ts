@@ -1,6 +1,6 @@
 /**
  * The table tools in a presentation, each the engine's table command it's
- * named for, run on a table shape: `insert_table` puts the table Insert Table
+ * named for, run on a table shape: `insert_table` puts a table as Insert Table
  * makes on top of a slide's shapes, its box as given, its cells filled, as
  * one step; `set_table_cells` rewrites each cell
  * given, the last text given a cell, as one step; `insert_table_rows` and
@@ -17,7 +17,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ShapeNode, UDocCommand } from "@docmentis/udoc-wasm";
+import type { ShapeNode, Table, UDocCommand } from "@docmentis/udoc-wasm";
 import { UDocError } from "@docmentis/udoc-wasm/error";
 
 import { callTool } from "../../../src/call.ts";
@@ -291,9 +291,8 @@ test("a cell, a table or a slide there isn't is refused, and nothing is edited",
 });
 
 /**
- * Stand-in slide `s1` of {@link slideOf}, which takes the shapes inserted on
- * it, and whose Insert Table makes frame `new`: 2 × 2 empty cells, 640 wide
- * and centred on a 960 × 540 slide; and the sizes it was asked for.
+ * Stand-in slide `s1` of {@link slideOf}, 960 × 540 as the deck gives no
+ * size, which takes the shapes inserted on it.
  */
 function insertingOn() {
     const shapes = [tableFrame("tbl", "Table 1", CELLS), shape("box", "TextBox 1", { text: ["Hi"] })];
@@ -303,31 +302,17 @@ function insertingOn() {
             shapes.push(...(edit as { insertShapes: { nodes: ShapeNode[] } }).insertShapes.nodes);
         return undefined;
     });
-    const asked: number[][] = [];
-    Object.assign(session.presentation, {
-        insertedTable: (rows: number, columns: number) => {
-            asked.push([rows, columns]);
-            const { graphicFrame } = tableFrame("new", "Table", [
-                ["", ""],
-                ["", ""],
-            ]) as { graphicFrame: object };
-            const transform = { offset: { x: 160, y: 240.8 }, extents: { width: 640, height: 58.4 }, rotation: 0 };
-            return { graphicFrame: { ...graphicFrame, transform } };
-        },
-    });
-    return { session, commands, steps, asked };
+    return { session, commands, steps };
 }
 
 test("a table goes on top of a slide's shapes, its box as given, its cells filled, all one step", async () => {
-    const { session, commands, steps, asked } = insertingOn();
+    const { session, commands, steps } = insertingOn();
     const { table, version } = await callTool(session, "insert_table", {
         at: [{ slide: "s1" }],
         rows: [["Name", "Role"], ["Ada"]],
         y: 100,
         width: 600,
     });
-    // As many columns as the longest row; the row short of it leaves its last cell empty.
-    assert.deepEqual(asked, [[2, 2]]);
     assert.equal(steps.length, 1);
     const [insert, ...fills] = commands as [UDocCommand, ...UDocCommand[]];
     const { container, command } = (
@@ -345,17 +330,56 @@ test("a table goes on top of a slide's shapes, its box as given, its cells fille
     const { parent, index, nodes } = command.insertShapes;
     assert.deepEqual([parent, index], [null, 2]);
     const frame = (
-        nodes[0] as { graphicFrame: { transform: object; graphic: { table: { columns: { width: number }[] } } } }
+        nodes[0] as { graphicFrame: { id: string; nonVisual: object; transform: object; graphic: { table: Table } } }
     ).graphicFrame;
+    assert.deepEqual(frame.nonVisual, {
+        name: "Table",
+        description: null,
+        title: null,
+        hidden: false,
+        placeholder: null,
+    });
     assert.deepEqual(frame.transform, {
         offset: { x: 180, y: 100 },
         extents: { width: 600, height: 58.4 },
         rotation: 0,
+        flipH: false,
+        flipV: false,
     });
-    assert.deepEqual(
-        frame.graphic.table.columns.map(({ width }) => width),
-        [300, 300],
-    );
+    // As many columns as the longest row, the row short of it leaving its last cell empty: as PowerPoint's
+    // Insert Table makes one, its ids minted table first, then its columns, then each row and its cells' stories.
+    const empty = (story: string) => ({
+        regular: {
+            properties: { margins: { top: 3.6, bottom: 3.6, left: 7.2, right: 7.2 } },
+            body: {
+                properties: {},
+                content: { story: { id: story, blocks: [{ paragraph: { properties: { props: [] }, spans: [] } }] } },
+            },
+        },
+    });
+    const row = (id: string, stories: string[]) => ({
+        regular: { id, properties: { height: { atLeast: 29.2 } }, cells: stories.map(empty) },
+    });
+    assert.deepEqual(frame.graphic.table, {
+        id: "id1",
+        properties: {
+            style: { id: "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}" },
+            look: {
+                firstRow: true,
+                lastRow: false,
+                firstColumn: false,
+                lastColumn: false,
+                rowBanding: true,
+                columnBanding: false,
+            },
+        },
+        columns: [
+            { id: "id2", width: 300 },
+            { id: "id3", width: 300 },
+        ],
+        rows: [row("id4", ["id5", "id6"]), row("id7", ["id8", "id9"])],
+    });
+    assert.equal(frame.id, "id10");
     // Then each cell given text, as set_table_cells writes it.
     const written = fills.map((fill) => {
         const { id, command: onTable } = (
@@ -365,11 +389,11 @@ test("a table goes on top of a slide's shapes, its box as given, its cells fille
         return [id, cell, text];
     });
     assert.deepEqual(written, [
-        ["new", { row: "r0", column: "c0" }, rewrite(0, "Name")],
-        ["new", { row: "r0", column: "c1" }, rewrite(0, "Role")],
-        ["new", { row: "r1", column: "c0" }, rewrite(0, "Ada")],
+        ["id10", { row: "id4", column: "id2" }, rewrite(0, "Name")],
+        ["id10", { row: "id4", column: "id3" }, rewrite(0, "Role")],
+        ["id10", { row: "id7", column: "id2" }, rewrite(0, "Ada")],
     ]);
-    assert.equal((table as { id: string }).id, "new");
+    assert.equal((table as { id: string }).id, "id10");
     assert.equal(version, VERSION);
 });
 
@@ -383,7 +407,14 @@ test("a table goes where Insert Table puts one unless told, and on a slide there
             };
         }
     ).presentation.editShape.command.insertShapes.nodes[0]!.graphicFrame;
-    assert.deepEqual(transform, { offset: { x: 20, y: 240.8 }, extents: { width: 640, height: 58.4 }, rotation: 0 });
+    // Centred down the slide, two thirds of its width: a row of one cell.
+    assert.deepEqual(transform, {
+        offset: { x: 20, y: 255.4 },
+        extents: { width: 640, height: 29.2 },
+        rotation: 0,
+        flipH: false,
+        flipV: false,
+    });
 
     const before = commands.length;
     await assert.rejects(

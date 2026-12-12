@@ -1,7 +1,7 @@
 /**
  * The table tools in a Word document, each the engine's table command it's
- * named for, run on a table in a section's body: the table Insert Table makes
- * put in, before a paragraph at its start or splitting it elsewhere, its
+ * named for, run on a table in a section's body: a table as Insert Table makes
+ * one put in, before a paragraph at its start or splitting it elsewhere, its
  * cells filled, as one step, suggested with `track`; its cells' text set, rows
  * and columns inserted like those beside them, deleted, never all of them,
  * and its cells' character and paragraph properties patched, a page property
@@ -13,7 +13,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { TextBlock, UDocCommand } from "@docmentis/udoc-wasm";
+import type { SectionProperties, Styles, TextBlock, UDocCommand } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
@@ -22,6 +22,7 @@ import type { WordTableRead } from "../../../src/tools/wordprocessing/read-text.
 import { live, withSample } from "../../live.ts";
 import {
     type AnyBlock,
+    type DocumentParts,
     VERSION,
     documentSession,
     executing,
@@ -191,12 +192,12 @@ type WordInserted = { table: WordTableRead; tracked?: true; version: string };
 
 /**
  * Stand-in section `section0` holding `Intro`, from 0 to 5, and `End`, from 6
- * to 9, which takes a table inserted into it after `Intro`, at 6; whose Insert
- * Table makes table `table`, a row of two empty cells; and what it was asked.
+ * to 9, with `parts` beside it, which takes a table inserted into it after
+ * `Intro`, at 6.
  */
-function insertingInto() {
+function insertingInto(parts: DocumentParts = {}) {
     const blocks = [paragraph("Intro"), paragraph("End")];
-    const { session, commands, steps } = executing(documentSession([blocks]), (command) => {
+    const { session, commands, steps } = executing(documentSession([blocks], [], [], parts), (command) => {
         const { command: edit } = (command as { wordprocessing: { editSectionText: { command: object } } })
             .wordprocessing.editSectionText;
         if (!("replaceText" in edit)) return undefined;
@@ -205,14 +206,30 @@ function insertingInto() {
         if (tabled) blocks.splice(1, 0, tabled);
         return undefined;
     });
-    const asked: unknown[] = [];
-    Object.assign(session.wordprocessing, {
-        insertedTable: (section: string, rows: number, columns: number) => {
-            asked.push([section, rows, columns]);
-            return table([["", ""]]);
+    return { session, commands, steps };
+}
+
+/** Word's Insert Table look: the header row, first column and banded rows on. */
+const LOOK = {
+    firstRow: true,
+    lastRow: false,
+    firstColumn: true,
+    lastColumn: false,
+    rowBanding: true,
+    columnBanding: false,
+};
+
+/** A new table's empty cell, `width` wide, its story `story`. */
+function emptyCell(story: string, width: number) {
+    return {
+        regular: {
+            properties: { width: { fixed: width } },
+            body: {
+                properties: {},
+                content: { story: { id: story, blocks: [{ paragraph: { properties: { props: [] }, spans: [] } }] } },
+            },
         },
-    });
-    return { session, commands, steps, asked };
+    };
 }
 
 /** The text command each of `commands` runs on section `section0`'s body. */
@@ -227,20 +244,64 @@ function inBody(commands: UDocCommand[]): Record<string, Record<string, unknown>
 }
 
 test("at a paragraph's start a table goes before it, its cells filled, as one step", async () => {
-    const { session, commands, steps, asked } = insertingInto();
+    const { session, commands, steps } = insertingInto();
     const { table: read } = (await callTool(session, "insert_table", {
         at: [{ section: "section0" }],
         quote: "End",
         before: true,
         rows: [["Name", "Role"]],
     })) as WordInserted;
-    assert.deepEqual(asked, [["section0", 1, 2]]);
     assert.equal(steps.length, 1);
     const [insert, ...fills] = inBody(commands);
+    // A document with no Table Grid style and no page of its own: Letter's text width, 468 points, shared
+    // alike, and a single half point line on every edge, as Word's Insert Table makes one.
+    const rule = {
+        line: {
+            width: null,
+            cap: null,
+            compound: null,
+            align: null,
+            fill: null,
+            dash: null,
+            join: null,
+            headEnd: null,
+            tailEnd: null,
+        },
+        border: { style: "single", width: 0.5, spacing: 0 },
+    };
     assert.deepEqual(insert, {
         replaceText: {
             range: { start: { offset: 6 }, end: { offset: 6 } },
-            fragment: { blocks: [{ table: { table: table([["", ""]]) } }] },
+            fragment: {
+                blocks: [
+                    {
+                        table: {
+                            table: {
+                                id: "id1",
+                                properties: {
+                                    look: LOOK,
+                                    width: "auto",
+                                    borders: {
+                                        top: rule,
+                                        bottom: rule,
+                                        left: rule,
+                                        right: rule,
+                                        insideHorizontal: rule,
+                                        insideVertical: rule,
+                                    },
+                                },
+                                columns: [
+                                    { id: "id2", width: 234 },
+                                    { id: "id3", width: 234 },
+                                ],
+                                rows: [
+                                    { regular: { id: "id4", cells: [emptyCell("id5", 234), emptyCell("id6", 234)] } },
+                                ],
+                            },
+                        },
+                    },
+                ],
+            },
         },
     });
     // Then each cell given text, as set_table_cells writes it, in the table now at 6.
@@ -252,14 +313,29 @@ test("at a paragraph's start a table goes before it, its cells filled, as one st
         return [editTable!["offset"], cell, spans.map(({ regular }) => regular.text).join("")];
     });
     assert.deepEqual(written, [
-        [6, { row: "r0", column: "c0" }, "Name"],
-        [6, { row: "r0", column: "c1" }, "Role"],
+        [6, { row: "id4", column: "id2" }, "Name"],
+        [6, { row: "id4", column: "id3" }, "Role"],
     ]);
-    assert.deepEqual([read.kind, read.start, read.table], ["table", { offset: 6 }, "table"]);
+    assert.deepEqual([read.kind, read.start, read.table], ["table", { offset: 6 }, "id1"]);
 });
 
 test("elsewhere a table splits the paragraph, the text before it keeping a mark, and with `track` is suggested", async () => {
-    const { session, commands } = insertingInto();
+    // Table Grid, and a page set in two columns: the table runs across one.
+    const { session, commands } = insertingInto({
+        styles: {
+            documentDefaults: { paragraph: null, character: { props: [] } },
+            paragraph: [],
+            defaultParagraph: null,
+            character: [],
+            table: [{ id: "TableGrid" }],
+            defaultTable: null,
+        } as unknown as Styles,
+        sectionProperties: {
+            pageSize: { width: 612, height: 792 },
+            pageMargins: { top: 72, right: 70.85, bottom: 72, left: 70.85, header: 36, footer: 36 },
+            columns: { count: 2, spacing: 36, equalWidth: true, columns: [], separator: false },
+        } as unknown as SectionProperties,
+    });
     const answer = (await callTool(session, "insert_table", {
         at: [{ section: "section0" }],
         quote: "Intro",
@@ -275,9 +351,19 @@ test("elsewhere a table splits the paragraph, the text before it keeping a mark,
     };
     assert.deepEqual(range, { start: { offset: 5 }, end: { offset: 5 } });
     const empty = { props: [] };
+    const width = (612 - 70.85 - 70.85 - 36) / 2;
     assert.deepEqual(fragment.blocks, [
         { paragraph: { properties: empty, end: { mark: { properties: empty } }, spans: [] } },
-        { table: { table: table([["", ""]]) } },
+        {
+            table: {
+                table: {
+                    id: "id1",
+                    properties: { style: { id: "TableGrid" }, look: LOOK, width: "auto" },
+                    columns: [{ id: "id2", width }],
+                    rows: [{ regular: { id: "id3", cells: [emptyCell("id4", width)] } }],
+                },
+            },
+        },
         { paragraph: { properties: empty, end: "none", spans: [] } },
     ]);
     assert.equal(revision.author, "AI");

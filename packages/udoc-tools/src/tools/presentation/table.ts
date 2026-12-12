@@ -1,12 +1,14 @@
+import type { ShapeNode } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { slideStep, tableInTree } from "../../steps.ts";
 import { NO_TRACKING } from "../../track.ts";
 import type { TableInserting } from "../drawing/table/insert-table.ts";
-import type { OfficeTable } from "../drawing/table/office.ts";
+import { newTable } from "../drawing/table/new-table.ts";
+import { type OfficeTable, minting } from "../drawing/table/office.ts";
 import { DELETING_TABLE, slideShapesPath, treeAt } from "./address.ts";
 import { type ShapeRead, slideShape, slideShapesRead } from "./read-slides.ts";
-import { insertOnTop } from "./shapes.ts";
+import { insertOnTop, slideSizeOf } from "./shapes.ts";
 import { presentationText } from "./text.ts";
 
 /** Where a table is in a presentation: the graphic frame on a slide, or in its speaker notes, that holds it. */
@@ -61,9 +63,26 @@ const place = {
         ),
 };
 
+/** PowerPoint's Medium Style 2 - Accent 1, the table style its Insert Table gives a table. */
+const MEDIUM_STYLE_2_ACCENT_1 = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
+
+/** How PowerPoint's Insert Table looks a table: the header row and banded rows on. */
+const INSERT_TABLE_LOOK = {
+    firstRow: true,
+    lastRow: false,
+    firstColumn: false,
+    lastColumn: false,
+    rowBanding: true,
+    columnBanding: false,
+};
+
+/** How tall each row of a table PowerPoint's Insert Table makes is at least, in points. */
+const ROW_HEIGHT = 29.2;
+
 /**
- * How a presentation puts a new table on a slide: the graphic frame its
- * Insert Table makes, on top of the slide's shapes, its box as the input says.
+ * How a presentation puts a new table on a slide: a graphic frame holding a
+ * table as PowerPoint's Insert Table makes one, on top of the slide's shapes,
+ * its box as the input says.
  */
 export const presentationTableInserting = {
     place,
@@ -75,22 +94,37 @@ export const presentationTableInserting = {
     most: { rows: 75, columns: 75, said: "At most 75 rows and 75 columns, as PowerPoint allows." },
     errors: ["no_slide"],
     insert: (session, { at: [first], x, y, width }, rows, columns) => {
-        const node = session.presentation.insertedTable(rows, columns);
-        if (!("graphicFrame" in node) || !("table" in node.graphicFrame.graphic)) {
-            throw new Error("The engine's Insert Table made no table frame.");
-        }
-        const frame = node.graphicFrame;
-        const { table } = node.graphicFrame.graphic;
-        const { offset, extents } = frame.transform ?? {};
-        if (!offset || !extents) throw new Error("The engine's Insert Table placed its table nowhere.");
-        const wide = width ?? extents.width;
-        for (const column of table.columns) column.width = wide / columns;
-        frame.transform = {
-            ...frame.transform!,
-            offset: { x: x ?? offset.x + (extents.width - wide) / 2, y: y ?? offset.y },
-            extents: { width: wide, height: extents.height },
-        };
+        const slide = slideSizeOf(session);
+        const wide = width ?? (slide.width * 2) / 3;
+        const high = ROW_HEIGHT * rows;
+        const mint = minting(session);
+        const table = newTable(
+            {
+                rows,
+                columns,
+                width: wide / columns,
+                properties: { style: { id: MEDIUM_STYLE_2_ACCENT_1 }, look: INSERT_TABLE_LOOK },
+                row: { height: { atLeast: ROW_HEIGHT } },
+                cell: { margins: { top: 3.6, bottom: 3.6, left: 7.2, right: 7.2 } },
+            },
+            mint,
+        );
+        const id = mint();
+        const node = {
+            graphicFrame: {
+                id,
+                nonVisual: { name: "Table", description: null, title: null, hidden: false, placeholder: null },
+                transform: {
+                    offset: { x: x ?? (slide.width - wide) / 2, y: y ?? (slide.height - high) / 2 },
+                    extents: { width: wide, height: high },
+                    rotation: 0,
+                    flipH: false,
+                    flipV: false,
+                },
+                graphic: { table },
+            },
+        } as ShapeNode;
         insertOnTop(session, first, node);
-        return { at: [first], table: frame.id };
+        return { at: [first], table: id };
     },
 } as const satisfies TableInserting<typeof place, "no_slide", typeof address>;

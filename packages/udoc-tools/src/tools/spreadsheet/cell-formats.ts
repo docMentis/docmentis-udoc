@@ -286,6 +286,46 @@ function formatting(
     return { setCellFormats: { styles, cells } };
 }
 
+/**
+ * Excel's built-in number formats in en-US, by code: the id a cell format
+ * names one by, where a code is one, as Excel's own format edits name it
+ * (ECMA-376 §18.8.30, with Excel's own codes for 14, 22, 37 to 40 and 47).
+ */
+const BUILT_IN_NUMBER_FORMATS: ReadonlyMap<string, number> = new Map(
+    (
+        [
+            [0, "General"],
+            [1, "0"],
+            [2, "0.00"],
+            [3, "#,##0"],
+            [4, "#,##0.00"],
+            [9, "0%"],
+            [10, "0.00%"],
+            [11, "0.00E+00"],
+            [12, "# ?/?"],
+            [13, "# ??/??"],
+            [14, "m/d/yyyy"],
+            [15, "d-mmm-yy"],
+            [16, "d-mmm"],
+            [17, "mmm-yy"],
+            [18, "h:mm AM/PM"],
+            [19, "h:mm:ss AM/PM"],
+            [20, "h:mm"],
+            [21, "h:mm:ss"],
+            [22, "m/d/yyyy h:mm"],
+            [37, "#,##0_);(#,##0)"],
+            [38, "#,##0_);[Red](#,##0)"],
+            [39, "#,##0.00_);(#,##0.00)"],
+            [40, "#,##0.00_);[Red](#,##0.00)"],
+            [45, "mm:ss"],
+            [46, "[h]:mm:ss"],
+            [47, "mm:ss.0"],
+            [48, "##0.0E+0"],
+            [49, "@"],
+        ] as const
+    ).map(([id, code]) => [code, id]),
+);
+
 /** The workbook's first cell format, which a cell naming none draws with: none where it holds none. */
 function firstFormat(styles: GridStyles): string | undefined {
     return Object.keys(styles.cellFormats)[0];
@@ -332,7 +372,7 @@ function laying(session: WasmSession, styles: GridStyles, patch: Patch): Laying 
         delete (format as { extensionList?: unknown }).extensionList;
         format.apply = { ...format.apply };
         if (patch.numberFormat !== undefined) {
-            const builtIn = session.spreadsheet.builtInNumberFormat(patch.numberFormat);
+            const builtIn = BUILT_IN_NUMBER_FORMATS.get(patch.numberFormat);
             format.numberFormat =
                 builtIn !== undefined ? { builtIn } : { custom: entry("numberFormats", { code: patch.numberFormat }) };
             format.apply.numberFormat = true;

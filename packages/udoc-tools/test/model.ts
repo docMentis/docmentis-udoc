@@ -12,6 +12,7 @@ import type {
     ParagraphStyleSummary,
     Rect,
     RevisionGroup,
+    SectionProperties,
     ResolvedCharacterProperties,
     ResolvedParagraphProperties,
     ResolvedShapeProperties,
@@ -469,6 +470,8 @@ export interface DocumentParts {
     readonly standIns?: ReturnType<WasmSession["fontStandIns"]>;
     /** Its styles. None by default. */
     readonly styles?: Styles;
+    /** Each section's properties, its page and margins among them. None by default. */
+    readonly sectionProperties?: SectionProperties;
     /** Its theme. None by default. */
     readonly theme?: Theme;
     /** Where it logs each rect of a page it renders, its pages Letter's size. */
@@ -601,6 +604,7 @@ export function documentSession(
                     const blocks = sections[Number(id.replace("section", ""))];
                     return blocks && { id: `${id}-story`, blocks };
                 },
+                properties: () => parts.sectionProperties,
             }),
         },
         header: part(parts.headers, "header"),

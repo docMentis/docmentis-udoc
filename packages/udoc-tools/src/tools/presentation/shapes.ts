@@ -34,6 +34,15 @@ export function shapeOn(session: WasmSession, slide: string, id: string): { node
     return found;
 }
 
+/** A slide's size where its deck gives none: PowerPoint's 16:9, in points. */
+const DEFAULT_SLIDE_SIZE = { width: 960, height: 540 };
+
+/** How big the deck's slides are, in points: its own size, or PowerPoint's 16:9 where it gives none. */
+export function slideSizeOf(session: WasmSession): { width: number; height: number } {
+    const size = session.presentation.model.root.slideSize();
+    return size ? { width: size.width, height: size.height } : DEFAULT_SLIDE_SIZE;
+}
+
 /**
  * Puts `node` on the slide `step` names, on top of its shapes, as the editor's
  * Insert puts a shape, a text box or a table. Rejects with a `no_slide`

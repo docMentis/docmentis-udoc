@@ -1,7 +1,7 @@
 /**
  * The tools that put a shape on top of a slide's shapes, as one step:
- * `insert_text_box` the text box a paste of its text makes, a paragraph per
- * line, its box as given; `insert_shape` a preset across the box given,
+ * `insert_text_box` a text box as a paste of its text makes one, a paragraph
+ * per line, its box as given, its height guessed at its width where not; `insert_shape` a preset across the box given,
  * styled from the theme as PowerPoint styles a shape it inserts, its text a
  * centred paragraph per line; `insert_line` a connector from one point to
  * another, flipped to run that way, straight unless told, with its
@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { initSync } from "@docmentis/udoc-wasm";
-import type { Shape, ShapeConnector, ShapeNode, TextFragment, UDocCommand } from "@docmentis/udoc-wasm";
+import type { Shape, ShapeConnector, ShapeNode, UDocCommand } from "@docmentis/udoc-wasm";
 import { bundledWasmUrl } from "@docmentis/udoc-wasm/meta-url";
 
 import { callTool } from "../../../src/call.ts";
@@ -28,9 +28,8 @@ import { VERSION, executing, said, shape, slidesSession } from "../../model.ts";
 initSync({ module: readFileSync(new URL(bundledWasmUrl)) });
 
 /**
- * Stand-in slide `s1` holding a text box, which takes the shapes inserted on
- * it, and whose engine makes the text box a paste of a fragment makes,
- * keeping the fragments it was given.
+ * Stand-in slide `s1` holding a text box, 960 × 540 as the deck gives no
+ * size, which takes the shapes inserted on it.
  */
 function insertingOn() {
     const shapes = [shape("box", "TextBox 1", { text: ["Hi"] })];
@@ -41,18 +40,7 @@ function insertingOn() {
         }
         return undefined;
     });
-    const pasted: TextFragment[] = [];
-    Object.assign(session.presentation, {
-        pastedTextBox: (id: string, story: string, fragment: TextFragment) => {
-            pasted.push(fragment);
-            const transform = { offset: { x: 160, y: 200 }, extents: { width: 640, height: 50 }, rotation: 0 };
-            const textBody = { content: { story: { id: story, blocks: fragment.blocks } } };
-            return {
-                shape: { id, nonVisual: { name: "TextBox", placeholder: null }, properties: { transform }, textBody },
-            };
-        },
-    });
-    return { session, commands, steps, pasted };
+    return { session, commands, steps };
 }
 
 /** The node `command` put on slide `s1`, on top of the `under` shapes there. */
@@ -88,7 +76,7 @@ function connectorOf(node: ShapeNode): ShapeConnector {
 const ACCENT1 = { base: { scheme: "accent1" }, transforms: [] };
 
 test("a text box is a paste's, a paragraph a line, on top of a slide's shapes, its box as told", async () => {
-    const { session, commands, steps, pasted } = insertingOn();
+    const { session, commands, steps } = insertingOn();
     const { shape: box, version } = await callTool(session, "insert_text_box", {
         at: [{ slide: "s1" }],
         text: "First\r\n\nThird",
@@ -96,25 +84,62 @@ test("a text box is a paste's, a paragraph a line, on top of a slide's shapes, i
         height: 90,
     });
     assert.equal(steps.length, 1);
-    // Unformatted, so the deck's defaults set it; an empty line an empty paragraph.
+    // A rectangle with no fill or outline, wrapping its text and saying it fits it: where a paste puts one
+    // across, two thirds of the slide wide, and where told down. Its text unformatted, so the deck's defaults
+    // set it, an empty line an empty paragraph, each ending with its mark.
     const empty = { props: [] };
-    assert.deepEqual(pasted, [
-        {
-            blocks: [
-                { paragraph: { properties: empty, spans: [{ regular: { properties: empty, text: "First" } }] } },
-                { paragraph: { properties: empty, spans: [] } },
-                { paragraph: { properties: empty, spans: [{ regular: { properties: empty, text: "Third" } }] } },
-            ],
+    const paragraph = (text: string) => ({
+        paragraph: {
+            properties: empty,
+            spans: text ? [{ regular: { properties: empty, text } }] : [],
+            end: { mark: { properties: empty } },
         },
-    ]);
-    // Where a paste puts it across, where told down.
-    assert.deepEqual(shapeOf(insertedBy(commands[0])).properties.transform, {
-        offset: { x: 160, y: 40 },
-        extents: { width: 640, height: 90 },
-        rotation: 0,
+    });
+    assert.deepEqual(insertedBy(commands[0]), {
+        shape: {
+            id: "id1",
+            nonVisual: { name: "TextBox", description: null, title: null, hidden: false, placeholder: null },
+            properties: {
+                transform: {
+                    offset: { x: 160, y: 40 },
+                    extents: { width: 640, height: 90 },
+                    rotation: 0,
+                    flipH: false,
+                    flipV: false,
+                },
+                geometry: { preset: { preset: "rect", adjustValues: [] } },
+                fill: null,
+                line: null,
+                effects: null,
+                scene3d: null,
+                shape3d: null,
+            },
+            style: null,
+            textBody: {
+                properties: { wrap: "square", autoFit: "shape" },
+                content: { story: { id: "id2", blocks: [paragraph("First"), paragraph(""), paragraph("Third")] } },
+            },
+            textTransform: null,
+            diagramPoint: null,
+        },
     });
     assert.equal((box as { id: string }).id, "id1");
     assert.equal(version, VERSION);
+});
+
+test("a text box not given a height is as tall as its text likely runs at its width, centred down the slide", async () => {
+    const { session, commands } = insertingOn();
+    // 300 wide less its insets: a short line fits one line, 18 points at 1.2, and 100 characters run to four.
+    await callTool(session, "insert_text_box", { at: [{ slide: "s1" }], text: "Hello", width: 300 });
+    await callTool(session, "insert_text_box", { at: [{ slide: "s1" }], text: "x".repeat(100), width: 300 });
+    const [short, long] = [insertedBy(commands[0]), insertedBy(commands[1], 2)].map(
+        (node) => shapeOf(node).properties.transform,
+    );
+    assert.equal(short?.extents?.width, 300);
+    assert.ok(Math.abs(short!.extents!.height - (21.6 + 7.2)) < 1e-9);
+    assert.equal(short?.offset?.x, 330);
+    assert.ok(Math.abs(short!.offset!.y - (540 - 28.8) / 2) < 1e-9);
+    assert.ok(Math.abs(long!.extents!.height - (4 * 21.6 + 7.2)) < 1e-9);
 });
 
 test("a shape spans the box given, styled from the theme, its text a centred paragraph a line", async () => {

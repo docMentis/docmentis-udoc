@@ -1,4 +1,4 @@
-import type { ShapeNode, TextFragment } from "@docmentis/udoc-wasm";
+import type { ShapeNode } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { changedNow, substitutionsOutput } from "../../settle.ts";
@@ -6,43 +6,40 @@ import { slideStep } from "../../steps.ts";
 import { defineTool } from "../../tool.ts";
 import { minting } from "../drawing/table/office.ts";
 import { type ShapeRead, slideShape, slideShapesRead } from "./read-slides.ts";
-import { insertOnTop } from "./shapes.ts";
+import { insertOnTop, slideSizeOf } from "./shapes.ts";
 import { slideNamed } from "./slides.ts";
 
-/** `text`, a paragraph per line, unformatted, so the deck's defaults set it. */
-export function linesFragment(text: string): TextFragment {
-    return {
-        blocks: text
-            .replace(/\r\n?/gu, "\n")
-            .split("\n")
-            .map((line) => ({
-                paragraph: {
-                    properties: { props: [] },
-                    spans: line ? [{ regular: { properties: { props: [] }, text: line } }] : [],
-                },
-            })),
-    };
+/** How big text is where nothing sizes it, in points: the size a text box's height is guessed from. */
+const DEFAULT_SIZE = 18;
+
+/** How tall a line of text is, as a share of its size. */
+const LINE_HEIGHT = 1.2;
+
+/** How wide a character is on average, as a share of its size. */
+const CHARACTER_WIDTH = 0.5;
+
+/** A text box's insets, in points: across its sides and down its top and bottom. */
+const INSET_SIDE = 7.2;
+const INSET_END = 3.6;
+
+/** `text`'s lines, a paragraph each. */
+function lines(text: string): string[] {
+    return text.replace(/\r\n?/gu, "\n").split("\n");
 }
 
-/** The box `node` stands in, with each of `x`, `y`, `width` and `height` that's given in place of its own. */
-export function boxed(
-    node: ShapeNode,
-    {
-        x,
-        y,
-        width,
-        height,
-    }: { x?: number | undefined; y?: number | undefined; width?: number | undefined; height?: number | undefined },
-): ShapeNode {
-    const properties = "shape" in node ? node.shape.properties : undefined;
-    const { offset, extents } = properties?.transform ?? {};
-    if (!properties?.transform || !offset || !extents) throw new Error("The engine placed its text box nowhere.");
-    properties.transform = {
-        ...properties.transform,
-        offset: { x: x ?? offset.x, y: y ?? offset.y },
-        extents: { width: width ?? extents.width, height: height ?? extents.height },
-    };
-    return node;
+/**
+ * How tall `paragraphs` likely run across `across` points, in the default
+ * size: each as many lines as its characters fill, an average character half
+ * as wide as it's tall, one line at least.
+ */
+function textHeight(paragraphs: readonly string[], across: number): number {
+    return paragraphs.reduce((height, paragraph) => {
+        const count = Math.max(
+            Math.ceil(([...paragraph].length * CHARACTER_WIDTH * DEFAULT_SIZE) / Math.max(across, 1)),
+            1,
+        );
+        return height + count * DEFAULT_SIZE * LINE_HEIGHT;
+    }, 0);
 }
 
 /** A text box on a slide, as the editor's Text Box draws one. */
@@ -52,7 +49,8 @@ export const presentationInsertTextBox = defineTool({
         "Inserts a text box on a slide, on top of its shapes, as one step to undo, as the editor's Text Box draws " +
         "one: a rectangle with no fill or outline holding `text`, wrapped at its width, in the deck's default " +
         "font and size. It stands where a paste of text puts one, centred on the slide, two thirds of its width " +
-        "and as tall as its text is likely to run, unless `x`, `y`, `width` or `height` say otherwise. It says it " +
+        "and as tall as its text is likely to run at its width, unless `x`, `y`, `width` or `height` say " +
+        "otherwise. It says it " +
         "fits its text, so PowerPoint resizes it once it's edited there; here it keeps the size it's given. " +
         "Returns it as read_slides gives it, laid out: where it stands and how its text fits it. The text tools " +
         "format its text, set_shape_box moves and sizes it, and set_shapes_fill and patch_shapes_line give it a " +
@@ -78,9 +76,53 @@ export const presentationInsertTextBox = defineTool({
         slideNamed(session, step.slide);
         const mint = minting(session);
         const [id, story] = [mint(), mint()];
-        const node = session.presentation.pastedTextBox(id, story, linesFragment(text));
-        if (!node) throw new Error("The engine made no text box of the text.");
-        insertOnTop(session, step, boxed(node, box));
+        const paragraphs = lines(text);
+        const slide = slideSizeOf(session);
+        const wide = box.width ?? (slide.width * 2) / 3;
+        const high = box.height ?? textHeight(paragraphs, wide - 2 * INSET_SIDE) + 2 * INSET_END;
+        const node = {
+            shape: {
+                id,
+                nonVisual: { name: "TextBox", description: null, title: null, hidden: false, placeholder: null },
+                properties: {
+                    transform: {
+                        offset: {
+                            x: box.x ?? (slide.width - wide) / 2,
+                            y: box.y ?? Math.max((slide.height - high) / 2, 0),
+                        },
+                        extents: { width: wide, height: high },
+                        rotation: 0,
+                        flipH: false,
+                        flipV: false,
+                    },
+                    geometry: { preset: { preset: "rect", adjustValues: [] } },
+                    fill: null,
+                    line: null,
+                    effects: null,
+                    scene3d: null,
+                    shape3d: null,
+                },
+                style: null,
+                textBody: {
+                    properties: { wrap: "square", autoFit: "shape" },
+                    content: {
+                        story: {
+                            id: story,
+                            blocks: paragraphs.map((line) => ({
+                                paragraph: {
+                                    properties: { props: [] },
+                                    spans: line ? [{ regular: { properties: { props: [] }, text: line } }] : [],
+                                    end: { mark: { properties: { props: [] } } },
+                                },
+                            })),
+                        },
+                    },
+                },
+                textTransform: null,
+                diagramPoint: null,
+            },
+        } as ShapeNode;
+        insertOnTop(session, step, node);
         return await changedNow(session, context, "read_slides", () => ({
             shape: slideShapesRead(session, step, [id])[0]!,
         }));
