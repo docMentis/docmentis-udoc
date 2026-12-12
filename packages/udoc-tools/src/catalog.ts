@@ -25,7 +25,7 @@ import {
 import { imageRenderImage } from "./tools/image/render-image.ts";
 import { imageRenderRect } from "./tools/image/render-rect.ts";
 import {
-    portableAddStandardFont,
+    portableInsertStandardFont,
     portableDeleteAnnotations,
     portableInsertAnnotations,
     portableReorderAnnotations,
@@ -51,8 +51,8 @@ import {
     portableReorderObjects,
     portableRotateObjects,
     portableScaleObjects,
-    portableSetNonstrokingStyle,
-    portableSetStrokingStyle,
+    portableSetObjectNonstrokingStyle,
+    portableSetObjectStrokingStyle,
     portableTransformObjects,
     portableTranslateObjects,
     portableUngroupObjects,
@@ -98,8 +98,8 @@ import { presentationScaleShapes } from "./tools/presentation/scale-shapes.ts";
 import { presentationSetShapePlaceholder } from "./tools/presentation/set-shape-placeholder.ts";
 import { presentationTranslateShapes } from "./tools/presentation/translate-shapes.ts";
 import { presentationUngroupShapes } from "./tools/presentation/ungroup-shapes.ts";
-import { presentationSetSlidesShow } from "./tools/presentation/set-slides-show.ts";
-import { presentationSetSlidesLayout } from "./tools/presentation/set-slides-layout.ts";
+import { presentationSetSlideHidden } from "./tools/presentation/set-slide-hidden.ts";
+import { presentationSetSlideLayout } from "./tools/presentation/set-slide-layout.ts";
 import {
     presentationCreateSlideSection,
     presentationDeleteSlideSections,
@@ -129,8 +129,8 @@ import {
     spreadsheetDeleteSheets,
     spreadsheetReorderSheets,
     spreadsheetRenameSheet,
-    spreadsheetSetSheetsState,
-    spreadsheetSetSheetsTabColor,
+    spreadsheetSetSheetState,
+    spreadsheetSetSheetTabColor,
 } from "./tools/spreadsheet/sheets.ts";
 import {
     spreadsheetDeleteColumns,
@@ -166,10 +166,10 @@ import { wordprocessingRenderRect } from "./tools/wordprocessing/render-rect.ts"
 import {
     wordprocessingMoveDrawing,
     wordprocessingMoveDrawingAnchor,
-    wordprocessingSetExtents,
-    wordprocessingSetLocks,
-    wordprocessingSetPlacement,
-    wordprocessingSetWrapDistance,
+    wordprocessingSetDrawingExtents,
+    wordprocessingSetDrawingLocks,
+    wordprocessingSetDrawingPlacement,
+    wordprocessingSetDrawingWrapDistance,
 } from "./tools/wordprocessing/drawings.ts";
 import { wordprocessingShapes } from "./tools/wordprocessing/shapes.ts";
 import { wordprocessingTable, wordprocessingTableInserting } from "./tools/wordprocessing/table.ts";
@@ -250,18 +250,18 @@ const CATALOG = [
     presentationSetShapePlaceholder,
     ...shapeTools(presentationShapes),
     ...shapeTools(wordprocessingShapes),
-    wordprocessingSetPlacement,
-    wordprocessingSetExtents,
-    wordprocessingSetWrapDistance,
-    wordprocessingSetLocks,
+    wordprocessingSetDrawingPlacement,
+    wordprocessingSetDrawingExtents,
+    wordprocessingSetDrawingWrapDistance,
+    wordprocessingSetDrawingLocks,
     wordprocessingMoveDrawing,
     wordprocessingMoveDrawingAnchor,
     presentationCreateSlide,
     presentationDuplicateSlides,
     presentationReorderSlides,
     presentationDeleteSlides,
-    presentationSetSlidesShow,
-    presentationSetSlidesLayout,
+    presentationSetSlideHidden,
+    presentationSetSlideLayout,
     presentationCreateSlideSection,
     presentationRenameSlideSection,
     presentationReorderSlideSections,
@@ -271,8 +271,8 @@ const CATALOG = [
     spreadsheetRenameSheet,
     spreadsheetReorderSheets,
     spreadsheetDeleteSheets,
-    spreadsheetSetSheetsState,
-    spreadsheetSetSheetsTabColor,
+    spreadsheetSetSheetState,
+    spreadsheetSetSheetTabColor,
     spreadsheetSetCells,
     spreadsheetCreateRows,
     spreadsheetCreateColumns,
@@ -321,8 +321,8 @@ const CATALOG = [
     portableReorderObjects,
     portableGroupObjects,
     portableUngroupObjects,
-    portableSetNonstrokingStyle,
-    portableSetStrokingStyle,
+    portableSetObjectNonstrokingStyle,
+    portableSetObjectStrokingStyle,
     portableDeleteObjects,
     portableInsertAnnotations,
     portableSetAnnotationRichContents,
@@ -331,7 +331,7 @@ const CATALOG = [
     portableResizeAnnotations,
     portableReorderAnnotations,
     portableDeleteAnnotations,
-    portableAddStandardFont,
+    portableInsertStandardFont,
     portableFillAcroFormFields,
     portableUpdateAcroFormFields,
     imageDuplicatePages,

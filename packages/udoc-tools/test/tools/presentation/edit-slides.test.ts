@@ -1,5 +1,5 @@
 /**
- * `delete_slides`, `reorder_slides`, `duplicate_slides` and `set_slides_show`:
+ * `delete_slides`, `reorder_slides`, `duplicate_slides` and `set_slide_hidden`:
  * each the one slide edit it asks for, by the slides' ids, each once; an id no
  * slide has refused before anything is edited; and, live, the demo's sample
  * presentation reordered, copied, hidden from and cut, then undone.
@@ -49,10 +49,10 @@ test("each tool asks for its one edit, of each slide once", async () => {
         ],
         version: VERSION,
     });
-    assert.deepEqual(await callTool(session, "set_slides_show", { slides: ["s1"], hidden: true }), {
+    assert.deepEqual(await callTool(session, "set_slide_hidden", { slides: ["s1"], hidden: true }), {
         version: VERSION,
     });
-    await callTool(session, "set_slides_show", { slides: ["s1"], hidden: false });
+    await callTool(session, "set_slide_hidden", { slides: ["s1"], hidden: false });
     assert.deepEqual(edits(commands), [
         { deleteSlides: { ids: ["s2", "s4"] } },
         { reorderSlides: { ids: ["s3", "s1"], to: 0 } },
@@ -83,7 +83,7 @@ test("an id no slide has is refused, naming it, and nothing is edited", async ()
         callTool(session, "delete_slides", { slides: ["s1", "gone"] }),
         callTool(session, "reorder_slides", { slides: ["gone"], to: 1 }),
         callTool(session, "duplicate_slides", { slides: ["gone", "s1"] }),
-        callTool(session, "set_slides_show", { slides: ["gone"], hidden: true }),
+        callTool(session, "set_slide_hidden", { slides: ["gone"], hidden: true }),
     ];
     for (const call of calls) {
         await assert.rejects(call, (error: unknown) => {
@@ -117,7 +117,7 @@ test("live: slides moved, copied, hidden and deleted, then undone", live, async 
         );
         assert.equal((await list()).length, before.length + 1);
 
-        await callTool(session, "set_slides_show", { slides: [a!], hidden: true });
+        await callTool(session, "set_slide_hidden", { slides: [a!], hidden: true });
         assert.equal((await list())[1], `(${a})`);
 
         assert.deepEqual(await callTool(session, "delete_slides", { slides: [copies[0]!.id, b!] }), {

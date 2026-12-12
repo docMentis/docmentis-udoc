@@ -609,7 +609,7 @@ export const portableInsertAnnotations = defineTool({
         if (font === undefined && annotations.some(({ kind }) => kind === "textBox")) {
             font = session.mintId();
             if (font === undefined) throw new Error("No document is open to annotate.");
-            commands.push({ portable: { addStandardFont: { id: font, font: TEXT_BOX_FONT } } });
+            commands.push({ portable: { insertStandardFont: { id: font, font: TEXT_BOX_FONT } } });
         }
         const author = context.agentName ?? AGENT;
         const now = dateTime(new Date());
@@ -906,9 +906,9 @@ const STANDARD_FONTS = [
     "zapfDingbats",
 ] as const satisfies readonly StandardFont[];
 
-/** A standard font added: the engine's `addStandardFont`. */
-export const portableAddStandardFont = defineTool({
-    name: "add_standard_font",
+/** A standard font added: the engine's `insertStandardFont`. */
+export const portableInsertStandardFont = defineTool({
+    name: "insert_standard_font",
     description:
         "Adds one of the 14 fonts every PDF reader has to a PDF's fonts, as one step to undo, for text set in " +
         "it: Times, Helvetica and Courier, each plain, bold, italic and both, Symbol and Zapf Dingbats. Returns " +
@@ -927,7 +927,7 @@ export const portableAddStandardFont = defineTool({
         if (held !== undefined) return { id: held, added: false };
         const id = session.mintId();
         if (id === undefined) throw new Error("No document is open to add a font to.");
-        executeAll(session, [{ portable: { addStandardFont: { id, font } } }]);
+        executeAll(session, [{ portable: { insertStandardFont: { id, font } } }]);
         return { id, added: true };
     },
 });

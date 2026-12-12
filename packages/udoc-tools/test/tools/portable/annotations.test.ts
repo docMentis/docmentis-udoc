@@ -138,9 +138,9 @@ test(
                 (error: unknown) => error instanceof ToolError && error.code === "no_annotation",
             );
 
-            const font = await callTool(session, "add_standard_font", { font: "courier" });
+            const font = await callTool(session, "insert_standard_font", { font: "courier" });
             assert.equal(font.added, true);
-            const again = await callTool(session, "add_standard_font", { font: "courier" });
+            const again = await callTool(session, "insert_standard_font", { font: "courier" });
             assert.deepEqual([again.id, again.added], [font.id, false]);
 
             // Every edit undone: the two inserts, five edits, the delete and the font.

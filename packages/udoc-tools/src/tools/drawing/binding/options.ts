@@ -9,7 +9,7 @@ import { defineTool } from "../../../tool.ts";
 import { type Tracking, recorded, recording, trackAsked, trackedBy } from "../../../track.ts";
 import { minting } from "../table/office.ts";
 import { shortenedAll } from "../text/office.ts";
-import { tagGiven } from "./bind.ts";
+import { tagGiven } from "./bind-text.ts";
 import {
     Finder,
     type OfficeBindings,
@@ -271,8 +271,8 @@ export function deleteBindingOption<
     });
 }
 
-/** Moves an option of a choice in text before another: the engine's `reorderBindingOption`. */
-export function reorderBindingOption<
+/** Moves an option of a choice in text before another: the engine's `reorderTextBindingOption`. */
+export function reorderTextBindingOption<
     Address extends z.ZodRawShape,
     TrackIn extends z.ZodRawShape,
     TrackOut extends z.ZodRawShape,
@@ -280,7 +280,7 @@ export function reorderBindingOption<
 >(office: OfficeBindings<Address, Tracking<TrackIn, TrackOut>, Read>) {
     const text = office.text;
     return defineTool({
-        name: "reorder_binding_option",
+        name: "reorder_text_binding_option",
         description:
             "Moves an option of a choice in text, with what it holds, before another option of the same choice, " +
             "or before its otherwise, as one step to undo: the choice keeps the first option whose values match, " +
@@ -337,7 +337,7 @@ export function reorderBindingOption<
             }
             const finder = new Finder(session, office);
             const command = placeEdit(session, office, finder, place, {
-                text: { reorderBindingOption: { option, ...(before !== undefined ? { before } : {}) } },
+                text: { reorderTextBindingOption: { option, ...(before !== undefined ? { before } : {}) } },
             });
             inOneStep(session, () => session.execute(revision ? recorded(command, revision) : command));
             const choices = new Set([refId(place.ref)]);

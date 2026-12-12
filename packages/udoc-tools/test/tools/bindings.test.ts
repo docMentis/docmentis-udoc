@@ -87,7 +87,7 @@ test("a plain document's tags are checked, refused while tracked, and made a tem
 test("a template's text is bound, bound anew, given sample data and unbound", live, async () => {
     await withSample(WORD, async (session) => {
         const at = bodyOf(session);
-        const bind = (input: object) => callTool(session, "bind", input as never);
+        const bind = (input: object) => callTool(session, "bind_text", input as never);
         assert.equal((await refusal(bind({ places: [{ at, quote: "Lunar", tag: "{{x}}" }] }))).code, "not_template");
         await callTool(session, "make_template", {});
         const bound = await bind({
@@ -185,7 +185,7 @@ test("an instance is filled again from new data, what it lacks and what's unused
     await withSample(WORD, async (session) => {
         const at = bodyOf(session);
         await callTool(session, "make_template", {});
-        await callTool(session, "bind", {
+        await callTool(session, "bind_text", {
             places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{report.subject}}" }],
         });
         assert.equal((await refusal(callTool(session, "apply_data", { data: {} }))).code, "not_instance");
@@ -199,7 +199,7 @@ test("an instance is filled again from new data, what it lacks and what's unused
             "<bind tag='{{report.subject}}'>Mars</bind> Exploration Status Report",
         );
         assert.equal(
-            (await refusal(callTool(session, "bind", { places: [{ at, quote: "Status", tag: "{{x}}" }] }))).code,
+            (await refusal(callTool(session, "bind_text", { places: [{ at, quote: "Status", tag: "{{x}}" }] }))).code,
             "not_template",
         );
         const refreshed = await callTool(session, "apply_data", { data: { report: { subject: "Venus" }, other: 1 } });
@@ -344,7 +344,7 @@ test("the selection says the binding places it's in, outermost first", live, asy
     await withSample(WORD, async (session) => {
         const at = bodyOf(session);
         await callTool(session, "make_template", {});
-        const { bound } = await callTool(session, "bind", {
+        const { bound } = await callTool(session, "bind_text", {
             places: [
                 {
                     at,
@@ -380,7 +380,7 @@ test("a tracked bind deletes what a variable covers, its placeholder inserted", 
     await withSample(WORD, async (session) => {
         const at = bodyOf(session);
         await callTool(session, "make_template", {});
-        const bound = await callTool(session, "bind", {
+        const bound = await callTool(session, "bind_text", {
             places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{report.subject}}" }],
             track: true,
         });
@@ -408,7 +408,7 @@ test("a choice's options are added, written and deleted, in text, rows and slide
     await withSample(WORD, async (session) => {
         const at = bodyOf(session);
         await callTool(session, "make_template", {});
-        const { bound } = await callTool(session, "bind", {
+        const { bound } = await callTool(session, "bind_text", {
             places: [
                 {
                     at,
@@ -449,12 +449,12 @@ test("a choice's options are added, written and deleted, in text, rows and slide
         );
         // Moved before the first, then back last, the otherwise staying last.
         const first = added.bindings[0]!.options![0]!.id;
-        const moved = await callTool(session, "reorder_binding_option", { option: internal!.id, before: first });
+        const moved = await callTool(session, "reorder_text_binding_option", { option: internal!.id, before: first });
         assert.deepEqual(
             moved.bindings[0]!.options!.map(({ tag }) => tag),
             ['{{:when "internal"}}', '{{:when "public"}}', "{{:otherwise}}"],
         );
-        const reorder = (input: object) => callTool(session, "reorder_binding_option", input as never);
+        const reorder = (input: object) => callTool(session, "reorder_text_binding_option", input as never);
         assert.equal((await refusal(reorder({ option: otherwise!.id }))).code, "no_binding");
         assert.equal((await refusal(reorder({ option: first, before: otherwise!.id }))).code, "no_binding");
         const back = await reorder({ option: internal!.id });
@@ -526,7 +526,7 @@ test("a tracked bind around text is a change of its own, listed and settled alon
         await withSample(WORD, async (session) => {
             const at = bodyOf(session);
             await callTool(session, "make_template", {});
-            const { bound } = await callTool(session, "bind", {
+            const { bound } = await callTool(session, "bind_text", {
                 places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{#if lunar}}" }],
                 track: true,
             });
@@ -547,7 +547,7 @@ test("a tracked bind around text is a change of its own, listed and settled alon
     await withSample(WORD, async (session) => {
         const at = bodyOf(session);
         await callTool(session, "make_template", {});
-        const { bound } = await callTool(session, "bind", {
+        const { bound } = await callTool(session, "bind_text", {
             places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{#if lunar}}" }],
         });
         await callTool(session, "unbind", { bindings: [{ id: bound[0]!.id! }], track: true });

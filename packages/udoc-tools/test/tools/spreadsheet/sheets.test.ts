@@ -1,6 +1,6 @@
 /**
  * `create_worksheet`, `rename_sheet`, `reorder_sheets`, `delete_sheets` and
- * `set_sheets_state` in a workbook: each one workbook command on the sheets
+ * `set_sheet_state` in a workbook: each one workbook command on the sheets
  * named, by their ids, each once; an add answered with its number and name,
  * a move with their numbers; a hide changing only the sheets it changes;
  * names no sheet has refused, nothing done; and, live, the demo's sample
@@ -108,23 +108,23 @@ test("sheets are renamed, moved and deleted by id, each once, as one command", a
 
 test("a hide or an unhide changes only the sheets it changes, a very hidden sheet staying so on a hide", async () => {
     const { session, executed } = workbook([...sales(), { id: "s5", name: "Old", state: "hidden" }]);
-    await callTool(session, "set_sheets_state", { sheets: ["Sales", "Setup", "Old"], hidden: true });
-    await callTool(session, "set_sheets_state", { sheets: ["Costs", "Setup", "Old"], hidden: false });
+    await callTool(session, "set_sheet_state", { sheets: ["Sales", "Setup", "Old"], hidden: true });
+    await callTool(session, "set_sheet_state", { sheets: ["Costs", "Setup", "Old"], hidden: false });
     // Nothing to change, nothing run.
-    await callTool(session, "set_sheets_state", { sheets: ["Notes"], hidden: false });
+    await callTool(session, "set_sheet_state", { sheets: ["Notes"], hidden: false });
     assert.deepEqual(executed, [
-        { setSheetsState: { ids: ["s1"], state: "hidden" } },
-        { setSheetsState: { ids: ["s4", "s5"], state: "visible" } },
+        { setSheetState: { ids: ["s1"], state: "hidden" } },
+        { setSheetState: { ids: ["s4", "s5"], state: "visible" } },
     ]);
 });
 
 test("tabs are colored, or their color taken off, each sheet once", async () => {
     const { session, executed } = workbook(sales());
-    await callTool(session, "set_sheets_tab_color", { sheets: ["Sales", "Notes", "Sales"], color: "#C00000" });
-    await callTool(session, "set_sheets_tab_color", { sheets: ["Notes"], color: "none" });
+    await callTool(session, "set_sheet_tab_color", { sheets: ["Sales", "Notes", "Sales"], color: "#C00000" });
+    await callTool(session, "set_sheet_tab_color", { sheets: ["Notes"], color: "none" });
     assert.deepEqual(executed, [
-        { setSheetsTabColor: { ids: ["s1", "s3"], color: { value: { rgb: 0xff_c0_00_00 }, tint: 0 } } },
-        { setSheetsTabColor: { ids: ["s3"], color: null } },
+        { setSheetTabColor: { ids: ["s1", "s3"], color: { value: { rgb: 0xff_c0_00_00 }, tint: 0 } } },
+        { setSheetTabColor: { ids: ["s3"], color: null } },
     ]);
 });
 
@@ -136,7 +136,7 @@ test("names no sheet has are refused, each named, nothing done", async () => {
     });
     await assert.rejects(callTool(session, "rename_sheet", { sheet: "sales", name: "Revenue" }), { code: "no_sheet" });
     await assert.rejects(callTool(session, "reorder_sheets", { sheets: ["Nope"], to: 1 }), { code: "no_sheet" });
-    await assert.rejects(callTool(session, "set_sheets_state", { sheets: ["Nope"], hidden: true }), {
+    await assert.rejects(callTool(session, "set_sheet_state", { sheets: ["Nope"], hidden: true }), {
         code: "no_sheet",
     });
     // Not a list, a number or a name the schema takes.
@@ -184,14 +184,14 @@ test(
             const renamed = { A: "=COUNTA(Schedule!A1:Z27)", B: "=SUM(Schedule!A1:Z27)" };
             assert.deepEqual(await summary(), [[read, renamed]]);
             await callTool(session, "reorder_sheets", { sheets: ["Summary"], to: 1 });
-            await callTool(session, "set_sheets_state", { sheets: ["Sheet1"], hidden: true });
+            await callTool(session, "set_sheet_state", { sheets: ["Sheet1"], hidden: true });
             assert.deepEqual(await tabs(), ["Summary", "(Sheet1)", "Schedule"]);
             // Excel's refusals, from the engine: a name breaking its rules, one
             // taken in another case, and no sheet left to show.
             for (const [tool, input, message] of [
                 ["rename_sheet", { sheet: "Summary", name: "Q1/Q2" }, /can't hold/u],
                 ["create_worksheet", { name: "schedule" }, /already named/u],
-                ["set_sheets_state", { sheets: ["Summary", "Schedule"], hidden: true }, /at least one visible/u],
+                ["set_sheet_state", { sheets: ["Summary", "Schedule"], hidden: true }, /at least one visible/u],
                 ["delete_sheets", { sheets: ["Summary", "Schedule"] }, /at least one visible/u],
             ] as const) {
                 await assert.rejects(
@@ -223,7 +223,7 @@ test("live: a sheet's tab colored, read back as Excel draws it, then undone", li
         };
         const { name, tabColor } = await first();
         assert.equal(tabColor, undefined);
-        await callTool(session, "set_sheets_tab_color", { sheets: [name], color: "#C00000" });
+        await callTool(session, "set_sheet_tab_color", { sheets: [name], color: "#C00000" });
         assert.equal((await first()).tabColor, "#C00000");
         await callTool(session, "undo", {});
         assert.equal((await first()).tabColor, undefined);

@@ -579,9 +579,9 @@ export const portableDistributeObjects = defineTool({
 /** What an object's fill or line is painted with, `#RRGGBB`, at what opacity. */
 const opacity = z.number().min(0).max(1).default(1).describe("How opaque, from 0 to 1.");
 
-/** Objects' fill set: the engine's `setNonstrokingStyle`. */
-export const portableSetNonstrokingStyle = defineTool({
-    name: "set_nonstroking_style",
+/** Objects' fill set: the engine's `setObjectNonstrokingStyle`. */
+export const portableSetObjectNonstrokingStyle = defineTool({
+    name: "set_object_nonstroking_style",
     description:
         "Sets what objects on a PDF's page are filled with, as one step to undo: a path's inside, a text " +
         "object's letters; an image's or a gradient's opacity alone. Null stops a path being filled. Returns them " +
@@ -611,7 +611,7 @@ export const portableSetNonstrokingStyle = defineTool({
         const { id } = objectsNamed(session, n, objects);
         const style: NonstrokingStyle | null =
             color === null ? null : { brush: { solid: colorOf(color) }, alpha, overprint: false };
-        executeAll(session, [onObjects(id, { setNonstrokingStyle: { ids: objects, style } })]);
+        executeAll(session, [onObjects(id, { setObjectNonstrokingStyle: { ids: objects, style } })]);
         return answer(session, n, objects);
     },
 });
@@ -621,9 +621,9 @@ function lineOf(width: number): StrokingStyle["line"] {
     return { width, lineCap: "butt", lineJoin: "miter", miterLimit: 10, dashArray: null, dashOffset: 0 };
 }
 
-/** Objects' line set: the engine's `setStrokingStyle`. */
-export const portableSetStrokingStyle = defineTool({
-    name: "set_stroking_style",
+/** Objects' line set: the engine's `setObjectStrokingStyle`. */
+export const portableSetObjectStrokingStyle = defineTool({
+    name: "set_object_stroking_style",
     description:
         "Sets the line objects on a PDF's page are outlined with, as one step to undo: a path's, a text " +
         "object's letters' outline. Null stops a path being outlined. Returns them as list_objects lists them now.",
@@ -655,7 +655,7 @@ export const portableSetStrokingStyle = defineTool({
         const { id } = objectsNamed(session, n, objects);
         const style: StrokingStyle | null =
             color === null ? null : { brush: { solid: colorOf(color) }, alpha, overprint: false, line: lineOf(width) };
-        executeAll(session, [onObjects(id, { setStrokingStyle: { ids: objects, style } })]);
+        executeAll(session, [onObjects(id, { setObjectStrokingStyle: { ids: objects, style } })]);
         return answer(session, n, objects);
     },
 });
@@ -898,7 +898,7 @@ export const portableInsertObjects = defineTool({
             if (fontId === undefined) {
                 fontId = session.mintId();
                 if (fontId === undefined) throw new Error("No document is open to add to.");
-                commands.push({ portable: { addStandardFont: { id: fontId, font } } });
+                commands.push({ portable: { insertStandardFont: { id: fontId, font } } });
             }
             fonts.set(given.font, fontId);
         }

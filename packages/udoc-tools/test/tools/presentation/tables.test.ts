@@ -413,7 +413,7 @@ test("a table's, rows' and cells' own properties are set whole, what no tool set
         to: { row: 2, column: 2 },
         source: { ...on, from: { row: 1, column: 1 }, to: { row: 1, column: 2 } },
     });
-    await callTool(session, "replace_row", { ...on, row: 1, source: 2 });
+    await callTool(session, "update_row", { ...on, row: 1, source: 2 });
     const cell = (row: string, column: string) => ({ row, column });
     const edits = tableEdits(commands).map((edit) => (edit as { command: unknown }).command) as Record<
         string,
@@ -451,8 +451,8 @@ test("a table's, rows' and cells' own properties are set whole, what no tool set
         [["Name", "Role"]],
     );
     // A copy of row 2 under row 1's id, each cell's text under an id of its own.
-    const { replaceRow } = edits[7] as {
-        replaceRow: {
+    const { updateRow } = edits[7] as {
+        updateRow: {
             row: {
                 regular: {
                     id: string;
@@ -462,7 +462,7 @@ test("a table's, rows' and cells' own properties are set whole, what no tool set
             };
         };
     };
-    const { id, properties, cells } = replaceRow.row.regular;
+    const { id, properties, cells } = updateRow.row.regular;
     assert.deepEqual([id, properties], ["r0", { height: { atLeast: 40 }, exception: { alignment: "center" } }]);
     assert.deepEqual(
         cells.map(({ regular }) => [regular.body.content.story.id, storyText(regular.body.content.story)]),
@@ -868,7 +868,7 @@ test("live: a table's columns, merges, cells, rows and look set, each one step, 
             }),
         );
         assert.deepEqual(copied[0]!.slice(0, 2), filled[1]!.slice(0, 2));
-        const replaced = texts(await callTool(session, "replace_row", { ...on, row: 3, source: 2 }));
+        const replaced = texts(await callTool(session, "update_row", { ...on, row: 3, source: 2 }));
         assert.deepEqual(replaced[2], filled[1]);
 
         for (let i = 0; i < 16; i++) await callTool(session, "undo", {});

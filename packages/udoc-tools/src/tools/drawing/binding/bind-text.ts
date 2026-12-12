@@ -92,7 +92,7 @@ interface Found {
 }
 
 /** Binds text of a template's: a variable, or a repeat, a condition or a choice, over each place given. */
-export function bind<
+export function bindText<
     Address extends z.ZodRawShape,
     TrackIn extends z.ZodRawShape,
     TrackOut extends z.ZodRawShape,
@@ -100,7 +100,7 @@ export function bind<
 >(office: OfficeBindings<Address, Tracking<TrackIn, TrackOut>, Read>) {
     const text = office.text;
     return defineTool({
-        name: "bind",
+        name: "bind_text",
         description:
             "Makes binding places in the template's text, each over a place as replace_text takes it, as one step " +
             "to undo, as the editor's Bind does: a variable, `{{deal.fee}}`, whose placeholder takes the place of " +

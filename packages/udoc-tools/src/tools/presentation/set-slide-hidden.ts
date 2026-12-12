@@ -4,8 +4,8 @@ import { defineTool } from "../../tool.ts";
 import { slidesNamed } from "./slides.ts";
 
 /** Slides hidden from the slide show, or shown again, as the editor's Hide Slide does. */
-export const presentationSetSlidesShow = defineTool({
-    name: "set_slides_show",
+export const presentationSetSlideHidden = defineTool({
+    name: "set_slide_hidden",
     description:
         "Hides slides from the slide show, or shows them again, as one step to undo, as the editor's Hide Slide " +
         "does. A hidden slide stays in the presentation, where get_structure marks it hidden.",

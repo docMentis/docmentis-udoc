@@ -254,7 +254,7 @@ test(
             assert.equal((await settings()).placement, "inline");
 
             // Floated with only its wrap given, it stays where it stood on its page.
-            const floated = await callTool(session, "set_placement", { ...on, placement: { wrap: "square" } });
+            const floated = await callTool(session, "set_drawing_placement", { ...on, placement: { wrap: "square" } });
             assert.ok("drawings" in floated);
             const [moved] = floated.drawings;
             assert.equal(moved!.placement, "floating");
@@ -267,7 +267,7 @@ test(
             assert.equal(placed.side, "bothSides");
 
             // Placed against the margin, its vertical position kept.
-            const centered = await callTool(session, "set_placement", {
+            const centered = await callTool(session, "set_drawing_placement", {
                 ...on,
                 placement: { horizontal: { from: "margin", align: "center" }, side: "largest", behindText: false },
             });
@@ -281,23 +281,23 @@ test(
             // Resized by its width, its height following where its proportions are locked.
             const [width, height] = [moved!.width!, moved!.height!];
             const locked = ((await settings()).locks ?? []).includes("noChangeAspect");
-            const resized = await callTool(session, "set_extents", { ...on, width: width / 2 });
+            const resized = await callTool(session, "set_drawing_extents", { ...on, width: width / 2 });
             assert.ok("drawings" in resized);
             // The read gives a tenth of a point.
             assert.ok(Math.abs(resized.drawings[0]!.width! - width / 2) <= 0.05);
             assert.ok(Math.abs(resized.drawings[0]!.height! - (locked ? height / 2 : height)) <= 0.1);
 
-            await callTool(session, "set_wrap_distance", { ...on, left: 12, right: 6 });
+            await callTool(session, "set_drawing_wrap_distance", { ...on, left: 12, right: 6 });
             const { wrapDistance } = await settings();
             assert.equal(wrapDistance?.left, 12);
             assert.equal(wrapDistance?.right, 6);
 
-            await callTool(session, "set_locks", { ...on, locks: { noMove: true, noChangeAspect: !locked } });
+            await callTool(session, "set_drawing_locks", { ...on, locks: { noMove: true, noChangeAspect: !locked } });
             const { locks } = await settings();
             assert.ok(locks?.includes("noMove"));
             assert.equal(locks?.includes("noChangeAspect") ?? false, !locked);
 
-            const back = await callTool(session, "set_placement", { ...on, placement: "inline" });
+            const back = await callTool(session, "set_drawing_placement", { ...on, placement: "inline" });
             assert.ok("drawings" in back);
             assert.equal(back.drawings[0]!.placement, "inline");
 
@@ -336,7 +336,7 @@ test(
                 (error: unknown) => error instanceof ToolError && error.code === "not_floating",
             );
 
-            const floated = await callTool(session, "set_placement", {
+            const floated = await callTool(session, "set_drawing_placement", {
                 ...on,
                 placement: { vertical: { from: "paragraph", offset: 0 }, wrap: "topAndBottom" },
             });

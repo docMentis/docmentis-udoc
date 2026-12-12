@@ -1,5 +1,5 @@
 /**
- * `set_slides_layout`: slides put on the slide layout named, giving back each
+ * `set_slide_layout`: slides put on the slide layout named, giving back each
  * one's placeholders after; a layout or a slide there isn't refused; and,
  * live, a slide of the demo's sample presentation put on another layout, its
  * new placeholders filled, and undone.
@@ -21,7 +21,7 @@ test("slides put on the layout named, each with its placeholders after", async (
     ];
     const { session, commands } = executing(slidesSession([{ id: "s1", shapes }, { id: "s2" }]));
     assert.deepEqual(
-        await callTool(session, "set_slides_layout", { slides: ["s2", "s1"], layout: "title and content" }),
+        await callTool(session, "set_slide_layout", { slides: ["s2", "s1"], layout: "title and content" }),
         {
             slides: [
                 { n: 2, id: "s2", placeholders: [] },
@@ -46,7 +46,7 @@ test("slides put on the layout named, each with its placeholders after", async (
         [{ slides: ["s9"], layout: "Title and Content" }, "no_slide"],
     ];
     for (const [input, code] of refusals) {
-        await assert.rejects(callTool(session, "set_slides_layout", input), (error: unknown) => {
+        await assert.rejects(callTool(session, "set_slide_layout", input), (error: unknown) => {
             assert.ok(error instanceof ToolError);
             assert.equal(error.code, code);
             return true;
@@ -61,7 +61,7 @@ test("live: a slide put on another layout, its new placeholders filled, and undo
         const before = await read();
         assert.equal(before.layout, "Blank");
 
-        const { slides } = await callTool(session, "set_slides_layout", { slides: [before.id], layout: "Title Only" });
+        const { slides } = await callTool(session, "set_slide_layout", { slides: [before.id], layout: "Title Only" });
         const [{ placeholders }] = slides as [(typeof slides)[number]];
         assert.deepEqual(
             placeholders.map(({ placeholder, text }) => [placeholder, text]),

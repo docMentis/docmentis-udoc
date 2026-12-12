@@ -93,13 +93,13 @@ test("live: a PDF's objects listed, inserted, arranged, restyled and deleted, th
         const freed = await callTool(session, "ungroup_objects", { page: 1, objects: [group.id] });
         assert.deepEqual(freed.objects.map(({ id }) => id).sort(), [...ids].sort());
 
-        await callTool(session, "set_nonstroking_style", {
+        await callTool(session, "set_object_nonstroking_style", {
             page: 1,
             objects: [rectangle.id],
             color: "#00FF00",
             opacity: 0.5,
         });
-        await callTool(session, "set_stroking_style", { page: 1, objects: [rectangle.id], color: null });
+        await callTool(session, "set_object_stroking_style", { page: 1, objects: [rectangle.id], color: null });
         const gone = await callTool(session, "delete_objects", { page: 1, objects: [arrow!.id] });
         assert.equal(gone.count, was.objects.length + 3);
         await refused(callTool(session, "delete_objects", { page: 1, objects: [arrow!.id] }), "no_object");

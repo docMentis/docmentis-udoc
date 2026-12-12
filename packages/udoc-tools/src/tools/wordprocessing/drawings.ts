@@ -35,9 +35,9 @@ const ENDING = ` Returns ${office.nowSaid}; read_shape_properties reads each one
 /** The farthest a side's clearance goes, in points: 22 inches, Word's page. */
 const FARTHEST = 1584;
 
-/** How a drawing stands in the text set: in its line, or floating on its page: the engine's `setPlacement`. */
-export const wordprocessingSetPlacement = defineTool({
-    name: "set_placement",
+/** How a drawing stands in the text set: in its line, or floating on its page: the engine's `setDrawingPlacement`. */
+export const wordprocessingSetDrawingPlacement = defineTool({
+    name: "set_drawing_placement",
     description:
         `Sets how ${office.what} stand in the text, as one step to undo, as Word's Wrap Text and Position do: ` +
         "`inline`, in its line as a character, or floating on its page, placed as `placement` says, with the " +
@@ -64,7 +64,7 @@ export const wordprocessingSetPlacement = defineTool({
         const commands: UDocCommand[] = [];
         for (const { drawing, offset } of placed) {
             if (placement === "inline") {
-                commands.push(edit(offset, { setPlacement: { placement: "inline" } }));
+                commands.push(edit(offset, { setDrawingPlacement: { placement: "inline" } }));
                 continue;
             }
             const was = drawing.placement;
@@ -74,7 +74,9 @@ export const wordprocessingSetPlacement = defineTool({
                     : placement.horizontal && placement.vertical
                       ? {}
                       : await standing(drawing.id);
-            commands.push(edit(offset, { setPlacement: { placement: { floating: floatingOf(placement, floating) } } }));
+            commands.push(
+                edit(offset, { setDrawingPlacement: { placement: { floating: floatingOf(placement, floating) } } }),
+            );
         }
         executeAll(session, commands, revision);
         return await shapesChanged(session, office, input, context);
@@ -91,9 +93,9 @@ export const wordprocessingSetPlacement = defineTool({
     },
 });
 
-/** A drawing's size set: the engine's `setExtents`. */
-export const wordprocessingSetExtents = defineTool({
-    name: "set_extents",
+/** A drawing's size set: the engine's `setDrawingExtents`. */
+export const wordprocessingSetDrawingExtents = defineTool({
+    name: "set_drawing_extents",
     description:
         `Sets the size of ${office.what}, as one step to undo, as Word's Height and Width do: the box each ` +
         "takes in the text, with what it draws scaled to fill it. One whose proportions are locked, as " +
@@ -126,16 +128,16 @@ export const wordprocessingSetExtents = defineTool({
                 width: width ?? (locked && height !== undefined ? (height * was.width) / was.height : was.width),
                 height: height ?? (locked && width !== undefined ? (width * was.height) / was.width : was.height),
             };
-            return edit(offset, { setExtents: { extents } });
+            return edit(offset, { setDrawingExtents: { extents } });
         });
         executeAll(session, commands, recording(session, context));
         return await shapesChanged(session, office, input, context);
     },
 });
 
-/** How far a drawing's text keeps clear of it set: the engine's `setWrapDistance`. */
-export const wordprocessingSetWrapDistance = defineTool({
-    name: "set_wrap_distance",
+/** How far a drawing's text keeps clear of it set: the engine's `setDrawingWrapDistance`. */
+export const wordprocessingSetDrawingWrapDistance = defineTool({
+    name: "set_drawing_wrap_distance",
     description:
         `Sets how far the text keeps clear of ${office.what} on each side, as one step to undo, as Word's ` +
         "Distance from text does: each side given, the others as they are. It shows on a floating one whose " +
@@ -170,16 +172,16 @@ export const wordprocessingSetWrapDistance = defineTool({
                 left: given.left ?? was.left,
                 right: given.right ?? was.right,
             };
-            return edit(offset, { setWrapDistance: { distance } });
+            return edit(offset, { setDrawingWrapDistance: { distance } });
         });
         executeAll(session, commands, recording(session, context));
         return await shapesChanged(session, office, input, context);
     },
 });
 
-/** The edits a drawing refuses set: the engine's `setLocks`. */
-export const wordprocessingSetLocks = defineTool({
-    name: "set_locks",
+/** The edits a drawing refuses set: the engine's `setDrawingLocks`. */
+export const wordprocessingSetDrawingLocks = defineTool({
+    name: "set_drawing_locks",
     description:
         `Sets which edits ${office.what} refuse, as one step to undo, as Word's Lock aspect ratio does: each ` +
         "lock given on or off, the others as they are. read_shape_properties' `locks` gives those on." +
@@ -215,7 +217,7 @@ export const wordprocessingSetLocks = defineTool({
                 if (on === true) set[lock] = true;
                 if (on === false) delete set[lock];
             }
-            return edit(offset, { setLocks: { locks: set } });
+            return edit(offset, { setDrawingLocks: { locks: set } });
         });
         executeAll(session, commands, recording(session, context));
         return await shapesChanged(session, office, input, context);
@@ -255,7 +257,7 @@ export const wordprocessingMoveDrawing = defineTool({
         placement: floatingPlacement
             .optional()
             .describe(
-                "For a floating one, where it stands from its new anchor: set_placement's fields, each optional.",
+                "For a floating one, where it stands from its new anchor: set_drawing_placement's fields, each optional.",
             ),
     }),
     output: shapesNow(office),
@@ -278,7 +280,7 @@ export const wordprocessingMoveDrawing = defineTool({
         if (placement && !floating) {
             throw new ToolError(
                 "not_floating",
-                `Drawing ${id} stands in its line, so it takes no placement: set_placement floats it.`,
+                `Drawing ${id} stands in its line, so it takes no placement: set_drawing_placement floats it.`,
             );
         }
         const command = editText({
@@ -324,7 +326,7 @@ export const wordprocessingMoveDrawingAnchor = defineTool({
         if (floating.locked) {
             throw new ToolError(
                 "locked_anchor",
-                `Drawing ${id}'s anchor is locked to its paragraph: set_placement with \`locked: false\` unlocks it.`,
+                `Drawing ${id}'s anchor is locked to its paragraph: set_drawing_placement with \`locked: false\` unlocks it.`,
             );
         }
         const placement: TextFloatingPlacement = { ...floating };

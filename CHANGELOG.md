@@ -197,7 +197,7 @@ listed once, by package. Its major and minor version are those of the
 - `merge_cells` and `unmerge_cells` merge a block of a workbook sheet's
   cells, as Excel's Merge Cells, Merge Across and Merge & Center do, and
   take merges away, as Unmerge Cells does.
-- `create_worksheet`, `rename_sheet`, `reorder_sheets`, `set_sheets_state` and
+- `create_worksheet`, `rename_sheet`, `reorder_sheets`, `set_sheet_state` and
   `delete_sheets` insert, rename, move, hide and delete a workbook's sheets, as
   Excel's sheet tab does, formulas following a renamed sheet and referring
   to `#REF!` for a deleted one.
@@ -224,7 +224,7 @@ listed once, by package. Its major and minor version are those of the
   can make every edit the editor makes:
     - Tables: `set_cell_properties`, `set_row_properties` and
       `set_table_properties` set a table's look whole; `clear_cell_text`,
-      `replace_cells` and `replace_row` empty cells, paste a block of cells and
+      `replace_cells` and `update_row` empty cells, paste a block of cells and
       copy a row.
     - Shapes: `translate_shapes`, `scale_shapes`, `rotate_shapes`,
       `flip_shapes`, `reorder_shapes`, `group_shapes`, `ungroup_shapes`,
@@ -233,8 +233,8 @@ listed once, by package. Its major and minor version are those of the
       `set_text_warp_adjust_values` and `adjust_text_warp_handle` tune an
       outline's shape and a WordArt warp, on a slide or a Word document's
       drawings.
-    - Word drawings: `set_placement`, `set_extents`, `set_wrap_distance`,
-      `set_locks`, `move_drawing` and `move_drawing_anchor` set how one stands
+    - Word drawings: `set_drawing_placement`, `set_drawing_extents`, `set_drawing_wrap_distance`,
+      `set_drawing_locks`, `move_drawing` and `move_drawing_anchor` set how one stands
       in the text, its size, its distance from the text and its locks, and
       move it or its anchor.
     - Text: `step_font_size` makes text a size bigger or smaller.
@@ -242,25 +242,25 @@ listed once, by package. Its major and minor version are those of the
       `reorder_slide_sections` and `delete_slide_sections`.
     - Word documents: `set_section_page_margins`, `set_track_revisions`;
       content controls with `list_content_controls`, `wrap_blocks`,
-      `wrap_spans`, `set_markup` and `unwrap`; and a comment's range with
+      `wrap_spans`, `set_markup` and `unwrap_markup`; and a comment's range with
       `insert_comment_between`, `insert_comment_range`,
       `insert_comment_range_start`, `insert_comment_range_end` and
       `delete_comment_range`.
     - Comments: `set_comment_body` rewrites one, in every document that has
       them.
-    - Workbooks: `set_sheets_tab_color`.
+    - Workbooks: `set_sheet_tab_color`.
     - Templates: `make_plain` makes a template an ordinary document again, its
-      places written back as tags, and `reorder_binding_option` orders a
+      places written back as tags, and `reorder_text_binding_option` orders a
       choice's options.
     - PDFs, which no tool edited before: their pages (`create_page`,
       `duplicate_pages`, `reorder_pages`, `rotate_pages`, `resize_page`,
       `delete_pages`); their text (`replace_text`, `split_text_block`,
-      `resize_text_box`, `transform_text_box`, `add_standard_font`); what a
+      `resize_text_box`, `transform_text_box`, `insert_standard_font`); what a
       page is drawn with (`list_objects`, `insert_objects`,
       `translate_objects`, `rotate_objects`, `scale_objects`,
       `transform_objects`, `align_objects`, `distribute_objects`,
       `reorder_objects`, `group_objects`, `ungroup_objects`,
-      `set_nonstroking_style`, `set_stroking_style`, `delete_objects`); their
+      `set_object_nonstroking_style`, `set_object_stroking_style`, `delete_objects`); their
       annotations (`insert_annotations`, `set_annotation_rich_contents`,
       `update_annotations`, `translate_annotations`, `resize_annotations`,
       `reorder_annotations`, `delete_annotations`); and their forms
@@ -278,21 +278,20 @@ listed once, by package. Its major and minor version are those of the
 
 #### Changed
 
-- A tool that runs one engine command is named after it now, and the old
-  names are gone: `add_slide` is `create_slide`, `move_slides`
-  `reorder_slides`, `set_slides_hidden` `set_slides_show`, `bind_shapes`
-  `set_shape_binding`, `set_shape_box` `set_shape_transform`,
-  `set_shapes_hidden` `set_shape_hidden`, `set_shapes_fill`
-  `set_shape_fill`, `patch_shapes_line` `set_shape_line`,
+- A tool that runs one engine command is named after it now, and the old names
+  are gone: `add_slide` is `create_slide`, `move_slides` `reorder_slides`,
+  `set_slides_hidden` `set_slide_hidden`, `set_slides_layout`
+  `set_slide_layout`, `bind_shapes` `set_shape_binding`, `set_shape_box`
+  `set_shape_transform`, `set_shapes_hidden` `set_shape_hidden`,
+  `set_shapes_fill` `set_shape_fill`, `patch_shapes_line` `set_shape_line`,
   `patch_shapes_text_body_properties` `patch_shape_text_body_properties`,
-  `set_shapes_geometry` `set_shape_geometry`, `add_table_rows`
-  `insert_rows`, `add_table_columns` `insert_columns`, `delete_table_rows`
-  `delete_rows`, `delete_table_columns` `delete_columns`,
-  `bind_table_rows` `bind_rows`, `bind_text` `bind`, `refresh_data`
-  `apply_data`, `set_paragraph_style` `apply_paragraph_style`,
-  `add_comment` `insert_comment`, `add_comment_reply`
-  `insert_comment_reply` and `set_comment_resolved` `set_comment_status`.
-  A tool composing several commands keeps a name for what it does.
+  `set_shapes_geometry` `set_shape_geometry`, `add_table_rows` `insert_rows`,
+  `add_table_columns` `insert_columns`, `delete_table_rows` `delete_rows`,
+  `delete_table_columns` `delete_columns`, `bind_table_rows` `bind_rows`,
+  `refresh_data` `apply_data`, `set_paragraph_style` `apply_paragraph_style`,
+  `add_comment` `insert_comment`, `add_comment_reply` `insert_comment_reply`
+  and `set_comment_resolved` `set_comment_status`. A tool composing several
+  commands keeps a name for what it does.
 
 ## [0.9.1] - 2026-12-11
 

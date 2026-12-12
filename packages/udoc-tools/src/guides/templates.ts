@@ -53,7 +53,7 @@ export const templates: GuideSource = {
         "## A template",
 
         "In a template, braces typed in the text are only text: never type a tag. The reads show each binding " +
-            "place as `<bind tag='…'>` markup. bind binds text, every place find_text gives in one call. A " +
+            "place as `<bind tag='…'>` markup. bind_text binds text, every place find_text gives in one call. A " +
             "variable's placeholder takes the place of the text it covers: put that text in the sample data with " +
             "set_sample_data. rebind changes a binding where it stands, renaming a path in every binding place in " +
             "one call; unbind takes one away, keeping what it holds. bind_rows binds a run of a table's " +

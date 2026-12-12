@@ -26,7 +26,7 @@ const LOCKED =
 
 /** A content control, as list_content_controls lists it. */
 const controlListed = z.object({
-    id: z.string().describe("Its id, which unwrap and set_markup take."),
+    id: z.string().describe("Its id, which unwrap_markup and set_markup take."),
     kind: z
         .string()
         .describe(
@@ -192,9 +192,9 @@ export const wordprocessingWrapBlocks = wrap("wrap_blocks", "block");
 /** Text within paragraphs wrapped in a new content control: the engine's `wrapSpans`. */
 export const wordprocessingWrapSpans = wrap("wrap_spans", "span");
 
-/** A content control dissolved, what it holds kept: the engine's `unwrap`. */
+/** A content control dissolved, what it holds kept: the engine's `unwrapMarkup`. */
 export const wordprocessingUnwrap = defineTool({
-    name: "unwrap",
+    name: "unwrap_markup",
     description:
         "Takes a content control away, keeping what it holds where it is, as one step to undo, as Word's Remove " +
         "Content Control does. list_content_controls gives each one's id.",
@@ -210,7 +210,7 @@ export const wordprocessingUnwrap = defineTool({
         const { control: id } = input as { control: string };
         const revision = recording(session, context, trackAsked(input));
         const { at } = controlNamed(session, id);
-        execute(session, sectionTextAt(session, at).edit({ unwrap: { id } }), revision);
+        execute(session, sectionTextAt(session, at).edit({ unwrapMarkup: { id } }), revision);
         return trackedBy(WORD_TRACKING, revision);
     },
 });

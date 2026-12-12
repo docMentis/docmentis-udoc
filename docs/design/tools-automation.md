@@ -8,7 +8,7 @@ makes the document a template. In a template it edits the bindings and the
 sample data. In an instance it refreshes the data.
 
 Status: built (below): the reads, list_bindings, make_template, the guide,
-bind, bind_rows, bind_slides, set_shape_binding, rebind,
+bind_text, bind_rows, bind_slides, set_shape_binding, rebind,
 add_binding_option, delete_binding_option, unbind, set_sample_data and
 apply_data, for Word documents and decks.
 
@@ -27,11 +27,11 @@ tool binds or fills anything.
 
 ## Three states
 
-| State    | What the agent does                                 | Tools                                                                                                             |
-| -------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Plain    | Suggests bindings as tags, makes it a template      | the text tools, list_bindings, make_template                                                                      |
-| Template | Edits the bindings and the sample data              | bind, bind_rows, bind_slides, set_shape_binding, rebind, the option tools, unbind, set_sample_data, list_bindings |
-| Instance | Refreshes the data, edits around the binding places | list_bindings, apply_data, the edit tools                                                                         |
+| State    | What the agent does                                 | Tools                                                                                                                  |
+| -------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Plain    | Suggests bindings as tags, makes it a template      | the text tools, list_bindings, make_template                                                                           |
+| Template | Edits the bindings and the sample data              | bind_text, bind_rows, bind_slides, set_shape_binding, rebind, the option tools, unbind, set_sample_data, list_bindings |
+| Instance | Refreshes the data, edits around the binding places | list_bindings, apply_data, the edit tools                                                                              |
 
 get_structure says the state, as it does today. Going from a template to an
 instance makes a new document, which is the host's job (below), so no tool
@@ -69,7 +69,7 @@ This is the engine's own path for a plain document: its report lists the tags
 ### Template: the agent edits the bindings
 
 Braces typed in a template are only text, so the agent changes the bindings
-with tools of their own. bind adds one over text ("make the date a
+with tools of their own. bind_text adds one over text ("make the date a
 variable too"). rebind changes one where it stands ("rename `client` to
 `customer`", a default, a repeat's separators, a choice's values). unbind
 takes one away, keeping its content. bind_rows, bind_slides and
@@ -105,10 +105,12 @@ Automation Binding and Automation Fill designs):
   `MakePlain`, `SetSampleData` (a template only) and `ApplyData`. On an
   instance, `ApplyData` refreshes it in place, one undo step, and keeps the
   data applied as its `data`.
-- **Text:** `Bind` (B1 to B5: a span within a paragraph, a block across one,
-  a variable's placeholder in place of what it covers), `SetMarkup` for a
-  rebind, `Unbind`, `InsertBindingOption` and `DeleteBindingOption`. `Bind`
-  and `Unbind` take a `revision`.
+- **Text:** `BindText` (B1 to B5: a span within a paragraph, a block across
+  one, a variable's placeholder in place of what it covers), `SetMarkup` for
+  a rebind, `UnbindText`, `CreateTextBindingOption`,
+  `CreateTextBindingOtherwise`, `ReorderTextBindingOption`,
+  `DeleteTextBindingOption` and `DeleteTextBindingOtherwise`. `BindText` and
+  `UnbindText` take a `revision`.
 - **Rows:** `BindRows`, `RebindRows`, `UnbindRows` and the row options.
 - **A deck's shapes and slides:** `SetShapeBinding` (a condition only),
   `BindSlides`, `RebindSlides`, `UnbindSlides` and the slide options.

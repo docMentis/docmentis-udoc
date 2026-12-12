@@ -6,8 +6,8 @@ import { defineTool } from "../../tool.ts";
 import { layoutNamed, numbered, slidesNamed } from "./slides.ts";
 
 /** Slides put on another slide layout, as the editor's Layout menu puts them. */
-export const presentationSetSlidesLayout = defineTool({
-    name: "set_slides_layout",
+export const presentationSetSlideLayout = defineTool({
+    name: "set_slide_layout",
     description:
         "Puts slides on another slide layout, as one step to undo, as the editor's Layout menu does. Their " +
         "placeholders follow it: each that holds something takes the new layout's place for it, an empty one is " +

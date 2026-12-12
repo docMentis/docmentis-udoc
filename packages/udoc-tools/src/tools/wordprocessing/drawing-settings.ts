@@ -103,7 +103,7 @@ const vertical = axis(VERTICAL_ORIGINS, VERTICAL_ALIGNS, {
     offset: "Or how far its top edge stands below that's, in points: less than 0 for above it.",
 });
 
-/** A floating drawing's placement, as read and as set_placement takes it: each field, every one optional there. */
+/** A floating drawing's placement, as read and as set_drawing_placement takes it: each field, every one optional there. */
 export const floatingPlacement = z.strictObject({
     horizontal: horizontal.optional().describe("Where it stands across the page."),
     vertical: vertical.optional().describe("Where it stands down the page."),
@@ -142,7 +142,7 @@ export const floatingPlacement = z.strictObject({
 
 export type FloatingPlacementGiven = z.output<typeof floatingPlacement>;
 
-/** How far a drawing's text keeps clear of it on each side, as read and as set_wrap_distance takes it. */
+/** How far a drawing's text keeps clear of it on each side, as read and as set_drawing_wrap_distance takes it. */
 export const WRAP_DISTANCE = {
     top: "Above it, in points.",
     bottom: "Below it.",
@@ -156,7 +156,7 @@ export const drawingSettingsFields = {
         .union([z.literal("inline"), z.literal("rule"), floatingPlacement])
         .optional()
         .describe(
-            "For a drawing in a Word document, how it stands in the text, as set_placement takes it: `inline`, in " +
+            "For a drawing in a Word document, how it stands in the text, as set_drawing_placement takes it: `inline`, in " +
                 "its line as a character; a floating one's placement on its page; or `rule`, a horizontal line " +
                 "across its column. Each of a floating one's flags is there where it's on.",
         ),
@@ -170,13 +170,13 @@ export const drawingSettingsFields = {
         .optional()
         .describe(
             "For a drawing in a Word document, how far a floating one's text keeps clear of it on each side, in " +
-                "points, as set_wrap_distance takes it.",
+                "points, as set_drawing_wrap_distance takes it.",
         ),
     locks: z
         .array(z.enum(LOCKS))
         .optional()
         .describe(
-            "For a drawing in a Word document, the edits it refuses, as set_locks takes them: `noChangeAspect`, " +
+            "For a drawing in a Word document, the edits it refuses, as set_drawing_locks takes them: `noChangeAspect`, " +
                 "its proportions kept as it's resized; `noMove`, `noResize`, `noSelect`, `noGroup`, `noDrilldown`, " +
                 "its shapes not selected into. Absent where it refuses none.",
         ),

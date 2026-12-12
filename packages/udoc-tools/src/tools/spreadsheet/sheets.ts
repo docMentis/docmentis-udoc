@@ -118,8 +118,8 @@ export const spreadsheetDeleteSheets = defineTool({
 });
 
 /** Sheets' tabs hidden, or shown again, as Excel's Hide and Unhide do. */
-export const spreadsheetSetSheetsState = defineTool({
-    name: "set_sheets_state",
+export const spreadsheetSetSheetState = defineTool({
+    name: "set_sheet_state",
     description:
         "Hides sheets' tabs, or shows them again, as one step to undo, as Excel's Hide and Unhide do. A hidden " +
         "sheet stays in the workbook, where get_structure marks it hidden, and the other tools read and write it " +
@@ -140,15 +140,15 @@ export const spreadsheetSetSheetsState = defineTool({
             .sheets.filter(({ id, state }) => ids.has(id) && (state === "visible") === hidden)
             .map(({ id }) => id);
         if (changed.length > 0) {
-            workbookEdit(session, { setSheetsState: { ids: changed, state: hidden ? "hidden" : "visible" } });
+            workbookEdit(session, { setSheetState: { ids: changed, state: hidden ? "hidden" : "visible" } });
         }
         return {};
     },
 });
 
-/** Sheets' tabs colored, or their color taken off: the engine's `setSheetsTabColor`. */
-export const spreadsheetSetSheetsTabColor = defineTool({
-    name: "set_sheets_tab_color",
+/** Sheets' tabs colored, or their color taken off: the engine's `setSheetTabColor`. */
+export const spreadsheetSetSheetTabColor = defineTool({
+    name: "set_sheet_tab_color",
     description:
         "Colors sheets' tabs, or takes their color off, as one step to undo, as Excel's Tab Color does. " +
         "get_structure gives each sheet's tab color.",
@@ -164,7 +164,7 @@ export const spreadsheetSetSheetsTabColor = defineTool({
     docTypes: ["spreadsheet"],
     run: async (session, { sheets, color }) => {
         const ids = sheetsNamed(session, sheets);
-        workbookEdit(session, { setSheetsTabColor: { ids, color: color === "none" ? null : gridColor(color) } });
+        workbookEdit(session, { setSheetTabColor: { ids, color: color === "none" ? null : gridColor(color) } });
         return {};
     },
 });

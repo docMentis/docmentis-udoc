@@ -57,11 +57,13 @@ test("live: content controls wrapped, listed, set, tracked and unwrapped, then u
             (error: unknown) => error instanceof ToolError && error.code === "no_control",
         );
 
-        const tracked = await callTool(session, "unwrap", { control: block.id, track: true });
+        const tracked = await callTool(session, "unwrap_markup", { control: block.id, track: true });
         assert.equal(tracked.tracked, true);
         await callTool(session, "undo", {});
-        assert.deepEqual(await callTool(session, "unwrap", { control: block.id }), { version: session.frontier() });
-        await callTool(session, "unwrap", { control: span.id });
+        assert.deepEqual(await callTool(session, "unwrap_markup", { control: block.id }), {
+            version: session.frontier(),
+        });
+        await callTool(session, "unwrap_markup", { control: span.id });
         assert.deepEqual((await callTool(session, "list_content_controls", {})).controls, []);
         const text = (await firstSection(session)).blocks.find(({ start }) => start.offset === paragraph.start.offset);
         assert.equal(text?.text, paragraph.text);

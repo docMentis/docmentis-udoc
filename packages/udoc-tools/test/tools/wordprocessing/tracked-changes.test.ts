@@ -226,9 +226,9 @@ test("while the editor tracks changes, a tool Track Changes can't record refuses
     await refused(callTool(session, "merge_cells", block), "untrackable", untrackable("mergeCells"));
     await refused(callTool(session, "unmerge_cells", block), "untrackable", untrackable("unmergeCells"));
     await refused(
-        callTool(session, "replace_row", { at: body, table: "table", row: 1, source: 2 }),
+        callTool(session, "update_row", { at: body, table: "table", row: 1, source: 2 }),
         "untrackable",
-        untrackable("replaceRow"),
+        untrackable("updateRow"),
     );
     await refused(
         callTool(session, "rotate_shapes", { ...box, angle: 90 }),
@@ -241,25 +241,29 @@ test("while the editor tracks changes, a tool Track Changes can't record refuses
         untrackable("flipShapes"),
     );
     await refused(
-        callTool(session, "set_placement", { ...box, placement: "inline" }),
+        callTool(session, "set_drawing_placement", { ...box, placement: "inline" }),
         "untrackable",
-        untrackable("setPlacement"),
+        untrackable("setDrawingPlacement"),
     );
-    await refused(callTool(session, "set_extents", { ...box, width: 10 }), "untrackable", untrackable("setExtents"));
+    await refused(
+        callTool(session, "set_drawing_extents", { ...box, width: 10 }),
+        "untrackable",
+        untrackable("setDrawingExtents"),
+    );
     await refused(
         callTool(session, "move_drawing", { at: box.at, drawing: "box", to: 0 }),
         "untrackable",
         untrackable("moveDrawing"),
     );
     await refused(
-        callTool(session, "set_wrap_distance", { ...box, top: 1 }),
+        callTool(session, "set_drawing_wrap_distance", { ...box, top: 1 }),
         "untrackable",
-        untrackable("setWrapDistance"),
+        untrackable("setDrawingWrapDistance"),
     );
     await refused(
-        callTool(session, "set_locks", { ...box, locks: { noMove: true } }),
+        callTool(session, "set_drawing_locks", { ...box, locks: { noMove: true } }),
         "untrackable",
-        untrackable("setLocks"),
+        untrackable("setDrawingLocks"),
     );
     await refused(
         callTool(session, "set_shape_fill", { ...box, fill: "#FF0000" }),

@@ -18,7 +18,7 @@ import { setTableCells } from "./set-table-cells.ts";
 import { unmergeCells } from "./unmerge-cells.ts";
 import { clearCellText } from "./clear-cell-text.ts";
 import { replaceCells } from "./replace-cells.ts";
-import { replaceRow } from "./replace-row.ts";
+import { updateRow } from "./update-row.ts";
 import { setCellProperties } from "./set-cell-properties.ts";
 import { setRowProperties } from "./set-row-properties.ts";
 import { setTableProperties } from "./set-table-properties.ts";
@@ -44,7 +44,7 @@ export function tableTools<
         setTableCells(office),
         clearCellText(office),
         replaceCells(office),
-        replaceRow(office),
+        updateRow(office),
         insertRows(office),
         insertColumns(office),
         deleteRows(office),

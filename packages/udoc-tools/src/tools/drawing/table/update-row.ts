@@ -9,12 +9,12 @@ import { defineTool } from "../../../tool.ts";
 import { recording, UNTRACKED } from "../../../track.ts";
 import { minting, type OfficeTable, tableChanged, tableIn, tableNow } from "./office.ts";
 
-/** A table's row put in place of another, as a copy of a row it has: the engine's `replaceRow`. */
-export function replaceRow<Address extends z.ZodRawShape, Code extends string, Properties extends z.ZodRawShape, Read>(
+/** A table's row put in place of another, as a copy of a row it has: the engine's `updateRow`. */
+export function updateRow<Address extends z.ZodRawShape, Code extends string, Properties extends z.ZodRawShape, Read>(
     office: OfficeTable<Address, Code, Properties, Read>,
 ) {
     return defineTool({
-        name: "replace_row",
+        name: "update_row",
         description:
             "Puts a copy of one of a table's rows in place of another, as one step to undo: row `row` becomes " +
             "like row `source`, its height and what else it states, and each of its cells, their text, how they " +
@@ -48,7 +48,7 @@ export function replaceRow<Address extends z.ZodRawShape, Code extends string, P
                 return { regular: storyMinted(cell.regular, mint, source) };
             });
             const replaced: TableRegularRow = { ...copy, id: target, cells };
-            execute(session, table.edit({ replaceRow: { row: { regular: replaced } } }), recording(session, context));
+            execute(session, table.edit({ updateRow: { row: { regular: replaced } } }), recording(session, context));
             return await tableChanged(session, office, input, context);
         },
     });
