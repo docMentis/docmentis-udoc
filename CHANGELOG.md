@@ -36,6 +36,8 @@ listed once, by package. Its major and minor version are those of the
   arcs, polygons, text boxes, pictures, charts and groups, as Excel
   converts them when it saves the workbook as a `.xlsx`. They were left
   out.
+- An Excel 5.0/95 workbook's notes load as comments, their text as Excel
+  reads it, with no author. They were left out.
 
 #### Changed
 
