@@ -3,8 +3,8 @@ import * as z from "zod";
 
 import { inOneStep } from "../../edit.ts";
 import { defineTool } from "../../tool.ts";
-import { placeGiven } from "../drawing/binding/bind-text.ts";
-import { type Listed, bindingListed, inState, listed } from "../drawing/binding/office.ts";
+import { placeGiven } from "../drawing/automation/tags.ts";
+import { type Listed, bindingListed, inState, listed } from "../drawing/automation/office.ts";
 import { presentationBindings } from "./bindings.ts";
 import { slidesNamed } from "./slides.ts";
 

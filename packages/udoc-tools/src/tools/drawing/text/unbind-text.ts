@@ -5,11 +5,21 @@ import { ToolError } from "../../../error.ts";
 import { defineTool } from "../../../tool.ts";
 import type { TextRead } from "../../../read.ts";
 import { type Tracking, recording, trackAsked, trackedBy } from "../../../track.ts";
-import { shortenedAll } from "../text/office.ts";
-import { Finder, type OfficeBindings, inState, namedIn, placeEdit, refId } from "./office.ts";
+import {
+    Finder,
+    type OfficeBindings,
+    TEXT_DOMAIN,
+    inDomain,
+    inState,
+    namedIn,
+    placeEdit,
+    refId,
+    unbindFor,
+} from "../automation/office.ts";
+import { shortenedAll } from "./office.ts";
 
-/** Takes binding places of a template's away, keeping what they hold. */
-export function unbind<
+/** Takes binding places in a template's text away, keeping what they hold: the engine's UnbindText. */
+export function unbindText<
     Address extends z.ZodRawShape,
     TrackIn extends z.ZodRawShape,
     TrackOut extends z.ZodRawShape,
@@ -17,14 +27,13 @@ export function unbind<
 >(office: OfficeBindings<Address, Tracking<TrackIn, TrackOut>, Read>) {
     const text = office.text;
     return defineTool({
-        name: "unbind",
+        name: "unbind_text",
         description:
-            "Takes the template's binding places away, as one step to undo, as the editor's Unbind does: what " +
-            "each holds stays, as text a fill no longer writes. A variable keeps its placeholder, or its " +
-            "default's text; a choice in text keeps the option `keep` names, and the rest of it goes; rows" +
-            (office.docType === "presentation" ? ", slides and a shape stay" : " stay") +
-            " whole. Returns " +
-            `each text it changed, as ${text.reads} gives it now.`,
+            "Takes the template's binding places in text away, as one step to undo, as the editor's Unbind " +
+            "does: what each holds stays, as text a fill no longer writes. A variable keeps its placeholder, or " +
+            "its default's text; a choice keeps the option `keep` names, and the rest of it goes. unbind_rows" +
+            (office.docType === "presentation" ? " and unbind_slides take rows' and slides'" : " takes rows'") +
+            `. Returns each text it changed, as ${text.reads} gives it now.`,
         input: z.strictObject({
             bindings: z
                 .array(
@@ -34,14 +43,14 @@ export function unbind<
                             .string()
                             .optional()
                             .describe(
-                                "For a choice in text, the id of the option it keeps, or of its otherwise, as " +
+                                "For a choice, the id of the option it keeps, or of its otherwise, as " +
                                     "list_bindings gives its `options`. Only for one.",
                             ),
                     }),
                 )
                 .min(1)
                 .max(500)
-                .describe("The binding places to take away."),
+                .describe("The binding places in text to take away."),
             ...text.tracking.input,
         }),
         output: z.object({
@@ -71,8 +80,8 @@ export function unbind<
                         `${id} is an option of choice ${refId(place.ref)}: take the choice away, \`keep\` naming it.`,
                     );
                 }
-                const { ref } = place;
-                const choice = "choice" in place.binding && "text" in ref;
+                inDomain(place, TEXT_DOMAIN, id, "a binding place", unbindFor);
+                const choice = "choice" in place.binding;
                 if (choice && !place.options.some((candidate) => candidate.id === keep)) {
                     const ids = place.options.map((candidate) => candidate.id).join(", ");
                     throw new ToolError(
@@ -81,28 +90,15 @@ export function unbind<
                     );
                 }
                 if (!choice && keep !== undefined) {
-                    throw new ToolError("bad_keep", `${id} isn't a choice in text: it takes no \`keep\`.`);
+                    throw new ToolError("bad_keep", `${id} isn't a choice: it takes no \`keep\`.`);
                 }
-                if ("text" in ref) {
-                    const held = finder.textPlace(id)!;
-                    const key = JSON.stringify(held.address);
-                    const stretches = texts.get(key) ?? { address: held.address, stretches: [] };
-                    texts.set(key, stretches);
-                    stretches.stretches.push({ from: held.start.offset, to: held.end.offset });
-                    return placeEdit(session, office, finder, place, {
-                        text: { unbindText: { id, ...(keep !== undefined ? { keep } : {}) } },
-                    });
-                }
-                if ("rows" in ref) {
-                    return placeEdit(session, office, finder, place, { rows: { unbindRows: { bindingPlace: id } } });
-                }
-                if ("slides" in ref) {
-                    return placeEdit(session, office, finder, place, {
-                        slides: { unbindSlides: { bindingPlace: id } },
-                    });
-                }
+                const held = finder.textPlace(id)!;
+                const key = JSON.stringify(held.address);
+                const stretches = texts.get(key) ?? { address: held.address, stretches: [] };
+                texts.set(key, stretches);
+                stretches.stretches.push({ from: held.start.offset, to: held.end.offset });
                 return placeEdit(session, office, finder, place, {
-                    shape: { setShapeBinding: { ids: [id], binding: null } },
+                    text: { unbindText: { id, ...(keep !== undefined ? { keep } : {}) } },
                 });
             });
             executeAll(session, commands, revision);

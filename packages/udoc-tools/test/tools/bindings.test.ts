@@ -138,7 +138,7 @@ test("a template's text is bound, bound anew, given sample data and unbound", li
         assert.equal((await bad("{{/fund}}")).code, "bad_tag");
         assert.equal((await bad("{{#choose a}}")).code, "bad_tag");
 
-        const rebound = await callTool(session, "rebind", {
+        const rebound = await callTool(session, "rebind_text", {
             bindings: [
                 { id: subject!.id!, tag: "{{doc.subject}}" },
                 { id: kind!.options![0]!.id, tag: '{{:when "public" "open"}}' },
@@ -153,7 +153,7 @@ test("a template's text is bound, bound anew, given sample data and unbound", li
         );
         // A tag keeps its kind.
         const kindChanged = await refusal(
-            callTool(session, "rebind", { bindings: [{ id: subject!.id!, tag: "{{#if x}}" }] }),
+            callTool(session, "rebind_text", { bindings: [{ id: subject!.id!, tag: "{{#if x}}" }] }),
         );
         assert.equal(kindChanged.code, "bad_tag");
 
@@ -165,8 +165,15 @@ test("a template's text is bound, bound anew, given sample data and unbound", li
         );
 
         // A choice keeps the option `keep` names when it goes.
-        assert.equal((await refusal(callTool(session, "unbind", { bindings: [{ id: kind!.id! }] }))).code, "bad_keep");
-        const unbound = await callTool(session, "unbind", {
+        assert.equal(
+            (await refusal(callTool(session, "unbind_text", { bindings: [{ id: kind!.id! }] }))).code,
+            "bad_keep",
+        );
+        // A binding place in text isn't one of rows: the refusal names the tool that takes it.
+        const elsewhere = await refusal(callTool(session, "unbind_rows", { bindings: [nasa!.id!] }));
+        assert.equal(elsewhere.code, "no_binding");
+        assert.match(elsewhere.message, /unbind_text takes it/u);
+        const unbound = await callTool(session, "unbind_text", {
             bindings: [{ id: nasa!.id! }, { id: kind!.id!, keep: kind!.options![0]!.id }],
         });
         const left = unbound.texts.flatMap((text) =>
@@ -254,13 +261,13 @@ test("a table's rows are bound, read, listed, bound anew and unbound", live, asy
         );
 
         const ids = [repeat.bound.id!, choice.bound.id!];
-        await callTool(session, "rebind", { bindings: [{ id: ids[0]!, tag: "{{#mission in missions}}" }] });
+        await callTool(session, "rebind_rows", { bindings: [{ id: ids[0]!, tag: "{{#mission in missions}}" }] });
         // While the editor tracks changes, rows aren't bound or unbound: Word records no binding around them.
         session.wordprocessing.setTrackRevisions(true);
         assert.equal((await refusal(bindRows({ rows: { from: 6, to: 6 }, tag: "{{#if x}}" }))).code, "untrackable");
-        assert.equal((await refusal(callTool(session, "unbind", { bindings: [{ id: ids[0]! }] }))).code, "untrackable");
+        assert.equal((await refusal(callTool(session, "unbind_rows", { bindings: [ids[0]!] }))).code, "untrackable");
         session.wordprocessing.setTrackRevisions(false);
-        await callTool(session, "unbind", { bindings: ids.map((id) => ({ id })) });
+        await callTool(session, "unbind_rows", { bindings: ids });
         assert.deepEqual((await callTool(session, "list_bindings", {})).bindings, []);
     });
 });
@@ -321,18 +328,28 @@ test("a deck's shapes and slides are bound, read, listed, bound anew and unbound
                 ["{{#choose kind}}", '{{:when "pooled"}}'],
             ],
         );
-        const rebound = await callTool(session, "rebind", {
-            bindings: [
-                { id: onShape.bound[0]!.id!, tag: "{{#if not hideAgency}}" },
-                { id: repeat.bound.id!, tag: "{{#fund in funds}}" },
-            ],
+        // A shape's condition is set_shape_binding's: rebind_slides names it.
+        const onShapeAgain = await refusal(
+            callTool(session, "rebind_slides", { bindings: [{ id: onShape.bound[0]!.id!, tag: "{{#if x}}" }] }),
+        );
+        assert.match(onShapeAgain.message, /set_shape_binding/u);
+        const reboundShape = await bindShapes({
+            at: [{ slide: ids[0]! }],
+            shapes: [shape.id],
+            tag: "{{#if not hideAgency}}",
+        });
+        const rebound = await callTool(session, "rebind_slides", {
+            bindings: [{ id: repeat.bound.id!, tag: "{{#fund in funds}}" }],
         });
         assert.deepEqual(
-            rebound.bindings.map(({ tag }) => tag),
+            [...reboundShape.bound, ...rebound.bindings].map(({ tag }) => tag),
             ["{{#if not hideAgency}}", "{{#fund in funds}}"],
         );
-        const places = [onShape.bound[0]!.id!, repeat.bound.id!, choice.bound.id!];
-        await callTool(session, "unbind", { bindings: places.map((id) => ({ id })) });
+        assert.deepEqual(
+            await bindShapes({ at: [{ slide: ids[0]! }], shapes: [shape.id], tag: null }).then(({ bound }) => bound),
+            [],
+        );
+        await callTool(session, "unbind_slides", { bindings: [repeat.bound.id!, choice.bound.id!] });
         assert.deepEqual(
             (await callTool(session, "list_bindings", {})).bindings.map(({ tag }) => tag),
             ["{{agency}}"],
@@ -422,9 +439,15 @@ test("a choice's options are added, written and deleted, in text, rows and slide
         });
         const choice = bound[0]!.id!;
         const [otherwise] = bound[0]!.options!.filter(({ tag }) => tag === "{{:otherwise}}");
-        const add = (options: object[]) => callTool(session, "add_binding_option", { options } as never);
+        const add = (options: object[]) => callTool(session, "create_text_binding_option", { options } as never);
         assert.equal((await refusal(add([{ choice: otherwise!.id, tag: '{{:when "x"}}' }]))).code, "no_binding");
         assert.equal((await refusal(add([{ choice, tag: "{{x}}" }]))).code, "bad_tag");
+        // An option tool makes options, and a choice has one otherwise at most.
+        assert.equal((await refusal(add([{ choice, tag: "{{:otherwise}}" }]))).code, "bad_tag");
+        assert.equal(
+            (await refusal(callTool(session, "create_text_binding_otherwise", { choices: [choice] }))).code,
+            "has_otherwise",
+        );
 
         const added = await add([{ choice, tag: '{{:when "internal"}}' }]);
         const [internal] = added.added;
@@ -462,13 +485,16 @@ test("a choice's options are added, written and deleted, in text, rows and slide
             back.bindings[0]!.options!.map(({ tag }) => tag),
             ['{{:when "public"}}', '{{:when "internal"}}', "{{:otherwise}}"],
         );
-        const deleted = await callTool(session, "delete_binding_option", { options: [otherwise!.id] });
+        // An otherwise is deleted by its own tool.
+        const wrongPart = await refusal(callTool(session, "delete_text_binding_option", { options: [otherwise!.id] }));
+        assert.match(wrongPart.message, /delete_text_binding_otherwise deletes it/u);
+        const deleted = await callTool(session, "delete_text_binding_otherwise", { otherwises: [otherwise!.id] });
         assert.deepEqual(
             deleted.bindings[0]!.options!.map(({ tag }) => tag),
             ['{{:when "public"}}', '{{:when "internal"}}'],
         );
         assert.equal(
-            (await refusal(callTool(session, "delete_binding_option", { options: [choice] }))).code,
+            (await refusal(callTool(session, "delete_text_binding_option", { options: [choice] }))).code,
             "no_binding",
         );
 
@@ -483,18 +509,22 @@ test("a choice's options are added, written and deleted, in text, rows and slide
             tag: "{{#choose status}}",
             option: '{{:when "go"}}',
         });
-        const withRows = await add([
-            { choice: rows.bound.id!, tag: '{{:when "hold"}}' },
-            { choice: rows.bound.id!, tag: "{{:otherwise}}" },
-        ]);
+        // A choice of rows is the row tools': the text's refuse it, naming them.
+        const ofRows = await refusal(add([{ choice: rows.bound.id!, tag: '{{:when "hold"}}' }]));
+        assert.match(ofRows.message, /create_row_binding_option takes it/u);
+        const hold = await callTool(session, "create_row_binding_option", {
+            options: [{ choice: rows.bound.id!, tag: '{{:when "hold"}}' }],
+        });
+        const fallback = await callTool(session, "create_row_binding_otherwise", { choices: [rows.bound.id!] });
         assert.deepEqual(
-            withRows.added.map(({ tag, rows: held }) => [tag, held]),
+            [...hold.added, ...fallback.added].map(({ tag, rows: held }) => [tag, held]),
             [
                 ['{{:when "hold"}}', { from: 4, to: 5 }],
                 ["{{:otherwise}}", { from: 6, to: 7 }],
             ],
         );
-        await callTool(session, "delete_binding_option", { options: withRows.added.map(({ id }) => id) });
+        await callTool(session, "delete_row_binding_option", { options: [hold.added[0]!.id] });
+        await callTool(session, "delete_row_binding_otherwise", { otherwises: [fallback.added[0]!.id] });
         const listedRows = (await callTool(session, "list_bindings", {})).bindings.find(
             ({ id }) => id === rows.bound.id,
         );
@@ -511,12 +541,15 @@ test("a choice's options are added, written and deleted, in text, rows and slide
             tag: "{{#choose kind}}",
             option: '{{:when "pooled"}}',
         });
-        const added = await callTool(session, "add_binding_option", {
+        const added = await callTool(session, "create_slide_binding_option", {
             options: [{ choice: choice.bound.id!, tag: '{{:when "segregated"}}' }],
         });
         assert.equal((added.added[0]?.slides as string[] | undefined)?.length, 1);
         assert.equal(session.presentation.model.root.slideIds().length, ids.length + 1);
-        await callTool(session, "delete_binding_option", { options: [added.added[0]!.id] });
+        const fallback = await callTool(session, "create_slide_binding_otherwise", { choices: [choice.bound.id!] });
+        assert.equal(session.presentation.model.root.slideIds().length, ids.length + 2);
+        await callTool(session, "delete_slide_binding_otherwise", { otherwises: [fallback.added[0]!.id] });
+        await callTool(session, "delete_slide_binding_option", { options: [added.added[0]!.id] });
         assert.deepEqual(session.presentation.model.root.slideIds(), ids);
     });
 });
@@ -550,7 +583,7 @@ test("a tracked bind around text is a change of its own, listed and settled alon
         const { bound } = await callTool(session, "bind_text", {
             places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{#if lunar}}" }],
         });
-        await callTool(session, "unbind", { bindings: [{ id: bound[0]!.id! }], track: true });
+        await callTool(session, "unbind_text", { bindings: [{ id: bound[0]!.id! }], track: true });
         const { changes } = await callTool(session, "list_tracked_changes", {});
         assert.deepEqual(
             changes.map(({ kind, text }) => [kind, text]),

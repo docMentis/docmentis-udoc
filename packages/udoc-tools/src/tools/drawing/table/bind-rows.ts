@@ -5,9 +5,9 @@ import { execute } from "../../../edit.ts";
 import { rowAt } from "../../../table.ts";
 import { defineTool } from "../../../tool.ts";
 import { recording, UNTRACKED } from "../../../track.ts";
-import { type OfficeTable, minting, tableChanged, tableIn, tableNow } from "../table/office.ts";
-import { type PlaceGiven, placeGiven } from "./bind-text.ts";
-import { type Listed, type OfficeBindings, bindingListed, inState, listed } from "./office.ts";
+import { type Listed, type OfficeBindings, bindingListed, inState, listed } from "../automation/office.ts";
+import { type PlaceGiven, placeGiven } from "../automation/tags.ts";
+import { type OfficeTable, minting, tableChanged, tableIn, tableNow } from "./office.ts";
 
 /** The kinds of binding a tag binding rows makes: a variable binds text, so not one. */
 const PLACES = ["repeat", "condition", "choice"];

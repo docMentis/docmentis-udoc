@@ -118,6 +118,86 @@ export function refId(ref: { [kind: string]: { id: string } }): string {
     return Object.values(ref)[0]!.id;
 }
 
+/**
+ * The binding places of one domain, as the engine's commands for them name
+ * it: in text, of a table's rows, or of slides. A tool acting on them is
+ * named as its command is, `unbind_rows` for UnbindRows and
+ * `create_row_binding_option` for CreateRowBindingOption.
+ */
+export interface BindingDomain<
+    Key extends "text" | "rows" | "slides" = "text" | "rows" | "slides",
+    Plural extends string = string,
+    Single extends string = string,
+> {
+    /** Its binding places' `ref`'s kind. */
+    readonly key: Key;
+    /** Its name in the commands on its binding places: UnbindRows, `rows`. */
+    readonly plural: Plural;
+    /** Its name in the commands on a choice's parts: CreateRowBindingOption, `row`. */
+    readonly single: Single;
+    /** Where its binding places are, as a description says it: `in text`, `of a table's rows`. */
+    readonly of: string;
+}
+
+/** Binding places in text: variables, repeats, conditions and choices around a stretch of it. */
+export const TEXT_DOMAIN = { key: "text", plural: "text", single: "text", of: "in text" } as const;
+/** Binding places of a table's rows: a repeat, a condition or a choice around a run of them. */
+export const ROWS_DOMAIN = { key: "rows", plural: "rows", single: "row", of: "of a table's rows" } as const;
+/** Binding places of a deck's slides: a repeat, a condition or a choice around a run of them. */
+export const SLIDES_DOMAIN = { key: "slides", plural: "slides", single: "slide", of: "of slides" } as const;
+
+const DOMAINS: Readonly<Record<string, BindingDomain>> = {
+    text: TEXT_DOMAIN,
+    rows: ROWS_DOMAIN,
+    slides: SLIDES_DOMAIN,
+};
+
+/** The domain binding place `place` is in, undefined for a shape's, which set_shape_binding sets. */
+export function domainOf(place: PlaceEntry): BindingDomain | undefined {
+    return DOMAINS[Object.keys(place.ref)[0]!];
+}
+
+/**
+ * Rejects with a `no_binding` `ToolError` where `place`, which `id` names,
+ * isn't in `domain`, saying what it is, `what` a binding place or an
+ * option, and naming the tool `toolFor` gives for its own domain, or
+ * set_shape_binding for a shape's.
+ */
+export function inDomain(
+    place: PlaceEntry,
+    domain: BindingDomain,
+    id: string,
+    what: string,
+    toolFor: (domain: BindingDomain) => string,
+): void {
+    const own = domainOf(place);
+    if (own?.key === domain.key) return;
+    throw new ToolError(
+        "no_binding",
+        own
+            ? `${id} is ${what} ${own.of}: ${toolFor(own)} takes it.`
+            : `${id} binds a shape: set_shape_binding sets or takes off a shape's condition.`,
+    );
+}
+
+/** The tool taking a binding place of `domain` away, for a refusal naming it: `unbind_rows`. */
+export const unbindFor = ({ plural }: BindingDomain): string => `unbind_${plural}`;
+
+/** The command each domain runs on its binding places, a text's, a table's or the slides'. */
+export interface DomainCommands {
+    readonly text: TextCommand;
+    readonly rows: TableCommand;
+    readonly slides: SlideCommand;
+}
+
+/** `command`, one of `domain`'s, as placeEdit takes it. */
+export function domainEdit<Key extends BindingDomain["key"]>(
+    domain: BindingDomain<Key>,
+    command: DomainCommands[Key],
+): Partial<DomainCommands> {
+    return { [domain.key]: command };
+}
+
 /** Which of the three states a document is in, as its automation part says. */
 export type State = "plain" | "template" | "instance";
 
@@ -178,8 +258,8 @@ export function bindingListed(office: OfficeBindings) {
             .string()
             .optional()
             .describe(
-                "Its id, which rebind and unbind take. Absent for a tag in a plain document's text, not a binding " +
-                    "place yet.",
+                "Its id, which the rebind_ and unbind_ tools of its domain take. Absent for a tag in a plain " +
+                    "document's text, not a binding place yet.",
             ),
         tag: z
             .string()
@@ -226,7 +306,7 @@ export function bindingListed(office: OfficeBindings) {
         options: z
             .array(
                 z.object({
-                    id: z.string().describe("Its id, which unbind's `keep` takes."),
+                    id: z.string().describe("Its id, which the option tools and unbind_text's `keep` take."),
                     tag: z.string().describe('Its tag: `{{:when "low"}}`, or `{{:otherwise}}`.'),
                 }),
             )

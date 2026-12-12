@@ -2,14 +2,26 @@ import type * as z from "zod";
 
 import type { Tool } from "./tool.ts";
 import type { Versioned } from "./version.ts";
-import { bindingTools, listBindings } from "./tools/drawing/binding/index.ts";
+import { applyData, listBindings, makePlain, makeTemplate, setSampleData } from "./tools/drawing/automation/index.ts";
 import { presentationSetShapeBinding } from "./tools/presentation/set-shape-binding.ts";
 import { presentationBindSlides } from "./tools/presentation/bind-slides.ts";
+import { presentationCreateSlideBindingOption } from "./tools/presentation/create-slide-binding-option.ts";
+import { presentationCreateSlideBindingOtherwise } from "./tools/presentation/create-slide-binding-otherwise.ts";
+import { presentationDeleteSlideBindingOption } from "./tools/presentation/delete-slide-binding-option.ts";
+import { presentationDeleteSlideBindingOtherwise } from "./tools/presentation/delete-slide-binding-otherwise.ts";
+import { presentationRebindSlides } from "./tools/presentation/rebind-slides.ts";
+import { presentationUnbindSlides } from "./tools/presentation/unbind-slides.ts";
 import { commentTools, listComments } from "./tools/drawing/comment/index.ts";
 import { readShapeProperties, renderShapes, shapeTools } from "./tools/drawing/shape/index.ts";
-import { tableTools } from "./tools/drawing/table/index.ts";
+import { rowBindingTools, tableTools } from "./tools/drawing/table/index.ts";
 import { insertTable } from "./tools/drawing/table/insert-table.ts";
-import { readTextProperties, renderText, applyParagraphStyle, textTools } from "./tools/drawing/text/index.ts";
+import {
+    readTextProperties,
+    renderText,
+    applyParagraphStyle,
+    textBindingTools,
+    textTools,
+} from "./tools/drawing/text/index.ts";
 import { findText } from "./tools/find-text.ts";
 import { imageGetEditorState } from "./tools/image/get-editor-state.ts";
 import { imageGetStructure } from "./tools/image/get-structure.ts";
@@ -299,8 +311,26 @@ const CATALOG = [
     wordprocessingSetTrackRevisions,
     wordprocessingAcceptTrackedChanges,
     wordprocessingRejectTrackedChanges,
-    ...bindingTools(presentationBindings, presentationTable, [presentationBindSlides, presentationSetShapeBinding]),
-    ...bindingTools(wordprocessingBindings, wordprocessingTable, []),
+    makeTemplate(presentationBindings),
+    makePlain(presentationBindings),
+    ...textBindingTools(presentationBindings),
+    ...rowBindingTools(presentationBindings, presentationTable),
+    presentationBindSlides,
+    presentationRebindSlides,
+    presentationCreateSlideBindingOption,
+    presentationCreateSlideBindingOtherwise,
+    presentationDeleteSlideBindingOption,
+    presentationDeleteSlideBindingOtherwise,
+    presentationUnbindSlides,
+    presentationSetShapeBinding,
+    setSampleData(presentationBindings),
+    applyData(presentationBindings),
+    makeTemplate(wordprocessingBindings),
+    makePlain(wordprocessingBindings),
+    ...textBindingTools(wordprocessingBindings),
+    ...rowBindingTools(wordprocessingBindings, wordprocessingTable),
+    setSampleData(wordprocessingBindings),
+    applyData(wordprocessingBindings),
     portableCreatePage,
     portableDuplicatePages,
     portableReorderPages,

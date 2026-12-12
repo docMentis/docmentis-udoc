@@ -5,7 +5,7 @@ import { shapesIn } from "../../shapes.ts";
 import { gridOf } from "../../table.ts";
 import { bodyStory } from "../../text.ts";
 import type { NO_TRACKING } from "../../track.ts";
-import { type OfficeBindings, type Report, refId } from "../drawing/binding/office.ts";
+import { type OfficeBindings, type Report, refId } from "../drawing/automation/office.ts";
 import { slideShapesPath, slideTextPath } from "./address.ts";
 import type { SlideTextRead } from "./read-slides.ts";
 import { presentationTable } from "./table.ts";
@@ -84,6 +84,22 @@ function rangesOf(session: WasmSession): { id: string; slides: { start: number; 
     return session.presentation.model.automation
         .slideBindingRanges()
         .flatMap((range) => [range, ...range.options, ...(range.otherwise ? [range.otherwise] : [])]);
+}
+
+/**
+ * The ids of the options and otherwise of every choice of slides, each once:
+ * the engine mints a new one's, so a tool making one finds it as the id new
+ * here.
+ */
+export function slideOptionIds(session: WasmSession): Set<string> {
+    return new Set(
+        session.presentation.model.automation
+            .slideBindingRanges()
+            .flatMap((range) => [
+                ...range.options.map(({ id }) => id),
+                ...(range.otherwise ? [range.otherwise.id] : []),
+            ]),
+    );
 }
 
 /** Each shape on each slide and its notes page, in slide order, a slide's before its notes', with what holds it. */

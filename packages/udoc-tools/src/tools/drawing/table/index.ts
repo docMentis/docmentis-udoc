@@ -1,5 +1,14 @@
 import type * as z from "zod";
 
+import type { TextRead } from "../../../read.ts";
+import type { OfficeBindings } from "../automation/office.ts";
+import { bindRows } from "./bind-rows.ts";
+import { createRowBindingOption } from "./create-row-binding-option.ts";
+import { createRowBindingOtherwise } from "./create-row-binding-otherwise.ts";
+import { deleteRowBindingOption } from "./delete-row-binding-option.ts";
+import { deleteRowBindingOtherwise } from "./delete-row-binding-otherwise.ts";
+import { rebindRows } from "./rebind-rows.ts";
+import { unbindRows } from "./unbind-rows.ts";
 import { insertColumns } from "./insert-columns.ts";
 import { insertRows } from "./insert-rows.ts";
 import { deleteColumns } from "./delete-columns.ts";
@@ -61,5 +70,35 @@ export function tableTools<
         setRowProperties(office),
         patchTableProperties(office),
         setTableProperties(office),
+    ] as const;
+}
+
+/**
+ * The row binding tools of a template of `office`'s doc type, one for each
+ * of the engine's table commands on binding places of rows, each defined
+ * once for every doc type with templates: a run of `table`'s rows bound,
+ * bound anew, its choices' options and otherwise made and deleted, and its
+ * binding places taken away.
+ */
+export function rowBindingTools<
+    Address extends z.ZodRawShape,
+    TrackIn extends z.ZodRawShape,
+    TrackOut extends z.ZodRawShape,
+    Read extends TextRead<unknown, unknown>,
+    TableAddress extends z.ZodRawShape,
+    Code extends string,
+    TableRead,
+>(
+    office: OfficeBindings<Address, Tracking<TrackIn, TrackOut>, Read>,
+    table: OfficeTable<TableAddress, Code, z.ZodRawShape, TableRead>,
+) {
+    return [
+        bindRows(office, table),
+        rebindRows(office),
+        createRowBindingOption(office),
+        createRowBindingOtherwise(office),
+        deleteRowBindingOption(office),
+        deleteRowBindingOtherwise(office),
+        unbindRows(office),
     ] as const;
 }

@@ -75,7 +75,7 @@ export function listBindings(office: OfficeBindings) {
             `Lists the ${office.noun}'s bindings, the data they need and the data it keeps. In a template or an ` +
             "instance, each binding place, the text, rows" +
             (office.docType === "presentation" ? ", shape or slides" : "") +
-            " a fill writes from data: its `id`, which rebind and unbind take, its tag, the `path` in the data " +
+            " a fill writes from data: its `id`, which the rebind_ and unbind_ tools of its domain take, its tag, the `path` in the data " +
             "it binds, where it is and what's wrong with it. In a plain " +
             `${office.noun}, each tag written in its text, \`{{client.name}}\` say, as make_template will read ` +
             "it, with what's wrong with any: check them before making it a template. `schema` is what the data " +

@@ -55,11 +55,14 @@ export const templates: GuideSource = {
         "In a template, braces typed in the text are only text: never type a tag. The reads show each binding " +
             "place as `<bind tag='…'>` markup. bind_text binds text, every place find_text gives in one call. A " +
             "variable's placeholder takes the place of the text it covers: put that text in the sample data with " +
-            "set_sample_data. rebind changes a binding where it stands, renaming a path in every binding place in " +
-            "one call; unbind takes one away, keeping what it holds. bind_rows binds a run of a table's " +
-            "rows, a repeat writing them again for each item. A presentation's slides, and its shapes by a " +
-            "condition, have bind tools of their own. add_binding_option adds a choice's options, and " +
-            "delete_binding_option deletes one with what it holds.",
+            "set_sample_data. bind_rows binds a run of a table's rows, a repeat writing them again for each " +
+            "item. Each tool on binding places is named for where they are: rebind_text and rebind_rows change a " +
+            "binding where it stands, renaming a path in every binding place in one call; unbind_text and " +
+            "unbind_rows take one away, keeping what it holds. A choice's options are made with " +
+            "create_text_binding_option or create_row_binding_option, its otherwise with " +
+            "create_text_binding_otherwise or create_row_binding_otherwise, and each deleted, with what it holds, " +
+            "by the delete_ tool of the same name. A presentation's slides have tools of their own, named alike, " +
+            "and its shapes one that binds a shape by a condition, binds it anew, or takes it off.",
 
         "## An instance",
 

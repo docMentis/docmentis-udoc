@@ -292,6 +292,22 @@ listed once, by package. Its major and minor version are those of the
   `add_comment` `insert_comment`, `add_comment_reply` `insert_comment_reply`
   and `set_comment_resolved` `set_comment_status`. A tool composing several
   commands keeps a name for what it does.
+- The binding tools name their domain, as the engine's commands do, a tool
+  for each:
+    - `rebind` is `rebind_text`, `rebind_rows` and `rebind_slides`.
+    - `unbind` is `unbind_text`, `unbind_rows` and `unbind_slides`.
+      `set_shape_binding` takes `tag: null` to take a shape's condition off,
+      and binds a shape bound already anew.
+    - `add_binding_option` is `create_text_binding_option`,
+      `create_row_binding_option` and `create_slide_binding_option`, and a
+      choice's otherwise is made by `create_text_binding_otherwise`,
+      `create_row_binding_otherwise` and `create_slide_binding_otherwise`.
+    - `delete_binding_option` is `delete_text_binding_option`,
+      `delete_row_binding_option` and `delete_slide_binding_option`, and an
+      otherwise is deleted by `delete_text_binding_otherwise`,
+      `delete_row_binding_otherwise` and `delete_slide_binding_otherwise`.
+    - Each refuses a binding place of another domain, naming the tool that
+      takes it. The slides' tools are a deck's alone.
 
 ## [0.9.1] - 2026-12-11
 

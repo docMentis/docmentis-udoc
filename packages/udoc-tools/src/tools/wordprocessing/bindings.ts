@@ -2,7 +2,7 @@ import type { WasmSession } from "@docmentis/udoc-wasm";
 
 import { blocksOf } from "../../text.ts";
 import type { WORD_TRACKING } from "../../track.ts";
-import { type OfficeBindings, type Report, refId } from "../drawing/binding/office.ts";
+import { type OfficeBindings, type Report, refId } from "../drawing/automation/office.ts";
 import { type SectionTextPath, sectionTextPath, textsIn } from "./address.ts";
 import type { WordTextRead } from "./read-text.ts";
 import { wordprocessingTable } from "./table.ts";
