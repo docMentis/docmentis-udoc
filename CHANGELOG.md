@@ -27,6 +27,11 @@ listed once, by package. Its major and minor version are those of the
   3-D, extruded and seen from where it was set to be seen, as PowerPoint
   converts it. It drew flat. Its faces aren't yet lit as PowerPoint lights
   them.
+- A slide animated by PowerPoint 97 alone (a presentation PowerPoint 97
+  saved, or one that keeps no later animations) plays its animations, as
+  PowerPoint 2002 and later convert them: each shape, or each paragraph or
+  word of its text, appears on a click or after the one before, with the
+  entrance effect it was given, then dims or hides. It didn't animate.
 
 ## [0.9.1] - 2026-12-11
 
