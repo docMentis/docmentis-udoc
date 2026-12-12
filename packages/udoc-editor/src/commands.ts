@@ -294,7 +294,7 @@ export function formatCommands(tools: () => EditTools): Readonly<Record<string, 
         },
 
         // Object tab — the PDF twins of the Shape tab's Fill / Line, gated on a
-        // page object's `setNonstrokingStyle` / `setStrokingStyle`.
+        // page object's `setObjectNonstrokingStyle` / `setObjectStrokingStyle`.
         objectFillColor: {
             id: "objectFillColor",
             label: "command.objectFillColor",
@@ -306,7 +306,7 @@ export function formatCommands(tools: () => EditTools): Readonly<Record<string, 
                 create: (env) =>
                     paintControl(env, { id: "objectFillColor", icon: ICON_FILL, channel: "fill" }, tools()),
             },
-            enabledWhen: (c) => allowsEdit(c.selection, "object.setNonstrokingStyle"),
+            enabledWhen: (c) => allowsEdit(c.selection, "object.setObjectNonstrokingStyle"),
         },
         objectStrokeColor: {
             id: "objectStrokeColor",
@@ -319,7 +319,7 @@ export function formatCommands(tools: () => EditTools): Readonly<Record<string, 
                 create: (env) =>
                     paintControl(env, { id: "objectStrokeColor", icon: ICON_STROKE, channel: "stroke" }, tools()),
             },
-            enabledWhen: (c) => allowsEdit(c.selection, "object.setStrokingStyle"),
+            enabledWhen: (c) => allowsEdit(c.selection, "object.setObjectStrokingStyle"),
         },
         objectOpacity: {
             id: "objectOpacity",
@@ -334,7 +334,7 @@ export function formatCommands(tools: () => EditTools): Readonly<Record<string, 
             // Live where the selection agrees on a style to carry the opacity: not
             // on a fill turned off, a group, a form, or differing paint.
             enabledWhen: (c) =>
-                allowsEdit(c.selection, "object.setNonstrokingStyle") &&
+                allowsEdit(c.selection, "object.setObjectNonstrokingStyle") &&
                 selectionOpacity(editStateOf(c).selectionProperties, "fill") !== null,
         },
     };

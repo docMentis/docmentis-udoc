@@ -1876,10 +1876,10 @@ export type SelectionEdit =
     /** PDF: translate every selected object by `(dx, dy)` page-local points — a move drag. */
     | { family: "object"; kind: "translateObjects"; dx: number; dy: number }
     /** PDF: rotate every selected object by `angle` radians about its **own** bounds-center. */
-    | { family: "object"; kind: "rotateEachObject"; angle: number }
+    | { family: "object"; kind: "rotateObjects"; angle: number }
     /** PDF: scale every selected object by `(sx, sy)` about its **own** anchor, the
      *  held-fixed corner given as bounds fractions (`0` top/left … `1` bottom/right). */
-    | { family: "object"; kind: "scaleEachObject"; sx: number; sy: number; anchorX: number; anchorY: number }
+    | { family: "object"; kind: "scaleObjects"; sx: number; sy: number; anchorX: number; anchorY: number }
     /** PDF: delete the selected objects; the selection clears afterward. */
     | { family: "object"; kind: "deleteObjects" }
     /** PDF: reorder the selected objects within their sibling list (Arrange ▸ z-order). */
@@ -1905,10 +1905,10 @@ export type SelectionEdit =
     | { family: "annotation"; kind: "reorderAnnotations"; order: ZOrder }
     /** Shapes: the twin of `translateObjects`. */
     | { family: "shape"; kind: "translateShapes"; dx: number; dy: number }
-    /** Shapes: the twin of `rotateEachObject`. */
-    | { family: "shape"; kind: "rotateEachShape"; angle: number }
-    /** Shapes: the twin of `scaleEachObject`. */
-    | { family: "shape"; kind: "scaleEachShape"; sx: number; sy: number; anchorX: number; anchorY: number }
+    /** Shapes: the twin of `rotateObjects`. */
+    | { family: "shape"; kind: "rotateShapes"; angle: number }
+    /** Shapes: the twin of `scaleObjects`. */
+    | { family: "shape"; kind: "scaleShapes"; sx: number; sy: number; anchorX: number; anchorY: number }
     /** Shapes: the twin of `deleteObjects`. */
     | { family: "shape"; kind: "deleteShapes" }
     /** Shapes: the twin of `reorderObjects`. */
@@ -1971,10 +1971,10 @@ export type SelectionEdit =
     | { family: "shape"; kind: "adjustTextWarpHandle"; index: number; to: { x: number; y: number } }
     /** PDF: set the objects' non-stroking (fill-side) style — a path's, an image's,
      *  a shading's or a text object's runs' — or with null turn a path's fill off. */
-    | { family: "object"; kind: "setNonstrokingStyle"; style: NonstrokingStyle | null }
+    | { family: "object"; kind: "setObjectNonstrokingStyle"; style: NonstrokingStyle | null }
     /** PDF: set the objects' stroking (outline) style — a path's or a text object's
      *  runs' — or with null turn a path's outline off. */
-    | { family: "object"; kind: "setStrokingStyle"; style: StrokingStyle | null }
+    | { family: "object"; kind: "setObjectStrokingStyle"; style: StrokingStyle | null }
     /** Text: insert text at the text caret / range — typing, an IME commit, a
      *  paste. Newlines split paragraphs (Enter is `text: "\n"`); the caret lands
      *  after the insertion — a slide shape's text, a doc body, a free text. */

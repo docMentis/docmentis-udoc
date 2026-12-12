@@ -163,26 +163,26 @@ const SHAPE_ROTATE_MENU: readonly MenuItem<MessageKey>[] = [
         action: editAction({ kind: "rotate", angle: QUARTER_TURN }),
         label: "arrange.rotateRight",
         icon: ICON_ROTATE_RIGHT,
-        enabledWhen: (c) => allowsEdit(c.selection, "shape.rotateEachShape"),
+        enabledWhen: (c) => allowsEdit(c.selection, "shape.rotateShapes"),
     },
     {
         action: editAction({ kind: "rotate", angle: -QUARTER_TURN }),
         label: "arrange.rotateLeft",
         icon: ICON_ROTATE_LEFT,
-        enabledWhen: (c) => allowsEdit(c.selection, "shape.rotateEachShape"),
+        enabledWhen: (c) => allowsEdit(c.selection, "shape.rotateShapes"),
     },
     {
         action: editAction({ kind: "flip", axis: "horizontal" }),
         label: "arrange.flipHorizontal",
         icon: ICON_FLIP,
-        enabledWhen: (c) => allowsEdit(c.selection, "shape.scaleEachShape"),
+        enabledWhen: (c) => allowsEdit(c.selection, "shape.scaleShapes"),
         separatorBefore: true,
     },
     {
         action: editAction({ kind: "flip", axis: "vertical" }),
         label: "arrange.flipVertical",
         icon: ICON_FLIP_VERTICAL,
-        enabledWhen: (c) => allowsEdit(c.selection, "shape.scaleEachShape"),
+        enabledWhen: (c) => allowsEdit(c.selection, "shape.scaleShapes"),
     },
 ];
 
@@ -302,26 +302,26 @@ const OBJECT_ROTATE_MENU: readonly MenuItem<MessageKey>[] = [
         action: editAction({ kind: "rotate", angle: QUARTER_TURN }),
         label: "arrange.rotateRight",
         icon: ICON_ROTATE_RIGHT,
-        enabledWhen: (c) => allowsEdit(c.selection, "object.rotateEachObject"),
+        enabledWhen: (c) => allowsEdit(c.selection, "object.rotateObjects"),
     },
     {
         action: editAction({ kind: "rotate", angle: -QUARTER_TURN }),
         label: "arrange.rotateLeft",
         icon: ICON_ROTATE_LEFT,
-        enabledWhen: (c) => allowsEdit(c.selection, "object.rotateEachObject"),
+        enabledWhen: (c) => allowsEdit(c.selection, "object.rotateObjects"),
     },
     {
         action: editAction({ kind: "flip", axis: "horizontal" }),
         label: "arrange.flipHorizontal",
         icon: ICON_FLIP,
-        enabledWhen: (c) => allowsEdit(c.selection, "object.scaleEachObject"),
+        enabledWhen: (c) => allowsEdit(c.selection, "object.scaleObjects"),
         separatorBefore: true,
     },
     {
         action: editAction({ kind: "flip", axis: "vertical" }),
         label: "arrange.flipVertical",
         icon: ICON_FLIP_VERTICAL,
-        enabledWhen: (c) => allowsEdit(c.selection, "object.scaleEachObject"),
+        enabledWhen: (c) => allowsEdit(c.selection, "object.scaleObjects"),
     },
 ];
 
@@ -477,8 +477,8 @@ export function createArrangeEdits(host: UIShellHost) {
     // dropdown's quarter turns, and the rotation grip's drag.
     function rotateSelectionEach(angle: number): Promise<void> {
         const edit: SelectionEdit = shapeDocType()
-            ? { family: "shape", kind: "rotateEachShape", angle }
-            : { family: "object", kind: "rotateEachObject", angle };
+            ? { family: "shape", kind: "rotateShapes", angle }
+            : { family: "object", kind: "rotateObjects", angle };
         return commit(() => client.executeOnSelection(edit));
     }
 

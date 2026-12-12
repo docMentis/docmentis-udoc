@@ -574,8 +574,8 @@ export class SelectionLayer {
 
     /** Whether the local selection allows an edit of any of `kinds` — its move
      *  (`translateObjects` / `translateAnnotations` / `translateShapes`), resize
-     *  (`scaleEachObject` / `resizeAnnotations` / `scaleEachShape`) or rotation
-     *  (`rotateEachObject` / `rotateEachShape`), whose chrome and cursors show
+     *  (`scaleObjects` / `resizeAnnotations` / `scaleShapes`) or rotation
+     *  (`rotateObjects` / `rotateShapes`), whose chrome and cursors show
      *  only when it does. */
     allows(...kinds: SelectionEditKind[]): boolean {
         return allowsEdit(this.#state.capabilities, ...kinds);
@@ -608,7 +608,7 @@ export class SelectionLayer {
         if (
             !this.#showsChrome() ||
             this.selectionPage() === null ||
-            !this.allows("object.scaleEachObject", "annotation.resizeAnnotations", "shape.scaleEachShape")
+            !this.allows("object.scaleObjects", "annotation.resizeAnnotations", "shape.scaleShapes")
         )
             return null;
         const byPage = this.#pageMap();
@@ -1228,7 +1228,7 @@ export class SelectionLayer {
         const halfWidth = (bars ? BAR_WIDTH : HANDLE_SIZE) / 2;
         const halfHeight = (bars ? BAR_HEIGHT : HANDLE_SIZE) / 2;
         let usedHandles = 0;
-        const resizes = this.allows("object.scaleEachObject", "annotation.resizeAnnotations", "shape.scaleEachShape");
+        const resizes = this.allows("object.scaleObjects", "annotation.resizeAnnotations", "shape.scaleShapes");
         for (const item of this.#objectItems()) {
             const view = byPage.get(item.page);
             if (!view) continue; // page scrolled off — no chrome for this box

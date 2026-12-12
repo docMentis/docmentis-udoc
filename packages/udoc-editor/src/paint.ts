@@ -168,11 +168,11 @@ function opacityEdit(
         if (channel === "fill") {
             const current = portableNonstroking(properties);
             if (!current) return null;
-            return { family: "object", kind: "setNonstrokingStyle", style: { ...current, alpha: opacity } };
+            return { family: "object", kind: "setObjectNonstrokingStyle", style: { ...current, alpha: opacity } };
         }
         const current = portableStroking(properties);
         if (!current) return null;
-        return { family: "object", kind: "setStrokingStyle", style: { ...current, alpha: opacity } };
+        return { family: "object", kind: "setObjectStrokingStyle", style: { ...current, alpha: opacity } };
     }
     const shape = drawingProperties(properties)?.shape;
     if (!shape) return null;
@@ -249,7 +249,7 @@ export function createPaintEdits(host: UIShellHost) {
         const brush = paintToBrush(paint);
         const overprint = portableNonstroking(properties)?.overprint ?? false;
         const style = brush && { brush, alpha, overprint };
-        return commit(() => client.executeOnSelection({ family: "object", kind: "setNonstrokingStyle", style }));
+        return commit(() => client.executeOnSelection({ family: "object", kind: "setObjectNonstrokingStyle", style }));
     }
 
     // A change to the line — its color, its weight or its dash — over the line the
@@ -276,7 +276,9 @@ export function createPaintEdits(host: UIShellHost) {
         const overprint = style?.overprint ?? false;
         // "No Line" is a null style, which turns a path's outline off.
         const next = brush && { brush, alpha, overprint, line };
-        return commit(() => client.executeOnSelection({ family: "object", kind: "setStrokingStyle", style: next }));
+        return commit(() =>
+            client.executeOnSelection({ family: "object", kind: "setObjectStrokingStyle", style: next }),
+        );
     }
 
     // The opacity alone: the rest of the paint is carried back as it stands.

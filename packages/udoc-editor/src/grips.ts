@@ -167,7 +167,7 @@ function rotateGripPos(
 
 /** Whether the selection in `frame` rotates — each box then carries a grip. */
 function rotates(frame: ChromeFrame): boolean {
-    return allowsEdit(frame.state.capabilities, "object.rotateEachObject", "shape.rotateEachShape");
+    return allowsEdit(frame.state.capabilities, "object.rotateObjects", "shape.rotateShapes");
 }
 
 /** Edit mode's grips: the chrome udoc-ui draws, and the canvas's calls on them. */

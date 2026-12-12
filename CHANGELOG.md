@@ -95,6 +95,16 @@ listed once, by package. Its major and minor version are those of the
       `presentation.model.slide(id).hidden()`.
     - A package or edit log saved by an earlier version opens with its hidden
       slides shown.
+- More selection edits and a worksheet command are renamed to follow the
+  same naming as the rest, and the edit gates with them:
+    - The slide selection edit `setSlidesLayout` is `setSlideLayout`.
+    - The PDF object selection edits `setNonstrokingStyle` and
+      `setStrokingStyle` are `setObjectNonstrokingStyle` and
+      `setObjectStrokingStyle`.
+    - The selection edits `rotateEachShape`, `scaleEachShape`,
+      `rotateEachObject` and `scaleEachObject` are `rotateShapes`,
+      `scaleShapes`, `rotateObjects` and `scaleObjects`.
+    - The worksheet command `setCells` is `setCellContent`.
 
 #### Fixed
 

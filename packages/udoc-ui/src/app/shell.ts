@@ -3054,10 +3054,10 @@ export function mountUIShell(
 
     function scaleSelectionEach(sx: number, sy: number, anchorX: number, anchorY: number): Promise<void> {
         let edit: SelectionEdit;
-        if (shapeDocType()) edit = { family: "shape", kind: "scaleEachShape", sx, sy, anchorX, anchorY };
+        if (shapeDocType()) edit = { family: "shape", kind: "scaleShapes", sx, sy, anchorX, anchorY };
         else if (annotationsSelected())
             edit = { family: "annotation", kind: "resizeAnnotations", sx, sy, anchorX, anchorY };
-        else edit = { family: "object", kind: "scaleEachObject", sx, sy, anchorX, anchorY };
+        else edit = { family: "object", kind: "scaleObjects", sx, sy, anchorX, anchorY };
         return commit(() => client.executeOnSelection(edit));
     }
 

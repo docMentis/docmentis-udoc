@@ -461,12 +461,12 @@ export const DOCUMENTS = {
             return { sheet: w.id, rows: Object.keys(cells), columns };
         },
         first(s, { sheet, rows, columns }) {
-            run(s, "setCells", {
+            run(s, "setCellContent", {
                 spreadsheet: {
                     editWorksheet: {
                         sheet,
                         command: {
-                            setCells: {
+                            setCellContent: {
                                 cells: [
                                     {
                                         cell: { row: rows[1], column: columns[1] },
@@ -480,12 +480,12 @@ export const DOCUMENTS = {
             });
         },
         one(s, { sheet, rows, columns }, round) {
-            run(s, "C setCells", {
+            run(s, "C setCellContent", {
                 spreadsheet: {
                     editWorksheet: {
                         sheet,
                         command: {
-                            setCells: {
+                            setCellContent: {
                                 cells: [
                                     {
                                         cell: { row: rows[3 + round * 2], column: columns[3] },
@@ -503,12 +503,12 @@ export const DOCUMENTS = {
                 });
         },
         two(s, { sheet, rows, columns }, round) {
-            run(s, "D setCells", {
+            run(s, "D setCellContent", {
                 spreadsheet: {
                     editWorksheet: {
                         sheet,
                         command: {
-                            setCells: {
+                            setCellContent: {
                                 cells: [
                                     {
                                         cell: { row: rows[4 + round * 2], column: columns[4] },
