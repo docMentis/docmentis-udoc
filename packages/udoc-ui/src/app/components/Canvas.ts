@@ -3,6 +3,7 @@ import type {
     Action as PdfAction,
     GraphicsObjectHit,
     LinkAnnotation,
+    ProjectRowId,
     ShapeHit,
     ShapePreview,
     ShapePreviewPath,
@@ -125,6 +126,13 @@ function annotationOf(hit: UDocHit): { page: string; id: string } | null {
  *  entries, what a click on it follows — or `null` where it landed on none. */
 function hitLink(hit: UDocHit): LinkAnnotation | null {
     return hit !== "none" && "portable" in hit && "annotation" in hit.portable ? hit.portable.annotation.link : null;
+}
+
+/** The row whose toggle a picked {@link UDocHit} landed on — the box before a
+ *  schedule's name that collapses or expands the rows under it — or `null`
+ *  where it landed on none. */
+function hitRowToggle(hit: UDocHit): ProjectRowId | null {
+    return hit !== "none" && "project" in hit && "toggle" in hit.project ? hit.project.toggle : null;
 }
 
 /** The widget a picked {@link UDocHit} landed on — its id, and its entries:
@@ -2713,6 +2721,12 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             : "";
     }
 
+    /** The resting cursor over a schedule's toggle at canvas-local `(x, y)`,
+     *  which a click presses as a button: the pointer, or "" off one. */
+    function toggleCursor(x: number, y: number): string {
+        return hitRowToggle(hitAt(x, y)) ? "pointer" : "";
+    }
+
     /**
      * The resting cursor over the current selection at canvas-local `(x, y)`
      * (CSS px), for the edit-mode select pointer. The extension's chrome wins
@@ -2750,7 +2764,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 );
             const move = moves ? "move" : "";
             if (selection.borderLocal(x, y)) return move;
-            const fill = fillCursor(x, y) || linkCursor(x, y);
+            const fill = fillCursor(x, y) || linkCursor(x, y) || toggleCursor(x, y);
             if (fill) return fill;
             // A text markup over the open text: a click picks it.
             if (inObjectText && hitTextMarkup(hitAt(x, y))) return "";
@@ -2759,7 +2773,10 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             return store?.getState()?.docType === "wordprocessing" && !selection.allows("text.moveDrawing") ? "" : move;
         }
         return (
-            fillCursor(x, y) || linkCursor(x, y) || (selectsText && hitText(hitAt(x, y), pressGlobal()) ? "text" : "")
+            fillCursor(x, y) ||
+            linkCursor(x, y) ||
+            toggleCursor(x, y) ||
+            (selectsText && hitText(hitAt(x, y), pressGlobal()) ? "text" : "")
         );
     }
 
@@ -3696,6 +3713,13 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         // follows it and a link-key click picks it (see `resolveClick`).
         if (!editable) {
             const hit = hitAt(x, y);
+            // A press on a schedule's toggle collapses or expands the rows
+            // under it, and selects nothing.
+            const toggle = hitRowToggle(hit);
+            if (toggle && !ev.shiftKey) {
+                client.project.toggleRow(toggle);
+                return;
+            }
             const selects = textSelectable(st);
             // A click on a widget with an action runs it, as a link's follows;
             // a link-key or a Shift press selects the text under it.

@@ -37,6 +37,7 @@ import type {
     PresentationBindingOptionRef,
     PresentationBindingOtherwiseRef,
     PresentationBindingPlaceRef,
+    ProjectRowId,
     ProjectRowMove,
     Rect as CornerRect,
     RevisionDisplay,
@@ -1737,6 +1738,25 @@ export interface MoveRowSelectionRequest {
 }
 
 /**
+ * Collapse a schedule's `row` where the rows under it show, or else show
+ * them: a press on the toggle a hit picked. A selected row the collapse hides
+ * gives way to `row`. Both panes lay out again. Fire-and-forget.
+ */
+export interface ToggleProjectRowRequest {
+    type: "toggleProjectRow";
+    row: ProjectRowId;
+}
+
+/**
+ * Collapse each of a schedule's selected rows with rows under it, or with
+ * `collapsed` false expand it: the Left and Right arrows. Fire-and-forget.
+ */
+export interface CollapseSelectedRowsRequest {
+    type: "collapseSelectedRows";
+    collapsed: boolean;
+}
+
+/**
  * Read where a view of a schedule's Gantt opens, points across its page: the
  * Monday of the week before its first bar, though its timescale may reach back
  * to a status date long before. Replies with the x, or null before a viewer lays the
@@ -2862,6 +2882,8 @@ export type WorkerRequest =
     | GanttOpeningRequest
     | SelectProjectRowsRequest
     | MoveRowSelectionRequest
+    | ToggleProjectRowRequest
+    | CollapseSelectedRowsRequest
     | CommentGeometryRequest
     | BindingGeometryRequest
     | ShowBindingOptionRequest

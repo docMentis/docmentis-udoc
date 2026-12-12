@@ -83,6 +83,13 @@ The worker sends each viewer the guide of the plane it shows. Both bands are
   or the last row and Shift extending, while the canvas's hidden input holds
   the keyboard, which it takes while rows are selected. The focus row
   scrolls into view down only, so neither pane scrolls across.
+- **A press on a toggle** collapses or expands the rows under its row,
+  through `client.project.toggleRow`, and selects nothing. The hover probe's
+  hit says the pointer is on one (`project.toggle`), as it says one is on a
+  link, so the cursor is the pointer there and the press routes without a
+  round trip. Left and Right collapse and expand the selected rows
+  (`collapseSelectedRows`). The worker posts the selection again after the
+  panes' next paint, as the rows under it have moved.
 
 ## Profile
 

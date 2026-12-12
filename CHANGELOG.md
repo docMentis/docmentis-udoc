@@ -49,7 +49,9 @@ listed once, by package. Its major and minor version are those of the
   tasks in a table beside a Gantt chart. The Gantt scrolls sideways on its
   own, and Ctrl+wheel over it zooms its timescale. A splitter between the two
   sets the table's width. A click in either selects a row, a drag or
-  Shift+click a run of rows, and the arrow keys move it. Schedules are read in a wasm of their own, which
+  Shift+click a run of rows, and the arrow keys move it. The triangle before
+  a group's name collapses or expands the rows under it, as do the Left and
+  Right arrow keys on the selected rows. Schedules are read in a wasm of their own, which
   loads only when one opens. An `.mpp` protected by a password opens once its
   password is given, apart from one that Project 2007 or later protected with
   a password to open, which doesn't open yet. A schedule can't be edited,

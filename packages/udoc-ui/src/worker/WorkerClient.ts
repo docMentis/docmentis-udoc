@@ -54,6 +54,7 @@ import type {
     Outline,
     PageExportFormat,
     PageMode,
+    ProjectRowId,
     ProjectRowMove,
     SlideBindingRange,
     RevisionGeometry,
@@ -1921,6 +1922,24 @@ export class WorkerClient {
          */
         moveRowSelection: (movement: ProjectRowMove, extend: boolean): void => {
             this.#post({ type: "moveRowSelection", movement, extend });
+        },
+
+        /**
+         * Collapse `row` where the rows under it show, or else show them: a
+         * press on the toggle a {@link hitTest} picked. A selected row the
+         * collapse hides gives way to `row`, its geometry arriving via
+         * {@link onSelection}. Fire-and-forget.
+         */
+        toggleRow: (row: ProjectRowId): void => {
+            this.#post({ type: "toggleProjectRow", row });
+        },
+
+        /**
+         * Collapse each selected row with rows under it, or with `collapsed`
+         * false expand it: the Left and Right arrows. Fire-and-forget.
+         */
+        collapseSelectedRows: (collapsed: boolean): void => {
+            this.#post({ type: "collapseSelectedRows", collapsed });
         },
     };
 

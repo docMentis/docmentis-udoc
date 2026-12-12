@@ -3097,6 +3097,24 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 }
                 break;
             }
+            case "toggleProjectRow":
+            case "collapseSelectedRows": {
+                // A schedule's rows collapse or expand: both panes lay out
+                // again, which moves the rows the selection holds, and may
+                // hand it to the row a collapse hid it under. Its geometry
+                // follows each pane's next paint.
+                if (session?.docType() === "project") {
+                    const changed =
+                        msg.type === "toggleProjectRow"
+                            ? session.project.toggleRow(msg.row)
+                            : session.project.collapseSelectedRows(msg.collapsed);
+                    if (changed) {
+                        selectionAfterPaint = true;
+                        scheduleFrame();
+                    }
+                }
+                break;
+            }
             case "ganttOpening": {
                 // A read of the Gantt as laid out: none before a viewer lays
                 // it out, nor for what else is open.

@@ -1183,9 +1183,14 @@ export function mountUIShell(
 
     /** Take an arrow pressed on a schedule's rows, answering whether it did:
      *  up or down a row, or with Ctrl or Cmd to the first or the last, Shift
-     *  extending the run from its anchor. */
+     *  extending the run from its anchor; Left collapsing the selected rows,
+     *  and Right expanding them. */
     function rowKey(ev: KeyboardEvent): boolean {
         if (store.getState().status !== "ready" || ev.altKey) return false;
+        if ((ev.key === "ArrowLeft" || ev.key === "ArrowRight") && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey) {
+            client.project.collapseSelectedRows(ev.key === "ArrowLeft");
+            return true;
+        }
         const jump = ev.ctrlKey || ev.metaKey;
         const movement: ProjectRowMove | null =
             ev.key === "ArrowUp" ? (jump ? "first" : "up") : ev.key === "ArrowDown" ? (jump ? "last" : "down") : null;
