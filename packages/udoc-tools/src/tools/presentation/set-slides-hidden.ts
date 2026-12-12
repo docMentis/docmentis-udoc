@@ -19,7 +19,7 @@ export const presentationSetSlidesHidden = defineTool({
     docTypes: ["presentation"],
     run: async (session, { slides, hidden }) => {
         const ids = slidesNamed(session, slides);
-        session.execute({ presentation: { editSlide: { command: { setSlideShow: { ids, show: !hidden } } } } });
+        session.execute({ presentation: { editSlide: { command: { setSlideHidden: { ids, hidden } } } } });
         return {};
     },
 });

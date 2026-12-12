@@ -28,7 +28,7 @@ export function slideHead(
 ): SlideHead {
     const slide = session.presentation.model.slide(id);
     const layout = layouts.get(slide.slideLayoutId());
-    return { n, id, ...(layout !== undefined ? { layout } : {}), ...(!slide.show() ? { hidden: true as const } : {}) };
+    return { n, id, ...(layout !== undefined ? { layout } : {}), ...(slide.hidden() ? { hidden: true as const } : {}) };
 }
 
 /**

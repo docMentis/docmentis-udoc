@@ -2067,9 +2067,9 @@ export type SelectionEdit =
           slideSection?: number;
           bindingLevel?: SlideBindingLevel;
       }
-    /** Presentation: set whether a slide show shows the selected slides —
-     *  Hide Slide is `show: false`. They stay selected. */
-    | { family: "slide"; kind: "setSlidesShow"; show: boolean }
+    /** Presentation: set whether the selected slides are hidden, as Hide
+     *  Slide does. They stay selected. */
+    | { family: "slide"; kind: "setSlideHidden"; hidden: boolean }
     /** Presentation: start a section named `name` at the first selected slide,
      *  taking it and the slides after it in its section, and select the new
      *  section. */

@@ -4963,7 +4963,11 @@ export function mountUIShell(
             case "toggleSlidesHidden":
                 // Show the slides again when every one is hidden, else hide
                 // them all — a selection of both hides the shown ones.
-                void editPages({ family: "slide", kind: "setSlidesShow", show: store.getState().selectedSlidesHidden });
+                void editPages({
+                    family: "slide",
+                    kind: "setSlideHidden",
+                    hidden: !store.getState().selectedSlidesHidden,
+                });
                 break;
             case "addSlideSection":
                 void addSlideSection();

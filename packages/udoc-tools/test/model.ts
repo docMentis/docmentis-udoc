@@ -355,7 +355,7 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
             },
         }),
         slide: (id: string) => ({
-            show: () => !slide(id).hidden,
+            hidden: () => slide(id).hidden ?? false,
             slideLayoutId: () => slide(id).layout ?? "content",
             themePalette: () => PALETTE,
             // A theme's color shaded or tinted paints as this.

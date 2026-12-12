@@ -47,8 +47,7 @@ listed once, by package. Its major and minor version are those of the
     - The slide commands `removeSlideBindingOption` and
       `removeSlideBindingOtherwise` are `deleteSlideBindingOption` and
       `deleteSlideBindingOtherwise`.
-    - `setSlidesShow` is `setSlideShow` and `setSlidesLayout` is
-      `setSlideLayout`.
+    - `setSlidesLayout` is `setSlideLayout`.
     - The sheet commands `setSheetsState` and `setSheetsTabColor` are
       `setSheetState` and `setSheetTabColor`.
     - The table command `replaceRow` is `updateRow`.
@@ -88,6 +87,14 @@ listed once, by package. Its major and minor version are those of the
       `removeSlideBindingOtherwise` are `createSlideBindingOption`,
       `createSlideBindingOtherwise`, `deleteSlideBindingOption` and
       `deleteSlideBindingOtherwise`.
+- A slide says whether it is hidden, where it said whether it is shown:
+    - The slide command `setSlidesShow { ids, show }` is
+      `setSlideHidden { ids, hidden }`, and the selection edit
+      `setSlidesShow { show }` is `setSlideHidden { hidden }`.
+    - `presentation.model.slide(id).show()` is
+      `presentation.model.slide(id).hidden()`.
+    - A package or edit log saved by an earlier version opens with its hidden
+      slides shown.
 
 #### Fixed
 

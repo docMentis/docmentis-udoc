@@ -445,7 +445,7 @@ export const SLIDE_MENU: readonly MenuItem[] = [
         action: { kind: "toggleSlidesHidden" },
         label: "thumbnails.hideSlide",
         icon: ICON_SLIDE_HIDE,
-        enabledWhen: (c) => allowsEdit(c.selection, "slide.setSlidesShow"),
+        enabledWhen: (c) => allowsEdit(c.selection, "slide.setSlideHidden"),
         checked: (c) => c.slidesHidden,
         separatorBefore: true,
     },

@@ -3664,15 +3664,15 @@ function slidesShow(s: WasmSession, indices: readonly number[]): boolean[] {
     const ids = safeRead(() => s.presentation.model.root.slideIds(), []);
     return indices.map((index) => {
         const id = ids[index];
-        return id === undefined || safeRead(() => s.presentation.model.slide(id).show(), true);
+        return id === undefined || !safeRead(() => s.presentation.model.slide(id).hidden(), false);
     });
 }
 
-/** The slides a slide show steps through, by their indices: those whose
- *  `show` is set, in order. */
+/** The slides a slide show steps through, by their indices: those not
+ *  hidden, in order. */
 function shownSlides(s: WasmSession): number[] {
     const ids = safeRead(() => s.presentation.model.root.slideIds(), []);
-    return ids.flatMap((id, index) => (safeRead(() => s.presentation.model.slide(id).show(), true) ? [index] : []));
+    return ids.flatMap((id, index) => (safeRead(() => s.presentation.model.slide(id).hidden(), false) ? [] : [index]));
 }
 
 /** Whether a slide show plays anything on each slide at `indices` — a

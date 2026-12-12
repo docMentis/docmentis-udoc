@@ -151,7 +151,7 @@ export const presentationGetStructure = defineTool({
                 ...(title ? { title } : {}),
                 ...(layout?.name !== undefined ? { layout: layout.name } : {}),
                 ...(themes.length > 1 && theme ? { theme: theme.n } : {}),
-                ...(!slide.show() ? { hidden: true as const } : {}),
+                ...(slide.hidden() ? { hidden: true as const } : {}),
             };
         });
         return {
