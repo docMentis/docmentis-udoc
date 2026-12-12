@@ -32,6 +32,10 @@ listed once, by package. Its major and minor version are those of the
   PowerPoint 2002 and later convert them: each shape, or each paragraph or
   word of its text, appears on a click or after the one before, with the
   entrance effect it was given, then dims or hides. It didn't animate.
+- An Excel 5.0/95 workbook's drawings show: its rectangles, ovals, lines,
+  arcs, polygons, text boxes, pictures, charts and groups, as Excel
+  converts them when it saves the workbook as a `.xlsx`. They were left
+  out.
 
 #### Changed
 
