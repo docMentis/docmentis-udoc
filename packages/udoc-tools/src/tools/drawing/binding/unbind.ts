@@ -90,7 +90,7 @@ export function unbind<
                     texts.set(key, stretches);
                     stretches.stretches.push({ from: held.start.offset, to: held.end.offset });
                     return placeEdit(session, office, finder, place, {
-                        text: { unbind: { id, ...(keep !== undefined ? { keep } : {}) } },
+                        text: { unbindText: { id, ...(keep !== undefined ? { keep } : {}) } },
                     });
                 }
                 if ("rows" in ref) {

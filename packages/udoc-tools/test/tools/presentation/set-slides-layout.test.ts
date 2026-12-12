@@ -38,7 +38,7 @@ test("slides put on the layout named, each with its placeholders after", async (
         },
     );
     assert.deepEqual(commands, [
-        { presentation: { editSlide: { command: { setSlidesLayout: { ids: ["s2", "s1"], layout: "content" } } } } },
+        { presentation: { editSlide: { command: { setSlideLayout: { ids: ["s2", "s1"], layout: "content" } } } } },
     ]);
 
     const refusals: [{ slides: string[]; layout: string }, string][] = [

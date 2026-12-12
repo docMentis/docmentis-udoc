@@ -43,6 +43,24 @@ listed once, by package. Its major and minor version are those of the
   `createRowBindingOption` and `createRowBindingOtherwise`, the shape command
   `addShapeText` is `createShapeText`, and the PDF command `addStandardFont`
   is `insertStandardFont`.
+- More commands are renamed to follow the same naming as the rest:
+    - The slide commands `removeSlideBindingOption` and
+      `removeSlideBindingOtherwise` are `deleteSlideBindingOption` and
+      `deleteSlideBindingOtherwise`.
+    - `setSlidesShow` is `setSlideShow` and `setSlidesLayout` is
+      `setSlideLayout`.
+    - The sheet commands `setSheetsState` and `setSheetsTabColor` are
+      `setSheetState` and `setSheetTabColor`.
+    - The table command `replaceRow` is `updateRow`.
+    - The text commands `bind`, `unbind` and `unwrap` are `bindText`,
+      `unbindText` and `unwrapMarkup`.
+    - A drawing in text's `setPlacement`, `setExtents`, `setWrapDistance` and
+      `setLocks` are `setDrawingPlacement`, `setDrawingExtents`,
+      `setDrawingWrapDistance` and `setDrawingLocks`.
+    - The PDF object commands `setNonstrokingStyle` and `setStrokingStyle` are
+      `setObjectNonstrokingStyle` and `setObjectStrokingStyle`.
+    - A deck's and a Word document's `automation` command is `editAutomation`.
+      The top-level `automation` command is unchanged.
 
 #### Fixed
 

@@ -3123,12 +3123,12 @@ export function mountUIShell(
     async function colorSheetTab(plane: number, color: string | null): Promise<void> {
         const rgb =
             color === null ? null : { value: { rgb: 0xff000000 + Number.parseInt(color.slice(1), 16) }, tint: 0 };
-        await editSheet(plane, (id) => Command.setSheetsTabColor([id], rgb));
+        await editSheet(plane, (id) => Command.setSheetTabColor([id], rgb));
     }
 
     /** Show the hidden sheet on `plane`, and go to it, as Excel's Unhide does. */
     async function unhideSheet(plane: number): Promise<void> {
-        await editSheet(plane, (id) => Command.setSheetsState([id], "visible"));
+        await editSheet(plane, (id) => Command.setSheetState([id], "visible"));
         store.dispatch({ type: "SET_CURRENT_PLANE", plane });
     }
 
@@ -5008,7 +5008,7 @@ export function mountUIShell(
                 void colorSheetTab(store.getState().currentPlane, action.color);
                 break;
             case "hideSheet":
-                void editSheet(store.getState().currentPlane, (id) => Command.setSheetsState([id], "hidden"));
+                void editSheet(store.getState().currentPlane, (id) => Command.setSheetState([id], "hidden"));
                 break;
             case "unhideSheet":
                 void unhideSheet(action.plane);

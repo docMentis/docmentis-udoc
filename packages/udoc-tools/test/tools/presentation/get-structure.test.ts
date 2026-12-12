@@ -132,7 +132,7 @@ test("live: the sample presentation's slides, its theme, and it made a template"
         for (const swatch of Object.values(theme!.colors)) assert.match(swatch, /^#[0-9A-F]{6}$/i);
         assert.ok(structure.slideSize !== undefined && structure.slideSize.width > structure.slideSize.height);
         assert.equal(structure.automation, undefined);
-        session.execute({ presentation: { automation: { command: "makeTemplate" } } });
+        session.execute({ presentation: { editAutomation: { command: "makeTemplate" } } });
         const made = await structureOf(session);
         assert.equal(made.automation?.role, "template");
         assert.ok(made.automation.template !== "");

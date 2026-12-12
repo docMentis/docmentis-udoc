@@ -313,7 +313,7 @@ test("live: the sample document's pages, sections and headings, and it made a te
             last = page;
         }
         assert.equal(structure.version, session.frontier());
-        session.execute({ wordprocessing: { automation: { command: "makeTemplate" } } });
+        session.execute({ wordprocessing: { editAutomation: { command: "makeTemplate" } } });
         assert.equal((await structureOf(session)).automation?.role, "template");
     });
 });

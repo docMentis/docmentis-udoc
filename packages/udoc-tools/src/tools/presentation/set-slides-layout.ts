@@ -46,7 +46,7 @@ export const presentationSetSlidesLayout = defineTool({
     run: async (session, { slides, layout }) => {
         const ids = slidesNamed(session, slides);
         const id = layoutNamed(session, layout, ids[0]);
-        session.execute({ presentation: { editSlide: { command: { setSlidesLayout: { ids, layout: id } } } } });
+        session.execute({ presentation: { editSlide: { command: { setSlideLayout: { ids, layout: id } } } } });
         const { model } = session.presentation;
         return {
             slides: numbered(session, ids).map((slide) => {

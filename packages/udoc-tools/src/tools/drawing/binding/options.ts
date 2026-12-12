@@ -257,8 +257,8 @@ export function deleteBindingOption<
                     text: { deleteBindingOption: { option: id } },
                     rows: { deleteRowBindingOption: { option: id } },
                     slides: otherwise
-                        ? { removeSlideBindingOtherwise: { otherwise: id } }
-                        : { removeSlideBindingOption: { option: id } },
+                        ? { deleteSlideBindingOtherwise: { otherwise: id } }
+                        : { deleteSlideBindingOption: { option: id } },
                 });
                 return revision ? recorded(command, revision) : command;
             });

@@ -14,8 +14,8 @@ import { ICON_CHANGE_LAYOUT } from "./icons.js";
 const APPEND_INDEX = 0x7fff_ffff;
 
 /** Put the slides `ids` on the slide layout `layout`, in one undo step. */
-function setSlidesLayout(ids: string[], layout: string): UDocCommand {
-    return { presentation: { editSlide: { command: { setSlidesLayout: { ids, layout } } } } };
+function setSlideLayout(ids: string[], layout: string): UDocCommand {
+    return { presentation: { editSlide: { command: { setSlideLayout: { ids, layout } } } } };
 }
 
 /** Delete the slides picked in the thumbnails, or else the current slide — by
@@ -145,7 +145,7 @@ export function mountSlideLayouts(host: EditHost, i18n: I18n): SlideLayouts {
                 options,
                 slideSize,
                 renderPreview,
-                onPick: (layout) => void execute(setSlidesLayout(held, layout)),
+                onPick: (layout) => void execute(setSlideLayout(held, layout)),
             });
         },
         destroy: () => modal.destroy(),

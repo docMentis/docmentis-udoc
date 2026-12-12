@@ -183,12 +183,12 @@ export const Command = {
     renameSheet: (id: SheetId, name: string): UDocCommand => workbook({ renameSheet: { id, name } }),
 
     /** Give the sheets `ids` the visibility `state` — Hide and Unhide. */
-    setSheetsState: (ids: SheetId[], state: SheetState): UDocCommand => workbook({ setSheetsState: { ids, state } }),
+    setSheetState: (ids: SheetId[], state: SheetState): UDocCommand => workbook({ setSheetState: { ids, state } }),
 
     /** Colour the tabs of the sheets `ids` `color`, or with `null` take their
      *  colour away. */
-    setSheetsTabColor: (ids: SheetId[], color: GridColor | null): UDocCommand =>
-        workbook({ setSheetsTabColor: { ids, color } }),
+    setSheetTabColor: (ids: SheetId[], color: GridColor | null): UDocCommand =>
+        workbook({ setSheetTabColor: { ids, color } }),
 
     /** Resize columns `first..=last` (0-based inclusive) on sheet `sheetId` to
      *  `points` document points (PostScript points, 1/72 inch — *not* pixels): a

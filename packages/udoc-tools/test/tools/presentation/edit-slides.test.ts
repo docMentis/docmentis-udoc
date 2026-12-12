@@ -56,8 +56,8 @@ test("each tool asks for its one edit, of each slide once", async () => {
     assert.deepEqual(edits(commands), [
         { deleteSlides: { ids: ["s2", "s4"] } },
         { reorderSlides: { ids: ["s3", "s1"], to: 0 } },
-        { setSlidesShow: { ids: ["s1"], show: false } },
-        { setSlidesShow: { ids: ["s1"], show: true } },
+        { setSlideShow: { ids: ["s1"], show: false } },
+        { setSlideShow: { ids: ["s1"], show: true } },
     ]);
 });
 

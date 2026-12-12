@@ -259,5 +259,5 @@ function bindCommand(place: Found, id: string, mint: () => string): TextCommand 
                 ? { condition: { id, binding: binding.condition } }
                 : { choice: { id, binding: (binding as Extract<Binding, { choice: unknown }>).choice } };
     const options = option ? { option: { id: mint(), binding: option }, otherwise: { id: mint() } } : {};
-    return { bind: { range: { start, end }, binding: bound, ...options } };
+    return { bindText: { range: { start, end }, binding: bound, ...options } };
 }

@@ -234,7 +234,7 @@ export const DOCUMENTS = {
                     editObject: {
                         page: usable[0],
                         command: {
-                            setNonstrokingStyle: {
+                            setObjectNonstrokingStyle: {
                                 ids: objects[usable[0]].slice(2, 3),
                                 style: { brush: { solid: RED }, alpha: 1, overprint: false },
                             },
@@ -286,7 +286,7 @@ export const DOCUMENTS = {
                     editObject: {
                         page,
                         command: {
-                            setNonstrokingStyle: {
+                            setObjectNonstrokingStyle: {
                                 ids: objects[page].slice(1, 2),
                                 style: { brush: { solid: RED }, alpha: 1, overprint: false },
                             },
