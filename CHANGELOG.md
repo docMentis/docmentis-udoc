@@ -120,6 +120,13 @@ listed once, by package. Its major and minor version are those of the
 
 #### Fixed
 
+- An emphasis or a motion path in a PowerPoint 97–2003 presentation plays
+  as PowerPoint plays it. A motion from one point to another moved a hundred
+  times too far, and a turned path turned by the wrong angle. An effect
+  repeated for a length of time stopped a thousand times too soon, and one
+  run a word or a letter at a time, a set time apart, ran them all at once.
+  A color change lost its color space and direction, and its color where
+  that was an HSL one, and Transparency lost its amount.
 - A shape's outline in a PowerPoint or Excel 97–2003 file that names no
   corner style draws sharp (mitered) corners, as PowerPoint and Excel draw
   it. It drew round corners. A Word 97–2003 document's keep theirs round, as
