@@ -33,6 +33,15 @@ listed once, by package. Its major and minor version are those of the
   word of its text, appears on a click or after the one before, with the
   entrance effect it was given, then dims or hides. It didn't animate.
 
+#### Fixed
+
+- A paragraph's tracked formatting change in a Word 97–2003 document that
+  Word 2002 or later saved loads as a change, with what the paragraph was
+  before. It loaded as the paragraph's formatting alone.
+- A tracked formatting change in a Word 97–2003 document that keeps nothing
+  of what the formatting was is no change, as Word reads it. It loaded as a
+  change from no formatting, which rejecting it would have cleared.
+
 ## [0.9.1] - 2026-12-11
 
 Built on `@docmentis/udoc-wasm` 0.9.1.
