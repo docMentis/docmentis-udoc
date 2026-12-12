@@ -181,6 +181,9 @@ listed once, by package. Its major and minor version are those of the
   format, the formulas reading the cells are calculated again, and it answers
   with the block as `read_cells` reads it. It's the first tool that changes a
   workbook's cells: the agent could only comment on them before.
+- `insert_rows`, `insert_columns`, `delete_rows` and `delete_columns` insert
+  and delete a workbook sheet's rows and columns, as Excel's Insert and
+  Delete Sheet Rows and Columns do, formulas following the cells they read.
 
 ## [0.9.1] - 2026-12-11
 

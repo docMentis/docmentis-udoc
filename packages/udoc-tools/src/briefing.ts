@@ -140,9 +140,9 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "display, with their formulas, read_cell_properties how they're formatted, with the columns' widths " +
             "and the rows' heights, and render_range shows how a range looks, with the charts and pictures over it.",
         edits:
-            "You can write its cells, values and formulas, as typed into them, and leave comments on its cells and " +
-            "answer them. You can't yet insert or delete rows or columns, change a cell's format, a column's width " +
-            "or a row's height, merge cells, or add, rename or delete a sheet.",
+            "You can write its cells, values and formulas, as typed into them; insert and delete its rows and " +
+            "columns; and leave comments on its cells and answer them. You can't yet change a cell's format, a " +
+            "column's width or a row's height, merge cells, or add, rename or delete a sheet.",
     },
     portable: {
         title: "The PDF",

@@ -31,7 +31,7 @@ export function columnName(column: number): string {
 }
 
 /** The number of column `letters`, in any case, counting from 1: `A` is 1. */
-function columnNumber(letters: string): number {
+export function columnNumber(letters: string): number {
     return [...letters.toUpperCase()].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0);
 }
 

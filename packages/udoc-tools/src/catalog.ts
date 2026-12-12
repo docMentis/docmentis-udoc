@@ -47,6 +47,12 @@ import { spreadsheetReadCellProperties } from "./tools/spreadsheet/read-cell-pro
 import { spreadsheetReadCells } from "./tools/spreadsheet/read-cells.ts";
 import { spreadsheetRenderRange } from "./tools/spreadsheet/render-range.ts";
 import { spreadsheetSetCells } from "./tools/spreadsheet/set-cells.ts";
+import {
+    spreadsheetDeleteColumns,
+    spreadsheetDeleteRows,
+    spreadsheetInsertColumns,
+    spreadsheetInsertRows,
+} from "./tools/spreadsheet/tracks.ts";
 import { undo } from "./tools/undo.ts";
 import { wordprocessingBindings } from "./tools/wordprocessing/bindings.ts";
 import { wordprocessingComments } from "./tools/wordprocessing/comments.ts";
@@ -127,6 +133,10 @@ const CATALOG = [
     presentationSetSlidesHidden,
     presentationSetSlidesLayout,
     spreadsheetSetCells,
+    spreadsheetInsertRows,
+    spreadsheetInsertColumns,
+    spreadsheetDeleteRows,
+    spreadsheetDeleteColumns,
     ...commentTools(presentationComments),
     ...commentTools(wordprocessingComments),
     ...commentTools(spreadsheetComments),
