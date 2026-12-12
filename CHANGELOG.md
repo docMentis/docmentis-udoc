@@ -19,6 +19,10 @@ listed once, by package. Its major and minor version are those of the
   and filled, outlined and shadowed as the shape is. It drew as a filled
   box. A Word document's (`.docx`) VML WordArt takes its type's shape too,
   where it drew straight whatever the type.
+- A freeform shape in a Word, PowerPoint or Excel 97–2003 file draws its
+  arcs and curves, its points where its formulas place them, and its text
+  in the rectangle the shape sets. It drew as a rectangle, or as its type's
+  built-in shape.
 
 ## [0.9.1] - 2026-12-11
 
