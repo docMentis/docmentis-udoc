@@ -80,6 +80,7 @@ export const presentationGetStructure = defineTool({
         sections: z
             .array(
                 z.object({
+                    id: z.string().describe("Its id, which the section tools take."),
                     name: z.string(),
                     from: z.int().min(1).optional().describe("Its first slide's number. Absent for an empty section."),
                     to: z.int().min(1).optional().describe("Its last slide's number. Absent for an empty section."),
@@ -129,9 +130,11 @@ export const presentationGetStructure = defineTool({
         // A slide deleted since stays named by a show until a save drops it.
         const numbered = (ids: readonly string[]) => ids.flatMap((id) => numbers.get(id) ?? []);
         const slideSize = root.slideSize();
-        const sections = root.slideSectionList().sections.map(({ name, slideIds }) => {
+        const sections = root.slideSectionList().sections.map(({ id, name, slideIds }) => {
             const slides = numbered(slideIds);
-            return slides.length === 0 ? { name } : { name, from: Math.min(...slides), to: Math.max(...slides) };
+            return slides.length === 0
+                ? { id, name }
+                : { id, name, from: Math.min(...slides), to: Math.max(...slides) };
         });
         const customShows = root.customShows().map(({ name, slideIds }) => ({ name, slides: numbered(slideIds) }));
         const { themes, layouts } = themesOf(session, slideMasters.summary());

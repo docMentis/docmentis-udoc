@@ -12,6 +12,7 @@ import * as z from "zod";
 import { type PointerGiven, pointer } from "../../address.ts";
 import { type RowBindingRead, rowBindings, rowBindingsOf } from "../../binding.ts";
 import { concat, lifted, round, translation } from "../../box.ts";
+import { drawingSettingsOf, type DrawingPropertiesRead } from "./drawing-settings.ts";
 import { ToolError } from "../../error.ts";
 import { fitOf, LaidOutText, type Showing, type TextBodyLayout } from "../../laid-out.ts";
 import {
@@ -44,7 +45,6 @@ import {
 import {
     type ParagraphPropertiesRead,
     type PropertiesReading,
-    type ShapePropertiesRead,
     pageParagraphValues,
     paragraphPropertiesFields,
     paragraphPropertiesRead,
@@ -604,7 +604,7 @@ export function wordDrawingsPropertiesRead(
     session: WasmSession,
     at: SectionTextPath,
     ids: readonly string[],
-): ShapePropertiesRead[] {
+): DrawingPropertiesRead[] {
     const { story } = sectionTextAt(session, at);
     const reader = readerAt(session, at);
     return ids.map((id) => {
@@ -851,11 +851,15 @@ class Reader {
      * by its id, as the body's layout lays it out where it's in the body's
      * own text. Undefined for one `story` hasn't.
      */
-    drawingProperties(story: TextStory, at: SectionTextPath, id: string): ShapePropertiesRead | undefined {
+    drawingProperties(story: TextStory, at: SectionTextPath, id: string): DrawingPropertiesRead | undefined {
         const drawing = drawingsOf(story).find((placed) => placed.drawing.id === id);
         if (!drawing) return undefined;
         const laid = at.length === 1 ? this.#layout?.drawing(at[0].section, drawing.offset) : undefined;
-        return { ...shapePropertiesOf(drawing.drawing.tree.root, laid?.shapes, this.#reading.colors), id };
+        return {
+            ...shapePropertiesOf(drawing.drawing.tree.root, laid?.shapes, this.#reading.colors),
+            id,
+            ...drawingSettingsOf(drawing.drawing),
+        };
     }
 
     /**

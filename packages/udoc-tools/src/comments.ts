@@ -5,7 +5,7 @@ import { storyText } from "./text.ts";
 import type { ToolContext } from "./tool.ts";
 
 /** What the agent's comments are signed with where the host gives no name for it. */
-const AGENT = "AI";
+export const AGENT = "AI";
 
 /**
  * What a comment tool says of a comment, in any document: its id, who wrote
@@ -45,7 +45,7 @@ export function draft(session: WasmSession, { agentName }: ToolContext, text: st
 }
 
 /** `text`, a paragraph per line, as the XHTML a comment's body is written in. */
-function xhtml(text: string): string {
+export function xhtml(text: string): string {
     const escape = (line: string) =>
         line.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;").replace(/"/gu, "&quot;");
     const paragraphs = text

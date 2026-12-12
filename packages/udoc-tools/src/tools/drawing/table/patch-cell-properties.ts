@@ -12,7 +12,7 @@ import { cellsGiven, type OfficeTable, tableChanged, tableIn, tableNow } from ".
 const margin = z.number().min(0).max(1584);
 
 /** The properties of a table's cells a tool sets. */
-const cellProperties = {
+export const cellProperties = {
     fill: z
         .union([color, z.literal("none")])
         .optional()
@@ -33,7 +33,11 @@ const cellProperties = {
         .describe("Where their text sits up and down: at the top, in the middle or at the bottom."),
 };
 
-type CellGiven = { fill?: string; margins?: TableCellProperties["margins"]; anchor?: "top" | "center" | "bottom" };
+export type CellPropertiesGiven = {
+    fill?: string;
+    margins?: TableCellProperties["margins"];
+    anchor?: "top" | "center" | "bottom";
+};
 
 /** Properties of a table's cells set, the rest kept: the engine's `patchCellProperties`. */
 export function patchCellProperties<
@@ -64,14 +68,8 @@ export function patchCellProperties<
             const revision = recording(session, context, trackAsked(input));
             const table = tableIn(session, office, input);
             const { rows, columns } = input as unknown as { rows?: number[]; columns?: number[] };
-            const given = input as unknown as CellGiven;
-            const properties: TableCellProperties = {
-                ...(given.fill !== undefined
-                    ? { fill: given.fill === "none" ? "none" : { solid: paint(given.fill) } }
-                    : {}),
-                ...(given.margins ? { margins: given.margins } : {}),
-                ...(given.anchor ? { anchor: given.anchor } : {}),
-            };
+            const given = input as unknown as CellPropertiesGiven;
+            const properties = cellPropertiesOf(given);
             const cells = cellRefs(table, rows, columns);
             execute(session, table.edit({ patchCellProperties: { cells, properties } }), revision);
             return {
@@ -80,4 +78,13 @@ export function patchCellProperties<
             } as never;
         },
     });
+}
+
+/** The cell properties `given` states, as the engine takes them. */
+export function cellPropertiesOf(given: CellPropertiesGiven): TableCellProperties {
+    return {
+        ...(given.fill !== undefined ? { fill: given.fill === "none" ? "none" : { solid: paint(given.fill) } } : {}),
+        ...(given.margins ? { margins: given.margins } : {}),
+        ...(given.anchor ? { anchor: given.anchor } : {}),
+    };
 }

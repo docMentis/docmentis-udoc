@@ -176,6 +176,17 @@ test("while the editor tracks changes, every edit is a tracked change, `track` o
         ["patch_cell_borders", { edges: "all" }],
         ["patch_row_properties", { header: true }],
         ["patch_table_properties", { look: { firstRow: false } }],
+        ["set_cell_properties", { anchor: "bottom" }],
+        ["set_row_properties", { cantSplit: true }],
+        ["set_table_properties", { alignment: "center" }],
+        ["clear_cell_text", { rows: [1] }],
+        [
+            "replace_cells",
+            {
+                to: { row: 1, column: 1 },
+                source: { at: body, table: "table", from: { row: 1, column: 2 }, to: { row: 1, column: 2 } },
+            },
+        ],
     ] as const;
     for (const [tool, input] of formats) {
         assert.equal(trackedIn(await callTool(session, tool, { at: body, table: "table", ...input }, context)), true);
@@ -189,7 +200,7 @@ test("while the editor tracks changes, every edit is a tracked change, `track` o
     assert.deepEqual(editOnly(deleted), { deleted: 1, tracked: true, version: VERSION });
     assert.deepEqual(
         commands.map((command) => revisionOf(command)?.author),
-        Array.from({ length: 8 }, () => "Claude"),
+        Array.from({ length: 13 }, () => "Claude"),
     );
 });
 
@@ -214,6 +225,42 @@ test("while the editor tracks changes, a tool Track Changes can't record refuses
     const block = { at: body, table: "table", from: { row: 1, column: 1 }, to: { row: 1, column: 2 } };
     await refused(callTool(session, "merge_cells", block), "untrackable", untrackable("mergeCells"));
     await refused(callTool(session, "unmerge_cells", block), "untrackable", untrackable("unmergeCells"));
+    await refused(
+        callTool(session, "replace_row", { at: body, table: "table", row: 1, source: 2 }),
+        "untrackable",
+        untrackable("replaceRow"),
+    );
+    await refused(
+        callTool(session, "rotate_shapes", { ...box, angle: 90 }),
+        "untrackable",
+        untrackable("rotateShapes"),
+    );
+    await refused(
+        callTool(session, "flip_shapes", { ...box, axis: "horizontal" }),
+        "untrackable",
+        untrackable("flipShapes"),
+    );
+    await refused(
+        callTool(session, "set_placement", { ...box, placement: "inline" }),
+        "untrackable",
+        untrackable("setPlacement"),
+    );
+    await refused(callTool(session, "set_extents", { ...box, width: 10 }), "untrackable", untrackable("setExtents"));
+    await refused(
+        callTool(session, "move_drawing", { at: box.at, drawing: "box", to: 0 }),
+        "untrackable",
+        untrackable("moveDrawing"),
+    );
+    await refused(
+        callTool(session, "set_wrap_distance", { ...box, top: 1 }),
+        "untrackable",
+        untrackable("setWrapDistance"),
+    );
+    await refused(
+        callTool(session, "set_locks", { ...box, locks: { noMove: true } }),
+        "untrackable",
+        untrackable("setLocks"),
+    );
     await refused(
         callTool(session, "set_shape_fill", { ...box, fill: "#FF0000" }),
         "untrackable",
@@ -423,6 +470,7 @@ test(
             );
             assert.equal(trackedIn(answer), true);
             // What differs alone is struck and inserted, under the agent's name.
+            assert.ok(typeof answer.text !== "string");
             const marked = answer.text.blocks[0]!;
             assert.ok("text" in marked);
             assert.match(

@@ -2,11 +2,12 @@ import type { Comment, TextStoryPointer, WasmSession } from "@docmentis/udoc-was
 import * as z from "zod";
 
 import { capital, pointer, range, rangeIn } from "../../address.ts";
-import { madeAt } from "../../comments.ts";
+import { draft, madeAt } from "../../comments.ts";
 import { partOf } from "../../edit.ts";
 import { ToolError } from "../../error.ts";
 import { commentedRanges, readUnits } from "../../text.ts";
-import type { CommentsAt, OfficeComments } from "../drawing/comment/office.ts";
+import { defineTool } from "../../tool.ts";
+import { commentIds, type CommentsAt, type OfficeComments } from "../drawing/comment/office.ts";
 import { RANGE_ERRORS, rangeGivenIn } from "../drawing/text/office.ts";
 import { SECTION_TEXT_ERRORS, type SectionTextPath, sectionTextAt, sectionTextPath, textsIn } from "./address.ts";
 
@@ -131,3 +132,67 @@ function order(a: Marked | undefined, b: Marked | undefined): number {
     }
     return a.order.length - b.order.length;
 }
+
+/** One end of text a comment between sections is on: a section, and an offset in its body. */
+const endpoint = z.strictObject({
+    section: z.string().describe("The section's id, as get_structure gives it."),
+    offset: z
+        .int()
+        .min(0)
+        .describe("Where in its body text, as read_text gives offsets in `at: [{ section }]`'s text."),
+});
+
+/** A comment thread opened on body text running across sections: the engine's `insertCommentBetween`. */
+export const wordprocessingInsertCommentBetween = defineTool({
+    name: "insert_comment_between",
+    description:
+        "Leaves a comment, as one step to undo, signed with your name, on the body text from `start` to `end`, " +
+        "which may stand in two sections, every section between them covered: for text in one, insert_comment " +
+        "takes its range or its quote. Leave one when you're asked to comment. Returns its id.",
+    input: z.strictObject({
+        start: endpoint.describe("Where the text it's on starts."),
+        end: endpoint.describe("Where it ends: in the same section, or one after it."),
+        text: z.string().min(1).describe("What it says, a line per paragraph."),
+    }),
+    output: z.object({ id: z.string().describe("The comment's id.") }),
+    errors: ["no_section", "bad_range"],
+    readOnly: false,
+    docTypes: ["wordprocessing"],
+    run: async (session, input, context) => {
+        const { start, end, text } = input as {
+            start: { section: string; offset: number };
+            end: { section: string; offset: number };
+            text: string;
+        };
+        const { model } = session.wordprocessing;
+        const sections = model.root.sectionIds();
+        const ends = [start, end].map(({ section, offset }) => {
+            const index = sections.indexOf(section);
+            const story = index < 0 ? undefined : model.root.section(section).story();
+            if (!story) {
+                throw new ToolError(
+                    "no_section",
+                    `The document has no section with the id ${section} holding text: get_structure gives them.`,
+                );
+            }
+            const units = readUnits(story).length;
+            if (offset > units) {
+                throw new ToolError(
+                    "bad_range",
+                    `Section ${section}'s body text ends at ${units}, before ${offset}: read_text gives its offsets.`,
+                );
+            }
+            return { index, endpoint: { section, story: story.id, pos: offset } };
+        });
+        const [from, to] = ends as [(typeof ends)[number], (typeof ends)[number]];
+        if (from.index > to.index || (from.index === to.index && from.endpoint.pos > to.endpoint.pos)) {
+            throw new ToolError("bad_range", "`end` comes before `start`: give them in the document's order.");
+        }
+        const comment = draft(session, context, text);
+        const outcome = session.execute({
+            wordprocessing: { insertCommentBetween: { start: from.endpoint, end: to.endpoint, comment } },
+        });
+        if (commentIds(outcome, "commentsInserted").length === 0) throw new Error("The engine wrote no comment.");
+        return { id: comment.id };
+    },
+});

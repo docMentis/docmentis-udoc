@@ -188,11 +188,15 @@ test("a workbook's sheets, each with its used range, frozen panes, tables and dr
     });
     (session.spreadsheet.model as unknown as { sheet: (id: string) => unknown }).sheet = (id) =>
         sheetReads(sheets[id]!);
+    // The first sheet's tab is red; the others' are in no color.
+    (session as unknown as { planeTabColor: (index: number) => unknown }).planeTabColor = (index) =>
+        index === 0 ? { r: 255, g: 0, b: 0 } : undefined;
     assert.deepEqual(await callTool(session, "get_structure", {}), {
         sheets: [
             {
                 n: 1,
                 name: "Data",
+                tabColor: "#FF0000",
                 usedRange: "A1:F120",
                 frozen: { rows: 1 },
                 tables: [
@@ -334,9 +338,17 @@ test("pages by number, runs joined as people write them", () => {
 });
 
 test("an image's pages, each with its size in pixels and the resolution its file gives", async () => {
+    // Its size as it shows, in points: 1200 by 800 pixels at 300 to the inch, and 640 by 480 at 96.
     const pages = [
-        { id: "a", width: 1200, height: 800, dpi: [300, 300] },
-        { id: "b", width: 640, height: 480, dpi: null },
+        {
+            id: "a",
+            width: 1200,
+            height: 800,
+            dpi: [300, 300],
+            size: { width: 288, height: 192 },
+            imageRotation: "none",
+        },
+        { id: "b", width: 640, height: 480, dpi: null, size: { width: 480, height: 360 }, imageRotation: "none" },
     ];
     const session = standIn("image", { pageInfoByIndex: (index: number) => pages[index] });
     assert.deepEqual(await callTool(session, "get_structure", {}), {

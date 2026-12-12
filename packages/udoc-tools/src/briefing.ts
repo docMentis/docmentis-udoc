@@ -96,10 +96,10 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "list_bindings lists.",
         edits:
             "You can insert tables, text boxes, shapes and lines, and change its text and how it looks, its " +
-            "tables, their cells, rows and columns and how they look, and its speaker notes; where its shapes are " +
-            "and their size, fill, outline and outline's shape, " +
-            "and hide or delete them; and its slides: insert, copy, move, delete and hide them, and put them on " +
-            "another layout. You can't yet add a picture or a chart, change a slide's background, the theme, the " +
+            "tables, their cells, rows and columns and how they look, and its speaker notes; its shapes: move, " +
+            "size, turn, flip, order, group, align and distribute them, set their fill, outline and outline's " +
+            "shape, make one fill a placeholder of its layout, and hide or delete them; and its slides: insert, " +
+            "copy, move, delete and hide them, put them on another layout, and group them in sections. You can't yet add a picture or a chart, change a slide's background, the theme, the " +
             "slide master or the layouts, or edit a chart, SmartArt, animations or transitions. You can make it a template, bind a template's text, table " +
             "rows, slides and shapes and give it sample data, and fill an instance again from new data, as the " +
             "`templates` guide says.",
@@ -119,15 +119,17 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "and an instance's filled values read as `<bind tag='…'>` markup, which list_bindings lists.",
         edits:
             "You can insert tables, and change its body's text and how it looks, its paragraphs' styles, its " +
-            "tables' cells, rows and columns and how they look, and the pictures, text boxes and shapes in its " +
-            "text: fill and outline " +
-            "them, change their outline's shape, and hide or delete them. With `track`, an edit is a suggestion " +
+            "tables' cells, rows and columns and how they look, its sections' margins, and the pictures, text " +
+            "boxes and shapes in its text: fill and outline them, change their outline's shape, size, turn and " +
+            "flip them, set how they stand in the text and how it wraps around them, move them, and hide or " +
+            "delete them. You can wrap its text in content controls, as list_content_controls lists them, and " +
+            "move a comment to other text. With `track`, an edit is a suggestion " +
             "instead: a tracked " +
             "change under your name, for the person to accept or reject. Suggest your edits that way when they ask " +
             "for suggestions, a redline or changes to approve. While the editor tracks changes, as " +
-            "get_editor_state says, every edit you make is one, and a table's columns inserted or deleted, its " +
-            "cells merged or split, and a drawing's fill, outline, outline's shape and visibility, which Track " +
-            "Changes can't record, can't be changed. " +
+            "get_editor_state says, every edit you make is one, and an edit Track Changes can't record, such as a " +
+            "table's columns inserted or deleted, its cells merged or split, or a drawing moved, sized or " +
+            "restyled, changes nothing and says so. " +
             "accept_tracked_changes and reject_tracked_changes settle tracked changes: someone else's only when " +
             "the person asks, and your own suggestion you withdraw by rejecting it. You can't yet change its " +
             "headers, footers or footnotes, add a picture or a text box, or change a style itself. You " +
@@ -147,22 +149,37 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "You can insert, rename, move, hide and delete its sheets; write its cells, values and formulas, as " +
             "typed into them; set and clear how they look, their number format, font, fill, borders and " +
             "alignment; merge and unmerge them; insert and delete its rows and columns, and set how wide and " +
-            "tall they are; and leave comments on its cells and answer them. You can't yet add or change its " +
+            "tall they are; color its sheets' tabs; and leave comments on its cells, answer them and rewrite " +
+            "them. You can't yet add or change its " +
             "charts, pictures and shapes, tables, conditional formats or frozen panes, or sort or filter its rows.",
     },
     portable: {
         title: "The PDF",
         about:
             "get_structure gives the PDF's pages and their sizes, and its bookmarks; " +
-            "find_text finds its text, with the page each match is on; read_pages reads its pages' text, links and " +
-            "annotations, and says which pages have no text, a scan's. render_pages shows how its pages look, a " +
-            "scan's text among them, and render_rect a part of one closer, its small print.",
+            "find_text finds its text, with the page each match is on and its boxes there; read_pages reads its " +
+            "pages' text, links and annotations, and says which pages have no text, a scan's. list_objects lists " +
+            "what a page is drawn with, its text, paths and pictures, and list_form_fields its form's fields. " +
+            "render_pages shows how its pages look, a scan's text among them, and render_rect a part of one " +
+            "closer, its small print.",
+        edits:
+            "You can change its pages: add, copy, move, turn, size and delete them; its text, by a quote of it on " +
+            "a page: type over it in its own font, split a paragraph, and size or move the box its paragraphs " +
+            "flow in; what a page is drawn with, by the ids list_objects gives: add rectangles, ellipses, lines, " +
+            "arrows and text boxes, and move, turn, size, align, order, group, fill, outline and delete them; " +
+            "its annotations: add notes, replies, text boxes, highlights over the boxes find_text gives, stamps " +
+            "and drawings, each under your name, and change, move, size and delete them, a locked one staying as " +
+            "it is; and its form: fill its fields in, or change them. You can't yet add a picture, a link or a " +
+            "bookmark, or change its layers or tags.",
     },
     image: {
         title: "The image",
         about:
             "get_structure gives the image's pages, their sizes in pixels and their resolution; render_image shows " +
             "it, and render_rect a part of it closer.",
+        edits:
+            "You can turn, flip, crop and resize its pages, and copy, move and delete a multi-page TIFF's. You " +
+            "can't yet draw on it, change its markup, or change its colors.",
     },
 };
 

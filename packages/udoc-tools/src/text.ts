@@ -1,4 +1,5 @@
 import type {
+    ContentControl,
     Revision,
     TableRowRevision,
     TextBinding,
@@ -209,6 +210,12 @@ export function commentedText(story: TextStory, comment: string): string | undef
 /** The offsets comment `comment`'s marks in `story` bracket, between them. Undefined for a comment without marks in it. */
 export function commentedRange(story: TextStory, comment: string): { start: number; end: number } | undefined {
     return commentedRanges(story).get(comment);
+}
+
+/** The comments whose marks `story` holds: those whose range starts in it, and those whose range ends in it. */
+export function commentMarksIn(story: TextStory): { starts: ReadonlySet<string>; ends: ReadonlySet<string> } {
+    const { starts, ends } = walk(story);
+    return { starts: new Set(starts.keys()), ends: new Set(ends.keys()) };
 }
 
 /** The offsets each comment's marks in `story` bracket, between them, by the comment's id. */
@@ -813,4 +820,96 @@ export function idOf(binding: TextBinding): string {
 /** Whether `revision` takes its text away from where it is: a deletion, or a move's source. */
 function removes(revision: TextRevision): boolean {
     return "deletion" in revision || "moveFrom" in revision;
+}
+
+/** A content control in a story's own text, where it is: from its first offset to its last's end. */
+export interface ControlRange {
+    readonly control: ContentControl;
+    readonly start: number;
+    readonly end: number;
+    /** Whether it holds paragraphs and tables, or text within a paragraph. */
+    readonly level: "block" | "span";
+}
+
+/**
+ * Where each content control in `story`'s own text is, by its id, in the
+ * order they open: a block one's from its first block's start to its last's
+ * end, short of its mark. Those in a cell's text or a text box's are that
+ * text's.
+ */
+export function controlRangesIn(story: TextStory): Map<string, ControlRange> {
+    const ranges = new Map<string, ControlRange>();
+    const cover = (control: ContentControl, start: number, end: number, level: "block" | "span") => {
+        const range = ranges.get(control.id);
+        ranges.set(
+            control.id,
+            range
+                ? { ...range, start: Math.min(range.start, start), end: Math.max(range.end, end) }
+                : { control, start, end, level },
+        );
+    };
+    const placed = blocksOf(story);
+    let index = 0;
+    for (const [block, controls] of controlledBlocks(story.blocks, [])) {
+        const { start, end } = placed[index++]!;
+        for (const control of controls) cover(control, start.offset, end.offset, "block");
+        if ("table" in block) continue;
+        let at = start.offset;
+        for (const [span, held] of controlledLeaves(block.paragraph.spans, [])) {
+            // As the walk counts: a run's characters, and one for anything else.
+            const length = "regular" in span ? Array.from(span.regular.text).length : 1;
+            for (const control of held) cover(control, at, at + length, "span");
+            at += length;
+        }
+    }
+    return ranges;
+}
+
+/** The blocks of `blocks`, in the order `marked` walks them, each with the content controls it's in, outermost first. */
+function* controlledBlocks(
+    blocks: readonly TextBlock[],
+    controls: readonly ContentControl[],
+): Generator<[FlowBlock, readonly ContentControl[]]> {
+    for (const block of blocks) {
+        if ("paragraph" in block || "table" in block) yield [block, controls];
+        else if ("control" in block) {
+            yield* controlledBlocks(block.control.blocks ?? [], [...controls, block.control.control]);
+        } else if ("customXml" in block) yield* controlledBlocks(block.customXml.blocks ?? [], controls);
+        else {
+            const binding = block.binding;
+            if ("choice" in binding) {
+                const { options = [], otherwise } = binding.choice;
+                for (const option of options) yield* controlledBlocks(option.blocks ?? [], controls);
+                if (otherwise) yield* controlledBlocks(otherwise.blocks ?? [], controls);
+            } else {
+                const place = "repeat" in binding ? binding.repeat : binding.condition;
+                yield* controlledBlocks(place.blocks ?? [], controls);
+            }
+        }
+    }
+}
+
+/** The leaves of `spans`, in the order `wrappedLeavesOf` walks them, each with the content controls it's in. */
+function* controlledLeaves(
+    spans: readonly TextSpan[],
+    controls: readonly ContentControl[],
+): Generator<[TextSpan, readonly ContentControl[]]> {
+    for (const span of spans) {
+        if ("control" in span) yield* controlledLeaves(span.control.spans ?? [], [...controls, span.control.control]);
+        else if ("customXml" in span) yield* controlledLeaves(span.customXml.spans ?? [], controls);
+        else if ("smartTag" in span) yield* controlledLeaves(span.smartTag.spans ?? [], controls);
+        else if ("revision" in span) yield* controlledLeaves(span.revision.spans ?? [], controls);
+        else if ("binding" in span) {
+            const binding = span.binding;
+            if ("choice" in binding) {
+                const { options = [], otherwise } = binding.choice;
+                for (const option of options) yield* controlledLeaves(option.spans ?? [], controls);
+                if (otherwise) yield* controlledLeaves(otherwise.spans ?? [], controls);
+            } else {
+                const inner =
+                    "variable" in binding ? binding.variable : "repeat" in binding ? binding.repeat : binding.condition;
+                yield* controlledLeaves(inner.spans ?? [], controls);
+            }
+        } else yield [span, controls];
+    }
 }

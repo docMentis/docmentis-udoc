@@ -558,11 +558,13 @@ test(
             const { section } = was;
             const paragraph = was.blocks.find(({ text }) => text?.startsWith("The Artemis program represents"))!;
             const at = { at: [{ section }] as SectionTextPath, start: paragraph.start, end: paragraph.end };
-            const { start, end } = await callTool(session, "replace_text", {
+            const replaced = await callTool(session, "replace_text", {
                 ...at,
                 quote: "return humans",
                 paragraphs: [{ text: "bring astronauts back" }],
             });
+            assert.ok("start" in replaced);
+            const { start, end } = replaced;
             // The range it wrote, without the version beside it.
             const words = { start, end };
             // A style clears the properties set on the text, so it goes first.

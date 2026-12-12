@@ -13,6 +13,7 @@ import type { OfficeText } from "./office.ts";
 import { patchCharacterProperties } from "./patch-character-properties.ts";
 import { patchParagraphProperties } from "./patch-paragraph-properties.ts";
 import { replaceText } from "./replace-text.ts";
+import { stepFontSize } from "./step-font-size.ts";
 
 export { readTextProperties } from "./read-text-properties.ts";
 export { renderText } from "./render-text.ts";
@@ -22,8 +23,9 @@ export { applyParagraphStyle } from "./apply-paragraph-style.ts";
  * The text tools of an Office document of `office`'s doc type, one for each
  * of the engine's text commands an agent edits text with, each defined once
  * for every doc type: `replaceText` as `find_and_replace_text`,
- * `insert_text`, `delete_text` and `replace_text`, then the character and
- * paragraph properties patched and cleared, and the paragraphs indented.
+ * `insert_text`, `delete_text` and `replace_text`, then the character
+ * properties patched, stepped and cleared, the paragraph properties patched
+ * and cleared, and the paragraphs indented.
  * `apply_paragraph_style`, the `applyParagraphStyle` of a document with
  * styles, is its own.
  */
@@ -52,6 +54,7 @@ export function textTools<
         deleteText(office),
         replaceText(office),
         patchCharacterProperties(office),
+        stepFontSize(office),
         clearCharacterProperties(office),
         patchParagraphProperties(office),
         clearParagraphProperties(office),

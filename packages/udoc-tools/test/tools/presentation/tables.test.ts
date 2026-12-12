@@ -17,12 +17,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ShapeNode, Table, UDocCommand } from "@docmentis/udoc-wasm";
+import type { ShapeNode, Table, TextStory, UDocCommand } from "@docmentis/udoc-wasm";
 import { UDocError } from "@docmentis/udoc-wasm/error";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
-import { bodyStory } from "../../../src/text.ts";
+import { bodyStory, storyText } from "../../../src/text.ts";
 import { live, withSample } from "../../live.ts";
 import { VERSION, executing, said, shape, slidesSession, tableFrame, textRead } from "../../model.ts";
 
@@ -292,7 +292,7 @@ test("a cell, a table or a slide there isn't is refused, and nothing is edited",
 
 test("a table's columns, merges, cells, rows and look are set, each by the command a tool is named for", async () => {
     const { session, commands } = slideOf();
-    const on = { at: [{ slide: "s1" }], table: "tbl" };
+    const on = { at: [{ slide: "s1" }] as [{ slide: string }], table: "tbl" };
     await callTool(session, "set_column_width", { ...on, columns: [{ column: 2, width: 90 }] });
     await callTool(session, "merge_cells", { ...on, from: { row: 1, column: 1 }, to: { row: 1, column: 2 } });
     await callTool(session, "unmerge_cells", { ...on, from: { row: 2, column: 2 }, to: { row: 1, column: 1 } });
@@ -384,6 +384,96 @@ test("a table's columns, merges, cells, rows and look are set, each by the comma
     );
 });
 
+test("a table's, rows' and cells' own properties are set whole, what no tool sets kept", async () => {
+    const { session, commands, steps } = slideOf();
+    Object.assign(session, {
+        mintId: (() => {
+            let minted = 0;
+            return () => `id${++minted}`;
+        })(),
+    });
+    const tree = session.presentation.model.shapeTree({ slide: "s1" }).dump()!;
+    const { table } = (tree.root as { group: { children: { graphicFrame: { graphic: { table: Table } } }[] } }).group
+        .children[0]!.graphicFrame.graphic;
+    const [first, second] = table.rows as unknown as {
+        regular: { properties?: object; cells: { regular: { properties?: object } }[] };
+    }[];
+    // What the tools set, and what they don't: a style, a row's own extension, a cell's own borders.
+    Object.assign(table, { properties: { style: { id: "{style}" }, look: { firstRow: true, rowBanding: true } } });
+    Object.assign(first!.regular, { properties: { height: { atLeast: 30 } } });
+    Object.assign(second!.regular, { properties: { height: { atLeast: 40 }, exception: { alignment: "center" } } });
+    Object.assign(first!.regular.cells[0]!.regular, { properties: { fill: "none", borders: { top: "x" } } });
+    const on = { at: [{ slide: "s1" }] as [{ slide: string }], table: "tbl" };
+    await callTool(session, "set_table_properties", { ...on, look: { firstColumn: true } });
+    await callTool(session, "set_row_properties", { ...on });
+    await callTool(session, "set_cell_properties", { ...on, rows: [1], anchor: "bottom" });
+    await callTool(session, "clear_cell_text", { ...on, columns: [2] });
+    await callTool(session, "replace_cells", {
+        ...on,
+        to: { row: 2, column: 2 },
+        source: { ...on, from: { row: 1, column: 1 }, to: { row: 1, column: 2 } },
+    });
+    await callTool(session, "replace_row", { ...on, row: 1, source: 2 });
+    const cell = (row: string, column: string) => ({ row, column });
+    const edits = tableEdits(commands).map((edit) => (edit as { command: unknown }).command) as Record<
+        string,
+        unknown
+    >[];
+    assert.deepEqual(edits.slice(0, 5), [
+        {
+            setTableProperties: {
+                properties: {
+                    style: { id: "{style}" },
+                    look: {
+                        firstRow: false,
+                        lastRow: false,
+                        firstColumn: true,
+                        lastColumn: false,
+                        rowBanding: false,
+                        columnBanding: false,
+                    },
+                },
+            },
+        },
+        // Each row keeps what else it states, rows alike one command.
+        { setRowProperties: { rows: ["r0"], properties: {} } },
+        { setRowProperties: { rows: ["r1"], properties: { exception: { alignment: "center" } } } },
+        { setCellProperties: { cells: [cell("r0", "c0")], properties: { borders: { top: "x" }, anchor: "bottom" } } },
+        { setCellProperties: { cells: [cell("r0", "c1")], properties: { anchor: "bottom" } } },
+    ]);
+    assert.deepEqual(edits[5], { clearCellText: { cells: [cell("r0", "c1"), cell("r1", "c1")] } });
+    const { replaceCells } = edits[6] as {
+        replaceCells: { anchor: unknown; cells: { body: { content: { story: TextStory } } }[][] };
+    };
+    assert.deepEqual(replaceCells.anchor, cell("r1", "c1"));
+    assert.deepEqual(
+        replaceCells.cells.map((row) => row.map(({ body }) => storyText(body.content.story))),
+        [["Name", "Role"]],
+    );
+    // A copy of row 2 under row 1's id, each cell's text under an id of its own.
+    const { replaceRow } = edits[7] as {
+        replaceRow: {
+            row: {
+                regular: {
+                    id: string;
+                    properties: unknown;
+                    cells: { regular: { body: { content: { story: TextStory } } } }[];
+                };
+            };
+        };
+    };
+    const { id, properties, cells } = replaceRow.row.regular;
+    assert.deepEqual([id, properties], ["r0", { height: { atLeast: 40 }, exception: { alignment: "center" } }]);
+    assert.deepEqual(
+        cells.map(({ regular }) => [regular.body.content.story.id, storyText(regular.body.content.story)]),
+        [
+            ["id1", "Ada"],
+            ["id2", "Lead"],
+        ],
+    );
+    assert.equal(steps.length, 6);
+});
+
 test("a table's merged cells are read, and a block of one cell isn't merged", async () => {
     const frame = tableFrame("tbl", "Table 1", [
         ["Title", "", "x"],
@@ -392,7 +482,8 @@ test("a table's merged cells are read, and a block of one cell isn't merged", as
     ]);
     const { rows } = (frame as unknown as { graphicFrame: { graphic: { table: Table } } }).graphicFrame.graphic.table;
     const cellAt = (r: number, c: number) =>
-        (rows[r] as { regular: { cells: { regular: Record<string, unknown> }[] } }).regular.cells[c]!.regular;
+        (rows[r] as unknown as { regular: { cells: { regular: Record<string, unknown> }[] } }).regular.cells[c]!
+            .regular;
     // Row 1's first two cells one, and column 3's last two.
     Object.assign(cellAt(0, 0), { horizontal: { origin: 2 } });
     Object.assign(cellAt(0, 1), { horizontal: "merged" });
@@ -691,16 +782,12 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
         assert.deepEqual(header()[1], [{ bold: true }], "`Instrument` made bold");
 
         await callTool(session, "delete_rows", { at: [{ slide }], table: shape, rows: [2, 3] });
-        assert.deepEqual(
-            texts(
-                (await callTool(session, "delete_columns", { at: [{ slide }], table: shape, columns: [1, 4] })).table
-                    .cells!,
-            ),
-            [
-                ["Instrument", "Band"],
-                ["NIRCam", "0.6–5 µm\nnear infrared"],
-            ],
-        );
+        const deleted = await callTool(session, "delete_columns", { at: [{ slide }], table: shape, columns: [1, 4] });
+        assert.ok("table" in deleted);
+        assert.deepEqual(texts(deleted.table.cells!), [
+            ["Instrument", "Band"],
+            ["NIRCam", "0.6–5 µm\nnear infrared"],
+        ]);
 
         // One step each, back to the table as inserted.
         for (let i = 0; i < 6; i++) await callTool(session, "undo", {});
@@ -727,8 +814,11 @@ test("live: a table's columns, merges, cells, rows and look set, each one step, 
             ],
         });
         const first = inserted.table as unknown as Read;
-        const on = { at: [{ slide }], table: first.id };
-        const tableOf = (answer: { table: unknown }) => answer.table as Read;
+        const on = { at: [{ slide }] as [{ slide: string }], table: first.id };
+        const tableOf = (answer: object) => {
+            assert.ok("table" in answer);
+            return answer.table as Read;
+        };
 
         const widened = tableOf(
             await callTool(session, "set_column_width", { ...on, columns: [{ column: 1, width: 250 }] }),
@@ -755,7 +845,33 @@ test("live: a table's columns, merges, cells, rows and look set, each one step, 
         assert.ok(tall.height > widened.height + 40, `${tall.height} after ${widened.height}`);
         await callTool(session, "patch_table_properties", { ...on, look: { firstColumn: true } });
 
-        for (let i = 0; i < 10; i++) await callTool(session, "undo", {});
+        // Set whole: the row's height taken off, the header row's fill too.
+        const fitted = tableOf(await callTool(session, "set_row_properties", { ...on, rows: [3] }));
+        assert.ok(fitted.height < tall.height - 40, `${fitted.height} after ${tall.height}`);
+        await callTool(session, "set_cell_properties", { ...on, rows: [1] });
+        await callTool(session, "set_table_properties", { ...on, look: { firstRow: true } });
+        const texts = (answer: object) =>
+            (tableOf(answer) as unknown as { cells: { blocks: { text: string }[] }[][] }).cells.map((row) =>
+                row.map(({ blocks }) => blocks.map(({ text }) => text).join("\n")),
+            );
+        const filled = texts({ table: tall });
+        const cleared = texts(await callTool(session, "clear_cell_text", { ...on, rows: [1] }));
+        assert.deepEqual(
+            cleared[0],
+            filled[0]!.map(() => ""),
+        );
+        const copied = texts(
+            await callTool(session, "replace_cells", {
+                ...on,
+                to: { row: 1, column: 1 },
+                source: { ...on, from: { row: 2, column: 1 }, to: { row: 2, column: 2 } },
+            }),
+        );
+        assert.deepEqual(copied[0]!.slice(0, 2), filled[1]!.slice(0, 2));
+        const replaced = texts(await callTool(session, "replace_row", { ...on, row: 3, source: 2 }));
+        assert.deepEqual(replaced[2], filled[1]);
+
+        for (let i = 0; i < 16; i++) await callTool(session, "undo", {});
         assert.deepEqual(await read(), was);
     });
 });

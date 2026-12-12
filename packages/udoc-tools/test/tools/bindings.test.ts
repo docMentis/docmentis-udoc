@@ -71,6 +71,16 @@ test("a plain document's tags are checked, refused while tracked, and made a tem
             "<bind tag='{{report.subject}}'/> Exploration Status Report",
         );
         assert.equal((await refusal(callTool(session, "make_template", {}))).code, "not_plain");
+
+        // Made plain again, its binding place is its tag, as text.
+        const again = await callTool(session, "make_plain", {});
+        assert.equal(again.state, "plain");
+        assert.deepEqual(
+            again.bindings.map(({ tag }) => tag),
+            ["{{report.subject}}"],
+        );
+        assert.ok((await textOf(session, 22, 23))[0]!.startsWith("{{report.subject}} Exploration Status Report"));
+        assert.equal((await refusal(callTool(session, "make_plain", {}))).code, "not_template");
     });
 });
 
@@ -436,6 +446,21 @@ test("a choice's options are added, written and deleted, in text, rows and slide
                 "<bind tag='{{:when \"internal\"}}'>Internal Use Only</bind><bind tag='{{:otherwise}}'/></bind>",
             ),
             said,
+        );
+        // Moved before the first, then back last, the otherwise staying last.
+        const first = added.bindings[0]!.options![0]!.id;
+        const moved = await callTool(session, "reorder_binding_option", { option: internal!.id, before: first });
+        assert.deepEqual(
+            moved.bindings[0]!.options!.map(({ tag }) => tag),
+            ['{{:when "internal"}}', '{{:when "public"}}', "{{:otherwise}}"],
+        );
+        const reorder = (input: object) => callTool(session, "reorder_binding_option", input as never);
+        assert.equal((await refusal(reorder({ option: otherwise!.id }))).code, "no_binding");
+        assert.equal((await refusal(reorder({ option: first, before: otherwise!.id }))).code, "no_binding");
+        const back = await reorder({ option: internal!.id });
+        assert.deepEqual(
+            back.bindings[0]!.options!.map(({ tag }) => tag),
+            ['{{:when "public"}}', '{{:when "internal"}}', "{{:otherwise}}"],
         );
         const deleted = await callTool(session, "delete_binding_option", { options: [otherwise!.id] });
         assert.deepEqual(

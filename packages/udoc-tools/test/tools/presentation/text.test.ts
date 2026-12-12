@@ -20,6 +20,7 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
+import type { ParagraphPropertiesRead } from "../../../src/read-properties.ts";
 import { bodyStory } from "../../../src/text.ts";
 import type { SlideTextPath } from "../../../src/tools/presentation/address.ts";
 import { live, withSample } from "../../live.ts";
@@ -479,6 +480,16 @@ test("patch_paragraph_properties sets the paragraphs the text touches; the clear
     ]);
 });
 
+test("step_font_size steps the text one size up or down, as the editor's buttons do", async () => {
+    const { session, commands } = slideOf(shape("box", "TextBox 1", { text: ["Launch in 2021"] }));
+    await callTool(session, "step_font_size", { ...box, increase: true });
+    await callTool(session, "step_font_size", { ...box, quote: "Launch", increase: false });
+    assert.deepEqual(textCommands(commands), [
+        { stepFontSize: { range: { start: 0, end: 15 }, increase: true } },
+        { stepFontSize: { range: { start: 0, end: 6 }, increase: false } },
+    ]);
+});
+
 test("the property tools refuse what isn't there, no property, and a Word document's own, editing nothing", async () => {
     const { session, commands } = slideOf(
         shape("box", "TextBox 1", { text: ["Launch in 2021", "2021 to 2041"] }),
@@ -585,6 +596,7 @@ test(
                 version: session.frontier(),
             });
             // The paragraph it changed, as read_slides reads it now, laid out, and how the box holds it.
+            assert.ok(typeof phrase.text !== "string");
             assert.deepEqual(phrase.text.at, at.at);
             assert.deepEqual(
                 phrase.text.blocks.map((block) => (block as { text: string }).text),
@@ -640,3 +652,24 @@ test(
         });
     },
 );
+
+test("live: a title stepped up a font size and down two, each from the size it shows, then undone", live, async () => {
+    await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
+        const slide = (await callTool(session, "read_slides", { from: 2, to: 2 })).slides[0]!;
+        const { text } = slide.shapes.find((one) => one.name === "TextBox 12")!;
+        const at = text!.at as SlideTextPath;
+        const size = async () => {
+            const { blocks } = (await callTool(session, "read_text_properties", { at })).text;
+            // A slide's text is paragraphs.
+            return (blocks as ParagraphPropertiesRead[])[0]!.runs[0]!.size!;
+        };
+        const was = await size();
+        await callTool(session, "step_font_size", { at, increase: true });
+        assert.ok((await size()) > was);
+        await callTool(session, "step_font_size", { at, increase: false });
+        await callTool(session, "step_font_size", { at, increase: false });
+        assert.ok((await size()) < was);
+        for (let i = 0; i < 3; i++) await callTool(session, "undo", {});
+        assert.equal(await size(), was);
+    });
+});

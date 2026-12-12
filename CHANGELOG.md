@@ -220,6 +220,61 @@ listed once, by package. Its major and minor version are those of the
   Before, every table kept the look Insert Table gave it.
 - A table read, in `read_slides` and `read_text`, gives its merged cells as
   `merges`.
+- A tool for each edit command the engine has, named after it, so the agent
+  can make every edit the editor makes:
+    - Tables: `set_cell_properties`, `set_row_properties` and
+      `set_table_properties` set a table's look whole; `clear_cell_text`,
+      `replace_cells` and `replace_row` empty cells, paste a block of cells and
+      copy a row.
+    - Shapes: `translate_shapes`, `scale_shapes`, `rotate_shapes`,
+      `flip_shapes`, `reorder_shapes`, `group_shapes`, `ungroup_shapes`,
+      `align_shapes`, `distribute_shapes` and `set_shape_placeholder` arrange a
+      slide's shapes; `set_shape_adjust_values`, `adjust_shape_handle`,
+      `set_text_warp_adjust_values` and `adjust_text_warp_handle` tune an
+      outline's shape and a WordArt warp, on a slide or a Word document's
+      drawings.
+    - Word drawings: `set_placement`, `set_extents`, `set_wrap_distance`,
+      `set_locks`, `move_drawing` and `move_drawing_anchor` set how one stands
+      in the text, its size, its distance from the text and its locks, and
+      move it or its anchor.
+    - Text: `step_font_size` makes text a size bigger or smaller.
+    - Slide sections: `create_slide_section`, `rename_slide_section`,
+      `reorder_slide_sections` and `delete_slide_sections`.
+    - Word documents: `set_section_page_margins`, `set_track_revisions`;
+      content controls with `list_content_controls`, `wrap_blocks`,
+      `wrap_spans`, `set_markup` and `unwrap`; and a comment's range with
+      `insert_comment_between`, `insert_comment_range`,
+      `insert_comment_range_start`, `insert_comment_range_end` and
+      `delete_comment_range`.
+    - Comments: `set_comment_body` rewrites one, in every document that has
+      them.
+    - Workbooks: `set_sheets_tab_color`.
+    - Templates: `make_plain` makes a template an ordinary document again, its
+      places written back as tags, and `reorder_binding_option` orders a
+      choice's options.
+    - PDFs, which no tool edited before: their pages (`create_page`,
+      `duplicate_pages`, `reorder_pages`, `rotate_pages`, `resize_page`,
+      `delete_pages`); their text (`replace_text`, `split_text_block`,
+      `resize_text_box`, `transform_text_box`, `add_standard_font`); what a
+      page is drawn with (`list_objects`, `insert_objects`,
+      `translate_objects`, `rotate_objects`, `scale_objects`,
+      `transform_objects`, `align_objects`, `distribute_objects`,
+      `reorder_objects`, `group_objects`, `ungroup_objects`,
+      `set_nonstroking_style`, `set_stroking_style`, `delete_objects`); their
+      annotations (`insert_annotations`, `set_annotation_rich_contents`,
+      `update_annotations`, `translate_annotations`, `resize_annotations`,
+      `reorder_annotations`, `delete_annotations`); and their forms
+      (`list_form_fields`, `fill_acro_form_fields`,
+      `update_acro_form_fields`).
+    - Images, which no tool edited before: `duplicate_pages`,
+      `reorder_pages`, `rotate_pages`, `flip_pages`, `crop_page`,
+      `resize_page` and `delete_pages`.
+- `undo` and `redo` work in a PDF and an image too.
+- `find_text` gives a PDF match's boxes on its page, which a highlight
+  takes; `read_pages` gives each annotation's id, color, fill, opacity, line
+  width and lock, and each reply's id.
+- `get_structure` gives a presentation's sections' ids, a workbook sheet's
+  tab color, and an image page's size as it shows, turned and cropped.
 
 #### Changed
 

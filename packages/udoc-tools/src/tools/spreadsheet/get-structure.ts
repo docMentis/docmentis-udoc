@@ -36,6 +36,10 @@ export const spreadsheetGetStructure = defineTool({
                 n: z.int().min(1).describe("Its number, counting from 1, in tab order."),
                 name: z.string().describe("Its name, as its tab shows it."),
                 hidden: z.literal(true).optional().describe("Present for a sheet hidden from the tabs."),
+                tabColor: z
+                    .string()
+                    .optional()
+                    .describe("Its tab's color, as Excel draws it, `#RRGGBB`. Absent for a tab in no color."),
                 chartsheet: z
                     .literal(true)
                     .optional()
@@ -170,12 +174,21 @@ export const spreadsheetGetStructure = defineTool({
                 n: index + 1,
                 name,
                 ...(state !== "visible" ? { hidden: true as const } : {}),
+                ...tabColorOf(session, index),
                 ...told(model.sheet(id)),
             })),
             ...(names.length > 0 ? { names } : {}),
         };
     },
 });
+
+/** The color of the tab of the sheet at `index` in tab order, as Excel draws it: none for a tab in no color. */
+function tabColorOf(session: WasmSession, index: number): { tabColor?: string } {
+    const color = session.planeTabColor(index);
+    if (!color) return {};
+    const hex = (n: number) => n.toString(16).padStart(2, "0").toUpperCase();
+    return { tabColor: `#${hex(color.r)}${hex(color.g)}${hex(color.b)}` };
+}
 
 /** What get_structure tells of a sheet's make-up: nothing it lacks. */
 function told(sheet: SheetReads) {

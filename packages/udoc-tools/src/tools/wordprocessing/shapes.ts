@@ -1,4 +1,11 @@
-import type { ShapeCommand, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
+import type {
+    ShapeCommand,
+    TextCommand,
+    TextDrawing,
+    TextDrawingCommand,
+    UDocCommand,
+    WasmSession,
+} from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { capital } from "../../address.ts";
@@ -8,7 +15,7 @@ import { drawingsOf } from "../../text.ts";
 import { WORD_TRACKING } from "../../track.ts";
 import type { OfficeShapes, ShapesAt } from "../drawing/shape/office.ts";
 import { SECTION_TEXT_ERRORS, type SectionTextPath, sectionTextAt, sectionTextPath } from "./address.ts";
-import { type ShapePropertiesRead, shapePropertiesRead } from "../../read-properties.ts";
+import { type DrawingPropertiesRead, drawingPropertiesRead } from "./drawing-settings.ts";
 import { wordprocessingPages } from "./pages.ts";
 import {
     type DrawingRead,
@@ -40,7 +47,7 @@ const now = {
 /** What read_shape_properties answers with in a Word document: the drawings, read for their properties. */
 const properties = {
     drawings: z
-        .array(shapePropertiesRead as z.ZodType<ShapePropertiesRead>)
+        .array(drawingPropertiesRead as z.ZodType<DrawingPropertiesRead>)
         .describe("The drawings, in the order given, each read for its properties, by the drawing's id."),
 };
 
@@ -81,15 +88,24 @@ export const wordprocessingShapes = {
     typeof WORD_TRACKING
 >;
 
+/** Drawings in the text a Word tool names, found: the text, each drawing with its slot, and how to edit one. */
+export interface DrawingsAt {
+    placed: { drawing: TextDrawing; offset: number }[];
+    /** `command` on the drawing at slot `offset`, as a command on the document. */
+    edit: (offset: number, command: TextDrawingCommand) => UDocCommand;
+    /** `command` on the text they're in, as a command on the document. */
+    editText: (command: TextCommand) => UDocCommand;
+}
+
 /**
  * Drawings `drawings` in the text `at` reaches, each once, in the order
  * given. Rejects as `sectionTextAt` does, and with a `no_drawing` `ToolError`
  * naming every drawing it hasn't.
  */
-function shapesAt(
+export function drawingsAt(
     session: WasmSession,
     { at, drawings }: { at: SectionTextPath; drawings: readonly string[] },
-): ShapesAt {
+): DrawingsAt {
     const text = sectionTextAt(session, at);
     const all = text.story ? drawingsOf(text.story) : [];
     const found = [...new Set(drawings)].map((id) => ({ id, at: all.find(({ drawing }) => drawing.id === id) }));
@@ -97,12 +113,24 @@ function shapesAt(
     if (unknown.length > 0) {
         throw new ToolError("no_drawing", `${capital(text.name)} has no drawing with the id ${unknown.join(", ")}.`);
     }
-    const placed = found.map(({ at: drawing }) => drawing!);
+    return {
+        placed: found.map(({ at: drawing }) => drawing!),
+        edit: (offset, command) => text.edit({ editDrawing: { offset, command } }),
+        editText: (command) => text.edit(command),
+    };
+}
+
+/** Drawings `drawings` in the text `at` reaches, as the shape tools find shapes: as `drawingsAt` rejects. */
+function shapesAt(
+    session: WasmSession,
+    { at, drawings }: { at: SectionTextPath; drawings: readonly string[] },
+): ShapesAt {
+    const text = sectionTextAt(session, at);
+    const { placed, edit } = drawingsAt(session, { at, drawings });
     return {
         trees: placed.map(({ drawing, offset }) => ({
             shapes: [{ id: shapeIdOf(drawing.tree.root), node: drawing.tree.root, name: `drawing ${drawing.id}` }],
-            edit: (command: ShapeCommand): UDocCommand =>
-                text.edit({ editDrawing: { offset, command: { editShape: { command } } } }),
+            edit: (command: ShapeCommand): UDocCommand => edit(offset, { editShape: { command } }),
         })),
         // The text each is in, the last first, so each before it stays where it was.
         deleting: () =>

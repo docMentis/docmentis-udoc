@@ -13,10 +13,64 @@ import { readTextProperties, renderText, applyParagraphStyle, textTools } from "
 import { findText } from "./tools/find-text.ts";
 import { imageGetEditorState } from "./tools/image/get-editor-state.ts";
 import { imageGetStructure } from "./tools/image/get-structure.ts";
+import {
+    imageCropPage,
+    imageDeletePages,
+    imageDuplicatePages,
+    imageFlipPages,
+    imageReorderPages,
+    imageResizePage,
+    imageRotatePages,
+} from "./tools/image/page-edits.ts";
 import { imageRenderImage } from "./tools/image/render-image.ts";
 import { imageRenderRect } from "./tools/image/render-rect.ts";
+import {
+    portableAddStandardFont,
+    portableDeleteAnnotations,
+    portableInsertAnnotations,
+    portableReorderAnnotations,
+    portableResizeAnnotations,
+    portableSetAnnotationRichContents,
+    portableTranslateAnnotations,
+    portableUpdateAnnotations,
+} from "./tools/portable/annotations.ts";
 import { portableGetEditorState } from "./tools/portable/get-editor-state.ts";
+import {
+    portableReplaceText,
+    portableResizeTextBox,
+    portableSplitTextBlock,
+    portableTransformTextBox,
+} from "./tools/portable/object-text.ts";
+import {
+    portableAlignObjects,
+    portableDeleteObjects,
+    portableDistributeObjects,
+    portableGroupObjects,
+    portableInsertObjects,
+    portableListObjects,
+    portableReorderObjects,
+    portableRotateObjects,
+    portableScaleObjects,
+    portableSetNonstrokingStyle,
+    portableSetStrokingStyle,
+    portableTransformObjects,
+    portableTranslateObjects,
+    portableUngroupObjects,
+} from "./tools/portable/objects.ts";
+import {
+    portableFillAcroFormFields,
+    portableListFormFields,
+    portableUpdateAcroFormFields,
+} from "./tools/portable/forms.ts";
 import { portableGetStructure } from "./tools/portable/get-structure.ts";
+import {
+    portableCreatePage,
+    portableDeletePages,
+    portableDuplicatePages,
+    portableReorderPages,
+    portableResizePage,
+    portableRotatePages,
+} from "./tools/portable/page-edits.ts";
 import { portableReadPages } from "./tools/portable/read-pages.ts";
 import { portableRenderPages } from "./tools/portable/render-pages.ts";
 import { portableRenderRect } from "./tools/portable/render-rect.ts";
@@ -36,11 +90,29 @@ import { presentationReadSlides } from "./tools/presentation/read-slides.ts";
 import { presentationRenderRect } from "./tools/presentation/render-rect.ts";
 import { presentationRenderSlides } from "./tools/presentation/render-slides.ts";
 import { presentationSetShapeTransform } from "./tools/presentation/set-shape-transform.ts";
+import { presentationAlignShapes } from "./tools/presentation/align-shapes.ts";
+import { presentationDistributeShapes } from "./tools/presentation/distribute-shapes.ts";
+import { presentationGroupShapes } from "./tools/presentation/group-shapes.ts";
+import { presentationReorderShapes } from "./tools/presentation/reorder-shapes.ts";
+import { presentationScaleShapes } from "./tools/presentation/scale-shapes.ts";
+import { presentationSetShapePlaceholder } from "./tools/presentation/set-shape-placeholder.ts";
+import { presentationTranslateShapes } from "./tools/presentation/translate-shapes.ts";
+import { presentationUngroupShapes } from "./tools/presentation/ungroup-shapes.ts";
 import { presentationSetSlidesShow } from "./tools/presentation/set-slides-show.ts";
 import { presentationSetSlidesLayout } from "./tools/presentation/set-slides-layout.ts";
+import {
+    presentationCreateSlideSection,
+    presentationDeleteSlideSections,
+    presentationRenameSlideSection,
+    presentationReorderSlideSections,
+} from "./tools/presentation/slide-sections.ts";
 import { presentationShapes } from "./tools/presentation/shapes.ts";
 import { presentationTable, presentationTableInserting } from "./tools/presentation/table.ts";
 import { presentationText } from "./tools/presentation/text.ts";
+import {
+    wordprocessingSetSectionPageMargins,
+    wordprocessingSetTrackRevisions,
+} from "./tools/wordprocessing/section-settings.ts";
 import { redo } from "./tools/redo.ts";
 import { spreadsheetClearCellProperties, spreadsheetPatchCellProperties } from "./tools/spreadsheet/cell-formats.ts";
 import { spreadsheetComments } from "./tools/spreadsheet/comments.ts";
@@ -58,6 +130,7 @@ import {
     spreadsheetReorderSheets,
     spreadsheetRenameSheet,
     spreadsheetSetSheetsState,
+    spreadsheetSetSheetsTabColor,
 } from "./tools/spreadsheet/sheets.ts";
 import {
     spreadsheetDeleteColumns,
@@ -69,7 +142,20 @@ import {
 } from "./tools/spreadsheet/tracks.ts";
 import { undo } from "./tools/undo.ts";
 import { wordprocessingBindings } from "./tools/wordprocessing/bindings.ts";
-import { wordprocessingComments } from "./tools/wordprocessing/comments.ts";
+import {
+    wordprocessingDeleteCommentRange,
+    wordprocessingInsertCommentRange,
+    wordprocessingInsertCommentRangeEnd,
+    wordprocessingInsertCommentRangeStart,
+} from "./tools/wordprocessing/comment-ranges.ts";
+import { wordprocessingComments, wordprocessingInsertCommentBetween } from "./tools/wordprocessing/comments.ts";
+import {
+    wordprocessingListContentControls,
+    wordprocessingSetMarkup,
+    wordprocessingUnwrap,
+    wordprocessingWrapBlocks,
+    wordprocessingWrapSpans,
+} from "./tools/wordprocessing/content-controls.ts";
 import { wordprocessingFindText } from "./tools/wordprocessing/find-text.ts";
 import { wordprocessingGetEditorState } from "./tools/wordprocessing/get-editor-state.ts";
 import { wordprocessingGetStructure } from "./tools/wordprocessing/get-structure.ts";
@@ -77,6 +163,14 @@ import { wordprocessingListStyles } from "./tools/wordprocessing/list-styles.ts"
 import { wordprocessingReadText } from "./tools/wordprocessing/read-text.ts";
 import { wordprocessingRenderPages } from "./tools/wordprocessing/render-pages.ts";
 import { wordprocessingRenderRect } from "./tools/wordprocessing/render-rect.ts";
+import {
+    wordprocessingMoveDrawing,
+    wordprocessingMoveDrawingAnchor,
+    wordprocessingSetExtents,
+    wordprocessingSetLocks,
+    wordprocessingSetPlacement,
+    wordprocessingSetWrapDistance,
+} from "./tools/wordprocessing/drawings.ts";
 import { wordprocessingShapes } from "./tools/wordprocessing/shapes.ts";
 import { wordprocessingTable, wordprocessingTableInserting } from "./tools/wordprocessing/table.ts";
 import { wordprocessingText } from "./tools/wordprocessing/text.ts";
@@ -104,6 +198,8 @@ const CATALOG = [
     wordprocessingReadText,
     spreadsheetReadCells,
     portableReadPages,
+    portableListObjects,
+    portableListFormFields,
     readTextProperties(presentationText),
     readTextProperties(wordprocessingText),
     readShapeProperties(presentationShapes),
@@ -128,6 +224,7 @@ const CATALOG = [
     spreadsheetFindText,
     listComments(presentationComments),
     listComments(wordprocessingComments),
+    wordprocessingListContentControls,
     wordprocessingListTrackedChanges,
     listComments(spreadsheetComments),
     listBindings(presentationBindings),
@@ -143,19 +240,39 @@ const CATALOG = [
     presentationInsertShape,
     presentationInsertLine,
     presentationSetShapeTransform,
+    presentationTranslateShapes,
+    presentationScaleShapes,
+    presentationReorderShapes,
+    presentationGroupShapes,
+    presentationUngroupShapes,
+    presentationAlignShapes,
+    presentationDistributeShapes,
+    presentationSetShapePlaceholder,
     ...shapeTools(presentationShapes),
     ...shapeTools(wordprocessingShapes),
+    wordprocessingSetPlacement,
+    wordprocessingSetExtents,
+    wordprocessingSetWrapDistance,
+    wordprocessingSetLocks,
+    wordprocessingMoveDrawing,
+    wordprocessingMoveDrawingAnchor,
     presentationCreateSlide,
     presentationDuplicateSlides,
     presentationReorderSlides,
     presentationDeleteSlides,
     presentationSetSlidesShow,
     presentationSetSlidesLayout,
+    presentationCreateSlideSection,
+    presentationRenameSlideSection,
+    presentationReorderSlideSections,
+    presentationDeleteSlideSections,
+    wordprocessingSetSectionPageMargins,
     spreadsheetCreateWorksheet,
     spreadsheetRenameSheet,
     spreadsheetReorderSheets,
     spreadsheetDeleteSheets,
     spreadsheetSetSheetsState,
+    spreadsheetSetSheetsTabColor,
     spreadsheetSetCells,
     spreadsheetCreateRows,
     spreadsheetCreateColumns,
@@ -169,11 +286,61 @@ const CATALOG = [
     spreadsheetUnmergeCells,
     ...commentTools(presentationComments),
     ...commentTools(wordprocessingComments),
+    wordprocessingInsertCommentBetween,
+    wordprocessingInsertCommentRange,
+    wordprocessingInsertCommentRangeStart,
+    wordprocessingInsertCommentRangeEnd,
+    wordprocessingDeleteCommentRange,
+    wordprocessingWrapBlocks,
+    wordprocessingWrapSpans,
+    wordprocessingSetMarkup,
+    wordprocessingUnwrap,
     ...commentTools(spreadsheetComments),
+    wordprocessingSetTrackRevisions,
     wordprocessingAcceptTrackedChanges,
     wordprocessingRejectTrackedChanges,
     ...bindingTools(presentationBindings, presentationTable, [presentationBindSlides, presentationSetShapeBinding]),
     ...bindingTools(wordprocessingBindings, wordprocessingTable, []),
+    portableCreatePage,
+    portableDuplicatePages,
+    portableReorderPages,
+    portableRotatePages,
+    portableResizePage,
+    portableDeletePages,
+    portableReplaceText,
+    portableSplitTextBlock,
+    portableResizeTextBox,
+    portableTransformTextBox,
+    portableInsertObjects,
+    portableTranslateObjects,
+    portableRotateObjects,
+    portableScaleObjects,
+    portableTransformObjects,
+    portableAlignObjects,
+    portableDistributeObjects,
+    portableReorderObjects,
+    portableGroupObjects,
+    portableUngroupObjects,
+    portableSetNonstrokingStyle,
+    portableSetStrokingStyle,
+    portableDeleteObjects,
+    portableInsertAnnotations,
+    portableSetAnnotationRichContents,
+    portableUpdateAnnotations,
+    portableTranslateAnnotations,
+    portableResizeAnnotations,
+    portableReorderAnnotations,
+    portableDeleteAnnotations,
+    portableAddStandardFont,
+    portableFillAcroFormFields,
+    portableUpdateAcroFormFields,
+    imageDuplicatePages,
+    imageReorderPages,
+    imageRotatePages,
+    imageFlipPages,
+    imageCropPage,
+    imageResizePage,
+    imageDeletePages,
     undo,
     redo,
 ] as const;

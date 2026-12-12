@@ -6,8 +6,8 @@ import type { Tracking } from "../../../track.ts";
 import type { OfficeTable } from "../table/office.ts";
 import { bindRows } from "./bind-rows.ts";
 import { bind } from "./bind.ts";
-import { makeTemplate } from "./make-template.ts";
-import { addBindingOption, deleteBindingOption } from "./options.ts";
+import { makePlain, makeTemplate } from "./make-template.ts";
+import { addBindingOption, deleteBindingOption, reorderBindingOption } from "./options.ts";
 import type { OfficeBindings } from "./office.ts";
 import { rebind } from "./rebind.ts";
 import { applyData } from "./apply-data.ts";
@@ -40,11 +40,13 @@ export function bindingTools<
 ) {
     return [
         makeTemplate(office),
+        makePlain(office),
         bind(office),
         bindRows(office, table),
         ...binds,
         rebind(office),
         addBindingOption(office),
+        reorderBindingOption(office),
         deleteBindingOption(office),
         unbind(office),
         setSampleData(office),

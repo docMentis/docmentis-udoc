@@ -7,7 +7,7 @@ import { recording, trackAsked, trackedBy, type Tracking } from "../../../track.
 import { type OfficeTable, tableChanged, tableIn, tableNow } from "./office.ts";
 
 /** The parts of a table its style marks out, as the engine names them, each said for a description. */
-const LOOK = {
+export const LOOK = {
     firstRow: "its first row, as a header",
     lastRow: "its last row, as a total",
     firstColumn: "its first column",
@@ -30,7 +30,7 @@ const look = z
     );
 
 /** The properties of a table a tool sets, by doc type: a Word document's table sits across its text column too. */
-function tableProperties(docType: "presentation" | "wordprocessing") {
+export function tableProperties(docType: "presentation" | "wordprocessing") {
     if (docType === "presentation") return { look: look.optional() };
     return {
         look: look.optional(),
@@ -86,7 +86,7 @@ export function patchTableProperties<
 }
 
 /** What a slide's table that states no look marks out: nothing, as the flags' own defaults say. */
-const NO_LOOK: TableLook = {
+export const NO_LOOK: TableLook = {
     firstRow: false,
     lastRow: false,
     firstColumn: false,

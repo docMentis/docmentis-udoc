@@ -447,7 +447,7 @@ function gridFill(fill: NonNullable<Patch["fill"]>): GridFill {
 }
 
 /** `#RRGGBB` as the model holds a color: opaque, `0xAARRGGBB`. */
-function gridColor(hex: string): GridColor {
+export function gridColor(hex: string): GridColor {
     return { value: { rgb: 0xff_00_00_00 + Number.parseInt(hex.slice(1), 16) }, tint: 0 };
 }
 

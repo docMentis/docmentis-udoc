@@ -42,29 +42,12 @@ test("a tool the document doesn't have is refused, naming those it has", async (
     await assert.rejects(callTool(sessionOf("presentation"), "add_chart", {}), {
         code: "notFound",
         message:
-            "There is no tool `add_chart` for this document. Its tools are `get_editor_state`, `get_structure`, " +
-            "`list_slide_layouts`, `read_slides`, `render_slides`, `read_text_properties`, `read_shape_properties`, " +
-            "`render_shapes`, `render_text`, `render_rect`, `find_text`, `list_comments`, `list_bindings`, " +
-            "`find_and_replace_text`, " +
-            "`insert_text`, `delete_text`, `replace_text`, `patch_character_properties`, " +
-            "`clear_character_properties`, `patch_paragraph_properties`, `clear_paragraph_properties`, " +
-            "`indent_paragraphs`, `insert_table`, `set_table_cells`, `insert_rows`, `insert_columns`, `delete_rows`, " +
-            "`delete_columns`, `patch_cell_character_properties`, `patch_cell_paragraph_properties`, " +
-            "`set_column_width`, `merge_cells`, `unmerge_cells`, `patch_cell_properties`, `patch_cell_borders`, " +
-            "`patch_row_properties`, `patch_table_properties`, " +
-            "`insert_text_box`, `insert_shape`, `insert_line`, `set_shape_transform`, `delete_shapes`, `set_shape_hidden`, `set_shape_fill`, `set_shape_line`, " +
-            "`set_shape_geometry`, `patch_shape_text_body_properties`, `create_slide`, `duplicate_slides`, " +
-            "`reorder_slides`, `delete_slides`, " +
-            "`set_slides_show`, `set_slides_layout`, " +
-            "`insert_comment`, `insert_comment_reply`, `set_comment_status`, `delete_comments`, `make_template`, " +
-            "`bind`, `bind_rows`, `bind_slides`, `set_shape_binding`, `rebind`, `add_binding_option`, " +
-            "`delete_binding_option`, `unbind`, `set_sample_data`, " +
-            "`apply_data`, `undo`, `redo`.",
+            "There is no tool `add_chart` for this document. Its tools are `get_editor_state`, `get_structure`, `list_slide_layouts`, `read_slides`, `render_slides`, `read_text_properties`, `read_shape_properties`, `render_shapes`, `render_text`, `render_rect`, `find_text`, `list_comments`, `list_bindings`, `find_and_replace_text`, `insert_text`, `delete_text`, `replace_text`, `patch_character_properties`, `step_font_size`, `clear_character_properties`, `patch_paragraph_properties`, `clear_paragraph_properties`, `indent_paragraphs`, `insert_table`, `set_table_cells`, `clear_cell_text`, `replace_cells`, `replace_row`, `insert_rows`, `insert_columns`, `delete_rows`, `delete_columns`, `patch_cell_character_properties`, `patch_cell_paragraph_properties`, `set_column_width`, `merge_cells`, `unmerge_cells`, `patch_cell_properties`, `set_cell_properties`, `patch_cell_borders`, `patch_row_properties`, `set_row_properties`, `patch_table_properties`, `set_table_properties`, `insert_text_box`, `insert_shape`, `insert_line`, `set_shape_transform`, `translate_shapes`, `scale_shapes`, `reorder_shapes`, `group_shapes`, `ungroup_shapes`, `align_shapes`, `distribute_shapes`, `set_shape_placeholder`, `delete_shapes`, `set_shape_hidden`, `rotate_shapes`, `flip_shapes`, `set_shape_fill`, `set_shape_line`, `set_shape_geometry`, `set_shape_adjust_values`, `adjust_shape_handle`, `set_text_warp_adjust_values`, `adjust_text_warp_handle`, `patch_shape_text_body_properties`, `create_slide`, `duplicate_slides`, `reorder_slides`, `delete_slides`, `set_slides_show`, `set_slides_layout`, `create_slide_section`, `rename_slide_section`, `reorder_slide_sections`, `delete_slide_sections`, `insert_comment`, `insert_comment_reply`, `set_comment_body`, `set_comment_status`, `delete_comments`, `make_template`, `make_plain`, `bind`, `bind_rows`, `bind_slides`, `set_shape_binding`, `rebind`, `add_binding_option`, `reorder_binding_option`, `delete_binding_option`, `unbind`, `set_sample_data`, `apply_data`, `undo`, `redo`.",
     });
     await assert.rejects(callTool(sessionOf("image"), "find_text", { query: "Q3" }), {
         code: "notFound",
         message:
-            "There is no tool `find_text` for this document. Its tools are `get_editor_state`, `get_structure`, `render_image`, `render_rect`.",
+            "There is no tool `find_text` for this document. Its tools are `get_editor_state`, `get_structure`, `render_image`, `render_rect`, `duplicate_pages`, `reorder_pages`, `rotate_pages`, `flip_pages`, `crop_page`, `resize_page`, `delete_pages`, `undo`, `redo`.",
     });
 });
 

@@ -1,4 +1,4 @@
-import type { Affine, ShapeGroup, ShapeNode, ShapeTransform } from "@docmentis/udoc-wasm";
+import type { Affine, ShapeGroup, ShapeNode, ShapeTransform, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { type Box, exactBox } from "../../box.ts";
@@ -76,6 +76,40 @@ export const presentationSetShapeTransform = defineTool({
         }));
     },
 });
+
+/**
+ * How a distance on slide `slide`, in points, runs in the space the shape
+ * `id` is placed in: the slide's own outside any group, and inside one, its
+ * group's child space, taken back through where the group stands and how it
+ * scales its shapes. Rejects with a `no_slide` `ToolError` for a slide there
+ * isn't, a `no_shape` one for a shape it hasn't, and a `no_place` one for a
+ * shape in a group that stands nowhere on the slide.
+ */
+export function slideDistanceFor(
+    session: WasmSession,
+    slide: string,
+    id: string,
+): (distance: { x: number; y: number }) => { x: number; y: number } {
+    const { groups } = shapeOn(session, slide, id);
+    if (groups.length <= 1) return (distance) => distance;
+    const n = session.presentation.model.root.slideIds().indexOf(slide) + 1;
+    const { layout } = session.presentation;
+    layout.plane(SLIDES).update({ pages: { start: n - 1, limit: n - 1 } });
+    const placement = layout
+        .plane(SLIDES)
+        .page(n - 1)
+        .nodePlacement(groups.at(-1)!.id);
+    if (!placement) {
+        throw new ToolError("no_place", `The group shape ${id} is in stands nowhere on the slide to move it in.`);
+    }
+    const frame = placement[1];
+    const space = childSpace(groups);
+    const det = frame.scaleX * frame.scaleY - frame.skewX * frame.skewY;
+    return ({ x, y }) => ({
+        x: (frame.scaleY * x - frame.skewX * y) / det / space.sx,
+        y: (-frame.skewY * x + frame.scaleX * y) / det / space.sy,
+    });
+}
 
 /**
  * The `a:xfrm` that stands a shape transformed as `was` at `box` on the slide,
@@ -185,7 +219,7 @@ function quantize(degrees: number): number {
 }
 
 /** `node`'s own `a:xfrm`: none for a placeholder that takes its slide layout's. */
-function transformOf(node: ShapeNode): ShapeTransform | null {
+export function transformOf(node: ShapeNode): ShapeTransform | null {
     if ("shape" in node) return node.shape.properties.transform;
     if ("group" in node) return node.group.properties.transform;
     if ("picture" in node) return node.picture.properties.transform;

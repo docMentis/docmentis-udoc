@@ -1,15 +1,17 @@
-import type { Annotation, AnnotationMarkup, LinkAnnotation, Page, WasmSession } from "@docmentis/udoc-wasm";
+import type { Annotation, AnnotationMarkup, Color, LinkAnnotation, Page, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { sourceUri } from "../../source.ts";
+import { storyText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
-import { box, boxOn, kindOf, pageOf } from "./pages.ts";
+import { box, boxOn, hexOf, kindOf, pageOf } from "./pages.ts";
 
 /** The most characters of pages one call gives back, as JSON: some 15,000 tokens. */
 const LIMIT = 60_000;
 
 /** A comment's reply, as read. */
 const reply = z.object({
+    id: z.string().describe("Its id, to name it by in an edit."),
     author: z.string().optional().describe("Who wrote it, as the file names them. Absent where it doesn't."),
     text: z.string().optional().describe("What it says. Absent for nothing."),
 });
@@ -31,7 +33,8 @@ const link = z.object({
     file: z.string().optional().describe("The file it opens, another PDF or not."),
 });
 
-const annotation = z.object({
+export const annotation = z.object({
+    id: z.string().describe("Its id, to name it by in an edit."),
     kind: z
         .string()
         .describe(
@@ -42,6 +45,23 @@ const annotation = z.object({
     author: z.string().optional().describe("Who made it, as the file names them. Absent where it doesn't."),
     text: z.string().optional().describe("What it says: a note's, a comment's. Absent for nothing."),
     replies: z.array(reply).optional().describe("The replies to it, in order. Absent for none."),
+    color: z
+        .string()
+        .optional()
+        .describe(
+            "The color it's drawn in, `#RRGGBB`: a highlight's, a line's, a note's. Absent for none, or for one " +
+                "in a color space of the file's own.",
+        ),
+    fill: z
+        .string()
+        .optional()
+        .describe("What a box, an ellipse or a polygon is filled with, `#RRGGBB`. Absent for none."),
+    opacity: z.number().optional().describe("How opaque it is, from 0 to 1. Absent for opaque."),
+    lineWidth: z.number().optional().describe("How wide its line is, in points. Absent where it gives none."),
+    locked: z
+        .literal(true)
+        .optional()
+        .describe("Present where it's locked: it can't be moved, resized or deleted, as a PDF editor won't."),
 });
 
 /** What PDF pages hold: their text, their links and their annotations. */
@@ -124,10 +144,7 @@ function pageRead(session: WasmSession, id: string, n: number): PageRead {
     const read: PageRead = text.trim() ? { n, text, source: sourceUri({ page: n }) } : { n, noText: true };
     const page = portable.model.page(id).dump();
     if (!page) return read;
-    const shown = (portable.model.page(id).annotations.dump()?.annotations ?? []).flatMap((annotationId) => {
-        const found = portable.model.page(id).annotation(annotationId).dump();
-        return found && shows(found) ? [found] : [];
-    });
+    const shown = shownOn(session, id);
     const links = shown.flatMap(({ kind, rect }) =>
         typeof kind === "object" && "link" in kind ? [linkRead(session, page, rect, kind.link)] : [],
     );
@@ -137,6 +154,21 @@ function pageRead(session: WasmSession, id: string, n: number): PageRead {
         ...(links.length > 0 ? { links } : {}),
         ...(annotations.length > 0 ? { annotations } : {}),
     };
+}
+
+/** The annotations of the page `id` that show on screen, back to front. */
+function shownOn(session: WasmSession, id: string): Annotation[] {
+    const { portable } = session;
+    return (portable.model.page(id).annotations.dump()?.annotations ?? []).flatMap((annotationId) => {
+        const found = portable.model.page(id).annotation(annotationId).dump();
+        return found && shows(found) ? [found] : [];
+    });
+}
+
+/** The annotations of the page `id`, as read_pages reads them: none for a page there isn't. */
+export function pageAnnotations(session: WasmSession, id: string): z.output<typeof annotation>[] {
+    const page = session.portable.model.page(id).dump();
+    return page ? annotationsRead(page, shownOn(session, id)) : [];
 }
 
 /**
@@ -203,19 +235,45 @@ function annotationsRead(page: Page, shown: readonly Annotation[]): z.output<typ
             box: boxOn(page, mark.rect),
             ...said(mark),
             ...(answers.length > 0 ? { replies: answers } : {}),
+            ...styleOf(mark),
         };
     });
 }
 
-/** Who made `annotation` and what it says, each where it's given. */
+/**
+ * Who made `annotation` and what it says, each where it's given, with its id:
+ * a text box's text, which its shape holds, else its `/Contents`.
+ */
 function said(annotation: Annotation): z.output<typeof reply> {
     const author = markupOf(annotation)?.author?.trim();
-    const text = annotation.contents?.trim();
-    return { ...(author ? { author } : {}), ...(text ? { text } : {}) };
+    const { kind } = annotation;
+    const shape = typeof kind === "object" && "freeText" in kind ? kind.freeText.shape?.root : undefined;
+    const body = shape && "shape" in shape ? shape.shape.textBody : undefined;
+    const text = (body && "story" in body.content ? storyText(body.content.story) : annotation.contents)?.trim();
+    return { id: annotation.id ?? "", ...(author ? { author } : {}), ...(text ? { text } : {}) };
+}
+
+/** How `mark` is drawn, each where it's given: its color, its fill, its opacity and its line; and whether it's locked. */
+function styleOf(
+    mark: Annotation,
+): Pick<z.output<typeof annotation>, "color" | "fill" | "opacity" | "lineWidth" | "locked"> {
+    const color = mark.color ? hexOf(mark.color) : undefined;
+    const entries = typeof mark.kind === "object" ? (Object.values(mark.kind)[0] as object | undefined) : undefined;
+    const interior = entries && "interiorColor" in entries ? (entries.interiorColor as Color | null) : null;
+    const fill = interior ? hexOf(interior) : undefined;
+    const opacity = markupOf(mark)?.opacity;
+    const lineWidth = mark.borderStyle?.width ?? mark.border?.width;
+    return {
+        ...(color ? { color } : {}),
+        ...(fill ? { fill } : {}),
+        ...(opacity !== null && opacity !== undefined && opacity < 1 ? { opacity } : {}),
+        ...(lineWidth !== undefined ? { lineWidth } : {}),
+        ...(mark.flags.locked ? { locked: true as const } : {}),
+    };
 }
 
 /** What a markup annotation, a comment, a highlight, a stamp, holds besides: its author and the one it replies to. */
-function markupOf({ kind }: Annotation): AnnotationMarkup | undefined {
+export function markupOf({ kind }: Annotation): AnnotationMarkup | undefined {
     if (typeof kind !== "object") return undefined;
     const entries = Object.values(kind)[0] as { markup?: AnnotationMarkup } | undefined;
     return entries?.markup;

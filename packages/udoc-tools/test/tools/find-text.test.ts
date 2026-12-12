@@ -1,7 +1,7 @@
 /**
  * `find_text` in a PDF, whose text is in pages, not in a text an address
  * names: what it asks the engine, how many matches it gives back, and, live,
- * what it finds in the demo's sample. Presentations and Word documents have
+ * what it finds in the demo's sample and where each is drawn. Presentations and Word documents have
  * their own, which give each match's address.
  */
 
@@ -28,6 +28,7 @@ function searching(count: number, next = false): { session: WasmSession; asked: 
     const session = {
         docType: () => "portable",
         frontier: () => VERSION,
+        portable: { model: { root: { pageIds: () => [] } } },
         search: (...args: unknown[]) => {
             asked.push(args);
             const matches = Array.from({ length: count }, (_, page) => match(page));
@@ -73,6 +74,8 @@ test("live: text is found on a PDF's pages", live, async () => {
             // A PDF's text is in no story: where it is is its page.
             source: "udoc:text?page=1",
             after: " Space Telescope –…",
+            // Where it's drawn: the title's first word, at the top left of the page.
+            boxes: [{ x: 36, y: 71.6, width: 65.6, height: 21 }],
         });
         const many = await callTool(session, "find_text", { query: "e" });
         assert.equal(many.matches.length, 100);

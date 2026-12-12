@@ -5,6 +5,7 @@ import { execute } from "../../edit.ts";
 import { ToolError } from "../../error.ts";
 import { defineTool } from "../../tool.ts";
 import { sheetNamed } from "./a1.ts";
+import { gridColor } from "./cell-formats.ts";
 
 /** The rules Excel holds a sheet's name to, which the engine refuses a name for breaking. */
 const NAME_RULES =
@@ -141,6 +142,29 @@ export const spreadsheetSetSheetsState = defineTool({
         if (changed.length > 0) {
             workbookEdit(session, { setSheetsState: { ids: changed, state: hidden ? "hidden" : "visible" } });
         }
+        return {};
+    },
+});
+
+/** Sheets' tabs colored, or their color taken off: the engine's `setSheetsTabColor`. */
+export const spreadsheetSetSheetsTabColor = defineTool({
+    name: "set_sheets_tab_color",
+    description:
+        "Colors sheets' tabs, or takes their color off, as one step to undo, as Excel's Tab Color does. " +
+        "get_structure gives each sheet's tab color.",
+    input: z.strictObject({
+        sheets: sheetsGiven,
+        color: z
+            .union([z.string().regex(/^#[0-9A-Fa-f]{6}$/u, "A color is `#RRGGBB`."), z.literal("none")])
+            .describe("The color, as `#RRGGBB`, such as `#C00000`; or `none` to take a tab's color off."),
+    }),
+    output: z.object({}),
+    errors: ["no_sheet"],
+    readOnly: false,
+    docTypes: ["spreadsheet"],
+    run: async (session, { sheets, color }) => {
+        const ids = sheetsNamed(session, sheets);
+        workbookEdit(session, { setSheetsTabColor: { ids, color: color === "none" ? null : gridColor(color) } });
         return {};
     },
 });

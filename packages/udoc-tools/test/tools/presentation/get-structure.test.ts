@@ -82,9 +82,9 @@ test("sections run from their first slide to their last, and custom shows list t
     });
     const { sections, customShows } = await structureOf(session);
     assert.deepEqual(sections, [
-        { name: "Intro", from: 1, to: 1 },
-        { name: "Results", from: 2, to: 4 },
-        { name: "Spare" },
+        { id: "section-0", name: "Intro", from: 1, to: 1 },
+        { id: "section-1", name: "Results", from: 2, to: 4 },
+        { id: "section-2", name: "Spare" },
     ]);
     assert.deepEqual(customShows, [{ name: "Short", slides: [4, 1] }]);
 });

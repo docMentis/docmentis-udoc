@@ -477,7 +477,9 @@ test("live: a Word table filled, grown, formatted and shrunk, each one step, the
         await callTool(session, "patch_cell_character_properties", { ...at, rows: [2], italic: true });
         await callTool(session, "patch_cell_paragraph_properties", { ...at, columns: [5], align: "right" });
         await callTool(session, "delete_rows", { ...at, rows: [2] });
-        const shrunk = texts((await callTool(session, "delete_columns", { ...at, columns: [5] })).table.cells!);
+        const deleted = await callTool(session, "delete_columns", { ...at, columns: [5] });
+        assert.ok("table" in deleted);
+        const shrunk = texts(deleted.table.cells!);
         assert.deepEqual(shrunk.slice(1), before.slice(1));
 
         for (let i = 0; i < 7; i++) await callTool(session, "undo", {});
@@ -572,7 +574,7 @@ test(
                 columns: [{ column: 1, width: 90 }],
                 track: true,
             });
-            assert.equal(widened.tracked, true);
+            assert.equal("tracked" in widened && widened.tracked, true);
             // Word sizes a column by the widths its cells state, which follow the grid's.
             assert.ok(Math.abs(widthOf(1) - 90) < 0.01, `${widthOf(1)}, ${before[0]} before`);
             assert.ok(Math.abs(widthOf(2) - before[1]!) < 0.01, `${widthOf(2)}, ${before[1]} before`);
@@ -581,6 +583,7 @@ test(
                 from: { row: 1, column: 3 },
                 to: { row: 1, column: 4 },
             });
+            assert.ok("table" in merged);
             assert.deepEqual((merged.table as WordTableRead).merges, [{ row: 1, column: 3, rows: 1, columns: 2 }]);
             assert.equal("tracked" in merged, false);
             const filled = await callTool(session, "patch_cell_properties", {
@@ -589,12 +592,45 @@ test(
                 fill: "#FFF2CC",
                 track: true,
             });
-            assert.equal(filled.tracked, true);
+            assert.equal("tracked" in filled && filled.tracked, true);
             await callTool(session, "patch_cell_borders", { ...on, edges: "inside", color: "#0070C0", dash: "dash" });
             await callTool(session, "patch_row_properties", { ...on, rows: [3], height: { exact: 40 } });
             await callTool(session, "patch_table_properties", { ...on, look: { rowBanding: false } });
 
-            for (let i = 0; i < 6; i++) await callTool(session, "undo", {});
+            // Set whole, tracked: what no tool sets, the table's style and width, stays.
+            const style = () => wordprocessingTable.tableAt(session, on).table.properties?.style;
+            const styled = style();
+            const centered = await callTool(session, "set_table_properties", {
+                ...on,
+                alignment: "center",
+                track: true,
+            });
+            assert.equal("tracked" in centered && centered.tracked, true);
+            assert.deepEqual(style(), styled);
+            assert.equal(wordprocessingTable.tableAt(session, on).table.properties?.alignment, "center");
+            await callTool(session, "set_row_properties", { ...on, rows: [3], track: true });
+            await callTool(session, "set_cell_properties", { ...on, rows: [2], track: true });
+            const cellText = (answer: object) => {
+                assert.ok("table" in answer);
+                return (answer.table as WordTableRead).cells!.map((row) =>
+                    row.map(({ blocks }) => blocks.map((block) => ("text" in block ? block.text : "")).join("")),
+                );
+            };
+            const cleared = await callTool(session, "clear_cell_text", { ...on, rows: [2], track: true });
+            assert.equal("tracked" in cleared && cleared.tracked, true);
+            const untracked = cellText(await callTool(session, "clear_cell_text", { ...on, rows: [5] }));
+            assert.deepEqual(
+                untracked[4],
+                untracked[4]!.map(() => ""),
+            );
+            const copied = await callTool(session, "replace_cells", {
+                ...on,
+                to: { row: 3, column: 1 },
+                source: { ...on, from: { row: 4, column: 1 }, to: { row: 4, column: 2 } },
+            });
+            assert.equal("tracked" in copied, false);
+
+            for (let i = 0; i < 12; i++) await callTool(session, "undo", {});
             assert.deepEqual(await read(), was);
             assert.ok(Math.abs(widthOf(1) - before[0]!) < 0.01);
         });

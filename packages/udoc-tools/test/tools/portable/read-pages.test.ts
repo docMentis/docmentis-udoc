@@ -136,15 +136,16 @@ test("a page's text, or that it has none, its links with where they go, and its 
                 ],
                 annotations: [
                     {
+                        id: "note",
                         kind: "text",
                         box: box(500, 20, 20, 20),
                         author: "Ann",
                         text: "Check this.",
-                        replies: [{ author: "Bob", text: "Done." }],
+                        replies: [{ id: "p1-a7", author: "Bob", text: "Done." }],
                     },
-                    { kind: "text", box: box(0, 0, 10, 10), author: "Cy", text: "Late." },
-                    { kind: "highlight", box: box(72, 300, 128, 12) },
-                    { kind: "square", box: box(0, 0, 10, 10) },
+                    { id: "p1-a8", kind: "text", box: box(0, 0, 10, 10), author: "Cy", text: "Late." },
+                    { id: "p1-a9", kind: "highlight", box: box(72, 300, 128, 12) },
+                    { id: "p1-a16", kind: "square", box: box(0, 0, 10, 10) },
                 ],
             },
             { n: 2, noText: true },
@@ -234,10 +235,12 @@ test("live: a PDF's text, its table of contents' links over their lines, a note 
         // Prince's note, at the top right of a 612 by 792 page; its popup isn't listed.
         assert.deepEqual(pages[0]?.annotations, [
             {
+                id: "0-6",
                 kind: "text",
                 box: { x: 572, y: 15, width: 25, height: 25 },
                 author: "www.princexml.com",
                 text: "This document was created with Prince, a great way of getting web content onto paper.",
+                lineWidth: 2,
             },
         ]);
     });

@@ -120,14 +120,15 @@ function shapesAt(
 ): ShapesAt {
     const tree = treeAt(session, first);
     const root = tree.tree && "group" in tree.tree.root ? tree.tree.root.group : undefined;
-    const found = [...new Set(shapes)].map((id) => ({
-        id,
-        node: root && findShape(root, id)?.node,
-        name: `shape ${id}`,
-    }));
+    const found = [...new Set(shapes)].map((id) => {
+        const placed = root && findShape(root, id);
+        return { id, node: placed?.node, name: `shape ${id}`, parent: placed?.groups.at(-1)?.id };
+    });
     const unknown = found.filter(({ node }) => !node).map(({ id }) => id);
     if (unknown.length > 0) {
         throw new ToolError("no_shape", `${capital(tree.name)} has no shape with the id ${unknown.join(", ")}.`);
     }
-    return { trees: [{ shapes: found as { id: string; node: ShapeNode; name: string }[], edit: tree.edit }] };
+    return {
+        trees: [{ shapes: found as { id: string; node: ShapeNode; name: string; parent?: string }[], edit: tree.edit }],
+    };
 }

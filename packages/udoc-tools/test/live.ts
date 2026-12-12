@@ -9,6 +9,7 @@
  * license them instead.
  */
 
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 import { initSync, officeCompatibleFontsAt, startSession } from "@docmentis/udoc-wasm";
@@ -26,6 +27,32 @@ let fonts: Promise<Buffer[]> | undefined;
  * `pptx/james-webb-space-telescope.pptx`, and frees the session after.
  */
 export async function withSample(file: string, use: (session: WasmSession) => Promise<void>): Promise<void> {
+    await withFile(new URL(`../../udoc-demo/public/${file}`, import.meta.url), use);
+}
+
+/**
+ * Where the sibling test-case checkout keeps case `path`, such as
+ * `pdf/acro_form_fields/document.pdf`: undefined where it isn't checked out.
+ */
+export function testCase(path: string): URL | undefined {
+    const url = new URL(`../../../../docmentis-udoc-test-cases/cases/${path}`, import.meta.url);
+    return existsSync(url) ? url : undefined;
+}
+
+/** A live test's options for one that opens test case `path`: skipped where it isn't checked out, too. */
+export function liveCase(path: string): { skip: string | false } {
+    return { skip: live.skip || (!testCase(path) && `the test case ${path} isn't checked out`) };
+}
+
+/** Runs `use` on a session with test case `path` open, as `withSample` does a sample. */
+export async function withCase(path: string, use: (session: WasmSession) => Promise<void>): Promise<void> {
+    const url = testCase(path);
+    if (!url) throw new Error(`The test case ${path} isn't checked out.`);
+    await withFile(url, use);
+}
+
+/** Runs `use` on a session with the file at `url` open, and frees the session after. */
+async function withFile(url: URL, use: (session: WasmSession) => Promise<void>): Promise<void> {
     fonts ??= readFile(new URL(bundledWasmUrl)).then((module) => {
         initSync({ module });
         return Promise.all(officeCompatibleFontsAt(bundledFontUrls).map((font) => readFile(new URL(font.url))));
@@ -44,7 +71,7 @@ export async function withSample(file: string, use: (session: WasmSession) => Pr
     );
     try {
         for (const bytes of fontBytes) session.registerLocalFont(bytes);
-        const bytes = await readFile(new URL(`../../udoc-demo/public/${file}`, import.meta.url));
+        const bytes = await readFile(url);
         session.open(bytes, { format: null, delimiter: null });
         await use(session);
     } finally {

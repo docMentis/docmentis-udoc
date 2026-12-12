@@ -118,6 +118,16 @@ test("a hide or an unhide changes only the sheets it changes, a very hidden shee
     ]);
 });
 
+test("tabs are colored, or their color taken off, each sheet once", async () => {
+    const { session, executed } = workbook(sales());
+    await callTool(session, "set_sheets_tab_color", { sheets: ["Sales", "Notes", "Sales"], color: "#C00000" });
+    await callTool(session, "set_sheets_tab_color", { sheets: ["Notes"], color: "none" });
+    assert.deepEqual(executed, [
+        { setSheetsTabColor: { ids: ["s1", "s3"], color: { value: { rgb: 0xff_c0_00_00 }, tint: 0 } } },
+        { setSheetsTabColor: { ids: ["s3"], color: null } },
+    ]);
+});
+
 test("names no sheet has are refused, each named, nothing done", async () => {
     const { session, executed } = workbook(sales());
     await assert.rejects(callTool(session, "delete_sheets", { sheets: ["Sales", "Q1", "Q2"] }), {
@@ -203,3 +213,19 @@ test(
         });
     },
 );
+
+test("live: a sheet's tab colored, read back as Excel draws it, then undone", live, async () => {
+    await withSample("xlsx/nasa_asp_schedule_2026_01.xlsx", async (session) => {
+        const first = async () => {
+            const answer = await callTool(session, "get_structure", {});
+            assert.ok("sheets" in answer);
+            return answer.sheets[0]!;
+        };
+        const { name, tabColor } = await first();
+        assert.equal(tabColor, undefined);
+        await callTool(session, "set_sheets_tab_color", { sheets: [name], color: "#C00000" });
+        assert.equal((await first()).tabColor, "#C00000");
+        await callTool(session, "undo", {});
+        assert.equal((await first()).tabColor, undefined);
+    });
+});

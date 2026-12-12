@@ -174,6 +174,18 @@ test("a reply, and a thread resolved, go to the thread a reply is in; comments a
         id: "id1",
         version: VERSION,
     });
+    assert.deepEqual(await callTool(session, "set_comment_body", { comment: "reply", text: "a < b\nc" }), {
+        version: VERSION,
+    });
+    assert.deepEqual(editOf(commands.at(-1)!), {
+        editComment: {
+            id: "reply",
+            command: {
+                setCommentBody: { body: '<body xmlns="http://www.w3.org/1999/xhtml"><p>a &lt; b</p><p>c</p></body>' },
+            },
+        },
+    });
+    commands.pop();
     assert.deepEqual(await callTool(session, "set_comment_status", { comment: "reply" }), { version: VERSION });
     await callTool(session, "set_comment_status", { comment: "onCell", resolved: false });
     assert.deepEqual(await callTool(session, "delete_comments", { comments: ["onYear", "onYear", "onCell"] }), {
@@ -245,6 +257,13 @@ test("live: threads on words and on a cell added, answered, resolved and deleted
             text: "Date?",
         });
         const reply = await callTool(session, "insert_comment_reply", { comment: onWords.id, text: "Yes" });
+        await callTool(session, "set_comment_body", { comment: reply.id, text: "Maybe" });
+        const rewritten = (await callTool(session, "list_comments", {})).threads as Threads;
+        assert.deepEqual(
+            rewritten.find(({ id }) => id === onWords.id)?.replies.map(({ text }) => text),
+            ["Maybe"],
+        );
+        await callTool(session, "set_comment_body", { comment: reply.id, text: "Yes" });
         await callTool(session, "set_comment_status", { comment: reply.id });
 
         const all = (await callTool(session, "list_comments", { resolved: true })).threads as Threads;
@@ -292,7 +311,82 @@ test("live: threads on words and on a cell added, answered, resolved and deleted
             version: session.frontier(),
         });
         assert.deepEqual((await callTool(session, "list_comments", { resolved: true })).threads, []);
-        for (let i = 0; i < 5; i++) await callTool(session, "undo", {});
+        for (let i = 0; i < 7; i++) await callTool(session, "undo", {});
         assert.deepEqual((await callTool(session, "list_comments", { resolved: true })).threads, []);
+    });
+});
+
+test("live: a comment between two places in the body, in document order, then undone", live, async () => {
+    await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
+        const { section, blocks } = await firstSection(session);
+        const paragraph = blocks.find(({ text }) => text?.startsWith("The Artemis program represents"))!;
+        const start = { section, offset: paragraph.start.offset };
+        const end = { section, offset: paragraph.start.offset + 11 };
+        const between = (input: object) => callTool(session, "insert_comment_between", input as never);
+        await assert.rejects(
+            between({ start: end, end: start, text: "x" }),
+            (error: unknown) => error instanceof ToolError && error.code === "bad_range",
+        );
+        await assert.rejects(
+            between({ start, end: { section: "nowhere", offset: 0 }, text: "x" }),
+            (error: unknown) => error instanceof ToolError && error.code === "no_section",
+        );
+        const { id } = await between({ start, end, text: "Which program?" });
+        const [thread] = (await callTool(session, "list_comments", {})).threads as Threads;
+        assert.deepEqual([thread?.id, thread?.text, thread?.quote], [id, "Which program?", "The Artemis"]);
+        await callTool(session, "undo", {});
+        assert.deepEqual((await callTool(session, "list_comments", {})).threads, []);
+    });
+});
+
+test("live: a comment taken off its text, put on other text, and by its two ends, then undone", live, async () => {
+    await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
+        const { section, blocks } = await firstSection(session);
+        const paragraph = blocks.find(({ text }) => text?.startsWith("The Artemis program represents"))!;
+        const at: [{ section: string }] = [{ section }];
+        const { id } = await callTool(session, "insert_comment", {
+            at,
+            start: paragraph.start,
+            end: paragraph.end,
+            quote: "return humans",
+            text: "Crew?",
+        });
+        const quoted = async () => ((await callTool(session, "list_comments", {})).threads as Threads)[0]?.quote;
+        assert.equal(await quoted(), "return humans");
+        const refusedWith = async (call: Promise<unknown>, code: string) =>
+            await assert.rejects(call, (error: unknown) => error instanceof ToolError && error.code === code);
+        await refusedWith(
+            callTool(session, "insert_comment_range", { at, quote: "The Artemis", comment: id }),
+            "has_range",
+        );
+
+        await callTool(session, "delete_comment_range", { comment: id });
+        assert.equal(await quoted(), undefined);
+        await refusedWith(callTool(session, "delete_comment_range", { comment: id }), "no_range");
+        await refusedWith(callTool(session, "delete_comment_range", { comment: "x" }), "no_comment");
+
+        const put = await callTool(session, "insert_comment_range", {
+            at,
+            start: paragraph.start,
+            end: paragraph.end,
+            quote: "The Artemis",
+            comment: id,
+        });
+        assert.deepEqual(put, { quote: "The Artemis", version: session.frontier() });
+        assert.equal(await quoted(), "The Artemis");
+
+        await callTool(session, "delete_comment_range", { comment: id });
+        const from = paragraph.start.offset;
+        await callTool(session, "insert_comment_range_start", { at, offset: from, comment: id });
+        await refusedWith(
+            callTool(session, "insert_comment_range_start", { at, offset: from, comment: id }),
+            "has_range",
+        );
+        // The start mark is a unit of the text, which the end's offset counts.
+        await callTool(session, "insert_comment_range_end", { at, offset: from + 1 + 3, comment: id });
+        assert.equal(await quoted(), "The");
+
+        for (let i = 0; i < 6; i++) await callTool(session, "undo", {});
+        assert.deepEqual((await callTool(session, "list_comments", {})).threads, []);
     });
 });

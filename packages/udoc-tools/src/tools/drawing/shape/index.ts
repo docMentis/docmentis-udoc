@@ -10,14 +10,21 @@ import { renderShapes } from "./render-shapes.ts";
 import { setShapeFill } from "./set-shape-fill.ts";
 import { setShapeGeometry } from "./set-shape-geometry.ts";
 import { setShapeHidden } from "./set-shape-hidden.ts";
+import { rotateShapes } from "./rotate-shapes.ts";
+import { flipShapes } from "./flip-shapes.ts";
+import { setShapeAdjustValues } from "./set-shape-adjust-values.ts";
+import { adjustShapeHandle } from "./adjust-shape-handle.ts";
+import { setTextWarpAdjustValues } from "./set-text-warp-adjust-values.ts";
+import { adjustTextWarpHandle } from "./adjust-text-warp-handle.ts";
 
 export { readShapeProperties, renderShapes };
 
 /**
  * The shape tools of an Office document of `office`'s doc type, each the
  * engine's shape command it's named for, defined once for every doc type
- * that holds shapes: shapes deleted and hidden, filled, outlined, their
- * outline's shape changed, and the way their text sits in them set.
+ * that holds shapes: shapes deleted and hidden, turned and flipped, filled,
+ * outlined, their outline's shape changed and tuned, their text's warp tuned,
+ * and the way their text sits in them set.
  */
 export function shapeTools<
     Address extends z.ZodRawShape,
@@ -29,9 +36,15 @@ export function shapeTools<
     return [
         deleteShapes(office),
         setShapeHidden(office),
+        rotateShapes(office),
+        flipShapes(office),
         setShapeFill(office),
         setShapeLine(office),
         setShapeGeometry(office),
+        setShapeAdjustValues(office),
+        adjustShapeHandle(office),
+        setTextWarpAdjustValues(office),
+        adjustTextWarpHandle(office),
         patchShapeTextBodyProperties(office),
     ] as const;
 }

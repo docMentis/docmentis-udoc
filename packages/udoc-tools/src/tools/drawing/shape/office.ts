@@ -1,6 +1,7 @@
 import type { ShapeCommand, ShapeNode, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { ToolError } from "../../../error.ts";
 import type { Paged, ShapeArea } from "../../../render.ts";
 import { changedNow, substitutionsOutput } from "../../../settle.ts";
 import type { ToolContext } from "../../../tool.ts";
@@ -101,7 +102,13 @@ export interface ShapesAt {
  * the tree.
  */
 export interface ShapeTreeAt {
-    readonly shapes: readonly { readonly id: string; readonly node: ShapeNode; readonly name: string }[];
+    /** The shapes, each with the id of the group it's in, where the tree has groups: its root group's at the top. */
+    readonly shapes: readonly {
+        readonly id: string;
+        readonly node: ShapeNode;
+        readonly name: string;
+        readonly parent?: string;
+    }[];
     /** `command`, run on the tree. */
     edit(command: ShapeCommand): UDocCommand;
 }
@@ -119,4 +126,34 @@ export function onEachTree(at: ShapesAt, command: (ids: string[]) => ShapeComman
 /** How many shapes `at` holds. */
 export function countOf(at: ShapesAt): number {
     return at.trees.reduce((sum, { shapes }) => sum + shapes.length, 0);
+}
+
+/**
+ * The shapes `at` holds, where they're all in one tree and one group, as the
+ * commands arranging shapes take them: siblings, which they move, order or
+ * group together. Rejects with a `not_siblings` `ToolError` for shapes in two
+ * groups, or a group and the slide.
+ */
+export function siblingsIn(at: ShapesAt): { tree: ShapeTreeAt; ids: string[] } {
+    const [tree, ...others] = at.trees;
+    const parents = new Set(tree?.shapes.map(({ parent }) => parent));
+    if (!tree || others.length > 0 || parents.size > 1) {
+        throw new ToolError(
+            "not_siblings",
+            "The shapes aren't side by side in one group, or all on the slide outside any: give shapes that are, " +
+                "as read_slides nests them.",
+        );
+    }
+    return { tree, ids: tree.shapes.map(({ id }) => id) };
+}
+
+/** The shapes `ids`, where `input` names others, as `office`'s read gives them once settled, after an edit. */
+export async function shapesChangedTo<Address extends z.ZodRawShape, Now extends z.ZodRawShape>(
+    session: WasmSession,
+    office: OfficeShapes<Address, string, Now>,
+    input: object,
+    ids: readonly string[],
+    context: ToolContext,
+): Promise<z.output<ReturnType<typeof shapesNow<Now>>>> {
+    return await shapesChanged(session, office, { ...input, [office.named]: [...ids] }, context);
 }

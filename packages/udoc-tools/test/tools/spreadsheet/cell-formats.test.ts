@@ -389,6 +389,7 @@ test("live: the sample workbook's cells formatted, patched again, cleared and un
             borders: { bottom: { style: "thin", color: "#000000" } },
             alignment: { horizontal: "center" },
         });
+        assert.ok("formats" in patched);
         assert.equal(patched.range, "AB1:AC2");
         assert.equal(patched.formats.length, 1);
         const [format] = patched.formats;
@@ -407,6 +408,7 @@ test("live: the sample workbook's cells formatted, patched again, cleared and un
             range: "AB1",
             font: { italic: true },
         });
+        assert.ok("formats" in italic);
         assert.deepEqual(
             italic.formats.map(({ font: { bold, italic } }) => ({ bold, italic })),
             [{ bold: true, italic: true }],
@@ -432,6 +434,7 @@ test("live: the sample workbook's cells formatted, patched again, cleared and un
         for (const [index, { cells, ...format }] of formats.entries()) {
             const range = `AE${index + 1}`;
             const back = await callTool(session, "patch_cell_properties", { sheet, range, ...format } as never);
+            assert.ok("formats" in back);
             assert.deepEqual(back.formats, [{ cells: [range], ...format }], cells[0]);
         }
     });

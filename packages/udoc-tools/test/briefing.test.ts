@@ -62,7 +62,10 @@ test("an agent whose tools only read is told it can't change the document", () =
     assert.doesNotMatch(editing, /they only read it/u);
     assert.match(reading, /they only read it: you can't change it/u);
     assert.doesNotMatch(reading, /`quote`/u);
-    // A PDF's tools only read, read-only or not.
-    assert.equal(agentBriefing("portable"), agentBriefing("portable", { readOnly: true }));
-    assert.match(agentBriefing("portable"), /they only read it/u);
+    // A PDF's and an image's tools edit them too, and a PDF's text is reached by a quote on a page, not `at`.
+    for (const docType of ["portable", "image"] as const) {
+        assert.match(agentBriefing(docType), /how you see the document and change it/u);
+        assert.match(agentBriefing(docType, { readOnly: true }), /they only read it/u);
+    }
+    assert.doesNotMatch(agentBriefing("portable"), /takes `at`/u);
 });

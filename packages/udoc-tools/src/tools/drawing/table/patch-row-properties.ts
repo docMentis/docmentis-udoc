@@ -17,7 +17,7 @@ const atLeast = z.strictObject({
 });
 
 /** The properties of a table's rows a tool sets, by doc type: a Word document's rows break across pages too. */
-function rowProperties(docType: "presentation" | "wordprocessing") {
+export function rowProperties(docType: "presentation" | "wordprocessing") {
     if (docType === "presentation") return { height: atLeast.optional().describe("How tall the rows are.") };
     return {
         height: z

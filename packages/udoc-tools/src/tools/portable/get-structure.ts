@@ -26,6 +26,49 @@ const bookmark: z.ZodType<Bookmark> = z.lazy(() =>
     }),
 );
 
+/** The fields of an answer that gives a PDF's pages: how many, and their sizes. */
+export const pagesFields = {
+    pages: z.int().min(0).describe("How many pages it has."),
+    pageSizes: z
+        .array(
+            z.object({
+                pages: pageNumbers("The pages of this size"),
+                width: z.number(),
+                height: z.number(),
+            }),
+        )
+        .describe("Its pages' sizes as they show, turned as they're set to be, in points, 72 to the inch."),
+};
+
+/** How many pages `session`'s PDF has, and their sizes, as `pagesFields` give them. */
+export function pagesOf(session: WasmSession): z.output<z.ZodObject<typeof pagesFields>> {
+    const { portable } = session;
+    const ids = portable.model.root.pageIds();
+    // Each page loads, its boxes and its rotation; none of its content.
+    const sizes = new Map<string, { width: number; height: number; pages: number[] }>();
+    for (const [index, id] of ids.entries()) {
+        const page = portable.model.page(id).dump();
+        if (!page) continue;
+        const { x0, y0, x1, y1 } = page.mediaBox;
+        const [across, down] = [Math.abs(x1 - x0), Math.abs(y1 - y0)];
+        // A quarter turn either way shows the page on its side.
+        const turned = page.rotation === "clockwise90" || page.rotation === "clockwise270";
+        const [width, height] = turned ? [down, across] : [across, down];
+        const key = `${width}x${height}`;
+        const size = sizes.get(key) ?? { width, height, pages: [] };
+        size.pages.push(index + 1);
+        sizes.set(key, size);
+    }
+    return {
+        pages: ids.length,
+        pageSizes: [...sizes.values()].map(({ width, height, pages }) => ({
+            pages: numbered(pages),
+            width,
+            height,
+        })),
+    };
+}
+
 /**
  * A PDF's structure: its pages' sizes, its bookmarks with their pages, and
  * what else it holds.
@@ -39,16 +82,7 @@ export const portableGetStructure = defineTool({
         "page's boxes but none of its content, so it's quick however large the document is.",
     input: z.strictObject({}),
     output: z.object({
-        pages: z.int().min(0).describe("How many pages it has."),
-        pageSizes: z
-            .array(
-                z.object({
-                    pages: pageNumbers("The pages of this size"),
-                    width: z.number(),
-                    height: z.number(),
-                }),
-            )
-            .describe("Its pages' sizes as they show, turned as they're set to be, in points, 72 to the inch."),
+        ...pagesFields,
         bookmarks: z
             .array(bookmark)
             .optional()
@@ -67,30 +101,11 @@ export const portableGetStructure = defineTool({
     run: async (session) => {
         const { portable } = session;
         const catalog = portable.model.root.dump();
-        const ids = portable.model.root.pageIds();
-        // Each page loads, its boxes and its rotation; none of its content.
-        const sizes = new Map<string, { width: number; height: number; pages: number[] }>();
-        for (const [index, id] of ids.entries()) {
-            const page = portable.model.page(id).dump();
-            if (!page) continue;
-            const { x0, y0, x1, y1 } = page.mediaBox;
-            const [across, down] = [Math.abs(x1 - x0), Math.abs(y1 - y0)];
-            // A quarter turn either way shows the page on its side.
-            const turned = page.rotation === "clockwise90" || page.rotation === "clockwise270";
-            const [width, height] = turned ? [down, across] : [across, down];
-            const key = `${width}x${height}`;
-            const size = sizes.get(key) ?? { width, height, pages: [] };
-            size.pages.push(index + 1);
-            sizes.set(key, size);
-        }
+        const { pages, pageSizes } = pagesOf(session);
         const bookmarks = catalog.outline !== null ? told(session, portable.model.outline.dump().items) : [];
         return {
-            pages: ids.length,
-            pageSizes: [...sizes.values()].map(({ width, height, pages }) => ({
-                pages: numbered(pages),
-                width,
-                height,
-            })),
+            pages,
+            pageSizes,
             ...(bookmarks.length > 0 ? { bookmarks } : {}),
             ...(catalog.acroForm !== null ? { form: true as const } : {}),
             ...(catalog.optionalContentProperties !== null ? { layers: true as const } : {}),

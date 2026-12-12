@@ -259,9 +259,11 @@ test("live: the sample workbook's cells merged, across and centered, unmerged, a
         assert.deepEqual(looks.merged, ["AB1:AD1"]);
         assert.ok(looks.formats.every(({ alignment }) => alignment.horizontal === "center"));
         const across = await callTool(session, "merge_cells", { sheet, range: "AB2:AC3", across: true });
+        assert.ok("merged" in across);
         assert.deepEqual(across.merged, ["AB2:AC2", "AB3:AC3"]);
         // An unmerge leaves the top-left cell what the merge showed.
         const unmerged = await callTool(session, "unmerge_cells", { sheet, range: "AC1:AC3" });
+        assert.ok("merged" in unmerged);
         assert.deepEqual(unmerged.merged, []);
         assert.deepEqual(
             (await callTool(session, "read_cells", { sheet, range: "AB1:AB3" })).rows.map(({ cells }) => cells),

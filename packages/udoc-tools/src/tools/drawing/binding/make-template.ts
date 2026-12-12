@@ -72,3 +72,25 @@ function trackedTags(session: WasmSession, office: OfficeBindings): string[] {
     }
     return [...tracked];
 }
+
+/** Makes a template plain again, its binding places written back as their tags: the engine's `makePlain`. */
+export function makePlain(office: OfficeBindings) {
+    return defineTool({
+        name: "make_plain",
+        description:
+            `Makes the template ${office.noun} plain again, as one step to undo: each binding place written back ` +
+            "as its tags, `{{client.name}}` say, in the text they stand in, and its sample data gone, so it's an " +
+            "ordinary document a person edits as text. make_template makes it a template again. Make it only when " +
+            "the person asks. Returns what list_bindings does, now it's plain: its tags, as text.",
+        input: z.strictObject({}),
+        output: z.object(bindingsNow(office)),
+        errors: ["not_template"],
+        readOnly: false,
+        docTypes: [office.docType],
+        run: async (session) => {
+            inState(session, office, "template", "only a template is made plain.");
+            executeAll(session, [automationEdit("makePlain")]);
+            return bindingsOf(session, office) as never;
+        },
+    });
+}
