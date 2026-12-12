@@ -166,7 +166,7 @@ test("while the editor tracks changes, every edit is a tracked change, `track` o
         context,
     );
     assert.equal(trackedIn(inserted), true);
-    const rows = await callTool(session, "add_table_rows", { at: body, table: "table" }, context);
+    const rows = await callTool(session, "insert_table_rows", { at: body, table: "table" }, context);
     assert.equal(trackedIn(rows), true);
     assert.ok("insertRows" in (inBody(commands[1])["editTable"] as { command: object }).command);
     const deleted = await callTool(
@@ -191,7 +191,7 @@ test("while the editor tracks changes, a tool Track Changes can't record refuses
         );
     const box = { at: [{ section: "section1" }] as SectionTextPath, drawings: ["box"] };
     await refused(
-        callTool(session, "add_table_columns", { at: body, table: "table" }),
+        callTool(session, "insert_table_columns", { at: body, table: "table" }),
         "untrackable",
         untrackable("insertColumns"),
     );
@@ -229,7 +229,7 @@ test("while the editor tracks changes, a tool Track Changes can't record refuses
 
     // With Track Changes off, each edits as ever.
     const off = documentOf();
-    await callTool(off.session, "add_table_columns", { at: body, table: "table" });
+    await callTool(off.session, "insert_table_columns", { at: body, table: "table" });
     assert.equal(off.commands.length, 1);
     assert.equal(revisionOf(off.commands[0]), undefined);
 });
@@ -442,10 +442,10 @@ test(
                 true,
             );
             const tabled = was.blocks.find(({ kind }) => kind === "table")!;
-            const rows = await callTool(session, "add_table_rows", { at, table: tabled.table! }, context);
+            const rows = await callTool(session, "insert_table_rows", { at, table: tabled.table! }, context);
             assert.equal(trackedIn(rows), true);
             await refused(
-                callTool(session, "add_table_columns", { at, table: tabled.table! }, context),
+                callTool(session, "insert_table_columns", { at, table: tabled.table! }, context),
                 "untrackable",
                 /`insertColumns`/u,
             );

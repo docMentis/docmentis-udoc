@@ -17,7 +17,7 @@ const newName = z.string().describe(`Its name: ${NAME_RULES}.`);
 /** The sheets a tool acts on, by name. */
 const sheetsGiven = z.array(z.string()).min(1).describe("The names of the sheets, as get_structure gives them.");
 
-/** A sheet, as a tool that moves or adds one gives it back. */
+/** A sheet, as a tool that moves or inserts one gives it back. */
 const sheetOutput = z.object({
     n: z.int().min(1).describe("Its number now, counting from 1, in tab order."),
     name: z.string().describe("Its name."),
@@ -26,11 +26,11 @@ const sheetOutput = z.object({
 /** Refused where no sheet would be left to show, as Excel refuses. */
 const LAST_VISIBLE = "Refused where it would leave no sheet visible, as Excel refuses.";
 
-/** An empty worksheet, added as Excel's Insert Sheet adds one. */
-export const spreadsheetAddSheet = defineTool({
-    name: "add_sheet",
+/** An empty worksheet, inserted as Excel's Insert Sheet inserts one. */
+export const spreadsheetInsertSheet = defineTool({
+    name: "insert_sheet",
     description:
-        "Adds an empty worksheet, as one step to undo, as Excel's Insert Sheet does. The sheets from where it " +
+        "Inserts an empty worksheet, as one step to undo, as Excel's Insert Sheet does. The sheets from where it " +
         `goes on move along one. A name breaking Excel's rules for one, ${NAME_RULES}, is refused. Returns its number and ` +
         "name: set_cells fills it.",
     input: z.strictObject({
@@ -45,7 +45,7 @@ export const spreadsheetAddSheet = defineTool({
         const index = Math.min((at ?? Infinity) - 1, sheets.length);
         const outcome = workbookEdit(session, { createWorksheet: { index, ...(name !== undefined ? { name } : {}) } });
         const [id] = sheetsInserted(outcome);
-        if (id === undefined) throw new Error("the engine added no sheet");
+        if (id === undefined) throw new Error("the engine inserted no sheet");
         return numbered(session, [id])[0]!;
     },
 });

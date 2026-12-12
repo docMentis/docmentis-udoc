@@ -86,8 +86,8 @@ test("a Word table's cells are set, its rows and columns inserted and deleted, a
         ),
     });
     assert.equal(version, VERSION);
-    await callTool(session, "add_table_rows", { ...at, row: 2 });
-    await callTool(session, "add_table_columns", { ...at });
+    await callTool(session, "insert_table_rows", { ...at, row: 2 });
+    await callTool(session, "insert_table_columns", { ...at });
     await callTool(session, "delete_table_rows", { ...at, rows: [1] });
     await callTool(session, "delete_table_columns", { ...at, columns: [2] });
     const edits = tableEdits(commands) as Record<string, { rows?: unknown[]; index?: number }>[];
@@ -164,12 +164,12 @@ test("a section, a table or a row there isn't is refused, and nothing is edited"
         });
     };
     await refused(
-        callTool(session, "add_table_rows", { at: [{ section: "section9" }], table: "table" }),
+        callTool(session, "insert_table_rows", { at: [{ section: "section9" }], table: "table" }),
         "no_section",
         /no section with the id section9/u,
     );
     await refused(
-        callTool(session, "add_table_columns", { at: [{ section: "section0" }], table: "x" }),
+        callTool(session, "insert_table_columns", { at: [{ section: "section0" }], table: "x" }),
         "no_table",
         /^Section section0's text has no table with the id x/u,
     );
@@ -311,8 +311,8 @@ test("live: a Word table filled, grown, formatted and shrunk, each one step, the
         const at = { at: [{ section }] as SectionTextPath, table: "0-2a" };
 
         await callTool(session, "set_table_cells", { ...at, cells: [{ row: 2, column: 1, text: "Artemis I" }] });
-        await callTool(session, "add_table_rows", { ...at, row: 2 });
-        const table = texts((await callTool(session, "add_table_columns", { ...at })).table.cells!);
+        await callTool(session, "insert_table_rows", { ...at, row: 2 });
+        const table = texts((await callTool(session, "insert_table_columns", { ...at })).table.cells!);
         assert.deepEqual([table.length, table[0]!.length], [7, 5]);
         assert.deepEqual(table[1], ["", "", "", "", ""]);
         assert.equal(table[2]![0], "Artemis I");

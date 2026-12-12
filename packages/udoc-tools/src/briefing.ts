@@ -97,7 +97,7 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
         edits:
             "You can insert tables, and change its text and how it looks, its tables and its speaker notes; where " +
             "its shapes are and their size, fill, outline and outline's shape, and hide or delete them; and its " +
-            "slides: add, copy, move, delete and hide them, and put them on another layout. You can't yet add a " +
+            "slides: insert, copy, move, delete and hide them, and put them on another layout. You can't yet add a " +
             "shape, a picture or a chart, change a slide's background, the theme, the slide master or the " +
             "layouts, or edit a " +
             "chart, SmartArt, animations or transitions. You can make it a template, bind a template's text, table " +
@@ -142,7 +142,7 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "display, with their formulas, read_cell_properties how they're formatted, with the columns' widths " +
             "and the rows' heights, and render_range shows how a range looks, with the charts and pictures over it.",
         edits:
-            "You can add, rename, move, hide and delete its sheets; write its cells, values and formulas, as " +
+            "You can insert, rename, move, hide and delete its sheets; write its cells, values and formulas, as " +
             "typed into them; set and clear how they look, their number format, font, fill, borders and " +
             "alignment; merge and unmerge them; insert and delete its rows and columns, and set how wide and " +
             "tall they are; and leave comments on its cells and answer them. You can't yet add or change its " +

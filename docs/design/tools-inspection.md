@@ -150,6 +150,16 @@ text too.
 what_changed, deferred, would be the one exception: list_changes would fit,
 but in a Word document "changes" are its tracked changes.
 
+An editing tool that makes something new says by its verb whether it goes
+at a place in the document's order:
+
+- **insert**: at a place the tool takes, what's after it moving along:
+  insert_text, insert_table, insert_rows, insert_columns, insert_table_rows,
+  insert_table_columns, insert_slide, insert_sheet. The offsets and numbers
+  after it change, so an address read before may now name something else.
+- **add**: attached to what's there, nothing moving: add_comment,
+  add_comment_reply, add_binding_option.
+
 Each doc type reads its content in its own unit: read_slides, read_text,
 read_cells, read_pages. read_text is Word's alone, Word being the one doc type
 whose content is a run of text longer than an answer, reached by place. A

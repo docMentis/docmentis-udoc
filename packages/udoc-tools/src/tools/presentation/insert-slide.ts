@@ -5,11 +5,11 @@ import { shapesOf } from "../../shapes.ts";
 import { defineTool } from "../../tool.ts";
 import { insertedSlides, layoutList, layoutNamed, numbered } from "./slides.ts";
 
-/** A new slide, built on a slide layout, as the editor's New Slide adds one. */
-export const presentationAddSlide = defineTool({
-    name: "add_slide",
+/** A new slide, built on a slide layout, as the editor's New Slide inserts one. */
+export const presentationInsertSlide = defineTool({
+    name: "insert_slide",
     description:
-        "Adds a slide, as one step to undo, as the editor's New Slide does: built on a slide layout, with the " +
+        "Inserts a slide, as one step to undo, as the editor's New Slide does: built on a slide layout, with the " +
         "layout's placeholders for its title, its body and the like, empty, for replace_text to fill. The " +
         "slides from where it goes on move down one. Returns its number, its id and its placeholders.",
     input: z.strictObject({
@@ -56,7 +56,7 @@ export const presentationAddSlide = defineTool({
             presentation: { editSlide: { command: { createSlide: { index, ...named } } } },
         });
         const [id] = insertedSlides(outcome);
-        if (id === undefined) throw new Error("the engine added no slide");
+        if (id === undefined) throw new Error("the engine inserted no slide");
         const tree = model.shapeTree({ slide: id }).dump();
         const shapes = [...(tree ? shapesOf(tree) : [])].map(({ id, nonVisual }) => ({
             id,

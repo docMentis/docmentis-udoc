@@ -334,7 +334,7 @@ test("live: the sample workbook's columns widened and rows sized, one fitting it
             { rows: "30:30", height: 20 },
         ]);
         // On a new sheet, a row with none of its own fits its wrapped lines.
-        await callTool(session, "add_sheet", { name: "Notes" });
+        await callTool(session, "insert_sheet", { name: "Notes" });
         await wrapped("Notes", "A1");
         const { text } = await callTool(session, "read_cell_properties", { sheet: "Notes", range: "A1" });
         const lines = text?.["A1"]?.lines ?? 1;

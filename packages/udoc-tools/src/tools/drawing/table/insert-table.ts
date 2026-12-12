@@ -62,7 +62,7 @@ export function insertTable<
         description:
             `Inserts a table ${inserting.where} Its cells hold the text \`rows\` gives, a paragraph per line, ` +
             "as set_table_cells writes it, all one step to undo. Returns the table as " +
-            `${office.reads} gives it, laid out. set_table_cells, add_table_rows, add_table_columns and the ` +
+            `${office.reads} gives it, laid out. set_table_cells, insert_table_rows, insert_table_columns and the ` +
             `cell properties tools change it after, and ${office.deletes}.`,
         input: z.strictObject({
             ...inserting.place,

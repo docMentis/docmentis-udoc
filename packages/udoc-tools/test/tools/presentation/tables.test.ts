@@ -3,8 +3,8 @@
  * named for, run on a table shape: `insert_table` puts the table Insert Table
  * makes on top of a slide's shapes, its box as given, its cells filled, as
  * one step; `set_table_cells` rewrites each cell
- * given, the last text given a cell, as one step; `add_table_rows` and
- * `add_table_columns` insert rows and columns like those beside them, ids
+ * given, the last text given a cell, as one step; `insert_table_rows` and
+ * `insert_table_columns` insert rows and columns like those beside them, ids
  * minted, nothing selected; `delete_table_rows` and `delete_table_columns`
  * delete each once, never the whole table; the cells' character and paragraph
  * properties patched, a block of cells or every one; cells, tables and
@@ -100,10 +100,10 @@ test("cells are each rewritten, a cell given twice to its last text, all one ste
 
 test("rows and columns are inserted like those beside them, ids minted, nothing selected", async () => {
     const { session, commands, selected } = slideOf();
-    await callTool(session, "add_table_rows", { at: [{ slide: "s1" }], table: "tbl" });
-    await callTool(session, "add_table_rows", { at: [{ slide: "s1" }], table: "tbl", row: 1, count: 2 });
-    await callTool(session, "add_table_columns", { at: [{ slide: "s1" }], table: "tbl", column: 2 });
-    await callTool(session, "add_table_columns", { at: [{ slide: "s1" }], table: "tbl", column: 9, count: 2 });
+    await callTool(session, "insert_table_rows", { at: [{ slide: "s1" }], table: "tbl" });
+    await callTool(session, "insert_table_rows", { at: [{ slide: "s1" }], table: "tbl", row: 1, count: 2 });
+    await callTool(session, "insert_table_columns", { at: [{ slide: "s1" }], table: "tbl", column: 2 });
+    await callTool(session, "insert_table_columns", { at: [{ slide: "s1" }], table: "tbl", column: 9, count: 2 });
     const empty = (story: string) => ({
         body: {
             content: {
@@ -262,11 +262,11 @@ test("a cell, a table or a slide there isn't is refused, and nothing is edited",
         "no column 4",
     );
     await refused(
-        callTool(session, "add_table_rows", { at: [{ slide: "s1" }], table: "box" }),
+        callTool(session, "insert_table_rows", { at: [{ slide: "s1" }], table: "box" }),
         "no_table",
         "^Shape box isn't a table",
     );
-    await refused(callTool(session, "add_table_columns", { at: [{ slide: "s1" }], table: "x" }), "no_shape", "id x");
+    await refused(callTool(session, "insert_table_columns", { at: [{ slide: "s1" }], table: "x" }), "no_shape", "id x");
     await refused(
         callTool(session, "delete_table_rows", { at: [{ slide: "s9" }], table: "tbl", rows: [1] }),
         "no_slide",
@@ -471,10 +471,10 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
         ]);
         assert.deepEqual(set.table.cells![1]![1]!.at, [{ slide }, { table: shape, row: 2, column: 2 }]);
         assert.equal(set.version, session.frontier());
-        await callTool(session, "add_table_rows", { at: [{ slide }], table: shape, row: 2, count: 2 });
+        await callTool(session, "insert_table_rows", { at: [{ slide }], table: shape, row: 2, count: 2 });
         assert.deepEqual(
             texts(
-                (await callTool(session, "add_table_columns", { at: [{ slide }], table: shape, column: 1 })).table
+                (await callTool(session, "insert_table_columns", { at: [{ slide }], table: shape, column: 1 })).table
                     .cells!,
             ),
             [

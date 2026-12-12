@@ -1,5 +1,5 @@
 /**
- * `add_sheet`, `rename_sheet`, `move_sheets`, `delete_sheets` and
+ * `insert_sheet`, `rename_sheet`, `move_sheets`, `delete_sheets` and
  * `set_sheets_hidden` in a workbook: each one workbook command on the sheets
  * named, by their ids, each once; an add answered with its number and name,
  * a move with their numbers; a hide changing only the sheets it changes;
@@ -62,15 +62,15 @@ function sales(): SheetEntry[] {
 
 test("a sheet is added where it's to go, as one command, and answered with its number and name", async () => {
     const { session, executed } = workbook(sales());
-    assert.deepEqual(await callTool(session, "add_sheet", { name: "Summary", at: 2 }), {
+    assert.deepEqual(await callTool(session, "insert_sheet", { name: "Summary", at: 2 }), {
         n: 2,
         name: "Summary",
         version: VERSION,
     });
     // After the last, past it too, the engine naming it.
     const after = workbook(sales());
-    assert.deepEqual(await callTool(after.session, "add_sheet", {}), { n: 5, name: "Sheet5", version: VERSION });
-    await callTool(after.session, "add_sheet", { at: 99, name: "End" });
+    assert.deepEqual(await callTool(after.session, "insert_sheet", {}), { n: 5, name: "Sheet5", version: VERSION });
+    await callTool(after.session, "insert_sheet", { at: 99, name: "End" });
     assert.deepEqual(
         [...executed, ...after.executed],
         [
@@ -133,7 +133,7 @@ test("names no sheet has are refused, each named, nothing done", async () => {
     for (const [tool, input] of [
         ["delete_sheets", { sheets: [] }],
         ["move_sheets", { sheets: ["Sales"], to: 0 }],
-        ["add_sheet", { at: 0 }],
+        ["insert_sheet", { at: 0 }],
         ["rename_sheet", { sheet: "Sales" }],
     ] as const) {
         await assert.rejects(callTool(session, tool, input as never), { code: "invalidRequest" }, tool);
@@ -156,12 +156,12 @@ test(
                     formulas,
                 ]);
             assert.deepEqual(await tabs(), ["6-Month Schedule"]);
-            assert.deepEqual(await callTool(session, "add_sheet", { name: "Summary" }), {
+            assert.deepEqual(await callTool(session, "insert_sheet", { name: "Summary" }), {
                 n: 2,
                 name: "Summary",
                 version: session.frontier(),
             });
-            assert.equal((await callTool(session, "add_sheet", { at: 1 })).name, "Sheet1");
+            assert.equal((await callTool(session, "insert_sheet", { at: 1 })).name, "Sheet1");
             await callTool(session, "set_cells", {
                 sheet: "Summary",
                 at: "A1",
@@ -180,7 +180,7 @@ test(
             // taken in another case, and no sheet left to show.
             for (const [tool, input, message] of [
                 ["rename_sheet", { sheet: "Summary", name: "Q1/Q2" }, /can't hold/u],
-                ["add_sheet", { name: "schedule" }, /already named/u],
+                ["insert_sheet", { name: "schedule" }, /already named/u],
                 ["set_sheets_hidden", { sheets: ["Summary", "Schedule"], hidden: true }, /at least one visible/u],
                 ["delete_sheets", { sheets: ["Summary", "Schedule"] }, /at least one visible/u],
             ] as const) {

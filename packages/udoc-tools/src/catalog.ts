@@ -20,7 +20,7 @@ import { portableGetStructure } from "./tools/portable/get-structure.ts";
 import { portableReadPages } from "./tools/portable/read-pages.ts";
 import { portableRenderPages } from "./tools/portable/render-pages.ts";
 import { portableRenderRect } from "./tools/portable/render-rect.ts";
-import { presentationAddSlide } from "./tools/presentation/add-slide.ts";
+import { presentationInsertSlide } from "./tools/presentation/insert-slide.ts";
 import { presentationBindings } from "./tools/presentation/bindings.ts";
 import { presentationComments } from "./tools/presentation/comments.ts";
 import { presentationDeleteSlides } from "./tools/presentation/delete-slides.ts";
@@ -51,7 +51,7 @@ import { spreadsheetReadCells } from "./tools/spreadsheet/read-cells.ts";
 import { spreadsheetRenderRange } from "./tools/spreadsheet/render-range.ts";
 import { spreadsheetSetCells } from "./tools/spreadsheet/set-cells.ts";
 import {
-    spreadsheetAddSheet,
+    spreadsheetInsertSheet,
     spreadsheetDeleteSheets,
     spreadsheetMoveSheets,
     spreadsheetRenameSheet,
@@ -140,13 +140,13 @@ const CATALOG = [
     presentationSetShapeBox,
     ...shapeTools(presentationShapes),
     ...shapeTools(wordprocessingShapes),
-    presentationAddSlide,
+    presentationInsertSlide,
     presentationDuplicateSlides,
     presentationMoveSlides,
     presentationDeleteSlides,
     presentationSetSlidesHidden,
     presentationSetSlidesLayout,
-    spreadsheetAddSheet,
+    spreadsheetInsertSheet,
     spreadsheetRenameSheet,
     spreadsheetMoveSheets,
     spreadsheetDeleteSheets,

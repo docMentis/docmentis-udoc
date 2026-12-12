@@ -196,8 +196,8 @@ listed once, by package. Its major and minor version are those of the
 - `merge_cells` and `unmerge_cells` merge a block of a workbook sheet's
   cells, as Excel's Merge Cells, Merge Across and Merge & Center do, and
   take merges away, as Unmerge Cells does.
-- `add_sheet`, `rename_sheet`, `move_sheets`, `set_sheets_hidden` and
-  `delete_sheets` add, rename, move, hide and delete a workbook's sheets, as
+- `insert_sheet`, `rename_sheet`, `move_sheets`, `set_sheets_hidden` and
+  `delete_sheets` insert, rename, move, hide and delete a workbook's sheets, as
   Excel's sheet tab does, formulas following a renamed sheet and referring
   to `#REF!` for a deleted one.
 - `insert_table` inserts a table in a presentation or a Word document, its
@@ -205,6 +205,15 @@ listed once, by package. Its major and minor version are those of the
   slide where it's told or centred, and at a place in a Word document's
   body, as a tracked change with `track`. Before, the agent could only change
   the tables a document already had.
+
+#### Changed
+
+- `add_slide`, `add_table_rows` and `add_table_columns` are now
+  `insert_slide`, `insert_table_rows` and `insert_table_columns`, under the
+  old names no longer. A tool that makes something at a place in the
+  document's order, moving what's after it along, is named `insert_`, as
+  `insert_text` and `insert_rows` are; `add_` is left to what's attached
+  without moving anything: a comment, a reply, a binding option.
 
 ## [0.9.1] - 2026-12-11
 

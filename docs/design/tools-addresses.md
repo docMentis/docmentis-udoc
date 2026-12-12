@@ -75,15 +75,15 @@ Replacing `Q3` in cell 2, 1 of a table in cell 3, 2 of a Word table:
   "quote": "Q3", "paragraphs": [{ "text": "Q4" }] }
 ```
 
-| Tools                     | Input                                                     |
-| ------------------------- | --------------------------------------------------------- |
-| text tools, `add_comment` | `at`, to a text; `start`, `end`, `quote`                  |
-| table tools               | `at`, to what holds the table; `table`                    |
-| shape tools               | `at`, to what holds them; `shapes`, or `drawings` in Word |
-| `set_shape_box`           | `at`, to the slide; `shape`                               |
-| `add_table_rows`, columns | `row` and `column` for where they go, once `at`           |
-| slide tools               | `slides`, as today                                        |
-| the rest of comment tools | `slide` in a presentation, nothing in Word, as today      |
+| Tools                        | Input                                                     |
+| ---------------------------- | --------------------------------------------------------- |
+| text tools, `add_comment`    | `at`, to a text; `start`, `end`, `quote`                  |
+| table tools                  | `at`, to what holds the table; `table`                    |
+| shape tools                  | `at`, to what holds them; `shapes`, or `drawings` in Word |
+| `set_shape_box`              | `at`, to the slide; `shape`                               |
+| `insert_table_rows`, columns | `row` and `column` for where they go, once `at`           |
+| slide tools                  | `slides`, as today                                        |
+| the rest of comment tools    | `slide` in a presentation, nothing in Word, as today      |
 
 ## What the reads give
 
