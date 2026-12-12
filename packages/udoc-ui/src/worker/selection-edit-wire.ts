@@ -73,4 +73,5 @@ const FAMILY_WRAPS: Record<UDocType, Partial<Record<SelectionEditFamily, readonl
     },
     wordprocessing: { section: [newtype("section")], ...drawing(newtype("common")) },
     spreadsheet: { worksheet: [field("worksheet")] },
+    project: {},
 };

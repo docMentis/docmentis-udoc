@@ -69,6 +69,7 @@ import { createContextMenu } from "./components/ContextMenu.js";
 import { createFloatingToolbar } from "./components/FloatingToolbar.js";
 import { createLeftPanel } from "./components/LeftPanel.js";
 import { createNotesPane } from "./components/NotesPane.js";
+import { createGanttPane } from "./components/GanttPane.js";
 import { createFormulaBar } from "./components/FormulaBar.js";
 import { SCROLLBAR_THICKNESS_PX, visibleSpan } from "./components/Scrollbar.js";
 import { cellKeyAction } from "./cell-keys.js";
@@ -99,7 +100,7 @@ import { createSlideShowSetupModal } from "./components/SlideShowSetupModal.js";
 import { createDelimiterModal } from "./components/DelimiterModal.js";
 import { createPasswordModal } from "./components/PasswordModal.js";
 import { createPrintModal } from "./components/PrintModal.js";
-import { createScrollbar } from "./components/Scrollbar.js";
+import { createScrollbar, scrollbarShown } from "./components/Scrollbar.js";
 import { createPerfHud } from "./components/PerfHud.js";
 import { fetchCutLogs, joinCollaboration, webSocketChannel } from "./collaboration.js";
 import type { Collaboration, CollaborationEvent, OpenChannel } from "./collaboration.js";
@@ -1082,7 +1083,14 @@ export function mountUIShell(
         pointerMove: (x, y) => sharePointer({ x, y }),
         pointerLeave: () => sharePointer(null),
     });
-    canvas.mount(viewportSlot, store);
+    // The canvas, and beside it while a schedule shows, its Gantt pane: a
+    // second viewer on the document, whose rows scroll down with the table's.
+    const panes = document.createElement("div");
+    panes.className = "udoc-ui__panes";
+    viewportSlot.appendChild(panes);
+    canvas.mount(panes, store);
+    const ganttPane = createGanttPane(i18n, client);
+    ganttPane.mount(panes, canvas.el.parentElement!, store);
 
     // The extension documents — those the host registered, then the built-in
     // ones: Canva and Google, asked first as they know a link by its address,
@@ -1614,7 +1622,8 @@ export function mountUIShell(
     // canvas host's right and bottom edges. Whether they lie over the document
     // or in a strip the engine keeps clear for them is the doc type's call (the
     // profile's `scrollbarGutters`; see the canvas's `applyScrollbarMode`).
-    const vScrollbar = createScrollbar("y");
+    // A schedule's vertical bar is its Gantt pane's, at the far right.
+    const vScrollbar = createScrollbar("y", (s) => s.docType !== "project" && scrollbarShown(s, "y"));
     vScrollbar.mount(canvas.el, store);
     const hScrollbar = createScrollbar("x");
     hScrollbar.mount(canvas.el, store);
@@ -2011,6 +2020,8 @@ export function mountUIShell(
         // the presenter view.
         notesPane.setBackdrop(color, isDark);
         slideShow.setBackdrop(color, isDark);
+        // A schedule's Gantt, beside its table.
+        ganttPane.setBackdrop(color);
     }
     const unsubPagelessBackdrop = subscribeSelector(store, showsPageless, () =>
         syncBackdrop(resolveIsDark(store.getState().theme)),
@@ -2082,6 +2093,7 @@ export function mountUIShell(
         const margin = resolveColor("var(--udoc-color-surface)");
         if (band && text && highlight && grid && range && margin) {
             canvas.setGuideColors({ band, text, highlight, grid, range, margin });
+            ganttPane.setGuideColors({ band, text, highlight, grid, range, margin });
         }
     }
     let systemDarkQuery: MediaQueryList | null = null;
@@ -5177,6 +5189,7 @@ export function mountUIShell(
         floatingToolbar.destroy();
         sheetTabs.destroy();
         notesPane.destroy();
+        ganttPane.destroy();
         formulaBar.destroy();
         statusBar.destroy();
         for (const tether of tethers) tether.destroy();

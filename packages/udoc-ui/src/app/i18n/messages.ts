@@ -45,6 +45,8 @@ export interface Messages {
     "shell.regionSearchComments": string;
     /** Speaker notes */
     "shell.regionNotes": string;
+    /** Gantt — a schedule's pane of bars on a timescale, beside its table */
+    "shell.regionGantt": string;
 
     // Toolbar
     /** Document toolbar */
@@ -499,6 +501,23 @@ export interface Messages {
     // Notes pane
     /** Resize notes */
     "notes.resizeHandle": string;
+
+    // A schedule's table and Gantt
+    /** Resize table — the splitter between a schedule's table and its Gantt */
+    "gantt.resizeHandle": string;
+    /** ID — the column of a task's ID */
+    "schedule.columnId": string;
+    /** Name — the column of a task's name */
+    "schedule.columnName": string;
+    /** Duration */
+    "schedule.columnDuration": string;
+    /** Start — the column of a task's start date */
+    "schedule.columnStart": string;
+    /** Finish — the column of a task's finish date */
+    "schedule.columnFinish": string;
+    /** Q{quarter} — a quarter of a year in a Gantt's timescale, `{quarter}`
+     *  `1` to `4` */
+    "schedule.quarter": string;
 
     // Presentation
     /** End of presentation, click to exit. — over the black past a

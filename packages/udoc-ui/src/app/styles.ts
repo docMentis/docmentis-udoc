@@ -2883,6 +2883,54 @@ export const uiStyles = css`
         top: 0;
         left: 0;
     }
+    /* The canvas and, beside it while a schedule shows, its Gantt pane
+   (GanttPane), which sizes the canvas's grid to the table's width. */
+    .udoc-ui-root .udoc-ui__panes {
+        flex: 1 1 auto;
+        display: flex;
+        min-width: 0;
+        min-height: 0;
+    }
+    /* A schedule's Gantt: a viewport grid of its own, its timescale band
+   across the top, taking what the table leaves. */
+    .udoc-ui-root .udoc-ui__gantt {
+        flex: 1 1 0;
+        width: auto;
+        border-left: 1px solid var(--udoc-color-outline-variant);
+    }
+    .udoc-ui-root .udoc-ui__gantt-host {
+        grid-column: 2;
+        grid-row: 2;
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        background: var(--udoc-canvas-background);
+        /* Its scroll is synthetic, as the canvas's is. */
+        touch-action: none;
+    }
+    .udoc-ui-root .udoc-ui__gantt-canvas {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+    }
+    /* The splitter along its left edge, which sets the table's width. */
+    .udoc-ui-root .udoc-ui__gantt-splitter {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 6px;
+        cursor: col-resize;
+        z-index: 4;
+        outline: none;
+    }
+    .udoc-ui-root .udoc-ui__gantt-splitter:hover,
+    .udoc-ui-root .udoc-ui__gantt-splitter:focus-visible,
+    .udoc-ui-root .udoc-ui__gantt--resizing .udoc-ui__gantt-splitter {
+        background: var(--udoc-state-selected);
+    }
     /* In the dark theme the notes show inverted, their dark text light, hues
    kept: the pane hands the engine its ground inverted to match (NotesPane's
    setBackdrop), so the ground still shows as the canvas's. */

@@ -25,6 +25,7 @@ export const zhCN: Messages = {
     "shell.regionDocument": "文档",
     "shell.regionSearchComments": "搜索与批注",
     "shell.regionNotes": "演讲者备注",
+    "shell.regionGantt": "甘特图",
 
     // Toolbar
     "toolbar.label": "文档工具栏",
@@ -271,6 +272,15 @@ export const zhCN: Messages = {
 
     // Notes pane
     "notes.resizeHandle": "调整备注大小",
+
+    // A schedule's table and Gantt
+    "gantt.resizeHandle": "调整表格大小",
+    "schedule.columnId": "标识号",
+    "schedule.columnName": "名称",
+    "schedule.columnDuration": "工期",
+    "schedule.columnStart": "开始时间",
+    "schedule.columnFinish": "完成时间",
+    "schedule.quarter": "第{quarter}季度",
 
     // Presentation
     "slideShow.end": "演示结束，单击鼠标退出。",

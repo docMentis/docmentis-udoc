@@ -56,8 +56,11 @@ export function thumbPlacement(
  * corner the other would cross.
  *
  * One factory per axis; both share the geometry math via the `Axis` switch.
+ * `shows` says when it shows, {@link scrollbarShown} unless a host moves the
+ * bar elsewhere — a schedule's vertical bar is its Gantt pane's, at the far
+ * right, not its table's.
  */
-export function createScrollbar(axis: Axis) {
+export function createScrollbar(axis: Axis, shows: (s: UIState) => boolean = (s) => scrollbarShown(s, axis)) {
     const track = document.createElement("div");
     track.className = `udoc-ui__scrollbar udoc-ui__scrollbar--${axis}`;
     const thumb = document.createElement("div");
@@ -76,7 +79,9 @@ export function createScrollbar(axis: Axis) {
         host.appendChild(track);
 
         const apply = () => layout(store.getState());
-        cleanups.push(subscribeSelector(store, (s) => geom(s, axis, pane), apply, { equality: shallowGeomEqual }));
+        cleanups.push(
+            subscribeSelector(store, (s) => geom(s, axis, pane, shows), apply, { equality: shallowGeomEqual }),
+        );
         const observer = new ResizeObserver(() => {
             const { width, height } = host.getBoundingClientRect();
             pane = { width, height };
@@ -98,7 +103,7 @@ export function createScrollbar(axis: Axis) {
             // grows as you drag toward empty grid, so recomputing it mid-drag
             // would accelerate under the finger; the frozen travel/range keep the
             // drag linear and hold it within the data (to reach empty grid, wheel).
-            const startG = geom(store.getState(), axis, pane);
+            const startG = geom(store.getState(), axis, pane, shows);
             const startTravel = startG.travelPx;
 
             const onMove = (e: PointerEvent) => {
@@ -126,7 +131,7 @@ export function createScrollbar(axis: Axis) {
             if (ev.target === thumb) return;
             const rect = track.getBoundingClientRect();
             const pos = axis === "y" ? ev.clientY - rect.top : ev.clientX - rect.left;
-            const g = geom(store.getState(), axis, pane);
+            const g = geom(store.getState(), axis, pane, shows);
             const page = g.visibleDoc * 0.9 * (pos > g.thumbStartPx + g.thumbPx / 2 ? 1 : -1);
             store.dispatch(
                 axis === "y" ? { type: "SCROLL_BY", dx: 0, dy: page } : { type: "SCROLL_BY", dx: page, dy: 0 },
@@ -137,7 +142,7 @@ export function createScrollbar(axis: Axis) {
     }
 
     function layout(s: UIState): void {
-        const g = geom(s, axis, pane);
+        const g = geom(s, axis, pane, shows);
         const visible = g.shown && g.trackPx > 0;
         track.style.display = visible ? "" : "none";
         if (!visible) return;
@@ -181,8 +186,9 @@ interface PaneSize {
     height: number;
 }
 
-/** The bar along `axis` over a pane `pane` — the store's viewport if unmeasured. */
-function geom(s: UIState, axis: Axis, pane: PaneSize | null): Geom {
+/** The bar along `axis` over a pane `pane` — the store's viewport if
+ *  unmeasured — showing where `shows` says. */
+function geom(s: UIState, axis: Axis, pane: PaneSize | null, shows: (s: UIState) => boolean): Geom {
     const { width, height } = pane ?? { width: s.viewportWidth, height: s.viewportHeight };
     const viewportPx = axis === "y" ? height : width;
     const scroll = axis === "y" ? s.scrollY : s.scrollX;
@@ -203,7 +209,7 @@ function geom(s: UIState, axis: Axis, pane: PaneSize | null): Geom {
     const trackPx = viewportPx - (scrollbarShown(s, other) ? SCROLLBAR_THICKNESS_PX : 0);
     const fraction = content > 0 ? Math.min(1, visibleDoc / content) : 1;
     const { thumbPx, thumbStartPx, travelPx } = thumbPlacement(trackPx, fraction, scroll, maxScroll);
-    return { shown: scrollbarShown(s, axis), trackPx, thumbPx, thumbStartPx, travelPx, visibleDoc, maxScroll };
+    return { shown: shows(s), trackPx, thumbPx, thumbStartPx, travelPx, visibleDoc, maxScroll };
 }
 
 /**

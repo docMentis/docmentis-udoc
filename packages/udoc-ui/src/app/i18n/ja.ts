@@ -25,6 +25,7 @@ export const ja: Messages = {
     "shell.regionDocument": "文書",
     "shell.regionSearchComments": "検索とコメント",
     "shell.regionNotes": "ノート",
+    "shell.regionGantt": "ガント チャート",
 
     // Toolbar
     "toolbar.label": "文書ツールバー",
@@ -271,6 +272,15 @@ export const ja: Messages = {
 
     // Notes pane
     "notes.resizeHandle": "ノートのサイズ変更",
+
+    // A schedule's table and Gantt
+    "gantt.resizeHandle": "表のサイズ変更",
+    "schedule.columnId": "ID",
+    "schedule.columnName": "名前",
+    "schedule.columnDuration": "期間",
+    "schedule.columnStart": "開始日",
+    "schedule.columnFinish": "終了日",
+    "schedule.quarter": "第{quarter}四半期",
 
     // Presentation
     "slideShow.end": "発表の最後です。クリックすると終了します。",

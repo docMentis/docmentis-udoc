@@ -747,10 +747,11 @@ function emitPageViews(s: WasmSession, v: number, frame = false): void {
     // The guide render list (ruler / row-column headers) for this frame, pulled
     // beside the view state so the bands track scroll/zoom — and the selection,
     // whose text frame the ruler counts from. Already CSS px — the wasm boundary
-    // divides out the dpr. `null` for a doc with no chrome, and in an added
-    // viewer, which draws no bands. Its JSON is cached so a later presence-only
-    // select can tell whether the guide moved (`refreshChrome`).
-    const guide = v === VIEWER ? (s.guide(v) ?? null) : null;
+    // divides out the dpr. `null` for a doc with no chrome; an added viewer's
+    // is its own, a schedule's Gantt pane's timescale. The main viewer's JSON
+    // is cached so a later presence-only select can tell whether the guide
+    // moved (`refreshChrome`).
+    const guide = s.guide(v) ?? null;
     if (v === VIEWER) lastGuideKey = guide === null ? null : JSON.stringify(guide);
     // The box this frame repainted ([x, y, w, h] CSS px, empty when it painted
     // nothing) — the developer repaint-area overlay's source. Four numbers on a
@@ -3051,6 +3052,21 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 // A pure read of the deck's root. None with no open /
                 // non-presentation doc.
                 reply(id, session ? slideCount(session) : 0);
+                break;
+            }
+            case "setDayWidth": {
+                // A schedule's Gantt alone: what else is open has none.
+                if (session?.docType() === "project") {
+                    session.project.setDayWidth(msg.dayWidth);
+                    scheduleFrame();
+                }
+                break;
+            }
+            case "ganttOpening": {
+                // A read of the Gantt as laid out: none before a viewer lays
+                // it out, nor for what else is open.
+                const open = session;
+                reply(id, open?.docType() === "project" ? (open.project.ganttOpening() ?? null) : null);
                 break;
             }
             case "slideId": {

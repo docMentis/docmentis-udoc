@@ -25,6 +25,7 @@ export const ko: Messages = {
     "shell.regionDocument": "문서",
     "shell.regionSearchComments": "검색 및 메모",
     "shell.regionNotes": "슬라이드 노트",
+    "shell.regionGantt": "간트 차트",
 
     // Toolbar
     "toolbar.label": "문서 도구 모음",
@@ -271,6 +272,15 @@ export const ko: Messages = {
 
     // Notes pane
     "notes.resizeHandle": "슬라이드 노트 크기 조정",
+
+    // A schedule's table and Gantt
+    "gantt.resizeHandle": "표 크기 조정",
+    "schedule.columnId": "ID",
+    "schedule.columnName": "이름",
+    "schedule.columnDuration": "기간",
+    "schedule.columnStart": "시작",
+    "schedule.columnFinish": "완료",
+    "schedule.quarter": "{quarter}분기",
 
     // Presentation
     "slideShow.end": "발표의 끝입니다. 클릭하면 끝납니다.",

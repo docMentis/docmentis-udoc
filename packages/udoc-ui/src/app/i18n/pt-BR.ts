@@ -25,6 +25,7 @@ export const ptBR: Messages = {
     "shell.regionDocument": "Documento",
     "shell.regionSearchComments": "Pesquisa e comentários",
     "shell.regionNotes": "Anotações do orador",
+    "shell.regionGantt": "Gráfico de Gantt",
 
     // Toolbar
     "toolbar.label": "Barra de ferramentas do documento",
@@ -271,6 +272,15 @@ export const ptBR: Messages = {
 
     // Notes pane
     "notes.resizeHandle": "Redimensionar anotações",
+
+    // A schedule's table and Gantt
+    "gantt.resizeHandle": "Redimensionar tabela",
+    "schedule.columnId": "Id",
+    "schedule.columnName": "Nome",
+    "schedule.columnDuration": "Duração",
+    "schedule.columnStart": "Início",
+    "schedule.columnFinish": "Término",
+    "schedule.quarter": "T{quarter}",
 
     // Presentation
     "slideShow.end": "Fim da apresentação. Clique para sair.",

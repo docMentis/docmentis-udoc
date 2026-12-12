@@ -118,6 +118,10 @@ export type {
 // without the `kind` tag; recover the tagged per-kind shapes the band renderer
 // takes by narrowing on `type` (still the one `Guide` source, not a shadow).
 export type HeaderGuide = Extract<Guide, { type: "header" }>;
+/** A schedule table's column titles, as its header band draws them. */
+export type ColumnsGuide = Extract<Guide, { type: "columns" }>;
+/** A schedule Gantt's timescale, as its header band draws it. */
+export type TimescaleGuide = Extract<Guide, { type: "timescale" }>;
 
 /**
  * CSS pixels per document point at 100% zoom on a screen of `dpi` CSS px per

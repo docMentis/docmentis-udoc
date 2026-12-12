@@ -326,6 +326,11 @@ const MEDIA_TYPES: Record<FileFormat, string> = {
     svg: "image/svg+xml",
     emf: "image/emf",
     wmf: "image/wmf",
+    mpp: "application/vnd.ms-project",
+    mspdi: "application/xml",
+    // An XER has no media type of its own.
+    xer: "application/octet-stream",
+    pmxml: "application/xml",
 };
 
 /** Read `stream` whole, reporting each chunk against `total` (`0` unknown). */

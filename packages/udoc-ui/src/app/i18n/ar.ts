@@ -25,6 +25,7 @@ export const ar: Messages = {
     "shell.regionDocument": "المستند",
     "shell.regionSearchComments": "البحث والتعليقات",
     "shell.regionNotes": "ملاحظات المتحدث",
+    "shell.regionGantt": "مخطط جانت",
 
     // Toolbar
     "toolbar.label": "شريط أدوات المستند",
@@ -271,6 +272,15 @@ export const ar: Messages = {
 
     // Notes pane
     "notes.resizeHandle": "تغيير حجم الملاحظات",
+
+    // A schedule's table and Gantt
+    "gantt.resizeHandle": "تغيير حجم الجدول",
+    "schedule.columnId": "المعرف",
+    "schedule.columnName": "الاسم",
+    "schedule.columnDuration": "المدة",
+    "schedule.columnStart": "البدء",
+    "schedule.columnFinish": "الانتهاء",
+    "schedule.quarter": "ر{quarter}",
 
     // Presentation
     "slideShow.end": "نهاية العرض التقديمي. انقر للخروج.",

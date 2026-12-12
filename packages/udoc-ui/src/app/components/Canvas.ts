@@ -54,7 +54,7 @@ import { AnnotationHoverLayer } from "./AnnotationHoverLayer.js";
 import { SearchLayer } from "./SearchLayer.js";
 import { SelectionLayer } from "./SelectionLayer.js";
 import type { KeepOutRect, Preview, ResizeHandle, SelectionChrome, SelectionPlacement } from "./SelectionLayer.js";
-import { GuideBands } from "./GuideBands.js";
+import { GuideBands, scheduleText } from "./GuideBands.js";
 import type { BandKind, BandPalette, GuideBand } from "./GuideBands.js";
 import { ResizeCover } from "./ResizeCover.js";
 import { SCROLLBAR_THICKNESS_PX, visibleSpan } from "./Scrollbar.js";
@@ -853,7 +853,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     /**
      * The guide band the host reserves for `state` — a spreadsheet's headers,
      * but for a chartsheet, which has no grid, and a worksheet shown as Page
-     * Layout view's paper; the band the shell's extension draws (edit mode's
+     * Layout view's paper; a schedule table's column titles; the band the
+     * shell's extension draws (edit mode's
      * ruler); or none. Host-static: derived from the doc profile and view
      * state with no dependence on a painted frame, so the band strips can be
      * reserved before the first paint and the content pane measured once (see
@@ -867,6 +868,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         ) {
             return "header";
         }
+        // A schedule's table, under its column titles.
+        if (profileFor(state.docType).guide === "columns") return "columns";
         return hooks.guideBand?.(state) ?? null;
     }
 
@@ -1129,7 +1132,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     };
     const bandLayers = { top: makeBandLayer("top"), left: makeBandLayer("left"), pane: makeBandLayer("pane") };
     root.append(bandCorner, bandTop, bandLeft, bandLayers.top, bandLayers.left, el, bandLayers.pane);
-    const guideBands = new GuideBands(root, bandCorner, bandTop, bandLeft, bandLayers);
+    const guideBands = new GuideBands(root, bandCorner, bandTop, bandLeft, bandLayers, scheduleText(i18n));
 
     // The header resize guide: a transient line the user drags along a column /
     // row header boundary, previewing the new track size; on release the drag

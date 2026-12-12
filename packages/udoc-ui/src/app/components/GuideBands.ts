@@ -1,4 +1,5 @@
-// The guide bands — a spreadsheet's row/column headers, or a band an extension
+// The guide bands — a spreadsheet's row/column headers, a schedule's column
+// titles over its table and timescale over its Gantt, or a band an extension
 // draws (edit mode's measurement ruler) — drawn on three main-thread 2D
 // canvases (corner, top, left) laid out by CSS grid around the content pane. The engine projects the
 // chrome each painted frame as a resolved render list in CSS px (origin at the
@@ -18,7 +19,16 @@
 // across frames, so a drag on one outlives the repaints under it. The header's
 // own presses are the canvas's (Canvas' band handlers), hit-tested here.
 
-import type { Guide, HeaderBands, HeaderCell, HeaderGuide, RgbColor } from "../../geometry.js";
+import type {
+    ColumnsGuide,
+    Guide,
+    HeaderBands,
+    HeaderCell,
+    HeaderGuide,
+    RgbColor,
+    TimescaleGuide,
+} from "../../geometry.js";
+import type { I18n, MessageKey } from "../i18n/index.js";
 import type { SelectionExtent } from "./SelectionLayer.js";
 
 /** A layer an extension's band places elements in — see {@link BandCanvas.layer}. */
@@ -70,13 +80,52 @@ export interface GuideBand {
     draw(guide: Guide, canvas: BandCanvas): void;
 }
 
-/** The band reserved — a spreadsheet's row/column headers, an extension's
+/** The band reserved — a spreadsheet's row/column headers, a schedule's
+ *  column titles (`"columns"`) or timescale (`"timescale"`), an extension's
  *  band, or `null` for none. Host-static; see {@link GuideBands.layout}. */
-export type BandKind = "header" | GuideBand | null;
+export type BandKind = "header" | "columns" | "timescale" | GuideBand | null;
 
 /** Header band thickness in CSS px — the strips the grid reserves. */
 const HEADER_TOP = 20;
 const HEADER_LEFT = 44;
+
+/** A schedule's band thickness in CSS px: two timescale tiers, and the
+ *  column titles beside them as tall, so a row stands at one height in both
+ *  panes. */
+const SCHEDULE_TOP = 36;
+
+/** What a schedule's bands write, in the UI's language. */
+export interface ScheduleText {
+    /** The language tag dates are written in. */
+    readonly locale: string;
+    /** The title of the column showing `field` — a schedule's `id`, `name`,
+     *  `duration`, `start` or `finish`. */
+    columnTitle(field: string): string;
+    /** A quarter of a year, `1` to `4`, as a timescale cell names it. */
+    quarter(quarter: number): string;
+}
+
+/** The message titling each of a schedule's columns, by the field it shows. */
+const COLUMN_TITLES: Readonly<Record<string, MessageKey>> = {
+    id: "schedule.columnId",
+    name: "schedule.columnName",
+    duration: "schedule.columnDuration",
+    start: "schedule.columnStart",
+    finish: "schedule.columnFinish",
+};
+
+/** A schedule's band text in `i18n`'s language. A column of a field it has
+ *  no title for is titled by the field. */
+export function scheduleText(i18n: I18n): ScheduleText {
+    return {
+        locale: i18n.locale,
+        columnTitle: (field) => {
+            const key = COLUMN_TITLES[field];
+            return key ? i18n.t(key) : field;
+        },
+        quarter: (quarter) => i18n.t("schedule.quarter", { quarter }),
+    };
+}
 
 /** A screen-fixed UI font for the labels — not the document's fonts. */
 const UI_FONT = `-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
@@ -121,6 +170,8 @@ export class GuideBands {
     #kind: BandKind = null;
     /** The latest per-frame projection painted into the reserved bands. */
     #guide: Guide | null = null;
+    /** What a schedule's bands write; `null` where none is drawn. */
+    readonly #text: ScheduleText | null;
     /** The selected column / row header runs to tint (spreadsheet only), or
      *  `null` for no cell selection. Updated on a selection change, not per
      *  frame; combined with the per-frame {@link #guide} tracks in {@link #draw}. */
@@ -144,12 +195,14 @@ export class GuideBands {
         top: HTMLCanvasElement,
         left: HTMLCanvasElement,
         layers: Readonly<Record<BandLayer, HTMLElement>>,
+        text: ScheduleText | null = null,
     ) {
         this.#root = root;
         this.#corner = corner;
         this.#top = top;
         this.#left = left;
         this.#layers = layers;
+        this.#text = text;
     }
 
     /** Recolor the bands to the host theme's `palette` and redraw. */
@@ -188,7 +241,7 @@ export class GuideBands {
     setExtent(extent: SelectionExtent | null): void {
         if (sameExtent(extent, this.#extent)) return;
         this.#extent = extent;
-        if (this.#kind !== null && this.#kind !== "header") this.#draw();
+        if (typeof this.#kind === "object" && this.#kind !== null) this.#draw();
     }
 
     /**
@@ -299,8 +352,14 @@ export class GuideBands {
         // canvases out at their content-aligned sizes before we read their box.
         // Idempotent per frame — the same value doesn't resize, so re-painting
         // never re-measures the viewport.
-        const top = kind === "header" ? HEADER_TOP : (kind?.thickness ?? 0);
-        const left = kind === "header" ? HEADER_LEFT : (kind?.thickness ?? 0);
+        const extension = typeof kind === "object" ? kind : null;
+        const top =
+            kind === "header"
+                ? HEADER_TOP
+                : kind === "columns" || kind === "timescale"
+                  ? SCHEDULE_TOP
+                  : (extension?.thickness ?? 0);
+        const left = kind === "header" ? HEADER_LEFT : (extension?.thickness ?? 0);
         this.#root.style.setProperty("--udoc-band-top", `${top}px`);
         this.#root.style.setProperty("--udoc-band-left", `${left}px`);
         clear(this.#corner);
@@ -309,13 +368,17 @@ export class GuideBands {
         // An extension band's controls show over what it painted, and with it
         // stand down until a guide lands.
         const guide = this.#guide;
-        const controls = kind !== null && kind !== "header" && guide !== null;
+        const controls = extension !== null && guide !== null;
         for (const layer of Object.values(this.#layers)) layer.style.display = controls ? "" : "none";
         if (kind === null) return;
         // Paint only a payload that matches the reserved band; otherwise the
         // strip stays cleared to its CSS background until its content lands.
         if (kind === "header") {
             if (guide?.type === "header") this.#drawHeader(guide);
+        } else if (kind === "columns") {
+            if (guide?.type === "columns") this.#drawColumns(guide);
+        } else if (kind === "timescale") {
+            if (guide?.type === "timescale") this.#drawTimescale(guide);
         } else if (guide) {
             kind.draw(guide, {
                 prepare: (which) =>
@@ -359,6 +422,86 @@ export class GuideBands {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         return { ctx, w, h };
+    }
+
+    /**
+     * Draw a schedule table's column titles across the top strip: a divider
+     * at each column's edges, its title centred in it where it fits, and the
+     * band's bottom border, as the spreadsheet header's.
+     */
+    #drawColumns(guide: ColumnsGuide): void {
+        const top = this.#prepare(this.#top);
+        if (!top || !this.#text) return;
+        const { ctx, w, h } = top;
+        ctx.save();
+        ctx.translate(this.#shiftX, 0);
+        ctx.font = `${labelSize(HEADER_TOP)}px ${UI_FONT}`;
+        for (const column of guide.columns) {
+            stroke(ctx, this.#colors.grid, column.start, 0, column.start, h);
+            stroke(ctx, this.#colors.grid, column.end, 0, column.end, h);
+            const title = this.#text.columnTitle(column.field);
+            if (ctx.measureText(title).width + LABEL_INSET * 2 <= column.end - column.start) {
+                ctx.fillStyle = this.#colors.text;
+                ctx.fillText(title, (column.start + column.end) / 2, h / 2);
+            }
+        }
+        ctx.restore();
+        stroke(ctx, this.#colors.grid, 0, h - 0.5, w, h - 0.5);
+    }
+
+    /**
+     * Draw a schedule Gantt's timescale across the top strip: its tiers, upper
+     * first, each an equal share of the strip; a divider at each cell's start,
+     * its label centred in the part of it that shows; a line between the tiers
+     * and the band's bottom border. A tier writes its cells one way, the
+     * longest that fits each whole cell it shows, so a Friday isn't spelled
+     * out beside an initial for a Monday; a cell the pane's edge cuts may be
+     * written shorter.
+     */
+    #drawTimescale(guide: TimescaleGuide): void {
+        const top = this.#prepare(this.#top);
+        if (!top || !this.#text) return;
+        const { ctx, w, h } = top;
+        const tiers = guide.tiers;
+        const tierH = tiers.length > 0 ? h / tiers.length : h;
+        ctx.save();
+        ctx.translate(this.#shiftX, 0);
+        ctx.font = `${labelSize(HEADER_TOP)}px ${UI_FONT}`;
+        const text = this.#text;
+        tiers.forEach((cells, tier) => {
+            const y0 = tier * tierH;
+            const upper = tier === 0 && tiers.length > 1;
+            const labels = cells.map((cell) => timescaleLabels(cell, upper, text));
+            const fits = (label: string | undefined, room: number) =>
+                label !== undefined && ctx.measureText(label).width <= room;
+            // The longest way every whole cell shown fits — or every cell, when
+            // the edges cut them all.
+            const whole = cells.map((cell) => cell.start >= 0 && cell.end <= w);
+            const judged = whole.some(Boolean) ? whole : whole.map(() => true);
+            const ways = Math.max(0, ...labels.map((written) => written.length));
+            let way = 0;
+            while (
+                way < ways &&
+                !cells.every((cell, i) => !judged[i] || fits(labels[i]![way], cell.end - cell.start - LABEL_INSET * 2))
+            ) {
+                way++;
+            }
+            cells.forEach((cell, i) => {
+                stroke(ctx, this.#colors.grid, cell.start, y0, cell.start, y0 + tierH);
+                // Centred in what shows of it: a cell cut by the pane's edge
+                // keeps its label in view.
+                const left = Math.max(cell.start, 0);
+                const right = Math.min(cell.end, w);
+                const room = right - left - LABEL_INSET * 2;
+                const label = labels[i]!.slice(way).find((candidate) => fits(candidate, room));
+                if (label === undefined) return;
+                ctx.fillStyle = this.#colors.text;
+                ctx.fillText(label, (left + right) / 2, y0 + tierH / 2);
+            });
+            if (tier > 0) stroke(ctx, this.#colors.grid, 0, y0 + 0.5, w, y0 + 0.5);
+        });
+        ctx.restore();
+        stroke(ctx, this.#colors.grid, 0, h - 0.5, w, h - 0.5);
     }
 
     /**
@@ -447,6 +590,69 @@ export class GuideBands {
     }
 }
 
+/** The ways a timescale cell of each unit is written, longest first, in its
+ *  upper tier and in its lower: the first that fits the cell is drawn. A
+ *  quarter is written by the {@link ScheduleText}, the rest by `Intl`. */
+const TIMESCALE_FORMATS: Readonly<
+    Record<TimescaleCell["unit"], { upper: Intl.DateTimeFormatOptions[]; lower: Intl.DateTimeFormatOptions[] }>
+> = {
+    year: { upper: [{ year: "numeric" }, { year: "2-digit" }], lower: [{ year: "numeric" }, { year: "2-digit" }] },
+    quarter: { upper: [{ year: "numeric" }], lower: [] },
+    month: {
+        upper: [{ month: "long", year: "numeric" }, { month: "short", year: "numeric" }, { month: "short" }],
+        lower: [{ month: "short" }, { month: "narrow" }],
+    },
+    week: {
+        upper: [
+            { day: "numeric", month: "short", year: "numeric" },
+            { day: "numeric", month: "short" },
+        ],
+        lower: [{ day: "numeric", month: "short" }, { day: "numeric" }],
+    },
+    day: {
+        upper: [{ weekday: "short", day: "numeric", month: "short" }, { day: "numeric" }],
+        lower: [{ weekday: "short", day: "numeric" }, { weekday: "short" }, { weekday: "narrow" }],
+    },
+};
+
+type TimescaleCell = TimescaleGuide["tiers"][number][number];
+
+/** The `Intl` formatters made so far, by locale and options. */
+const DATE_FORMATS = new Map<string, Intl.DateTimeFormat>();
+
+/** `date` written in `locale` by `options`, read as the calendar day it names
+ *  wherever the reader is. */
+function formatDate(date: Date, locale: string, options: Intl.DateTimeFormatOptions): string {
+    const key = `${locale} ${JSON.stringify(options)}`;
+    let format = DATE_FORMATS.get(key);
+    if (!format) {
+        format = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" });
+        DATE_FORMATS.set(key, format);
+    }
+    return format.format(date);
+}
+
+/** The day a timescale cell starts, from the engine's `YYYY-MM-DDThh:mm:ss`,
+ *  as a UTC midnight; `null` for a date that doesn't read. */
+function cellDate(date: string): Date | null {
+    const match = /^(-?\d+)-(\d{2})-(\d{2})/.exec(date);
+    if (!match) return null;
+    const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+    return Number.isNaN(day.getTime()) ? null : day;
+}
+
+/** The ways `cell` may be written, longest first — in the upper tier with
+ *  the larger unit's context (a month's year), in the lower without. */
+function timescaleLabels(cell: TimescaleCell, upper: boolean, text: ScheduleText): string[] {
+    const date = cellDate(cell.date);
+    if (!date) return [];
+    const formats = TIMESCALE_FORMATS[cell.unit];
+    const written = (upper ? formats.upper : formats.lower).map((options) => formatDate(date, text.locale, options));
+    if (cell.unit !== "quarter") return written;
+    const quarter = text.quarter(Math.floor(date.getUTCMonth() / 3) + 1);
+    return [...written.map((year) => `${quarter} ${year}`), quarter];
+}
+
 /** A resize boundary the host acts on: the track `index` left of the edge, its
  *  near edge `start` and the boundary `pos` (its far edge) — all CSS px. */
 export interface Boundary {
@@ -484,6 +690,9 @@ function sameExtent(a: SelectionExtent | null, b: SelectionExtent | null): boole
 function css(color: RgbColor): string {
     return `rgb(${color.r} ${color.g} ${color.b})`;
 }
+
+/** The room a schedule band's label keeps from its cell's edges, CSS px. */
+const LABEL_INSET = 4;
 
 /** A header label size (CSS px) from the band thickness — a little over half. */
 function labelSize(bandThickness: number): number {

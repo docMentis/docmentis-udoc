@@ -1874,6 +1874,29 @@ export class WorkerClient {
     };
 
     /**
+     * Verbs shaped for a project document — a schedule — grouped off the
+     * agnostic client surface like {@link portable}.
+     */
+    readonly project = {
+        /**
+         * Zoom the Gantt to `dayWidth` points a day: its timescale, not the
+         * view's zoom, which its rows keep with the table's. The Gantt lays
+         * out again, every x along it scaled by the change. Fire-and-forget.
+         */
+        setDayWidth: (dayWidth: number): void => {
+            this.#post({ type: "setDayWidth", dayWidth });
+        },
+
+        /**
+         * Where a view of the Gantt opens, points across it: the Monday of
+         * the week before its first bar, though its timescale may reach back
+         * to a status date long before. `null` before a viewer lays the Gantt out, and for any
+         * other document. A read.
+         */
+        ganttOpening: (): Promise<number | null> => this.#send({ type: "ganttOpening" }) as Promise<number | null>,
+    };
+
+    /**
      * Verbs shaped for a word-processing (docx) document, grouped off the
      * agnostic client surface like {@link portable}.
      */

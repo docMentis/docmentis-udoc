@@ -25,6 +25,7 @@ export const zhTW: Messages = {
     "shell.regionDocument": "文件",
     "shell.regionSearchComments": "搜尋與註解",
     "shell.regionNotes": "演講者備忘稿",
+    "shell.regionGantt": "甘特圖",
 
     // Toolbar
     "toolbar.label": "文件工具列",
@@ -271,6 +272,15 @@ export const zhTW: Messages = {
 
     // Notes pane
     "notes.resizeHandle": "調整備忘稿大小",
+
+    // A schedule's table and Gantt
+    "gantt.resizeHandle": "調整表格大小",
+    "schedule.columnId": "識別碼",
+    "schedule.columnName": "名稱",
+    "schedule.columnDuration": "工期",
+    "schedule.columnStart": "開始時間",
+    "schedule.columnFinish": "完成時間",
+    "schedule.quarter": "第{quarter}季",
 
     // Presentation
     "slideShow.end": "簡報結束，按一下即可結束。",

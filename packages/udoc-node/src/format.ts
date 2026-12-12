@@ -48,6 +48,10 @@ const FILE_FORMATS = {
     svg: true,
     emf: true,
     wmf: true,
+    mpp: true,
+    mspdi: true,
+    xer: true,
+    pmxml: true,
 } satisfies Record<FileFormat, true>;
 
 /** Whether `value` is a file format's name (`"pdf"`, `"pptx"`, `"jpg"`, …). */

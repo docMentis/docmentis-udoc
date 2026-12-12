@@ -26,6 +26,7 @@ export const en: Messages = {
     "shell.regionDocument": "Document",
     "shell.regionSearchComments": "Search and comments",
     "shell.regionNotes": "Speaker notes",
+    "shell.regionGantt": "Gantt",
 
     // Toolbar
     "toolbar.label": "Document toolbar",
@@ -272,6 +273,15 @@ export const en: Messages = {
 
     // Notes pane
     "notes.resizeHandle": "Resize notes",
+
+    // A schedule's table and Gantt
+    "gantt.resizeHandle": "Resize table",
+    "schedule.columnId": "ID",
+    "schedule.columnName": "Name",
+    "schedule.columnDuration": "Duration",
+    "schedule.columnStart": "Start",
+    "schedule.columnFinish": "Finish",
+    "schedule.quarter": "Q{quarter}",
 
     // Presentation
     "slideShow.end": "End of presentation, click to exit.",

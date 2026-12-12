@@ -115,6 +115,7 @@ const ENGINE_DOC_TYPES = {
     presentation: true,
     spreadsheet: true,
     image: true,
+    project: true,
 } satisfies Record<UDocType, true>;
 
 /** The extension documents registered, and the choice of which opens what. */

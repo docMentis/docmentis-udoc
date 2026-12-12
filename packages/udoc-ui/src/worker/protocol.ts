@@ -647,7 +647,8 @@ export interface SetDefaultZoomRequest {
  * natural size (the old viewer's `fit-spread-width-max`); slides and images
  * open fit-to-page (contain), uncapped. A spreadsheet grid has no page to fit
  * — its canvas spans the whole sheet — so it opens at an explicit 100% (no
- * fit); the engine ignores fits for the grid regardless.
+ * fit); the engine ignores fits for the grid regardless. A schedule's table
+ * likewise.
  *
  * One table, two consumers: the worker applies it at open, *before* the
  * first frame, so the very first painted pixels are already fitted (waiting
@@ -661,6 +662,7 @@ export function defaultFitForDocType(docType: UDocType | undefined): Fit {
         case "image":
             return { mode: "both", zoomCap: null };
         case "spreadsheet":
+        case "project":
             return { mode: "none", zoomCap: null };
         default:
             return { mode: "width", zoomCap: 1 };
@@ -1694,6 +1696,26 @@ export interface SlideCountRequest {
 export interface SlideLayoutIdRequest {
     type: "slideLayoutId";
     index: number;
+}
+
+/**
+ * Zoom a schedule's Gantt to `dayWidth` points a day — its timescale, not the
+ * view's zoom — laying the Gantt out again. Nothing for any other document;
+ * the next opens at the engine's default. Latest-wins, fire-and-forget.
+ */
+export interface SetDayWidthRequest {
+    type: "setDayWidth";
+    dayWidth: number;
+}
+
+/**
+ * Read where a view of a schedule's Gantt opens, points across its page: the
+ * Monday of the week before its first bar, though its timescale may reach back
+ * to a status date long before. Replies with the x, or null before a viewer lays the
+ * Gantt out and for any other document.
+ */
+export interface GanttOpeningRequest {
+    type: "ganttOpening";
 }
 
 /**
@@ -2808,6 +2830,8 @@ export type WorkerRequest =
     | PageCommentsRequest
     | OfficeCommentsRequest
     | SlideIdRequest
+    | SetDayWidthRequest
+    | GanttOpeningRequest
     | CommentGeometryRequest
     | BindingGeometryRequest
     | ShowBindingOptionRequest
@@ -2949,8 +2973,9 @@ export interface PageViewsReport {
      *  the bars this frame kept a strip clear for. */
     scrollbarX: boolean;
     scrollbarY: boolean;
-    /** The guide chrome (ruler / row-column headers) to draw this frame, already
-     *  scroll-resolved to CSS px, or `null` for a doc type with no chrome. */
+    /** The guide chrome (ruler / row-column headers, a schedule's column
+     *  titles or timescale) to draw this frame for the plane the viewer shows,
+     *  already scroll-resolved to CSS px, or `null` for one with no chrome. */
     guide: Guide | null;
     /**
      * The viewport region (CSS px) this frame repainted — the compositor's

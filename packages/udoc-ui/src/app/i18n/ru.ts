@@ -25,6 +25,7 @@ export const ru: Messages = {
     "shell.regionDocument": "Документ",
     "shell.regionSearchComments": "Поиск и комментарии",
     "shell.regionNotes": "Заметки докладчика",
+    "shell.regionGantt": "Диаграмма Ганта",
 
     // Toolbar
     "toolbar.label": "Панель инструментов документа",
@@ -271,6 +272,15 @@ export const ru: Messages = {
 
     // Notes pane
     "notes.resizeHandle": "Изменить размер заметок",
+
+    // A schedule's table and Gantt
+    "gantt.resizeHandle": "Изменить размер таблицы",
+    "schedule.columnId": "ИД",
+    "schedule.columnName": "Название",
+    "schedule.columnDuration": "Длительность",
+    "schedule.columnStart": "Начало",
+    "schedule.columnFinish": "Окончание",
+    "schedule.quarter": "{quarter} кв.",
 
     // Presentation
     "slideShow.end": "Конец показа. Щелкните для выхода.",

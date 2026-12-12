@@ -44,6 +44,15 @@ listed once, by package. Its major and minor version are those of the
   links, with their sheets, their names and the values last read from them,
   as Excel reads them. Each such formula kept its value alone, and the
   links were left out.
+- Project schedules open, view only: Microsoft Project's `.mpp` (Project 98
+  and later) and XML, and Primavera P6's XER and XML. A schedule shows its
+  tasks in a table beside a Gantt chart. The Gantt scrolls sideways on its
+  own, and Ctrl+wheel over it zooms its timescale. A splitter between the two
+  sets the table's width. Schedules are read in a wasm of their own, which
+  loads only when one opens. An `.mpp` protected by a password opens once its
+  password is given, apart from one that Project 2007 or later protected with
+  a password to open, which doesn't open yet. A schedule can't be edited,
+  searched or saved yet.
 
 #### Changed
 
@@ -357,6 +366,14 @@ listed once, by package. Its major and minor version are those of the
       `no_revision`, not `no_change`.
     - `get_editor_state`'s `trackChanges` is `trackRevisions`, and
       `get_structure`'s count `trackedChanges` is `revisions`.
+
+### udoc-node
+
+#### Added
+
+- The file formats `mpp`, `mspdi`, `xer` and `pmxml`, each detected from a
+  file's bytes, and the doc type `project`. MS Project's XML is `mspdi`, and
+  P6's is `pmxml`.
 
 ## [0.9.1] - 2026-12-11
 

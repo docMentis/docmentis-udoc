@@ -89,6 +89,7 @@ const VIEW_COMMANDS: Readonly<Record<UDocType, { pages: readonly CommandId[]; sh
     },
     image: { pages: [...SCROLL, "gapless"], shows: [] },
     spreadsheet: { pages: ["sheetNormalView", "sheetPageLayoutView"], shows: ["formulaBar", "hideCommentMarkup"] },
+    project: { pages: [], shows: [] },
 };
 
 /** The views only edit mode's View tab offers: a deck's Slide Master, where
@@ -246,13 +247,14 @@ export interface DocProfile {
     presentable: boolean;
     /**
      * The guide band this doc type reserves around the content pane — a
-     * spreadsheet's row/column `"header"` — or `null` for one with none of its
+     * spreadsheet's row/column `"header"`, a schedule table's column titles
+     * (`"columns"`) — or `null` for one with none of its
      * own (an extension's band may still be drawn there). Host-static: it's
      * what the engine's `guide()` projects for this type, known from the type
      * alone, so the host reserves the band strip up front — before the first
      * painted frame — and the content pane is measured once.
      */
-    guide: "header" | null;
+    guide: "header" | "columns" | null;
     /**
      * Whether this doc type's scrollbars take gutters beside the document
      * instead of floating over it: the engine keeps a strip clear along the
@@ -450,6 +452,33 @@ export const WORDPROCESSING_PROFILE: DocProfile = {
     pageNoun: "Page",
 };
 
+/**
+ * The project document type: a schedule from MS Project or P6, shown as its
+ * table on the canvas, under its column titles, beside a Gantt pane of its
+ * bars on a timescale (`GanttPane`). Viewed, not edited: no side panels — a
+ * schedule has no pages to thumbnail, and nothing yet to search or comment
+ * on — and its view controls are zoom alone, in a scrolling grid like a
+ * sheet's, its bars floating over it.
+ */
+export const PROJECT_PROFILE: DocProfile = {
+    viewTabs: [],
+    sheetTabs: false,
+    leftPanels: [],
+    rightPanels: [],
+    textEditing: false,
+    pagedViewControls: false,
+    viewControlsPlacement: "floating",
+    pageArrangement: false,
+    viewRotation: false,
+    pageGapToggle: false,
+    drawingShapes: false,
+    pageSelection: false,
+    presentable: false,
+    guide: "columns",
+    scrollbarGutters: false,
+    pageNoun: "Page",
+};
+
 /** Profiles by `docType`. */
 const PROFILES: Partial<Record<UDocType, DocProfile>> = {
     image: IMAGE_PROFILE,
@@ -457,6 +486,7 @@ const PROFILES: Partial<Record<UDocType, DocProfile>> = {
     wordprocessing: WORDPROCESSING_PROFILE,
     presentation: PRESENTATION_PROFILE,
     spreadsheet: SPREADSHEET_PROFILE,
+    project: PROJECT_PROFILE,
 };
 
 /** The profile for `docType`, or {@link FALLBACK_PROFILE} when none matches. */
