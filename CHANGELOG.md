@@ -38,6 +38,12 @@ listed once, by package. Its major and minor version are those of the
   out.
 - An Excel 5.0/95 workbook's notes load as comments, their text as Excel
   reads it, with no author. They were left out.
+- An Excel 5.0/95 workbook's formulas that read another workbook, or call
+  an add-in's function (Excel 95's Analysis ToolPak, `EOMONTH`,
+  `NETWORKDAYS` and the rest), load as formulas, and the other workbooks as
+  links, with their sheets, their names and the values last read from them,
+  as Excel reads them. Each such formula kept its value alone, and the
+  links were left out.
 
 #### Changed
 
@@ -123,6 +129,9 @@ listed once, by package. Its major and minor version are those of the
   97–2003 file read in the code page they were saved in, Japanese, Chinese
   or Korean among them. They read as Western European unless saved as
   Unicode.
+- A link in an Excel 97–2003 workbook to a file on the workbook's own drive,
+  from its root, keeps its path as Excel writes it, `/Folder/Book.xlsx`. It
+  loaded as `file:///\Folder\Book.xlsx`, and saved so in a `.xlsx`.
 - A formula in an Excel 97–2003 workbook writes a sheet's name bare where
   Excel does: one of letters in any script (`Café!A1`), but not `TRUE` or a
   name that reads as a cell. It quoted any name with a letter outside ASCII,
