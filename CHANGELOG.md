@@ -14,6 +14,11 @@ listed once, by package. Its major and minor version are those of the
   file are drawn where the file keeps them in its own records alone, as one
   saved by Office 97–2003 or another program does. A file Office 2007 or
   later saved drew them already.
+- WordArt in a Word, PowerPoint or Excel 97–2003 file is drawn, its text
+  bent to the shape its type names (an arch, a wave, a can and the rest),
+  and filled, outlined and shadowed as the shape is. It drew as a filled
+  box. A Word document's (`.docx`) VML WordArt takes its type's shape too,
+  where it drew straight whatever the type.
 
 ## [0.9.1] - 2026-12-11
 
