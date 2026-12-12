@@ -4544,6 +4544,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         if (settleFrame !== null) cancelAnimationFrame(settleFrame);
         settleFrame = null;
         resizeCover.destroy();
+        guideBands.destroy();
         for (const off of cleanups) off();
         cleanups.length = 0;
         overlay.clear();

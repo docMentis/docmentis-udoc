@@ -433,6 +433,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         cleanups.length = 0;
         vScrollbar.destroy();
         resizeCover.destroy();
+        bands.destroy();
         if (table) table.style.flex = "";
         el.remove();
     }

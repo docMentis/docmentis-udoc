@@ -172,6 +172,8 @@ export class GuideBands {
     #guide: Guide | null = null;
     /** What a schedule's bands write; `null` where none is drawn. */
     readonly #text: ScheduleText | null;
+    /** Redraws a band whose box resizes — see the constructor. */
+    readonly #resizeObserver: ResizeObserver;
     /** The selected column / row header runs to tint (spreadsheet only), or
      *  `null` for no cell selection. Updated on a selection change, not per
      *  frame; combined with the per-frame {@link #guide} tracks in {@link #draw}. */
@@ -203,6 +205,18 @@ export class GuideBands {
         this.#left = left;
         this.#layers = layers;
         this.#text = text;
+        // A band whose box resizes — a splitter or a panel moving — is drawn
+        // again at once from the last guide, before the browser paints, so it
+        // never stretches its old pixels across the new box while the frame at
+        // the new size is on its way.
+        this.#resizeObserver = new ResizeObserver(() => this.#draw());
+        this.#resizeObserver.observe(top);
+        this.#resizeObserver.observe(left);
+    }
+
+    /** Stop following the bands' size. */
+    destroy(): void {
+        this.#resizeObserver.disconnect();
     }
 
     /** Recolor the bands to the host theme's `palette` and redraw. */

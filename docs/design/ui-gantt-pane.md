@@ -19,7 +19,9 @@ heights, is in the engine's Project Layout doc.
   its table as wide as its columns, up to 55% of the row. While the canvas
   waits for the frame at its new width, it doesn't shift the old frame to
   re-centre a table narrower than the pane, as it does a page: the engine
-  keeps the table at the pane's top-left, so the shift would jump back.
+  keeps the table at the pane's top-left, so the shift would jump back. Each
+  guide band draws again from its last guide as its box resizes, so its
+  titles never stretch while the frame at the new width is on its way.
 - **The brand decal** goes in the Gantt's corner, the view's bottom-right:
   the engine paints it on the Gantt's viewer, held in by the bars' thickness
   (`setBrandingInset`), and reports its rect (`onBrandingRect`), over which
