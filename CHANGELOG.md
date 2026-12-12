@@ -190,6 +190,10 @@ listed once, by package. Its major and minor version are those of the
   cell's own format. `clear_cell_properties` takes them back to the
   workbook's default, as Clear Formats does. Each answers with the block as
   `read_cell_properties` reads it.
+- `add_sheet`, `rename_sheet`, `move_sheets`, `set_sheets_hidden` and
+  `delete_sheets` add, rename, move, hide and delete a workbook's sheets, as
+  Excel's sheet tab does, formulas following a renamed sheet and referring
+  to `#REF!` for a deleted one.
 
 ## [0.9.1] - 2026-12-11
 

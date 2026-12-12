@@ -118,9 +118,10 @@ which no tool takes, aren't given.
 ## read_cell_properties
 
 In a workbook, a range of a sheet's cells as its grid draws them, the
-range and its paging as `read_cells` has them, 5,000 cells a call. No tool
-edits a workbook's formats yet; the fields are the engine's cell format's,
-by its names, for the tools that will.
+range and its paging as `read_cells` has them, 5,000 cells a call. The
+fields are the engine's cell format's, by its names, and are what
+`patch_cell_properties` takes, so a format read passes back as it is, but a
+`gradient` fill.
 
 - `formats`: each format the cells draw with, once, with the cells that
   draw with it as A1 ranges, a run of a row's cells alike and the rows

@@ -49,6 +49,13 @@ import { spreadsheetReadCells } from "./tools/spreadsheet/read-cells.ts";
 import { spreadsheetRenderRange } from "./tools/spreadsheet/render-range.ts";
 import { spreadsheetSetCells } from "./tools/spreadsheet/set-cells.ts";
 import {
+    spreadsheetAddSheet,
+    spreadsheetDeleteSheets,
+    spreadsheetMoveSheets,
+    spreadsheetRenameSheet,
+    spreadsheetSetSheetsHidden,
+} from "./tools/spreadsheet/sheets.ts";
+import {
     spreadsheetDeleteColumns,
     spreadsheetDeleteRows,
     spreadsheetInsertColumns,
@@ -133,6 +140,11 @@ const CATALOG = [
     presentationDeleteSlides,
     presentationSetSlidesHidden,
     presentationSetSlidesLayout,
+    spreadsheetAddSheet,
+    spreadsheetRenameSheet,
+    spreadsheetMoveSheets,
+    spreadsheetDeleteSheets,
+    spreadsheetSetSheetsHidden,
     spreadsheetSetCells,
     spreadsheetInsertRows,
     spreadsheetInsertColumns,
