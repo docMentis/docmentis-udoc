@@ -35,7 +35,8 @@ the packages here call through — is documented with the engine, not here.
   canvas beside its Gantt, a second viewer on the Gantt's plane: the splitter,
   one vertical scroll shared through the store while each pane scrolls
   sideways on its own, Ctrl+wheel zooming the timescale about the pointer,
-  where the Gantt opens, and the column and timescale bands.
+  where the Gantt opens, the column and timescale bands, and the View tab's
+  Baseline, which keeps the dates in view as a baseline widens the timescale.
 - [UI Background Work](ui-background-work.md) — how the engine worker fits
   compose-ahead, thumbnails, a workbook's other sheets and web fonts around the
   reader: a lane of requests ahead of prioritized background tasks, each handing

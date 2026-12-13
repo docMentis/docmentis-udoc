@@ -5004,6 +5004,10 @@ export function mountUIShell(
                 store.dispatch({ type: "SET_REVISION_DISPLAY", display: { ...display, ...change } });
                 break;
             }
+            case "setProjectBaseline":
+                ganttPane.keepDates(() => client.project.setBaseline(action.project, action.shown));
+                store.dispatch({ type: "SET_PROJECT_BASELINE", project: action.project, shown: action.shown });
+                break;
             case "copy":
                 clipboard.copy();
                 break;

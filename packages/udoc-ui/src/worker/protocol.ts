@@ -37,6 +37,7 @@ import type {
     PresentationBindingOptionRef,
     PresentationBindingOtherwiseRef,
     PresentationBindingPlaceRef,
+    ProjectBaselineSource,
     ProjectRowId,
     ProjectRowMove,
     Rect as CornerRect,
@@ -1711,6 +1712,27 @@ export interface SetDayWidthRequest {
 }
 
 /**
+ * Read what each project of a schedule offers its Gantt to compare its bars
+ * against — its tasks' planned dates (P6's) or its baselines — and which the
+ * Gantt draws. Replies with the list: a project offering nothing isn't in it,
+ * and it is empty for any other document.
+ */
+export interface ProjectBaselinesRequest {
+    type: "projectBaselines";
+}
+
+/**
+ * Have a schedule's Gantt draw `shown` as the baseline of the project
+ * `project` (its id's key), or none where `shown` is null: the reader's view
+ * setting, never saved. The Gantt lays out again. Fire-and-forget.
+ */
+export interface SetProjectBaselineRequest {
+    type: "setProjectBaseline";
+    project: string;
+    shown: ProjectBaselineSource | null;
+}
+
+/**
  * Select a schedule's rows between two points (CSS px) of `viewer`, the
  * table's pane or the Gantt's: a click passes one point twice. With `extend`
  * (Shift) the selection keeps its anchor and only its focus moves. Presence
@@ -2880,6 +2902,8 @@ export type WorkerRequest =
     | SlideIdRequest
     | SetDayWidthRequest
     | GanttOpeningRequest
+    | ProjectBaselinesRequest
+    | SetProjectBaselineRequest
     | SelectProjectRowsRequest
     | MoveRowSelectionRequest
     | ToggleProjectRowRequest

@@ -89,7 +89,7 @@ const VIEW_COMMANDS: Readonly<Record<UDocType, { pages: readonly CommandId[]; sh
     },
     image: { pages: [...SCROLL, "gapless"], shows: [] },
     spreadsheet: { pages: ["sheetNormalView", "sheetPageLayoutView"], shows: ["formulaBar", "hideCommentMarkup"] },
-    project: { pages: [], shows: [] },
+    project: { pages: [], shows: ["ganttBaseline"] },
 };
 
 /** The views only edit mode's View tab offers: a deck's Slide Master, where
@@ -455,13 +455,14 @@ export const WORDPROCESSING_PROFILE: DocProfile = {
 /**
  * The project document type: a schedule from MS Project or P6, shown as its
  * table on the canvas, under its column titles, beside a Gantt pane of its
- * bars on a timescale (`GanttPane`). Viewed, not edited: Search is its one
- * side panel — a schedule has no pages to thumbnail, and nothing yet to
- * comment on — and its view controls are zoom alone, in a scrolling grid like
- * a sheet's, its bars floating over it.
+ * bars on a timescale (`GanttPane`). Viewed, not edited: its View tab picks
+ * the baseline the Gantt draws, Search is its one side panel — a schedule has
+ * no pages to thumbnail, and nothing yet to comment on — and its view
+ * controls are zoom alone, in a scrolling grid like a sheet's, its bars
+ * floating over it.
  */
 export const PROJECT_PROFILE: DocProfile = {
-    viewTabs: [],
+    viewTabs: [viewTab("project")],
     sheetTabs: false,
     leftPanels: [],
     rightPanels: ["search"],

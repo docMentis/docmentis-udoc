@@ -3115,6 +3115,20 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 }
                 break;
             }
+            case "projectBaselines": {
+                // A read of what the projects offer, loaded with the Gantt's
+                // layout; nothing for what else is open.
+                const open = session;
+                reply(id, open?.docType() === "project" ? open.project.baselines() : []);
+                break;
+            }
+            case "setProjectBaseline": {
+                // The Gantt alone lays out again, as for its zoom.
+                if (session?.docType() === "project" && session.project.setBaseline(msg.project, msg.shown)) {
+                    scheduleFrame();
+                }
+                break;
+            }
             case "ganttOpening": {
                 // A read of the Gantt as laid out: none before a viewer lays
                 // it out, nor for what else is open.

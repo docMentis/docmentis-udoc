@@ -20,6 +20,7 @@ import type {
     Feature,
     FileFormat,
     PresentationPlaneKind,
+    ProjectBaselineChoice,
     RevisionDisplay,
     SearchMatch,
     SheetLayoutMode,
@@ -486,7 +487,8 @@ export type CommandId =
     | "formattingMarks"
     | "hideCommentMarkup"
     | "newComment"
-    | "formulaBar";
+    | "formulaBar"
+    | "ganttBaseline";
 
 /**
  * A tab in the ribbon's tab strip. Selecting a tab swaps the ribbon's tool
@@ -685,6 +687,11 @@ export interface UIState {
     /** Each plane's display name, indexed by plane — the sheet-tab labels. Empty
      *  with no document open; `""` for an unnamed plane. */
     planeNames: readonly string[];
+    /** What each project of an open schedule offers its Gantt to compare its
+     *  bars against, and which the Gantt draws — the View tab's Baseline.
+     *  Read once the Gantt is laid out; empty until then, and for any other
+     *  document. */
+    projectBaselines: readonly ProjectBaselineChoice[];
     /** Each plane's tab colour as `#rrggbb`, indexed by plane — the sheet-tab
      *  colours. Empty with no document open; `null` for a tab in no colour, and
      *  `undefined` for one whose sheet the worker hasn't loaded yet. */
@@ -1291,6 +1298,7 @@ export const initialState: UIState = {
     planeCount: 0,
     currentPlane: 0,
     planeNames: [],
+    projectBaselines: [],
     planeColors: [],
     planeChartsheets: [],
     planeVisibility: [],

@@ -55,6 +55,8 @@ import type {
     PageExportFormat,
     PageMode,
     ProjectRowId,
+    ProjectBaselineChoice,
+    ProjectBaselineSource,
     ProjectRowMove,
     SlideBindingRange,
     RevisionGeometry,
@@ -1896,6 +1898,25 @@ export class WorkerClient {
          * other document. A read.
          */
         ganttOpening: (): Promise<number | null> => this.#send({ type: "ganttOpening" }) as Promise<number | null>,
+
+        /**
+         * What each project offers the Gantt to compare its bars against — its
+         * tasks' planned dates (P6's) or its baselines — and which the Gantt
+         * draws. A project offering nothing isn't listed; empty for any other
+         * document. Read once a viewer lays the Gantt out, which loads the
+         * projects. A read.
+         */
+        baselines: (): Promise<ProjectBaselineChoice[]> =>
+            this.#send({ type: "projectBaselines" }) as Promise<ProjectBaselineChoice[]>,
+
+        /**
+         * Have the Gantt draw `shown` as the baseline of the project `project`,
+         * or none where `shown` is null: a view setting, never saved. The
+         * Gantt lays out again. Fire-and-forget.
+         */
+        setBaseline: (project: string, shown: ProjectBaselineSource | null): void => {
+            this.#post({ type: "setProjectBaseline", project, shown });
+        },
 
         /**
          * Select the rows between two points (CSS px) of the viewer at

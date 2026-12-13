@@ -91,6 +91,26 @@ The worker sends each viewer the guide of the plane it shows. Both bands are
   (`collapseSelectedRows`). The worker posts the selection again after the
   panes' next paint, as the rows under it have moved.
 
+A group opens as the file keeps it: the engine reads which summary tasks an
+MPP keeps collapsed, so the host has nothing to do.
+
+## Baseline
+
+The View tab's Baseline picks what the Gantt draws under each bar: none, a
+P6 project's planned dates, or one of the project's baselines, each project
+a submenu of its own where the schedule has several. The pane reads the
+choices (`client.project.baselines`) once the Gantt is first laid out, which
+loads the projects, into `UIState.projectBaselines`, and the menu is built
+from them as it opens, the shown one marked: a `menu` command may give a
+function of the state for its items. A pick tells the engine
+(`client.project.setBaseline`) and the store. Baseline greys where no
+project offers one.
+
+A baseline's dates can widen the timescale and move its start, while the
+pane keeps its offset in points. So the pane reads where the work opens
+before the pick and again once the Gantt is laid out after it, and scrolls
+by the difference (`GanttPane.keepDates`), keeping the dates in view.
+
 ## Search
 
 The Search panel finds the table's text through the engine's search, as it
@@ -102,10 +122,11 @@ or an expand, by a toggle or an arrow key, runs the search again
 
 ## Profile
 
-`PROJECT_PROFILE` has no view tabs, sheet tabs, left panels, text editing or
-paged view controls, Search is its one right panel, and its view controls
-float. The editor opens a schedule
-view only too, as the engine's project editor runs no commands.
+`PROJECT_PROFILE`'s one tab is View, with Baseline alone. It has no sheet
+tabs, left panels, text editing or paged view controls, Search is its one
+right panel, and its view controls float. The editor opens a schedule view
+only too, as the engine's project editor runs no commands, its strip the same
+View tab.
 
 ## Not yet
 
@@ -115,3 +136,5 @@ view only too, as the engine's project editor runs no commands.
 - **The panes keep in step through the store**, so they can show a frame
   apart. The engine's Project Layout doc keeps this open.
 - **Search** doesn't look inside collapsed rows.
+- **A baseline pick** isn't kept once the schedule closes. Between the pick
+  and the pane's scroll, the Gantt can show one frame at the old offset.

@@ -646,6 +646,10 @@ export function createRibbon(
         // Fill a dropdown tool's top panel (Arrange and its nested Order / Align /
         // Rotate fly-outs) — the shared row renderer, which the canvas context
         // menu builds its own panel with too.
+        // A menu's items, built from the state now where it builds them so.
+        const menuOf = (run: Extract<CommandRun<string>, { kind: "menu" }>): readonly MenuItem<string>[] =>
+            typeof run.menu === "function" ? run.menu(store.getState()) : run.menu;
+
         const fillMenu = (dd: DropdownButton, items: readonly MenuItem<string>[]): void =>
             buildMenuInto(dd.menu, items, {
                 i18n,
@@ -807,14 +811,14 @@ export function createRibbon(
         const cmdButton = (def: CommandDef<string>, labeled: boolean): HTMLElement => {
             const label = labelOf(def.label);
             if (def.run.kind === "menu") {
-                const items = def.run.menu;
+                const run = def.run;
                 const dd = createDropdownButton(
                     { icon: def.icon, label, ...(labeled && { text: label }) },
-                    { menuLabel: label, menuRole: "menu", onOpen: () => fillMenu(dd, items) },
+                    { menuLabel: label, menuRole: "menu", onOpen: () => fillMenu(dd, menuOf(run)) },
                 );
                 dd.trigger.dataset.command = def.id;
                 dropdowns.push(dd);
-                if (items.some((item) => item.keepsOpen)) keptOpenMenus.set(def.id, dd);
+                if (menuOf(run).some((item) => item.keepsOpen)) keptOpenMenus.set(def.id, dd);
                 return dd.el;
             }
             // An extension's control, built and kept in step by its own code.
@@ -1019,7 +1023,7 @@ export function createRibbon(
                     const current = def.run.current?.(store.getState());
                     if (current) showChoice(btn, current.icon, labelOf(current.label));
                     const kept = keptOpenMenus.get(def.id);
-                    if (kept?.controller.isOpen) fillMenu(kept, def.run.menu);
+                    if (kept?.controller.isOpen) fillMenu(kept, menuOf(def.run));
                 } else if (def.run.kind === "action" && def.run.current) {
                     // Named by its face too: a click does what it says.
                     const current = def.run.current(store.getState());

@@ -216,6 +216,10 @@ export interface Messages {
     "revisionDisplay.noMarkup": string;
     "revisionDisplay.original": string;
     "command.markupOptions": string;
+    "command.ganttBaseline": string;
+    "projectBaseline.none": string;
+    "projectBaseline.planned": string;
+    "projectBaseline.named": string;
     "markupOptions.insertionsAndDeletions": string;
     "markupOptions.formatting": string;
     /** Previous */

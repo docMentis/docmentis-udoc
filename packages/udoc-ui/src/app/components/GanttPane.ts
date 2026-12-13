@@ -128,6 +128,10 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     let tableWidth: number | null = null;
     // Whether the schedule's Gantt has been sent where it opens.
     let opened = false;
+    /** Where the work opened before a change that may move the timescale's
+     *  start — a baseline's dates widen it — until the Gantt lays out again
+     *  after it, when the pane shifts by as much to keep its dates. */
+    let shifting: Promise<number | null> | null = null;
     // A press selecting rows: where it fell (CSS px in the pane), whether
     // Shift extends the run, and the point a drag last streamed. A finger's
     // selects on a tap alone.
@@ -272,13 +276,37 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
 
     /** Scroll the Gantt, laid out at last, to where it opens: its work, from
      *  the Monday of the week before its first bar, past any status date its
-     *  timescale reaches back to — unless the reader scrolled it first. */
+     *  timescale reaches back to — unless the reader scrolled it first. And
+     *  read what its projects offer to compare against, loaded with it. */
     function openGantt(): void {
         opened = true;
         const generation = store?.getState().docGeneration;
         void client.project.ganttOpening().then((x) => {
             if (x === null || store?.getState().docGeneration !== generation || scrollX !== 0) return;
             scrollTo(x);
+        });
+        void client.project.baselines().then((baselines) => {
+            if (!store || store.getState().docGeneration !== generation) return;
+            store.dispatch({ type: "SET_PROJECT_BASELINES", baselines });
+        });
+    }
+
+    /** Run `change`, which lays the Gantt out again and may move its
+     *  timescale's start, keeping the dates the pane shows where they are. */
+    function keepDates(change: () => void): void {
+        if (opened) shifting = client.project.ganttOpening();
+        change();
+    }
+
+    /** Scroll by as far as where the work opens moved from `before`, once the
+     *  Gantt has laid out again; a frame before that leaves it to the next. */
+    function shiftFrom(before: Promise<number | null>): void {
+        const generation = store?.getState().docGeneration;
+        void Promise.all([before, client.project.ganttOpening()]).then(([from, to]) => {
+            if (to === null || shifting !== before) return;
+            shifting = null;
+            if (from === null || store?.getState().docGeneration !== generation) return;
+            scrollTo(scrollX + to - from);
         });
     }
 
@@ -463,6 +491,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
                     dayWidth = DEFAULT_DAY_WIDTH;
                     tableWidth = null;
                     opened = false;
+                    shifting = null;
                     applyTableWidth();
                     void viewer.goToPlane(GANTT_PLANE);
                     // The brand decal goes in the Gantt's corner, clear of the
@@ -493,6 +522,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
                 selection.render({ views: next.views, scale: next.scale });
                 renderScrollbar();
                 if (!opened && next.plane === GANTT_PLANE) openGantt();
+                if (shifting && next.plane === GANTT_PLANE) shiftFrom(shifting);
             }),
         );
         cleanups.push(viewer.onBrandingRect((rect) => placeBrandingLink(brandingLink, rect)));
@@ -526,5 +556,5 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         el.remove();
     }
 
-    return { el, mount, setBackdrop, setGuideColors, destroy };
+    return { el, mount, setBackdrop, setGuideColors, keepDates, destroy };
 }

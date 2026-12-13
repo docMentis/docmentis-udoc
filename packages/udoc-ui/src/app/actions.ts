@@ -5,6 +5,8 @@ import type {
     Feature,
     FileFormat,
     PresentationPlaneKind,
+    ProjectBaselineChoice,
+    ProjectBaselineSource,
     RevisionDisplay,
     SearchMatch,
     SheetLayoutMode,
@@ -88,6 +90,11 @@ export type Action =
     // resized content). Updates page count + content size without resetting the
     // viewport or bumping the document generation.
     | { type: "DOC_RELAYOUT"; pageCount: number | null; firstUncomposedPage: number; scrollSize: Size }
+    // What each project of an open schedule offers its Gantt to compare its
+    // bars against, read once the Gantt is laid out; and the reader's pick of
+    // one project's, which the shell has told the engine.
+    | { type: "SET_PROJECT_BASELINES"; baselines: readonly ProjectBaselineChoice[] }
+    | { type: "SET_PROJECT_BASELINE"; project: string; shown: ProjectBaselineSource | null }
     // The document's plane roster (a spreadsheet's sheet tabs) — count, active
     // plane, and each plane's name, tab colour, kind and whether it is very
     // hidden. Pulled from the engine on open.

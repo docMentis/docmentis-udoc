@@ -221,6 +221,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 planeCount: 0,
                 currentPlane: 0,
                 planeNames: [],
+                projectBaselines: [],
                 planeColors: [],
                 planeChartsheets: [],
                 planeVisibility: [],
@@ -314,6 +315,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 planeCount: 0,
                 currentPlane: 0,
                 planeNames: [],
+                projectBaselines: [],
                 planeColors: [],
                 planeChartsheets: [],
                 planeVisibility: [],
@@ -343,6 +345,17 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             };
             return { ...relaid, ...clampScroll(relaid, relaid.scrollX, relaid.scrollY) };
         }
+
+        case "SET_PROJECT_BASELINES":
+            return { ...state, projectBaselines: action.baselines };
+
+        case "SET_PROJECT_BASELINE":
+            return {
+                ...state,
+                projectBaselines: state.projectBaselines.map((choice) =>
+                    choice.project === action.project ? { ...choice, shown: action.shown } : choice,
+                ),
+            };
 
         case "SET_PLANES": {
             // A deck opens in the view it was last shown in, a word document in

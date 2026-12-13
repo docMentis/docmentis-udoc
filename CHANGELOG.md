@@ -58,8 +58,11 @@ listed once, by package. Its major and minor version are those of the
   opens. An `.mpp` protected by a password opens once its
   password is given, apart from one that Project 2007 or later protected with
   a password to open, which doesn't open yet. The Search panel finds text in
-  a schedule's table, apart from rows a collapsed group hides. A schedule
-  can't be edited or saved yet.
+  a schedule's table, apart from rows a collapsed group hides. An `.mpp`
+  opens with its summary tasks collapsed as Project saved them. The View
+  tab's Baseline picks which baseline the Gantt draws: none, a P6 project's
+  planned dates, or any of the file's baselines. A schedule can't be edited
+  or saved yet.
 
 #### Changed
 

@@ -2,6 +2,8 @@ import type { HistoryOp, SelectionEdit } from "../worker/protocol.js";
 import type {
     Automation,
     Feature,
+    ProjectBaselineChoice,
+    ProjectBaselineSource,
     RevisionDisplay,
     RevisionDisplayMode,
     SheetLayoutMode,
@@ -189,6 +191,9 @@ export interface CommandContext {
     /** Whether the open word document's Revisions panel can be opened — the
      *  Review tab's Revisions shows for it. */
     revisionsPanel: boolean;
+    /** Whether a project of the open schedule offers its Gantt a baseline to
+     *  pick — the View tab's Baseline is live for one. */
+    projectBaselines: boolean;
     /** Whether the open deck's or word document's Data panel can be opened —
      *  edit mode's Automation tab's Data shows for it. */
     dataPanel: boolean;
@@ -240,6 +245,7 @@ export function commandContext(state: UIState): CommandContext {
         cellEntry: state.activeCell?.entry != null,
         layersPanel: state.hasLayers && panelOpenable(state, "layers"),
         revisionsPanel: state.docType === "wordprocessing" && panelOpenable(state, "revisions"),
+        projectBaselines: state.projectBaselines.length > 0,
         dataPanel: automates(state.docType) && panelOpenable(state, "data"),
         automation: state.automation,
         annotation: annotationFormat(state),
@@ -307,6 +313,7 @@ export type MenuAction =
     | { kind: "unhideSheet"; plane: number }
     | { kind: "setLayoutMode"; mode: LayoutMode }
     | { kind: "setRevisionDisplayMode"; mode: RevisionDisplayMode }
+    | { kind: "setProjectBaseline"; project: string; shown: ProjectBaselineSource | null }
     | { kind: "toggleRevisionFilter"; filter: RevisionFilter }
     | { kind: "startSlideShow"; fromCurrent: boolean }
     | { kind: "extension"; action: unknown };
@@ -640,6 +647,35 @@ const SLIDE_SHOW_MENU: readonly MenuItem[] = [
     },
 ];
 
+/** The View tab's Baseline for `choices`: for each project, None, its planned
+ *  dates where it has them, and each of its baselines, the one shown marked —
+ *  under the project's name where there are several. */
+function baselineMenu(choices: readonly ProjectBaselineChoice[]): readonly MenuItem[] {
+    const same = (a: ProjectBaselineSource | null, b: ProjectBaselineSource | null): boolean =>
+        a === b || (typeof a === "object" && typeof b === "object" && a?.baseline === b?.baseline);
+    const rows = (choice: ProjectBaselineChoice): MenuItem[] => {
+        const row = (shown: ProjectBaselineSource | null, label: Message): MenuItem => ({
+            action: { kind: "setProjectBaseline", project: choice.project, shown },
+            label,
+            enabledWhen: whenReady,
+            activeWhen: () => same(choice.shown, shown),
+        });
+        return [
+            row(null, "projectBaseline.none"),
+            ...(choice.planned ? [row("planned", "projectBaseline.planned")] : []),
+            ...choice.baselines.map((entry) =>
+                row({ baseline: entry.id }, ["projectBaseline.named", { name: entry.name }]),
+            ),
+        ];
+    };
+    if (choices.length === 1) return rows(choices[0]!);
+    return choices.map((choice) => ({
+        submenu: rows(choice),
+        label: ["projectBaseline.named", { name: choice.name }],
+        enabledWhen: whenReady,
+    }));
+}
+
 /** The kinds of change the Review tab's Markup Options turns on or off. */
 export type RevisionFilter = "insertionsAndDeletions" | "formatting";
 
@@ -792,7 +828,10 @@ export type CommandRun<K extends string = MessageKey> =
     | { kind: "gallery"; sections: readonly PickerSection<K>[]; press(tool: PlaceTool): void }
     | {
           kind: "menu";
-          menu: readonly MenuItem<K>[];
+          /** Its items, or what builds them from the state as the menu
+           *  opens, for a menu whose rows are the document's own — a
+           *  schedule's baselines. */
+          menu: readonly MenuItem<K>[] | ((state: UIState) => readonly MenuItem<K>[]);
           cluster?: ClusterKind;
           current?(state: UIState): { icon: string; label: K };
       }
@@ -1361,6 +1400,18 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         },
         shownWhen: (c) => c.layersPanel,
         enabledWhen: whenReady,
+    },
+    // Which baseline a schedule's Gantt draws under its bars: none, its
+    // tasks' planned dates (P6's) or one of its baselines, for each project
+    // that offers one — a submenu each where the schedule has several.
+    ganttBaseline: {
+        id: "ganttBaseline",
+        label: "command.ganttBaseline",
+        icon: ICON_REVISION_DISPLAY,
+        group: "show",
+        labeled: true,
+        run: { kind: "menu", menu: (state) => baselineMenu(state.projectBaselines) },
+        enabledWhen: (c) => c.ready && c.projectBaselines,
     },
     // A word document's or a deck's formatting marks, as Word's toggle and
     // its key show them.
