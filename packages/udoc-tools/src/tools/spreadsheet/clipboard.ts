@@ -20,7 +20,7 @@ const BLOCK_ERRORS = ["no_sheet", "no_cells", "bad_range"] as const;
 
 /** What's copied from a workbook, as the editor's Copy copies it, without selecting it. */
 export const spreadsheetCopy = defineTool({
-    name: "copy",
+    name: "copy_of",
     description:
         "Copies a block of a worksheet's cells, as the editor's Copy does with it selected: what each cell " +
         `holds, its formula too, its format, and the merges inside the block. ${CLIPBOARD} Returns the text of ` +
@@ -35,9 +35,9 @@ export const spreadsheetCopy = defineTool({
 
 /** What copy copied, pasted into a workbook as the editor's Paste pastes it, without selecting it. */
 export const spreadsheetPaste = defineTool({
-    name: "paste",
+    name: "paste_at",
     description:
-        "Pastes the cells copy last copied, as one step to undo, as Excel's Paste does with a block selected: " +
+        "Pastes the cells copy_of last copied, as one step to undo, as Excel's Paste does with a block selected: " +
         "from the block's top-left cell, and repeated over a block that holds them a whole number of times each " +
         "way. Each cell gets what the copied one held, its format and the merges inside what was copied; a " +
         "formula's references move as far as its cell did, as a fill moves them, and an array formula's cells " +

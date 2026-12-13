@@ -6,12 +6,12 @@ import { VIEWER } from "./search.ts";
 import { cut, excerpt } from "./selection.ts";
 
 /**
- * The tools' own clipboard: what `copy` last copied in each session, for its
- * `paste`. Not the person's system clipboard, which the tools can't reach, so
- * it holds what the agent copied alone, and lasts as long as the session.
- * Copying and pasting go through the engine's own copy and paste, given what
- * to copy and where to paste rather than reading the selection, which neither
- * moves.
+ * The tools' own clipboard: what `copy_of` last copied in each session, for
+ * its `paste_at`. Not the person's system clipboard, which the tools can't
+ * reach, so it holds what the agent copied alone, and lasts as long as the
+ * session. Copying and pasting go through the engine's own copy and paste,
+ * given what to copy and where to paste rather than reading the selection,
+ * which neither moves.
  */
 const clipboards = new WeakMap<WasmSession, UDocFragment>();
 
@@ -21,15 +21,15 @@ export const COPY_ERRORS = ["bad_input", "nothing_copied"] as const;
 /** The codes of the `ToolError`s pasting rejects with, beside those of finding where to paste. */
 export const PASTE_ERRORS = ["bad_input", "empty_clipboard", "not_pasted", "layout_not_ready"] as const;
 
-/** What `copy` answers: the text of what it copied. */
+/** What `copy_of` answers: the text of what it copied. */
 export const copiedOutput = z.object({
     text: z.string().describe(`The text of what's copied, ${excerpt}. Empty for what holds none, such as a picture.`),
 });
 
 /** What a copy's description says of the clipboard. */
 export const CLIPBOARD =
-    "It goes on your own clipboard, which paste pastes from: not the person's, which you can't reach. Each copy " +
-    "takes the place of the one before. Neither copy nor paste moves the selection.";
+    "It goes on your own clipboard, which paste_at pastes from: not the person's, which you can't reach. Each " +
+    "copy takes the place of the one before. Neither copy_of nor paste_at moves the selection.";
 
 /**
  * The one of `input`'s fields `names` lists that it gives, with what it gives
@@ -68,7 +68,7 @@ export function copyTo(session: WasmSession, selection: UDocSelection): z.output
  */
 export function pasteFrom(session: WasmSession, target: UDocSelection, fits: string): UDocSelection {
     const fragment = clipboards.get(session);
-    if (!fragment) throw new ToolError("empty_clipboard", "Nothing's been copied yet: copy first.");
+    if (!fragment) throw new ToolError("empty_clipboard", "Nothing's been copied yet: call copy_of first.");
     const pasted = session.pasteAt(VIEWER, target, fragment);
     if (!pasted) throw new ToolError("not_pasted", `What was copied doesn't paste there: ${fits}`);
     return pasted;

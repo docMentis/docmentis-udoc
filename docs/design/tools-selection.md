@@ -10,8 +10,8 @@ A selection is for the agent to understand what the person and each
 collaborator mean by "this". It's never how the agent shows the person what it
 means: for that it cites the text a read gave, which the host shows in the
 person's editor. No tool sets the selection, and the editing tools run commands,
-which move no one's selection. `copy` and `paste` don't move it either: they
-give the engine what to copy and where to paste as selections of their own
+which move no one's selection. `copy_of` and `paste_at` don't move it either:
+they give the engine what to copy and where to paste as selections of their own
 (`copyOf`, `pasteAt`), which the editor never holds, and a paste answers with
 where it went, told as this model tells a selection.
 

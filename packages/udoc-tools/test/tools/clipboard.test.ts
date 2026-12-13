@@ -1,5 +1,5 @@
 /**
- * `copy` and `paste`: what's copied, named by the reads' addresses, read
+ * `copy_of` and `paste_at`: what's copied, named by the reads' addresses, read
  * through the engine's `copyOf` without selecting it; the session's own
  * clipboard, each copy taking the place of the one before; a paste through
  * `pasteAt` where it's asked for, answered with where it pasted; nothing to
@@ -87,12 +87,12 @@ async function slideIds(session: WasmSession): Promise<string[]> {
 
 test("copy copies a block without selecting it, and paste pastes it where asked, answering where", async () => {
     const { session, copied, pasted } = workbook();
-    assert.deepEqual(await callTool(session, "copy", { sheet: "Sales", range: "b2:c3" }), {
+    assert.deepEqual(await callTool(session, "copy_of", { sheet: "Sales", range: "b2:c3" }), {
         text: "copy 1",
         version: VERSION,
     });
     assert.deepEqual(copied, [block("B2", "C3")]);
-    assert.deepEqual(await callTool(session, "paste", { sheet: "Sales", range: "E5" }), {
+    assert.deepEqual(await callTool(session, "paste_at", { sheet: "Sales", range: "E5" }), {
         pasted: { cells: { sheet: "Sales", ranges: ["E5"], active: "E5" } },
         version: VERSION,
     });
@@ -101,10 +101,10 @@ test("copy copies a block without selecting it, and paste pastes it where asked,
 
 test("a copy takes the place of the one before, and pastes as often as asked", async () => {
     const { session, pasted } = workbook();
-    await callTool(session, "copy", { sheet: "Sales", range: "A1" });
-    await callTool(session, "copy", { sheet: "Sales", range: "B1" });
-    await callTool(session, "paste", { sheet: "Sales", range: "C1" });
-    await callTool(session, "paste", { sheet: "Sales", range: "D1:E2" });
+    await callTool(session, "copy_of", { sheet: "Sales", range: "A1" });
+    await callTool(session, "copy_of", { sheet: "Sales", range: "B1" });
+    await callTool(session, "paste_at", { sheet: "Sales", range: "C1" });
+    await callTool(session, "paste_at", { sheet: "Sales", range: "D1:E2" });
     assert.deepEqual(
         pasted.map(([, target, fragment]) => [target, fragment]),
         [
@@ -116,39 +116,39 @@ test("a copy takes the place of the one before, and pastes as often as asked", a
 
 test("nothing there to copy, nothing copied yet and a paste that pastes nothing are refused", async () => {
     const empty = workbook({ copies: false });
-    await assert.rejects(callTool(empty.session, "paste", { sheet: "Sales", range: "A1" }), {
+    await assert.rejects(callTool(empty.session, "paste_at", { sheet: "Sales", range: "A1" }), {
         code: "empty_clipboard",
     });
     assert.deepEqual(empty.pasted, []);
-    await assert.rejects(callTool(empty.session, "copy", { sheet: "Sales", range: "A1" }), {
+    await assert.rejects(callTool(empty.session, "copy_of", { sheet: "Sales", range: "A1" }), {
         code: "nothing_copied",
     });
-    await assert.rejects(callTool(empty.session, "paste", { sheet: "Sales", range: "A1" }), {
+    await assert.rejects(callTool(empty.session, "paste_at", { sheet: "Sales", range: "A1" }), {
         code: "empty_clipboard",
     });
     const refusing = workbook({ pastes: false });
-    await callTool(refusing.session, "copy", { sheet: "Sales", range: "A1" });
-    await assert.rejects(callTool(refusing.session, "paste", { sheet: "Sales", range: "B1" }), {
+    await callTool(refusing.session, "copy_of", { sheet: "Sales", range: "A1" });
+    await assert.rejects(callTool(refusing.session, "paste_at", { sheet: "Sales", range: "B1" }), {
         code: "not_pasted",
         message: "What was copied doesn't paste there: copied cells paste over a worksheet's cells.",
     });
-    await assert.rejects(callTool(refusing.session, "copy", { sheet: "Costs", range: "A1" }), { code: "no_sheet" });
-    await assert.rejects(callTool(refusing.session, "copy", { sheet: "Sales", range: "C:C" }), {
+    await assert.rejects(callTool(refusing.session, "copy_of", { sheet: "Costs", range: "A1" }), { code: "no_sheet" });
+    await assert.rejects(callTool(refusing.session, "copy_of", { sheet: "Sales", range: "C:C" }), {
         code: "bad_range",
     });
 });
 
 test("copy takes one of what it copies, and paste one place", async () => {
     const pdf = { docType: () => "portable", frontier: () => VERSION } as unknown as WasmSession;
-    await assert.rejects(callTool(pdf, "copy", {}), {
+    await assert.rejects(callTool(pdf, "copy_of", {}), {
         code: "bad_input",
         message: "Give one of `pages`, `objects`, `annotations`: what to copy.",
     });
-    await assert.rejects(callTool(pdf, "copy", { pages: [1], objects: { page: 1, objects: ["o1"] } }), {
+    await assert.rejects(callTool(pdf, "copy_of", { pages: [1], objects: { page: 1, objects: ["o1"] } }), {
         code: "bad_input",
     });
     const deck = { docType: () => "presentation", frontier: () => VERSION } as unknown as WasmSession;
-    await assert.rejects(callTool(deck, "paste", {}), {
+    await assert.rejects(callTool(deck, "paste_at", {}), {
         code: "bad_input",
         message: "Give one of `shapes`, `text`, `cells`: where to paste.",
     });
@@ -177,10 +177,10 @@ test(
             });
             // The heading's paragraph whole, its end's mark too, as a triple click selects it.
             const whole = { at, start: heading.start, end: { offset: heading.end.offset + 1 } };
-            const copied = await callTool(session, "copy", { text: whole });
+            const copied = await callTool(session, "copy_of", { text: whole });
             assert.equal(copied.text, "2.1 Background");
             const place = { offset: figure.start.offset - 2 };
-            const pasted = await callTool(session, "paste", { text: { at, start: place, end: place } });
+            const pasted = await callTool(session, "paste_at", { text: { at, start: place, end: place } });
             const went = "2.1 Background".length + 1;
             assert.deepEqual(pasted.pasted, {
                 sectionText: {
@@ -206,10 +206,10 @@ test(
             });
 
             const table = now.find(({ kind }) => kind === "table")!;
-            await callTool(session, "copy", {
+            await callTool(session, "copy_of", {
                 cells: { at, table: table.table!, from: { row: 2, column: 1 }, to: { row: 2, column: 2 } },
             });
-            await callTool(session, "paste", {
+            await callTool(session, "paste_at", {
                 cells: { at, table: table.table!, from: { row: 3, column: 1 }, to: { row: 3, column: 1 } },
             });
             const rows = (await firstSection(session)).blocks.find(({ table: id }) => id === table.table)!.cells!;
@@ -221,8 +221,8 @@ test(
             const pictures = () =>
                 firstSection(session).then(({ blocks: all }) => all.flatMap(({ drawings }) => drawings ?? []));
             const was = (await pictures()).length;
-            await callTool(session, "copy", { shapes: { at, shapes: [picture.drawings![0]!.id] } });
-            await callTool(session, "paste", { text: { at, start: place, end: place } });
+            await callTool(session, "copy_of", { shapes: { at, shapes: [picture.drawings![0]!.id] } });
+            await callTool(session, "paste_at", { text: { at, start: place, end: place } });
             assert.equal((await pictures()).length, was + 1);
 
             for (let step = 0; step < 3; step++) await callTool(session, "undo", {});
@@ -242,28 +242,28 @@ test("live: the sample deck's slide, shape and text copied and pasted on other s
         const shapes = (await callTool(session, "read_slides", { from: 2, to: 2 })).slides[0]!.shapes;
         const titled = shapes.find((shape) => shape.text !== undefined)!;
 
-        await callTool(session, "copy", { slides: [first] });
-        const slide = await callTool(session, "paste", { shapes: { at: [{ slide: third }] } });
+        await callTool(session, "copy_of", { slides: [first] });
+        const slide = await callTool(session, "paste_at", { shapes: { at: [{ slide: third }] } });
         assert.ok(slide.pasted !== undefined && "slides" in slide.pasted);
         const copy = slide.pasted.slides[0]!;
         assert.equal(copy.number, 4);
         assert.deepEqual(await slideIds(session), [first, second, third, copy.id, ...ids.slice(3)]);
 
-        await callTool(session, "copy", { shapes: { at: [{ slide: second }], shapes: [titled.id] } });
-        const shape = await callTool(session, "paste", { shapes: { at: [{ slide: third }] } });
+        await callTool(session, "copy_of", { shapes: { at: [{ slide: second }], shapes: [titled.id] } });
+        const shape = await callTool(session, "paste_at", { shapes: { at: [{ slide: third }] } });
         assert.ok(shape.pasted !== undefined && "shapes" in shape.pasted);
         assert.ok("slide" in shape.pasted.shapes);
         assert.equal(shape.pasted.shapes.slide.id, third);
 
-        const text = await callTool(session, "copy", { text: { at: [{ slide: second }, { shape: titled.id }] } });
+        const text = await callTool(session, "copy_of", { text: { at: [{ slide: second }, { shape: titled.id }] } });
         assert.ok(text.text.length > 0);
-        const box = await callTool(session, "paste", { shapes: { at: [{ slide: third }] } });
+        const box = await callTool(session, "paste_at", { shapes: { at: [{ slide: third }] } });
         assert.ok(box.pasted !== undefined && "shapes" in box.pasted);
         assert.ok("selection" in box.pasted.shapes && "shapes" in box.pasted.shapes.selection);
         assert.equal(box.pasted.shapes.selection.text, text.text);
 
         // The sample's slides have no speaker notes to paste among.
-        await assert.rejects(callTool(session, "paste", { shapes: { at: [{ notes: third }] } }), {
+        await assert.rejects(callTool(session, "paste_at", { shapes: { at: [{ notes: third }] } }), {
             code: "not_pasted",
             message: `Slide ${third}'s notes page isn't there: the slide has no notes.`,
         });
@@ -282,9 +282,9 @@ test("live: the sample workbook's cells copied and pasted further down, the sele
         const sheet = structure.sheets[0]!.name;
         const read = async (range: string) =>
             (await callTool(session, "read_sheet_cells", { sheet, range })).rows.map(({ cells }) => cells);
-        const copied = await callTool(session, "copy", { sheet, range: "B2:B3" });
+        const copied = await callTool(session, "copy_of", { sheet, range: "B2:B3" });
         assert.match(copied.text, /^FY2026/u);
-        const pasted = await callTool(session, "paste", { sheet, range: "H40" });
+        const pasted = await callTool(session, "paste_at", { sheet, range: "H40" });
         assert.ok(pasted.pasted !== undefined && "cells" in pasted.pasted);
         assert.equal(pasted.pasted.cells.active, "H40");
         assert.deepEqual(
@@ -302,12 +302,12 @@ test("live: the sample PDF's object and page copied and pasted on and after anot
         const count = async (page: number) => (await callTool(session, "list_objects", { page })).objects.length;
         const [object] = (await callTool(session, "list_objects", { page: 1 })).objects;
         const was = await count(2);
-        await callTool(session, "copy", { objects: { page: 1, objects: [object!.id] } });
-        const pasted = await callTool(session, "paste", { page: 2 });
+        await callTool(session, "copy_of", { objects: { page: 1, objects: [object!.id] } });
+        const pasted = await callTool(session, "paste_at", { page: 2 });
         assert.ok(pasted.pasted !== undefined && "objects" in pasted.pasted);
         assert.equal(await count(2), was + 1);
-        await callTool(session, "copy", { pages: [1] });
-        assert.deepEqual((await callTool(session, "paste", { page: 2 })).pasted, { pages: [3] });
+        await callTool(session, "copy_of", { pages: [1] });
+        assert.deepEqual((await callTool(session, "paste_at", { page: 2 })).pasted, { pages: [3] });
         await callTool(session, "undo", {});
         await callTool(session, "undo", {});
         assert.equal(await count(2), was);
@@ -316,7 +316,7 @@ test("live: the sample PDF's object and page copied and pasted on and after anot
 
 test("live: a sample image's page copies, but a PNG keeps its one page", live, async () => {
     await withSample("image/stephans-quintet.png", async (session) => {
-        assert.equal((await callTool(session, "copy", { pages: [1] })).text, "");
-        await assert.rejects(callTool(session, "paste", { page: 1 }), { code: "not_pasted" });
+        assert.equal((await callTool(session, "copy_of", { pages: [1] })).text, "");
+        await assert.rejects(callTool(session, "paste_at", { page: 1 }), { code: "not_pasted" });
     });
 });

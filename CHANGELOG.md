@@ -281,14 +281,14 @@ listed once, by package. Its major and minor version are those of the
   width and lock, and each reply's id.
 - `get_structure` gives a presentation's sections' ids, a workbook sheet's
   tab color, and an image page's size as it shows, turned and cropped.
-- `copy` and `paste` copy part of a document and paste it elsewhere in it,
-  as the editor's Copy and Paste do, without moving the selection: a range
-  of a text with its formatting, a table's cells, shapes or slides in a
-  presentation or a Word document; a block of cells in a workbook, its
+- `copy_of` and `paste_at` copy part of a document and paste it elsewhere in
+  it, as the editor's Copy and Paste do, without moving the selection: a
+  range of a text with its formatting, a table's cells, shapes or slides in
+  a presentation or a Word document; a block of cells in a workbook, its
   formulas moving as Excel moves them; pages, objects and annotations in a
-  PDF; and a multi-page image's pages. Each is named as the reads name it,
-  and a paste answers with where it went. What's copied stays on the tools'
-  own clipboard for the session, not the person's.
+  PDF; and a multi-page image's pages. Each is named by the address the
+  other tools take, and a paste answers with where it went. What's copied
+  stays on the tools' own clipboard for the session, not the person's.
 
 #### Changed
 

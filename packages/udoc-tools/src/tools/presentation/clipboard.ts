@@ -36,7 +36,7 @@ const FITS = "paste among a slide's shapes, in a text, or over a block of a tabl
 
 /** What's copied from a presentation, as the editor's Copy copies it, without selecting it. */
 export const presentationCopy = defineTool({
-    name: "copy",
+    name: "copy_of",
     description:
         "Copies part of the deck, as the editor's Copy does with it selected: a range of a text, with its " +
         "formatting; a block of a table's cells, with their text and look; shapes on one slide or its notes, " +
@@ -75,9 +75,9 @@ export const presentationCopy = defineTool({
 
 /** What copy copied, pasted into a presentation as the editor's Paste pastes it, without selecting it. */
 export const presentationPaste = defineTool({
-    name: "paste",
+    name: "paste_at",
     description:
-        "Pastes what copy last copied, as one step to undo, as the editor's Paste does with the place " +
+        "Pastes what copy_of last copied, as one step to undo, as the editor's Paste does with the place " +
         "selected: among the shapes of a slide or its notes, in place of a range of a text or at a place in it, " +
         "or over a block of a table's cells. Give one of `shapes`, `text` or `cells`, each by `at` as read_slides " +
         "gives it. Among a slide's shapes, slides go right after the slide, shapes on top where they stood on " +

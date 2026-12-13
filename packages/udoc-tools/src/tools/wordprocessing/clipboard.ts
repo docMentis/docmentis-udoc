@@ -30,7 +30,7 @@ const FITS = "paste in a text, or over a block of a table's cells.";
 
 /** What's copied from a Word document, as the editor's Copy copies it, without selecting it. */
 export const wordprocessingCopy = defineTool({
-    name: "copy",
+    name: "copy_of",
     description:
         "Copies part of the document, as the editor's Copy does with it selected: a range of a text, with its " +
         "formatting, its paragraphs' styles and what's in it, such as tables and pictures; a block of a " +
@@ -66,9 +66,9 @@ export const wordprocessingCopy = defineTool({
 
 /** What copy copied, pasted into a Word document as the editor's Paste pastes it, without selecting it. */
 export const wordprocessingPaste = defineTool({
-    name: "paste",
+    name: "paste_at",
     description:
-        "Pastes what copy last copied, as one step to undo, as the editor's Paste does with the place " +
+        "Pastes what copy_of last copied, as one step to undo, as the editor's Paste does with the place " +
         "selected: in place of a range of a text, or at a place in it, or over a block of a table's cells. " +
         "Give one of `text` or `cells`, as read_text gives them. What's pasted keeps its formatting; shapes go " +
         "in the text as a drawing, cells in a text as a table of their own, and cells over cells fill them from " +

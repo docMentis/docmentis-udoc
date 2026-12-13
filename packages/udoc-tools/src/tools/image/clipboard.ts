@@ -9,7 +9,7 @@ import { imagePageIds } from "./get-structure.ts";
 
 /** What's copied from an image, as the editor's Copy copies it, without selecting it. */
 export const imageCopy = defineTool({
-    name: "copy",
+    name: "copy_of",
     description:
         "Copies whole pages of a multi-page image, a TIFF's frames, as the editor's Copy does with them selected: each " +
         `with its pixels and what's marked up on it. ${CLIPBOARD} Returns the text of what's copied: none.`,
@@ -24,9 +24,9 @@ export const imageCopy = defineTool({
 
 /** What copy copied, pasted into an image as the editor's Paste pastes it, without selecting it. */
 export const imagePaste = defineTool({
-    name: "paste",
+    name: "paste_at",
     description:
-        "Pastes the pages copy last copied, as one step to undo, as the editor's Paste does with a page " +
+        "Pastes the pages copy_of last copied, as one step to undo, as the editor's Paste does with a page " +
         "selected: right after it, in a multi-page image, a TIFF. An image whose format holds one page, as all " +
         "but a TIFF's do, keeps its one. Neither the selection nor what was copied changes, so it pastes again. " +
         "Returns the pages pasted, as get_editor_state gives a selection.",

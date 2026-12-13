@@ -11,7 +11,7 @@ import { pageList, pagesNamed } from "./page-edits.ts";
 
 /** What's copied from a PDF, as the editor's Copy copies it, without selecting it. */
 export const portableCopy = defineTool({
-    name: "copy",
+    name: "copy_of",
     description:
         "Copies part of a PDF, as the editor's Copy does with it selected: whole pages, with what they paint " +
         "and their annotations; objects on a page, as list_objects gives them; or annotations on a page, as " +
@@ -53,9 +53,9 @@ export const portableCopy = defineTool({
 
 /** What copy copied, pasted into a PDF as the editor's Paste pastes it, without selecting it. */
 export const portablePaste = defineTool({
-    name: "paste",
+    name: "paste_at",
     description:
-        "Pastes what copy last copied, as one step to undo, as the editor's Paste does on a page: whole pages " +
+        "Pastes what copy_of last copied, as one step to undo, as the editor's Paste does on a page: whole pages " +
         "go right after it, and objects and annotations on it, in front of what's there, where they stood on " +
         "theirs. Neither the selection nor what was copied changes, so it pastes again. Returns what it " +
         "pasted, as get_editor_state gives a selection.",
