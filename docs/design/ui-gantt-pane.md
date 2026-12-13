@@ -161,7 +161,7 @@ or an expand, by a toggle or an arrow key, runs the search again
 
 ## Profile
 
-`PROJECT_PROFILE`'s one tab is View, with Timescale, Baseline and Columns. It
+`PROJECT_PROFILE`'s one tab is View, with Baseline, Columns and Timescale. It
 has no sheet tabs, left panels, text editing or paged view controls, and
 Search is its one right panel. Its view controls, zoom alone, sit in the top
 toolbar, where they cover neither pane; an embedder's placement still wins.
