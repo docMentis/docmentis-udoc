@@ -222,6 +222,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 currentPlane: 0,
                 planeNames: [],
                 projectBaselines: [],
+                projectColumns: [],
                 planeColors: [],
                 planeChartsheets: [],
                 planeVisibility: [],
@@ -316,6 +317,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 currentPlane: 0,
                 planeNames: [],
                 projectBaselines: [],
+                projectColumns: [],
                 planeColors: [],
                 planeChartsheets: [],
                 planeVisibility: [],
@@ -348,6 +350,17 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
 
         case "SET_PROJECT_BASELINES":
             return { ...state, projectBaselines: action.baselines };
+
+        case "SET_PROJECT_COLUMNS":
+            return { ...state, projectColumns: action.columns };
+
+        case "SET_PROJECT_COLUMN_SHOWN":
+            return {
+                ...state,
+                projectColumns: state.projectColumns.map((column) =>
+                    column.field === action.field ? { ...column, shown: action.shown } : column,
+                ),
+            };
 
         case "SET_PROJECT_BASELINE":
             return {

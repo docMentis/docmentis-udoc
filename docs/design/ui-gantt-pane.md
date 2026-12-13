@@ -59,7 +59,7 @@ The worker sends each viewer the guide of the plane it shows. Both bands are
 36 px tall, with no left band.
 
 - **Column titles** come from i18n (`schedule.column*`), by each column's
-  field.
+  field. A title too wide for its column is cut short with an ellipsis.
 - **Timescale labels** are `Intl.DateTimeFormat` forms in the UI's locale, in
   UTC, since the engine's dates are the schedule's local times. Each tier
   picks one form, the longest that fits every whole cell it shows, so a row
@@ -119,6 +119,15 @@ pane keeps its offset in points. So the pane reads where the work opens
 before the pick and again once the Gantt is laid out after it, and scrolls
 by the difference (`GanttPane.keepDates`), keeping the dates in view.
 
+## Columns
+
+The View tab's Columns lists every column the table can show but Name, the
+shown ones checked, and a pick shows or hides one through
+`client.project.setColumnShown`. The list is read with
+`client.project.columns()` when the Gantt first lays out, beside the
+baselines, and kept in `UIState.projectColumns`. Like a width, the choice
+isn't kept once the schedule closes.
+
 ## Search
 
 The Search panel finds the table's text through the engine's search, as it
@@ -130,7 +139,7 @@ or an expand, by a toggle or an arrow key, runs the search again
 
 ## Profile
 
-`PROJECT_PROFILE`'s one tab is View, with Baseline alone. It has no sheet
+`PROJECT_PROFILE`'s one tab is View, with Baseline and Columns. It has no sheet
 tabs, left panels, text editing or paged view controls, Search is its one
 right panel, and its view controls float. The editor opens a schedule view
 only too, as the engine's project editor runs no commands, its strip the same

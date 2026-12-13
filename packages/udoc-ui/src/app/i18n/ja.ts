@@ -119,6 +119,7 @@ export const ja: Messages = {
     "revisionDisplay.original": "初版",
     "command.markupOptions": "変更履歴の表示オプション",
     "command.ganttBaseline": "基準計画",
+    "command.tableColumns": "列",
     "projectBaseline.none": "なし",
     "projectBaseline.planned": "計画日",
     "projectBaseline.named": "{name}",
@@ -284,6 +285,11 @@ export const ja: Messages = {
     "schedule.columnDuration": "期間",
     "schedule.columnStart": "開始日",
     "schedule.columnFinish": "終了日",
+    "schedule.columnPercentComplete": "達成率",
+    "schedule.columnPredecessors": "先行タスク",
+    "schedule.columnResourceNames": "資源名",
+    "schedule.columnTotalFloat": "トータルフロート",
+    "schedule.columnStatus": "ステータス",
     "schedule.quarter": "第{quarter}四半期",
 
     // Presentation

@@ -119,6 +119,7 @@ export const zhCN: Messages = {
     "revisionDisplay.original": "原始版本",
     "command.markupOptions": "标记选项",
     "command.ganttBaseline": "比较基准",
+    "command.tableColumns": "列",
     "projectBaseline.none": "无",
     "projectBaseline.planned": "计划日期",
     "projectBaseline.named": "{name}",
@@ -284,6 +285,11 @@ export const zhCN: Messages = {
     "schedule.columnDuration": "工期",
     "schedule.columnStart": "开始时间",
     "schedule.columnFinish": "完成时间",
+    "schedule.columnPercentComplete": "完成百分比",
+    "schedule.columnPredecessors": "前置任务",
+    "schedule.columnResourceNames": "资源名称",
+    "schedule.columnTotalFloat": "总浮时",
+    "schedule.columnStatus": "状态",
     "schedule.quarter": "第{quarter}季度",
 
     // Presentation

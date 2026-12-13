@@ -56,6 +56,7 @@ import type {
     PageMode,
     ProjectRowId,
     ProjectBaselineChoice,
+    ProjectColumnChoice,
     ProjectBaselineSource,
     ProjectRowMove,
     SlideBindingRange,
@@ -1899,6 +1900,23 @@ export class WorkerClient {
          */
         setColumnWidth: (field: string, width: number): void => {
             this.#post({ type: "setProjectColumnWidth", field, width });
+        },
+
+        /**
+         * The columns the table can show, left to right, and whether each
+         * does: a view setting, never saved. Empty for any other document. A
+         * read.
+         */
+        columns: (): Promise<ProjectColumnChoice[]> =>
+            this.#send({ type: "projectColumns" }) as Promise<ProjectColumnChoice[]>,
+
+        /**
+         * Show the table's column showing `field`, or hide it: a view setting,
+         * never saved. The table lays out again; Name always shows.
+         * Fire-and-forget.
+         */
+        setColumnShown: (field: string, shown: boolean): void => {
+            this.#post({ type: "setProjectColumnShown", field, shown });
         },
 
         /**

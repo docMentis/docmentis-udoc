@@ -119,6 +119,7 @@ export const de: Messages = {
     "revisionDisplay.original": "Original",
     "command.markupOptions": "Markup-Optionen",
     "command.ganttBaseline": "Basisplan",
+    "command.tableColumns": "Spalten",
     "projectBaseline.none": "Keiner",
     "projectBaseline.planned": "Geplante Termine",
     "projectBaseline.named": "{name}",
@@ -284,6 +285,11 @@ export const de: Messages = {
     "schedule.columnDuration": "Dauer",
     "schedule.columnStart": "Anfang",
     "schedule.columnFinish": "Ende",
+    "schedule.columnPercentComplete": "% Abgeschlossen",
+    "schedule.columnPredecessors": "Vorgänger",
+    "schedule.columnResourceNames": "Ressourcennamen",
+    "schedule.columnTotalFloat": "Gesamtpuffer",
+    "schedule.columnStatus": "Status",
     "schedule.quarter": "Q{quarter}",
 
     // Presentation

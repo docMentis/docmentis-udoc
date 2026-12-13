@@ -205,6 +205,9 @@ export const ICON_PAGELESS_VIEW = `<svg viewBox="0 -960 960 960" fill="currentCo
 
 /** `difference` */
 export const ICON_REVISION_DISPLAY = `<svg viewBox="0 -960 960 960" fill="currentColor"><path d="M492-504h72v-72h72v-72h-72v-72h-72v72h-72v72h72v72Zm-72 144h216v-72H420v72ZM312-192q-29 0-50.5-21.5T240-264v-576q0-29 21.5-50.5T312-912h312l192 192v456q0 29-21.5 50.5T744-192H312Zm0-72h432v-426L594-840H312v576ZM168-48q-29 0-50.5-21.5T96-120v-552h72v552h432v72H168Zm144-216v-576 576Z"/></svg>`;
+/** Columns — a frame of three columns: the View tab's menu of a schedule's
+ *  table columns. */
+export const ICON_TABLE_COLUMNS = `<svg viewBox="0 -960 960 960" fill="currentColor"><path d="M120-200v-560h720v560H120Zm72-72h144v-416H192v416Zm216 0h144v-416H408v416Zm216 0h144v-416H624v416Z"/></svg>`;
 
 /** `tune` */
 export const ICON_MARKUP_OPTIONS = `<svg viewBox="0 -960 960 960" fill="currentColor"><path d="M456-144v-240h72v84h288v72H528v84h-72Zm-312-84v-72h240v72H144Zm144-132v-84H144v-72h144v-84h72v240h-72Zm144-84v-72h384v72H432Zm144-132v-240h72v84h168v72H648v84h-72Zm-432-84v-72h384v72H144Z"/></svg>`;

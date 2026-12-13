@@ -119,6 +119,7 @@ export const ru: Messages = {
     "revisionDisplay.original": "Исходный документ",
     "command.markupOptions": "Параметры исправлений",
     "command.ganttBaseline": "Базовый план",
+    "command.tableColumns": "Столбцы",
     "projectBaseline.none": "Нет",
     "projectBaseline.planned": "Плановые даты",
     "projectBaseline.named": "{name}",
@@ -284,6 +285,11 @@ export const ru: Messages = {
     "schedule.columnDuration": "Длительность",
     "schedule.columnStart": "Начало",
     "schedule.columnFinish": "Окончание",
+    "schedule.columnPercentComplete": "% завершения",
+    "schedule.columnPredecessors": "Предшественники",
+    "schedule.columnResourceNames": "Названия ресурсов",
+    "schedule.columnTotalFloat": "Общий резерв",
+    "schedule.columnStatus": "Состояние",
     "schedule.quarter": "{quarter} кв.",
 
     // Presentation

@@ -3080,6 +3080,19 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 }
                 break;
             }
+            case "projectColumns": {
+                // A read of the table's columns; none for what else is open.
+                const open = session;
+                reply(id, open?.docType() === "project" ? open.project.columns() : []);
+                break;
+            }
+            case "setProjectColumnShown": {
+                // A schedule's table alone, which lays out again.
+                if (session?.docType() === "project" && session.project.setColumnShown(msg.field, msg.shown)) {
+                    scheduleFrame();
+                }
+                break;
+            }
             case "selectProjectRows": {
                 // A press or drag in either of a schedule's panes: presence
                 // only. The report's geometry is the session's viewer's, read

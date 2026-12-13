@@ -119,6 +119,7 @@ export const zhTW: Messages = {
     "revisionDisplay.original": "原稿",
     "command.markupOptions": "標記選項",
     "command.ganttBaseline": "比較基準",
+    "command.tableColumns": "欄",
     "projectBaseline.none": "無",
     "projectBaseline.planned": "計劃日期",
     "projectBaseline.named": "{name}",
@@ -284,6 +285,11 @@ export const zhTW: Messages = {
     "schedule.columnDuration": "工期",
     "schedule.columnStart": "開始時間",
     "schedule.columnFinish": "完成時間",
+    "schedule.columnPercentComplete": "完成百分比",
+    "schedule.columnPredecessors": "前置任務",
+    "schedule.columnResourceNames": "資源名稱",
+    "schedule.columnTotalFloat": "總浮時",
+    "schedule.columnStatus": "狀態",
     "schedule.quarter": "第{quarter}季",
 
     // Presentation

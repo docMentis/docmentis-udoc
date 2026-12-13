@@ -277,7 +277,8 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     /** Scroll the Gantt, laid out at last, to where it opens: its work, from
      *  the Monday of the week before its first bar, past any status date its
      *  timescale reaches back to — unless the reader scrolled it first. And
-     *  read what its projects offer to compare against, loaded with it. */
+     *  read what its projects offer to compare against, loaded with it, and
+     *  the columns its table can show. */
     function openGantt(): void {
         opened = true;
         const generation = store?.getState().docGeneration;
@@ -288,6 +289,10 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         void client.project.baselines().then((baselines) => {
             if (!store || store.getState().docGeneration !== generation) return;
             store.dispatch({ type: "SET_PROJECT_BASELINES", baselines });
+        });
+        void client.project.columns().then((columns) => {
+            if (!store || store.getState().docGeneration !== generation) return;
+            store.dispatch({ type: "SET_PROJECT_COLUMNS", columns });
         });
     }
 

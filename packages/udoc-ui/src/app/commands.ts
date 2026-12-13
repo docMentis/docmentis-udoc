@@ -4,6 +4,7 @@ import type {
     Feature,
     ProjectBaselineChoice,
     ProjectBaselineSource,
+    ProjectColumnChoice,
     RevisionDisplay,
     RevisionDisplayMode,
     SheetLayoutMode,
@@ -34,6 +35,7 @@ import type {
 import type { Store } from "../framework/index.js";
 import type { Action } from "./actions.js";
 import type { Shortcut } from "./components/controls.js";
+import { COLUMN_TITLES } from "./components/GuideBands.js";
 import { annotationFormat, OFFICE_COMMENT_DOC_TYPES } from "./annotations.js";
 import { automates } from "./data-bindings.js";
 import { profileFor } from "./profiles.js";
@@ -84,6 +86,7 @@ import {
     ICON_PAGES_VIEW,
     ICON_PAGELESS_VIEW,
     ICON_REVISION_DISPLAY,
+    ICON_TABLE_COLUMNS,
     ICON_MARKUP_OPTIONS,
     ICON_REVISIONS,
     ICON_PREVIOUS_REVISION_GROUP,
@@ -194,6 +197,9 @@ export interface CommandContext {
     /** Whether a project of the open schedule offers its Gantt a baseline to
      *  pick — the View tab's Baseline is live for one. */
     projectBaselines: boolean;
+    /** Whether the open schedule's table has columns to show or hide — the
+     *  View tab's Columns is live for it. */
+    projectColumns: boolean;
     /** Whether the open deck's or word document's Data panel can be opened —
      *  edit mode's Automation tab's Data shows for it. */
     dataPanel: boolean;
@@ -246,6 +252,7 @@ export function commandContext(state: UIState): CommandContext {
         layersPanel: state.hasLayers && panelOpenable(state, "layers"),
         revisionsPanel: state.docType === "wordprocessing" && panelOpenable(state, "revisions"),
         projectBaselines: state.projectBaselines.length > 0,
+        projectColumns: state.projectColumns.length > 0,
         dataPanel: automates(state.docType) && panelOpenable(state, "data"),
         automation: state.automation,
         annotation: annotationFormat(state),
@@ -314,6 +321,7 @@ export type MenuAction =
     | { kind: "setLayoutMode"; mode: LayoutMode }
     | { kind: "setRevisionDisplayMode"; mode: RevisionDisplayMode }
     | { kind: "setProjectBaseline"; project: string; shown: ProjectBaselineSource | null }
+    | { kind: "setProjectColumnShown"; field: string; shown: boolean }
     | { kind: "toggleRevisionFilter"; filter: RevisionFilter }
     | { kind: "startSlideShow"; fromCurrent: boolean }
     | { kind: "extension"; action: unknown };
@@ -674,6 +682,20 @@ function baselineMenu(choices: readonly ProjectBaselineChoice[]): readonly MenuI
         label: ["projectBaseline.named", { name: choice.name }],
         enabledWhen: whenReady,
     }));
+}
+
+/** The View tab's Columns for `columns`: each column a schedule's table can
+ *  show, the shown ones marked, and a pick showing or hiding it. Name, which
+ *  holds the rows' toggles, always shows, so it isn't listed. */
+function columnsMenu(columns: readonly ProjectColumnChoice[]): readonly MenuItem[] {
+    return columns
+        .filter((column) => column.field !== "name")
+        .map((column) => ({
+            action: { kind: "setProjectColumnShown", field: column.field, shown: !column.shown },
+            label: COLUMN_TITLES[column.field] ?? "schedule.columnName",
+            enabledWhen: whenReady,
+            activeWhen: () => column.shown,
+        }));
 }
 
 /** The kinds of change the Review tab's Markup Options turns on or off. */
@@ -1412,6 +1434,17 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         labeled: true,
         run: { kind: "menu", menu: (state) => baselineMenu(state.projectBaselines) },
         enabledWhen: (c) => c.ready && c.projectBaselines,
+    },
+    // Which columns a schedule's table shows: a check for each, which shows
+    // or hides it, a view setting that isn't saved.
+    tableColumns: {
+        id: "tableColumns",
+        label: "command.tableColumns",
+        icon: ICON_TABLE_COLUMNS,
+        group: "show",
+        labeled: true,
+        run: { kind: "menu", menu: (state) => columnsMenu(state.projectColumns) },
+        enabledWhen: (c) => c.ready && c.projectColumns,
     },
     // A word document's or a deck's formatting marks, as Word's toggle and
     // its key show them.

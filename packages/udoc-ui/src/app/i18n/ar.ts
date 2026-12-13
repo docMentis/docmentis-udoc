@@ -119,6 +119,7 @@ export const ar: Messages = {
     "revisionDisplay.original": "النسخة الأصلية",
     "command.markupOptions": "خيارات العلامات",
     "command.ganttBaseline": "خط الأساس",
+    "command.tableColumns": "الأعمدة",
     "projectBaseline.none": "بلا",
     "projectBaseline.planned": "التواريخ المخططة",
     "projectBaseline.named": "{name}",
@@ -284,6 +285,11 @@ export const ar: Messages = {
     "schedule.columnDuration": "المدة",
     "schedule.columnStart": "البدء",
     "schedule.columnFinish": "الانتهاء",
+    "schedule.columnPercentComplete": "% مكتمل",
+    "schedule.columnPredecessors": "المهام السابقة",
+    "schedule.columnResourceNames": "أسماء الموارد",
+    "schedule.columnTotalFloat": "إجمالي الفائض الزمني",
+    "schedule.columnStatus": "الحالة",
     "schedule.quarter": "ر{quarter}",
 
     // Presentation

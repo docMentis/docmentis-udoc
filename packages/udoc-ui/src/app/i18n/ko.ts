@@ -119,6 +119,7 @@ export const ko: Messages = {
     "revisionDisplay.original": "원본",
     "command.markupOptions": "변경 내용 표시 옵션",
     "command.ganttBaseline": "기준 계획",
+    "command.tableColumns": "열",
     "projectBaseline.none": "없음",
     "projectBaseline.planned": "계획 날짜",
     "projectBaseline.named": "{name}",
@@ -284,6 +285,11 @@ export const ko: Messages = {
     "schedule.columnDuration": "기간",
     "schedule.columnStart": "시작",
     "schedule.columnFinish": "완료",
+    "schedule.columnPercentComplete": "완료율",
+    "schedule.columnPredecessors": "선행 작업",
+    "schedule.columnResourceNames": "리소스 이름",
+    "schedule.columnTotalFloat": "총 여유 시간",
+    "schedule.columnStatus": "상태",
     "schedule.quarter": "{quarter}분기",
 
     // Presentation

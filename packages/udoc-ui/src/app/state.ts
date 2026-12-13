@@ -21,6 +21,7 @@ import type {
     FileFormat,
     PresentationPlaneKind,
     ProjectBaselineChoice,
+    ProjectColumnChoice,
     RevisionDisplay,
     SearchMatch,
     SheetLayoutMode,
@@ -488,7 +489,8 @@ export type CommandId =
     | "hideCommentMarkup"
     | "newComment"
     | "formulaBar"
-    | "ganttBaseline";
+    | "ganttBaseline"
+    | "tableColumns";
 
 /**
  * A tab in the ribbon's tab strip. Selecting a tab swaps the ribbon's tool
@@ -692,6 +694,9 @@ export interface UIState {
      *  Read once the Gantt is laid out; empty until then, and for any other
      *  document. */
     projectBaselines: readonly ProjectBaselineChoice[];
+    /** The columns an open schedule's table can show, and whether each does —
+     *  the View tab's Columns. Empty for any other document. */
+    projectColumns: readonly ProjectColumnChoice[];
     /** Each plane's tab colour as `#rrggbb`, indexed by plane — the sheet-tab
      *  colours. Empty with no document open; `null` for a tab in no colour, and
      *  `undefined` for one whose sheet the worker hasn't loaded yet. */
@@ -1299,6 +1304,7 @@ export const initialState: UIState = {
     currentPlane: 0,
     planeNames: [],
     projectBaselines: [],
+    projectColumns: [],
     planeColors: [],
     planeChartsheets: [],
     planeVisibility: [],

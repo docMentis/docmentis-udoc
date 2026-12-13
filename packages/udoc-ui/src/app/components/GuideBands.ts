@@ -98,20 +98,26 @@ const SCHEDULE_TOP = 36;
 export interface ScheduleText {
     /** The language tag dates are written in. */
     readonly locale: string;
-    /** The title of the column showing `field` — a schedule's `id`, `name`,
-     *  `duration`, `start` or `finish`. */
+    /** The title of the column showing `field`, one of {@link COLUMN_TITLES}'
+     *  keys. */
     columnTitle(field: string): string;
     /** A quarter of a year, `1` to `4`, as a timescale cell names it. */
     quarter(quarter: number): string;
 }
 
-/** The message titling each of a schedule's columns, by the field it shows. */
-const COLUMN_TITLES: Readonly<Record<string, MessageKey>> = {
+/** The message titling each of a schedule's columns, by the field it shows —
+ *  its band's titles and the View tab's Columns. */
+export const COLUMN_TITLES: Readonly<Record<string, MessageKey>> = {
     id: "schedule.columnId",
     name: "schedule.columnName",
     duration: "schedule.columnDuration",
     start: "schedule.columnStart",
     finish: "schedule.columnFinish",
+    percentComplete: "schedule.columnPercentComplete",
+    predecessors: "schedule.columnPredecessors",
+    resourceNames: "schedule.columnResourceNames",
+    totalFloat: "schedule.columnTotalFloat",
+    status: "schedule.columnStatus",
 };
 
 /** A schedule's band text in `i18n`'s language. A column of a field it has
@@ -458,8 +464,12 @@ export class GuideBands {
         for (const column of guide.columns) {
             stroke(ctx, this.#colors.grid, column.start, 0, column.start, h);
             stroke(ctx, this.#colors.grid, column.end, 0, column.end, h);
-            const title = this.#text.columnTitle(column.field);
-            if (ctx.measureText(title).width + LABEL_INSET * 2 <= column.end - column.start) {
+            const title = fitted(
+                ctx,
+                this.#text.columnTitle(column.field),
+                column.end - column.start - LABEL_INSET * 2,
+            );
+            if (title) {
                 ctx.fillStyle = this.#colors.text;
                 ctx.fillText(title, (column.start + column.end) / 2, h / 2);
             }
@@ -680,6 +690,18 @@ export interface Boundary {
     pos: number;
     /** The field of a schedule's table column, which its width is set by. */
     field?: string;
+}
+
+/** `text` cut short with an ellipsis to fit `room` CSS px in `ctx`'s font,
+ *  whole where it fits, or `""` where not even the ellipsis does. */
+function fitted(ctx: CanvasRenderingContext2D, text: string, room: number): string {
+    if (ctx.measureText(text).width <= room) return text;
+    const chars = Array.from(text);
+    for (let keep = chars.length - 1; keep > 0; keep--) {
+        const cut = `${chars.slice(0, keep).join("").trimEnd()}…`;
+        if (ctx.measureText(cut).width <= room) return cut;
+    }
+    return ctx.measureText("…").width <= room ? "…" : "";
 }
 
 /** The track in `cells` whose far edge (`end`) is nearest `pos` and within `tol`

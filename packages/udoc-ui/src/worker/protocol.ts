@@ -1724,6 +1724,25 @@ export interface SetProjectColumnWidthRequest {
 }
 
 /**
+ * Read the columns a schedule's table can show, left to right, and whether
+ * each does. Replies with the list, empty for any other document.
+ */
+export interface ProjectColumnsRequest {
+    type: "projectColumns";
+}
+
+/**
+ * Show the schedule table's column showing `field`, or hide it: the reader's
+ * view setting, never saved. The table lays out again; Name always shows.
+ * Fire-and-forget.
+ */
+export interface SetProjectColumnShownRequest {
+    type: "setProjectColumnShown";
+    field: string;
+    shown: boolean;
+}
+
+/**
  * Read what each project of a schedule offers its Gantt to compare its bars
  * against — its tasks' planned dates (P6's) or its baselines — and which the
  * Gantt draws. Replies with the list: a project offering nothing isn't in it,
@@ -2914,6 +2933,8 @@ export type WorkerRequest =
     | SlideIdRequest
     | SetDayWidthRequest
     | SetProjectColumnWidthRequest
+    | ProjectColumnsRequest
+    | SetProjectColumnShownRequest
     | GanttOpeningRequest
     | ProjectBaselinesRequest
     | SetProjectBaselineRequest

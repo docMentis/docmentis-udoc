@@ -119,6 +119,7 @@ export const ptBR: Messages = {
     "revisionDisplay.original": "Original",
     "command.markupOptions": "Opções de Marcação",
     "command.ganttBaseline": "Linha de base",
+    "command.tableColumns": "Colunas",
     "projectBaseline.none": "Nenhuma",
     "projectBaseline.planned": "Datas planejadas",
     "projectBaseline.named": "{name}",
@@ -284,6 +285,11 @@ export const ptBR: Messages = {
     "schedule.columnDuration": "Duração",
     "schedule.columnStart": "Início",
     "schedule.columnFinish": "Término",
+    "schedule.columnPercentComplete": "% concluída",
+    "schedule.columnPredecessors": "Predecessoras",
+    "schedule.columnResourceNames": "Nomes dos recursos",
+    "schedule.columnTotalFloat": "Folga total",
+    "schedule.columnStatus": "Status",
     "schedule.quarter": "T{quarter}",
 
     // Presentation

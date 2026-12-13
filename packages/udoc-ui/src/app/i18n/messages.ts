@@ -217,6 +217,8 @@ export interface Messages {
     "revisionDisplay.original": string;
     "command.markupOptions": string;
     "command.ganttBaseline": string;
+    /** Columns — the View tab's menu of the columns a schedule's table shows */
+    "command.tableColumns": string;
     "projectBaseline.none": string;
     "projectBaseline.planned": string;
     "projectBaseline.named": string;
@@ -519,6 +521,18 @@ export interface Messages {
     "schedule.columnStart": string;
     /** Finish — the column of a task's finish date */
     "schedule.columnFinish": string;
+    /** % Complete — the column of how complete a task is */
+    "schedule.columnPercentComplete": string;
+    /** Predecessors — the column naming the tasks a task follows */
+    "schedule.columnPredecessors": string;
+    /** Resource Names — the column of the resources assigned to a task */
+    "schedule.columnResourceNames": string;
+    /** Total Float — the column of how long a task can slip without delaying
+     *  the project (MS Project's Total Slack) */
+    "schedule.columnTotalFloat": string;
+    /** Status — the column saying whether a task is not started, in progress
+     *  or completed */
+    "schedule.columnStatus": string;
     /** Q{quarter} — a quarter of a year in a Gantt's timescale, `{quarter}`
      *  `1` to `4` */
     "schedule.quarter": string;
