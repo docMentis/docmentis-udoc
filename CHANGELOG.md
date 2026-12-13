@@ -6,6 +6,17 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Added
+
+- In a project schedule, the View tab's Details opens a panel of the
+  selected row's text in every column, hidden ones too. The Columns menu
+  adds twelve columns: Successors, Free Float, Critical, Actual Start and
+  Finish, Baseline Start, Finish and Duration, Constraint, Deadline,
+  Calendar and Notes, and Resource Names gives each resource's units, as MS
+  Project does (`Bob[50%]`).
+
 ### udoc-viewer and udoc-editor
 
 #### Added

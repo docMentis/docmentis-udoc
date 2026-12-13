@@ -223,6 +223,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 planeNames: [],
                 projectBaselines: [],
                 projectColumns: [],
+                focusRowCells: [],
                 ganttTimescale: null,
                 planeColors: [],
                 planeChartsheets: [],
@@ -319,6 +320,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 planeNames: [],
                 projectBaselines: [],
                 projectColumns: [],
+                focusRowCells: [],
                 ganttTimescale: null,
                 planeColors: [],
                 planeChartsheets: [],
@@ -355,6 +357,8 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
 
         case "SET_PROJECT_COLUMNS":
             return { ...state, projectColumns: action.columns };
+        case "SET_FOCUS_ROW_CELLS":
+            return { ...state, focusRowCells: action.cells };
 
         case "SET_GANTT_TIMESCALE":
             return { ...state, ganttTimescale: action.unit };

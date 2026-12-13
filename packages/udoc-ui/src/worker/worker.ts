@@ -3153,7 +3153,8 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 break;
             }
             case "setProjectBaseline": {
-                // The Gantt alone lays out again, as for its zoom.
+                // Both panes lay out again: the Gantt's bars and the table's
+                // Baseline columns.
                 if (session?.docType() === "project" && session.project.setBaseline(msg.project, msg.shown)) {
                     scheduleFrame();
                 }

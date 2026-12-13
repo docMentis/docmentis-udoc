@@ -1951,8 +1951,9 @@ export class WorkerClient {
 
         /**
          * Have the Gantt draw `shown` as the baseline of the project `project`,
-         * or none where `shown` is null: a view setting, never saved. The
-         * Gantt lays out again. Fire-and-forget.
+         * or none where `shown` is null, and the table's Baseline columns show
+         * it: a view setting, never saved. Both lay out again.
+         * Fire-and-forget.
          */
         setBaseline: (project: string, shown: ProjectBaselineSource | null): void => {
             this.#post({ type: "setProjectBaseline", project, shown });

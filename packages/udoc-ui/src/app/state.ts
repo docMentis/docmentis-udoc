@@ -22,6 +22,7 @@ import type {
     PresentationPlaneKind,
     ProjectBaselineChoice,
     ProjectColumnChoice,
+    ProjectCell,
     RevisionDisplay,
     SearchMatch,
     SheetLayoutMode,
@@ -155,7 +156,7 @@ export const DEFAULT_ZOOM_STEPS = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4, 
 export type LeftPanelTab = "thumbnail" | "outline" | "layers" | "attachments";
 /** Tabs that live in the right side panel. `data` lists the tags a deck's
  *  text holds — `{{customer.name}}` — for the automation that fills it. */
-export type RightPanelTab = "search" | "comments" | "revisions" | "data";
+export type RightPanelTab = "search" | "comments" | "revisions" | "data" | "details";
 /** A side panel's tab, left or right. */
 export type PanelTab = LeftPanelTab | RightPanelTab;
 
@@ -339,7 +340,7 @@ export function showsPaper(state: Parameters<typeof sheetLayoutModeOf>[0]): bool
 export const LEFT_PANEL_TABS: readonly LeftPanelTab[] = ["thumbnail", "outline", "layers", "attachments"];
 
 /** Canonical order of the right panel's tabs. */
-export const RIGHT_PANEL_TABS: readonly RightPanelTab[] = ["search", "comments", "revisions", "data"];
+export const RIGHT_PANEL_TABS: readonly RightPanelTab[] = ["search", "comments", "revisions", "data", "details"];
 
 const LEFT_TABS_SET: ReadonlySet<PanelTab> = new Set(LEFT_PANEL_TABS);
 export function isLeftPanelTab(tab: PanelTab): tab is LeftPanelTab {
@@ -492,7 +493,8 @@ export type CommandId =
     | "formulaBar"
     | "ganttTimescale"
     | "ganttBaseline"
-    | "tableColumns";
+    | "tableColumns"
+    | "taskDetails";
 
 /**
  * A tab in the ribbon's tab strip. Selecting a tab swaps the ribbon's tool
@@ -699,6 +701,10 @@ export interface UIState {
     /** The columns an open schedule's table can show, and whether each does —
      *  the View tab's Columns. Empty for any other document. */
     projectColumns: readonly ProjectColumnChoice[];
+    /** The cells of the row an open schedule's selection ends on, which
+     *  Shift moves, in every column its table can show — the Details
+     *  panel's. Empty with no row selected, and for any other document. */
+    focusRowCells: readonly ProjectCell[];
     /** The unit an open schedule's timescale counts in below, which the View
      *  tab's Timescale marks; `null` until its Gantt has drawn a timescale,
      *  and for any other document. */
@@ -1311,6 +1317,7 @@ export const initialState: UIState = {
     planeNames: [],
     projectBaselines: [],
     projectColumns: [],
+    focusRowCells: [],
     ganttTimescale: null,
     planeColors: [],
     planeChartsheets: [],

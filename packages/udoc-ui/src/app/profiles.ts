@@ -89,7 +89,7 @@ const VIEW_COMMANDS: Readonly<Record<UDocType, { pages: readonly CommandId[]; sh
     },
     image: { pages: [...SCROLL, "gapless"], shows: [] },
     spreadsheet: { pages: ["sheetNormalView", "sheetPageLayoutView"], shows: ["formulaBar", "hideCommentMarkup"] },
-    project: { pages: [], shows: ["ganttBaseline", "tableColumns", "ganttTimescale"] },
+    project: { pages: [], shows: ["ganttBaseline", "tableColumns", "ganttTimescale", "taskDetails"] },
 };
 
 /** The views only edit mode's View tab offers: a deck's Slide Master, where
@@ -183,7 +183,7 @@ export interface DocProfile {
      * no text to search, offers none. Revisions lists a word document's tracked
      * changes, so only the word type offers it; Data the tags a deck's or a
      * word document's text holds, for the automation that fills it, which only
-     * they have yet.
+     * they have yet; Details a schedule's selected row, which only it has.
      */
     rightPanels: readonly RightPanelTab[];
     /**
@@ -456,8 +456,9 @@ export const WORDPROCESSING_PROFILE: DocProfile = {
  * The project document type: a schedule from MS Project or P6, shown as its
  * table on the canvas, under its column titles, beside a Gantt pane of its
  * bars on a timescale (`GanttPane`). Viewed, not edited: its View tab picks
- * the baseline the Gantt draws, Search is its one side panel — a schedule has
- * no pages to thumbnail, and nothing yet to comment on — and its view
+ * the baseline the Gantt draws, and its side panels are Search and Details,
+ * which shows the selected row — a schedule has no pages to thumbnail, and
+ * nothing yet to comment on — and its view
  * controls are zoom alone, in the top toolbar, where they cover neither
  * pane, over a scrolling grid like a sheet's, its bars floating over it.
  */
@@ -465,7 +466,7 @@ export const PROJECT_PROFILE: DocProfile = {
     viewTabs: [viewTab("project")],
     sheetTabs: false,
     leftPanels: [],
-    rightPanels: ["search"],
+    rightPanels: ["search", "details"],
     textEditing: false,
     pagedViewControls: false,
     viewControlsPlacement: "top-toolbar",

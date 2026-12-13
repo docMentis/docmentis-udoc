@@ -89,6 +89,7 @@ import {
     ICON_PAGELESS_VIEW,
     ICON_REVISION_DISPLAY,
     ICON_TABLE_COLUMNS,
+    ICON_TASK_DETAILS,
     ICON_TIMESCALE,
     ICON_MARKUP_OPTIONS,
     ICON_REVISIONS,
@@ -206,6 +207,9 @@ export interface CommandContext {
     /** Whether the open schedule's Gantt has drawn its timescale — the View
      *  tab's Timescale is live for it. */
     ganttTimescale: boolean;
+    /** Whether the open schedule's Details panel can be opened — the View
+     *  tab's Details shows for it. */
+    detailsPanel: boolean;
     /** Whether the open deck's or word document's Data panel can be opened —
      *  edit mode's Automation tab's Data shows for it. */
     dataPanel: boolean;
@@ -260,6 +264,7 @@ export function commandContext(state: UIState): CommandContext {
         projectBaselines: state.projectBaselines.length > 0,
         projectColumns: state.projectColumns.length > 0,
         ganttTimescale: state.ganttTimescale !== null,
+        detailsPanel: state.docType === "project" && panelOpenable(state, "details"),
         dataPanel: automates(state.docType) && panelOpenable(state, "data"),
         automation: state.automation,
         annotation: annotationFormat(state),
@@ -1452,6 +1457,22 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
             press: (store) => store.dispatch({ type: "TOGGLE_PANEL", panel: "layers" }),
         },
         shownWhen: (c) => c.layersPanel,
+        enabledWhen: whenReady,
+    },
+    // And a schedule's selected row, in the right panel's Details tab, which
+    // it shows or hides as Layers does its tab.
+    taskDetails: {
+        id: "taskDetails",
+        label: "rightPanel.details",
+        icon: ICON_TASK_DETAILS,
+        group: "show",
+        labeled: true,
+        run: {
+            kind: "toggle",
+            pressed: (state) => state.activePanel === "details",
+            press: (store) => store.dispatch({ type: "TOGGLE_PANEL", panel: "details" }),
+        },
+        shownWhen: (c) => c.detailsPanel,
         enabledWhen: whenReady,
     },
     // What a schedule's timescale counts in below, hours to years: a pick

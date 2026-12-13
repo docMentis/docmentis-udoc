@@ -536,6 +536,34 @@ export interface Messages {
     /** Status — the column saying whether a task is not started, in progress
      *  or completed */
     "schedule.columnStatus": string;
+    /** Successors — the column naming the tasks following a task */
+    "schedule.columnSuccessors": string;
+    /** Free Float — the column of how long a task can slip without delaying
+     *  the next (MS Project's Free Slack) */
+    "schedule.columnFreeFloat": string;
+    /** Critical — the column saying whether a task is on the critical path */
+    "schedule.columnCritical": string;
+    /** Actual Start — the column of the date a task started */
+    "schedule.columnActualStart": string;
+    /** Actual Finish — the column of the date a task finished */
+    "schedule.columnActualFinish": string;
+    /** Baseline Start — the column of a task's start in the baseline the
+     *  Gantt draws */
+    "schedule.columnBaselineStart": string;
+    /** Baseline Finish */
+    "schedule.columnBaselineFinish": string;
+    /** Baseline Duration */
+    "schedule.columnBaselineDuration": string;
+    /** Constraint — the column of what holds a task to a date, and the date
+     *  (MS Project's Constraint Type and Constraint Date) */
+    "schedule.columnConstraint": string;
+    /** Deadline — the column of a task's deadline */
+    "schedule.columnDeadline": string;
+    /** Calendar — the column of the working calendar a task or a project
+     *  follows */
+    "schedule.columnCalendar": string;
+    /** Notes — the column of a task's notes */
+    "schedule.columnNotes": string;
     /** Q{quarter} — a quarter of a year in a Gantt's timescale, `{quarter}`
      *  `1` to `4` */
     "schedule.quarter": string;
@@ -554,6 +582,8 @@ export interface Messages {
     "schedule.timescaleMonths": string;
     "schedule.timescaleQuarters": string;
     "schedule.timescaleYears": string;
+    /** No row selected — the Details panel with nothing to show */
+    "schedule.detailsNone": string;
 
     // Presentation
     /** End of presentation, click to exit. — over the black past a
@@ -720,6 +750,8 @@ export interface Messages {
     "rightPanel.revisions": string;
     /** Data */
     "rightPanel.data": string;
+    /** Details — the panel showing a schedule's selected row */
+    "rightPanel.details": string;
     /** Resize panel */
     "rightPanel.resizeHandle": string;
     /** Close Panel */

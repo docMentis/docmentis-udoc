@@ -742,6 +742,8 @@ export function mountUIShell(
         // No option hides it yet: it is the automation's, still being built,
         // and only a deck offers it.
         data: undefined,
+        // No option hides it yet: only a schedule offers it.
+        details: undefined,
     };
     const hostDisabledPanels: ReadonlySet<PanelTab> = new Set(
         [...LEFT_PANEL_TABS, ...RIGHT_PANEL_TABS].filter((tab) => shownPanels[tab] === false),
@@ -2785,6 +2787,12 @@ export function mountUIShell(
         // tab's Format controls — every report, since an edit echo is how a
         // restyle's new values arrive. Only a PDF has annotations to read.
         if (store.getState().docType === "portable") refreshSelectedAnnotations();
+        // A schedule's selected row, for the Details panel — only when it
+        // changed, so a peer's move doesn't redraw the panel.
+        const cells = state.properties && "project" in state.properties ? state.properties.project.cells : [];
+        if (JSON.stringify(cells) !== JSON.stringify(store.getState().focusRowCells)) {
+            store.dispatch({ type: "SET_FOCUS_ROW_CELLS", cells });
+        }
         // A workbook's active cell, for the formula bar and the keys.
         const cell = state.properties && "spreadsheet" in state.properties ? state.properties.spreadsheet : null;
         cellAddresses = { ranges: cell?.ranges ?? [], activeCell: cell?.activeCell ?? null };

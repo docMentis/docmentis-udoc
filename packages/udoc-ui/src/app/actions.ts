@@ -8,6 +8,7 @@ import type {
     ProjectBaselineChoice,
     ProjectColumnChoice,
     ProjectBaselineSource,
+    ProjectCell,
     RevisionDisplay,
     SearchMatch,
     SheetLayoutMode,
@@ -102,6 +103,9 @@ export type Action =
     | { type: "SET_PROJECT_COLUMNS"; columns: readonly ProjectColumnChoice[] }
     | { type: "SET_GANTT_TIMESCALE"; unit: TimescaleUnit | null }
     | { type: "SET_PROJECT_COLUMN_SHOWN"; field: string; shown: boolean }
+    // The cells of the row an open schedule's selection ends on, from the
+    // selection's properties.
+    | { type: "SET_FOCUS_ROW_CELLS"; cells: readonly ProjectCell[] }
     // The document's plane roster (a spreadsheet's sheet tabs) — count, active
     // plane, and each plane's name, tab colour, kind and whether it is very
     // hidden. Pulled from the engine on open.

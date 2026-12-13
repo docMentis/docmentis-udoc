@@ -6,6 +6,8 @@ import { RIGHT_PANEL_TABS, isLeftPanelTab } from "../state.js";
 import { ICON_CLEAR } from "../icons.js";
 import { createCommentsPanel } from "./CommentsPanel.js";
 import { createDataPanel } from "./DataPanel.js";
+import { createDetailsPanel } from "./DetailsPanel.js";
+import type { DetailsPanelComponent } from "./DetailsPanel.js";
 import type { DataPanelCallbacks, DataPanelComponent } from "./DataPanel.js";
 import type { CommentsPanelCallbacks, CommentsPanelComponent, NewCommentsAnswered } from "./CommentsPanel.js";
 import { createRevisionsPanel } from "./RevisionsPanel.js";
@@ -20,6 +22,7 @@ const TAB_LABEL: Record<RightPanelTab, MessageKey> = {
     comments: "rightPanel.comments",
     revisions: "rightPanel.revisions",
     data: "rightPanel.data",
+    details: "rightPanel.details",
 };
 
 interface RightPanelSlice {
@@ -32,13 +35,14 @@ interface RightPanelSlice {
 }
 
 /**
- * The right side panel (search / comments / revisions / data). A port of the
+ * The right side panel (search / comments / revisions / data / details). A port of the
  * previous udoc-viewer's panel, under a header naming the tab shown, with the
  * panel's close button. Search finds text in the document
  * ({@link createSearchPanel}); Comments lists the document's comment threads
  * ({@link createCommentsPanel}); Revisions a word document's tracked changes
  * ({@link createRevisionsPanel}); Data the tags a deck's text holds
- * ({@link createDataPanel}).
+ * ({@link createDataPanel}); Details a schedule's selected row
+ * ({@link createDetailsPanel}).
  */
 export function createRightPanel(
     i18n: I18n,
@@ -93,6 +97,8 @@ export function createRightPanel(
     let revisionsPanel: RevisionsPanelComponent | null = null;
     /** The Data tab's live panel, mounted only while that tab is active. */
     let dataPanel: DataPanelComponent | null = null;
+    /** The Details tab's live panel, mounted only while that tab is active. */
+    let detailsPanel: DetailsPanelComponent | null = null;
 
     function applyState(slice: RightPanelSlice): void {
         el.style.display = !slice.panelVisible || slice.allDisabled ? "none" : "";
@@ -110,6 +116,8 @@ export function createRightPanel(
         revisionsPanel = null;
         dataPanel?.destroy();
         dataPanel = null;
+        detailsPanel?.destroy();
+        detailsPanel = null;
         content.innerHTML = "";
         tabActions.replaceChildren();
         if (slice.activeTab) {
@@ -130,6 +138,9 @@ export function createRightPanel(
                 dataPanel = createDataPanel(i18n, data);
                 dataPanel.mount(content, storeRef);
                 tabActions.append(dataPanel.actions);
+            } else if (slice.activeTab === "details" && storeRef) {
+                detailsPanel = createDetailsPanel(i18n);
+                detailsPanel.mount(content, storeRef);
             }
         } else {
             content.removeAttribute("data-tab");
@@ -209,6 +220,8 @@ export function createRightPanel(
         revisionsPanel = null;
         dataPanel?.destroy();
         dataPanel = null;
+        detailsPanel?.destroy();
+        detailsPanel = null;
         if (unsubRender) unsubRender();
         for (const off of unsubEvents) off();
         storeRef = null;

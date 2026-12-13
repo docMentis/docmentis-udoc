@@ -159,12 +159,27 @@ grouped under a page, as a schedule's are all in its one table. A collapse
 or an expand, by a toggle or an arrow key, runs the search again
 (`rerunSearch`), as an edit does, since the rows below it move.
 
+## Details
+
+The View tab's Details opens the right panel's Details tab
+(`DetailsPanel`), which shows the row the selection ends on, the one Shift
+moves. Its cells, in every column the table can show, hidden ones too, are
+the engine's selection properties (`ProjectSelectionProperties.cells`), which
+the shell keeps in `UIState.focusRowCells` from each selection report, only
+when they change, so a peer's move doesn't redraw it. The panel heads them
+with the row's ID and name and lists the rest under their columns' titles
+(`COLUMN_TITLES`), in the columns' order, leaving an empty one out. It is the
+table's own text, so a field reaches the panel by becoming a column. It
+follows the selection, a baseline pick and a collapse, in view mode and edit
+mode alike.
+
 ## Profile
 
-`PROJECT_PROFILE`'s one tab is View, with Baseline, Columns and Timescale. It
-has no sheet tabs, left panels, text editing or paged view controls, and
-Search is its one right panel. Its view controls, zoom alone, sit in the top
-toolbar, where they cover neither pane; an embedder's placement still wins.
+`PROJECT_PROFILE`'s one tab is View, with Baseline, Columns, Timescale and
+Details. It has no sheet tabs, left panels, text editing or paged view
+controls, and its right panels are Search and Details. Its view controls,
+zoom alone, sit in the top toolbar, where they cover neither pane; an
+embedder's placement still wins.
 The editor opens a schedule view only too, as the engine's project editor
 runs no commands, its strip the same View tab.
 

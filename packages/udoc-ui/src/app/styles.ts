@@ -4077,6 +4077,53 @@ export const uiStyles = css`
     }
 
     /* =========================================================================
+   Details panel (the right panel's Details tab): a schedule's selected row —
+   its ID and name, then its cells as a grid of column titles and text
+   ========================================================================= */
+    .udoc-ui-root .udoc-details-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 12px 8px 16px;
+        font:
+            12px/1.4 system-ui,
+            sans-serif;
+        color: var(--udoc-color-on-surface);
+    }
+    .udoc-ui-root .udoc-details-panel__none {
+        padding: 2px;
+        color: var(--udoc-color-on-surface-variant);
+    }
+    .udoc-ui-root .udoc-details-panel__header {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        font-weight: 600;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+    .udoc-ui-root .udoc-details-panel__id {
+        flex: none;
+        font-weight: 400;
+        color: var(--udoc-color-on-surface-variant);
+    }
+    /* Titles in a column as wide as the widest needs, the text beside them. */
+    .udoc-ui-root .udoc-details-panel__grid {
+        display: grid;
+        grid-template-columns: minmax(auto, 45%) 1fr;
+        gap: 3px 12px;
+        margin: 0;
+    }
+    .udoc-ui-root .udoc-details-panel__grid dt {
+        color: var(--udoc-color-on-surface-variant);
+        overflow-wrap: anywhere;
+    }
+    .udoc-ui-root .udoc-details-panel__grid dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* =========================================================================
    Data panel (the right panel's Data tab): what acts on all the data, then a
    template's or an instance's schema as a tree of its data — one grid, the
    names in a column as wide as the widest needs and the values beside them,

@@ -111,7 +111,7 @@ export interface ScheduleText {
 }
 
 /** The message titling each of a schedule's columns, by the field it shows —
- *  its band's titles and the View tab's Columns. */
+ *  its band's titles, the View tab's Columns and the Details panel's. */
 export const COLUMN_TITLES: Readonly<Record<string, MessageKey>> = {
     id: "schedule.columnId",
     name: "schedule.columnName",
@@ -120,9 +120,21 @@ export const COLUMN_TITLES: Readonly<Record<string, MessageKey>> = {
     finish: "schedule.columnFinish",
     percentComplete: "schedule.columnPercentComplete",
     predecessors: "schedule.columnPredecessors",
+    successors: "schedule.columnSuccessors",
     resourceNames: "schedule.columnResourceNames",
     totalFloat: "schedule.columnTotalFloat",
+    freeFloat: "schedule.columnFreeFloat",
+    critical: "schedule.columnCritical",
     status: "schedule.columnStatus",
+    actualStart: "schedule.columnActualStart",
+    actualFinish: "schedule.columnActualFinish",
+    baselineStart: "schedule.columnBaselineStart",
+    baselineFinish: "schedule.columnBaselineFinish",
+    baselineDuration: "schedule.columnBaselineDuration",
+    constraint: "schedule.columnConstraint",
+    deadline: "schedule.columnDeadline",
+    calendar: "schedule.columnCalendar",
+    notes: "schedule.columnNotes",
 };
 
 /** A schedule's band text in `i18n`'s language. A column of a field it has
