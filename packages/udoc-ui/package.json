@@ -57,6 +57,7 @@
         "@docmentis/udoc-wasm": "0.9.2"
     },
     "devDependencies": {
+        "@videojs/dash-video": "10.2.0",
         "@videojs/hlsjs-video": "10.2.0",
         "@videojs/html": "10.2.0",
         "@videojs/vimeo-video": "10.2.0",

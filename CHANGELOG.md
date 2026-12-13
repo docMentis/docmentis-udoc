@@ -6,6 +6,18 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-viewer and udoc-editor
+
+#### Added
+
+- A DASH stream (`.mpd`) plays in the media document, on dash.js in
+  Video.js's player, as an HLS stream plays on hls.js. One opened as media
+  before, but a `<video>` can't play it, so it showed an error. One that
+  fails, its manifest not found, say, shows the player's error dialog.
+  dash.js is bundled into `@docmentis/udoc-ui` with the rest of Video.js, in
+  a chunk only a DASH stream loads, and `dist/THIRD-PARTY-NOTICES.md` lists
+  it and the packages it bundles.
+
 ## [0.9.2] - 2026-12-13
 
 Built on `@docmentis/udoc-wasm` 0.9.2.

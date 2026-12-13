@@ -39,6 +39,7 @@ format.
 | SVG, EMF, WMF               | `.svg`, `.emf`, `.wmf`                                                                                    | ✓    | ✓⁷   | PDF,&nbsp;SVG,&nbsp;PNG |
 | Video and audio             | `.mp4`, `.m4v`, `.mov`, `.webm`, `.mp3`, `.m4a`, `.aac`, `.wav`, `.ogg`, `.oga`, `.ogv`, `.opus`, `.flac` | ✓    | —    | —                       |
 | HLS streams                 | `.m3u8`                                                                                                   | ✓    | —    | —                       |
+| DASH streams                | `.mpd`                                                                                                    | ✓    | —    | —                       |
 | YouTube, Vimeo              | Link                                                                                                      | ✓    | —    | —                       |
 | Canva                       | Link                                                                                                      | ✓    | —    | —                       |
 | Google Docs, Sheets, Slides | Link                                                                                                      | ✓    | —    | —                       |
@@ -121,4 +122,4 @@ needs them to last across an upgrade.
 ## Not supported today
 
 - HEIC, AVIF, ICO, TGA, PPM, HDR, EXR and QOI images.
-- MKV, AVI and WMV video, and DASH streams.
+- MKV, AVI and WMV video.

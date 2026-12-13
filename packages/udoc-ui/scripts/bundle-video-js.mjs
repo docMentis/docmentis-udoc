@@ -8,10 +8,11 @@
 //
 // What it bundles is other people's software, so it writes their notices
 // beside it: dist/THIRD-PARTY-NOTICES.md, each package that went in — as the
-// bundle's metafile lists them — with its version, its license and its license
-// text, one copy of a text the packages share.
+// bundle's metafile lists them, and the packages a webpack-built file among
+// them holds — with its version, its license and its license text, one copy
+// of a text the packages share.
 import { build } from "esbuild";
-import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -51,13 +52,21 @@ function sourceUrl(repository) {
     return repository.replace(/^git\+/, "").replace(/\.git$/, "");
 }
 
+/** The directory of the package `name` as installed for the package in `from`: Node's lookup, up the `node_modules` above it. */
+function installed(name, from) {
+    for (let directory = from; directory !== dirname(directory); directory = dirname(directory)) {
+        const candidate = join(directory, "node_modules", name);
+        if (existsSync(join(candidate, "package.json"))) return candidate;
+    }
+    throw new Error(`[bundle-video-js] ${name} isn't installed for ${from}`);
+}
+
 /** Each package the bundle took a file from, by its directory. */
 const packages = new Map();
-for (const input of Object.keys(result.metafile.inputs)) {
-    const match = /^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(input);
-    if (!match) continue;
-    const directory = resolve(match[1]);
-    if (packages.has(directory)) continue;
+
+/** Add the package in `directory`, and with `bundled`, every package it depends on: its file holds their code too. */
+function addPackage(directory, bundled = false) {
+    if (packages.has(directory)) return;
     const manifest = JSON.parse(readFileSync(join(directory, "package.json"), "utf8"));
     const texts = readdirSync(directory)
         .filter((file) => /^(licen[cs]e|notice|copying)/i.test(file))
@@ -72,6 +81,24 @@ for (const input of Object.keys(result.metafile.inputs)) {
         source: sourceUrl(repository ?? manifest.homepage ?? `https://www.npmjs.com/package/${manifest.name}`),
         text: texts.join("\n\n"),
     });
+    if (!bundled) return;
+    for (const name of Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies })) {
+        addPackage(installed(name, directory), true);
+    }
+}
+
+for (const input of Object.keys(result.metafile.inputs)) {
+    const match = /^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(input);
+    if (!match) continue;
+    const directory = resolve(match[1]);
+    // A file webpack built — dash.js's — holds its dependencies' code, their
+    // license comments in a file beside it. Those comments go in, for they
+    // name code no package here holds (webpack's `buffer`), and so does every
+    // package it depends on.
+    const comments = `${input}.LICENSE.txt`;
+    const bundled = existsSync(comments);
+    addPackage(directory, bundled);
+    if (bundled) packages.get(directory).text += `\n\n${readFileSync(comments, "utf8").trim()}`;
 }
 
 // The packages that share a license text, word for word, under one copy of it.

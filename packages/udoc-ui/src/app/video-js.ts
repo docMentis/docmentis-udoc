@@ -22,13 +22,16 @@ export async function loadPreset(preset: "video" | "audio"): Promise<void> {
 }
 
 /** A media element of Video.js's own, which a stream or a video site plays in. */
-export type CustomMediaTag = "hlsjs-video" | "youtube-video" | "vimeo-video";
+export type CustomMediaTag = "hlsjs-video" | "dash-video" | "youtube-video" | "vimeo-video";
 
 /** Load the module that defines `tag`. */
 export async function loadMediaElement(tag: CustomMediaTag): Promise<void> {
     switch (tag) {
         case "hlsjs-video":
             await import("@videojs/html/media/hlsjs-video");
+            return;
+        case "dash-video":
+            await import("@videojs/html/media/dash-video");
             return;
         case "youtube-video":
             await import("@videojs/html/media/youtube-video");

@@ -14,8 +14,8 @@ An extension document opens view only, in the editor too.
 
 ## The built-in ones
 
-**Media** plays video and audio: a file, an HLS stream, or a YouTube or Vimeo
-video by its address. It plays in [Video.js](https://videojs.org/) 10, which
+**Media** plays video and audio: a file, an HLS or a DASH stream, or a YouTube
+or Vimeo video by its address. It plays in [Video.js](https://videojs.org/) 10, which
 `@docmentis/udoc-ui` bundles, so you install nothing more, and which loads only
 when a video or audio file opens. A file with no picture plays in an audio
 player. A YouTube or Vimeo video that won't play in the page offers a link to

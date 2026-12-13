@@ -2326,7 +2326,7 @@ export const uiStyles = css`
     }
     /* Video.js sizes a plain <video> in its skin, not a stream's or a video
    site's element. */
-    .udoc-ui-root .udoc-ui__media-document :is(hlsjs-video, youtube-video, vimeo-video) {
+    .udoc-ui-root .udoc-ui__media-document :is(hlsjs-video, dash-video, youtube-video, vimeo-video) {
         display: block;
         width: 100%;
         height: 100%;

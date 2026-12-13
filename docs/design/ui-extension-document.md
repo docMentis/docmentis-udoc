@@ -53,7 +53,7 @@ provisional.
   `docType` already registered replaces that one, a built-in's included, and
   one of the engine's own doc types is refused.
 - `formats` — the source formats it opens, as `pptx`, `potx` and the rest are
-  a presentation's: `"mp4"`, `"hls"`, `"youtube"`.
+  a presentation's: `"mp4"`, `"hls"`, `"dash"`, `"youtube"`.
 - `canOpen` — whether it opens what `open` was given.
 - `open` — renders it into `container`, resolving once it shows.
 
@@ -143,28 +143,32 @@ downloading, printing and collaboration reject; `close` closes it.
 ## Built-in extension documents
 
 **Media** (`"media"`) plays on Video.js 10 (`@videojs/html`, with its
-`hlsjs-video`, `youtube-video` and `vimeo-video` packages), at an exact
-version, as the engine is pinned: `<media-i18n>` › the video or audio preset's
-player › its skin › the media element — a `<video>` or `<audio>` for a file,
-`hlsjs-video` for HLS, `youtube-video` and `vimeo-video` for the sites, one set
-of controls over each. Its `formats` are `mp4`, `m4v`, `mov`, `webm`, `mp3`,
-`m4a`, `aac`, `wav`, `ogg`, `opus`, `flac`, `hls`, `youtube` and `vimeo` — the
-containers browsers play, and none they don't, MKV, AVI or WMV. It loads by
-dynamic `import` when a media document opens — the preset, its skin and the
-media element's package, hls.js among them — so a PDF's reader downloads none
-of it.
+`hlsjs-video`, `dash-video`, `youtube-video` and `vimeo-video` packages), at an
+exact version, as the engine is pinned: `<media-i18n>` › the video or audio
+preset's player › its skin › the media element — a `<video>` or `<audio>` for
+a file, `hlsjs-video` for HLS, `dash-video` for DASH, `youtube-video` and
+`vimeo-video` for the sites, one set of controls over each. Its `formats` are
+`mp4`, `m4v`, `mov`, `webm`, `mp3`, `m4a`, `aac`, `wav`, `ogg`, `opus`,
+`flac`, `hls`, `dash`, `youtube` and `vimeo` — the containers browsers play,
+and none they don't, MKV, AVI or WMV. It loads by dynamic `import` when a
+media document opens — the preset, its skin and the media element's package,
+hls.js and dash.js among them — so a PDF's reader downloads none of it.
 
 Video.js is bundled into udoc-ui's `dist`, as the workers are
 (`scripts/bundle-video-js.mjs`): the imports `src/app/video-js.ts` makes become
 chunks in `dist/app/video-js/`, which it names relatively. So a host resolves
 no Video.js package and installs none — the `@videojs` packages are udoc-ui's
 dev dependencies — and a host without a bundler, whose import map names udoc's
-packages alone, plays media too. It adds 1.2 MB to the package, 0.35 MB
-packed, where the packages as dependencies added 59 MB to every host's install.
+packages alone, plays media too. It adds 2.1 MB to the package, 0.6 MB
+packed — 0.85 MB of it dash.js, in a chunk only a DASH stream loads — where
+the packages as dependencies added 59 MB to every host's install, and dash.js
+another 130 MB.
 `npm run dev` runs tsc's output, the imports resolved from the workspace. What
 the bundle holds is others' software, so the same script writes
 `dist/THIRD-PARTY-NOTICES.md` from it: each package, its version, its license
-and its license text.
+and its license text. dash.js ships built by webpack, its dependencies' code in
+its own file, so the notices take in the packages it depends on too, and the
+license comments webpack left beside that file.
 
 - `canOpen` (`media-formats.ts`): a YouTube or Vimeo address, before anything
   is fetched, which fetching would fail on CORS anyway; a file name's
@@ -193,8 +197,15 @@ and its license text.
   with a strict Content Security Policy lets in the inline styles, YouTube's
   IFrame API script and the sites' frames, and the streams' origins; the guide
   says which.
-- DASH is left out: Video.js marks its `dash-video` experimental and maps none
-  of dash.js's errors, and dash.js would add 130 MB to every host's install.
+- Video.js's `dash-video` is marked experimental, and maps none of dash.js's
+  errors to the element, as `hlsjs-video` maps hls.js's. So the media document
+  does: dash.js's errors that stop a stream — the manifest or an
+  initialization segment not loading, a stream the browser can't play, one
+  encrypted — become the element's `error`, a code alone, which the error
+  dialog words in the player's language. The rest, which dash.js plays on
+  through, don't. And when the player goes, the stream is let go first: dash.js
+  takes its listeners off the `<video>` only after Video.js has taken the
+  `<video>` from it, so they would stay, and throw on its next event.
 
 **Web page** (`"webpage"`, `webpage-document.ts`) frames a page in an iframe.
 No URL says it is a page, as a media file says it is media: taking every URL
@@ -335,8 +346,8 @@ registered by `extensionDocuments` or `registerExtensionDocument`;
 `ExtensionDocumentViewer` with `sourceFormat`, `close` and `setTheme`; the
 choice of which opens a source; `head()` over a source read once; the `<div>`
 and the chrome that hides around it; and the license gate on every open. The
-built-in media document — files, HLS, YouTube and Vimeo on Video.js 10. The
-web page document, built in for `format: "url"`, and `webpageDocument` for a
-host's rule. The Canva and Google documents.
+built-in media document — files, HLS, DASH, YouTube and Vimeo on Video.js
+version 10. The web page document, built in for `format: "url"`, and
+`webpageDocument` for a host's rule. The Canva and Google documents.
 
-**Not built:** DASH, and thumbnails in Node.
+**Not built:** thumbnails in Node.
