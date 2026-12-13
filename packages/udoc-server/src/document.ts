@@ -797,6 +797,12 @@ function instanceFormatOf(format: FileFormat): FileFormat {
         xltx: "xlsx",
         xltm: "xlsm",
         xlt: "xlsx",
+        // An OpenDocument template's instance, which isn't written as one
+        // yet, is the Office document of its doc type.
+        ott: "docx",
+        otp: "pptx",
+        otg: "pptx",
+        ots: "xlsx",
     };
     return made[format] ?? format;
 }

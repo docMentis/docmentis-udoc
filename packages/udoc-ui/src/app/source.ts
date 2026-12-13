@@ -250,9 +250,10 @@ export function csvPreviewLines(bytes: Uint8Array): string[] {
 /**
  * The format a changed document in `format` downloads as: its own, else the
  * Office format of its doc type where its own can't hold the change — a Word,
- * Excel or PowerPoint 97–2003 file or an RTF one, which isn't written yet, a template as a
- * template and a slide show as a slide show, or text, which keeps no comments
- * or formatting.
+ * Excel or PowerPoint 97–2003 file, an RTF one or an OpenDocument one, which
+ * isn't written yet, a template as a template and a slide show as a slide
+ * show, or text, which keeps no comments or formatting. An OpenDocument
+ * drawing opens as a presentation, so it downloads as one.
  */
 export function changedFormat(format: FileFormat): FileFormat {
     return CHANGED_FORMATS[format] ?? format;
@@ -266,11 +267,23 @@ const CHANGED_FORMATS: Partial<Record<FileFormat, FileFormat>> = {
     html: "docx",
     eml: "docx",
     rtf: "docx",
+    odt: "docx",
+    ott: "dotx",
+    fodt: "docx",
     ppt: "pptx",
     pot: "potx",
     pps: "ppsx",
+    odp: "pptx",
+    otp: "potx",
+    fodp: "pptx",
+    odg: "pptx",
+    otg: "potx",
+    fodg: "pptx",
     xls: "xlsx",
     xlt: "xltx",
+    ods: "xlsx",
+    ots: "xltx",
+    fods: "xlsx",
     csv: "xlsx",
     tsv: "xlsx",
     psv: "xlsx",
@@ -303,6 +316,9 @@ const MEDIA_TYPES: Record<FileFormat, string> = {
     html: "text/html",
     eml: "message/rfc822",
     rtf: "application/rtf",
+    odt: "application/vnd.oasis.opendocument.text",
+    ott: "application/vnd.oasis.opendocument.text-template",
+    fodt: "application/vnd.oasis.opendocument.text-flat-xml",
     pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     pptm: "application/vnd.ms-powerpoint.presentation.macroEnabled.12",
     potx: "application/vnd.openxmlformats-officedocument.presentationml.template",
@@ -312,12 +328,21 @@ const MEDIA_TYPES: Record<FileFormat, string> = {
     ppt: "application/vnd.ms-powerpoint",
     pot: "application/vnd.ms-powerpoint",
     pps: "application/vnd.ms-powerpoint",
+    odp: "application/vnd.oasis.opendocument.presentation",
+    otp: "application/vnd.oasis.opendocument.presentation-template",
+    fodp: "application/vnd.oasis.opendocument.presentation-flat-xml",
+    odg: "application/vnd.oasis.opendocument.graphics",
+    otg: "application/vnd.oasis.opendocument.graphics-template",
+    fodg: "application/vnd.oasis.opendocument.graphics-flat-xml",
     xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     xlsm: "application/vnd.ms-excel.sheet.macroEnabled.12",
     xltx: "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
     xltm: "application/vnd.ms-excel.template.macroEnabled.12",
     xls: "application/vnd.ms-excel",
     xlt: "application/vnd.ms-excel",
+    ods: "application/vnd.oasis.opendocument.spreadsheet",
+    ots: "application/vnd.oasis.opendocument.spreadsheet-template",
+    fods: "application/vnd.oasis.opendocument.spreadsheet-flat-xml",
     csv: "text/csv",
     tsv: "text/tab-separated-values",
     // A PSV has no media type of its own.

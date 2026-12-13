@@ -48,7 +48,10 @@ export interface GenerateOptions {
      *  Default the template's own format, a PowerPoint template's (`"potx"`,
      *  `"potm"`, `"pot"`) as a presentation's (`"pptx"`, `"pptm"`, `"pptx"`),
      *  a Word template's (`"dotx"`, `"dotm"`, `"dot"`) as a document's
-     *  (`"docx"`, `"docm"`, `"docx"`). */
+     *  (`"docx"`, `"docm"`, `"docx"`), and an OpenDocument template's
+     *  (`"ott"`, `"otp"`, `"otg"`, `"ots"`), which isn't written yet, as the
+     *  Office document of its doc type (`"docx"`, `"pptx"`, `"pptx"`,
+     *  `"xlsx"`). */
     format?: FileFormat;
 }
 
