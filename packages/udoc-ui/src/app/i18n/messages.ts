@@ -564,6 +564,28 @@ export interface Messages {
     "schedule.columnCalendar": string;
     /** Notes — the column of a task's notes */
     "schedule.columnNotes": string;
+    /** {name} — a column the schedule's file defines, a custom field, in the
+     *  View tab's Columns: `{name}` the field's name, as the file writes it */
+    "schedule.columnNamed": string;
+    /** Progress — the submenu of the View tab's Columns holding % Complete,
+     *  Status, Actual Start and Actual Finish */
+    "schedule.columnsProgress": string;
+    /** Links — the submenu of the View tab's Columns holding Predecessors and
+     *  Successors */
+    "schedule.columnsLinks": string;
+    /** Float — the submenu of the View tab's Columns holding Total Float, Free
+     *  Float and Critical (MS Project's slack) */
+    "schedule.columnsFloat": string;
+    /** Baseline — the submenu of the View tab's Columns holding the baseline's
+     *  start, finish and duration */
+    "schedule.columnsBaseline": string;
+    /** Constraints — the submenu of the View tab's Columns holding Constraint
+     *  and Deadline */
+    "schedule.columnsConstraints": string;
+    /** Custom Fields — the submenu of the View tab's Columns holding the
+     *  fields the schedule's file defines (MS Project's custom fields, P6's
+     *  user-defined fields and codes) */
+    "schedule.columnsCustom": string;
     /** Q{quarter} — a quarter of a year in a Gantt's timescale, `{quarter}`
      *  `1` to `4` */
     "schedule.quarter": string;

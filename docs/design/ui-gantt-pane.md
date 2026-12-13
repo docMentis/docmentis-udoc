@@ -69,7 +69,8 @@ The worker sends each viewer the guide of the plane it shows. Both bands are
 36 px tall, with no left band.
 
 - **Column titles** come from i18n (`schedule.column*`), by each column's
-  field. A title too wide for its column is cut short with an ellipsis.
+  field, but for a custom field's, which the guide titles with the field's
+  name. A title too wide for its column is cut short with an ellipsis.
 - **Timescale labels** are `Intl.DateTimeFormat` forms in the UI's locale, in
   UTC, since the engine's dates are the schedule's local times. Each tier
   picks one form, the longest that fits every whole cell it shows, so a row
@@ -145,7 +146,12 @@ by the difference (`GanttPane.keepDates`), keeping the dates in view.
 
 The View tab's Columns lists every column the table can show but Name, the
 shown ones checked, and a pick shows or hides one through
-`client.project.setColumnShown`. The list is read with
+`client.project.setColumnShown`. ID, Duration, Start, Finish, Resource
+Names, Calendar and Notes are listed first, then the others in submenus
+(`COLUMN_GROUPS`): Progress, Links, Float, Baseline and Constraints. The
+file's custom fields, the columns the engine titles, follow in a Custom
+Fields submenu, by their names (`schedule.columnNamed`), which shows only
+where the file has some. The list is read with
 `client.project.columns()` when the Gantt first lays out, beside the
 baselines, and kept in `UIState.projectColumns`. Like a width, the choice
 isn't kept once the schedule closes.
@@ -168,7 +174,8 @@ the engine's selection properties (`ProjectSelectionProperties.cells`), which
 the shell keeps in `UIState.focusRowCells` from each selection report, only
 when they change, so a peer's move doesn't redraw it. The panel heads them
 with the row's ID and name and lists the rest under their columns' titles
-(`COLUMN_TITLES`), in the columns' order, leaving an empty one out. It is the
+(`COLUMN_TITLES`, or a custom field's name, which its cell carries), in the
+columns' order, leaving an empty one out. It is the
 table's own text, so a field reaches the panel by becoming a column. It
 follows the selection, a baseline pick and a collapse, in view mode and edit
 mode alike.

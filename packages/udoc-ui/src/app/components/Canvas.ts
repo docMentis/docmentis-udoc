@@ -1990,10 +1990,12 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         // click, which selects nothing in a schedule's band.
         const onBandTopDoubleClick = (ev: MouseEvent) => {
             if (bandKind(s.getState()) !== "columns") return;
-            const field = boundaryUnder("column", bandPoint(ev))?.field;
+            const boundary = boundaryUnder("column", bandPoint(ev));
+            const field = boundary?.field;
             if (field === undefined) return;
             ev.preventDefault();
-            client.project.fitColumn(field, guideBands.columnTitleWidth(field) / lastScale);
+            const least = guideBands.columnTitleWidth({ field, title: boundary?.title });
+            client.project.fitColumn(field, least / lastScale);
         };
         bandTop.addEventListener("dblclick", onBandTopDoubleClick);
         cleanups.push(() => bandTop.removeEventListener("dblclick", onBandTopDoubleClick));

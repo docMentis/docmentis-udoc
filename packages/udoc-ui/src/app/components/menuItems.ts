@@ -63,6 +63,8 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
         if (!openSub) return;
         openSub.panel.classList.remove("udoc-submenu--open", "udoc-submenu--left");
         openSub.panel.style.removeProperty("top");
+        openSub.panel.style.removeProperty("max-height");
+        openSub.panel.style.removeProperty("overflow-y");
         openSub.row.setAttribute("aria-expanded", "false");
         openSub = null;
     };
@@ -110,14 +112,25 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
                 const root = sub.closest(".udoc-ui-root");
                 if (!root) return;
                 const bounds = root.getBoundingClientRect();
+                // The toolbar draws over every other slot's menus, so one
+                // hanging from another slot rises no higher than its foot.
+                const toolbar = root.querySelector(".udoc-toolbar-slot");
+                const top = toolbar && !toolbar.contains(sub) ? toolbar.getBoundingClientRect().bottom : bounds.top;
+                // One taller than the room left scrolls: a schedule's custom
+                // fields can run to hundreds.
+                const room = bounds.bottom - top - 16;
+                if (sub.getBoundingClientRect().height > room) {
+                    sub.style.maxHeight = `${room}px`;
+                    sub.style.overflowY = "auto";
+                }
                 const box = sub.getBoundingClientRect();
                 if (box.right > bounds.right - 8) sub.classList.add("udoc-submenu--left");
                 // And up, by as much as it runs past the root's foot — a menu
                 // opened near the bottom, as the sheet tabs' is — no higher
-                // than the root's top.
+                // than that top.
                 const below = box.bottom - (bounds.bottom - 8);
                 if (below > 0) {
-                    const up = Math.min(below, box.top - (bounds.top + 8));
+                    const up = Math.min(below, box.top - (top + 8));
                     sub.style.top = `${Number.parseFloat(getComputedStyle(sub).top) - Math.max(0, up)}px`;
                 }
             };

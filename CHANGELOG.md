@@ -15,7 +15,10 @@ listed once, by package. Its major and minor version are those of the
   adds twelve columns: Successors, Free Float, Critical, Actual Start and
   Finish, Baseline Start, Finish and Duration, Constraint, Deadline,
   Calendar and Notes, and Resource Names gives each resource's units, as MS
-  Project does (`Bob[50%]`).
+  Project does (`Bob[50%]`). Each of the file's custom fields is a column
+  too, titled by its name: MS Project's custom fields and P6's user-defined
+  fields and codes. The Columns menu groups the columns in submenus, the
+  custom fields in one of their own.
 
 ### udoc-viewer and udoc-editor
 

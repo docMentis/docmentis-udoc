@@ -2,7 +2,8 @@
 // one Shift moves — what MS Project's Task Information and P6's Activity
 // Details show. Its ID and name head it, then its cell in every other column
 // the table can show, hidden ones too, each under the column's title, in the
-// columns' order. An empty cell is left out. It follows the selection.
+// columns' order: a custom field's is its name, which the cell carries. An
+// empty cell is left out. It follows the selection.
 
 import type { ProjectCell } from "@docmentis/udoc-wasm";
 import type { Store } from "../../framework/index.js";
@@ -43,7 +44,7 @@ export function createDetailsPanel(i18n: I18n) {
         for (const cell of cells) {
             if (cell.field === "id" || cell.field === "name" || cell.text === "") continue;
             const term = document.createElement("dt");
-            term.textContent = columnTitle(cell.field);
+            term.textContent = columnTitle(cell);
             const definition = document.createElement("dd");
             definition.textContent = cell.text;
             list.append(term, definition);

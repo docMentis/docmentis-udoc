@@ -720,18 +720,43 @@ function timescaleMenu(shown: TimescaleUnit | null): readonly MenuItem[] {
     }));
 }
 
+/** The View tab's Columns' submenus, each with the fields of the table's own
+ *  columns it holds, in order. */
+const COLUMN_GROUPS: readonly (readonly [MessageKey, readonly string[]])[] = [
+    ["schedule.columnsProgress", ["percentComplete", "status", "actualStart", "actualFinish"]],
+    ["schedule.columnsLinks", ["predecessors", "successors"]],
+    ["schedule.columnsFloat", ["totalFloat", "freeFloat", "critical"]],
+    ["schedule.columnsBaseline", ["baselineStart", "baselineFinish", "baselineDuration"]],
+    ["schedule.columnsConstraints", ["constraint", "deadline"]],
+];
+
 /** The View tab's Columns for `columns`: each column a schedule's table can
- *  show, the shown ones marked, and a pick showing or hiding it. Name, which
- *  holds the rows' toggles, always shows, so it isn't listed. */
+ *  show, the shown ones marked, and a pick showing or hiding it. The table's
+ *  own columns come first, those {@link COLUMN_GROUPS} holds in its
+ *  submenus, then the file's custom fields, which the document titles, in a
+ *  submenu of their own. Name, which holds the rows' toggles, always shows,
+ *  so it isn't listed. */
 function columnsMenu(columns: readonly ProjectColumnChoice[]): readonly MenuItem[] {
-    return columns
-        .filter((column) => column.field !== "name")
-        .map((column) => ({
-            action: { kind: "setProjectColumnShown", field: column.field, shown: !column.shown },
-            label: COLUMN_TITLES[column.field] ?? "schedule.columnName",
-            enabledWhen: whenReady,
-            activeWhen: () => column.shown,
-        }));
+    const item = (column: ProjectColumnChoice): MenuItem => ({
+        action: { kind: "setProjectColumnShown", field: column.field, shown: !column.shown },
+        label:
+            column.title != null
+                ? ["schedule.columnNamed", { name: column.title }]
+                : (COLUMN_TITLES[column.field] ?? "schedule.columnName"),
+        enabledWhen: whenReady,
+        activeWhen: () => column.shown,
+    });
+    const own = columns.filter((column) => column.title == null && column.field !== "name");
+    const grouped = new Set(COLUMN_GROUPS.flatMap(([, fields]) => fields));
+    const submenu = (label: MessageKey, items: readonly MenuItem[], separatorBefore: boolean): MenuItem[] =>
+        items.length === 0 ? [] : [{ label, submenu: items, enabledWhen: whenReady, separatorBefore }];
+    return [
+        ...own.filter((column) => !grouped.has(column.field)).map(item),
+        ...COLUMN_GROUPS.flatMap(([label, fields], index) =>
+            submenu(label, own.filter((column) => fields.includes(column.field)).map(item), index === 0),
+        ),
+        ...submenu("schedule.columnsCustom", columns.filter((column) => column.title != null).map(item), true),
+    ];
 }
 
 /** The kinds of change the Review tab's Markup Options turns on or off. */

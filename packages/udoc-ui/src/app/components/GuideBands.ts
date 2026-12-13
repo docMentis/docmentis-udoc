@@ -98,9 +98,9 @@ const SCHEDULE_TOP = 36;
 export interface ScheduleText {
     /** The language tag dates are written in. */
     readonly locale: string;
-    /** The title of the column showing `field`, one of {@link COLUMN_TITLES}'
-     *  keys. */
-    columnTitle(field: string): string;
+    /** The title of `column`: the one the document gives it, a custom
+     *  field's name, else its field's in {@link COLUMN_TITLES}. */
+    columnTitle(column: TitledColumn): string;
     /** A quarter of a year, `1` to `4`, as a timescale cell names it. */
     quarter(quarter: number): string;
     /** An ISO 8601 week of a year, `1` to `53`, as a timescale cell names it. */
@@ -108,6 +108,13 @@ export interface ScheduleText {
     /** `week`, as {@link week} writes it, with the days it runs from `start`
      *  to `end`, as an upper tier's cell names it. */
     weekDates(week: string, start: string, end: string): string;
+}
+
+/** A schedule's table column: the field it shows, and the title the
+ *  document gives it, which only a custom field's column has. */
+export interface TitledColumn {
+    readonly field: string;
+    readonly title?: string | null | undefined;
 }
 
 /** The message titling each of a schedule's columns, by the field it shows —
@@ -138,11 +145,12 @@ export const COLUMN_TITLES: Readonly<Record<string, MessageKey>> = {
 };
 
 /** A schedule's band text in `i18n`'s language. A column of a field it has
- *  no title for is titled by the field. */
+ *  no title for, and the document gives none, is titled by the field. */
 export function scheduleText(i18n: I18n): ScheduleText {
     return {
         locale: i18n.locale,
-        columnTitle: (field) => {
+        columnTitle: ({ field, title }) => {
+            if (title) return title;
             const key = COLUMN_TITLES[field];
             return key ? i18n.t(key) : field;
         },
@@ -361,18 +369,26 @@ export class GuideBands {
         if (guide?.type !== "columns") return null;
         const shown = guide.columns.map((column, index) => ({ ...column, index }));
         const column = nearestEnd(shown, x, tol);
-        return column && { index: column.index, start: column.start, pos: column.end, field: column.field };
+        return (
+            column && {
+                index: column.index,
+                start: column.start,
+                pos: column.end,
+                field: column.field,
+                title: column.title,
+            }
+        );
     }
 
     /** How wide a schedule's table column must be for its title to show
      *  whole, CSS px, with the title's insets: the least a column fitted to
      *  its text takes. 0 until the band can write titles. */
-    columnTitleWidth(field: string): number {
+    columnTitleWidth(column: TitledColumn): number {
         const ctx = this.#top.getContext("2d");
         if (!ctx || !this.#text) return 0;
         ctx.save();
         ctx.font = `${labelSize(HEADER_TOP)}px ${UI_FONT}`;
-        const width = ctx.measureText(this.#text.columnTitle(field)).width;
+        const width = ctx.measureText(this.#text.columnTitle(column)).width;
         ctx.restore();
         return Math.ceil(width) + LABEL_INSET * 2;
     }
@@ -496,11 +512,7 @@ export class GuideBands {
         for (const column of guide.columns) {
             stroke(ctx, this.#colors.grid, column.start, 0, column.start, h);
             stroke(ctx, this.#colors.grid, column.end, 0, column.end, h);
-            const title = fitted(
-                ctx,
-                this.#text.columnTitle(column.field),
-                column.end - column.start - LABEL_INSET * 2,
-            );
+            const title = fitted(ctx, this.#text.columnTitle(column), column.end - column.start - LABEL_INSET * 2);
             if (title) {
                 ctx.fillStyle = this.#colors.text;
                 ctx.fillText(title, (column.start + column.end) / 2, h / 2);
@@ -742,6 +754,8 @@ export interface Boundary {
     pos: number;
     /** The field of a schedule's table column, which its width is set by. */
     field?: string;
+    /** The title the document gives that column: a custom field's name. */
+    title?: string | null | undefined;
 }
 
 /** `text` cut short with an ellipsis to fit `room` CSS px in `ctx`'s font,
