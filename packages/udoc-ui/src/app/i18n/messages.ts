@@ -564,6 +564,18 @@ export interface Messages {
     "schedule.columnCalendar": string;
     /** Notes — the column of a task's notes */
     "schedule.columnNotes": string;
+    /** Work — the column of a task's work at completion, in hours */
+    "schedule.columnWork": string;
+    /** Actual Work — the column of the work done */
+    "schedule.columnActualWork": string;
+    /** Remaining Work — the column of the work left */
+    "schedule.columnRemainingWork": string;
+    /** Cost — the column of a task's cost at completion */
+    "schedule.columnCost": string;
+    /** Actual Cost — the column of the cost incurred */
+    "schedule.columnActualCost": string;
+    /** Remaining Cost — the column of the cost left */
+    "schedule.columnRemainingCost": string;
     /** {name} — a column the schedule's file defines, a custom field, in the
      *  View tab's Columns: `{name}` the field's name, as the file writes it */
     "schedule.columnNamed": string;
@@ -573,6 +585,9 @@ export interface Messages {
     /** Links — the submenu of the View tab's Columns holding Predecessors and
      *  Successors */
     "schedule.columnsLinks": string;
+    /** Work & Cost — the submenu of the View tab's Columns holding Work,
+     *  Actual Work, Remaining Work, Cost, Actual Cost and Remaining Cost */
+    "schedule.columnsWorkCost": string;
     /** Float — the submenu of the View tab's Columns holding Total Float, Free
      *  Float and Critical (MS Project's slack) */
     "schedule.columnsFloat": string;

@@ -148,7 +148,8 @@ The View tab's Columns lists every column the table can show but Name, the
 shown ones checked, and a pick shows or hides one through
 `client.project.setColumnShown`. ID, Duration, Start, Finish, Resource
 Names, Calendar and Notes are listed first, then the others in submenus
-(`COLUMN_GROUPS`): Progress, Links, Float, Baseline and Constraints. The
+(`COLUMN_GROUPS`): Progress, Links, Work & Cost, Float, Baseline and
+Constraints. The
 file's custom fields, the columns the engine titles, follow in a Custom
 Fields submenu, by their names (`schedule.columnNamed`), which shows only
 where the file has some. The list is read with

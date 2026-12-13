@@ -725,6 +725,7 @@ function timescaleMenu(shown: TimescaleUnit | null): readonly MenuItem[] {
 const COLUMN_GROUPS: readonly (readonly [MessageKey, readonly string[]])[] = [
     ["schedule.columnsProgress", ["percentComplete", "status", "actualStart", "actualFinish"]],
     ["schedule.columnsLinks", ["predecessors", "successors"]],
+    ["schedule.columnsWorkCost", ["work", "actualWork", "remainingWork", "cost", "actualCost", "remainingCost"]],
     ["schedule.columnsFloat", ["totalFloat", "freeFloat", "critical"]],
     ["schedule.columnsBaseline", ["baselineStart", "baselineFinish", "baselineDuration"]],
     ["schedule.columnsConstraints", ["constraint", "deadline"]],

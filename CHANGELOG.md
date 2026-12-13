@@ -18,7 +18,9 @@ listed once, by package. Its major and minor version are those of the
   Project does (`Bob[50%]`). Each of the file's custom fields is a column
   too, titled by its name: MS Project's custom fields and P6's user-defined
   fields and codes. The Columns menu groups the columns in submenus, the
-  custom fields in one of their own.
+  custom fields in one of their own. Work, Actual Work, Remaining Work,
+  Cost, Actual Cost and Remaining Cost show a task's, a group's and a
+  project's totals, the costs in the file's currency.
 
 ### udoc-viewer and udoc-editor
 
