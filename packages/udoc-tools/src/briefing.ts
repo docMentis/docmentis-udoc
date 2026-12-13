@@ -192,6 +192,12 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "You can turn, flip, crop and resize its pages, and copy, paste, move and delete a multi-page TIFF's. You " +
             "can't yet draw on it, change its markup, or change its colors.",
     },
+    project: {
+        title: "The schedule",
+        about:
+            "A schedule is a project's tasks in an outline, each with its dates and the links between them, shown " +
+            "as a table beside a Gantt chart. None of your tools reads a schedule yet: asked about one, say so.",
+    },
 };
 
 /**
