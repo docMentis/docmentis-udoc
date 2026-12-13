@@ -71,8 +71,9 @@ listed once, by package. Its major and minor version are those of the
   shows the Gantt's timescale in hours, days, weeks, months, quarters or
   years, its weeks named by their ISO number. A schedule saves as a udoc
   package, so udoc-server keeps an uploaded one and a viewer opens it from
-  there part by part. It can't be edited, or saved back to its own format,
-  yet.
+  there part by part. Download gives back the schedule's own file, an XML
+  one named `.xml`, as udoc-server's copy of it in its own format does. It
+  can't be edited, or saved back to its own format, yet.
 
 #### Changed
 
@@ -199,6 +200,10 @@ listed once, by package. Its major and minor version are those of the
 - Japanese, Chinese and Korean text in an RTF document reads in its code
   page, as Word reads it, where the file keeps it in that alone and not also
   as Unicode, as Word writes it. Each character read as an unknown one (�).
+- Download in a document opened from a local collaboration service gives
+  back the file the service was started on while no one has edited it, as
+  Download does in a document opened from its file. It saved a copy, a
+  Word, Excel or PowerPoint 97–2003 file in its 2007 format.
 
 ### udoc-tools
 

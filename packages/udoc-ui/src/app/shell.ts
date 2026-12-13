@@ -2,7 +2,7 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 import type { ToolContext, ToolDefinition, ToolListOptions } from "@docmentis/udoc-tools";
 import { ToolError } from "@docmentis/udoc-tools/error";
 
-import { localCollaborationService } from "../worker/LocalCollaborationService.js";
+import { localCollaborationService, localServiceOriginal } from "../worker/LocalCollaborationService.js";
 import type { WorkerClient } from "../worker/WorkerClient.js";
 import type { BindingEntry, FormWidget, HistoryOp, SelectionEdit } from "../worker/protocol.js";
 import { defaultFitForDocType, defaultScrollModeForDocType } from "../worker/protocol.js";
@@ -170,7 +170,15 @@ import type { AnnotationStyleChange, Comment } from "./annotations.js";
 import { fillKind, toggled, widgetAlternateNames, widgetFills } from "./forms.js";
 import type { FillKind } from "./forms.js";
 import { follow, textLinkFollows, textLinkUrl } from "./destinations.js";
-import { changedFormat, isFileFormat, mediaType, signaturelessFormat, sourceName, sourceReader } from "./source.js";
+import {
+    changedFormat,
+    fileExtension,
+    isFileFormat,
+    mediaType,
+    signaturelessFormat,
+    sourceName,
+    sourceReader,
+} from "./source.js";
 import type { OpenSource } from "./source.js";
 import { canvaDocument } from "./canva-document.js";
 import { createExtensionDocuments } from "./extension-documents.js";
@@ -335,7 +343,7 @@ export interface UIShell {
     saveToPackage: (options?: SavePackageOptions) => Promise<Uint8Array>;
     /** Ask the server the open document was opened from for a copy, saved as {@link saveToBytes} saves it. */
     requestRemoteCopy: (options?: SaveOptions) => Promise<Uint8Array>;
-    /** Save the open document as its source format and hand it to the browser as a download named `filename`, else the name it was opened under, else `document.<format>`. */
+    /** Save the open document as its source format and hand it to the browser as a download named `filename`, else the name it was opened under, else `document` with the format's extension. */
     download: (options?: DownloadOptions) => Promise<void>;
     /** Subscribe to the downloads {@link download} hands the browser — the toolbar's too — with each one's file name; returns the unsubscribe. */
     onDownload: (listener: (filename: string) => void) => () => void;
@@ -2416,6 +2424,8 @@ export function mountUIShell(
 
     /** The package resource the open document was opened from with `openRemote`, absolute; `undefined` for any other. */
     let remotePackage: string | undefined;
+    /** The id of the local collaboration service the open document was opened from with `openLocal`; `undefined` for any other. */
+    let localService: string | undefined;
     /** Whether the open document is one checkpoint's package, which can't be edited or joined. */
     let openedCheckpoint = false;
     /** The name of the file the open document was opened from, as `openSource` was given it or found it; `undefined` for none. */
@@ -2427,23 +2437,27 @@ export function mountUIShell(
     }
 
     function openLocal(id: string): Promise<void> {
-        return openDocument(async () => {
-            const { package: bytes, log, opaqueParts } = await localCollaborationService(id).document();
-            const opened = await client.open(bytes);
-            // The content of every opaque part the log names — an inserted
-            // picture's image — is held first: nothing but the service has it.
-            if (opaqueParts.byteLength > 0) await client.mergeOpaqueParts(opaqueParts);
-            // Every edit the service holds was made over the package just
-            // opened, so its log is merged, as a collaborator's edits are. The
-            // doc type and source format ride only the open's reply.
-            return { ...opened, ...(await client.merge(log)) };
-        });
+        return openDocument(
+            async () => {
+                const { package: bytes, log, opaqueParts } = await localCollaborationService(id).document();
+                const opened = await client.open(bytes);
+                // The content of every opaque part the log names — an inserted
+                // picture's image — is held first: nothing but the service has it.
+                if (opaqueParts.byteLength > 0) await client.mergeOpaqueParts(opaqueParts);
+                // Every edit the service holds was made over the package just
+                // opened, so its log is merged, as a collaborator's edits are. The
+                // doc type and source format ride only the open's reply.
+                return { ...opened, ...(await client.merge(log)) };
+            },
+            { localService: id },
+        );
     }
 
     /**
      * Open a document with `open`, and bring the UI up on it — from
      * `from.packageUrl`, a server's package resource, when it is opened
-     * remotely, and named `from.filename` when its file's name is known;
+     * remotely, or from the local collaboration service `from.localService`,
+     * and named `from.filename` when its file's name is known;
      * read-only when `from.checkpoint` says that package is one checkpoint's.
      * `open` gives null when it was given up, the reader asked something and
      * another document opened, or this one closed, before they answered.
@@ -2452,6 +2466,7 @@ export function mountUIShell(
         open: (signal: AbortSignal) => Promise<DocumentLayout | { extension: ExtensionOpened } | null>,
         from: {
             packageUrl?: string | undefined;
+            localService?: string;
             filename?: string | undefined;
             checkpoint?: boolean;
             pageSubset?: readonly number[];
@@ -2465,6 +2480,7 @@ export function mountUIShell(
         passwordModal.dismiss(); // so was a password it asked for
         delimiterModal.dismiss(); // and a delimiter
         remotePackage = undefined; // and so was the server it came from
+        localService = undefined; // or the local service
         openedCheckpoint = from.checkpoint === true;
         sourceFilename = undefined; // and its file's name
         formWidgets = new Map(); // and so was its form
@@ -2514,6 +2530,7 @@ export function mountUIShell(
                 ...(layout.sourceFormat !== undefined ? { sourceFormat: layout.sourceFormat } : {}),
             });
             remotePackage = from.packageUrl;
+            localService = from.localService;
             sourceFilename = from.filename;
             // Pull the plane roster (the sheet tabs) — the session has
             // reconciled by the time `open` resolved, so the count is settled.
@@ -4443,14 +4460,20 @@ export function mountUIShell(
         if (source === null) throw new Error("download: there is no open document with a source format to save as");
         // Named before the reads, which another open could overtake.
         const opened = sourceFilename;
-        // The file it was opened from while it is still that file; else a
-        // save, in an Office format where its own can't hold the change.
-        const original = (await client.unmodifiedOriginal()) as Uint8Array<ArrayBuffer> | null;
+        const service = localService;
+        // The file it was opened from while it is still that file — which only
+        // its local collaboration service holds, for one opened from there,
+        // asked only while no edit here could still be on its way to it; else
+        // a save, in an Office format where its own can't hold the change.
+        const original = ((await client.unmodifiedOriginal()) ??
+            (service !== undefined && !(await client.isModified())
+                ? await localServiceOriginal(service)
+                : null)) as Uint8Array<ArrayBuffer> | null;
         const format = original ? source : changedFormat(source);
         const name =
             filename ??
-            (format === source ? opened : opened?.replace(/(\.[^.]+)?$/, `.${format}`)) ??
-            `document.${format}`;
+            (format === source ? opened : opened?.replace(/(\.[^.]+)?$/, `.${fileExtension(format)}`)) ??
+            `document.${fileExtension(format)}`;
         const bytes = original ?? (await savedCopy(format));
         const url = URL.createObjectURL(new Blob([bytes], { type: mediaType(format) }));
         const link = document.createElement("a");
@@ -4965,6 +4988,7 @@ export function mountUIShell(
         passwordModal.dismiss();
         delimiterModal.dismiss();
         remotePackage = undefined;
+        localService = undefined;
         openedCheckpoint = false;
         sourceFilename = undefined;
         formWidgets = new Map();

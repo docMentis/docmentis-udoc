@@ -371,7 +371,8 @@ export interface OpenOptions {
     format?: FileFormat | (string & {});
     /** The file's name — what {@link UDocBase.download} names the saved
      *  document. Default a `File`'s own name, or a URL's last path segment,
-     *  else `document.<format>`. */
+     *  else `document` with the format's extension (`.xml` for an MSPDI or a
+     *  PMXML). */
     filename?: string;
     /** The character a CSV's fields are split by, `";"`, `"|"`, …, which
      *  skips detection. Default the comma, semicolon, tab or vertical bar that
@@ -434,7 +435,8 @@ export interface SavePackageOptions {
 export interface DownloadOptions {
     /** The downloaded file's name, used as given. Default the name
      *  {@link UDocBase.open} was given — its extension the new format's where
-     *  the download changes the format — else `document.<format>`. */
+     *  the download changes the format — else `document` with the format's
+     *  extension (`.xml` for an MSPDI or a PMXML). */
     filename?: string;
 }
 

@@ -62,6 +62,15 @@ export function localCollaborationService(id: string): LocalCollaborationService
     return service;
 }
 
+/**
+ * The file the local collaboration service `id` imported, while its document is
+ * still that file: null once an edit has been merged, or once the service has
+ * ended, its file gone with it.
+ */
+export async function localServiceOriginal(id: string): Promise<Uint8Array | null> {
+    return (await services.get(id)?.original()) ?? null;
+}
+
 interface Pending {
     resolve: (value: unknown) => void;
     reject: (reason: unknown) => void;
@@ -144,6 +153,15 @@ export class LocalCollaborationService {
             log: new Uint8Array(document.log),
             opaqueParts: new Uint8Array(document.opaqueParts),
         };
+    }
+
+    /**
+     * The file the service imported while its document is still that file:
+     * null once an edit has been merged.
+     */
+    async original(): Promise<Uint8Array | null> {
+        const buffer = (await this.#send({ type: "original" })) as ArrayBuffer | null;
+        return buffer && new Uint8Array(buffer);
     }
 
     /**

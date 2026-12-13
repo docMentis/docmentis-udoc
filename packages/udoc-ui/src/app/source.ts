@@ -285,6 +285,11 @@ export function mediaType(format: FileFormat): string {
     return MEDIA_TYPES[format];
 }
 
+/** The extension a file in `format` is named with: the format's name, but `xml` for an MSPDI or a PMXML, both XML files. */
+export function fileExtension(format: FileFormat): string {
+    return format === "mspdi" || format === "pmxml" ? "xml" : format;
+}
+
 const MEDIA_TYPES: Record<FileFormat, string> = {
     pdf: "application/pdf",
     docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

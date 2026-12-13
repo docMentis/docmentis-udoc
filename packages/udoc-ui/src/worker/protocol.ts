@@ -2550,6 +2550,14 @@ export interface UnmodifiedOriginalRequest {
 }
 
 /**
+ * Whether the open document has been edited since it opened, a collaborator's
+ * edits merged in included. Replies with a boolean.
+ */
+export interface IsModifiedRequest {
+    type: "isModified";
+}
+
+/**
  * Save the open document as a udoc package — the bytes of a `.udoc` zip.
  * `version` makes it a checkpoint, baseline `v<version>`, which keeps the edit
  * log a reopen replays; absent, the package is a flat baseline. Replies with
@@ -2990,6 +2998,7 @@ export type WorkerRequest =
     | SnapshotRequest
     | SaveToBytesRequest
     | UnmodifiedOriginalRequest
+    | IsModifiedRequest
     | SaveToPackageRequest
     | ExportToBytesRequest
     | ExportPageToBytesRequest
@@ -3384,6 +3393,14 @@ export interface LocalServiceDocumentRequest {
 }
 
 /**
+ * Read the file the service imported while its document is still that file;
+ * replies with its bytes, or null once an edit has been merged.
+ */
+export interface LocalServiceOriginalRequest {
+    type: "original";
+}
+
+/**
  * Connect a client to the collaboration through `port`, which speaks
  * udoc-server's messages. `connection` is the service's number for it.
  */
@@ -3404,6 +3421,7 @@ export type LocalServiceRequest =
     | InitRequest
     | LocalServiceStartRequest
     | LocalServiceDocumentRequest
+    | LocalServiceOriginalRequest
     | LocalServiceConnectRequest
     | LocalServiceDisconnectRequest;
 

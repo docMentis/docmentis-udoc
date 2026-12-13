@@ -2324,6 +2324,11 @@ export class WorkerClient {
         return buffer && new Uint8Array(buffer);
     }
 
+    /** Whether the open document has been edited since it opened, a collaborator's edits merged in included. */
+    async isModified(): Promise<boolean> {
+        return (await this.#send({ type: "isModified" })) as boolean;
+    }
+
     /**
      * Save the open document as a udoc package — the bytes of a `.udoc` zip. A
      * `version` makes it a checkpoint, which keeps the edit log a reopen

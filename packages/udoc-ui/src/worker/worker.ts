@@ -3411,6 +3411,11 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 reply(id, buffer, undefined, [buffer]);
                 break;
             }
+            case "isModified": {
+                if (!session) throw new Error("engine worker: isModified before open");
+                reply(id, session.isModified());
+                break;
+            }
             case "saveToPackage": {
                 if (!session) throw new Error("engine worker: saveToPackage before open");
                 const buffer = session.saveToPackage({ version: msg.version ?? null }).slice().buffer;

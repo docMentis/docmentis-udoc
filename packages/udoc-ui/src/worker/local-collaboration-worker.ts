@@ -87,6 +87,17 @@ async function handle(msg: LocalServiceRequestEnvelope): Promise<void> {
                 reply(id, document, undefined, [document.package, document.log, document.opaqueParts]);
                 break;
             }
+            case "original": {
+                const s = opened();
+                // One edited isn't the file anymore.
+                if (s.isModified()) {
+                    reply(id, null);
+                    break;
+                }
+                const buffer = s.originalBytes().slice().buffer;
+                reply(id, buffer, undefined, [buffer]);
+                break;
+            }
             case "connect": {
                 const { connection, port } = msg;
                 ports.set(connection, port);
