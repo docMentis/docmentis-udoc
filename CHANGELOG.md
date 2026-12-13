@@ -126,6 +126,11 @@ listed once, by package. Its major and minor version are those of the
 
 #### Fixed
 
+- A list in a Word document (`.docx`) numbered through a list style (one
+  made with Word's Define New List Style) draws its numbers and indents. It
+  drew as plain paragraphs. A save that writes the document from scratch
+  keeps the list style, so Word shows the numbers too. It dropped the style,
+  and Word showed no numbers either.
 - An emphasis or a motion path in a PowerPoint 97–2003 presentation plays
   as PowerPoint plays it. A motion from one point to another moved a hundred
   times too far, and a turned path turned by the wrong angle. An effect
