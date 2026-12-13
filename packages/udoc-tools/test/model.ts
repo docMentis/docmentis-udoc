@@ -479,7 +479,7 @@ export interface DocumentParts {
     /** The level each list draws its paragraphs at, by the list's instance and the level, `instance/level`. */
     readonly lists?: Record<string, TextNumberingLevel>;
     /** Whether its editor records edits as tracked changes, its Track Changes on. Off by default. */
-    readonly trackChanges?: boolean;
+    readonly trackRevisions?: boolean;
     /** Its tracked changes, as the engine lists them. None by default. */
     readonly revisions?: RevisionGroup[];
 }
@@ -635,7 +635,7 @@ export function documentSession(
             model,
             layout: wordLayout(parts.pages ?? [], parts.onLayout),
             paragraphLabels: () => parts.labels ?? [],
-            trackRevisions: () => parts.trackChanges ?? false,
+            trackRevisions: () => parts.trackRevisions ?? false,
             revisions: () => parts.revisions ?? [],
         },
         paragraphStyleSummaries: () => styles,

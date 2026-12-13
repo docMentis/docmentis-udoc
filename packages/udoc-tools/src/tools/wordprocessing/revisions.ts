@@ -13,16 +13,16 @@ import { blocksIn, type Stretch } from "../../read.ts";
 import { changedNow, substitutionsOutput } from "../../settle.ts";
 import { regularRowsOf } from "../../table.ts";
 import { blocksOf, indexAt, type PlacedBlock, type RecordPlace, recordOf, recordsIn } from "../../text.ts";
-import { defineTool } from "../../tool.ts";
+import { type ToolContext, defineTool } from "../../tool.ts";
 import { shortenedAll } from "../drawing/text/office.ts";
 import { SECTION_TEXT_ERRORS, type SectionTextPath, rangeEnd, sectionTextPath, textsIn } from "./address.ts";
 import { bodyParagraphs } from "./order.ts";
 import { type WordTextRead, rangeRead, wordText, wordTextRead } from "./read-text.ts";
 
-/** How long a list of tracked changes runs, in characters of JSON, before it stops short. */
+/** How long a list of revisions runs, in characters of JSON, before it stops short. */
 const LIMIT = 20_000;
 
-/** The kinds of tracked change, as the engine groups them: every one, which the compiler checks. */
+/** The kinds of revision, as the engine groups them: every one, which the compiler checks. */
 const KINDS = everyKind([
     "insertion",
     "deletion",
@@ -45,11 +45,9 @@ function everyKind<const Kinds extends readonly RevisionGroupKind[]>(
     return kinds;
 }
 
-/** A tracked change, as list_tracked_changes gives it. */
-const change = z.object({
-    id: z
-        .string()
-        .describe("Its id, which accept_tracked_changes and reject_tracked_changes take: its first record's."),
+/** A revision, a tracked change, as list_revisions gives it. */
+const revision = z.object({
+    id: z.string().describe("Its id, which accept_revisions and reject_revisions take: its first record's."),
     kind: z
         .enum(KINDS)
         .describe(
@@ -76,10 +74,10 @@ const change = z.object({
     column: z.int().min(1).optional().describe("A cell's change: its column, counting from 1."),
 });
 
-type ChangeSaid = z.output<typeof change>;
+type RevisionSaid = z.output<typeof revision>;
 
 /**
- * Where a tracked change's record is: the path to the text it's in, the
+ * Where a revision's record is: the path to the text it's in, the
  * order of the section, then of the text in it a level each, as `textsIn`
  * gives it, and a table's place after for a row's or a cell's record; where
  * it is in that text; and a row's and a cell's numbers.
@@ -93,13 +91,14 @@ interface Place extends RecordPlace {
     readonly column?: number;
 }
 
-/** list_tracked_changes: the tracked changes in the body, or in a range of it, as a review pane lists them. */
-export const wordprocessingListTrackedChanges = defineTool({
-    name: "list_tracked_changes",
+/** list_revisions: the revisions in the body, or in a range of it, as a review pane lists them. */
+export const wordprocessingListRevisions = defineTool({
+    name: "list_revisions",
     description:
-        "Lists the document's tracked changes in reading order, as the Reviewing pane groups them: adjacent " +
-        "edits of one kind by one author as one change, a move whole, and a row's records as one. Each comes " +
-        "with its id, which accept_tracked_changes and reject_tracked_changes take, its kind, who made it and " +
+        "Lists the document's revisions, its tracked changes, in reading order, as the Reviewing pane groups " +
+        "them: adjacent edits of one kind by one author as one revision, a move whole, and a row's records as " +
+        "one. Each comes " +
+        "with its id, which accept_revisions and reject_revisions take, its kind, who made it and " +
         "when, the text it's on, and where it is: the `at`, `start` and `end` the editing tools take, and a " +
         "row's or a cell's numbers. It lists those in the body, the cells and text boxes in it among them, or " +
         "those starting in the blocks a range takes in, as read_text reads a range; and one person's alone with " +
@@ -114,10 +113,10 @@ export const wordprocessingListTrackedChanges = defineTool({
         end: rangeEnd
             .optional()
             .describe("Where to stop: the list ends with the block it's in. Absent for the text's end."),
-        author: z.string().optional().describe("Whose changes to list, by the name a change gives. Absent for all."),
+        author: z.string().optional().describe("Whose revisions to list, by the name one gives. Absent for all."),
     }),
     output: z.object({
-        changes: z.array(change).describe("Each tracked change, in reading order. Empty where there's none."),
+        revisions: z.array(revision).describe("Each revision, in reading order. Empty where there's none."),
         next: z
             .object({ at: sectionTextPath, start: pointer, end: rangeEnd.optional() })
             .optional()
@@ -137,12 +136,12 @@ export const wordprocessingListTrackedChanges = defineTool({
             const stretch = { from: i === 0 ? from : 0, to: i === runs.length - 1 ? to : undefined };
             return { blocks, taken: new Set(blocksIn(blocks, stretch)) };
         });
-        const changes: ChangeSaid[] = [];
+        const revisions: RevisionSaid[] = [];
         let size = 0;
         let last: PlacedBlock | undefined;
         for (const { group, place } of located(session)) {
             if (input.author !== undefined && group.author !== input.author) continue;
-            // A change is listed with the block it starts in.
+            // A revision is listed with the block it starts in.
             let block: PlacedBlock | undefined;
             let run = -1;
             if (place) {
@@ -152,125 +151,165 @@ export const wordprocessingListTrackedChanges = defineTool({
                 block = there && blocks[indexAt(blocks, there.start)];
                 if (!block || !inRange.has(block)) continue;
             } else if (!whole) continue;
-            const said = changeSaid(group, place);
+            const said = revisionSaid(group, place);
             size += JSON.stringify(said).length;
             // Always one at least; never stopping inside a block, which a later list starts with.
-            if (size > LIMIT && changes.length > 0 && block !== undefined && block !== last) {
+            if (size > LIMIT && revisions.length > 0 && block !== undefined && block !== last) {
                 const at = runs[run]!.at as SectionTextPath;
-                return { changes, next: { at, start: block.start, ...(end ? { end } : {}) } };
+                return { revisions, next: { at, start: block.start, ...(end ? { end } : {}) } };
             }
-            changes.push(said);
+            revisions.push(said);
             last = block;
         }
-        return { changes };
+        return { revisions };
     },
 });
 
-/** accept_tracked_changes: tracked changes accepted, as the editor's Accept does. */
-export const wordprocessingAcceptTrackedChanges = settling("accept");
+/** What settling a revision `way`'s way does to it, as a description says it. */
+function settlingSaid(way: "accept" | "reject"): string {
+    return way === "accept"
+        ? "each made for good, an insertion's text kept and a deletion's gone, a format's change kept, its record " +
+              "dropped. "
+        : "each undone, an insertion's text gone and a deletion's kept, a format's change taken back, its record " +
+              "dropped. Rejecting your own suggestion withdraws it. ";
+}
 
-/** reject_tracked_changes: tracked changes rejected, as the editor's Reject does. */
-export const wordprocessingRejectTrackedChanges = settling("reject");
+/** What a settling tool answers: how many it settled, and the text it changed, laid out. */
+const settledOutput = z.object({
+    settled: z.int().min(0).describe("How many revisions it settled, as list_revisions counts them."),
+    texts: z
+        .array(wordText)
+        .describe(
+            "Each text it changed, as read_text gives it now, laid out: its `at`, how it fits its box, and the " +
+                "blocks it changed in it, in reading order.",
+        ),
+    more: z
+        .int()
+        .min(1)
+        .optional()
+        .describe("How many more blocks it changed, left out to keep its answer short. Absent where it gave them all."),
+    substitutions: substitutionsOutput,
+});
 
-/** The tool settling tracked changes `way`'s way: accepting or rejecting them. */
-function settling<const Way extends "accept" | "reject">(way: Way) {
+/** The end of a settling tool's description, which every one shares. */
+const SETTLED_SAID =
+    "It's never a revision itself. Returns how many it settled, and the text it changed, as read_text " +
+    "gives it now, laid out.";
+
+/**
+ * `chosen`, revisions of `session`'s document, settled `way`'s way by
+ * `command`, which settles their records: how many, and the texts it changed
+ * as read_text gives them now, laid out.
+ */
+async function settle(
+    session: WasmSession,
+    context: ToolContext,
+    way: "accept" | "reject",
+    chosen: readonly Located[],
+    command: WordprocessingCommand,
+) {
+    const changed = changedTexts(chosen, placesOf(session), way);
+    session.execute({ wordprocessing: command });
+    const now = await changedNow(session, context, "read_text", () =>
+        shortenedAll(
+            changed.flatMap(({ at, stretches }): WordTextRead[] => {
+                try {
+                    return [wordTextRead(session, at, stretches)];
+                } catch (error) {
+                    // A text whose table or drawing the change took away is gone with it.
+                    if (error instanceof ToolError) return [];
+                    throw error;
+                }
+            }),
+        ),
+    );
+    return { settled: chosen.length, ...now };
+}
+
+/** The tool settling the revisions ids name `way`'s way: `accept_revisions` or `reject_revisions`. */
+function settlingSome<const Way extends "accept" | "reject">(way: Way) {
     const accepting = way === "accept";
     return defineTool({
-        name: `${way}_tracked_changes` as `${Way}_tracked_changes`,
+        name: `${way}_revisions` as const,
         description:
-            (accepting
-                ? "Accepts tracked changes, as the editor's Accept does, as one step to undo: each made for good, " +
-                  "an insertion's text kept and a deletion's gone, a format's change kept, its record dropped. "
-                : "Rejects tracked changes, as the editor's Reject does, as one step to undo: each undone, an " +
-                  "insertion's text gone and a deletion's kept, a format's change taken back, its record dropped. " +
-                  "Rejecting your own suggestion withdraws it. ") +
-            "Give the ids list_tracked_changes gives, each settling the whole change it's in as it is now, or " +
-            `\`all\` for every one, as ${accepting ? "Accept All" : "Reject All"} does. It's never a tracked ` +
-            "change itself. Returns how many it settled, and the text it changed, as read_text gives it now, laid out.",
-        input: z
-            .strictObject({
-                ids: z
-                    .array(z.string())
-                    .min(1)
-                    .optional()
-                    .describe("The changes' ids, as list_tracked_changes gives them."),
-                all: z.literal(true).optional().describe("Every tracked change in the document, in place of `ids`."),
-            })
-            .refine(({ ids, all }) => (ids !== undefined) !== (all === true), {
-                message: "Give `ids` or `all: true`, one or the other.",
-            }),
-        output: z.object({
-            settled: z.int().min(0).describe("How many changes it settled, as list_tracked_changes counts them."),
-            texts: z
-                .array(wordText)
-                .describe(
-                    "Each text it changed, as read_text gives it now, laid out: its `at`, how it fits its box, and " +
-                        "the blocks it changed in it, in reading order.",
-                ),
-            more: z
-                .int()
-                .min(1)
-                .optional()
-                .describe(
-                    "How many more blocks it changed, left out to keep its answer short. Absent where it gave them all.",
-                ),
-            substitutions: substitutionsOutput,
+            `${accepting ? "Accepts" : "Rejects"} revisions, tracked changes, as the editor's ${accepting ? "Accept" : "Reject"} ` +
+            `does, as one step to undo: ${settlingSaid(way)}Give the ids list_revisions gives, each settling ` +
+            `the whole revision it's in as it is now; ${way}_all_revisions settles every one. ${SETTLED_SAID}`,
+        input: z.strictObject({
+            ids: z.array(z.string()).min(1).describe("The revisions' ids, as list_revisions gives them."),
         }),
-        errors: ["no_change", "layout_not_ready"],
+        output: settledOutput,
+        errors: ["no_revision", "layout_not_ready"],
         readOnly: false,
         docTypes: ["wordprocessing"],
-        run: async (session, input, context) => {
-            const changes = located(session);
-            const chosen = input.all ? changes : chosenBy(changes, input.ids ?? []);
-            const changed = changedTexts(chosen, placesOf(session), way);
-            const ids = chosen.flatMap(({ group }) => group.ids);
-            const all = { shownOnly: false };
-            const command: WordprocessingCommand = input.all
-                ? accepting
-                    ? { acceptAllRevisions: all }
-                    : { rejectAllRevisions: all }
-                : accepting
-                  ? { acceptRevisions: { ids } }
-                  : { rejectRevisions: { ids } };
-            session.execute({ wordprocessing: command });
-            const now = await changedNow(session, context, "read_text", () =>
-                shortenedAll(
-                    changed.flatMap(({ at, stretches }): WordTextRead[] => {
-                        try {
-                            return [wordTextRead(session, at, stretches)];
-                        } catch (error) {
-                            // A text whose table or drawing the change took away is gone with it.
-                            if (error instanceof ToolError) return [];
-                            throw error;
-                        }
-                    }),
-                ),
-            );
-            return { settled: chosen.length, ...now };
+        run: async (session, { ids }, context) => {
+            const chosen = chosenBy(located(session), ids);
+            const records = chosen.flatMap(({ group }) => group.ids);
+            const command: WordprocessingCommand = accepting
+                ? { acceptRevisions: { ids: records } }
+                : { rejectRevisions: { ids: records } };
+            return settle(session, context, way, chosen, command);
         },
     });
 }
 
+/** The tool settling every revision `way`'s way: `accept_all_revisions` or `reject_all_revisions`. */
+function settlingAll<const Way extends "accept" | "reject">(way: Way) {
+    const accepting = way === "accept";
+    return defineTool({
+        name: `${way}_all_revisions` as const,
+        description:
+            `${accepting ? "Accepts" : "Rejects"} every revision in the document, every tracked change, as ` +
+            `${accepting ? "Accept" : "Reject"} All Changes does, as one step to undo: ${settlingSaid(way)}` +
+            `${way}_revisions settles some by id. ${SETTLED_SAID}`,
+        input: z.strictObject({}),
+        output: settledOutput,
+        errors: ["layout_not_ready"],
+        readOnly: false,
+        docTypes: ["wordprocessing"],
+        run: async (session, _input, context) => {
+            // Every record, not only those the editor's view shows: the agent can't see what it hides.
+            const every = { shownOnly: false };
+            const command: WordprocessingCommand = accepting
+                ? { acceptAllRevisions: every }
+                : { rejectAllRevisions: every };
+            return settle(session, context, way, located(session), command);
+        },
+    });
+}
+
+/** accept_revisions: revisions accepted by id, as the editor's Accept does: the engine's AcceptRevisions. */
+export const wordprocessingAcceptRevisions = settlingSome("accept");
+
+/** reject_revisions: revisions rejected by id, as the editor's Reject does: the engine's RejectRevisions. */
+export const wordprocessingRejectRevisions = settlingSome("reject");
+
+/** accept_all_revisions: every revision accepted, as Accept All Changes does: the engine's AcceptAllRevisions. */
+export const wordprocessingAcceptAllRevisions = settlingAll("accept");
+
+/** reject_all_revisions: every revision rejected, as Reject All Changes does: the engine's RejectAllRevisions. */
+export const wordprocessingRejectAllRevisions = settlingAll("reject");
+
 /**
- * The changes of `changes` that hold the records `ids` name, each once, in
+ * The revisions of `revisions` that hold the records `ids` name, each once, in
  * order: every one an id is in, where one command's records share it.
- * Rejects with a `no_change` `ToolError` naming every id none holds.
+ * Rejects with a `no_revision` `ToolError` naming every id none holds.
  */
-function chosenBy(changes: readonly Located[], ids: readonly string[]): Located[] {
-    const missing = ids.filter((id) => !changes.some(({ group }) => group.ids.includes(id)));
+function chosenBy(revisions: readonly Located[], ids: readonly string[]): Located[] {
+    const missing = ids.filter((id) => !revisions.some(({ group }) => group.ids.includes(id)));
     if (missing.length > 0) {
         throw new ToolError(
-            "no_change",
-            `No tracked change has the id${missing.length > 1 ? "s" : ""} ${missing.join(", ")} now: someone ` +
-                "settled it, or it was never one. list_tracked_changes gives them as they are now. Nothing changed.",
+            "no_revision",
+            `No revision has the id${missing.length > 1 ? "s" : ""} ${missing.join(", ")} now: someone ` +
+                "settled it, or it was never one. list_revisions gives them as they are now. Nothing changed.",
         );
     }
-    return changes.filter(({ group }) => group.ids.some((id) => ids.includes(id)));
+    return revisions.filter(({ group }) => group.ids.some((id) => ids.includes(id)));
 }
 
 /**
  * The texts settling `chosen` `way`'s way changes, in reading order, each
- * with the stretches of it each change was in, where they'll be after: moved
+ * with the stretches of it each revision was in, where they'll be after: moved
  * back by what settling takes away before them.
  */
 function changedTexts(
@@ -302,7 +341,7 @@ function changedTexts(
 }
 
 /**
- * Where each tracked change's records in the body are, by their id: in a
+ * Where each revision's records in the body are, by their id: in a
  * section's text, a cell's or a text box's, and a row's or a cell's in the
  * text its table is in. One id can be in several: a row's deletion is its
  * cells' text's too.
@@ -353,16 +392,16 @@ function cellRecordId(revision: TableCellRevision): string {
     return revision.merge.revision.id;
 }
 
-/** A tracked change, as the engine lists it, and where it is: undefined where it isn't in the body. */
+/** A revision, as the engine lists it, and where it is: undefined where it isn't in the body. */
 interface Located {
     readonly group: RevisionGroup;
     readonly place: Place | undefined;
 }
 
 /**
- * The document's tracked changes, as the engine lists them, in reading
+ * The document's revisions, as the engine lists them, in reading
  * order, each where its records are: from the paragraph the engine says it
- * starts in, up to where the next change that shares a record's id starts,
+ * starts in, up to where the next revision that shares a record's id starts,
  * as one command's records on two paragraphs' formats do.
  */
 function located(session: WasmSession): Located[] {
@@ -394,7 +433,7 @@ function located(session: WasmSession): Located[] {
 }
 
 /**
- * Where a change whose records are at `records` is: in the outermost text
+ * Where a revision whose records are at `records` is: in the outermost text
  * they're in, a row's with its cells' text the table's, from the first of
  * them there to the last. Undefined for none.
  */
@@ -433,8 +472,8 @@ function sameStep(a: object, b: object): boolean {
     );
 }
 
-/** `group`, as list_tracked_changes gives it, where `place` says it is. */
-function changeSaid(group: RevisionGroup, place: Place | undefined): ChangeSaid {
+/** `group`, as list_revisions gives it, where `place` says it is. */
+function revisionSaid(group: RevisionGroup, place: Place | undefined): RevisionSaid {
     return {
         id: group.ids[0]!,
         kind: group.kind,

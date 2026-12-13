@@ -58,8 +58,8 @@ test("a plain document's tags are checked, refused while tracked, and made a tem
         ]);
         // Making a template reads tracked text as if accepted, struck text beside it.
         assert.equal((await refusal(callTool(session, "make_template", {}))).code, "tracked_tags");
-        const { changes } = await callTool(session, "list_tracked_changes", {});
-        await callTool(session, "accept_tracked_changes", { ids: changes.map(({ id }) => id) });
+        const { revisions } = await callTool(session, "list_revisions", {});
+        await callTool(session, "accept_revisions", { ids: revisions.map(({ id }) => id) });
         const made = await callTool(session, "make_template", { sampleData: { report: { subject: "Lunar" } } });
         assert.equal(made.state, "template");
         assert.deepEqual(made.data, { report: { subject: "Lunar" } });
@@ -408,9 +408,9 @@ test("a tracked bind deletes what a variable covers, its placeholder inserted", 
             said!,
             /^<del by="AI" date="[^"]+">Lunar<\/del><bind tag='\{\{report\.subject\}\}'><ins by="AI" /u,
         );
-        const { changes } = await callTool(session, "list_tracked_changes", {});
+        const { revisions } = await callTool(session, "list_revisions", {});
         assert.deepEqual(
-            changes.map(({ kind, text }) => [kind, text]),
+            revisions.map(({ kind, text }) => [kind, text]),
             // The covered text deleted, the binding place's tag inserted, and its placeholder in it.
             [
                 ["deletion", "Lunar"],
@@ -563,13 +563,13 @@ test("a tracked bind around text is a change of its own, listed and settled alon
                 places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{#if lunar}}" }],
                 track: true,
             });
-            const { changes } = await callTool(session, "list_tracked_changes", {});
+            const { revisions } = await callTool(session, "list_revisions", {});
             assert.deepEqual(
-                changes.map(({ kind, author, text, at: where }) => [kind, author, text, where]),
+                revisions.map(({ kind, author, text, at: where }) => [kind, author, text, where]),
                 [["tagInsertion", "AI", "Lunar", at]],
             );
-            await callTool(session, `${settle}_tracked_changes`, { ids: [changes[0]!.id] });
-            assert.deepEqual((await callTool(session, "list_tracked_changes", {})).changes, []);
+            await callTool(session, `${settle}_revisions`, { ids: [revisions[0]!.id] });
+            assert.deepEqual((await callTool(session, "list_revisions", {})).revisions, []);
             // Accepting keeps the binding place; rejecting takes it away, its text staying.
             const tags = (await callTool(session, "list_bindings", {})).bindings.map(({ id }) => id);
             assert.deepEqual(tags, settle === "accept" ? [bound[0]!.id] : []);
@@ -584,9 +584,9 @@ test("a tracked bind around text is a change of its own, listed and settled alon
             places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{#if lunar}}" }],
         });
         await callTool(session, "unbind_text", { bindings: [{ id: bound[0]!.id! }], track: true });
-        const { changes } = await callTool(session, "list_tracked_changes", {});
+        const { revisions } = await callTool(session, "list_revisions", {});
         assert.deepEqual(
-            changes.map(({ kind, text }) => [kind, text]),
+            revisions.map(({ kind, text }) => [kind, text]),
             [["tagDeletion", "Lunar"]],
         );
     });

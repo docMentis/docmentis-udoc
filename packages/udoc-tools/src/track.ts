@@ -33,9 +33,9 @@ export const WORD_TRACKING = {
             .boolean()
             .default(false)
             .describe(
-                "Suggest the edit as a tracked change rather than make it: recorded under your name, for the " +
-                    "person to accept or reject. While the editor tracks changes, as get_editor_state says, every " +
-                    "edit is tracked without it.",
+                "Suggest the edit as a revision, a tracked change, rather than make it: recorded under your " +
+                    "name, for the person to accept or reject. While the editor tracks revisions, as " +
+                    "get_editor_state says, every edit is one without it.",
             ),
     },
     output: {
@@ -43,8 +43,8 @@ export const WORD_TRACKING = {
             .literal(true)
             .optional()
             .describe(
-                "Present where the edit is a tracked change, under your name, for the person to accept or reject: " +
-                    "where `track` asked for one, or the editor tracks changes.",
+                "Present where the edit is a revision, a tracked change, under your name, for the person to " +
+                    "accept or reject: where `track` asked for one, or the editor tracks revisions.",
             ),
     },
 } as const satisfies Tracking;
@@ -54,7 +54,8 @@ export const NO_TRACKING = { input: {}, output: {} } as const satisfies Tracking
 
 /** What the description of a Word tool Track Changes can't record says of it. */
 export const UNTRACKED =
-    " Track Changes can't record it, so while the editor tracks changes, as get_editor_state says, it changes " +
+    " It can't be recorded as a revision, a tracked change, so while the editor tracks revisions, as " +
+    "get_editor_state says, it changes " +
     "nothing and says so.";
 
 /**
@@ -210,7 +211,7 @@ function kindOf(command: object | string): string {
 function untrackable(kind: string): never {
     throw new ToolError(
         "untrackable",
-        `Your edits here are tracked changes, and Track Changes can't record this one (\`${kind}\`), so nothing ` +
+        `Your edits here are revisions, tracked changes, and none can record this one (\`${kind}\`), so nothing ` +
             "changed: a drawing's look, size or place, a table's columns inserted or deleted, its cells merged or " +
             "split and a binding around its rows have no record. The person can make it with Track Changes off.",
     );

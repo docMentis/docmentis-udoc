@@ -256,7 +256,7 @@ test("how many tables, drawings, comment threads and tracked changes it holds, i
         charts: 1,
         shapes: 2,
         comments: 2,
-        trackedChanges: 4,
+        revisions: 4,
     });
 });
 
@@ -268,7 +268,7 @@ test("it's laid out whole, and again as each font it asks for arrives, before it
         pages: 1,
         sections: [],
         headings: [],
-        counts: { tables: 0, pictures: 0, charts: 0, shapes: 0, comments: 0, trackedChanges: 0 },
+        counts: { tables: 0, pictures: 0, charts: 0, shapes: 0, comments: 0, revisions: 0 },
         version: VERSION,
     });
     // Print Layout's pages, laid out whole each time.

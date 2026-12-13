@@ -111,7 +111,7 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "A Word document's body is sections of paragraphs and tables, with pictures and text boxes in its text. " +
             "Its paragraph styles make a paragraph a heading, a list item or body text, and read_text says which " +
             "each is in and the page it's on, or reads the text on some pages. read_text reads its headers, footers " +
-            "and notes too, and its tracked changes as markup, which list_tracked_changes lists, each with who " +
+            "and notes too, and its revisions, its tracked changes, as markup, which list_revisions lists, each with who " +
             "made it and when; list_styles says what each style sets, and " +
             "read_text_properties and read_shape_properties how a text and a drawing are formatted; render_pages " +
             "shows how its pages look, render_text and render_shapes a text or a drawing closer, each cropped to " +
@@ -124,13 +124,14 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "flip them, set how they stand in the text and how it wraps around them, move them, and hide or " +
             "delete them. You can wrap its text in content controls, as list_content_controls lists them, and " +
             "move a comment to other text. With `track`, an edit is a suggestion " +
-            "instead: a tracked " +
-            "change under your name, for the person to accept or reject. Suggest your edits that way when they ask " +
-            "for suggestions, a redline or changes to approve. While the editor tracks changes, as " +
-            "get_editor_state says, every edit you make is one, and an edit Track Changes can't record, such as a " +
+            "instead: a revision, a tracked change, under your name, for the person to accept or reject. Suggest " +
+            "your edits that way when they ask for suggestions, a redline or changes to approve. While the editor " +
+            "tracks revisions, Word's Track Changes, as get_editor_state says, every edit you make is one, and an " +
+            "edit no revision can record, such as a " +
             "table's columns inserted or deleted, its cells merged or split, or a drawing moved, sized or " +
             "restyled, changes nothing and says so. " +
-            "accept_tracked_changes and reject_tracked_changes settle tracked changes: someone else's only when " +
+            "accept_revisions and reject_revisions settle revisions by id, accept_all_revisions and " +
+            "reject_all_revisions every one: someone else's only when " +
             "the person asks, and your own suggestion you withdraw by rejecting it. You can't yet change its " +
             "headers, footers or footnotes, add a picture or a text box, or change a style itself. You " +
             "can make it a template, bind a template's text and table rows and give it sample data, and fill an " +

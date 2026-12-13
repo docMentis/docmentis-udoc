@@ -78,10 +78,10 @@ export const wordprocessingSetSectionPageMargins = defineTool({
 export const wordprocessingSetTrackRevisions = defineTool({
     name: "set_track_revisions",
     description:
-        "Sets whether a Word document says its changes are tracked, as one step to undo: Word's Track Changes " +
-        "switch as the file saves it, which Word starts with when the file is opened next, so the next person's " +
-        "edits are suggestions. It doesn't change whether edits here are tracked: get_editor_state's " +
-        "`trackChanges` says that, and the editor's Review mode sets it. Returns what it's set to.",
+        "Sets whether a Word document says its revisions are tracked, as one step to undo: Word's Track " +
+        "Changes switch as the file saves it, which Word starts with when the file is opened next, so the next person's " +
+        "edits are revisions, suggestions. It doesn't change whether edits here are: get_editor_state's " +
+        "`trackRevisions` says that, and the editor's Review mode sets it. Returns what it's set to.",
     input: z.strictObject({
         on: z.boolean().describe("Whether the document is to say its changes are tracked."),
     }),

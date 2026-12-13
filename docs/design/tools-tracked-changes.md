@@ -3,6 +3,12 @@
 How the agent suggests edits to a Word document as tracked changes, for the
 person to accept or reject, and how it lists and settles them when asked.
 
+The tools call them revisions, as the engine does (`trackRevisions`,
+AcceptRevisions): `list_revisions`, `accept_revisions` and the like,
+get_editor_state's `trackRevisions` and get_structure's `revisions` count.
+Their descriptions say both words, revision and tracked change, as people
+say the second.
+
 Status: built.
 
 ## Why
@@ -125,15 +131,15 @@ whole text write only what differs:
   what changed does". Its `start` and `end` answer the stretch it changed,
   struck text included.
 
-## list_tracked_changes
+## list_revisions
 
-Word's alone. It lists the tracked changes in a range of the body, in
+Word's alone. It lists the revisions in a range of the body, `revisions`, in
 reading order, as the Reviewing pane groups them: adjacent records of one
 kind and author, a move whole, and a row's records as one.
 
 - **Input**: `at`, `start` and `end`, as read_text takes them, all of the
   body where none is given; and `author`, to list one person's changes.
-- **Each change**: `{ id, kind, author, date, text, at, start, end }`.
+- **Each revision**: `{ id, kind, author, date, text, at, start, end }`.
     - `id` is its first record's id, which the settle tools take.
     - `kind` is the engine's, as it is: `insertion`, `deletion`, `move`,
       `formatting`, `paragraphFormatting`, `rowInsertion`, `rowDeletion`,
@@ -158,16 +164,20 @@ kind and author, a move whole, and a row's records as one.
 - **A long list stops short** past 20,000 characters of JSON, and `next`
   says where to go on, as read_text does.
 
-## accept_tracked_changes, reject_tracked_changes
+## accept_revisions, reject_revisions, accept_all_revisions, reject_all_revisions
 
-Word's alone. Each takes `ids` from list_tracked_changes, or `all: true` for
-every tracked change, as Accept All and Reject All do.
+Word's alone, each named after the engine command it runs.
+accept_revisions and reject_revisions take `ids` from list_revisions;
+accept_all_revisions and reject_all_revisions take nothing and settle every
+tracked change, as Accept All and Reject All do. The all tools settle every
+record, not only those the editor's view shows (the commands' `shownOnly`
+stays false): the agent can't see what the view hides.
 
 - **An id settles its whole group, as the group is now.** The tool finds the
   group that holds the record and settles all of the group's records: every
   group that holds it, where one command's records share it. An id no group
   holds any longer, because someone settled it meanwhile, fails as
-  `no_change`, before anything changes, naming the ids.
+  `no_revision`, before anything changes, naming the ids.
 - **One step to undo**, and never tracked itself, as in the editor.
 - **It answers like find_and_replace_text**: `{ settled, texts, more }`,
   where `texts` is each text it changed, as read_text gives it now, laid out.
@@ -177,21 +187,21 @@ every tracked change, as Accept All and Reject All do.
 
 ## get_editor_state
 
-Word's adds `trackChanges: true` where the editor records edits as tracked
+Word's adds `trackRevisions: true` where the editor records edits as tracked
 changes. In shared mode that's the person's Track Changes; in dedicated mode,
 the agent's own editor's. It's absent otherwise. It sits beside `mode`, not in
 `editor`, which exists only in shared mode.
 
 ## The briefing
 
-Word's `about` says list_tracked_changes lists the changes read_text shows,
+Word's `about` says list_revisions lists the changes read_text shows,
 as a read-only agent can too. Its `edits` stops listing "accept or reject
 tracked changes" among what the agent can't do. It adds that the agent can suggest any of its edits as a
 tracked change under its name with `track`, and should when the person asks
 for suggestions, a redline or changes to approve. While the editor tracks
 changes, as get_editor_state says, every edit is one. Columns and a drawing's
-fill, outline and visibility can't be tracked. accept_tracked_changes and
-reject_tracked_changes settle them: another's only when the person asks, and
+fill, outline and visibility can't be tracked. The accept and reject tools
+settle them: another's only when the person asks, and
 the agent's own suggestion withdrawn by rejecting it.
 
 ## What the engine provides
@@ -208,16 +218,15 @@ In the order the agent's work needs it:
    `untrackable` on the tools above; the written range taken from the
    outcome's `inserted`, and the style commands placed by it.
 2. **A replace writes what differs**, in every doc type.
-3. **get_editor_state's `trackChanges`** and the briefing.
-4. **list_tracked_changes, accept_tracked_changes and
-   reject_tracked_changes.**
+3. **get_editor_state's `trackRevisions`** and the briefing.
+4. **list_revisions and the accept and reject tools.**
 
 Tests, for each recording tool: it records under the agent's name with
 `track`, and when the session's flag is on without it; it extends its own
 insertion and nests a deletion in another author's; the untrackable tools
 refuse while tracking and run plainly otherwise; a replace's diff leaves
 unchanged runs, a comment range and a field in place; settling a group by
-one id, and `no_change`.
+one id, and `no_revision`.
 
 ## Not covered
 

@@ -78,7 +78,9 @@ export const wordprocessingGetEditorState = defineTool({
                 "cell's `row` and `column` as `{ table, row, column }`, or a drawing's with the id of the shape in it " +
                 "as `{ drawing, shape }`, and so on; the range's `start` and `end` go beside it. " +
                 'What they\'ve selected is what they mean by "this" or "here".',
-        ) + " It says too whether the editor tracks changes, which makes each edit you make a tracked change.",
+        ) +
+        " It says too whether the editor tracks revisions, Word's Track Changes, which makes each edit you make " +
+        "a revision, a tracked change.",
     input: z.strictObject({}),
     output: editorStateOutput(TYPES, "`docx`, say, or `dotx` for a template", {
         page: z
@@ -91,13 +93,14 @@ export const wordprocessingGetEditorState = defineTool({
             ),
         selected: selected.optional().describe("What they've selected. Absent for nothing."),
     }).extend({
-        trackChanges: z
+        trackRevisions: z
             .literal(true)
             .optional()
             .describe(
-                "Present where the editor tracks changes: in shared mode the person's Track Changes, in dedicated " +
-                    "mode your own editor's. Each edit you make is then a tracked change under your name, for the " +
-                    "person to accept or reject, and a tool Track Changes can't record refuses. Absent otherwise.",
+                "Present where the editor tracks revisions, Word's Track Changes: in shared mode the person's, in " +
+                    "dedicated mode your own editor's. Each edit you make is then a revision, a tracked change, " +
+                    "under your name, for the person to accept or reject, and a tool no revision can record " +
+                    "refuses. Absent otherwise.",
             ),
     }),
     readOnly: true,
@@ -113,7 +116,7 @@ export const wordprocessingGetEditorState = defineTool({
                 ...(told !== undefined ? { selected: told } : {}),
             };
         }),
-        ...(session.wordprocessing.trackRevisions() ? { trackChanges: true as const } : {}),
+        ...(session.wordprocessing.trackRevisions() ? { trackRevisions: true as const } : {}),
     }),
 });
 

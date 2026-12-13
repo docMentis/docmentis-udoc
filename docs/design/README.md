@@ -115,8 +115,8 @@ the packages here call through — is documented with the engine, not here.
   edits to a Word document as tracked changes under its name: recorded where
   a call asks (`track`) and always while the editor tracks changes, the tools
   Track Changes can't record refusing then; a replace writing only what
-  differs, tracked or not; `list_tracked_changes`, and
-  `accept_tracked_changes` and `reject_tracked_changes` by a group's id; and
+  differs, tracked or not; `list_revisions`, and `accept_revisions`
+  and `reject_revisions` by a group's id, or all of them; and
   the one engine read it needs.
 - [Tools Automation](tools-automation.md) — how the agent helps in each of
   a document's three states: in a plain document it suggests bindings as tags

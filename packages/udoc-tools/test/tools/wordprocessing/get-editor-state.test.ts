@@ -108,7 +108,7 @@ test("while the editor tracks changes, it says so, each edit then a tracked chan
     assert.deepEqual(await callTool(session, "get_editor_state", {}), {
         document: { type: "wordprocessing", format: "docx" },
         collaborators: [],
-        trackChanges: true,
+        trackRevisions: true,
         version: VERSION,
     });
 });

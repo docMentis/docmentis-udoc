@@ -308,6 +308,18 @@ listed once, by package. Its major and minor version are those of the
       `delete_row_binding_otherwise` and `delete_slide_binding_otherwise`.
     - Each refuses a binding place of another domain, naming the tool that
       takes it. The slides' tools are a deck's alone.
+- A Word document's tracked changes are revisions in the tools' names and
+  fields, as the engine calls them; their descriptions say both words:
+    - `list_tracked_changes` is `list_revisions`, its `changes`
+      `revisions`.
+    - The tools settling them are named after the engine's commands, one
+      for each: `accept_tracked_changes` is `accept_revisions`, taking
+      `ids`, and `accept_all_revisions`, in place of `all: true`;
+      `reject_tracked_changes` is `reject_revisions` and
+      `reject_all_revisions`. An id no revision holds is refused as
+      `no_revision`, not `no_change`.
+    - `get_editor_state`'s `trackChanges` is `trackRevisions`, and
+      `get_structure`'s count `trackedChanges` is `revisions`.
 
 ## [0.9.1] - 2026-12-11
 

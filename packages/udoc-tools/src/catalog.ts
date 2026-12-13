@@ -187,10 +187,12 @@ import { wordprocessingShapes } from "./tools/wordprocessing/shapes.ts";
 import { wordprocessingTable, wordprocessingTableInserting } from "./tools/wordprocessing/table.ts";
 import { wordprocessingText } from "./tools/wordprocessing/text.ts";
 import {
-    wordprocessingAcceptTrackedChanges,
-    wordprocessingListTrackedChanges,
-    wordprocessingRejectTrackedChanges,
-} from "./tools/wordprocessing/tracked-changes.ts";
+    wordprocessingAcceptAllRevisions,
+    wordprocessingAcceptRevisions,
+    wordprocessingListRevisions,
+    wordprocessingRejectAllRevisions,
+    wordprocessingRejectRevisions,
+} from "./tools/wordprocessing/revisions.ts";
 
 /** Every tool, in the order a model is given them: what's open, then what's in it, then the rest. */
 const CATALOG = [
@@ -237,7 +239,7 @@ const CATALOG = [
     listComments(presentationComments),
     listComments(wordprocessingComments),
     wordprocessingListContentControls,
-    wordprocessingListTrackedChanges,
+    wordprocessingListRevisions,
     listComments(spreadsheetComments),
     listBindings(presentationBindings),
     listBindings(wordprocessingBindings),
@@ -309,8 +311,10 @@ const CATALOG = [
     wordprocessingUnwrap,
     ...commentTools(spreadsheetComments),
     wordprocessingSetTrackRevisions,
-    wordprocessingAcceptTrackedChanges,
-    wordprocessingRejectTrackedChanges,
+    wordprocessingAcceptRevisions,
+    wordprocessingRejectRevisions,
+    wordprocessingAcceptAllRevisions,
+    wordprocessingRejectAllRevisions,
     makeTemplate(presentationBindings),
     makePlain(presentationBindings),
     ...textBindingTools(presentationBindings),

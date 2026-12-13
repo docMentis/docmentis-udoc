@@ -1,11 +1,11 @@
 /**
- * Tracked changes in a Word document: an edit suggested as one under the
- * agent's name, this minute, where `track` asks and wherever the editor
- * tracks changes, the tools Track Changes can't record refusing then and
- * changing nothing, and a presentation's tools taking no `track`; the
- * changes listed where they are, a row's in its table's text, one author's
- * alone or a range's; settled by an id, the whole change it's in, or all,
- * an id no change holds refused; and, live, the demo's sample document's
+ * Revisions, tracked changes, in a Word document: an edit suggested as one
+ * under the agent's name, this minute, where `track` asks and wherever the
+ * editor tracks revisions, the tools no revision can record refusing then
+ * and changing nothing, and a presentation's tools taking no `track`; the
+ * revisions listed where they are, a row's in its table's text, one
+ * author's alone or a range's; settled by an id, the whole revision it's
+ * in, or all, an id no revision holds refused; and, live, the demo's sample document's
  * words replaced as a suggestion, listed, rejected, then with Track Changes
  * on its rows added and its columns refused, and all of it accepted.
  */
@@ -156,8 +156,8 @@ test("with `track`, an edit is a suggestion under the agent's name, dated this m
     assert.equal("tracked" in made, false);
 });
 
-test("while the editor tracks changes, every edit is a tracked change, `track` or not", async () => {
-    const { session, commands } = documentOf({ trackChanges: true });
+test("while the editor tracks revisions, every edit is a revision, `track` or not", async () => {
+    const { session, commands } = documentOf({ trackRevisions: true });
     const context = { agentName: "Claude" };
     const inserted = await callTool(
         session,
@@ -204,11 +204,11 @@ test("while the editor tracks changes, every edit is a tracked change, `track` o
     );
 });
 
-test("while the editor tracks changes, a tool Track Changes can't record refuses, and changes nothing", async () => {
-    const { session, commands } = documentOf({ trackChanges: true });
+test("while the editor tracks revisions, a tool no revision can record refuses, and changes nothing", async () => {
+    const { session, commands } = documentOf({ trackRevisions: true });
     const untrackable = (kind: string) =>
         new RegExp(
-            `^Your edits here are tracked changes, and Track Changes can't record this one \\(\`${kind}\`\\), so nothing changed`,
+            `^Your edits here are revisions, tracked changes, and none can record this one \\(\`${kind}\`\\), so nothing changed`,
             "u",
         );
     const box = { at: [{ section: "section1" }] as SectionTextPath, drawings: ["box"] };
@@ -299,7 +299,7 @@ test("while the editor tracks changes, a tool Track Changes can't record refuses
     assert.equal(revisionOf(off.commands[0]), undefined);
 });
 
-test("a presentation has no tracked changes: its tools take no `track`", async () => {
+test("a presentation has no revisions: its tools take no `track`", async () => {
     const session = slidesSession([{ id: "s1", shapes: [shape("box", "Box", { text: ["Hi"] })] }]);
     await assert.rejects(
         callTool(session, "replace_text", {
@@ -405,45 +405,45 @@ const rowInserted = {
     row: 2,
 };
 
-test("the changes are listed where they are, a row's in its table's text, an author's alone or a range's", async () => {
+test("the revisions are listed where they are, a row's in its table's text, an author's alone or a range's", async () => {
     const { session } = documentWithChanges();
-    const { changes } = await callTool(session, "list_tracked_changes", {});
-    assert.deepEqual(changes, [insertion, deletion, rowInserted]);
-    assert.deepEqual((await callTool(session, "list_tracked_changes", { author: "Dana" })).changes, [deletion]);
+    const { revisions } = await callTool(session, "list_revisions", {});
+    assert.deepEqual(revisions, [insertion, deletion, rowInserted]);
+    assert.deepEqual((await callTool(session, "list_revisions", { author: "Dana" })).revisions, [deletion]);
     // Those starting in the blocks a range takes in, as read_text reads it.
-    const second = await callTool(session, "list_tracked_changes", {
+    const second = await callTool(session, "list_revisions", {
         at: body,
         start: { offset: 18 },
         end: { offset: 22 },
     });
-    assert.deepEqual(second.changes, [deletion]);
-    const table = await callTool(session, "list_tracked_changes", {
+    assert.deepEqual(second.revisions, [deletion]);
+    const table = await callTool(session, "list_revisions", {
         at: body,
         start: { offset: 25 },
         end: { offset: 26 },
     });
-    assert.deepEqual(table.changes, [rowInserted]);
+    assert.deepEqual(table.revisions, [rowInserted]);
 });
 
-test("an id settles the whole change it's in, `all` every one, as one step; an id no change holds changes nothing", async () => {
+test("an id settles the whole revision it's in, the all tools every one, as one step; an id no revision holds changes nothing", async () => {
     const { session, commands } = documentWithChanges();
-    const accepted = await callTool(session, "accept_tracked_changes", { ids: ["r1"] });
+    const accepted = await callTool(session, "accept_revisions", { ids: ["r1"] });
     assert.equal(accepted.settled, 1);
     assert.deepEqual(commands, [{ wordprocessing: { acceptRevisions: { ids: ["r1", "r1"] } } }]);
     assert.deepEqual(
         accepted.texts.map(({ at }) => at),
         [body],
     );
-    const rejected = await callTool(session, "reject_tracked_changes", { all: true });
+    const rejected = await callTool(session, "reject_all_revisions", {});
     assert.equal(rejected.settled, 3);
     assert.deepEqual(commands[1], { wordprocessing: { rejectAllRevisions: { shownOnly: false } } });
     await refused(
-        callTool(session, "reject_tracked_changes", { ids: ["i1", "gone"] }),
-        "no_change",
-        /^No tracked change has the id gone now: someone settled it, or it was never one\./u,
+        callTool(session, "reject_revisions", { ids: ["i1", "gone"] }),
+        "no_revision",
+        /^No revision has the id gone now: someone settled it, or it was never one\./u,
     );
     await assert.rejects(
-        callTool(session, "accept_tracked_changes", {} as never),
+        callTool(session, "accept_revisions", {} as never),
         (error: unknown) => error instanceof UDocError && error.code === "invalidRequest",
     );
     assert.equal(commands.length, 2);
@@ -482,20 +482,20 @@ test(
                 /efforts to <del by="Claude" date="[^"]+">return humans<\/del><ins by="Claude" date="[^"]+">bring astronauts back<\/ins> to the Moon/u,
             );
             // Its quote reads as the change made.
-            const { changes } = await callTool(session, "list_tracked_changes", { author: "Claude" }, context);
+            const { revisions } = await callTool(session, "list_revisions", { author: "Claude" }, context);
             assert.deepEqual(
-                changes.map(({ kind, text, at: there }) => [kind, text, there]),
+                revisions.map(({ kind, text, at: there }) => [kind, text, there]),
                 [
                     ["deletion", "return humans", at],
                     ["insertion", "bring astronauts back", at],
                 ],
             );
-            const inserted = changes[1]!;
+            const inserted = revisions[1]!;
             assert.equal(inserted.end!.offset - inserted.start!.offset, "bring astronauts back".length);
             const rejected = await callTool(
                 session,
-                "reject_tracked_changes",
-                { ids: changes.map(({ id }) => id) },
+                "reject_revisions",
+                { ids: revisions.map(({ id }) => id) },
                 context,
             );
             assert.equal(rejected.settled, 2);
@@ -504,7 +504,8 @@ test(
             // With Track Changes on, each edit is tracked, and one it can't record refused.
             session.wordprocessing.setTrackRevisions(true);
             assert.equal(
-                ((await callTool(session, "get_editor_state", {}, context)) as { trackChanges?: true }).trackChanges,
+                ((await callTool(session, "get_editor_state", {}, context)) as { trackRevisions?: true })
+                    .trackRevisions,
                 true,
             );
             const tabled = was.blocks.find(({ kind }) => kind === "table")!;
@@ -515,14 +516,14 @@ test(
                 "untrackable",
                 /`insertColumns`/u,
             );
-            const listed = await callTool(session, "list_tracked_changes", {}, context);
+            const listed = await callTool(session, "list_revisions", {}, context);
             assert.deepEqual(
-                listed.changes.map(({ kind, author, at: there, row }) => [kind, author, there, row]),
+                listed.revisions.map(({ kind, author, at: there, row }) => [kind, author, there, row]),
                 [["rowInsertion", "Claude", at, rows.table.cells!.length]],
             );
-            const accepted = await callTool(session, "accept_tracked_changes", { all: true }, context);
+            const accepted = await callTool(session, "accept_all_revisions", {}, context);
             assert.equal(accepted.settled, 1);
-            assert.deepEqual((await callTool(session, "list_tracked_changes", {}, context)).changes, []);
+            assert.deepEqual((await callTool(session, "list_revisions", {}, context)).revisions, []);
         });
     },
 );

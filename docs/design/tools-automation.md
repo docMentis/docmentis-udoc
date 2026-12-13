@@ -281,10 +281,10 @@ say, changes no text: the engine records the binding place's own change as a
 revision range around it (Word's custom XML revision range). The engine lists
 it as a group of its own, `tagInsertion`, or `tagDeletion` for a tracked
 unbind, on the text the range holds, so the editor's review pane and
-list_tracked_changes give it, and accept_tracked_changes and
-reject_tracked_changes settle it by its id: accepting keeps the binding
+list_revisions give it, and accept_revisions and reject_revisions
+settle it by its id: accepting keeps the binding
 place, rejecting takes it away. The reads don't mark it: they show the
-`<bind>`, and list_tracked_changes says it's a suggestion.
+`<bind>`, and list_revisions says it's a suggestion.
 
 ## The guide and the briefing
 

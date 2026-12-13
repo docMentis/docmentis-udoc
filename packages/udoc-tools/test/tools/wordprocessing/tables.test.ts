@@ -538,9 +538,9 @@ test(
                     ["paragraph", "1. Executive Summary"],
                 ],
             );
-            const { changes } = await callTool(session, "list_tracked_changes", {});
+            const { revisions } = await callTool(session, "list_revisions", {});
             assert.deepEqual(
-                changes.map(({ kind, start }) => [kind, start]),
+                revisions.map(({ kind, start }) => [kind, start]),
                 [["rowInsertion", tracked.table.start]],
             );
 

@@ -108,7 +108,7 @@ export const wordprocessingGetStructure = defineTool({
         "Gives the document's structure without its content: how many pages it has; every section of its body " +
         "in order, by number and id, with how it starts, its pages' size, margins and columns, and the headers " +
         "and footers it names, by id; its headings as the Navigation pane lists them, as a tree, each with its " +
-        "page and its part, the range of what's under it, which read_text reads; how many tables, pictures, charts, other drawings, comments and tracked changes it holds; and " +
+        "page and its part, the range of what's under it, which read_text reads; how many tables, pictures, charts, other drawings, comments and revisions, its tracked changes, it holds; and " +
         "whether it's a template, or an instance made from one. Call it first, to find your way around and " +
         'decide what to read. People say "section 3.2" for a heading and what\'s under it, not for a Word ' +
         "section, which is a stretch of pages with one page setup. It lays the whole document out, so on a " +
@@ -164,10 +164,13 @@ export const wordprocessingGetStructure = defineTool({
                     .min(0)
                     .describe("Its body's other drawings: shapes and text boxes, groups, diagrams and the rest."),
                 comments: z.int().min(0).describe("Its comment threads, as list_comments lists them."),
-                trackedChanges: z
+                revisions: z
                     .int()
                     .min(0)
-                    .describe("Its tracked changes, as the Reviewing pane lists them: a word replaced is one."),
+                    .describe(
+                        "Its revisions, its tracked changes, as list_revisions and the Reviewing pane list them: a " +
+                            "word replaced is one.",
+                    ),
             })
             .describe(
                 "How many of each it holds. The body's don't count what's in a header, a footer or a text box, " +
@@ -204,7 +207,7 @@ export const wordprocessingGetStructure = defineTool({
             counts: {
                 ...body,
                 comments: comments.filter((comment) => comment.replyTo === undefined).length,
-                trackedChanges: wordprocessing.revisions().length,
+                revisions: wordprocessing.revisions().length,
             },
             ...substitutionsOf(session),
         };
