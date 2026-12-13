@@ -90,6 +90,12 @@ listed once, by package. Its major and minor version are those of the
   there part by part. Download gives back the schedule's own file, an XML
   one named `.xml`, as udoc-server's copy of it in its own format does. It
   can't be edited, or saved back to its own format, yet.
+- The Word commands `editHeaderText` and `editFooterText` edit a header's or
+  a footer's text, as `editSectionText` edits a section's body: a taller
+  header pushes the body down, a tracked edit there is a revision, listed
+  after the body's and settled by `acceptAllRevisions` and
+  `rejectAllRevisions`, and co-editors' edits to one merge. The editor's
+  selection doesn't reach into a header or a footer yet.
 
 #### Changed
 
@@ -220,6 +226,29 @@ listed once, by package. Its major and minor version are those of the
   back the file the service was started on while no one has edited it, as
   Download does in a document opened from its file. It saved a copy, a
   Word, Excel or PowerPoint 97–2003 file in its 2007 format.
+- Column width in a Word table's Table Properties, and the `setColumnWidth`
+  command, changes the column. It changed nothing on a table whose cells
+  state their own widths, which is nearly every one Word saves: the width
+  each cell states is set too now, as Word sizes a column by those first.
+- Merging a block of a table's cells that cuts into a merged cell takes that
+  cell in whole, as unmerging does. It left a cell hidden under a merge that
+  no longer reached it.
+- A picture cropped to an outline with adjust values, a rounded rectangle
+  say, takes them from `setShapeAdjustValues` and `adjustShapeHandle`, as a
+  shape does. Both refused a picture.
+- `setCellContent` refuses to write part of an array formula and not the
+  whole of it, and `setCellMerges` a merge that takes in part of one or the
+  top-left cell of a larger one, writing nothing, as Excel refuses them. Only
+  the editor's typing, Paste and Merge refused them, so a command could leave
+  half an array.
+
+### udoc-viewer and udoc-editor
+
+#### Fixed
+
+- A workbook's row and column headings, and the editor's ruler over a Word
+  document, stay sharp while a panel or a splitter is dragged or the window
+  resizes. They stretched until the document drew again at its new size.
 
 ### udoc-tools
 
@@ -346,6 +375,8 @@ listed once, by package. Its major and minor version are those of the
   `list_revisions` lists after the body's and the settling tools settle.
   `find_and_replace_text` replaces in them too. `paste_at` doesn't paste in
   them yet, and a header or a footer can't be added where a section has none.
+- An agent opened on a project schedule is told what one is and that no tool
+  reads it yet, so it says so when asked.
 
 #### Changed
 
@@ -412,6 +443,9 @@ listed once, by package. Its major and minor version are those of the
 
 #### Added
 
+- The OpenDocument file formats `odt`, `ott`, `fodt`, `ods`, `ots`, `fods`,
+  `odp`, `otp`, `fodp`, `odg`, `otg` and `fodg`, each detected from a file's
+  bytes.
 - The file formats `mpp`, `mspdi`, `xer` and `pmxml`, each detected from a
   file's bytes, and the doc type `project`. MS Project's XML is `mspdi`, and
   P6's is `pmxml`.
