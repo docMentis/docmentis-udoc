@@ -159,7 +159,7 @@ Video.js is bundled into udoc-ui's `dist`, as the workers are
 chunks in `dist/app/video-js/`, which it names relatively. So a host resolves
 no Video.js package and installs none — the `@videojs` packages are udoc-ui's
 dev dependencies — and a host without a bundler, whose import map names udoc's
-packages alone, plays media too. It adds 2.1 MB to the package, 0.6 MB
+packages alone, plays media too. It adds 2.3 MB to the package, 0.65 MB
 packed — 0.85 MB of it dash.js, in a chunk only a DASH stream loads — where
 the packages as dependencies added 59 MB to every host's install, and dash.js
 another 130 MB.
@@ -187,7 +187,8 @@ license comments webpack left beside that file.
   accent through `--media-accent-color`; the audio skin follows the
   `color-scheme` the chrome sets, and the video skin is dark in either theme, so
   `setTheme` has nothing to do. Their words follow `locale` through
-  `<media-i18n>`, whose 53 packs load as needed.
+  `<media-i18n>`, whose 53 packs load as needed; the media document loads its
+  definition with the preset's, as the skins, since Video.js 10.8, don't.
 - A source that fails shows the skin's own error dialog, which Video.js gives
   no way to replace. A YouTube or Vimeo video that fails — private, removed,
   or not to be embedded — adds an "Open on YouTube" or "Open on Vimeo" link
@@ -203,9 +204,7 @@ license comments webpack left beside that file.
   initialization segment not loading, a stream the browser can't play, one
   encrypted — become the element's `error`, a code alone, which the error
   dialog words in the player's language. The rest, which dash.js plays on
-  through, don't. And when the player goes, the stream is let go first: dash.js
-  takes its listeners off the `<video>` only after Video.js has taken the
-  `<video>` from it, so they would stay, and throw on its next event.
+  through, don't.
 
 **Web page** (`"webpage"`, `webpage-document.ts`) frames a page in an iframe.
 No URL says it is a page, as a media file says it is media: taking every URL

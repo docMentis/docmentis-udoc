@@ -12,12 +12,17 @@
 // Each loader resolves with nothing, so no Video.js type reaches udoc-ui's
 // declarations.
 
-/** Load Video.js's `preset` — its player and its skin, which define their elements. */
+/**
+ * Load Video.js's `preset` — its player and its skin, which define their
+ * elements — and `<media-i18n>`, which the skins no longer define: undefined,
+ * it gives the player no language, and its words stay English.
+ */
 export async function loadPreset(preset: "video" | "audio"): Promise<void> {
+    const words = import("@videojs/html/i18n");
     if (preset === "video") {
-        await Promise.all([import("@videojs/html/video/player"), import("@videojs/html/video/skin")]);
+        await Promise.all([words, import("@videojs/html/video/player"), import("@videojs/html/video/skin")]);
     } else {
-        await Promise.all([import("@videojs/html/audio/player"), import("@videojs/html/audio/skin")]);
+        await Promise.all([words, import("@videojs/html/audio/player"), import("@videojs/html/audio/skin")]);
     }
 }
 

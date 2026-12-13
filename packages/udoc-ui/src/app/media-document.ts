@@ -192,11 +192,6 @@ async function mountPlayer(
                 media.removeAttribute("src");
                 media.load();
             }
-            // dash.js takes its listeners off its `<video>` only after giving
-            // the `<video>` up, as Video.js lets the element go, so they'd stay
-            // and throw on its next event: the stream goes first, while
-            // dash.js still has the `<video>`.
-            if (tag === "dash-video") media.src = "";
             // Video.js takes a player down two frames after it leaves the page,
             // and frames don't run in a hidden tab: taken down now.
             player.destroy?.();

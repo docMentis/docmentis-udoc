@@ -18,6 +18,15 @@ listed once, by package. Its major and minor version are those of the
   a chunk only a DASH stream loads, and `dist/THIRD-PARTY-NOTICES.md` lists
   it and the packages it bundles.
 
+#### Changed
+
+- The media document plays on Video.js 10.9, up from 10.2. Its video
+  controls are reworked for a small player and show only a play button until
+  playback starts, and a right-click in the player opens Video.js's own
+  menu. A failed HLS stream's error dialog says what went wrong in the
+  player's language, where it showed hls.js's message in English, and a
+  stream's playlist is retried for longer before it fails.
+
 ## [0.9.2] - 2026-12-13
 
 Built on `@docmentis/udoc-wasm` 0.9.2.
