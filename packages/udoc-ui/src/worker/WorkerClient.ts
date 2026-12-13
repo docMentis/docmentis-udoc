@@ -1892,6 +1892,16 @@ export class WorkerClient {
         },
 
         /**
+         * Set the width of the table's column showing `field` — the field its
+         * `columns` guide names — to `width` points, 8 at the least: a view
+         * setting, never saved. The table lays out again; the Gantt doesn't.
+         * Fire-and-forget.
+         */
+        setColumnWidth: (field: string, width: number): void => {
+            this.#post({ type: "setProjectColumnWidth", field, width });
+        },
+
+        /**
          * Where a view of the Gantt opens, points across it: the Monday of
          * the week before its first bar, though its timescale may reach back
          * to a status date long before. `null` before a viewer lays the Gantt out, and for any

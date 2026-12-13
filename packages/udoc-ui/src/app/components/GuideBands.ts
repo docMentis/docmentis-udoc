@@ -326,12 +326,17 @@ export class GuideBands {
      * `index` is the column left of the boundary (the one a drag resizes),
      * `start` its near edge and `pos` the boundary (its far edge), both CSS x —
      * so the host places the col-resize cursor, the drag guide, and reads the
-     * new width as `pointer − start`. Read-only.
+     * new width as `pointer − start`. On a schedule's `columns` guide `index`
+     * counts the columns it shows, and `field` names the one a drag resizes.
+     * Read-only.
      */
     columnBoundaryAt(x: number, tol: number): Boundary | null {
         const guide = this.#guide;
-        if (guide?.type !== "header") return null;
-        return boundaryAt(guide.columns, x, tol);
+        if (guide?.type === "header") return boundaryAt(guide.columns, x, tol);
+        if (guide?.type !== "columns") return null;
+        const shown = guide.columns.map((column, index) => ({ ...column, index }));
+        const column = nearestEnd(shown, x, tol);
+        return column && { index: column.index, start: column.start, pos: column.end, field: column.field };
     }
 
     /**
@@ -673,18 +678,27 @@ export interface Boundary {
     index: number;
     start: number;
     pos: number;
+    /** The field of a schedule's table column, which its width is set by. */
+    field?: string;
 }
 
 /** The track in `cells` whose far edge (`end`) is nearest `pos` and within `tol`
  *  CSS px, or `null` when none qualifies. Nearest-wins when two adjacent edges
  *  both fall in tolerance (a collapsed / hidden track). */
 function boundaryAt(cells: HeaderCell[], pos: number, tol: number): Boundary | null {
-    let best: Boundary | null = null;
+    const cell = nearestEnd(cells, pos, tol);
+    return cell && { index: cell.index, start: cell.start, pos: cell.end };
+}
+
+/** The span in `spans` whose far edge (`end`) is nearest `pos` and within `tol`
+ *  CSS px, or `null` when none is. Nearest-wins, the later on a tie. */
+function nearestEnd<T extends { end: number }>(spans: readonly T[], pos: number, tol: number): T | null {
+    let best: T | null = null;
     let bestDist = tol;
-    for (const cell of cells) {
-        const dist = Math.abs(cell.end - pos);
+    for (const span of spans) {
+        const dist = Math.abs(span.end - pos);
         if (dist <= bestDist) {
-            best = { index: cell.index, start: cell.start, pos: cell.end };
+            best = span;
             bestDist = dist;
         }
     }

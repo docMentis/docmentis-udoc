@@ -66,6 +66,14 @@ The worker sends each viewer the guide of the plane it shows. Both bands are
   of days doesn't mix `M` with `Fri`. A cell that the pane's edge cuts may
   fall back to a shorter form. A label is centred in the part of its cell
   that shows. A quarter reads `Q{quarter}` (from i18n) with its year.
+- **A column resizes** by dragging its title's right edge, in view mode as
+  in edit mode, since its width is the reader's view setting and not an
+  edit. The drag is the sheet's: the col-resize cursor, the guide line and
+  its size in points, then `client.project.setColumnWidth` with the
+  column's field on release. The engine keeps a column 8 points wide at the
+  least, and lays out only the table again. The pane keeps its width: the
+  table scrolls sideways inside it. A width isn't kept once the schedule
+  closes, and a press on an edge without a drag does nothing.
 
 ## Selection
 

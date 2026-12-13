@@ -3073,6 +3073,13 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 }
                 break;
             }
+            case "setProjectColumnWidth": {
+                // A schedule's table alone, which lays out again.
+                if (session?.docType() === "project" && session.project.setColumnWidth(msg.field, msg.width)) {
+                    scheduleFrame();
+                }
+                break;
+            }
             case "selectProjectRows": {
                 // A press or drag in either of a schedule's panes: presence
                 // only. The report's geometry is the session's viewer's, read

@@ -1773,7 +1773,9 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         // interior press still selects), and is live whenever the header bands
         // show outside view mode, in any pointer mode — matching how a
         // spreadsheet resizes regardless of the active tool. View mode only
-        // views: a boundary there is a plain header press.
+        // views: a boundary there is a plain header press. A schedule's table
+        // resizes its columns in every mode, view mode too, since a column's
+        // width is the reader's view setting there, not an edit.
         const RESIZE_EDGE_TOL = 4; // CSS px either side of a boundary that grabs it
         const RESIZE_MIN_TRACK = 8; // CSS px a track can't be dragged below
         const RESIZE_DRAG_SLOP = 3; // CSS px of drag before a boundary press becomes a resize
@@ -1784,6 +1786,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         let resizeGesture: {
             axis: "column" | "row";
             index: number;
+            /** The schedule table column's field, for a `columns` band. */
+            field: string | undefined;
             start: number;
             pointerId: number;
             pressX: number;
@@ -1793,7 +1797,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         } | null = null;
         const headerResizeActive = (): boolean => {
             const st = s.getState();
-            return bandKind(st) === "header" && st.mode !== VIEW_MODE;
+            const kind = bandKind(st);
+            return kind === "columns" || (kind === "header" && st.mode !== VIEW_MODE);
         };
         // A band press in canvas-relative CSS px — the same space the content
         // canvas resolves picks in (the top/left bands share the content pane's
@@ -1843,6 +1848,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 resizeGesture = {
                     axis,
                     index: boundary.index,
+                    field: boundary.field,
                     start: boundary.start,
                     pointerId: ev.pointerId,
                     pressX: p.x,
@@ -1913,7 +1919,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 const raw = g.axis === "column" ? p.x : p.y;
                 const pos = Math.max(raw, g.start + RESIZE_MIN_TRACK);
                 const points = (pos - g.start) / lastScale;
-                if (g.axis === "column") hooks.resizeColumn?.(g.index, points);
+                if (g.field !== undefined) client.project.setColumnWidth(g.field, points);
+                else if (g.axis === "column") hooks.resizeColumn?.(g.index, points);
                 else hooks.resizeRow?.(g.index, points);
             }
             return true;

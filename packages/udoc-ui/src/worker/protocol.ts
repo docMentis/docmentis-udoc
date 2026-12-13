@@ -1712,6 +1712,18 @@ export interface SetDayWidthRequest {
 }
 
 /**
+ * Set the width of a schedule's table column showing `field` — the field its
+ * `columns` guide names — to `width` points, laying the table out again: the
+ * reader's view setting, never saved. Nothing for any other document.
+ * Fire-and-forget.
+ */
+export interface SetProjectColumnWidthRequest {
+    type: "setProjectColumnWidth";
+    field: string;
+    width: number;
+}
+
+/**
  * Read what each project of a schedule offers its Gantt to compare its bars
  * against — its tasks' planned dates (P6's) or its baselines — and which the
  * Gantt draws. Replies with the list: a project offering nothing isn't in it,
@@ -2901,6 +2913,7 @@ export type WorkerRequest =
     | OfficeCommentsRequest
     | SlideIdRequest
     | SetDayWidthRequest
+    | SetProjectColumnWidthRequest
     | GanttOpeningRequest
     | ProjectBaselinesRequest
     | SetProjectBaselineRequest

@@ -61,8 +61,9 @@ listed once, by package. Its major and minor version are those of the
   a schedule's table, apart from rows a collapsed group hides. An `.mpp`
   opens with its summary tasks collapsed as Project saved them. The View
   tab's Baseline picks which baseline the Gantt draws: none, a P6 project's
-  planned dates, or any of the file's baselines. A schedule can't be edited
-  or saved yet.
+  planned dates, or any of the file's baselines. Dragging a column title's
+  right edge resizes the table's column. A schedule can't be edited or saved
+  yet.
 
 #### Changed
 
