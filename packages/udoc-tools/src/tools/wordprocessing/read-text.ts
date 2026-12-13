@@ -69,9 +69,9 @@ import {
     rangeEnd,
     readTextAt,
     readTextPath,
-    type SectionTextPath,
-    sectionTextAt,
-    sectionTextPath,
+    type EditTextPath,
+    editTextAt,
+    editTextPath,
 } from "./address.ts";
 import { BodyLayout, type DrawingLayout, type TablePiece } from "./body-layout.ts";
 import { bodyParagraphs, placeKey } from "./order.ts";
@@ -279,7 +279,7 @@ interface WordTablePropertiesRead extends TableRead<WordTextPropertiesRead> {
 }
 
 /** A text of a Word document, read for its properties: its paragraphs' and their runs', and its tables'. */
-export type WordTextPropertiesRead = TextRead<SectionTextPath, WordParagraphPropertiesRead | WordTablePropertiesRead>;
+export type WordTextPropertiesRead = TextRead<EditTextPath, WordParagraphPropertiesRead | WordTablePropertiesRead>;
 
 const paragraphProperties_ = z.object(
     paragraphPropertiesFields(
@@ -310,7 +310,7 @@ const tableProperties = z.object({
 /** A text of a Word document, read for its properties. */
 export const wordTextProperties: z.ZodType<WordTextPropertiesRead> = z
     .object({
-        at: sectionTextPath.describe("The path to it, which the editing tools take."),
+        at: editTextPath.describe("The path to it, which the editing tools take."),
         get blocks(): z.ZodArray<z.ZodType<WordTextPropertiesRead["blocks"][number]>> {
             return z
                 .array(z.discriminatedUnion("kind", [paragraphProperties_, tableProperties]))
@@ -601,10 +601,10 @@ export function wordTextRead(session: WasmSession, at: ReadTextPath, stretches?:
  */
 export function wordTextPropertiesRead(
     session: WasmSession,
-    at: SectionTextPath,
+    at: EditTextPath,
     stretch?: Stretch,
 ): WordTextPropertiesRead {
-    const { story } = sectionTextAt(session, at);
+    const { story } = editTextAt(session, at);
     if (!story) return { at, blocks: [] };
     const reader = readerAt(session, at);
     return reader.properties(story, at, reader.laidAt(at).laid, stretch);
@@ -646,10 +646,10 @@ function shapeReadIn(shapes: readonly DrawnShapeRead[], id: string): DrawnShapeR
  */
 export function wordShapesPropertiesRead(
     session: WasmSession,
-    at: SectionTextPath,
+    at: EditTextPath,
     ids: readonly string[],
 ): DrawingPropertiesRead[] {
-    const { story } = sectionTextAt(session, at);
+    const { story } = editTextAt(session, at);
     const reader = readerAt(session, at);
     return ids.map((id) => {
         const read = story && reader.shapeProperties(story, at, id);
@@ -666,10 +666,10 @@ export function wordShapesPropertiesRead(
  */
 export function wordTextAreas(
     session: WasmSession,
-    at: SectionTextPath,
+    at: EditTextPath,
     range: { start: number; end: number },
 ): PageArea[] | undefined {
-    const { story } = sectionTextAt(session, at);
+    const { story } = editTextAt(session, at);
     const { laid } = story ? readerAt(session, at).laidAt(at) : {};
     return story && laid && textAreas(story, laid, range).map(({ tag, rect, from }) => ({ n: tag, rect, from }));
 }
@@ -682,11 +682,11 @@ export function wordTextAreas(
  */
 export function wordShapesAreas(
     session: WasmSession,
-    at: SectionTextPath,
+    at: EditTextPath,
     ids: readonly string[],
 ): ShapeArea[] | undefined {
     if (at.length > 1 || !("section" in at[0])) return undefined;
-    const { story } = sectionTextAt(session, at);
+    const { story } = editTextAt(session, at);
     const reader = readerAt(session, at);
     return ids.map((id) => {
         const area = story && reader.shapeArea(story, at, id);
@@ -748,7 +748,7 @@ class Reader {
      */
     properties(
         story: TextStory,
-        at: SectionTextPath,
+        at: EditTextPath,
         laid: LaidOutText<number> | undefined,
         stretch?: Stretch,
     ): WordTextPropertiesRead {
@@ -757,7 +757,7 @@ class Reader {
 
     /** `placed`, a block of the text `at` reaches, whose runs are `runs`, read for its properties as `laid` lays it out. */
     #blockProperties(
-        at: SectionTextPath,
+        at: EditTextPath,
         placed: PlacedBlock,
         runs: StoryRuns,
         laid: LaidOutText<number> | undefined,
@@ -767,7 +767,10 @@ class Reader {
             const { table } = block.table;
             // The body's own tables are where the layout finds one by its slot.
             const [step] = at;
-            const pieces = at.length === 1 && laid ? this.#layout?.table(step.section, start.offset) : undefined;
+            const pieces =
+                at.length === 1 && laid && "section" in step
+                    ? this.#layout?.table(step.section, start.offset)
+                    : undefined;
             const cells = cellsRead(table, table.id, at, (cell, path, ref) =>
                 this.properties(cell, path, pieces && cellLaid(pieces, ref)),
             );
@@ -897,11 +900,13 @@ class Reader {
      * own text: a drawing whole, with how it stands in the text, or a shape in
      * one. Undefined for one `story` hasn't.
      */
-    shapeProperties(story: TextStory, at: SectionTextPath, id: string): DrawingPropertiesRead | undefined {
+    shapeProperties(story: TextStory, at: EditTextPath, id: string): DrawingPropertiesRead | undefined {
         const found = drawnShapeIn(story, id);
         if (!found) return undefined;
         const { placed, node, whole } = found;
-        const laid = at.length === 1 ? this.#layout?.drawing(at[0].section, placed.offset) : undefined;
+        const [first] = at;
+        const laid =
+            at.length === 1 && "section" in first ? this.#layout?.drawing(first.section, placed.offset) : undefined;
         return {
             ...shapePropertiesOf(node, laid?.shapes, this.#reading.colors),
             id,
@@ -914,10 +919,14 @@ class Reader {
      * as render_shapes renders it: a drawing whole, or a shape in one.
      * Undefined for one `story` hasn't.
      */
-    shapeArea(story: TextStory, at: SectionTextPath, id: string): ShapeArea | undefined {
+    shapeArea(story: TextStory, at: EditTextPath, id: string): ShapeArea | undefined {
         const found = drawnShapeIn(story, id);
         if (!found) return undefined;
-        const laid = at.length === 1 ? this.#layout?.drawing(at[0].section, found.placed.offset) : undefined;
+        const [first] = at;
+        const laid =
+            at.length === 1 && "section" in first
+                ? this.#layout?.drawing(first.section, found.placed.offset)
+                : undefined;
         const shape = shapeIdOf(found.node);
         const [placement, ink] = [laid?.shapes.placement(shape), laid?.shapes.ink(shape)];
         return laid && placement && ink ? { id, n: laid.page, rect: lifted(ink, placement[1]) } : { id };

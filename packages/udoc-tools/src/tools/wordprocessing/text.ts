@@ -2,7 +2,7 @@ import * as z from "zod";
 
 import { pageParagraphProperties, paragraphProperties } from "../../text-properties.ts";
 import type { OfficeText } from "../drawing/text/office.ts";
-import { SECTION_TEXT_ERRORS, sectionStepsOf, sectionTextAt, sectionTextPath } from "./address.ts";
+import { EDIT_TEXT_ERRORS, editTextAt, editTextPath, textStepsOf } from "./address.ts";
 import {
     type WordTextPropertiesRead,
     type WordTextRead,
@@ -30,13 +30,13 @@ const paragraph = {
 };
 
 /** Where a text is in a Word document, as the text tools take it. */
-const address = { at: sectionTextPath };
+const address = { at: editTextPath };
 
 /**
  * How a Word document names its texts for the text tools: a section's body, a
- * table cell's in it, or a shape's in a drawing in it, and so on, a level a
- * step. A section's body is too much to replace or delete whole, and its
- * paragraphs have styles.
+ * header's or a footer's text, a table cell's in it, or a shape's in a drawing
+ * in it, and so on, a level a step. A section's body is too much to replace or
+ * delete whole, and its paragraphs have styles.
  */
 export const wordprocessingText = {
     docType: "wordprocessing",
@@ -45,11 +45,11 @@ export const wordprocessingText = {
     text: wordText,
     paragraph,
     where: "the text `at` reaches",
-    all: "all of a table cell's or a shape's text",
+    all: "all of a header's, a footer's, a table cell's or a shape's text",
     reads: "read_text",
-    errors: SECTION_TEXT_ERRORS,
+    errors: EDIT_TEXT_ERRORS,
     paragraphProperties: { ...paragraphProperties, ...pageParagraphProperties },
-    textAt: (session, { at }) => sectionTextAt(session, at),
+    textAt: (session, { at }) => editTextAt(session, at),
     readText: (session, { at }, stretches) => wordTextRead(session, at, stretches),
     properties: wordTextProperties,
     readProperties: (session, { at }, stretch) => wordTextPropertiesRead(session, at, stretch),
@@ -58,13 +58,13 @@ export const wordprocessingText = {
     unlaid:
         "the tools find the body's text laid out, its table cells' and its text boxes', no deeper, and a text box's " +
         "only where the layout places it. render_pages renders the pages whole.",
-    whole: ({ at }) => at.length > 1,
+    whole: ({ at }) => at.length > 1 || !("section" in at[0]),
     style: paragraphStyle,
-    addressOf: sectionStepsOf,
+    addressOf: textStepsOf,
 } as const satisfies OfficeText<
     typeof address,
     typeof paragraph,
-    (typeof SECTION_TEXT_ERRORS)[number],
+    (typeof EDIT_TEXT_ERRORS)[number],
     typeof paragraphProperties & typeof pageParagraphProperties,
     WordTextRead,
     WordTextPropertiesRead,

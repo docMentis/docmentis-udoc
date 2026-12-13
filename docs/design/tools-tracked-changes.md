@@ -230,8 +230,9 @@ one id, and `no_revision`.
 
 ## Not covered
 
-- **Headers, footers and notes.** The editing tools don't reach them yet, so
-  there's nothing to record there.
+- **Notes.** The editing tools don't reach a note's text yet, so there's
+  nothing to record there. A header's and a footer's edits are recorded as
+  the body's are, and `list_revisions` lists them after the body's.
 - **Moves.** A move is recorded as a deletion and an insertion, as the engine
   records one. No tool moves text.
 - **The person's mode in dedicated mode.** A peer's flag is its own, so the

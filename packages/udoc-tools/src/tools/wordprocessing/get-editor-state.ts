@@ -39,7 +39,7 @@ export const selected = z.union([
                 pages: kind("header"),
                 selection: textSelection,
             })
-            .describe("What's selected in a header's text, which read_text reads but the editing tools don't yet."),
+            .describe("What's selected in a header's text."),
     }),
     z.object({
         footerText: z
@@ -49,7 +49,7 @@ export const selected = z.union([
                 pages: kind("footer"),
                 selection: textSelection,
             })
-            .describe("What's selected in a footer's text, which read_text reads but the editing tools don't yet."),
+            .describe("What's selected in a footer's text."),
     }),
     z.object({
         documentText: z
@@ -75,7 +75,7 @@ export const wordprocessingGetEditorState = defineTool({
                 "table or a drawing it holds, a cell's text or a text box's, say, and so on down. Each level is named " +
                 "by id, and the innermost has the text selected. The levels on the way down give the steps of `at` " +
                 "the editing tools and read_text take: the `section` as `{ section }`, or a header's or a footer's id " +
-                "as `{ header }` or `{ footer }`, which read_text alone takes yet, then a table's id with the " +
+                "as `{ header }` or `{ footer }`, then a table's id with the " +
                 "cell's `row` and `column` as `{ table, row, column }`, or a drawing's with the id of the shape in it " +
                 "as `{ drawing, shape }`, and so on; the range's `start` and `end` go beside it. " +
                 'What they\'ve selected is what they mean by "this" or "here".',

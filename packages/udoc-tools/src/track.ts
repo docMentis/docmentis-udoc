@@ -130,8 +130,8 @@ export type TextReplaced = Extract<TextOutcome, { textReplaced: unknown }>["text
 
 /**
  * `command`, a Word document's, with each edit in it recorded in `revision`
- * as a tracked change, as deep as it runs: a section's text, a table's cell
- * in it, a text box's shape. Rejects with an `untrackable` `ToolError` for an
+ * as a tracked change, as deep as it runs: a section's, a header's or a
+ * footer's text, a table's cell in it, a text box's shape. Rejects with an `untrackable` `ToolError` for an
  * edit Track Changes can't record, such as a drawing's fill or a table's
  * columns, as the editor doesn't offer one while it tracks changes.
  */
@@ -144,6 +144,14 @@ function wordRecorded(command: WordprocessingCommand, revision: RevisionContext)
     if ("editSectionText" in command) {
         const { story, command: text } = command.editSectionText;
         return { editSectionText: { story, command: textRecorded(text, revision) } };
+    }
+    if ("editHeaderText" in command) {
+        const { header, command: text } = command.editHeaderText;
+        return { editHeaderText: { header, command: textRecorded(text, revision) } };
+    }
+    if ("editFooterText" in command) {
+        const { footer, command: text } = command.editFooterText;
+        return { editFooterText: { footer, command: textRecorded(text, revision) } };
     }
     return withRevision(command, WORD_RECORDS, revision);
 }

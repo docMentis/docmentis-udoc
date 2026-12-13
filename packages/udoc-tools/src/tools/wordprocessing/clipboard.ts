@@ -1,6 +1,7 @@
 import * as z from "zod";
 
 import { CLIPBOARD, COPY_ERRORS, PASTE_ERRORS, copiedOutput, copyTo, oneOf, pasteFrom } from "../../clipboard.ts";
+import { ToolError } from "../../error.ts";
 import { changedNow, substitutionsOutput } from "../../settle.ts";
 import { defineTool } from "../../tool.ts";
 import {
@@ -13,6 +14,7 @@ import {
     textGiven,
     textSelected,
 } from "../drawing/clipboard.ts";
+import type { EditTextPath } from "./address.ts";
 import { selected, selectedIn } from "./get-editor-state.ts";
 import { wordprocessingShapes } from "./shapes.ts";
 import { wordprocessingTable } from "./table.ts";
@@ -69,7 +71,8 @@ export const wordprocessingPaste = defineTool({
     name: "paste_at",
     description:
         "Pastes what copy_of last copied, as one step to undo, as the editor's Paste does with the place " +
-        "selected: in place of a range of a text, or at a place in it, or over a block of a table's cells. " +
+        "selected: in place of a range of a text, or at a place in it, or over a block of a table's cells, " +
+        "in the body, not a header or a footer. " +
         "Give one of `text` or `cells`, as read_text gives them. What's pasted keeps its formatting; shapes go " +
         "in the text as a drawing, cells in a text as a table of their own, and cells over cells fill them from " +
         "the block's top left. Neither the selection nor what was copied changes, so it pastes again. While the " +
@@ -109,6 +112,14 @@ export const wordprocessingPaste = defineTool({
     docTypes: ["wordprocessing"],
     run: async (session, input, context) => {
         const [name, given] = oneOf(input, ["text", "cells"], "where to paste");
+        const [first] = (given as { at: EditTextPath }).at;
+        if (!("section" in first)) {
+            throw new ToolError(
+                "not_pasted",
+                "paste_at doesn't paste in a header or a footer yet: insert_text and replace_text write in its " +
+                    "text, and the table tools edit a table in it.",
+            );
+        }
         const target =
             name === "text"
                 ? textSelected(session, office, given as object, true)

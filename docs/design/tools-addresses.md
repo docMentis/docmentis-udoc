@@ -4,11 +4,11 @@ How the udoc-tools editing tools are told where to act, and how the reads give
 it: step 2 of the plan in [Tools Selection](tools-selection.md).
 
 Status: implemented.
-[Headers, footers, notes and the body across sections](#headers-footers-notes-and-the-body-across-sections)
-are for the reads alone so far: `read_text` takes them, `find_text` and
-`get_editor_state` give a header's and a footer's, and `get_structure` gives a
-heading's part across sections. The editing tools, `insert_comment` and
-`list_comments` don't take them yet.
+[Headers, footers, notes and the body across sections](#headers-footers-notes-and-the-body-across-sections):
+the reads take every first step, and the editing tools a header's and a
+footer's too, the engine editing them by `EditHeaderText` and
+`EditFooterText`. A note's text is read alone; `paste_at`, `insert_comment`,
+`list_comments` and the binding tools keep to the sections' text.
 
 ## What it follows
 
@@ -173,8 +173,11 @@ Word   [ {section} or {header} or {footer} or {footnote} or {endnote},
    tool that changes text still takes one.
 5. The errors are `no_header`, `no_footer` and `no_note`, naming the step.
 
-The reads take these steps first. The editing tools take them once they edit
-those texts, which the briefing says they can't yet.
+The reads take these steps first, and the editing tools `{header}` and
+`{footer}` too: the text, table and shape tools, and `list_revisions` and the
+settling tools, which list a header's and a footer's revisions after the
+body's. A note's text isn't edited yet, and `paste_at` refuses a header or a
+footer, the engine pasting only where the selection's caret is laid out.
 
 ### The body across sections
 
@@ -213,8 +216,8 @@ Heading 3.2's part, running into the landscape section a wide table starts:
 - `get_editor_state` tells a header's or a footer's text by its id, and what's
   selected in it, instead of by which pages it's on alone.
 - A Word path's schema grows by four variants of its first step, in each tool
-  that takes one: so far `read_text` and `find_text`, the editing tools'
-  unchanged until they edit those texts.
+  that takes one: the reads all four, the editing tools `{header}` and
+  `{footer}`.
 
 Built so far, for the reads: the first steps in `read_text`; `find_text`'s
 `at` for a header's or a footer's match, the engine's search walking no

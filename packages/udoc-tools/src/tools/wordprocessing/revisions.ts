@@ -2,6 +2,7 @@ import type {
     RevisionGroup,
     RevisionGroupKind,
     TableCellRevision,
+    TextStory,
     WasmSession,
     WordprocessingCommand,
 } from "@docmentis/udoc-wasm";
@@ -15,7 +16,7 @@ import { regularRowsOf } from "../../table.ts";
 import { blocksOf, indexAt, type PlacedBlock, type RecordPlace, recordOf, recordsIn } from "../../text.ts";
 import { type ToolContext, defineTool } from "../../tool.ts";
 import { shortenedAll } from "../drawing/text/office.ts";
-import { SECTION_TEXT_ERRORS, type SectionTextPath, rangeEnd, sectionTextPath, textsIn } from "./address.ts";
+import { EDIT_TEXT_ERRORS, type EditTextPath, editTextPath, rangeEnd, textsIn } from "./address.ts";
 import { bodyParagraphs } from "./order.ts";
 import { type WordTextRead, rangeRead, wordText, wordTextRead } from "./read-text.ts";
 
@@ -65,7 +66,7 @@ const revision = z.object({
             "The text it's on, as written: what it inserted, deleted or reformatted, or what a tag's holds. Empty " +
                 "for a row or a cell.",
         ),
-    at: sectionTextPath
+    at: editTextPath
         .optional()
         .describe("The path to the text it's in, as the editing tools take it: a row's or a cell's, its table's."),
     start: pointer.optional().describe("Where it starts in that text: a row's or a cell's, where its table is."),
@@ -83,7 +84,7 @@ type RevisionSaid = z.output<typeof revision>;
  * it is in that text; and a row's and a cell's numbers.
  */
 interface Place extends RecordPlace {
-    readonly at: SectionTextPath;
+    readonly at: EditTextPath;
     /** The id of the story of the text it's in. */
     readonly story: string;
     readonly order: readonly number[];
@@ -100,11 +101,12 @@ export const wordprocessingListRevisions = defineTool({
         "one. Each comes " +
         "with its id, which accept_revisions and reject_revisions take, its kind, who made it and " +
         "when, the text it's on, and where it is: the `at`, `start` and `end` the editing tools take, and a " +
-        "row's or a cell's numbers. It lists those in the body, the cells and text boxes in it among them, or " +
+        "row's or a cell's numbers. It lists those in the body, the cells and text boxes in it among them, then " +
+        "those in the headers and the footers, or those in the text `at` reaches, or " +
         "those starting in the blocks a range takes in, as read_text reads a range; and one person's alone with " +
         "`author`. On a long list it stops short to keep its answer short, and `next` says where to go on.",
     input: z.strictObject({
-        at: sectionTextPath
+        at: editTextPath
             .optional()
             .describe("The path to the text to list them in. Absent for the body, from its first section."),
         start: pointer
@@ -118,13 +120,13 @@ export const wordprocessingListRevisions = defineTool({
     output: z.object({
         revisions: z.array(revision).describe("Each revision, in reading order. Empty where there's none."),
         next: z
-            .object({ at: sectionTextPath, start: pointer, end: rangeEnd.optional() })
+            .object({ at: editTextPath, start: pointer, end: rangeEnd.optional() })
             .optional()
             .describe(
                 "Where to go on, where this stopped short to keep its answer short: list again with it, as it is.",
             ),
     }),
-    errors: [...SECTION_TEXT_ERRORS, "bad_range"],
+    errors: [...EDIT_TEXT_ERRORS, "bad_range"],
     readOnly: true,
     docTypes: ["wordprocessing"],
     run: async (session, input) => {
@@ -144,10 +146,10 @@ export const wordprocessingListRevisions = defineTool({
             // A revision is listed with the block it starts in.
             let block: PlacedBlock | undefined;
             let run = -1;
-            if (place) {
-                run = runs.findIndex(({ at }) => within(place, at) !== undefined);
-                const there = run < 0 ? undefined : within(place, runs[run]!.at);
-                const { blocks, taken: inRange } = taken[run] ?? { blocks: [], taken: new Set() };
+            if (place) run = runs.findIndex(({ at }) => within(place, at) !== undefined);
+            if (run >= 0) {
+                const there = within(place!, runs[run]!.at);
+                const { blocks, taken: inRange } = taken[run]!;
                 block = there && blocks[indexAt(blocks, there.start)];
                 if (!block || !inRange.has(block)) continue;
             } else if (!whole) continue;
@@ -155,7 +157,7 @@ export const wordprocessingListRevisions = defineTool({
             size += JSON.stringify(said).length;
             // Always one at least; never stopping inside a block, which a later list starts with.
             if (size > LIMIT && revisions.length > 0 && block !== undefined && block !== last) {
-                const at = runs[run]!.at as SectionTextPath;
+                const at = runs[run]!.at as EditTextPath;
                 return { revisions, next: { at, start: block.start, ...(end ? { end } : {}) } };
             }
             revisions.push(said);
@@ -316,9 +318,9 @@ function changedTexts(
     chosen: readonly Located[],
     places: ReadonlyMap<string, readonly Place[]>,
     way: "accept" | "reject",
-): { at: SectionTextPath; stretches: Stretch[] }[] {
-    const texts = new Map<string, { at: SectionTextPath; was: Stretch[]; gone: Stretch[] }>();
-    const textOf = (at: SectionTextPath) => {
+): { at: EditTextPath; stretches: Stretch[] }[] {
+    const texts = new Map<string, { at: EditTextPath; was: Stretch[]; gone: Stretch[] }>();
+    const textOf = (at: EditTextPath) => {
         const key = JSON.stringify(at);
         const text = texts.get(key) ?? { at, was: [], gone: [] };
         texts.set(key, text);
@@ -349,11 +351,8 @@ function changedTexts(
 function placesOf(session: WasmSession): Map<string, Place[]> {
     const places = new Map<string, Place[]>();
     const add = (id: string, place: Place) => places.set(id, [...(places.get(id) ?? []), place]);
-    const { root } = session.wordprocessing.model;
-    for (const [index, section] of root.sectionIds().entries()) {
-        const body = root.section(section).story();
-        if (!body) continue;
-        for (const { at, story, order } of textsIn(body, [{ section }])) {
+    for (const [index, { first, story: top }] of storiesOf(session).entries()) {
+        for (const { at, story, order } of textsIn<EditTextPath[0]>(top, [first])) {
             const level = [index, ...order];
             for (const [id, stretches] of recordsIn(story)) {
                 for (const stretch of stretches) add(id, { ...stretch, at, story: story.id, order: level });
@@ -385,6 +384,38 @@ function placesOf(session: WasmSession): Map<string, Place[]> {
     return places;
 }
 
+/**
+ * The document's texts, each with the first step of the path to it: the
+ * sections' bodies in order, then the headers and the footers the sections
+ * name, each once, in the order the sections name them, as Word's list of
+ * revisions goes.
+ */
+function storiesOf(session: WasmSession): { first: EditTextPath[0]; story: TextStory }[] {
+    const { model } = session.wordprocessing;
+    const { root } = model;
+    const sections = root.sectionIds();
+    const stories: { first: EditTextPath[0]; story: TextStory }[] = [];
+    for (const section of sections) {
+        const story = root.section(section).story();
+        if (story) stories.push({ first: { section }, story });
+    }
+    const seen = new Set<string>();
+    for (const section of sections) {
+        const properties = root.section(section).properties();
+        for (const { id } of properties?.headers ?? []) {
+            const story = seen.has(id) ? undefined : model.header(id).story();
+            seen.add(id);
+            if (story) stories.push({ first: { header: id }, story });
+        }
+        for (const { id } of properties?.footers ?? []) {
+            const story = seen.has(id) ? undefined : model.footer(id).story();
+            seen.add(id);
+            if (story) stories.push({ first: { footer: id }, story });
+        }
+    }
+    return stories;
+}
+
 /** The id of a cell's record: its insertion's, its deletion's or its merge's. */
 function cellRecordId(revision: TableCellRevision): string {
     if ("insertion" in revision) return revision.insertion.id;
@@ -392,7 +423,7 @@ function cellRecordId(revision: TableCellRevision): string {
     return revision.merge.revision.id;
 }
 
-/** A revision, as the engine lists it, and where it is: undefined where it isn't in the body. */
+/** A revision, as the engine lists it, and where it is: undefined where no `at` reaches it, as in a note. */
 interface Located {
     readonly group: RevisionGroup;
     readonly place: Place | undefined;

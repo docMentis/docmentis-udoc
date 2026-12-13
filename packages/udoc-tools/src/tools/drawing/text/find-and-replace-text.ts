@@ -45,11 +45,7 @@ export function findAndReplaceText<
         }),
         output: z.object({
             replaced: z.int().min(0).describe("How many matches it replaced."),
-            skipped: z
-                .int()
-                .min(1)
-                .optional()
-                .describe("How many it left as they were, where no `at` reaches, such as in a header."),
+            skipped: z.int().min(1).optional().describe("How many it left as they were, where no `at` reaches."),
             texts: z
                 .array(office.text)
                 .describe(

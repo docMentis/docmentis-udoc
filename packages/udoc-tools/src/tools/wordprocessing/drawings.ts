@@ -21,7 +21,7 @@ import {
     WRAP_DISTANCE,
 } from "./drawing-settings.ts";
 import { wordDrawingsRead } from "./read-text.ts";
-import type { SectionTextPath } from "./address.ts";
+import type { EditTextPath } from "./address.ts";
 import { drawingsAt, wordprocessingShapes } from "./shapes.ts";
 
 const office = wordprocessingShapes;
@@ -247,7 +247,7 @@ const moving = {
 };
 
 /** The one drawing `drawing` in the text `at` reaches, found as the shape tools find drawings. */
-function oneDrawing(session: WasmSession, at: SectionTextPath, drawing: string) {
+function oneDrawing(session: WasmSession, at: EditTextPath, drawing: string) {
     const { placed, editText } = drawingsAt(session, { at, drawings: [drawing] });
     const { drawing: found, offset } = placed[0]!;
     const placement = found.placement;
@@ -283,7 +283,7 @@ export const wordprocessingMoveDrawing = defineTool({
             to,
             placement,
         } = input as {
-            at: SectionTextPath;
+            at: EditTextPath;
             drawing: string;
             to: number;
             placement?: FloatingPlacementGiven;
@@ -327,7 +327,7 @@ export const wordprocessingMoveDrawingAnchor = defineTool({
     readOnly: false,
     docTypes: [office.docType],
     run: async (session, input, context) => {
-        const { at, drawing: id, to } = input as { at: SectionTextPath; drawing: string; to: number };
+        const { at, drawing: id, to } = input as { at: EditTextPath; drawing: string; to: number };
         const { offset, floating, editText } = oneDrawing(session, at, id);
         if (!floating) {
             throw new ToolError(

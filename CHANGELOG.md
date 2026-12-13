@@ -289,6 +289,13 @@ listed once, by package. Its major and minor version are those of the
   PDF; and a multi-page image's pages. Each is named by the address the
   other tools take, and a paste answers with where it went. What's copied
   stays on the tools' own clipboard for the session, not the person's.
+- A Word document's headers and footers are edited as its body is: the text,
+  table and shape tools take `at: [{ header }]` or `[{ footer }]`, by the id
+  `get_structure` gives, and a header or a footer shared by sections changes
+  on every page it's on. With `track`, an edit there is a revision, which
+  `list_revisions` lists after the body's and the settling tools settle.
+  `find_and_replace_text` replaces in them too. `paste_at` doesn't paste in
+  them yet, and a header or a footer can't be added where a section has none.
 
 #### Changed
 

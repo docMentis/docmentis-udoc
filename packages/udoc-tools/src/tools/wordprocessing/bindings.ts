@@ -3,7 +3,7 @@ import type { WasmSession } from "@docmentis/udoc-wasm";
 import { blocksOf } from "../../text.ts";
 import type { WORD_TRACKING } from "../../track.ts";
 import { type OfficeBindings, type Report, refId } from "../drawing/automation/office.ts";
-import { type SectionTextPath, sectionTextPath, textsIn } from "./address.ts";
+import { SECTION_TEXT_ERRORS, type SectionTextPath, sectionTextPath, textsIn } from "./address.ts";
 import type { WordTextRead } from "./read-text.ts";
 import { wordprocessingTable } from "./table.ts";
 import { wordprocessingText } from "./text.ts";
@@ -20,7 +20,8 @@ export const wordprocessingBindings: OfficeBindings<
 > = {
     docType: "wordprocessing",
     noun: "document",
-    text: wordprocessingText,
+    // The engine binds in the sections' text alone, no header's or footer's.
+    text: { ...wordprocessingText, address: { at: sectionTextPath }, errors: SECTION_TEXT_ERRORS },
     table: wordprocessingTable,
     at: sectionTextPath,
     automation: (session) => session.wordprocessing.model.automation.dump(),

@@ -17,7 +17,7 @@ import { drawingsOf } from "../../text.ts";
 import { WORD_TRACKING } from "../../track.ts";
 import type { OfficeShapes, Placing, ShapeTreeAt, ShapesAt } from "../drawing/shape/office.ts";
 import type { PathText } from "../../steps.ts";
-import { SECTION_TEXT_ERRORS, type SectionTextPath, sectionTextAt, sectionTextPath } from "./address.ts";
+import { EDIT_TEXT_ERRORS, type EditTextPath, editTextAt, editTextPath } from "./address.ts";
 import { type DrawingPropertiesRead, drawingPropertiesRead } from "./drawing-settings.ts";
 import { wordprocessingPages } from "./pages.ts";
 import {
@@ -32,7 +32,7 @@ import { BodyLayout } from "./body-layout.ts";
 
 /** Where shapes are in a Word document: the text their drawings are in, and their ids. */
 const address = {
-    at: sectionTextPath,
+    at: editTextPath,
     shapes: z
         .array(z.string())
         .min(1)
@@ -79,7 +79,7 @@ export const wordprocessingShapes = {
     address,
     what: "shapes in the text `at` reaches: its drawings, pictures, text boxes and drawn shapes, and the shapes in a drawing's group",
     hidden: "in its place in the text",
-    errors: SECTION_TEXT_ERRORS,
+    errors: EDIT_TEXT_ERRORS,
     reads: "read_text",
     nowSaid:
         "the drawings they're in, as read_text gives them now, laid out: the page each stands on, where, and how " +
@@ -103,7 +103,7 @@ export const wordprocessingShapes = {
         "the pages whole.",
 } as const satisfies OfficeShapes<
     typeof address,
-    (typeof SECTION_TEXT_ERRORS)[number],
+    (typeof EDIT_TEXT_ERRORS)[number],
     typeof now,
     typeof properties,
     typeof WORD_TRACKING
@@ -114,8 +114,8 @@ export const wordprocessingShapes = {
  * each once, in the order the first of each is given. Rejects as
  * {@link shapesAt} does.
  */
-function drawingsHolding(session: WasmSession, at: SectionTextPath, ids: readonly string[]): string[] {
-    const text = sectionTextAt(session, at);
+function drawingsHolding(session: WasmSession, at: EditTextPath, ids: readonly string[]): string[] {
+    const text = editTextAt(session, at);
     return [...new Set(ids.map((id) => found(text, id).placed.drawing.id))];
 }
 
@@ -133,14 +133,17 @@ function found(text: PathText, id: string): NonNullable<ReturnType<typeof drawnS
  * it and its group on its page, where the drawing is in a section's own text.
  * Rejects as {@link shapesAt} does.
  */
-function wordPlacing(session: WasmSession, at: SectionTextPath, id: string): Placing {
-    const { placed, node, groups } = found(sectionTextAt(session, at), id);
+function wordPlacing(session: WasmSession, at: EditTextPath, id: string): Placing {
+    const { placed, node, groups } = found(editTextAt(session, at), id);
     const page = "its page";
     const nowhere =
         "it's hidden, or in a drawing in a table cell or a text box, which isn't laid out where the tools find it";
     const parent = groups.at(-1);
-    if (at.length > 1 || !parent) return { node, groups, laid: { shape: undefined, frame: undefined }, page, nowhere };
-    const laid = new BodyLayout(session).drawing(at[0].section, placed.offset);
+    const [first] = at;
+    if (at.length > 1 || !("section" in first) || !parent) {
+        return { node, groups, laid: { shape: undefined, frame: undefined }, page, nowhere };
+    }
+    const laid = new BodyLayout(session).drawing(first.section, placed.offset);
     return {
         node,
         groups,
@@ -153,11 +156,11 @@ function wordPlacing(session: WasmSession, at: SectionTextPath, id: string): Pla
 /**
  * Shapes `shapes` in the text `at` reaches, each once, in the order given: a
  * drawing whole, by its id, or a shape in one, a group's. Rejects as
- * `sectionTextAt` does, and with a `no_shape` `ToolError` naming every shape
+ * `editTextAt` does, and with a `no_shape` `ToolError` naming every shape
  * it hasn't.
  */
-function shapesAt(session: WasmSession, { at, shapes }: { at: SectionTextPath; shapes: readonly string[] }): ShapesAt {
-    const text = sectionTextAt(session, at);
+function shapesAt(session: WasmSession, { at, shapes }: { at: EditTextPath; shapes: readonly string[] }): ShapesAt {
+    const text = editTextAt(session, at);
     const given = [...new Set(shapes)].map((id) => ({ id, shape: text.story && drawnShapeIn(text.story, id) }));
     const unknown = given.filter(({ shape }) => !shape).map(({ id }) => id);
     if (unknown.length > 0) {
@@ -231,14 +234,14 @@ export interface DrawingsAt {
 
 /**
  * Drawings `drawings` in the text `at` reaches, each once, in the order
- * given. Rejects as `sectionTextAt` does, and with a `no_drawing` `ToolError`
+ * given. Rejects as `editTextAt` does, and with a `no_drawing` `ToolError`
  * naming every drawing it hasn't.
  */
 export function drawingsAt(
     session: WasmSession,
-    { at, drawings }: { at: SectionTextPath; drawings: readonly string[] },
+    { at, drawings }: { at: EditTextPath; drawings: readonly string[] },
 ): DrawingsAt {
-    const text = sectionTextAt(session, at);
+    const text = editTextAt(session, at);
     const all = text.story ? drawingsOf(text.story) : [];
     const found = [...new Set(drawings)].map((id) => ({ id, at: all.find(({ drawing }) => drawing.id === id) }));
     const unknown = found.filter(({ at: placed }) => !placed).map(({ id }) => id);

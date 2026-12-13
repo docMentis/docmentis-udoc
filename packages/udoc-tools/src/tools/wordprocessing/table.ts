@@ -10,13 +10,13 @@ import type { TableInserting } from "../drawing/table/insert-table.ts";
 import { type NewTable, newTable } from "../drawing/table/new-table.ts";
 import { type OfficeTable, minting } from "../drawing/table/office.ts";
 import { RANGE_ERRORS, rangeGivenIn } from "../drawing/text/office.ts";
-import { DELETING_TABLE, SECTION_TEXT_ERRORS, sectionTextAt, sectionTextPath } from "./address.ts";
+import { DELETING_TABLE, EDIT_TEXT_ERRORS, editTextAt, editTextPath } from "./address.ts";
 import { type DrawnShapeRead, type WordTableRead, drawnShape, wordTable, wordTableRead } from "./read-text.ts";
 import { wordprocessingText } from "./text.ts";
 
-/** Where a table is in a Word document: the text that holds it, a section's body or a cell's in it, say. */
+/** Where a table is in a Word document: the text that holds it, a section's body, a header's or a cell's in it, say. */
 const address = {
-    at: sectionTextPath,
+    at: editTextPath,
     table: z
         .string()
         .describe(
@@ -41,14 +41,14 @@ export const wordprocessingTable = {
     deletes:
         "delete_text deletes a table whole, its range running over it, and delete_shapes a table shape in a " +
         "drawing",
-    errors: SECTION_TEXT_ERRORS,
+    errors: EDIT_TEXT_ERRORS,
     paragraphProperties: wordprocessingText.paragraphProperties,
     table: z.union([wordTable, drawnShape]) as z.ZodType<WordTableRead | DrawnShapeRead>,
     readTable: (session, { at, table }) => wordTableRead(session, at, table),
-    tableAt: (session, { at, table }) => tableInText(sectionTextAt(session, at), table, DELETING_TABLE),
+    tableAt: (session, { at, table }) => tableInText(editTextAt(session, at), table, DELETING_TABLE),
 } as const satisfies OfficeTable<
     typeof address,
-    (typeof SECTION_TEXT_ERRORS)[number],
+    (typeof EDIT_TEXT_ERRORS)[number],
     typeof wordprocessingText.paragraphProperties,
     WordTableRead | DrawnShapeRead,
     typeof WORD_TRACKING
@@ -84,7 +84,7 @@ export const wordprocessingTableInserting = {
     errors: ["no_section", ...RANGE_ERRORS],
     insert: (session, input, rows, columns, revision) => {
         const [{ section }] = input.at;
-        const at = sectionTextAt(session, [{ section }]);
+        const at = editTextAt(session, [{ section }]);
         const story = at.story!;
         const found = rangeIn(story, at.name, rangeGivenIn(input));
         const there = input.before ? found.start : found.end;

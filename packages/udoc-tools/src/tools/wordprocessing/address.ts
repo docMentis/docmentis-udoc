@@ -34,6 +34,23 @@ export const sectionTextPath = z
 export type SectionTextPath = z.output<typeof sectionTextPath>;
 
 /**
+ * A path to a text in a Word document that the text, table and shape tools
+ * edit: a section's body, a header's or a footer's text first, then as
+ * {@link sectionTextPath} goes on.
+ */
+export const editTextPath = z
+    .tuple([z.union([sectionStep, headerStep, footerStep])], z.union([cellStep, drawingStep]))
+    .describe(
+        "The path to the text, a step a level, as read_text and find_text give it: first `{ section }`, a " +
+            "section's body, or `{ header }` or `{ footer }`, by the id get_structure gives, whose edit every page " +
+            "showing it shows; then any of `{ table, row, column }`, a cell by its table's id and its row and " +
+            "column from 1, and `{ drawing, shape }`, a shape's text in a drawing, each in the text before.",
+    );
+
+/** A path to a text in a Word document that the text, table and shape tools edit. */
+export type EditTextPath = z.output<typeof editTextPath>;
+
+/**
  * A path to any text of a Word document, as a read takes it: a section's
  * body, a header's, a footer's or a note's text first, then as
  * {@link sectionTextPath} goes on.
@@ -85,6 +102,9 @@ export const READ_TEXT_ERRORS = [
 /** The codes of the `ToolError`s a path to a text in a Word document rejects with. */
 export const SECTION_TEXT_ERRORS = ["no_section", "no_table", "no_cell", "no_drawing", "no_shape", "no_text"] as const;
 
+/** The codes of the `ToolError`s a path to a text the tools edit rejects with. */
+export const EDIT_TEXT_ERRORS = [...SECTION_TEXT_ERRORS, "no_header", "no_footer"] as const;
+
 /** How a Word document's table is deleted whole, which deleting its last row or column won't do. */
 export const DELETING_TABLE = "delete_text deletes the table, its range running over it";
 
@@ -126,17 +146,42 @@ export function sectionTextAt(session: WasmSession, [{ section }, ...steps]: Sec
 }
 
 /**
+ * The text `at` reaches, to edit, each step found in the text the one before
+ * reaches, as {@link sectionTextAt} finds them: a section's body, a header's or
+ * a footer's text first. Rejects as it does, and with a `no_header` or
+ * `no_footer` `ToolError` for a header or a footer no section names.
+ */
+export function editTextAt(session: WasmSession, at: EditTextPath): PathText {
+    return readTextAt(session, at);
+}
+
+/**
  * The text `at` reaches, to read, each step found in the text the one before
  * reaches, as {@link sectionTextAt} finds them: a section's body, a header's,
  * a footer's or a note's text first. Rejects as it does, and with a
  * `no_header`, `no_footer` or `no_note` `ToolError` for a header, a footer or
- * a note there isn't. A header's, a footer's or a note's text isn't edited.
+ * a note there isn't. A note's text isn't edited.
  */
 export function readTextAt(session: WasmSession, [first, ...steps]: ReadTextPath): PathText {
     if ("section" in first) return sectionTextAt(session, [first, ...steps]);
     let text = firstText(session, first);
     for (const step of steps) text = stepFrom(text, step, DELETING_TABLE);
     return text;
+}
+
+/**
+ * The first section naming header or footer `band`, by `key`'s slot list —
+ * the one whose composition of it a selection in it names. Undefined for one
+ * no section names.
+ */
+function sectionNaming(session: WasmSession, key: "headers" | "footers", band: string): string | undefined {
+    const { root } = session.wordprocessing.model;
+    return root.sectionIds().find((section) =>
+        root
+            .section(section)
+            .properties()
+            ?.[key]?.some(({ id }) => id === band),
+    );
 }
 
 /** The text of the header, footer or note `step` names. Rejects as {@link readTextAt} does. */
@@ -153,6 +198,32 @@ function firstText(session: WasmSession, step: Exclude<ReadTextPath[0], SectionS
     if (!story) {
         const from = error === "no_note" ? "its reference in a read gives it" : "get_structure gives them";
         throw new ToolError(error, `The document has no ${name.replace(" ", " with the id ")}: ${from}.`);
+    }
+    if ("header" in step) {
+        const { header } = step;
+        const section = sectionNaming(session, "headers", header);
+        return {
+            story,
+            name: `${name}'s text`,
+            edit: (command) => ({ wordprocessing: { editHeaderText: { header, command } } }),
+            select: (selection) => {
+                if (section === undefined) throw new Error(`No section names ${name}.`);
+                return { wordprocessing: { headerText: { section, header, selection } } };
+            },
+        };
+    }
+    if ("footer" in step) {
+        const { footer } = step;
+        const section = sectionNaming(session, "footers", footer);
+        return {
+            story,
+            name: `${name}'s text`,
+            edit: (command) => ({ wordprocessing: { editFooterText: { footer, command } } }),
+            select: (selection) => {
+                if (section === undefined) throw new Error(`No section names ${name}.`);
+                return { wordprocessing: { footerText: { section, footer, selection } } };
+            },
+        };
     }
     return {
         story,
@@ -195,7 +266,7 @@ export function sectionStepsOf(
 export function textStepsOf(
     session: WasmSession,
     selection: UDocSelection,
-): ({ at: ReadTextPath } & Range) | undefined {
+): ({ at: EditTextPath } & Range) | undefined {
     if (!("wordprocessing" in selection)) return undefined;
     const { wordprocessing } = selection;
     if (wordprocessing === "none") return undefined;
@@ -214,9 +285,13 @@ export function textStepsOf(
     return sectionStepsOf(session, selection);
 }
 
-/** A text in a section, the path to it, and where it is in reading order: offsets, a level each. */
-export interface SectionText {
-    readonly at: SectionTextPath;
+/**
+ * A text the path `at` reaches, its first step `First`'s — a section's body's,
+ * a header's or a footer's — and where it is in reading order: offsets, a
+ * level each.
+ */
+export interface SectionText<First extends EditTextPath[0] = SectionStep> {
+    readonly at: [First, ...TextStep[]];
     readonly story: TextStory;
     readonly order: readonly number[];
 }
@@ -227,7 +302,11 @@ export interface SectionText {
  * turn, each with the path to it and where it is: `order`, then its offset in
  * `story` and its place there, a level each.
  */
-export function* textsIn(story: TextStory, at: SectionTextPath, order: readonly number[] = []): Generator<SectionText> {
+export function* textsIn<First extends EditTextPath[0]>(
+    story: TextStory,
+    at: [First, ...TextStep[]],
+    order: readonly number[] = [],
+): Generator<SectionText<First>> {
     yield { at, story, order };
     for (const { block, start } of blocksOf(story)) {
         if (!("table" in block)) continue;
