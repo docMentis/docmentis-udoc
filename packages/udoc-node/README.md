@@ -76,17 +76,17 @@ That's it. The engine detects the source format from the supplied bytes. Plain t
 
 The Node package processes the native document formats supported by the shared engine, including:
 
-| Family                | Examples                                                     |
-| --------------------- | ------------------------------------------------------------ |
-| PDF                   | `.pdf`                                                       |
-| Word                  | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.rtf`, `.odt`   |
-| PowerPoint            | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`, `.ppt` |
-| Excel                 | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.ods`           |
-| Text and tabular data | `.txt`, `.md`, `.html`, `.csv`, `.tsv`, `.psv`               |
-| Email                 | `.eml`                                                       |
-| Images and graphics   | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF               |
+| Family                | Examples                                                                     |
+| --------------------- | ---------------------------------------------------------------------------- |
+| PDF                   | `.pdf`                                                                       |
+| Word                  | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.rtf`, `.odt`                   |
+| PowerPoint            | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`, `.ppt`, `.odp`, `.odg` |
+| Excel                 | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.ods`                           |
+| Text and tabular data | `.txt`, `.md`, `.html`, `.csv`, `.tsv`, `.psv`                               |
+| Email                 | `.eml`                                                                       |
+| Images and graphics   | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF                               |
 
-The docMentis ecosystem supports 50+ formats, including browser-side media and web extensions. Those extensions are not native Node processing formats. Editing, native saving and export capabilities vary by format. An Excel 97–2003 `.xls` or an OpenDocument spreadsheet `.ods` opens and saves as `.xlsx`, a PowerPoint 97–2003 `.ppt` as `.pptx`, and a Word 97–2003 `.doc`, an RTF file or an OpenDocument text `.odt` as `.docx`.
+The docMentis ecosystem supports 50+ formats, including browser-side media and web extensions. Those extensions are not native Node processing formats. Editing, native saving and export capabilities vary by format. An Excel 97–2003 `.xls` or an OpenDocument spreadsheet `.ods` opens and saves as `.xlsx`, a PowerPoint 97–2003 `.ppt`, an OpenDocument presentation `.odp` or drawing `.odg` as `.pptx`, and a Word 97–2003 `.doc`, an RTF file or an OpenDocument text `.odt` as `.docx`.
 
 See [Supported formats](https://www.docmentis.com/docs/guide/supported-formats) and the [Node API reference](https://www.docmentis.com/docs/api/udoc-node) for details.
 

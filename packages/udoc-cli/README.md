@@ -139,7 +139,7 @@ udoc save report.docx --out report.html
 | PDF                                     | `.pdf`                                                     |
 | Image                                   | Its own format                                             |
 
-A CSV, TSV, or PSV saved from a workbook holds its first sheet. An Excel 97–2003 `.xls` saves as `.xlsx`, not `.xls`, a PowerPoint 97–2003 `.ppt` as `.pptx`, not `.ppt`, and a Word 97–2003 `.doc` as `.docx`, not `.doc`. An OpenDocument spreadsheet `.ods` saves as `.xlsx` and a text document `.odt` as `.docx`, not in their own format.
+A CSV, TSV, or PSV saved from a workbook holds its first sheet. An Excel 97–2003 `.xls` saves as `.xlsx`, not `.xls`, a PowerPoint 97–2003 `.ppt` as `.pptx`, not `.ppt`, and a Word 97–2003 `.doc` as `.docx`, not `.doc`. An OpenDocument spreadsheet `.ods` saves as `.xlsx`, a text document `.odt` as `.docx`, and a presentation `.odp` or a drawing `.odg` as `.pptx`, not in their own format.
 
 `save` and `export` have different purposes. Saving writes a document representation; exporting to PDF renders its laid-out pages. The CLI is not an arbitrary converter between unrelated document types: `udoc save report.docx --out report.pdf` fails, and `udoc export` makes the PDF.
 
@@ -236,23 +236,23 @@ For high-throughput services or repeated operations on the same open document, c
 
 ## Supported formats
 
-| Document type   | Common input formats                                              |
-| --------------- | ----------------------------------------------------------------- |
-| PDF             | `.pdf`                                                            |
-| Word            | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.rtf`, `.odt`        |
-| PowerPoint      | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`, `.ppt`      |
-| Excel           | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.ods`                |
-| Text and markup | `.txt`, `.md`, `.markdown`, `.html`, `.htm`                       |
-| Email           | `.eml`                                                            |
-| Tabular data    | `.csv`, `.tsv`, `.tab`, `.psv`                                    |
-| Raster images   | `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.tif`, `.tiff`, `.webp` |
-| Vector graphics | `.svg`, `.emf`, `.wmf`                                            |
+| Document type   | Common input formats                                                         |
+| --------------- | ---------------------------------------------------------------------------- |
+| PDF             | `.pdf`                                                                       |
+| Word            | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.rtf`, `.odt`                   |
+| PowerPoint      | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`, `.ppt`, `.odp`, `.odg` |
+| Excel           | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.ods`                           |
+| Text and markup | `.txt`, `.md`, `.markdown`, `.html`, `.htm`                                  |
+| Email           | `.eml`                                                                       |
+| Tabular data    | `.csv`, `.tsv`, `.tab`, `.psv`                                               |
+| Raster images   | `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.tif`, `.tiff`, `.webp`            |
+| Vector graphics | `.svg`, `.emf`, `.wmf`                                                       |
 
 The format is read from the file's bytes, except for text, Markdown, HTML, email, and tabular data files, which go by their extension.
 
 The CLI processes native document formats, not the interactive Viewer’s video, audio, web, and third-party extension documents. Input support does not imply that every format can be saved back or converted to every other format. For example, email can be saved as a word-processing representation, not as a new EML message. udoc opens macro-enabled documents but never runs their macros.
 
-OpenDocument presentations and drawings are not currently supported. See the [supported formats guide](https://www.docmentis.com/docs/guide/supported-formats) for details and limitations.
+See the [supported formats guide](https://www.docmentis.com/docs/guide/supported-formats) for details and limitations.
 
 ## Licensing
 

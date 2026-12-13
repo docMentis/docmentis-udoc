@@ -23,6 +23,8 @@ format.
 | Rich Text Format            | `.rtf`                                                                                                    | ✓    | ✓⁸   | PDF,&nbsp;SVG,&nbsp;PNG |
 | OpenDocument Text           | `.odt`, `.ott`, `.fodt`                                                                                   | ✓    | ✓¹⁰  | PDF,&nbsp;SVG,&nbsp;PNG |
 | OpenDocument Spreadsheet    | `.ods`, `.ots`, `.fods`                                                                                   | ✓    | ✓¹¹  | PDF,&nbsp;SVG,&nbsp;PNG |
+| OpenDocument Presentation   | `.odp`, `.otp`, `.fodp`                                                                                   | ✓    | ✓¹²  | PDF,&nbsp;SVG,&nbsp;PNG |
+| OpenDocument Drawing        | `.odg`, `.otg`, `.fodg`                                                                                   | ✓    | ✓¹²  | PDF,&nbsp;SVG,&nbsp;PNG |
 | CSV                         | `.csv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | TSV                         | `.tsv`, `.tab`                                                                                            | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | PSV                         | `.psv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
@@ -84,8 +86,14 @@ format.
     sheet can break its pages a row away from where LibreOffice does. Its
     formulas show the values the file saved until they recalculate, and a
     function Excel lacks keeps its saved value. A pie chart turns clockwise,
-    as Excel draws it, and a shape's gradient or hatch fills with its color.
-    A spreadsheet protected by a password doesn't open yet.
+    as Excel draws it. A spreadsheet protected by a password doesn't open
+    yet.
+12. An OpenDocument presentation or drawing saves as `.pptx` and a template
+    as `.potx`, not in its own format; a drawing opens as a presentation, a
+    slide to a page. Its transitions and animations don't play yet, and its
+    3-D scenes, a picture's crop and a line's hollow ends don't show yet. A
+    hatch is drawn as the nearest PowerPoint pattern. A presentation
+    protected by a password doesn't open yet.
 
 [Extension documents](./extension-documents) describes the video, audio and web formats, and how to add your own.
 
@@ -104,6 +112,5 @@ needs them to last across an upgrade.
 
 ## Not supported today
 
-- OpenDocument presentations and drawings (`.odp`, `.odg`).
 - HEIC, AVIF, ICO, TGA, PPM, HDR, EXR and QOI images.
 - MKV, AVI and WMV video, and DASH streams.

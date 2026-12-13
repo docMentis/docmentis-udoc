@@ -19,8 +19,13 @@ listed once, by package. Its major and minor version are those of the
   saves as `.xlsx` (a template as `.xltx`), with its formulas, comments,
   validations, conditional formats, pictures, shapes and charts. A pie
   chart turns clockwise, as Excel draws it, where LibreOffice turns its own
-  counterclockwise. OpenDocument presentations and drawings are recognised
-  and refused until they load.
+  counterclockwise.
+- An OpenDocument presentation (`.odp`, a template `.otp`, a flat file
+  `.fodp`) opens, as a PowerPoint presentation, and saves as `.pptx` (a
+  template as `.potx`), with its masters, backgrounds, footers, notes,
+  tables, pictures, shapes and charts. An OpenDocument drawing (`.odg`,
+  `.otg`, `.fodg`) opens as a presentation too, a slide to a page. Their
+  transitions and animations don't play yet.
 - A shape's shadow and pattern fill in a Word, PowerPoint or Excel 97–2003
   file are drawn where the file keeps them in its own records alone, as one
   saved by Office 97–2003 or another program does. A file Office 2007 or
