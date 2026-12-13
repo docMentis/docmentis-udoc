@@ -1,4 +1,4 @@
-import type { Annotation, PortableSelection, WasmSession } from "@docmentis/udoc-wasm";
+import type { UDocSelection, Annotation, PortableSelection, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { editorState, editorStateDescription, editorStateOutput } from "../../editor-state.ts";
@@ -15,7 +15,8 @@ const kind = z
             "`strikeOut`, `link`, `ink`, `stamp` or `square`, say.",
     );
 
-const selected = z.union([
+/** What's selected, as get_editor_state tells it. */
+export const selected = z.union([
     z.object({ pages: z.array(z.int().min(1)).describe("Pages, whole, by number, in order.") }),
     z.object({
         documentText: z
@@ -163,4 +164,9 @@ function tell(
     return found && told
         ? { page, selected: { annotationShape: { page, annotation: { kind: kindOf(found) }, selection: told } } }
         : { page };
+}
+
+/** What `selection` selects, told as get_editor_state tells it. Undefined for nothing, and what's gone. */
+export function selectedIn(session: WasmSession, selection: UDocSelection): z.output<typeof selected> | undefined {
+    return "portable" in selection ? tell(session, selection.portable).selected : undefined;
 }

@@ -1,9 +1,11 @@
 import type {
     ShapeCommand,
+    ShapeSelection,
     TextCommand,
     TextDrawing,
     TextDrawingCommand,
     UDocCommand,
+    UDocSelection,
     WasmSession,
 } from "@docmentis/udoc-wasm";
 import * as z from "zod";
@@ -183,9 +185,19 @@ function shapesAt(session: WasmSession, { at, shapes }: { at: SectionTextPath; s
         (offset: number) =>
         (command: ShapeCommand): UDocCommand =>
             text.edit({ editDrawing: { offset, command: { editShape: { command } } } });
+    // The drawings are found in the text's story, which it has.
+    const story = text.story!.id;
+    const select =
+        (offset: number) =>
+        (shape: ShapeSelection): UDocSelection =>
+            text.select({ drawing: { story, offset, shape } });
     const wholes = [...trees.values()].filter(({ shapes: held }) => held.some(({ whole }) => whole !== undefined));
     return {
-        trees: [...trees.values()].map(({ placed, shapes: held }) => ({ shapes: held, edit: edit(placed.offset) })),
+        trees: [...trees.values()].map(({ placed, shapes: held }) => ({
+            shapes: held,
+            edit: edit(placed.offset),
+            select: select(placed.offset),
+        })),
         // A drawing whole goes with the text it's in, the last first so each before it stays where it was; a
         // shape in one, by the drawing's own command, first.
         deleting: () => [

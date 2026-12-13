@@ -5,10 +5,12 @@ import type {
     ShapeTree,
     TableCellRef,
     TableCommand,
+    TableSelection,
     TextCommand,
     TextSelection,
     TextStory,
     UDocCommand,
+    UDocSelection,
 } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
@@ -77,6 +79,8 @@ export interface TreeAt {
     readonly name: string;
     /** `command`, run on the tree. */
     edit(command: ShapeCommand): UDocCommand;
+    /** `selection`, a selection in the tree, as the editor holds one: in what holds it, level by level. */
+    select(selection: ShapeSelection): UDocSelection;
 }
 
 /** A text a path reaches, and for a shape without text yet, the command giving it some. */
@@ -91,6 +95,8 @@ export interface PathText extends TextAt {
 export interface PathTable extends TableGrid {
     /** `command`, run on the table. */
     edit(command: TableCommand): UDocCommand;
+    /** `selection`, a selection in the table, as the editor holds one: in what holds it, level by level. */
+    select(selection: TableSelection): UDocSelection;
 }
 
 /**
@@ -113,9 +119,11 @@ export function tableInText(text: TextAt, id: string, deleting: string): PathTab
     for (const { block, start } of text.story ? blocksOf(text.story) : []) {
         if ("table" in block && block.table.table.id === id) {
             const { offset } = start;
+            const story = text.story!.id;
             return {
                 ...gridOf(block.table.table, `table ${id}`, deleting),
                 edit: (command) => text.edit({ editTable: { offset, command } }),
+                select: (table) => text.select({ table: { story, offset, table } }),
             };
         }
     }
@@ -152,10 +160,13 @@ export function drawingInText(text: TextAt, { drawing, shape }: DrawingStep): Pa
 
 /** The shape tree of `placed`, a drawing in `text`: how a shape command runs on it, where it is. */
 function drawingTree(text: TextAt, { drawing, offset }: ReturnType<typeof drawingsOf>[number]): TreeAt {
+    // A drawing is found in the text's story, which it has.
+    const story = text.story!.id;
     return {
         tree: drawing.tree,
         name: `drawing ${drawing.id}`,
         edit: (command) => text.edit({ editDrawing: { offset, command: { editShape: { command } } } }),
+        select: (shape) => text.select({ drawing: { story, offset, shape } }),
     };
 }
 
@@ -180,6 +191,7 @@ export function shapeTextIn(tree: TreeAt, id: string): PathText {
         story,
         name: `shape ${id}'s text`,
         edit: (command) => tree.edit({ editShapeText: { id, command } }),
+        select: (text) => tree.select({ shapeText: [id, text] }),
         ...(story ? {} : { add: (command: TextCommand) => tree.edit({ createShapeText: { id, command } }) }),
     };
 }
@@ -197,6 +209,7 @@ export function tableInTree(tree: TreeAt, id: string, deleting: string): PathTab
     return {
         ...gridOf(node.graphicFrame.graphic.table, `table ${id}`, deleting),
         edit: (command) => tree.edit({ editShapeTable: { id, command } }),
+        select: (table) => tree.select({ shapeTable: [id, table] }),
     };
 }
 
@@ -226,6 +239,7 @@ function cellOf(table: PathTable, row: number, column: number): PathText {
         story,
         name: `cell ${row}, ${column} of ${table.name}`,
         edit: (command) => table.edit({ editCellText: { cell: ref, command } }),
+        select: (text) => table.select({ cellText: { table: table.table.id, cell: ref, text } }),
         ref,
     };
 }

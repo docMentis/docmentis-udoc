@@ -1,10 +1,11 @@
-import type { ImageSelection, WasmSession } from "@docmentis/udoc-wasm";
+import type { UDocSelection, ImageSelection, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { editorState, editorStateDescription, editorStateOutput } from "../../editor-state.ts";
 import { defineTool } from "../../tool.ts";
 
-const selected = z.union([
+/** What's selected, as get_editor_state tells it. */
+export const selected = z.union([
     z.object({ pages: z.array(z.int().min(1)).describe("Pages, whole, by number, in order.") }),
     z.object({
         shapes: z
@@ -81,4 +82,9 @@ function tell(
     const inside = selection.shapes.selection;
     const count = "shapes" in inside ? inside.shapes.length : 1;
     return count === 0 ? { page } : { page, selected: { shapes: { page, count } } };
+}
+
+/** What `selection` selects, told as get_editor_state tells it. Undefined for nothing, and what's gone. */
+export function selectedIn(session: WasmSession, selection: UDocSelection): z.output<typeof selected> | undefined {
+    return "image" in selection ? tell(session, selection.image).selected : undefined;
 }

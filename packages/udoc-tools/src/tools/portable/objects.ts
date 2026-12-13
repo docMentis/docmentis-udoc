@@ -34,7 +34,7 @@ export const pageNumber = z
     .describe("The page, by number, counting from 1, as get_structure counts them.");
 
 /** The objects a tool acts on, by id. */
-const objectIds = z
+export const objectIds = z
     .array(z.string())
     .min(1)
     .max(MOST)
@@ -166,7 +166,7 @@ export function listed(
 }
 
 /** The objects `ids` names on the page `n`, each once. Rejects with a `no_object` `ToolError` for one not on it. */
-function objectsNamed(
+export function objectsNamed(
     session: WasmSession,
     n: number,
     ids: readonly string[],

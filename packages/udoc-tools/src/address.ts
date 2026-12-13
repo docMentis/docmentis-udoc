@@ -1,4 +1,11 @@
-import type { TextCommand, TextStory, TextStoryPointer, UDocCommand } from "@docmentis/udoc-wasm";
+import type {
+    TextCommand,
+    TextSelection,
+    TextStory,
+    TextStoryPointer,
+    UDocCommand,
+    UDocSelection,
+} from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { ToolError } from "./error.ts";
@@ -89,6 +96,8 @@ export interface TextAt {
     readonly name: string;
     /** `command`, run on it. */
     edit(command: TextCommand): UDocCommand;
+    /** `selection`, a selection in it, as the editor holds one: in what it's in, level by level. */
+    select(selection: TextSelection): UDocSelection;
 }
 
 /**

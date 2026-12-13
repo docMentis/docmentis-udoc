@@ -145,8 +145,11 @@ function rowsOf(area: Area): Area[] {
     }));
 }
 
-/** The engine's id for the cell at `row`, `column` of worksheet `id`, named `name`. */
-function cellAt(session: WasmSession, id: string, name: string, row: number, column: number): GridCellRef {
+/**
+ * The engine's id for the cell at `row`, `column` of worksheet `id`, named
+ * `name`. Rejects with a `bad_range` `ToolError` for a cell it hasn't.
+ */
+export function cellAt(session: WasmSession, id: string, name: string, row: number, column: number): GridCellRef {
     const address = addressOf({ row, column });
     const cell = session.spreadsheet.model.sheet(id).cellRef(address);
     if (!cell) throw new ToolError("bad_range", `Sheet \`${name}\` has no cell ${address}.`);

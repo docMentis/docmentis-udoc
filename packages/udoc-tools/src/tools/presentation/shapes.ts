@@ -156,7 +156,13 @@ function shapesAt(
         throw new ToolError("no_shape", `${capital(tree.name)} has no shape with the id ${unknown.join(", ")}.`);
     }
     return {
-        trees: [{ shapes: found as { id: string; node: ShapeNode; name: string; parent?: string }[], edit: tree.edit }],
+        trees: [
+            {
+                shapes: found as { id: string; node: ShapeNode; name: string; parent?: string }[],
+                edit: tree.edit,
+                select: tree.select,
+            },
+        ],
     };
 }
 

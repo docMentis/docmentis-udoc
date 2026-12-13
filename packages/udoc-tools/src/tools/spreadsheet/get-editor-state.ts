@@ -1,4 +1,4 @@
-import type { SpreadsheetSelection, WasmSession } from "@docmentis/udoc-wasm";
+import type { UDocSelection, SpreadsheetSelection, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { editorState, editorStateDescription, editorStateOutput } from "../../editor-state.ts";
@@ -9,7 +9,8 @@ const TYPES = ["spreadsheet"] as const;
 
 const sheet = z.string().describe("The sheet's name.");
 
-const selected = z.union([
+/** What's selected, as get_editor_state tells it. */
+export const selected = z.union([
     z.object({
         cells: z
             .object({
@@ -126,4 +127,9 @@ function tell(
             },
         },
     };
+}
+
+/** What `selection` selects, told as get_editor_state tells it. Undefined for nothing, and what's gone. */
+export function selectedIn(session: WasmSession, selection: UDocSelection): z.output<typeof selected> | undefined {
+    return "spreadsheet" in selection ? tell(session, selection.spreadsheet, sheetNames(session)).selected : undefined;
 }

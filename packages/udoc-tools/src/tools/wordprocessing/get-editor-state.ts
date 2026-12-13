@@ -1,4 +1,4 @@
-import type { HeaderFooterKind, WasmSession, WordprocessingSelection } from "@docmentis/udoc-wasm";
+import type { UDocSelection, HeaderFooterKind, WasmSession, WordprocessingSelection } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { editorState, editorStateDescription, editorStateOutput } from "../../editor-state.ts";
@@ -24,7 +24,8 @@ const kind = (which: string) =>
                 "`even`, on even pages, as get_structure names them.",
         );
 
-const selected = z.union([
+/** What's selected, as get_editor_state tells it. */
+export const selected = z.union([
     z.object({
         sectionText: z
             .object({ section, selection: textSelection })
@@ -191,4 +192,9 @@ function across(
             text: cut(parts.join("")),
         },
     };
+}
+
+/** What `selection` selects, told as get_editor_state tells it. Undefined for nothing, and what's gone. */
+export function selectedIn(session: WasmSession, selection: UDocSelection): z.output<typeof selected> | undefined {
+    return "wordprocessing" in selection ? tell(session, selection.wordprocessing) : undefined;
 }

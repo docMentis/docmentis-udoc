@@ -33,7 +33,7 @@ const MOST = 500;
 const pageNumber = z.int().min(1).describe("The page, by number, counting from 1, as get_structure counts them.");
 
 /** The annotations a tool acts on, by id. */
-const annotationIds = z
+export const annotationIds = z
     .array(z.string())
     .min(1)
     .max(MOST)
@@ -71,7 +71,12 @@ function annotationsOn(session: WasmSession, id: string): Map<string, Annotation
  * given. Rejects with a `no_annotation` `ToolError` for one not on it, and,
  * where `unlocked`, with a `locked` one for one that's locked.
  */
-function annotationsNamed(session: WasmSession, page: number, ids: readonly string[], unlocked = false): Annotation[] {
+export function annotationsNamed(
+    session: WasmSession,
+    page: number,
+    ids: readonly string[],
+    unlocked = false,
+): Annotation[] {
     const { id } = pageNamed(session, page);
     const on = annotationsOn(session, id);
     const missing = ids.filter((one) => !on.has(one));

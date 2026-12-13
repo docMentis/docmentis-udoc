@@ -119,6 +119,7 @@ export function sectionTextAt(session: WasmSession, [{ section }, ...steps]: Sec
         story: body,
         name: `section ${section}'s text`,
         edit: (command) => sectionEdit(body, command),
+        select: (selection) => ({ wordprocessing: { sectionText: { section, selection } } }),
     };
     for (const step of steps) text = stepFrom(text, step, DELETING_TABLE);
     return text;
@@ -158,6 +159,9 @@ function firstText(session: WasmSession, step: Exclude<ReadTextPath[0], SectionS
         name: `${name}'s text`,
         edit: () => {
             throw new Error(`${name}'s text isn't edited.`);
+        },
+        select: () => {
+            throw new Error(`${name}'s text isn't selected by a tool.`);
         },
     };
 }

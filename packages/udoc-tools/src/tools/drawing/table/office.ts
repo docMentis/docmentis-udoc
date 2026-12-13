@@ -1,4 +1,11 @@
-import type { TableCellRef, TableCommand, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
+import type {
+    TableCellRef,
+    TableCommand,
+    TableSelection,
+    UDocCommand,
+    UDocSelection,
+    WasmSession,
+} from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { changedNow, substitutionsOutput } from "../../../settle.ts";
@@ -50,6 +57,8 @@ export interface OfficeTable<
 export interface TableAt extends TableGrid {
     /** `command`, run on the table. */
     edit(command: TableCommand): UDocCommand;
+    /** `selection`, a selection in the table, as the editor holds one: in what holds it, level by level. */
+    select(selection: TableSelection): UDocSelection;
 }
 
 /** The table `input` names, by `office`'s address. */

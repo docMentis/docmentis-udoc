@@ -1,4 +1,4 @@
-import type { PresentationSelection, WasmSession } from "@docmentis/udoc-wasm";
+import type { UDocSelection, PresentationSelection, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { editorState, editorStateDescription, editorStateOutput } from "../../editor-state.ts";
@@ -13,7 +13,8 @@ const slide = z.object({
 /** A slide, by its id and number. */
 type SlideTold = z.output<typeof slide>;
 
-const selected = z.union([
+/** What's selected, as get_editor_state tells it. */
+export const selected = z.union([
     z.object({ slides: z.array(slide).describe("Slides, whole, in order.") }),
     z.object({
         slideSections: z
@@ -129,4 +130,11 @@ function tell(
     if (!told) return { slide };
     const notes = "notes" in container ? { notes: true as const } : {};
     return { slide, selected: { shapes: { slide, ...notes, selection: told } } };
+}
+
+/** What `selection` selects, told as get_editor_state tells it. Undefined for nothing, and what's gone. */
+export function selectedIn(session: WasmSession, selection: UDocSelection): z.output<typeof selected> | undefined {
+    if (!("presentation" in selection)) return undefined;
+    const numbers = new Map(session.presentation.model.root.slideIds().map((id, index) => [id, index + 1]));
+    return tell(session, selection.presentation, numbers).selected;
 }

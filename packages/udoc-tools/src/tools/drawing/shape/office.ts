@@ -1,4 +1,14 @@
-import type { Affine, Rect, ShapeCommand, ShapeGroup, ShapeNode, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
+import type {
+    Affine,
+    Rect,
+    ShapeCommand,
+    ShapeGroup,
+    ShapeNode,
+    ShapeSelection,
+    UDocCommand,
+    UDocSelection,
+    WasmSession,
+} from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { ToolError } from "../../../error.ts";
@@ -138,6 +148,8 @@ export interface ShapeTreeAt {
     }[];
     /** `command`, run on the tree. */
     edit(command: ShapeCommand): UDocCommand;
+    /** `selection`, a selection in the tree, as the editor holds one: in what holds it, level by level. */
+    select(selection: ShapeSelection): UDocSelection;
 }
 
 /** The shapes `input` names, by `office`'s address. */

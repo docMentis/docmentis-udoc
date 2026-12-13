@@ -99,7 +99,9 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "tables, their cells, rows and columns and how they look, and its speaker notes; its shapes: move, " +
             "size, turn, flip, order, group, align and distribute them, set their fill, outline and outline's " +
             "shape, make one fill a placeholder of its layout, and hide or delete them; and its slides: insert, " +
-            "copy, move, delete and hide them, put them on another layout, and group them in sections. You can't yet add a picture or a chart, change a slide's background, the theme, the " +
+            "copy, move, delete and hide them, put them on another layout, and group them in sections. You can copy " +
+            "a text with its formatting, a table's cells, shapes or slides, and paste them elsewhere in the deck. " +
+            "You can't yet add a picture or a chart, change a slide's background, the theme, the " +
             "slide master or the layouts, or edit a chart, SmartArt, animations or transitions. You can make it a template, bind a template's text, table " +
             "rows, slides and shapes and give it sample data, and fill an instance again from new data, as the " +
             "`templates` guide says.",
@@ -124,7 +126,9 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "flip them, set how they stand in the text and how it wraps around them, move them, and hide or " +
             "delete them; and arrange the shapes in a drawing's group, as on a slide: move, size, align, " +
             "distribute, order, group and ungroup them. A text box's text, a table's cells and a table shape's " +
-            "in a drawing take every text and table tool, however deep. You can wrap its text in content controls, as list_content_controls lists them, and " +
+            "in a drawing take every text and table tool, however deep. You can copy a text with its formatting, a " +
+            "table's cells or a drawing's shapes, and paste them elsewhere in the document. You can wrap its text " +
+            "in content controls, as list_content_controls lists them, and " +
             "move a comment to other text. With `track`, an edit is a suggestion " +
             "instead: a revision, a tracked change, under your name, for the person to accept or reject. Suggest " +
             "your edits that way when they ask for suggestions, a redline or changes to approve. While the editor " +
@@ -151,7 +155,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
         edits:
             "You can insert, rename, move, hide and delete its sheets; write its cells, values and formulas, as " +
             "typed into them; set and clear how they look, their number format, font, fill, borders and " +
-            "alignment; merge and unmerge them; insert and delete its rows and columns, and set how wide and " +
+            "alignment; merge and unmerge them; copy and paste them, formulas moving as Excel moves them; insert " +
+            "and delete its rows and columns, and set how wide and " +
             "tall they are; color its sheets' tabs; and leave comments on its cells, answer them and rewrite " +
             "them. You can't yet add or change its " +
             "charts, pictures and shapes, tables, conditional formats or frozen panes, or sort or filter its rows.",
@@ -172,7 +177,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "arrows and text boxes, and move, turn, size, align, order, group, fill, outline and delete them; " +
             "its annotations: add notes, replies, text boxes, highlights over the boxes find_text gives, stamps " +
             "and drawings, each under your name, and change, move, size and delete them, a locked one staying as " +
-            "it is; and its form: fill its fields in, or change them. You can't yet add a picture, a link or a " +
+            "it is; and its form: fill its fields in, or change them. You can copy its pages, objects and " +
+            "annotations, and paste them on or after another page. You can't yet add a picture, a link or a " +
             "bookmark, or change its layers or tags.",
     },
     image: {
@@ -181,7 +187,7 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "get_structure gives the image's pages, their sizes in pixels and their resolution; render_image shows " +
             "it, and render_rect a part of it closer.",
         edits:
-            "You can turn, flip, crop and resize its pages, and copy, move and delete a multi-page TIFF's. You " +
+            "You can turn, flip, crop and resize its pages, and copy, paste, move and delete a multi-page TIFF's. You " +
             "can't yet draw on it, change its markup, or change its colors.",
     },
 };

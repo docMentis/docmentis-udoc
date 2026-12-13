@@ -17,6 +17,7 @@ import { rowBindingTools, tableTools } from "./tools/drawing/table/index.ts";
 import { insertTable } from "./tools/drawing/table/insert-table.ts";
 import { readTextProperties, renderText, textBindingTools, textTools } from "./tools/drawing/text/index.ts";
 import { findText } from "./tools/find-text.ts";
+import { imageCopy, imagePaste } from "./tools/image/clipboard.ts";
 import { imageGetEditorState } from "./tools/image/get-editor-state.ts";
 import { imageGetStructure } from "./tools/image/get-structure.ts";
 import {
@@ -40,6 +41,7 @@ import {
     portableTranslateAnnotations,
     portableUpdateAnnotations,
 } from "./tools/portable/annotations.ts";
+import { portableCopy, portablePaste } from "./tools/portable/clipboard.ts";
 import { portableGetEditorState } from "./tools/portable/get-editor-state.ts";
 import {
     portableReplaceText,
@@ -84,6 +86,7 @@ import { presentationInsertLine, presentationInsertShape } from "./tools/present
 import { presentationCreateSlide } from "./tools/presentation/create-slide.ts";
 import { presentationInsertTextBox } from "./tools/presentation/insert-text-box.ts";
 import { presentationBindings } from "./tools/presentation/bindings.ts";
+import { presentationCopy, presentationPaste } from "./tools/presentation/clipboard.ts";
 import { presentationComments } from "./tools/presentation/comments.ts";
 import { presentationDeleteSlides } from "./tools/presentation/delete-slides.ts";
 import { presentationDuplicateSlides } from "./tools/presentation/duplicate-slides.ts";
@@ -112,6 +115,7 @@ import {
     wordprocessingSetTrackRevisions,
 } from "./tools/wordprocessing/section-settings.ts";
 import { redo } from "./tools/redo.ts";
+import { spreadsheetCopy, spreadsheetPaste } from "./tools/spreadsheet/clipboard.ts";
 import {
     spreadsheetClearSheetCellProperties,
     spreadsheetPatchSheetCellProperties,
@@ -142,6 +146,7 @@ import {
     spreadsheetResizeSheetRows,
 } from "./tools/spreadsheet/tracks.ts";
 import { undo } from "./tools/undo.ts";
+import { wordprocessingCopy, wordprocessingPaste } from "./tools/wordprocessing/clipboard.ts";
 import { wordprocessingApplyParagraphStyle } from "./tools/wordprocessing/apply-paragraph-style.ts";
 import { wordprocessingBindings } from "./tools/wordprocessing/bindings.ts";
 import {
@@ -359,6 +364,16 @@ const CATALOG = [
     imageCropPage,
     imageResizePage,
     imageDeletePages,
+    presentationCopy,
+    presentationPaste,
+    wordprocessingCopy,
+    wordprocessingPaste,
+    spreadsheetCopy,
+    spreadsheetPaste,
+    portableCopy,
+    portablePaste,
+    imageCopy,
+    imagePaste,
     undo,
     redo,
 ] as const;

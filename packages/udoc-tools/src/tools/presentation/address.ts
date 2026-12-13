@@ -62,6 +62,7 @@ export function treeAt(session: WasmSession, step: SlideStep | NotesStep): TreeA
         tree: session.presentation.model.shapeTree(container).dump() ?? undefined,
         name: "notes" in step ? `slide ${slide}'s notes page` : `slide ${slide}`,
         edit: (command) => ({ presentation: { editShape: { container, command } } }),
+        select: (selection) => ({ presentation: { shapes: { container, selection } } }),
     };
 }
 
