@@ -68,8 +68,10 @@ listed once, by package. Its major and minor version are those of the
   Dragging a column title's right edge resizes the table's column, and a
   double-click on it fits the column to its text. The View tab's Timescale
   shows the Gantt's timescale in hours, days, weeks, months, quarters or
-  years, its weeks named by their ISO number. A schedule can't be edited or
-  saved yet.
+  years, its weeks named by their ISO number. A schedule saves as a udoc
+  package, so udoc-server keeps an uploaded one and a viewer opens it from
+  there part by part. It can't be edited, or saved back to its own format,
+  yet.
 
 #### Changed
 
