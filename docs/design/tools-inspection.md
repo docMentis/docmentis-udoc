@@ -158,7 +158,7 @@ the engine's. A tool that composes several commands, or one of several tools
 running the same command in its own way, keeps a name for what it does:
 insert_text, delete_text and find_and_replace_text beside replace_text,
 insert_shape and insert_table beside InsertShapes, a workbook's merge_cells
-beside SetMerges. A table's merge_cells runs MergeCells, and is named for it.
+beside SetCellMerges. A table's merge_cells runs MergeCells, and is named for it.
 A binding tool names its domain, as its command does: unbind_rows runs
 UnbindRows, create_text_binding_option CreateTextBindingOption, and
 rebind_text the editor's RebindText, by SetMarkup.

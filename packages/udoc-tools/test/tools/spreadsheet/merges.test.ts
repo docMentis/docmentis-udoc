@@ -49,9 +49,9 @@ function workbook(
     const execute = (command: UDocCommand) => {
         const edit = (command as { spreadsheet: { editWorksheet: { command: WorksheetCommand } } }).spreadsheet
             .editWorksheet.command;
-        if ("setMerges" in edit) {
+        if ("setCellMerges" in edit) {
             if (refuses) throw new UDocError("invalidRequest", "cannot merge part of an array formula");
-            for (const { anchor, range } of edit.setMerges.merges) {
+            for (const { anchor, range } of edit.setCellMerges.merges) {
                 const at = merges.findIndex(
                     ({ firstRow, firstCol }) => firstRow === anchor.row && firstCol === anchor.column,
                 );
@@ -125,7 +125,7 @@ test("a block is merged into one, its other cells emptied, the merges it meets t
     // the new one's top-left cell, becomes it; F1:F3 isn't met.
     assert.deepEqual(state.executed, [
         {
-            setMerges: {
+            setCellMerges: {
                 merges: [
                     { anchor: ref("A3"), range: null },
                     { anchor: ref("B2"), range: mergeOf("B2:D3") },
@@ -151,7 +151,7 @@ test("with `across` each row is merged on its own, and with `center` the block i
     };
     assert.deepEqual(state.executed, [
         {
-            setMerges: {
+            setCellMerges: {
                 merges: [
                     { anchor: ref("B5"), range: mergeOf("B5:C5") },
                     { anchor: ref("B6"), range: mergeOf("B6:C6") },
@@ -196,7 +196,7 @@ test("an unmerge takes away each merge the block meets, whole, and nothing where
     await callTool(state.session, "unmerge_cells", { sheet: "Sales", range: "J1:K9" });
     assert.deepEqual(state.executed, [
         {
-            setMerges: {
+            setCellMerges: {
                 merges: [
                     { anchor: ref("A1"), range: null },
                     { anchor: ref("E1"), range: null },

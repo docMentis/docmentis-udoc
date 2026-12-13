@@ -1,7 +1,7 @@
 import type {
+    GridCellMergeWrite,
     GridCellRef,
     GridCellWrite,
-    GridMergeWrite,
     UDocCommand,
     WasmSession,
     WorksheetCommand,
@@ -60,7 +60,7 @@ export const spreadsheetMergeCells = defineTool({
         for (const each of blocks.filter(({ top, bottom, left, right }) => top < bottom || left < right)) {
             const anchor = cellAt(session, id, name, each.top, each.left);
             const last = cellAt(session, id, name, each.bottom, each.right);
-            const merge: GridMergeWrite = {
+            const merge: GridCellMergeWrite = {
                 anchor,
                 range: { firstRow: anchor.row, firstCol: anchor.column, lastRow: last.row, lastCol: last.column },
             };
@@ -71,7 +71,7 @@ export const spreadsheetMergeCells = defineTool({
         }
         const commands: WorksheetCommand[] = [];
         // The merges first, so a merge the engine refuses leaves every cell as it was.
-        if (merges.length > 0) commands.push({ setMerges: { merges } });
+        if (merges.length > 0) commands.push({ setCellMerges: { merges } });
         if (emptied.length > 0) commands.push({ setCellContent: { cells: emptied } });
         const centered = center
             ? patching(session, id, name, area, { alignment: { horizontal: "center" } })
@@ -102,13 +102,13 @@ export const spreadsheetUnmergeCells = defineTool({
         const id = worksheetNamed(session, name);
         const area = blockOf(range, { act: "unmerge", done: "unmerged" });
         const merges = takenAway(session, id, area);
-        if (merges.length > 0) executeAll(session, [onWorksheet(id, { setMerges: { merges } })]);
+        if (merges.length > 0) executeAll(session, [onWorksheet(id, { setCellMerges: { merges } })]);
         return { sheet: name, merged: mergesIn(session, id, area) };
     },
 });
 
 /** Each merge on worksheet `id` that `area` meets, taken away. */
-function takenAway(session: WasmSession, id: string, area: Area): GridMergeWrite[] {
+function takenAway(session: WasmSession, id: string, area: Area): GridCellMergeWrite[] {
     const sheet = session.spreadsheet.model.sheet(id);
     return sheet.merges().flatMap(({ firstRow, firstCol, lastRow, lastCol }) => {
         const first = placeOf(sheet.cellAddress({ row: firstRow, column: firstCol }));
