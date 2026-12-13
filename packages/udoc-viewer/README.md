@@ -78,12 +78,13 @@ No commercial license key is needed to get started. Free use requires online aut
 | Excel                    | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.ods`                           | Worksheets, chartsheets, recalculated formulas and conditional formatting       |
 | Text and email           | `.txt`, `.md`, `.html`, `.eml`                                               | Text documents, rich content and email previews                                 |
 | Delimited data           | `.csv`, `.tsv`, `.psv`                                                       | Spreadsheet-style viewing                                                       |
+| Project schedules        | `.mpp`, `.xer`, `.xml`                                                       | A task table beside a Gantt chart, with baselines and critical paths            |
 | Images and graphics      | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF                               | Raster and vector graphics                                                      |
 | Media and web extensions | Audio, video, HLS, YouTube, Vimeo, Google Docs, Canva and web pages          | Integrated media and embedded web experiences                                   |
 
 Native document formats are processed by the docMentis engine. Media and web integrations use the Viewer's extension mechanism; they do not necessarily support the same document APIs or export capabilities. You can also integrate your own document types and viewers.
 
-Password-protected PDFs, and Word, PowerPoint and Excel files, 97–2003 ones too, are supported.
+Password-protected PDFs, and Word, PowerPoint and Excel files, 97–2003 ones too, are supported. Microsoft Project and Primavera P6 schedules open view only.
 
 See the [complete supported-format matrix](https://www.docmentis.com/docs/guide/supported-formats) and [extension API guide](https://www.docmentis.com/docs/guide/extension-documents) for details.
 

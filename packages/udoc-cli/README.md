@@ -138,6 +138,7 @@ udoc save report.docx --out report.html
 | Excel, CSV, TSV, PSV                    | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.csv`, `.tsv`, `.psv` |
 | PDF                                     | `.pdf`                                                     |
 | Image                                   | Its own format                                             |
+| Project schedule                        | Its own format, unedited                                   |
 
 A CSV, TSV, or PSV saved from a workbook holds its first sheet. An Excel 97–2003 `.xls` saves as `.xlsx`, not `.xls`, a PowerPoint 97–2003 `.ppt` as `.pptx`, not `.ppt`, and a Word 97–2003 `.doc` as `.docx`, not `.doc`. An OpenDocument spreadsheet `.ods` saves as `.xlsx`, a text document `.odt` as `.docx`, and a presentation `.odp` or a drawing `.odg` as `.pptx`, not in their own format.
 
@@ -236,17 +237,18 @@ For high-throughput services or repeated operations on the same open document, c
 
 ## Supported formats
 
-| Document type   | Common input formats                                                         |
-| --------------- | ---------------------------------------------------------------------------- |
-| PDF             | `.pdf`                                                                       |
-| Word            | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.rtf`, `.odt`                   |
-| PowerPoint      | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`, `.ppt`, `.odp`, `.odg` |
-| Excel           | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.ods`                           |
-| Text and markup | `.txt`, `.md`, `.markdown`, `.html`, `.htm`                                  |
-| Email           | `.eml`                                                                       |
-| Tabular data    | `.csv`, `.tsv`, `.tab`, `.psv`                                               |
-| Raster images   | `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.tif`, `.tiff`, `.webp`            |
-| Vector graphics | `.svg`, `.emf`, `.wmf`                                                       |
+| Document type     | Common input formats                                                         |
+| ----------------- | ---------------------------------------------------------------------------- |
+| PDF               | `.pdf`                                                                       |
+| Word              | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.rtf`, `.odt`                   |
+| PowerPoint        | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`, `.ppt`, `.odp`, `.odg` |
+| Excel             | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.ods`                           |
+| Text and markup   | `.txt`, `.md`, `.markdown`, `.html`, `.htm`                                  |
+| Email             | `.eml`                                                                       |
+| Tabular data      | `.csv`, `.tsv`, `.tab`, `.psv`                                               |
+| Project schedules | `.mpp`, `.xer`, `.xml`                                                       |
+| Raster images     | `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.tif`, `.tiff`, `.webp`            |
+| Vector graphics   | `.svg`, `.emf`, `.wmf`                                                       |
 
 The format is read from the file's bytes, except for text, Markdown, HTML, email, and tabular data files, which go by their extension.
 

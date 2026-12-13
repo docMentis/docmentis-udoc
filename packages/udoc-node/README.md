@@ -84,9 +84,10 @@ The Node package processes the native document formats supported by the shared e
 | Excel                 | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.ods`                           |
 | Text and tabular data | `.txt`, `.md`, `.html`, `.csv`, `.tsv`, `.psv`                               |
 | Email                 | `.eml`                                                                       |
+| Project schedules     | `.mpp`, `.xer`, `.xml`                                                       |
 | Images and graphics   | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF                               |
 
-The docMentis ecosystem supports 50+ formats, including browser-side media and web extensions. Those extensions are not native Node processing formats. Editing, native saving and export capabilities vary by format. An Excel 97–2003 `.xls` or an OpenDocument spreadsheet `.ods` opens and saves as `.xlsx`, a PowerPoint 97–2003 `.ppt`, an OpenDocument presentation `.odp` or drawing `.odg` as `.pptx`, and a Word 97–2003 `.doc`, an RTF file or an OpenDocument text `.odt` as `.docx`.
+The docMentis ecosystem supports 50+ formats, including browser-side media and web extensions. Those extensions are not native Node processing formats. Editing, native saving and export capabilities vary by format. An Excel 97–2003 `.xls` or an OpenDocument spreadsheet `.ods` opens and saves as `.xlsx`, a PowerPoint 97–2003 `.ppt`, an OpenDocument presentation `.odp` or drawing `.odg` as `.pptx`, and a Word 97–2003 `.doc`, an RTF file or an OpenDocument text `.odt` as `.docx`. A Microsoft Project or Primavera P6 schedule opens view only, and saves as a udoc package, or unedited as its own file.
 
 See [Supported formats](https://www.docmentis.com/docs/guide/supported-formats) and the [Node API reference](https://www.docmentis.com/docs/api/udoc-node) for details.
 

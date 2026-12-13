@@ -28,6 +28,8 @@ format.
 | CSV                         | `.csv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | TSV                         | `.tsv`, `.tab`                                                                                            | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | PSV                         | `.psv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
+| Microsoft Project           | `.mpp`, `.xml`                                                                                            | ✓¹³  | —    | —                       |
+| Primavera P6                | `.xer`, `.xml`                                                                                            | ✓¹³  | —    | —                       |
 | JPEG                        | `.jpg`, `.jpeg`                                                                                           | ✓    | ✓⁶   | PDF,&nbsp;SVG,&nbsp;PNG |
 | PNG                         | `.png`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | GIF                         | `.gif`                                                                                                    | ✓    | ✓⁶   | PDF,&nbsp;SVG,&nbsp;PNG |
@@ -94,6 +96,12 @@ format.
     3-D scenes, a picture's crop and a line's hollow ends don't show yet. A
     hatch is drawn as the nearest PowerPoint pattern. A presentation
     protected by a password doesn't open yet.
+13. A schedule opens view only: its tasks in a table beside a Gantt chart,
+    whichever program saved it. An `.mpp` from Project 98 or later opens,
+    and one protected by a password once its password is given, apart from
+    one that Project 2007 or later protected with a password to open. A
+    schedule saves as a `.udoc` file, and unedited as its own file, but
+    can't be edited yet.
 
 [Extension documents](./extension-documents) describes the video, audio and web formats, and how to add your own.
 
