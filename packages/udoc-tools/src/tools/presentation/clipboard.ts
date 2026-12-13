@@ -4,6 +4,8 @@ import * as z from "zod";
 import { CLIPBOARD, COPY_ERRORS, PASTE_ERRORS, copiedOutput, copyTo, oneOf, pasteFrom } from "../../clipboard.ts";
 import { changedNow, substitutionsOutput } from "../../settle.ts";
 import { shapeIdOf } from "../../shapes.ts";
+import { capital } from "../../address.ts";
+import { ToolError } from "../../error.ts";
 import { defineTool } from "../../tool.ts";
 import {
     type OfficeClipboard,
@@ -15,7 +17,7 @@ import {
     textGiven,
     textSelected,
 } from "../drawing/clipboard.ts";
-import { treeAt } from "./address.ts";
+import { type SlideShapesPath, slideShapesPath, treeAt } from "./address.ts";
 import { selected, selectedIn } from "./get-editor-state.ts";
 import { presentationShapes } from "./shapes.ts";
 import { slidesNamed } from "./slides.ts";
@@ -30,7 +32,7 @@ const office = {
 } satisfies OfficeClipboard;
 
 /** Where what was copied pastes in a presentation, as a refusal says it. */
-const FITS = "paste on a slide, in a text, or over a block of a table's cells.";
+const FITS = "paste among a slide's shapes, in a text, or over a block of a table's cells.";
 
 /** What's copied from a presentation, as the editor's Copy copies it, without selecting it. */
 export const presentationCopy = defineTool({
@@ -76,14 +78,18 @@ export const presentationPaste = defineTool({
     name: "paste",
     description:
         "Pastes what copy last copied, as one step to undo, as the editor's Paste does with the place " +
-        "selected: on a slide, in place of a range of a text or at a place in it, or over a block of a table's " +
-        "cells. Give one of `slide`, `text` or `cells`, as read_slides gives them. On a slide, slides go right " +
-        "after it and shapes on it where they stood on theirs, a table in a shape of its own and text in a text " +
-        "box of its own; in a text, text keeps its formatting; cells over cells fill them from the block's top " +
+        "selected: among the shapes of a slide or its notes, in place of a range of a text or at a place in it, " +
+        "or over a block of a table's cells. Give one of `shapes`, `text` or `cells`, each by `at` as read_slides " +
+        "gives it. Among a slide's shapes, slides go right after the slide, shapes on top where they stood on " +
+        "theirs, a table in a shape of its own and text in a text box of its own; in a text, text keeps its " +
+        "formatting; cells over cells fill them from the block's top " +
         "left. Neither the selection nor what was copied changes, so it pastes again. Returns where it pasted, " +
         "as get_editor_state gives a selection: what it pasted, or the place after the text pasted.",
     input: z.strictObject({
-        slide: z.string().optional().describe("A slide, by its id."),
+        shapes: z
+            .strictObject({ at: slideShapesPath })
+            .optional()
+            .describe("Among the shapes of a slide or its notes: `at`, as the shape tools take it."),
         text: textGiven(office)
             .optional()
             .describe(
@@ -108,10 +114,10 @@ export const presentationPaste = defineTool({
     readOnly: false,
     docTypes: ["presentation"],
     run: async (session, input, context) => {
-        const [name, given] = oneOf(input, ["slide", "text", "cells"], "where to paste");
+        const [name, given] = oneOf(input, ["shapes", "text", "cells"], "where to paste");
         const target =
-            name === "slide"
-                ? onSlide(session, given as string)
+            name === "shapes"
+                ? amongShapes(session, (given as { at: SlideShapesPath }).at)
                 : name === "text"
                   ? textSelected(session, office, given as object, true)
                   : cellsSelected(session, office, given as object);
@@ -121,12 +127,14 @@ export const presentationPaste = defineTool({
 });
 
 /**
- * Slide `id` as a paste's place, as the editor holds a slide its Paste pastes
- * on: its shapes' root group selected. Rejects with a `no_slide` `ToolError`
- * for a slide there isn't.
+ * The shapes `at` reaches, a slide's or its notes', as a paste's place, as
+ * the editor holds a slide its Paste pastes on: their root group selected.
+ * Rejects with a `no_slide` `ToolError` for a slide there isn't, and a
+ * `not_pasted` one for speaker notes a slide hasn't.
  */
-function onSlide(session: WasmSession, id: string): UDocSelection {
-    const tree = treeAt(session, { slide: id });
+function amongShapes(session: WasmSession, [step]: SlideShapesPath): UDocSelection {
+    const tree = treeAt(session, step);
     const root = tree.tree?.root;
-    return tree.select({ shapes: root ? [shapeIdOf(root)] : [] });
+    if (!root) throw new ToolError("not_pasted", `${capital(tree.name)} isn't there: the slide has no notes.`);
+    return tree.select({ shapes: [shapeIdOf(root)] });
 }

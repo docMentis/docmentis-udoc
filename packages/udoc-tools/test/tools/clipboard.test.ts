@@ -150,7 +150,7 @@ test("copy takes one of what it copies, and paste one place", async () => {
     const deck = { docType: () => "presentation", frontier: () => VERSION } as unknown as WasmSession;
     await assert.rejects(callTool(deck, "paste", {}), {
         code: "bad_input",
-        message: "Give one of `slide`, `text`, `cells`: where to paste.",
+        message: "Give one of `shapes`, `text`, `cells`: where to paste.",
     });
 });
 
@@ -243,24 +243,30 @@ test("live: the sample deck's slide, shape and text copied and pasted on other s
         const titled = shapes.find((shape) => shape.text !== undefined)!;
 
         await callTool(session, "copy", { slides: [first] });
-        const slide = await callTool(session, "paste", { slide: third });
+        const slide = await callTool(session, "paste", { shapes: { at: [{ slide: third }] } });
         assert.ok(slide.pasted !== undefined && "slides" in slide.pasted);
         const copy = slide.pasted.slides[0]!;
         assert.equal(copy.number, 4);
         assert.deepEqual(await slideIds(session), [first, second, third, copy.id, ...ids.slice(3)]);
 
         await callTool(session, "copy", { shapes: { at: [{ slide: second }], shapes: [titled.id] } });
-        const shape = await callTool(session, "paste", { slide: third });
+        const shape = await callTool(session, "paste", { shapes: { at: [{ slide: third }] } });
         assert.ok(shape.pasted !== undefined && "shapes" in shape.pasted);
         assert.ok("slide" in shape.pasted.shapes);
         assert.equal(shape.pasted.shapes.slide.id, third);
 
         const text = await callTool(session, "copy", { text: { at: [{ slide: second }, { shape: titled.id }] } });
         assert.ok(text.text.length > 0);
-        const box = await callTool(session, "paste", { slide: third });
+        const box = await callTool(session, "paste", { shapes: { at: [{ slide: third }] } });
         assert.ok(box.pasted !== undefined && "shapes" in box.pasted);
         assert.ok("selection" in box.pasted.shapes && "shapes" in box.pasted.shapes.selection);
         assert.equal(box.pasted.shapes.selection.text, text.text);
+
+        // The sample's slides have no speaker notes to paste among.
+        await assert.rejects(callTool(session, "paste", { shapes: { at: [{ notes: third }] } }), {
+            code: "not_pasted",
+            message: `Slide ${third}'s notes page isn't there: the slide has no notes.`,
+        });
 
         assert.deepEqual(await selectedNow(session), selection);
         for (let step = 0; step < 3; step++) await callTool(session, "undo", {});
