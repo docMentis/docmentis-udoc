@@ -22,6 +22,7 @@ format.
 | Email                       | `.eml`                                                                                                    | ✓    | ✓⁵   | PDF,&nbsp;SVG,&nbsp;PNG |
 | Rich Text Format            | `.rtf`                                                                                                    | ✓    | ✓⁸   | PDF,&nbsp;SVG,&nbsp;PNG |
 | OpenDocument Text           | `.odt`, `.ott`, `.fodt`                                                                                   | ✓    | ✓¹⁰  | PDF,&nbsp;SVG,&nbsp;PNG |
+| OpenDocument Spreadsheet    | `.ods`, `.ots`, `.fods`                                                                                   | ✓    | ✓¹¹  | PDF,&nbsp;SVG,&nbsp;PNG |
 | CSV                         | `.csv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | TSV                         | `.tsv`, `.tab`                                                                                            | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | PSV                         | `.psv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
@@ -75,10 +76,16 @@ format.
    reads in place.
 10. An OpenDocument text document saves as `.docx` and a template as `.dotx`,
     not in its own format. It is laid out as Word lays it out, so a page can
-    break where LibreOffice's doesn't. A shape drawn by its own outline draws
-    as a rectangle, its tracked changes show accepted, and its charts,
-    comments and grouped shapes don't open yet, nor does a document protected
-    by a password.
+    break where LibreOffice's doesn't. Its tracked changes show accepted, and
+    its comments don't open yet, nor does a document protected by a
+    password.
+11. An OpenDocument spreadsheet saves as `.xlsx` and a template as `.xltx`,
+    not in its own format. It is laid out as Excel lays it out, so a long
+    sheet can break its pages a row away from where LibreOffice does. Its
+    formulas show the values the file saved until they recalculate, and a
+    function Excel lacks keeps its saved value. A pie chart turns clockwise,
+    as Excel draws it, and a shape's gradient or hatch fills with its color.
+    A spreadsheet protected by a password doesn't open yet.
 
 [Extension documents](./extension-documents) describes the video, audio and web formats, and how to add your own.
 
@@ -97,7 +104,6 @@ needs them to last across an upgrade.
 
 ## Not supported today
 
-- OpenDocument spreadsheets, presentations and drawings (`.ods`, `.odp`,
-  `.odg`).
+- OpenDocument presentations and drawings (`.odp`, `.odg`).
 - HEIC, AVIF, ICO, TGA, PPM, HDR, EXR and QOI images.
 - MKV, AVI and WMV video, and DASH streams.

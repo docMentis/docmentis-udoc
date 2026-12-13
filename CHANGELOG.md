@@ -12,10 +12,15 @@ listed once, by package. Its major and minor version are those of the
 
 - An OpenDocument text document (`.odt`, a template `.ott`, a flat file
   `.fodt`) opens, as a Word document, laid out as Word lays it out, and
-  saves as `.docx` (a template as `.dotx`). Its charts, comments and
-  grouped shapes don't open yet, its tracked changes show accepted, and a
-  shape drawn by its own outline draws as a rectangle. OpenDocument spreadsheets, presentations
-  and drawings are recognised and refused until they load.
+  saves as `.docx` (a template as `.dotx`). Its comments don't open yet,
+  and its tracked changes show accepted.
+- An OpenDocument spreadsheet (`.ods`, a template `.ots`, a flat file
+  `.fods`) opens, as an Excel workbook, laid out as Excel lays it out, and
+  saves as `.xlsx` (a template as `.xltx`), with its formulas, comments,
+  validations, conditional formats, pictures, shapes and charts. A pie
+  chart turns clockwise, as Excel draws it, where LibreOffice turns its own
+  counterclockwise. OpenDocument presentations and drawings are recognised
+  and refused until they load.
 - A shape's shadow and pattern fill in a Word, PowerPoint or Excel 97–2003
   file are drawn where the file keeps them in its own records alone, as one
   saved by Office 97–2003 or another program does. A file Office 2007 or
