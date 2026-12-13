@@ -62,6 +62,8 @@ listed once, by package. Its major and minor version are those of the
     - `setSlidesLayout` is `setSlideLayout`.
     - The sheet commands `setSheetsState` and `setSheetsTabColor` are
       `setSheetState` and `setSheetTabColor`.
+    - The worksheet command `setMerges` is `setCellMerges`, and its
+      `GridMergeWrite` is `GridCellMergeWrite`.
     - The table command `replaceRow` is `updateRow`.
     - The text commands `bind`, `unbind` and `unwrap` are `bindText`,
       `unbindText` and `unwrapMarkup`.
