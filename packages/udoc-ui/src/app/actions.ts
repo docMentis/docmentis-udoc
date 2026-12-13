@@ -15,6 +15,7 @@ import type {
     SlideMasterSummary,
     StampIcon,
     StartError,
+    TimescaleUnit,
     UDocSearchScope,
     UDocType,
 } from "@docmentis/udoc-wasm";
@@ -99,6 +100,7 @@ export type Action =
     // The columns an open schedule's table can show, read as it opens; and
     // the reader's showing or hiding one, which the shell has told the engine.
     | { type: "SET_PROJECT_COLUMNS"; columns: readonly ProjectColumnChoice[] }
+    | { type: "SET_GANTT_TIMESCALE"; unit: TimescaleUnit | null }
     | { type: "SET_PROJECT_COLUMN_SHOWN"; field: string; shown: boolean }
     // The document's plane roster (a spreadsheet's sheet tabs) — count, active
     // plane, and each plane's name, tab colour, kind and whether it is very

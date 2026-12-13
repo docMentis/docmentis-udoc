@@ -29,6 +29,7 @@ import type {
     SlideMasterSummary,
     StampIcon,
     StartError,
+    TimescaleUnit,
     UDocSearchScope,
     UDocType,
 } from "@docmentis/udoc-wasm";
@@ -489,6 +490,7 @@ export type CommandId =
     | "hideCommentMarkup"
     | "newComment"
     | "formulaBar"
+    | "ganttTimescale"
     | "ganttBaseline"
     | "tableColumns";
 
@@ -697,6 +699,10 @@ export interface UIState {
     /** The columns an open schedule's table can show, and whether each does —
      *  the View tab's Columns. Empty for any other document. */
     projectColumns: readonly ProjectColumnChoice[];
+    /** The unit an open schedule's timescale counts in below, which the View
+     *  tab's Timescale marks; `null` until its Gantt has drawn a timescale,
+     *  and for any other document. */
+    ganttTimescale: TimescaleUnit | null;
     /** Each plane's tab colour as `#rrggbb`, indexed by plane — the sheet-tab
      *  colours. Empty with no document open; `null` for a tab in no colour, and
      *  `undefined` for one whose sheet the worker hasn't loaded yet. */
@@ -1305,6 +1311,7 @@ export const initialState: UIState = {
     planeNames: [],
     projectBaselines: [],
     projectColumns: [],
+    ganttTimescale: null,
     planeColors: [],
     planeChartsheets: [],
     planeVisibility: [],

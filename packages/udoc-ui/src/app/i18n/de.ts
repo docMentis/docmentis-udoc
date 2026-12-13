@@ -118,6 +118,7 @@ export const de: Messages = {
     "revisionDisplay.noMarkup": "Kein Markup",
     "revisionDisplay.original": "Original",
     "command.markupOptions": "Markup-Optionen",
+    "command.ganttTimescale": "Zeitskala",
     "command.ganttBaseline": "Basisplan",
     "command.tableColumns": "Spalten",
     "projectBaseline.none": "Keiner",
@@ -291,6 +292,12 @@ export const de: Messages = {
     "schedule.columnTotalFloat": "Gesamtpuffer",
     "schedule.columnStatus": "Status",
     "schedule.quarter": "Q{quarter}",
+    "schedule.timescaleHours": "Stunden",
+    "schedule.timescaleDays": "Tage",
+    "schedule.timescaleWeeks": "Wochen",
+    "schedule.timescaleMonths": "Monate",
+    "schedule.timescaleQuarters": "Quartale",
+    "schedule.timescaleYears": "Jahre",
 
     // Presentation
     "slideShow.end": "Ende der Präsentation. Zum Beenden klicken.",

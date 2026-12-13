@@ -64,8 +64,10 @@ listed once, by package. Its major and minor version are those of the
   planned dates, or any of the file's baselines. The View tab's Columns shows
   or hides the table's columns, and adds Predecessors, Resource Names,
   % Complete, Total Float and Status to ID, Name, Duration, Start and Finish.
-  Dragging a column title's right edge resizes the table's column. A schedule
-  can't be edited or saved yet.
+  Dragging a column title's right edge resizes the table's column, and a
+  double-click on it fits the column to its text. The View tab's Timescale
+  shows the Gantt's timescale in hours, days, weeks, months, quarters or
+  years. A schedule can't be edited or saved yet.
 
 #### Changed
 

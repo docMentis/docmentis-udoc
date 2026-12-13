@@ -1984,6 +1984,19 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             bandLeft.removeEventListener("contextmenu", onBandLeftMenu);
             bandCorner.removeEventListener("contextmenu", onCornerMenu);
         });
+        // A double-click on a schedule's column edge fits the column to its
+        // text, as both programs do: its title, which the band draws, the
+        // least it takes. Its first click armed a resize and released as a
+        // click, which selects nothing in a schedule's band.
+        const onBandTopDoubleClick = (ev: MouseEvent) => {
+            if (bandKind(s.getState()) !== "columns") return;
+            const field = boundaryUnder("column", bandPoint(ev))?.field;
+            if (field === undefined) return;
+            ev.preventDefault();
+            client.project.fitColumn(field, guideBands.columnTitleWidth(field) / lastScale);
+        };
+        bandTop.addEventListener("dblclick", onBandTopDoubleClick);
+        cleanups.push(() => bandTop.removeEventListener("dblclick", onBandTopDoubleClick));
         const onBandTopDown = onBandDown("column");
         const onBandLeftDown = onBandDown("row");
         const onBandTopMove = onBandMove("column");

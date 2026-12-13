@@ -42,9 +42,19 @@ heights, is in the engine's Project Layout doc.
   has its own bar. Shift turns the wheel sideways over it.
 - **The view's zoom**, the toolbar's, zooms both panes, text included.
 - **Ctrl+wheel over the Gantt zooms its timescale**: it sets the engine's day
-  width (`project.setDayWidth`, 0.25 to 200 points a day). The timescale's
-  start doesn't move with its zoom, so scaling the pane's x by the zoom's
-  ratio keeps the date under the pointer still.
+  width (`project.setDayWidth`, 0.05 to 960 points a day) with the pointer's
+  x. The engine lays the Gantt out again and scrolls its viewer so the date
+  under the pointer stays still, and the worker adopts that scroll as it does
+  a point zoom's. The pane doesn't scroll there itself: until the Gantt lays
+  out wider, the engine would clamp a zoom in's scroll to its old width.
+- **The View tab's Timescale** picks what the timescale counts in below:
+  Hours, Days, Weeks, Months, Quarters or Years, as MS Project's Timescale
+  list does. The engine picks the tiers from the zoom, so a pick sets the
+  zoom that shows its unit (`TIMESCALE_ZOOMS`, 480 points a day for hours to
+  0.12 for years), about the pane's middle as Ctrl+wheel zooms about the
+  pointer. The menu marks the unit the last timescale guide's lower tier
+  counts in (`ganttTimescale` in the store), so Ctrl+wheel moves the mark
+  too.
 - **Where the Gantt opens.** A status date can stretch the timescale years
   before the work. So on a schedule's first Gantt frame, the pane asks the
   engine where the view opens (`project.ganttOpening`): the Monday of the
@@ -74,6 +84,10 @@ The worker sends each viewer the guide of the plane it shows. Both bands are
   least, and lays out only the table again. The pane keeps its width: the
   table scrolls sideways inside it. A width isn't kept once the schedule
   closes, and a press on an edge without a drag does nothing.
+- **A double-click on a column title's edge fits the column** to its text,
+  as in both programs: `client.project.fitColumn` with the column's field and
+  its title's width, which the band measures, as the least it takes. The
+  engine measures the widest text of the rows the table shows.
 
 ## Selection
 
@@ -148,8 +162,8 @@ View tab.
 ## Not yet
 
 - **Hover in the Gantt.** A bar shows nothing more under the pointer.
-- **The timescale's zoom** has no control besides Ctrl+wheel, and each open
-  starts again at 20 points a day.
+- **The timescale's zoom** isn't kept: each open starts again at 20 points
+  a day. There's no zoom to fit the whole project in the pane yet.
 - **The panes keep in step through the store**, so they can show a frame
   apart. The engine's Project Layout doc keeps this open.
 - **Search** doesn't look inside collapsed rows.

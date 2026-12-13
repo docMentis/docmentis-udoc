@@ -9,6 +9,7 @@ import type {
     RevisionDisplayMode,
     SheetLayoutMode,
     StampIcon,
+    TimescaleUnit,
     UDocType,
 } from "@docmentis/udoc-wasm";
 import { allowsEdit, selectionEditKind } from "../geometry.js";
@@ -36,6 +37,7 @@ import type { Store } from "../framework/index.js";
 import type { Action } from "./actions.js";
 import type { Shortcut } from "./components/controls.js";
 import { COLUMN_TITLES } from "./components/GuideBands.js";
+import { TIMESCALE_ZOOMS } from "./components/GanttPane.js";
 import { annotationFormat, OFFICE_COMMENT_DOC_TYPES } from "./annotations.js";
 import { automates } from "./data-bindings.js";
 import { profileFor } from "./profiles.js";
@@ -87,6 +89,7 @@ import {
     ICON_PAGELESS_VIEW,
     ICON_REVISION_DISPLAY,
     ICON_TABLE_COLUMNS,
+    ICON_TIMESCALE,
     ICON_MARKUP_OPTIONS,
     ICON_REVISIONS,
     ICON_PREVIOUS_REVISION_GROUP,
@@ -200,6 +203,9 @@ export interface CommandContext {
     /** Whether the open schedule's table has columns to show or hide — the
      *  View tab's Columns is live for it. */
     projectColumns: boolean;
+    /** Whether the open schedule's Gantt has drawn its timescale — the View
+     *  tab's Timescale is live for it. */
+    ganttTimescale: boolean;
     /** Whether the open deck's or word document's Data panel can be opened —
      *  edit mode's Automation tab's Data shows for it. */
     dataPanel: boolean;
@@ -253,6 +259,7 @@ export function commandContext(state: UIState): CommandContext {
         revisionsPanel: state.docType === "wordprocessing" && panelOpenable(state, "revisions"),
         projectBaselines: state.projectBaselines.length > 0,
         projectColumns: state.projectColumns.length > 0,
+        ganttTimescale: state.ganttTimescale !== null,
         dataPanel: automates(state.docType) && panelOpenable(state, "data"),
         automation: state.automation,
         annotation: annotationFormat(state),
@@ -322,6 +329,7 @@ export type MenuAction =
     | { kind: "setRevisionDisplayMode"; mode: RevisionDisplayMode }
     | { kind: "setProjectBaseline"; project: string; shown: ProjectBaselineSource | null }
     | { kind: "setProjectColumnShown"; field: string; shown: boolean }
+    | { kind: "setGanttTimescale"; unit: TimescaleUnit }
     | { kind: "toggleRevisionFilter"; filter: RevisionFilter }
     | { kind: "startSlideShow"; fromCurrent: boolean }
     | { kind: "extension"; action: unknown };
@@ -681,6 +689,29 @@ function baselineMenu(choices: readonly ProjectBaselineChoice[]): readonly MenuI
         submenu: rows(choice),
         label: ["projectBaseline.named", { name: choice.name }],
         enabledWhen: whenReady,
+    }));
+}
+
+/** The View tab's Timescale's names for each unit a schedule's timescale
+ *  counts in below. */
+const TIMESCALE_LABELS: Readonly<Record<TimescaleUnit, MessageKey>> = {
+    hour: "schedule.timescaleHours",
+    day: "schedule.timescaleDays",
+    week: "schedule.timescaleWeeks",
+    month: "schedule.timescaleMonths",
+    quarter: "schedule.timescaleQuarters",
+    year: "schedule.timescaleYears",
+};
+
+/** The View tab's Timescale: each unit a schedule's timescale can count in
+ *  below, finest first, the one it counts in marked, and a pick zooming to
+ *  it — Ctrl+wheel over the Gantt zooms between them. */
+function timescaleMenu(shown: TimescaleUnit | null): readonly MenuItem[] {
+    return (Object.keys(TIMESCALE_ZOOMS) as TimescaleUnit[]).map((unit) => ({
+        action: { kind: "setGanttTimescale", unit },
+        label: TIMESCALE_LABELS[unit],
+        enabledWhen: whenReady,
+        activeWhen: () => shown === unit,
     }));
 }
 
@@ -1422,6 +1453,17 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         },
         shownWhen: (c) => c.layersPanel,
         enabledWhen: whenReady,
+    },
+    // What a schedule's timescale counts in below, hours to years: a pick
+    // zooms the Gantt to show it, a view setting that isn't saved.
+    ganttTimescale: {
+        id: "ganttTimescale",
+        label: "command.ganttTimescale",
+        icon: ICON_TIMESCALE,
+        group: "show",
+        labeled: true,
+        run: { kind: "menu", menu: (state) => timescaleMenu(state.ganttTimescale) },
+        enabledWhen: (c) => c.ready && c.ganttTimescale,
     },
     // Which baseline a schedule's Gantt draws under its bars: none, its
     // tasks' planned dates (P6's) or one of its baselines, for each project

@@ -345,6 +345,19 @@ export class GuideBands {
         return column && { index: column.index, start: column.start, pos: column.end, field: column.field };
     }
 
+    /** How wide a schedule's table column must be for its title to show
+     *  whole, CSS px, with the title's insets: the least a column fitted to
+     *  its text takes. 0 until the band can write titles. */
+    columnTitleWidth(field: string): number {
+        const ctx = this.#top.getContext("2d");
+        if (!ctx || !this.#text) return 0;
+        ctx.save();
+        ctx.font = `${labelSize(HEADER_TOP)}px ${UI_FONT}`;
+        const width = ctx.measureText(this.#text.columnTitle(field)).width;
+        ctx.restore();
+        return Math.ceil(width) + LABEL_INSET * 2;
+    }
+
     /**
      * The row-header track whose **bottom edge** sits within `tol` CSS px of
      * band-local `y` — the row-axis mirror of {@link columnBoundaryAt}.
@@ -642,6 +655,10 @@ const TIMESCALE_FORMATS: Readonly<
         upper: [{ weekday: "short", day: "numeric", month: "short" }, { day: "numeric" }],
         lower: [{ weekday: "short", day: "numeric" }, { weekday: "short" }, { weekday: "narrow" }],
     },
+    hour: {
+        upper: [{ hour: "numeric" }],
+        lower: [{ hour: "numeric" }, { hour: "numeric", hourCycle: "h23" }],
+    },
 };
 
 type TimescaleCell = TimescaleGuide["tiers"][number][number];
@@ -649,8 +666,8 @@ type TimescaleCell = TimescaleGuide["tiers"][number][number];
 /** The `Intl` formatters made so far, by locale and options. */
 const DATE_FORMATS = new Map<string, Intl.DateTimeFormat>();
 
-/** `date` written in `locale` by `options`, read as the calendar day it names
- *  wherever the reader is. */
+/** `date` written in `locale` by `options`, read as the calendar day and hour
+ *  it names wherever the reader is. */
 function formatDate(date: Date, locale: string, options: Intl.DateTimeFormatOptions): string {
     const key = `${locale} ${JSON.stringify(options)}`;
     let format = DATE_FORMATS.get(key);
@@ -661,13 +678,15 @@ function formatDate(date: Date, locale: string, options: Intl.DateTimeFormatOpti
     return format.format(date);
 }
 
-/** The day a timescale cell starts, from the engine's `YYYY-MM-DDThh:mm:ss`,
- *  as a UTC midnight; `null` for a date that doesn't read. */
+/** When a timescale cell starts, from the engine's `YYYY-MM-DDThh:mm:ss`, as
+ *  that time in UTC — an hour's start, else a midnight; `null` for a date
+ *  that doesn't read. */
 function cellDate(date: string): Date | null {
-    const match = /^(-?\d+)-(\d{2})-(\d{2})/.exec(date);
+    const match = /^(-?\d+)-(\d{2})-(\d{2})(?:T(\d{2}))?/.exec(date);
     if (!match) return null;
-    const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-    return Number.isNaN(day.getTime()) ? null : day;
+    const [, year, month, day, hour] = match;
+    const at = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour ?? 0)));
+    return Number.isNaN(at.getTime()) ? null : at;
 }
 
 /** The ways `cell` may be written, longest first — in the upper tier with

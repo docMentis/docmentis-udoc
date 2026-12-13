@@ -118,6 +118,7 @@ export const ko: Messages = {
     "revisionDisplay.noMarkup": "변경 내용 없음",
     "revisionDisplay.original": "원본",
     "command.markupOptions": "변경 내용 표시 옵션",
+    "command.ganttTimescale": "시간 눈금",
     "command.ganttBaseline": "기준 계획",
     "command.tableColumns": "열",
     "projectBaseline.none": "없음",
@@ -291,6 +292,12 @@ export const ko: Messages = {
     "schedule.columnTotalFloat": "총 여유 시간",
     "schedule.columnStatus": "상태",
     "schedule.quarter": "{quarter}분기",
+    "schedule.timescaleHours": "시간",
+    "schedule.timescaleDays": "일",
+    "schedule.timescaleWeeks": "주",
+    "schedule.timescaleMonths": "월",
+    "schedule.timescaleQuarters": "분기",
+    "schedule.timescaleYears": "연도",
 
     // Presentation
     "slideShow.end": "발표의 끝입니다. 클릭하면 끝납니다.",

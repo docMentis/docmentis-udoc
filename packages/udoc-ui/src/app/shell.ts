@@ -5008,6 +5008,9 @@ export function mountUIShell(
                 ganttPane.keepDates(() => client.project.setBaseline(action.project, action.shown));
                 store.dispatch({ type: "SET_PROJECT_BASELINE", project: action.project, shown: action.shown });
                 break;
+            case "setGanttTimescale":
+                ganttPane.setTimescale(action.unit);
+                break;
             case "setProjectColumnShown":
                 client.project.setColumnShown(action.field, action.shown);
                 store.dispatch({ type: "SET_PROJECT_COLUMN_SHOWN", field: action.field, shown: action.shown });

@@ -118,6 +118,7 @@ export const ru: Messages = {
     "revisionDisplay.noMarkup": "Без исправлений",
     "revisionDisplay.original": "Исходный документ",
     "command.markupOptions": "Параметры исправлений",
+    "command.ganttTimescale": "Шкала времени",
     "command.ganttBaseline": "Базовый план",
     "command.tableColumns": "Столбцы",
     "projectBaseline.none": "Нет",
@@ -291,6 +292,12 @@ export const ru: Messages = {
     "schedule.columnTotalFloat": "Общий резерв",
     "schedule.columnStatus": "Состояние",
     "schedule.quarter": "{quarter} кв.",
+    "schedule.timescaleHours": "Часы",
+    "schedule.timescaleDays": "Дни",
+    "schedule.timescaleWeeks": "Недели",
+    "schedule.timescaleMonths": "Месяцы",
+    "schedule.timescaleQuarters": "Кварталы",
+    "schedule.timescaleYears": "Годы",
 
     // Presentation
     "slideShow.end": "Конец показа. Щелкните для выхода.",

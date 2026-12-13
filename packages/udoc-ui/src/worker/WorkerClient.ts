@@ -1886,10 +1886,12 @@ export class WorkerClient {
         /**
          * Zoom the Gantt to `dayWidth` points a day: its timescale, not the
          * view's zoom, which its rows keep with the table's. The Gantt lays
-         * out again, every x along it scaled by the change. Fire-and-forget.
+         * out again, every x along it scaled by the change, and `viewer`,
+         * which shows it, scrolls so the date `x` CSS px across it stays
+         * there; its next frame brings the scroll. Fire-and-forget.
          */
-        setDayWidth: (dayWidth: number): void => {
-            this.#post({ type: "setDayWidth", dayWidth });
+        setDayWidth: (viewer: number, dayWidth: number, x: number): void => {
+            this.#post({ type: "setDayWidth", viewer, dayWidth, x });
         },
 
         /**
@@ -1900,6 +1902,16 @@ export class WorkerClient {
          */
         setColumnWidth: (field: string, width: number): void => {
             this.#post({ type: "setProjectColumnWidth", field, width });
+        },
+
+        /**
+         * Fit the table's column showing `field` to its widest text, as a
+         * double-click on its title's edge does, `atLeast` points wide: its
+         * title's width, which the host draws. A view setting, never saved.
+         * Fire-and-forget.
+         */
+        fitColumn: (field: string, atLeast: number): void => {
+            this.#post({ type: "fitProjectColumn", field, atLeast });
         },
 
         /**

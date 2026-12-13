@@ -118,6 +118,7 @@ export const ptBR: Messages = {
     "revisionDisplay.noMarkup": "Sem Marcação",
     "revisionDisplay.original": "Original",
     "command.markupOptions": "Opções de Marcação",
+    "command.ganttTimescale": "Escala de tempo",
     "command.ganttBaseline": "Linha de base",
     "command.tableColumns": "Colunas",
     "projectBaseline.none": "Nenhuma",
@@ -291,6 +292,12 @@ export const ptBR: Messages = {
     "schedule.columnTotalFloat": "Folga total",
     "schedule.columnStatus": "Status",
     "schedule.quarter": "T{quarter}",
+    "schedule.timescaleHours": "Horas",
+    "schedule.timescaleDays": "Dias",
+    "schedule.timescaleWeeks": "Semanas",
+    "schedule.timescaleMonths": "Meses",
+    "schedule.timescaleQuarters": "Trimestres",
+    "schedule.timescaleYears": "Anos",
 
     // Presentation
     "slideShow.end": "Fim da apresentação. Clique para sair.",

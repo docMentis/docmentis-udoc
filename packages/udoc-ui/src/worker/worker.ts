@@ -3066,9 +3066,12 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 break;
             }
             case "setDayWidth": {
-                // A schedule's Gantt alone: what else is open has none.
-                if (session?.docType() === "project") {
-                    session.project.setDayWidth(msg.dayWidth);
+                // A schedule's Gantt alone: what else is open has none. The
+                // engine scrolls the viewer showing it, whose scroll we adopt.
+                if (session?.docType() === "project" && viewers[msg.viewer]) {
+                    const before = session.viewState(msg.viewer);
+                    session.project.setDayWidth(msg.viewer, msg.dayWidth, msg.x);
+                    adoptScroll(session, msg.viewer, before);
                     scheduleFrame();
                 }
                 break;
@@ -3076,6 +3079,13 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             case "setProjectColumnWidth": {
                 // A schedule's table alone, which lays out again.
                 if (session?.docType() === "project" && session.project.setColumnWidth(msg.field, msg.width)) {
+                    scheduleFrame();
+                }
+                break;
+            }
+            case "fitProjectColumn": {
+                // A schedule's table alone, which lays out again.
+                if (session?.docType() === "project" && session.project.fitColumn(msg.field, msg.atLeast)) {
                     scheduleFrame();
                 }
                 break;

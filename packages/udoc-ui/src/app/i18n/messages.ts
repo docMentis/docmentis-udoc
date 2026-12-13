@@ -216,6 +216,9 @@ export interface Messages {
     "revisionDisplay.noMarkup": string;
     "revisionDisplay.original": string;
     "command.markupOptions": string;
+    /** Timescale — the View tab's menu of what a schedule's timescale counts
+     *  in, hours to years */
+    "command.ganttTimescale": string;
     "command.ganttBaseline": string;
     /** Columns — the View tab's menu of the columns a schedule's table shows */
     "command.tableColumns": string;
@@ -536,6 +539,14 @@ export interface Messages {
     /** Q{quarter} — a quarter of a year in a Gantt's timescale, `{quarter}`
      *  `1` to `4` */
     "schedule.quarter": string;
+    /** Hours to Years — what a schedule's timescale counts in below, in the
+     *  View tab's Timescale */
+    "schedule.timescaleHours": string;
+    "schedule.timescaleDays": string;
+    "schedule.timescaleWeeks": string;
+    "schedule.timescaleMonths": string;
+    "schedule.timescaleQuarters": string;
+    "schedule.timescaleYears": string;
 
     // Presentation
     /** End of presentation, click to exit. — over the black past a

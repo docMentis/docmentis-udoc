@@ -118,6 +118,7 @@ export const ja: Messages = {
     "revisionDisplay.noMarkup": "変更履歴/コメントなし",
     "revisionDisplay.original": "初版",
     "command.markupOptions": "変更履歴の表示オプション",
+    "command.ganttTimescale": "タイムスケール",
     "command.ganttBaseline": "基準計画",
     "command.tableColumns": "列",
     "projectBaseline.none": "なし",
@@ -291,6 +292,12 @@ export const ja: Messages = {
     "schedule.columnTotalFloat": "トータルフロート",
     "schedule.columnStatus": "ステータス",
     "schedule.quarter": "第{quarter}四半期",
+    "schedule.timescaleHours": "時間",
+    "schedule.timescaleDays": "日",
+    "schedule.timescaleWeeks": "週",
+    "schedule.timescaleMonths": "月",
+    "schedule.timescaleQuarters": "四半期",
+    "schedule.timescaleYears": "年",
 
     // Presentation
     "slideShow.end": "発表の最後です。クリックすると終了します。",

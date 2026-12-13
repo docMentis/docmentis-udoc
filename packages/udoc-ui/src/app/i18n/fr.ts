@@ -118,6 +118,7 @@ export const fr: Messages = {
     "revisionDisplay.noMarkup": "Aucune marque de révision",
     "revisionDisplay.original": "Original",
     "command.markupOptions": "Options des marques",
+    "command.ganttTimescale": "Échelle de temps",
     "command.ganttBaseline": "Planification initiale",
     "command.tableColumns": "Colonnes",
     "projectBaseline.none": "Aucune",
@@ -291,6 +292,12 @@ export const fr: Messages = {
     "schedule.columnTotalFloat": "Marge totale",
     "schedule.columnStatus": "État",
     "schedule.quarter": "T{quarter}",
+    "schedule.timescaleHours": "Heures",
+    "schedule.timescaleDays": "Jours",
+    "schedule.timescaleWeeks": "Semaines",
+    "schedule.timescaleMonths": "Mois",
+    "schedule.timescaleQuarters": "Trimestres",
+    "schedule.timescaleYears": "Années",
 
     // Presentation
     "slideShow.end": "Fin de la présentation. Cliquez pour quitter.",

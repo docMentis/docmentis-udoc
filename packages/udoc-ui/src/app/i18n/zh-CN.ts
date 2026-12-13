@@ -118,6 +118,7 @@ export const zhCN: Messages = {
     "revisionDisplay.noMarkup": "无标记",
     "revisionDisplay.original": "原始版本",
     "command.markupOptions": "标记选项",
+    "command.ganttTimescale": "时间刻度",
     "command.ganttBaseline": "比较基准",
     "command.tableColumns": "列",
     "projectBaseline.none": "无",
@@ -291,6 +292,12 @@ export const zhCN: Messages = {
     "schedule.columnTotalFloat": "总浮时",
     "schedule.columnStatus": "状态",
     "schedule.quarter": "第{quarter}季度",
+    "schedule.timescaleHours": "小时",
+    "schedule.timescaleDays": "天",
+    "schedule.timescaleWeeks": "周",
+    "schedule.timescaleMonths": "月",
+    "schedule.timescaleQuarters": "季度",
+    "schedule.timescaleYears": "年",
 
     // Presentation
     "slideShow.end": "演示结束，单击鼠标退出。",

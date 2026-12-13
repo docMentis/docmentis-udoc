@@ -1703,12 +1703,15 @@ export interface SlideLayoutIdRequest {
 
 /**
  * Zoom a schedule's Gantt to `dayWidth` points a day — its timescale, not the
- * view's zoom — laying the Gantt out again. Nothing for any other document;
- * the next opens at the engine's default. Latest-wins, fire-and-forget.
+ * view's zoom — laying the Gantt out again, and scroll `viewer`, which shows
+ * it, so the date `x` CSS px across it stays there. Nothing for any other
+ * document; the next opens at the engine's default. Fire-and-forget.
  */
 export interface SetDayWidthRequest {
     type: "setDayWidth";
+    viewer: number;
     dayWidth: number;
+    x: number;
 }
 
 /**
@@ -1721,6 +1724,16 @@ export interface SetProjectColumnWidthRequest {
     type: "setProjectColumnWidth";
     field: string;
     width: number;
+}
+
+/**
+ * Fit a schedule's table column showing `field` to its widest text,
+ * `atLeast` points wide: its title's width. Fire-and-forget.
+ */
+export interface FitProjectColumnRequest {
+    type: "fitProjectColumn";
+    field: string;
+    atLeast: number;
 }
 
 /**
@@ -2933,6 +2946,7 @@ export type WorkerRequest =
     | SlideIdRequest
     | SetDayWidthRequest
     | SetProjectColumnWidthRequest
+    | FitProjectColumnRequest
     | ProjectColumnsRequest
     | SetProjectColumnShownRequest
     | GanttOpeningRequest

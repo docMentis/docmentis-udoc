@@ -1,5 +1,6 @@
 import { EMPTY_SELECTION_CAPABILITIES, cssPxPerPt } from "../../geometry.js";
 import type { ContentPadding, PageGap, PageViewsFrame, RgbColor, SelectionState } from "../../geometry.js";
+import type { TimescaleUnit } from "@docmentis/udoc-wasm";
 import { subscribeSelector } from "../../framework/index.js";
 import type { Store } from "../../framework/index.js";
 import type { WorkerClient } from "../../worker/WorkerClient.js";
@@ -25,8 +26,21 @@ const GANTT_GAP: PageGap = { horizontal: 0, vertical: 0 };
 /** The timescale's zoom a schedule opens at, points a day — the engine's —
  *  and the least and most a Ctrl+wheel zooms it to. */
 const DEFAULT_DAY_WIDTH = 20;
-const MIN_DAY_WIDTH = 0.25;
-const MAX_DAY_WIDTH = 200;
+const MIN_DAY_WIDTH = 0.05;
+const MAX_DAY_WIDTH = 960;
+
+/** The View tab's Timescale settings, finest first: the zoom each sets,
+ *  points a day, at which the timescale's lower tier counts in its unit —
+ *  the engine's finest pair whose lower cells are 16 points wide at least,
+ *  years alone below quarters. */
+export const TIMESCALE_ZOOMS: Readonly<Record<TimescaleUnit, number>> = {
+    hour: 480,
+    day: DEFAULT_DAY_WIDTH,
+    week: 5,
+    month: 1.2,
+    quarter: 0.4,
+    year: 0.12,
+};
 
 /** The table's width, CSS px: at most this share of the panes at first, at
  *  least the narrowest a splitter leaves either pane. */
@@ -215,18 +229,13 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     }
 
     /** Zoom the timescale by `factor` about `x`, CSS px across the pane: the
-     *  date there stays there, as every x along the Gantt scales with it. */
+     *  engine lays the Gantt out again and scrolls it so the date there stays
+     *  there, its scroll coming back in the next frame. */
     function zoomTimescale(factor: number, x: number): void {
-        if (!store) return;
         const next = Math.min(MAX_DAY_WIDTH, Math.max(MIN_DAY_WIDTH, dayWidth * factor));
         if (next === dayWidth) return;
-        const ratio = next / dayWidth;
         dayWidth = next;
-        const at = x / scale(store.getState());
-        // Not clamped to the frame's width, which the next frame scales too.
-        scrollX = Math.max(0, (scrollX + at) * ratio - at);
-        client.project.setDayWidth(next);
-        sendViewport();
+        client.project.setDayWidth(viewer.index, next, x);
     }
 
     const onWheel = (ev: WheelEvent) => {
@@ -294,6 +303,12 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
             if (!store || store.getState().docGeneration !== generation) return;
             store.dispatch({ type: "SET_PROJECT_COLUMNS", columns });
         });
+    }
+
+    /** Zoom the timescale to the View tab's setting for `unit`, keeping the
+     *  date at the pane's middle where it is. */
+    function setTimescale(unit: TimescaleUnit): void {
+        zoomTimescale(TIMESCALE_ZOOMS[unit] / dayWidth, width / 2);
     }
 
     /** Run `change`, which lays the Gantt out again and may move its
@@ -524,6 +539,12 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
                 frame = next;
                 if (next.fresh) scrollX = next.scroll.x;
                 bands.render(next.guide, null, next.scale);
+                // The unit the timescale counts in below, which the View tab's
+                // Timescale marks.
+                if (next.guide?.type === "timescale" && store) {
+                    const unit = next.guide.tiers.at(-1)?.[0]?.unit ?? null;
+                    if (store.getState().ganttTimescale !== unit) store.dispatch({ type: "SET_GANTT_TIMESCALE", unit });
+                }
                 selection.render({ views: next.views, scale: next.scale });
                 renderScrollbar();
                 if (!opened && next.plane === GANTT_PLANE) openGantt();
@@ -561,5 +582,5 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         el.remove();
     }
 
-    return { el, mount, setBackdrop, setGuideColors, keepDates, destroy };
+    return { el, mount, setBackdrop, setGuideColors, keepDates, setTimescale, destroy };
 }

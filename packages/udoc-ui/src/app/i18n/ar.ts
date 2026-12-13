@@ -118,6 +118,7 @@ export const ar: Messages = {
     "revisionDisplay.noMarkup": "بلا علامات",
     "revisionDisplay.original": "النسخة الأصلية",
     "command.markupOptions": "خيارات العلامات",
+    "command.ganttTimescale": "المقياس الزمني",
     "command.ganttBaseline": "خط الأساس",
     "command.tableColumns": "الأعمدة",
     "projectBaseline.none": "بلا",
@@ -291,6 +292,12 @@ export const ar: Messages = {
     "schedule.columnTotalFloat": "إجمالي الفائض الزمني",
     "schedule.columnStatus": "الحالة",
     "schedule.quarter": "ر{quarter}",
+    "schedule.timescaleHours": "الساعات",
+    "schedule.timescaleDays": "الأيام",
+    "schedule.timescaleWeeks": "الأسابيع",
+    "schedule.timescaleMonths": "الأشهر",
+    "schedule.timescaleQuarters": "الأرباع",
+    "schedule.timescaleYears": "السنوات",
 
     // Presentation
     "slideShow.end": "نهاية العرض التقديمي. انقر للخروج.",

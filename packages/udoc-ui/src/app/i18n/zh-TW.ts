@@ -118,6 +118,7 @@ export const zhTW: Messages = {
     "revisionDisplay.noMarkup": "無標記",
     "revisionDisplay.original": "原稿",
     "command.markupOptions": "標記選項",
+    "command.ganttTimescale": "時間刻度",
     "command.ganttBaseline": "比較基準",
     "command.tableColumns": "欄",
     "projectBaseline.none": "無",
@@ -291,6 +292,12 @@ export const zhTW: Messages = {
     "schedule.columnTotalFloat": "總浮時",
     "schedule.columnStatus": "狀態",
     "schedule.quarter": "第{quarter}季",
+    "schedule.timescaleHours": "小時",
+    "schedule.timescaleDays": "天",
+    "schedule.timescaleWeeks": "週",
+    "schedule.timescaleMonths": "月",
+    "schedule.timescaleQuarters": "季",
+    "schedule.timescaleYears": "年",
 
     // Presentation
     "slideShow.end": "簡報結束，按一下即可結束。",
