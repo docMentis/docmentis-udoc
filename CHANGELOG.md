@@ -46,8 +46,9 @@ listed once, by package. Its major and minor version are those of the
   links were left out.
 - Project schedules open, view only: Microsoft Project's `.mpp` (Project 98
   and later) and XML, and Primavera P6's XER and XML. A schedule shows its
-  tasks in a table beside a Gantt chart. The Gantt scrolls sideways on its
-  own, and Ctrl+wheel over it zooms its timescale. A splitter between the two
+  tasks in a table beside a Gantt chart, its zoom control in the top toolbar.
+  The Gantt scrolls sideways on its own, and Ctrl+wheel over it zooms its
+  timescale. A splitter between the two
   sets the table's width. A click in either selects a row, a drag or
   Shift+click a run of rows, and the arrow keys move it. The triangle before
   a group's name collapses or expands the rows under it, as do the Left and

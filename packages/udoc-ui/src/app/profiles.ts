@@ -201,9 +201,9 @@ export interface DocProfile {
     pagedViewControls: boolean;
     /**
      * Where the view controls dock when the embedder names no placement: a
-     * grid document's in the status bar, beside its sheet tabs; the rest's
-     * floating over the pages. A placement the embedder names applies to
-     * every doc type.
+     * grid document's in the status bar, beside its sheet tabs; a schedule's
+     * in the top toolbar, clear of its Gantt; the rest's floating over the
+     * pages. A placement the embedder names applies to every doc type.
      */
     viewControlsPlacement: ViewControlsPlacement;
     /**
@@ -458,8 +458,8 @@ export const WORDPROCESSING_PROFILE: DocProfile = {
  * bars on a timescale (`GanttPane`). Viewed, not edited: its View tab picks
  * the baseline the Gantt draws, Search is its one side panel — a schedule has
  * no pages to thumbnail, and nothing yet to comment on — and its view
- * controls are zoom alone, in a scrolling grid like a sheet's, its bars
- * floating over it.
+ * controls are zoom alone, in the top toolbar, where they cover neither
+ * pane, over a scrolling grid like a sheet's, its bars floating over it.
  */
 export const PROJECT_PROFILE: DocProfile = {
     viewTabs: [viewTab("project")],
@@ -468,7 +468,7 @@ export const PROJECT_PROFILE: DocProfile = {
     rightPanels: ["search"],
     textEditing: false,
     pagedViewControls: false,
-    viewControlsPlacement: "floating",
+    viewControlsPlacement: "top-toolbar",
     pageArrangement: false,
     viewRotation: false,
     pageGapToggle: false,
