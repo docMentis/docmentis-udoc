@@ -6,7 +6,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/@docmentis/udoc-cli)](https://www.npmjs.com/package/@docmentis/udoc-cli)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](https://github.com/docMentis/docmentis-udoc)
 
-Convert Office documents to PDF, render pages as PNG or SVG, convert between compatible file formats, and inspect document page counts with a single command-line tool. Work with PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), email, images, and more in your terminal, shell scripts, and CI pipelines.
+Convert Office documents to PDF, render pages as PNG or SVG, convert between compatible file formats, and inspect document page counts with a single command-line tool. Work with PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), their 97–2003 files, OpenDocument, email, images, and more, 50+ document formats in all, in your terminal, shell scripts, and CI pipelines.
 
 The `udoc` command uses the same high-fidelity Rust/WebAssembly document engine as the docMentis Viewer, Editor, and Node.js package. It runs on its own: no browser, no udoc-server, and no separate document rendering service.
 
@@ -55,7 +55,7 @@ udoc --help
 
 ## Why udoc-cli?
 
-- **One tool, many document formats.** Use the same commands for PDFs, Office documents, text, tabular data, and images instead of maintaining a separate conversion tool for each format.
+- **One tool, many document formats.** Use the same commands for PDFs, Office documents old and new, OpenDocument files, text, tabular data, and images instead of maintaining a separate conversion tool for each format.
 - **High-fidelity output.** Use the same document layout and rendering engine that powers the interactive docMentis products.
 - **Easy to automate.** Compose commands with ordinary shell scripts, scheduled jobs, build pipelines, and existing automation tools.
 - **Flexible output.** Generate PDF documents, raster previews, vector images, and supported native or related document formats.

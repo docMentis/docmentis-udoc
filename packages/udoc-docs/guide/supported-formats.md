@@ -4,8 +4,11 @@ description: See which formats the docMentis viewer and editor open in the brows
 
 # Supported formats
 
-docMentis supports all these document formats. Edits save back to the original
-format.
+docMentis opens 70+ formats: PDF, Word, PowerPoint and Excel files, their
+97–2003 binary files, OpenDocument files and the rest of the documents below,
+and video, audio and web content through extension documents. Edits save back
+to the original format, or where a note says so, to its modern Office
+equivalent.
 
 | Format                      | Extension                                                                                                 | View | Edit | Export                  |
 | --------------------------- | --------------------------------------------------------------------------------------------------------- | ---- | ---- | ----------------------- |

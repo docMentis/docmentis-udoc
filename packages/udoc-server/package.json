@@ -1,7 +1,7 @@
 {
     "name": "@docmentis/udoc-server",
     "version": "0.9.2",
-    "description": "Self-hosted document server for PDF, Word, PowerPoint, Excel, and more. Document streaming, persistent storage, real-time collaboration, versioning, branching, merging, rendering, and document automation.",
+    "description": "Self-hosted document server for PDF, Word, PowerPoint, Excel, OpenDocument, and more. Document streaming, persistent storage, real-time collaboration, versioning, branching, merging, rendering, and document automation.",
     "keywords": [
         "document-server",
         "document-infrastructure",

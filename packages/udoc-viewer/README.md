@@ -4,7 +4,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@docmentis/udoc-viewer)](https://www.npmjs.com/package/@docmentis/udoc-viewer) [![npm downloads](https://img.shields.io/npm/dm/@docmentis/udoc-viewer)](https://www.npmjs.com/package/@docmentis/udoc-viewer) [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](https://github.com/docMentis/docmentis-udoc)
 
-Embed a high-fidelity JavaScript document viewer for PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), email, images, and more, with support for **50+ formats**. Give users rich document interaction, not just a preview: search and select text, annotate, comment, fill forms, and present slides without leaving your application.
+Embed a high-fidelity JavaScript document viewer for PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), their 97–2003 files, OpenDocument, email, images, video, and more, with support for **70+ formats**. Give users rich document interaction, not just a preview: search and select text, annotate, comment, fill forms, and present slides without leaving your application.
 
 The Viewer runs directly in the browser, powered by the docMentis Rust/WebAssembly document engine. No dedicated document processing server, Microsoft Office, or LibreOffice installation is required.
 
@@ -25,7 +25,7 @@ The Viewer runs directly in the browser, powered by the docMentis Rust/WebAssemb
 ## Why udoc-viewer?
 
 - **One viewer for many formats.** Integrate a single component instead of maintaining separate PDF, Office, image, and media viewers.
-- **High-fidelity rendering.** A purpose-built document model, layout and rendering engine handles PDF and modern Office formats without wrapping PDF.js, PDFium, or LibreOffice.
+- **High-fidelity rendering.** A purpose-built document model, layout and rendering engine handles PDF, Office formats old and new, and OpenDocument without wrapping PDF.js, PDFium, or LibreOffice.
 - **Rich interaction out of the box.** Give users a complete reading, annotation, commenting, form-filling, and presentation experience, rather than building document UI from scratch.
 - **PowerPoint presentation, not just slide previews.** Play slide transitions and animations, including Morph, and use a separate presenter view.
 - **Client-side by default.** Document processing runs in the browser in a web worker. Your application decides where files are stored and shared.
@@ -70,21 +70,23 @@ No commercial license key is needed to get started. Free use requires online aut
 
 ## Supported formats
 
-| Category                 | Examples                                                                     | Highlights                                                                      |
-| ------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| PDF                      | `.pdf`                                                                       | Page layout, annotations, interactive forms, layers and outlines                |
-| Word                     | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.rtf`, `.odt`                   | Paginated and pageless views, document structure, comments and revision display |
-| PowerPoint               | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`, `.ppt`, `.odp`, `.odg` | Charts, drawing effects, speaker notes and animated slide shows                 |
-| Excel                    | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.ods`                           | Worksheets, chartsheets, recalculated formulas and conditional formatting       |
-| Text and email           | `.txt`, `.md`, `.html`, `.eml`                                               | Text documents, rich content and email previews                                 |
-| Delimited data           | `.csv`, `.tsv`, `.psv`                                                       | Spreadsheet-style viewing                                                       |
-| Project schedules        | `.mpp`, `.xer`, `.xml`                                                       | A task table beside a Gantt chart, with baselines and critical paths            |
-| Images and graphics      | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF                               | Raster and vector graphics                                                      |
-| Media and web extensions | Audio, video, HLS, YouTube, Vimeo, Google Docs, Canva and web pages          | Integrated media and embedded web experiences                                   |
+| Category                 | Examples                                                                             | Highlights                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| PDF                      | `.pdf`                                                                               | Page layout, annotations, interactive forms, layers and outlines                           |
+| Word                     | `.docx`, `.docm`, `.dotx`, `.dotm`, `.rtf`                                           | Paginated and pageless views, document structure, comments and revision display            |
+| PowerPoint               | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`                                 | Charts, drawing effects, speaker notes and animated slide shows                            |
+| Excel                    | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`                                                   | Worksheets, chartsheets, recalculated formulas and conditional formatting                  |
+| Office 97–2003           | `.doc`, `.dot`, `.ppt`, `.pot`, `.pps`, `.xls`, `.xlt`                               | Word, PowerPoint and Excel binary files, read natively, with no conversion step            |
+| OpenDocument             | `.odt`, `.ods`, `.odp`, `.odg`, their templates and flat XML files                   | Text documents, spreadsheets, presentations and drawings, laid out as Office lays them out |
+| Text and email           | `.txt`, `.md`, `.html`, `.eml`                                                       | Text documents, rich content and email previews                                            |
+| Delimited data           | `.csv`, `.tsv`, `.psv`                                                               | Spreadsheet-style viewing                                                                  |
+| Project schedules        | `.mpp`, `.xer`, `.xml`                                                               | A task table beside a Gantt chart, with baselines and critical paths                       |
+| Images and graphics      | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF                                       | Raster and vector graphics                                                                 |
+| Media and web extensions | Audio, video, HLS and DASH streams, YouTube, Vimeo, Google Docs, Canva and web pages | Integrated media and embedded web experiences                                              |
 
 Native document formats are processed by the docMentis engine. Media and web integrations use the Viewer's extension mechanism; they do not necessarily support the same document APIs or export capabilities. You can also integrate your own document types and viewers.
 
-Password-protected PDFs, and Word, PowerPoint and Excel files, 97–2003 ones too, are supported. Microsoft Project and Primavera P6 schedules open view only.
+Password-protected PDFs, and Word, PowerPoint and Excel files, 97–2003 ones too, are supported. Office 97–2003, RTF and OpenDocument files save in the matching modern Office format. Microsoft Project and Primavera P6 schedules open view only.
 
 See the [complete supported-format matrix](https://www.docmentis.com/docs/guide/supported-formats) and [extension API guide](https://www.docmentis.com/docs/guide/extension-documents) for details.
 

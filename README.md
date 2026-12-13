@@ -2,7 +2,7 @@
 
 **Any document, right in your application.**
 
-Build document viewing, rich interaction, editing, collaboration, and automation into your applications with docMentis. Work with PDF, Word, PowerPoint, Excel, and more, powered by a single high-fidelity document engine built in Rust and WebAssembly.
+Build document viewing, rich interaction, editing, collaboration, and automation into your applications with docMentis. Work with PDF, Word, PowerPoint, Excel, their 97–2003 files, OpenDocument, and 70+ formats in all, powered by a single high-fidelity document engine built in Rust and WebAssembly.
 
 Embed a ready-to-use document viewer or editor that runs directly in the browser, with no dedicated document processing server required. Use the same engine in Node.js, command-line workflows, and optional self-hosted document services.
 
@@ -22,7 +22,7 @@ Embed a ready-to-use document viewer or editor that runs directly in the browser
 
 ## Why docMentis?
 
-- **One engine, many formats.** View PDF and modern Office documents without converting them to HTML or PDF first. The engine implements its own document model, layout, and rendering rather than wrapping PDF.js, LibreOffice, or a collection of format-specific libraries.
+- **One engine, many formats.** View PDF, Office documents, 97–2003 binary files included, and OpenDocument files without converting them to HTML or PDF first. The engine implements its own document model, layout, and rendering rather than wrapping PDF.js, LibreOffice, or a collection of format-specific libraries.
 - **More than a viewer.** Give users rich document interaction, including search, precise text selection, comments, PDF annotations, form filling, and full PowerPoint presentation capabilities.
 - **Native-format revision.** Edit supported documents and save changes in their original formats while preserving untouched content, rather than rebuilding the entire document.
 - **Collaboration built in.** Co-edit in real time, work offline, and merge changes on reconnection. Connect peers directly or use your own document server.
@@ -144,20 +144,23 @@ Use the Server when you need centralized document storage, streaming, remote col
 
 ## Supported formats
 
-The Viewer supports 50+ formats and content types, combining native document processing with media and web extensions.
+The Viewer supports 70+ formats and content types, combining native document processing with media and web extensions.
 
-| Category               | Examples                                                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| PDF                    | PDF                                                                                                                |
-| Word                   | DOCX, DOCM, DOTX, DOTM, DOC, RTF, ODT                                                                              |
-| PowerPoint             | PPTX, PPTM, POTX, POTM, PPSX, PPSM, PPT, ODP, ODG                                                                  |
-| Excel and tabular data | XLSX, XLSM, XLTX, XLTM, XLS, ODS, CSV, TSV, PSV                                                                    |
-| Text and email         | Plain text, Markdown, HTML, EML                                                                                    |
-| Project schedules      | Microsoft Project MPP and XML, Primavera P6 XER and XML                                                            |
-| Images and graphics    | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF                                                                     |
-| Media and extensions   | Video, audio, HLS, DASH, YouTube, Vimeo, Canva, web pages, Google Docs, Sheets and Slides, and custom integrations |
+| Category               | Formats                                                                                        |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
+| PDF                    | PDF                                                                                            |
+| Word                   | DOCX, DOCM, DOTX, DOTM, RTF                                                                    |
+| PowerPoint             | PPTX, PPTM, POTX, POTM, PPSX, PPSM                                                             |
+| Excel and tabular data | XLSX, XLSM, XLTX, XLTM, CSV, TSV, PSV                                                          |
+| Office 97–2003         | DOC, DOT, PPT, POT, PPS, XLS, XLT                                                              |
+| OpenDocument           | ODT, ODS, ODP, ODG, their templates OTT, OTS, OTP, OTG, and flat FODT, FODS, FODP, FODG        |
+| Text and email         | Plain text, Markdown, HTML, EML                                                                |
+| Project schedules      | Microsoft Project MPP and XML, Primavera P6 XER and XML                                        |
+| Images and graphics    | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF                                                 |
+| Video and audio        | MP4, M4V, MOV, WebM, MP3, M4A, AAC, WAV, Ogg, Opus, FLAC, HLS and DASH streams, YouTube, Vimeo |
+| Web and extensions     | Web pages, Canva, Google Docs, Sheets and Slides, and your own document types                  |
 
-Media and web integrations extend the interactive Viewer and are not native document formats supported by every runtime. Editing, saving, and export capabilities vary by format. Word, PowerPoint and Excel 97–2003 files (`.doc`, `.ppt`, `.xls`) and OpenDocument files (`.odt`, `.odp`, `.ods`) open, and save as `.docx`, `.pptx` and `.xlsx`. Project schedules open view only.
+Media and web integrations extend the interactive Viewer and are not native document formats supported by every runtime. Editing, saving, and export capabilities vary by format. Office 97–2003, RTF and OpenDocument files open and can be edited, and save in the matching modern Office format: a `.doc`, `.rtf` or `.odt` as `.docx`, an `.xls` or `.ods` as `.xlsx`, and a `.ppt`, `.odp` or `.odg` as `.pptx`. Project schedules open view only.
 
 See the [supported formats matrix](https://www.docmentis.com/docs/guide/supported-formats) for details and limitations.
 
@@ -165,10 +168,11 @@ See the [supported formats matrix](https://www.docmentis.com/docs/guide/supporte
 
 ### View, present, and interact
 
-- High-fidelity PDF, Word, PowerPoint, and Excel viewing, with thumbnails, outlines, layers, search, text selection, and copying.
+- High-fidelity PDF, Word, PowerPoint, Excel, and OpenDocument viewing, Office 97–2003 files included, with thumbnails, outlines, layers, search, text selection, and copying.
 - Word layout, spreadsheet formula recalculation, charts, and conditional formatting.
 - PowerPoint slideshow playback, transitions and animations including Morph, speaker notes, and presenter view.
 - Printing, downloading, PDF export, and configurable watermarks.
+- Video and audio playback, HLS and DASH streams included, and YouTube, Vimeo, Canva, Google, and web page embeds beside your documents.
 
 ### Annotate, comment, and review
 
@@ -179,6 +183,7 @@ See the [supported formats matrix](https://www.docmentis.com/docs/guide/supporte
 ### Edit and collaborate
 
 - Native-format editing of supported PDF, Word, PowerPoint, Excel, and image documents.
+- Editing of Office 97–2003, RTF, and OpenDocument files, saved in the matching modern Office format.
 - Format-specific editing tools for text, pages, shapes, cells, tables, and images.
 - Real-time co-editing with live selections, plus offline editing and merging on reconnection.
 - Peer-to-peer collaboration or remote collaboration through the optional Server.
