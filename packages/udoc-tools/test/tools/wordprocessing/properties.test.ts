@@ -198,10 +198,10 @@ test(
             const drawing = read.texts
                 .flatMap(({ blocks: all }) => all)
                 .flatMap((block) => ("drawings" in block ? (block.drawings ?? []) : []))[0]!;
-            const answer = await callTool(session, "read_shape_properties", { at, drawings: [drawing.id] });
-            assert.ok("drawings" in answer);
+            const answer = await callTool(session, "read_shape_properties", { at, shapes: [drawing.id] });
+            assert.ok("shapes" in answer);
             assert.deepEqual(
-                answer.drawings.map(({ id, kind, fill }) => ({ id, kind, fill })),
+                answer.shapes.map(({ id, kind, fill }) => ({ id, kind, fill })),
                 [{ id: drawing.id, kind: "picture", fill: "picture" }],
             );
         });

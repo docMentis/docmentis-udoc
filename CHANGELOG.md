@@ -175,28 +175,29 @@ listed once, by package. Its major and minor version are those of the
 
 #### Added
 
-- `set_cell_content` writes a block of a workbook sheet's cells, each as the
-  text typed into it in Excel: values, text and formulas, `null` leaving a
+- `set_sheet_cell_content` writes a block of a workbook sheet's cells, each as
+  the text typed into it in Excel: values, text and formulas, `null` leaving a
   cell and empty text clearing it, as one step to undo. Each cell keeps its
   format, the formulas reading the cells are calculated again, and it answers
-  with the block as `read_cells` reads it; a formula is written as typed, one
-  Excel wouldn't take included. It's the first tool that changes a
+  with the block as `read_sheet_cells` reads it; a formula is written as
+  typed, one Excel wouldn't take included. It's the first tool that changes a
   workbook's cells: the agent could only comment on them before.
-- `create_rows`, `create_columns`, `delete_rows` and `delete_columns` insert
-  and delete a workbook sheet's rows and columns, as Excel's Insert and
-  Delete Sheet Rows and Columns do, formulas following the cells they read.
-- `patch_cell_properties` sets how a block of a workbook sheet's cells look,
-  as Excel's Format Cells does: their number format, font, fill, borders and
-  alignment, in the fields `read_cell_properties` reads, laid over each
-  cell's own format. `clear_cell_properties` takes them back to the
+- `create_sheet_rows`, `create_sheet_columns`, `delete_sheet_rows` and
+  `delete_sheet_columns` insert and delete a workbook sheet's rows and
+  columns, as Excel's Insert and Delete Sheet Rows and Columns do, formulas
+  following the cells they read.
+- `patch_sheet_cell_properties` sets how a block of a workbook sheet's cells
+  look, as Excel's Format Cells does: their number format, font, fill, borders
+  and alignment, in the fields `read_sheet_cell_properties` reads, laid over
+  each cell's own format. `clear_sheet_cell_properties` takes them back to the
   workbook's default, as Clear Formats does. Each answers with the block as
-  `read_cell_properties` reads it.
-- `resize_columns` and `resize_rows` set a workbook sheet's columns'
+  `read_sheet_cell_properties` reads it.
+- `resize_sheet_columns` and `resize_sheet_rows` set a workbook sheet's columns'
   width and rows' height in points, as Excel's Column Width and Row Height
   do, or take them back to the sheet's, and answer with the sizes after.
-- `merge_cells` and `unmerge_cells` merge a block of a workbook sheet's
-  cells, as Excel's Merge Cells, Merge Across and Merge & Center do, and
-  take merges away, as Unmerge Cells does.
+- `merge_sheet_cells` and `unmerge_sheet_cells` merge a block of a workbook
+  sheet's cells, as Excel's Merge Cells, Merge Across and Merge & Center do,
+  and take merges away, as Unmerge Cells does.
 - `create_worksheet`, `rename_sheet`, `reorder_sheets`, `set_sheet_state` and
   `delete_sheets` insert, rename, move, hide and delete a workbook's sheets, as
   Excel's sheet tab does, formulas following a renamed sheet and referring
@@ -211,32 +212,34 @@ listed once, by package. Its major and minor version are those of the
   line styled from the deck's theme as PowerPoint styles one it inserts: a
   caption, a callout, or a diagram of boxes and arrows. Before, the agent
   could only fill a layout's placeholders and insert tables.
-- `set_column_width`, `merge_cells`, `unmerge_cells`, `patch_cell_properties`,
-  `patch_cell_borders`, `patch_row_properties` and `patch_table_properties`
-  set how a table in a presentation or a Word document looks: its columns'
-  widths, merged cells, its cells' fill, margins and borders, its rows'
-  height, and the parts its style marks out, as the editor's Table tab does.
-  In a Word document all but merging are tracked changes with `track`.
-  Before, every table kept the look Insert Table gave it.
+- `set_table_column_width`, `merge_table_cells`, `unmerge_table_cells`,
+  `patch_table_cell_properties`, `patch_table_cell_borders`,
+  `patch_table_row_properties` and `patch_table_properties` set how a table in
+  a presentation or a Word document looks: its columns' widths, merged cells,
+  its cells' fill, margins and borders, its rows' height, and the parts its
+  style marks out, as the editor's Table tab does. In a Word document all but
+  merging are tracked changes with `track`. Before, every table kept the look
+  Insert Table gave it.
 - A table read, in `read_slides` and `read_text`, gives its merged cells as
   `merges`.
 - A tool for each edit command the engine has, named after it, so the agent
   can make every edit the editor makes:
-    - Tables: `set_cell_properties`, `set_row_properties` and
-      `set_table_properties` set a table's look whole; `clear_cell_text`,
-      `replace_cells` and `update_row` empty cells, paste a block of cells and
-      copy a row.
+    - Tables: `set_table_cell_properties`, `set_table_row_properties` and
+      `set_table_properties` set a table's look whole;
+      `clear_table_cell_text`, `replace_table_cells` and `update_table_row`
+      empty cells, paste a block of cells and copy a row.
     - Shapes: `translate_shapes`, `scale_shapes`, `rotate_shapes`,
       `flip_shapes`, `reorder_shapes`, `group_shapes`, `ungroup_shapes`,
       `align_shapes`, `distribute_shapes` and `set_shape_placeholder` arrange a
-      slide's shapes; `set_shape_adjust_values`, `adjust_shape_handle`,
+      slide's shapes, and all but the last the shapes in a Word drawing's
+      group; `set_shape_adjust_values`, `adjust_shape_handle`,
       `set_text_warp_adjust_values` and `adjust_text_warp_handle` tune an
       outline's shape and a WordArt warp, on a slide or a Word document's
       drawings.
-    - Word drawings: `set_drawing_placement`, `set_drawing_extents`, `set_drawing_wrap_distance`,
-      `set_drawing_locks`, `move_drawing` and `move_drawing_anchor` set how one stands
-      in the text, its size, its distance from the text and its locks, and
-      move it or its anchor.
+    - Word drawings: `set_drawing_placement`, `set_drawing_extents`,
+      `set_drawing_wrap_distance`, `set_drawing_locks`, `move_drawing` and
+      `move_drawing_anchor` set how one stands in the text, its size, its
+      distance from the text and its locks, and move it or its anchor.
     - Text: `step_font_size` makes text a size bigger or smaller.
     - Slide sections: `create_slide_section`, `rename_slide_section`,
       `reorder_slide_sections` and `delete_slide_sections`.
@@ -260,15 +263,18 @@ listed once, by package. Its major and minor version are those of the
       `translate_objects`, `rotate_objects`, `scale_objects`,
       `transform_objects`, `align_objects`, `distribute_objects`,
       `reorder_objects`, `group_objects`, `ungroup_objects`,
-      `set_object_nonstroking_style`, `set_object_stroking_style`, `delete_objects`); their
-      annotations (`insert_annotations`, `set_annotation_rich_contents`,
-      `update_annotations`, `translate_annotations`, `resize_annotations`,
-      `reorder_annotations`, `delete_annotations`); and their forms
-      (`list_form_fields`, `fill_acro_form_fields`,
-      `update_acro_form_fields`).
+      `set_object_nonstroking_style`, `set_object_stroking_style`,
+      `delete_objects`); their annotations (`insert_annotations`,
+      `set_annotation_rich_contents`, `update_annotations`,
+      `translate_annotations`, `resize_annotations`, `reorder_annotations`,
+      `delete_annotations`); and their forms (`list_form_fields`,
+      `fill_acro_form_fields`, `update_acro_form_fields`).
     - Images, which no tool edited before: `duplicate_pages`,
       `reorder_pages`, `rotate_pages`, `flip_pages`, `crop_page`,
       `resize_page` and `delete_pages`.
+- The table and text tools reach a table shape in a Word drawing, as a
+  slide's table pasted in is, and `read_text` gives its cells, each by the
+  path the text tools take.
 - `undo` and `redo` work in a PDF and an image too.
 - `find_text` gives a PDF match's boxes on its page, which a highlight
   takes; `read_pages` gives each annotation's id, color, fill, opacity, line
@@ -285,13 +291,19 @@ listed once, by package. Its major and minor version are those of the
   `set_shape_transform`, `set_shapes_hidden` `set_shape_hidden`,
   `set_shapes_fill` `set_shape_fill`, `patch_shapes_line` `set_shape_line`,
   `patch_shapes_text_body_properties` `patch_shape_text_body_properties`,
-  `set_shapes_geometry` `set_shape_geometry`, `add_table_rows` `insert_rows`,
-  `add_table_columns` `insert_columns`, `delete_table_rows` `delete_rows`,
-  `delete_table_columns` `delete_columns`, `bind_table_rows` `bind_rows`,
-  `refresh_data` `apply_data`, `set_paragraph_style` `apply_paragraph_style`,
-  `add_comment` `insert_comment`, `add_comment_reply` `insert_comment_reply`
-  and `set_comment_resolved` `set_comment_status`. A tool composing several
+  `set_shapes_geometry` `set_shape_geometry`, `add_table_rows`
+  `insert_table_rows`, `add_table_columns` `insert_table_columns`,
+  `bind_table_rows` `bind_rows`, `refresh_data` `apply_data`,
+  `set_paragraph_style` `apply_paragraph_style`, `add_comment`
+  `insert_comment`, `add_comment_reply` `insert_comment_reply` and
+  `set_comment_resolved` `set_comment_status`. A tool composing several
   commands keeps a name for what it does.
+- A sheet's and a table's row, column and cell tools name their domain, so
+  no name stands for both: the table tools' `patch_cell_character_properties`
+  is `patch_table_cell_character_properties` and
+  `patch_cell_paragraph_properties` `patch_table_cell_paragraph_properties`;
+  a workbook's `read_cells` is `read_sheet_cells` and `read_cell_properties`
+  `read_sheet_cell_properties`.
 - The binding tools name their domain, as the engine's commands do, a tool
   for each:
     - `rebind` is `rebind_text`, `rebind_rows` and `rebind_slides`.
@@ -308,6 +320,16 @@ listed once, by package. Its major and minor version are those of the
       `delete_row_binding_otherwise` and `delete_slide_binding_otherwise`.
     - Each refuses a binding place of another domain, naming the tool that
       takes it. The slides' tools are a deck's alone.
+- A Word document's shape tools take `shapes`, as a slide's do, in place of
+  `drawings`: a drawing's id for the drawing whole, or the id of a shape in
+  its group, which they reach now. `read_shape_properties` and
+  `render_shapes` answer with `shapes` in Word too. The tools setting how a
+  drawing stands in the text, `set_drawing_*`, `move_drawing` and
+  `move_drawing_anchor`, keep `drawings`.
+- `set_shape_transform` answers with `shapes`, the shape as the read gives it,
+  in place of `shape`, and places a shape in a Word drawing's group too. The
+  tools arranging shapes refuse a Word drawing whole as `whole_drawing`: the
+  text places it.
 - A Word document's tracked changes are revisions in the tools' names and
   fields, as the engine calls them; their descriptions say both words:
     - `list_tracked_changes` is `list_revisions`, its `changes`

@@ -9,14 +9,8 @@ import { addressIn } from "../text/office.ts";
 import { type OfficeShapes, countOf, shapesIn } from "./office.ts";
 
 /** Shapes of an Office document as they show, each a picture of it on its page, cropped to what it paints. */
-export function renderShapes<
-    Address extends z.ZodRawShape,
-    Code extends string,
-    Named extends "shapes" | "drawings",
-    Noun extends "slide" | "page",
->(
+export function renderShapes<Address extends z.ZodRawShape, Code extends string, Noun extends "slide" | "page">(
     office: OfficeShapes<Address, Code, z.ZodRawShape, z.ZodRawShape> & {
-        readonly named: Named;
         readonly pages: { readonly noun: Noun };
     },
 ) {
@@ -31,7 +25,7 @@ export function renderShapes<
     });
     const output = z.object({
         ...keyed(
-            office.named,
+            "shapes",
             z
                 .array(shown)
                 .describe(
@@ -67,8 +61,8 @@ export function renderShapes<
             const areas = await settled(context, () => office.areas(session, address));
             if (!areas) throw new ToolError("not_laid_out", office.unlaid);
             const shapes = areas.map((area) => shapePicture(session, office, area));
-            // What `named`'s field holds, which a field named at run time hides from the compiler.
-            return { ...keyed(office.named, shapes), ...substitutionsOf(session) } as z.output<typeof output>;
+            // What the field holds, which a generic office hides from the compiler.
+            return { ...keyed("shapes", shapes), ...substitutionsOf(session) } as z.output<typeof output>;
         },
     });
 }

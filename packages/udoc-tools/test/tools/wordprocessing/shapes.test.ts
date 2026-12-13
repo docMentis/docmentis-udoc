@@ -20,8 +20,8 @@ import { callTool } from "../../../src/call.ts";
 import { blocksOf, drawingsOf } from "../../../src/text.ts";
 import { ToolError } from "../../../src/error.ts";
 import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
-import { live, withSample } from "../../live.ts";
-import { VERSION, documentSession, executing, firstSection, paragraph, shape } from "../../model.ts";
+import { live, liveCase, withCase, withSample } from "../../live.ts";
+import { VERSION, documentSession, executing, firstSection, group, paragraph, shape } from "../../model.ts";
 
 // A preset's definition is the engine's, read with no session.
 initSync({ module: readFileSync(new URL(bundledWasmUrl)) });
@@ -70,11 +70,11 @@ const at = { at: [{ section: "section0" }] as SectionTextPath };
 
 test("each drawing's tree takes its own command, all one step", async () => {
     const { session, commands, steps } = document();
-    await callTool(session, "set_shape_hidden", { ...at, drawings: ["pic"], hidden: true });
-    await callTool(session, "set_shape_fill", { ...at, drawings: ["box", "pic", "box"], fill: "background1" });
-    await callTool(session, "set_shape_line", { ...at, drawings: ["pic"], color: "text1", width: 1 });
-    await callTool(session, "patch_shape_text_body_properties", { ...at, drawings: ["box"], insetLeft: 0 });
-    await callTool(session, "set_shape_geometry", { ...at, drawings: ["pic"], geometry: "ellipse" });
+    await callTool(session, "set_shape_hidden", { ...at, shapes: ["pic"], hidden: true });
+    await callTool(session, "set_shape_fill", { ...at, shapes: ["box", "pic", "box"], fill: "background1" });
+    await callTool(session, "set_shape_line", { ...at, shapes: ["pic"], color: "text1", width: 1 });
+    await callTool(session, "patch_shape_text_body_properties", { ...at, shapes: ["box"], insetLeft: 0 });
+    await callTool(session, "set_shape_geometry", { ...at, shapes: ["pic"], geometry: "ellipse" });
     const fill = { solid: { base: { scheme: "background1" }, transforms: [] } };
     assert.deepEqual(edits(commands), [
         onDrawing(1, { setShapeHidden: { ids: ["p"], hidden: true } }),
@@ -106,8 +106,8 @@ test("each drawing's tree takes its own command, all one step", async () => {
 
 test("drawings are turned and flipped, each drawing's tree its own command, all one step", async () => {
     const { session, commands, steps } = document();
-    await callTool(session, "rotate_shapes", { ...at, drawings: ["box", "pic"], angle: -90 });
-    await callTool(session, "flip_shapes", { ...at, drawings: ["pic"], axis: "horizontal" });
+    await callTool(session, "rotate_shapes", { ...at, shapes: ["box", "pic"], angle: -90 });
+    await callTool(session, "flip_shapes", { ...at, shapes: ["pic"], axis: "horizontal" });
     assert.deepEqual(edits(commands), [
         onDrawing(0, { rotateShapes: { ids: ["t"], angle: -Math.PI / 2 } }),
         onDrawing(1, { rotateShapes: { ids: ["p"], angle: -Math.PI / 2 } }),
@@ -118,7 +118,7 @@ test("drawings are turned and flipped, each drawing's tree its own command, all 
 
 test("drawings are deleted with the text each is in, the last first, as one step", async () => {
     const { session, commands, steps } = document();
-    assert.deepEqual(await callTool(session, "delete_shapes", { ...at, drawings: ["box", "pic", "box"] }), {
+    assert.deepEqual(await callTool(session, "delete_shapes", { ...at, shapes: ["box", "pic", "box"] }), {
         deleted: 2,
         version: VERSION,
     });
@@ -140,21 +140,51 @@ test("a section or a drawing there isn't, or a picture's text, is refused, namin
         });
     };
     await refused(
-        callTool(session, "delete_shapes", { ...at, drawings: ["box", "x", "y"] }),
-        "no_drawing",
-        /^Section section0's text has no drawing with the id x, y\.$/u,
+        callTool(session, "delete_shapes", { ...at, shapes: ["box", "x", "y"] }),
+        "no_shape",
+        /^Section section0's text has no drawing or shape with the id x, y\.$/u,
     );
     await refused(
-        callTool(session, "set_shape_hidden", { at: [{ section: "section9" }], drawings: ["box"], hidden: true }),
+        callTool(session, "set_shape_hidden", { at: [{ section: "section9" }], shapes: ["box"], hidden: true }),
         "no_section",
         /section9/u,
     );
     await refused(
-        callTool(session, "patch_shape_text_body_properties", { ...at, drawings: ["box", "pic"], wrap: true }),
+        callTool(session, "patch_shape_text_body_properties", { ...at, shapes: ["box", "pic"], wrap: true }),
         "no_text",
         /^Drawing pic is a picture, which has no text\.$/u,
     );
     assert.deepEqual(commands, []);
+});
+
+test("shapes in a drawing's group take their drawing's command, by their own ids, and the drawing whole isn't arranged", async () => {
+    const grouped = {
+        paragraph: {
+            properties: { props: [] },
+            spans: [
+                drawing(
+                    "grp",
+                    group("g", "Group 1", shape("a", "Box A", { line: null }), shape("b", "Box B", { line: null })),
+                ),
+            ],
+        },
+    } as unknown as TextBlock;
+    const { session, commands, steps } = executing(documentSession([[grouped]]));
+    await callTool(session, "rotate_shapes", { ...at, shapes: ["a", "b"], angle: 90 });
+    await callTool(session, "reorder_shapes", { ...at, shapes: ["a"], order: "front" });
+    await callTool(session, "set_shape_fill", { ...at, shapes: ["b"], fill: "accent1" });
+    await callTool(session, "delete_shapes", { ...at, shapes: ["a"] });
+    const [turned, reordered, filled, deleted] = edits(commands);
+    assert.deepEqual(turned, onDrawing(0, { rotateShapes: { ids: ["a", "b"], angle: Math.PI / 2 } }));
+    assert.deepEqual(Object.keys(reordered as object), ["editDrawing"]);
+    assert.deepEqual(Object.keys(filled as object), ["editDrawing"]);
+    assert.deepEqual(deleted, onDrawing(0, { deleteShapes: { ids: ["a"] } }));
+    assert.equal(steps.length, 4);
+    await assert.rejects(
+        callTool(session, "translate_shapes", { ...at, shapes: ["grp", "b"], dx: 1, dy: 1 }),
+        (error: unknown) => error instanceof ToolError && error.code === "whole_drawing",
+    );
+    assert.equal(commands.length, 4);
 });
 
 test("live: a picture outlined, cropped to an ellipse and hidden, another deleted, then undone", live, async () => {
@@ -177,21 +207,21 @@ test("live: a picture outlined, cropped to an ellipse and hidden, another delete
 
         await callTool(session, "set_shape_line", {
             at: [{ section }],
-            drawings: [first],
+            shapes: [first],
             color: "#1F4E79",
             width: 2,
         });
-        await callTool(session, "set_shape_geometry", { at: [{ section }], drawings: [first], geometry: "ellipse" });
-        const properties = await callTool(session, "read_shape_properties", { at: [{ section }], drawings: [first] });
-        assert.ok("drawings" in properties);
-        assert.equal(properties.drawings[0]!.geometry, "ellipse");
-        await callTool(session, "set_shape_hidden", { at: [{ section }], drawings: [first], hidden: true });
+        await callTool(session, "set_shape_geometry", { at: [{ section }], shapes: [first], geometry: "ellipse" });
+        const properties = await callTool(session, "read_shape_properties", { at: [{ section }], shapes: [first] });
+        assert.ok("shapes" in properties);
+        assert.equal(properties.shapes[0]!.geometry, "ellipse");
+        await callTool(session, "set_shape_hidden", { at: [{ section }], shapes: [first], hidden: true });
         assert.deepEqual(
             [tree(first).properties.line?.width, tree(first).properties.line?.fill, tree(first).nonVisual.hidden],
             [2, { solid: { base: { sRgb: { r: 0x1f, g: 0x4e, b: 0x79 } }, transforms: [] } }, true],
         );
         assert.deepEqual(tree(first).properties.geometry, { preset: { preset: "ellipse", adjustValues: [] } });
-        assert.deepEqual(await callTool(session, "delete_shapes", { at: [{ section }], drawings: [second] }), {
+        assert.deepEqual(await callTool(session, "delete_shapes", { at: [{ section }], shapes: [second] }), {
             deleted: 1,
             version: session.frontier(),
         });
@@ -212,7 +242,7 @@ test("live: a picture turned, flipped and its outline tuned, then undone", live,
             .blocks.flatMap((block) => ("paragraph" in block ? block.paragraph.spans : []))
             .flatMap((span) => ("drawing" in span ? [span.drawing.id] : []));
         const was = story();
-        const on = { at: [{ section }] as SectionTextPath, drawings: [first!] };
+        const on = { at: [{ section }] as SectionTextPath, shapes: [first!] };
         const turned = await callTool(session, "rotate_shapes", { ...on, angle: 15 });
         assert.ok("drawings" in turned);
         assert.equal(turned.drawings[0]!.rotation, 15);
@@ -220,8 +250,8 @@ test("live: a picture turned, flipped and its outline tuned, then undone", live,
         await callTool(session, "set_shape_geometry", { ...on, geometry: "roundRect" });
         const adjust = async () => {
             const answer = await callTool(session, "read_shape_properties", on);
-            assert.ok("drawings" in answer);
-            return answer.drawings[0]!.adjust;
+            assert.ok("shapes" in answer);
+            return answer.shapes[0]!.adjust;
         };
         // A picture's outline is its crop's, and takes adjust values as a shape's does.
         await callTool(session, "set_shape_adjust_values", { ...on, adjust: { adj: 40000 } });
@@ -246,9 +276,11 @@ test(
             const was = story();
             const on = { at: [{ section }] as SectionTextPath, drawings: [first!] };
             const settings = async () => {
-                const answer = await callTool(session, "read_shape_properties", on);
-                assert.ok("drawings" in answer);
-                const { placement, wrapDistance, locks } = answer.drawings[0]!;
+                const answer = await callTool(session, "read_shape_properties", { at: on.at, shapes: on.drawings });
+                assert.ok("shapes" in answer);
+                const [shape] = answer.shapes;
+                assert.ok(shape && "placement" in shape);
+                const { placement, wrapDistance, locks } = shape;
                 return { placement, wrapDistance, locks };
             };
             assert.equal((await settings()).placement, "inline");
@@ -351,13 +383,91 @@ test(
                 Math.abs(now.x! - stood.x!) <= 0.1 && Math.abs(now.y! - stood.y!) <= 0.1,
                 JSON.stringify([stood, now]),
             );
-            const properties = await callTool(session, "read_shape_properties", on);
-            assert.ok("drawings" in properties);
-            const placement = properties.drawings[0]!.placement;
+            const properties = await callTool(session, "read_shape_properties", { at: on.at, shapes: [id] });
+            assert.ok("shapes" in properties);
+            const [shape] = properties.shapes;
+            assert.ok(shape && "placement" in shape);
+            const { placement } = shape;
             assert.ok(typeof placement === "object");
             assert.equal(placement.vertical?.from, "page");
 
             for (let i = 0; i < 3; i++) await callTool(session, "undo", {});
+            assert.deepEqual(story(), was);
+        });
+    },
+);
+
+const GROUPED = "docx/awery_888_00008363/document.docx";
+
+test(
+    "live: shapes in a drawing's scaled group moved, placed, aligned, grouped and taken apart, each as asked, then undone",
+    liveCase(GROUPED),
+    async () => {
+        await withCase(GROUPED, async (session) => {
+            const { section } = await firstSection(session);
+            const at = [{ section }] as SectionTextPath;
+            const story = () => session.wordprocessing.model.root.section(section).story()!;
+            const was = story();
+            const group = async () => {
+                const { blocks } = await firstSection(session);
+                const found = blocks.flatMap((block) => block.drawings ?? []).find(({ kind }) => kind === "group")!;
+                return { id: found.id, shapes: found.shapes! };
+            };
+            const { id: drawing, shapes: before } = await group();
+            const box = (id: string, shapes: typeof before) => {
+                const { x, y, width, height } = shapes.find((one) => one.id === id)!;
+                return [x!, y!, width!, height!] as const;
+            };
+            const near = (a: readonly number[], b: readonly number[]) =>
+                assert.ok(
+                    a.every((value, i) => Math.abs(value - b[i]!) <= 0.1),
+                    JSON.stringify([a, b]),
+                );
+            const [first, second, third] = [before[0]!.id, before[1]!.id, before[2]!.id];
+
+            // Moved by page points, though the group's child space is scaled.
+            const moved = await callTool(session, "translate_shapes", { at, shapes: [first, second], dx: 36, dy: -12 });
+            assert.ok("drawings" in moved);
+            assert.deepEqual(
+                moved.drawings.map(({ id }) => id),
+                [drawing],
+            );
+            for (const id of [first, second]) {
+                const [x, y, width, height] = box(id, before);
+                near(box(id, moved.drawings[0]!.shapes!), [x + 36, y - 12, width, height]);
+            }
+
+            // Put at a place on the page, and sized there.
+            await callTool(session, "set_shape_transform", { at, shape: third, x: 100, y: 600, width: 50 });
+            near(box(third, (await group()).shapes), [100, 600, 50, box(third, before)[3]]);
+
+            const aligned = await callTool(session, "align_shapes", { at, shapes: [second, third], edge: "left" });
+            assert.ok("drawings" in aligned);
+            const [left] = aligned.drawings;
+            assert.ok(Math.abs(box(second, left!.shapes!)[0] - box(third, left!.shapes!)[0]) <= 0.1);
+
+            // Grouped within the drawing's group, then taken apart, each shape staying where it stood.
+            const standing = (await group()).shapes;
+            await callTool(session, "group_shapes", { at, shapes: [first, second] });
+            const nested = (await group()).shapes.find((one) => one.kind === "group")!;
+            assert.deepEqual(
+                nested.shapes!.map(({ id }) => id),
+                [first, second],
+            );
+            await callTool(session, "ungroup_shapes", { at, shapes: [nested.id] });
+            const apart = (await group()).shapes;
+            for (const id of [first, second]) near(box(id, apart), box(id, standing));
+
+            const refused = async (input: object, code: string) =>
+                await assert.rejects(
+                    callTool(session, "translate_shapes", { at, ...input, dx: 1, dy: 1 } as never),
+                    (error: unknown) => error instanceof ToolError && error.code === code,
+                );
+            // A drawing whole stands where the text places it, and a shape with it isn't side by side.
+            await refused({ shapes: [drawing] }, "whole_drawing");
+            await refused({ shapes: [first, drawing] }, "whole_drawing");
+
+            for (let i = 0; i < 5; i++) await callTool(session, "undo", {});
             assert.deepEqual(story(), was);
         });
     },

@@ -32,8 +32,8 @@ agent already holds, an id or a range, and crop to it.
   saying where to go on.
 
 The names are the noun the editing tools use: a Word drawing is a shape to
-the shape tools, so it renders with `render_shapes`, its address naming it
-under `drawings`. Text is one model on a slide and in Word, so `render_text`
+the shape tools, so it renders with `render_shapes`, its address naming it,
+or a shape in its group, under `shapes`. Text is one model on a slide and in Word, so `render_text`
 renders both, a shape's text or a cell's on a slide.
 
 ## The crop

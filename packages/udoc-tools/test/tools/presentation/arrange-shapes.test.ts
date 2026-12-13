@@ -23,6 +23,12 @@ import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
 import { executing, group, shape, slidesSession, tableFrame } from "../../model.ts";
 
+/** `answer`, a shape tool's on a slide: the shapes it answers with, not a Word document's drawings. */
+function onSlide<Answer extends object>(answer: Answer): Extract<Answer, { shapes: unknown }> {
+    assert.ok("shapes" in answer);
+    return answer as Extract<Answer, { shapes: unknown }>;
+}
+
 // A preset's definition is the engine's, read with no session.
 initSync({ module: readFileSync(new URL(bundledWasmUrl)) });
 
@@ -221,7 +227,9 @@ test("live: shapes arranged, grouped, moved in a turned group and taken apart, t
             (await callTool(session, "read_slides", { from: 2, to: 2 })).slides[0]!.shapes.map(({ id }) => id);
 
         const first = boxes({ shapes: slide.shapes });
-        const moved = boxes(await callTool(session, "translate_shapes", { at, shapes: [title, box], dx: 10, dy: 20 }));
+        const moved = boxes(
+            onSlide(await callTool(session, "translate_shapes", { at, shapes: [title, box], dx: 10, dy: 20 })),
+        );
         for (const id of [title, box]) {
             const [x, y, width, height] = first[id]!;
             assert.deepEqual(moved[id], [x! + 10, y! + 20, width, height], id);
@@ -232,26 +240,32 @@ test("live: shapes arranged, grouped, moved in a turned group and taken apart, t
         // Sized about its center, which stays where it is.
         const [x, y, width, height] = moved[box]! as [number, number, number, number];
         const scaled = boxes(
-            await callTool(session, "scale_shapes", { at, shapes: [box], sx: 2, sy: 0.5, anchor: "center" }),
+            onSlide(await callTool(session, "scale_shapes", { at, shapes: [box], sx: 2, sy: 0.5, anchor: "center" })),
         );
         assert.deepEqual(scaled[box], [x - width / 2, y + height / 4, width * 2, height / 2]);
-        const left = await callTool(session, "align_shapes", { at, shapes: [title, box], edge: "left" });
+        const left = onSlide(await callTool(session, "align_shapes", { at, shapes: [title, box], edge: "left" }));
         assert.equal(left.shapes[0]!.x, left.shapes[1]!.x);
-        const right = await callTool(session, "align_shapes", { at, shapes: [title], edge: "right", toSlide: true });
+        const right = onSlide(
+            await callTool(session, "align_shapes", { at, shapes: [title], edge: "right", toSlide: true }),
+        );
         assert.equal(right.shapes[0]!.x! + right.shapes[0]!.width!, 960);
         await callTool(session, "reorder_shapes", { at, shapes: [title], order: "back" });
         assert.equal((await ids())[0], title);
 
-        const grouped = await callTool(session, "group_shapes", { at, shapes: [title, box] });
+        const grouped = onSlide(await callTool(session, "group_shapes", { at, shapes: [title, box] }));
         const group = grouped.shapes[0]!;
         assert.equal(group.kind, "group");
         await callTool(session, "scale_shapes", { at, shapes: [group.id], sx: 2, sy: 0.5 });
         await callTool(session, "rotate_shapes", { at, shapes: [group.id], angle: 90 });
         // Moved by slide points, however the group it's in is turned and sized.
-        const [before] = (await callTool(session, "translate_shapes", { at, shapes: [box], dx: 0, dy: 0 })).shapes;
-        const [after] = (await callTool(session, "translate_shapes", { at, shapes: [box], dx: 10, dy: -4 })).shapes;
+        const [before] = onSlide(
+            await callTool(session, "translate_shapes", { at, shapes: [box], dx: 0, dy: 0 }),
+        ).shapes;
+        const [after] = onSlide(
+            await callTool(session, "translate_shapes", { at, shapes: [box], dx: 10, dy: -4 }),
+        ).shapes;
         assert.ok(Math.abs(after!.x! - before!.x! - 10) < 0.05 && Math.abs(after!.y! - before!.y! + 4) < 0.05);
-        const freed = await callTool(session, "ungroup_shapes", { at, shapes: [group.id] });
+        const freed = onSlide(await callTool(session, "ungroup_shapes", { at, shapes: [group.id] }));
         assert.deepEqual(freed.shapes.map(({ id }) => id).sort(), [box, title].sort());
         assert.ok(!(await ids()).includes(group.id));
 

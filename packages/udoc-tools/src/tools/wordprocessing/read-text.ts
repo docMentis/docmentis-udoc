@@ -1,5 +1,7 @@
 import type {
     ParagraphStyleSummary,
+    ShapeGroup,
+    ShapeNode,
     TableCellRef,
     TextDrawing,
     TextFloatingWrap,
@@ -55,7 +57,7 @@ import {
 } from "../../read-properties.ts";
 import { type PageArea, type ShapeArea, textAreas } from "../../render.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
-import { shapeIdOf } from "../../shapes.ts";
+import { findShape, shapeIdOf } from "../../shapes.ts";
 import { blocksOf, drawingsIn, drawingsOf, type PlacedBlock, storyUnits } from "../../text.ts";
 import { type ParagraphName, pageParagraphProperties, paragraphProperties } from "../../text-properties.ts";
 import { gridOf, type MergeRead } from "../../table.ts";
@@ -114,7 +116,7 @@ export interface WordTableRead extends TableRead<WordTextRead>, OnPages {
 type BlockRead = WordParagraphRead | WordTableRead;
 
 /** A shape of a drawing in the text, as read: as every doc type reads a shape. */
-type DrawnShapeRead = ShapeRead<WordTextRead>;
+export type DrawnShapeRead = ShapeRead<WordTextRead>;
 
 /**
  * A picture or a shape in the text, as read: its shape, as every doc type
@@ -142,14 +144,31 @@ export const wordText: z.ZodType<WordTextRead> = z
 /** What a drawing's shape's text is, as read. */
 const shapeText = wordText.optional().describe("A text box's text. Absent for one that says nothing.");
 
+/**
+ * What a table shape in a drawing holds, as read, as a slide's table pasted
+ * into the document is: its rows' bindings, its merges and its cells, each a
+ * text, its path ending `{ table, row, column }` by the shape's id. A getter,
+ * which zod reads once the text is defined.
+ */
+function tableShapeFields() {
+    return {
+        rowBindings,
+        merges,
+        get cells(): z.ZodOptional<z.ZodArray<z.ZodArray<z.ZodType<WordTextRead>>>> {
+            return z.array(z.array(wordText)).optional().describe(CELLS);
+        },
+    };
+}
+
 /** What a group's shapes are, as read: a getter's, which zod reads once they're all defined. */
 const SHAPES = "A group's shapes, back to front.";
 
-const drawnShape: z.ZodType<DrawnShapeRead> = z
+export const drawnShape: z.ZodType<DrawnShapeRead> = z
     .object({
         ...shapeFields,
         ...boxFields,
         text: shapeText,
+        ...tableShapeFields(),
         get shapes(): z.ZodOptional<z.ZodArray<z.ZodType<DrawnShapeRead>>> {
             return z.array(drawnShape).optional().describe(SHAPES);
         },
@@ -172,7 +191,12 @@ const pageFields = {
 /** A picture or a shape in a Word document's text, as read. */
 export const wordDrawing = z.object({
     ...shapeFields,
-    id: z.string().describe("Its id: a step's `drawing`, and one of the shape tools' `drawings`."),
+    id: z
+        .string()
+        .describe(
+            "Its id: a step's `drawing`, one of the drawing tools' `drawings`, and, for the drawing whole, one of " +
+                "the shape tools' `shapes`, which take a shape in its group by the shape's own id.",
+        ),
     page: pageFields.page.describe(
         "The page it stands on, counting from 1, as Print Layout lays the document out. Absent, with `x` and " +
             "`y`, for one the read doesn't place: in a header, a footer, a note or a cell.",
@@ -193,6 +217,7 @@ export const wordDrawing = z.object({
         ),
     behindText: z.literal(true).optional().describe("Whether a floating one is behind the text. Absent for in front."),
     text: shapeText,
+    ...tableShapeFields(),
     get shapes(): z.ZodOptional<z.ZodArray<z.ZodType<DrawnShapeRead>>> {
         return z.array(drawnShape).optional().describe(SHAPES);
     },
@@ -585,22 +610,41 @@ export function wordTextPropertiesRead(
     return reader.properties(story, at, reader.laidAt(at).laid, stretch);
 }
 
-/** Table `id` in the text `at` reaches, as read_text reads it now: a block of the text. */
-export function wordTableRead(session: WasmSession, at: ReadTextPath, id: string): WordTableRead {
+/**
+ * Table `id` in the text `at` reaches, as read_text reads it now: a block of
+ * the text, or a table shape in a drawing in it, as read among its drawing's
+ * shapes.
+ */
+export function wordTableRead(session: WasmSession, at: ReadTextPath, id: string): WordTableRead | DrawnShapeRead {
     const { story } = readTextAt(session, at);
-    const placed = story && blocksOf(story).find(({ block }) => "table" in block && block.table.table.id === id);
-    if (!story || !placed) throw new Error(`The text has no table ${id}.`);
+    if (!story) throw new Error(`The text has no table ${id}.`);
     const reader = readerAt(session, at);
-    return reader.block(story, at, placed, reader.laidAt(at).laid) as WordTableRead;
+    const placed = blocksOf(story).find(({ block }) => "table" in block && block.table.table.id === id);
+    if (placed) return reader.block(story, at, placed, reader.laidAt(at).laid) as WordTableRead;
+    const held = drawnShapeIn(story, id);
+    const drawing = held && reader.drawingIn(story, at, held.placed.drawing.id);
+    const shape = drawing && (held.whole ? drawing : shapeReadIn(drawing.shapes ?? [], id));
+    if (!shape) throw new Error(`The text has no table ${id}.`);
+    return shape;
+}
+
+/** Shape `id` among `shapes`, as read, and those of the groups among them. */
+function shapeReadIn(shapes: readonly DrawnShapeRead[], id: string): DrawnShapeRead | undefined {
+    for (const shape of shapes) {
+        const found = shape.id === id ? shape : shapeReadIn(shape.shapes ?? [], id);
+        if (found) return found;
+    }
+    return undefined;
 }
 
 /**
- * Drawings `ids` in the text `at` reaches, read for their properties now, as
- * the body's layout lays them out, each by its drawing's id. One the layout
- * doesn't lay out, one deeper than a cell or a text box in the body, with
- * those set on it alone.
+ * Shapes `ids` in the text `at` reaches, read for their properties now, as
+ * the body's layout lays them out, each by the id given: a drawing's, for the
+ * drawing whole, or a shape's in its group. One the layout doesn't lay out,
+ * one deeper than a cell or a text box in the body, with those set on it
+ * alone.
  */
-export function wordDrawingsPropertiesRead(
+export function wordShapesPropertiesRead(
     session: WasmSession,
     at: SectionTextPath,
     ids: readonly string[],
@@ -608,8 +652,8 @@ export function wordDrawingsPropertiesRead(
     const { story } = sectionTextAt(session, at);
     const reader = readerAt(session, at);
     return ids.map((id) => {
-        const read = story && reader.drawingProperties(story, at, id);
-        if (!read) throw new Error(`The text has no drawing ${id}.`);
+        const read = story && reader.shapeProperties(story, at, id);
+        if (!read) throw new Error(`The text has no drawing or shape ${id}.`);
         return read;
     });
 }
@@ -631,11 +675,12 @@ export function wordTextAreas(
 }
 
 /**
- * Where drawings `ids` in the text `at` reaches paint on their pages, as
- * render_shapes renders them, each by its drawing's id. Undefined where the
- * body's layout doesn't lay them out: in a cell or a text box.
+ * Where shapes `ids` in the text `at` reaches paint on their pages, as
+ * render_shapes renders them, each by the id given: a drawing's, or a
+ * shape's in its group. Undefined where the body's layout doesn't lay them
+ * out: in a cell or a text box.
  */
-export function wordDrawingsAreas(
+export function wordShapesAreas(
     session: WasmSession,
     at: SectionTextPath,
     ids: readonly string[],
@@ -644,8 +689,8 @@ export function wordDrawingsAreas(
     const { story } = sectionTextAt(session, at);
     const reader = readerAt(session, at);
     return ids.map((id) => {
-        const area = story && reader.drawingArea(story, at, id);
-        if (!area) throw new Error(`The text has no drawing ${id}.`);
+        const area = story && reader.shapeArea(story, at, id);
+        if (!area) throw new Error(`The text has no drawing or shape ${id}.`);
         return area;
     });
 }
@@ -847,31 +892,34 @@ class Reader {
     }
 
     /**
-     * Drawing `id` in `story`, the text `at` reaches, read for its properties
+     * Shape `id` in `story`, the text `at` reaches, read for its properties
      * by its id, as the body's layout lays it out where it's in the body's
-     * own text. Undefined for one `story` hasn't.
+     * own text: a drawing whole, with how it stands in the text, or a shape in
+     * one. Undefined for one `story` hasn't.
      */
-    drawingProperties(story: TextStory, at: SectionTextPath, id: string): DrawingPropertiesRead | undefined {
-        const drawing = drawingsOf(story).find((placed) => placed.drawing.id === id);
-        if (!drawing) return undefined;
-        const laid = at.length === 1 ? this.#layout?.drawing(at[0].section, drawing.offset) : undefined;
+    shapeProperties(story: TextStory, at: SectionTextPath, id: string): DrawingPropertiesRead | undefined {
+        const found = drawnShapeIn(story, id);
+        if (!found) return undefined;
+        const { placed, node, whole } = found;
+        const laid = at.length === 1 ? this.#layout?.drawing(at[0].section, placed.offset) : undefined;
         return {
-            ...shapePropertiesOf(drawing.drawing.tree.root, laid?.shapes, this.#reading.colors),
+            ...shapePropertiesOf(node, laid?.shapes, this.#reading.colors),
             id,
-            ...drawingSettingsOf(drawing.drawing),
+            ...(whole ? drawingSettingsOf(placed.drawing) : {}),
         };
     }
 
     /**
-     * Where drawing `id` in `story`, the text `at` reaches, paints on its
-     * page, as render_shapes renders it. Undefined for a drawing it hasn't.
+     * Where shape `id` in `story`, the text `at` reaches, paints on its page,
+     * as render_shapes renders it: a drawing whole, or a shape in one.
+     * Undefined for one `story` hasn't.
      */
-    drawingArea(story: TextStory, at: SectionTextPath, id: string): ShapeArea | undefined {
-        const drawing = drawingsOf(story).find((placed) => placed.drawing.id === id);
-        if (!drawing) return undefined;
-        const laid = at.length === 1 ? this.#layout?.drawing(at[0].section, drawing.offset) : undefined;
-        const root = shapeIdOf(drawing.drawing.tree.root);
-        const [placement, ink] = [laid?.shapes.placement(root), laid?.shapes.ink(root)];
+    shapeArea(story: TextStory, at: SectionTextPath, id: string): ShapeArea | undefined {
+        const found = drawnShapeIn(story, id);
+        if (!found) return undefined;
+        const laid = at.length === 1 ? this.#layout?.drawing(at[0].section, found.placed.offset) : undefined;
+        const shape = shapeIdOf(found.node);
+        const [placement, ink] = [laid?.shapes.placement(shape), laid?.shapes.ink(shape)];
         return laid && placement && ink ? { id, n: laid.page, rect: lifted(ink, placement[1]) } : { id };
     }
 
@@ -916,8 +964,9 @@ class Reader {
                     body && laid && boxLaid(laid, shape, body),
                     fitOf(body),
                 ),
-            // A drawing in a Word document holds no table: a text box's text does.
-            cells: () => [],
+            // A table shape, as a slide's table pasted in is: its cells' text by their path, which the body's
+            // layout doesn't lay out where the tools find it.
+            cells: (shape, table) => cellsRead(table, shape, at, (cell, path) => this.text(cell, path)),
         };
         const shape = shapeRead(tree.root, laid?.shapes, reading);
         return {
@@ -992,6 +1041,27 @@ function styleOf(paragraph: TextParagraph, named: Map<string, string | undefined
     for (const property of paragraph.properties.props) {
         if ("styleRef" in property)
             return named.has(property.styleRef) ? named.get(property.styleRef) : property.styleRef;
+    }
+    return undefined;
+}
+
+/**
+ * The drawing in `story` that holds shape `id`, and the shape: the drawing
+ * whole where `id` is its own or its root's, else a shape in it, a group's,
+ * with the groups it's in, outermost first, the drawing's root among them.
+ * Undefined for one `story` hasn't.
+ */
+export function drawnShapeIn(
+    story: TextStory,
+    id: string,
+):
+    | { placed: { drawing: TextDrawing; offset: number }; node: ShapeNode; whole: boolean; groups: ShapeGroup[] }
+    | undefined {
+    for (const placed of drawingsOf(story)) {
+        const { root } = placed.drawing.tree;
+        if (placed.drawing.id === id || shapeIdOf(root) === id) return { placed, node: root, whole: true, groups: [] };
+        const found = "group" in root ? findShape(root.group, id) : undefined;
+        if (found) return { placed, node: found.node, whole: false, groups: found.groups };
     }
     return undefined;
 }

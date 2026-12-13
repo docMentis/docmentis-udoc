@@ -170,6 +170,7 @@ test("live: a slide's shapes and its title, each cropped to it on the slide", li
         });
         assert.ok("shapes" in answer);
         for (const one of answer.shapes) {
+            assert.ok("slide" in one);
             assert.equal(one.slide, 2);
             assert.ok(one.image && one.rect && one.rect.width <= 960 && one.rect.height <= 540);
         }

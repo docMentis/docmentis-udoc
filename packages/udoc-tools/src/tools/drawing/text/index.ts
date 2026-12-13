@@ -26,7 +26,6 @@ import { unbindText } from "./unbind-text.ts";
 
 export { readTextProperties } from "./read-text-properties.ts";
 export { renderText } from "./render-text.ts";
-export { applyParagraphStyle } from "./apply-paragraph-style.ts";
 
 /**
  * The text tools of an Office document of `office`'s doc type, one for each
@@ -35,8 +34,8 @@ export { applyParagraphStyle } from "./apply-paragraph-style.ts";
  * `insert_text`, `delete_text` and `replace_text`, then the character
  * properties patched, stepped and cleared, the paragraph properties patched
  * and cleared, and the paragraphs indented.
- * `apply_paragraph_style`, the `applyParagraphStyle` of a document with
- * styles, is its own.
+ * `apply_paragraph_style`, the `applyParagraphStyle` a Word document's text
+ * alone has, is Word's own.
  */
 export function textTools<
     Address extends z.ZodRawShape,

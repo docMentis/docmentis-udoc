@@ -15,7 +15,7 @@ Status: proposed. Built so far:
 - read_text, replacing read_document, with each laid-out block's page, a
   drawing's place on its page, and reading by `pages`; a note's mark is its
   id, `[^0-2]`, its number as shown being the layout's.
-- read_cells.
+- read_sheet_cells.
 - read_slides and read_text giving text, tables and shapes alike, as
   [Tools Reads](tools-reads.md) has it: every text with its `at` and its
   paragraphs, each with its range.
@@ -35,7 +35,7 @@ Status: proposed. Built so far:
   chartsheet whole. Its column letters and row numbers wait for the engine to
   draw them; the UI draws its own.
 - read_text_properties and read_shape_properties in a presentation and a
-  Word document, list_styles, and read_cell_properties in a workbook, as
+  Word document, list_styles, and read_sheet_cell_properties in a workbook, as
   [Tools Properties](tools-properties.md) has them.
 - render_shapes and render_text in a presentation and a Word document, as
   [Tools Rendering](tools-rendering.md) has them: a Word drawing renders with
@@ -115,9 +115,9 @@ layout, **R** rendering.
 | 1 Context      | get_editor_state **M+L**                                                       | get_editor_state **M+L**                                                       | get_editor_state **M+L**                  | get_editor_state **M+L**              | get_editor_state **M**                |
 | 2 Orient       | get_structure **M**                                                            | get_structure **M+L**                                                          | get_structure **M**                       | get_structure **M**                   | get_structure **M**                   |
 | 3 Locate       | find_text **M**                                                                | find_text **M+L**                                                              | find_text **M**                           | find_text **L**                       |                                       |
-| 4 Read         | read_slides **M+L**, read_charts **M**                                         | read_text **M+L**, read_pages **L**, read_charts **M**                         | read_cells **M**, read_charts **M**       | read_pages **L**, read_form **M+L**   |                                       |
-| 5 Properties   | read_text_properties **M+L**, read_shape_properties **M+L**                    | read_text_properties **M+L**, read_shape_properties **M+L**, list_styles **M** | read_cell_properties **M+L**              |                                       |                                       |
-| 6 Geometry     | read_slides                                                                    | read_text, read_pages                                                          | read_cell_properties                      | read_pages                            | get_structure                         |
+| 4 Read         | read_slides **M+L**, read_charts **M**                                         | read_text **M+L**, read_pages **L**, read_charts **M**                         | read_sheet_cells **M**, read_charts **M** | read_pages **L**, read_form **M+L**   |                                       |
+| 5 Properties   | read_text_properties **M+L**, read_shape_properties **M+L**                    | read_text_properties **M+L**, read_shape_properties **M+L**, list_styles **M** | read_sheet_cell_properties **M+L**        |                                       |                                       |
+| 6 Geometry     | read_slides                                                                    | read_text, read_pages                                                          | read_sheet_cell_properties                | read_pages                            | get_structure                         |
 | 7 See          | render_slides **R**, render_shapes **R**, render_text **R**, render_rect **R** | render_pages **R**, render_text **R**, render_shapes **R**, render_rect **R**  | render_range **R**, render_drawings **R** | render_pages **R**, render_rect **R** | render_image **R**, render_rect **R** |
 | 8 Keep current | the reads, again                                                               | the reads, again                                                               | the reads, again                          | the reads, again                      | the reads, again                      |
 
@@ -131,7 +131,7 @@ A tool's verb says what it takes; its noun says what it gives.
   list_slide_layouts.
 - **find**: what matches a query: find_text.
 - **read**: a part of the document, by its place or its address: its content
-  (read_slides, read_cells), or its properties where the noun says so
+  (read_slides, read_sheet_cells), or its properties where the noun says so
   (read_shape_properties).
 - **render**: a part as pixels: whole pages (render_slides), elements
   (render_shapes) or an area of a page (render_rect).
@@ -151,21 +151,23 @@ what_changed, deferred, would be the one exception: list_changes would fit,
 but in a Word document "changes" are its tracked changes.
 
 An editing tool that runs one engine command is named after it, the
-command's name in snake case: ReorderSlides is reorder_slides, CreateRows
-create_rows, InsertRows (a table's) insert_rows, InsertComment
+command's name in snake case: ReorderSlides is reorder_slides, InsertComment
 insert_comment. Every edit command gets such a tool, so the agent's verbs are
-the engine's. A tool that composes several commands, or one of several tools
-running the same command in its own way, keeps a name for what it does:
-insert_text, delete_text and find_and_replace_text beside replace_text,
-insert_shape and insert_table beside InsertShapes, a workbook's merge_cells
-beside SetCellMerges. A table's merge_cells runs MergeCells, and is named for it.
-A binding tool names its domain, as its command does: unbind_rows runs
-UnbindRows, create_text_binding_option CreateTextBindingOption, and
-rebind_text the editor's RebindText, by SetMarkup.
+the engine's. A tool on a sheet's or a table's rows, columns or cells names its
+domain, as a workbook and a table both have them: CreateRows is
+create_sheet_rows, a table's InsertRows insert_table_rows, a table's
+MergeCells merge_table_cells. A tool that composes several commands, or one of
+several tools running the same command in its own way, keeps a name for what
+it does: insert_text, delete_text and find_and_replace_text beside
+replace_text, insert_shape and insert_table beside InsertShapes,
+merge_sheet_cells beside SetCellMerges. A binding tool names its domain, as
+its command does: unbind_rows runs UnbindRows, create_text_binding_option
+CreateTextBindingOption, and rebind_text the editor's RebindText, by
+SetMarkup.
 
 Each doc type reads its content in its own unit: read_slides, read_text,
-read_cells, read_pages. read_text is Word's alone, Word being the one doc type
-whose content is a run of text longer than an answer, reached by place. A
+read_sheet_cells, read_pages. read_text is Word's alone, Word being the one
+doc type whose content is a run of text longer than an answer, reached by place. A
 slide's texts are short, and read_slides gives each with its `at`; a sheet's
 text is in cells, by A1; a PDF's text is reached by page and box, not by
 `at`.
@@ -292,10 +294,10 @@ they mean, and get_structure gives it.
   pictures and shapes, each by id where the file anchors it: the cells it
   stands over, or the cell or the place it's fixed at, with its size; and the
   names defined. Reads every sheet, laying none out.
-- **read_cells**: a range, paged by rows. Each row's cells come as they
+- **read_sheet_cells**: a range, paged by rows. Each row's cells come as they
   display, and beside them only what differs: a formula, a value the display
   rounds or formats (`12.5%` for 0.125), a merged area, a note.
-- **read_cell_properties**: for a range, each cell's number format, font, fill,
+- **read_sheet_cell_properties**: for a range, each cell's number format, font, fill,
   borders and alignment as they take effect, conditional formatting and a
   table's style applied; its column's width and its row's height; and its text
   as its column shows it: `####`, cut off, or running into the next cell.
@@ -385,7 +387,7 @@ By what the agent can do once each lands:
   grids. Most failed edits overflow a box or move a page break, and today the
   agent sees neither.
 - **P2: read what it sets.** read_text_properties, read_shape_properties,
-  read_cell_properties and list_styles: what "make it
+  read_sheet_cell_properties and list_styles: what "make it
   consistent" and "match the template" need.
 - **P3.** read_charts, read_form, a sheet's printed pages, a PDF page's
   objects, and rendering slide layouts and masters.
@@ -433,8 +435,8 @@ The contract's own engine work is in
   replaced by `at` and `start`.
 - read_slides, get_editor_state and list_comments give more, as above;
   find_text gives `at` for a match in a header, a footer or a note too.
-- New tools: read_text, read_pages, read_cells, read_charts, read_form,
-  read_text_properties, read_shape_properties, read_cell_properties,
+- New tools: read_text, read_pages, read_sheet_cells, read_charts, read_form,
+  read_text_properties, read_shape_properties, read_sheet_cell_properties,
   list_styles, render_pages, render_range, render_image,
   render_shapes, render_text, render_drawings and render_rect. what_changed
   is deferred.
@@ -443,7 +445,7 @@ The contract's own engine work is in
 
 ## Open questions
 
-- **read_cells's form.** A grid in JSON or a table in text, decided by
+- **read_sheet_cells's form.** A grid in JSON or a table in text, decided by
   measuring which models read back right. Built as JSON, each row's cells an
   array under `columns`, to measure against.
 - **Charts' values.** The cache the file keeps, or computed again from the

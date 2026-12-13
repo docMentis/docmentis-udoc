@@ -11,36 +11,46 @@ import { type NewTable, newTable } from "../drawing/table/new-table.ts";
 import { type OfficeTable, minting } from "../drawing/table/office.ts";
 import { RANGE_ERRORS, rangeGivenIn } from "../drawing/text/office.ts";
 import { DELETING_TABLE, SECTION_TEXT_ERRORS, sectionTextAt, sectionTextPath } from "./address.ts";
-import { type WordTableRead, wordTable, wordTableRead } from "./read-text.ts";
+import { type DrawnShapeRead, type WordTableRead, drawnShape, wordTable, wordTableRead } from "./read-text.ts";
 import { wordprocessingText } from "./text.ts";
 
 /** Where a table is in a Word document: the text that holds it, a section's body or a cell's in it, say. */
 const address = {
     at: sectionTextPath,
-    table: z.string().describe("The table's id, as read_text gives it."),
+    table: z
+        .string()
+        .describe(
+            "The table's id, as read_text gives it: a table block's `table`, or the id of a table shape in a " +
+                "drawing in the text, as a slide's table pasted in is.",
+        ),
 };
 
 /**
  * How a Word document names its tables for the table tools: a table is a
- * block of a text, deleted whole as text is.
+ * block of a text, deleted whole as text is, or a table shape in a drawing
+ * in it, deleted as a shape is.
  */
 export const wordprocessingTable = {
     docType: "wordprocessing",
     tracking: WORD_TRACKING,
     address,
     reads: "read_text",
-    read: "a block of its text, where it is in the text, the pages it's on and its cells",
-    deletes: "delete_text deletes a table whole, its range running over it",
+    read:
+        "a block of its text, where it is in the text, the pages it's on and its cells; or a table shape, as " +
+        "its drawing's shapes give it, with its cells",
+    deletes:
+        "delete_text deletes a table whole, its range running over it, and delete_shapes a table shape in a " +
+        "drawing",
     errors: SECTION_TEXT_ERRORS,
     paragraphProperties: wordprocessingText.paragraphProperties,
-    table: wordTable as z.ZodType<WordTableRead>,
+    table: z.union([wordTable, drawnShape]) as z.ZodType<WordTableRead | DrawnShapeRead>,
     readTable: (session, { at, table }) => wordTableRead(session, at, table),
     tableAt: (session, { at, table }) => tableInText(sectionTextAt(session, at), table, DELETING_TABLE),
 } as const satisfies OfficeTable<
     typeof address,
     (typeof SECTION_TEXT_ERRORS)[number],
     typeof wordprocessingText.paragraphProperties,
-    WordTableRead,
+    WordTableRead | DrawnShapeRead,
     typeof WORD_TRACKING
 >;
 
@@ -69,7 +79,7 @@ export const wordprocessingTableInserting = {
     most: {
         rows: 1000,
         columns: 63,
-        said: "At most 63 columns, as Word allows, and 1000 rows a call: insert_rows inserts more.",
+        said: "At most 63 columns, as Word allows, and 1000 rows a call: insert_table_rows inserts more.",
     },
     errors: ["no_section", ...RANGE_ERRORS],
     insert: (session, input, rows, columns, revision) => {

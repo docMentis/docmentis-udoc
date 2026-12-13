@@ -12,9 +12,9 @@ import { areaOf, inUse, onSheet, rangeOf, sheetNamed } from "./a1.ts";
 export const spreadsheetRenderRange = defineTool({
     name: "render_range",
     description:
-        "Renders a range of a sheet's cells as a picture, as the sheet shows it, to see what read_cells can't " +
+        "Renders a range of a sheet's cells as a picture, as the sheet shows it, to see what read_sheet_cells can't " +
         "say: the cells' fills, borders and fonts, whether text fits its column, and the charts, pictures and " +
-        "shapes over them. Give the sheet by name and the range in A1, as read_cells takes it; without a range it " +
+        "shapes over them. Give the sheet by name and the range in A1, as read_sheet_cells takes it; without a range it " +
         `renders the used range. A picture at the \`standard\` size is ${SIZES.standard} pixels on its long side, ` +
         `a \`thumbnail\` ${SIZES.thumbnail}, and at most ${MOST_SCALE} pixels to a point, so a large range draws ` +
         "small: render a part of it to read its text. A sheet in Page Layout view draws the range on each " +

@@ -1,4 +1,4 @@
-import type { ShapeCommand, ShapeNode, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
+import type { Affine, Rect, ShapeCommand, ShapeGroup, ShapeNode, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { ToolError } from "../../../error.ts";
@@ -33,6 +33,16 @@ export interface OfficeShapes<
     readonly address: Address;
     /** What a description calls the shapes a tool acts on: `shapes on a slide`. */
     readonly what: string;
+    /**
+     * What a description of a tool arranging shapes says of a whole drawing,
+     * where the doc type has them: a Word document's, placed in the text.
+     */
+    readonly whole?: string;
+    /**
+     * Where shapes are side by side, as the tools arranging them take them:
+     * `side by side in one group, or all on the slide outside any`.
+     */
+    readonly siblings: string;
     /** What a description says of a shape hidden: where it's still read. */
     readonly hidden: string;
     /** The codes of the `ToolError`s finding the shapes rejects with. */
@@ -47,8 +57,19 @@ export interface OfficeShapes<
     shapesAt(session: WasmSession, address: z.output<z.ZodObject<Address>>): ShapesAt;
     /** The shapes `address` names, each once, as its read gives them now, laid out, in `now`'s fields. */
     readShapes(session: WasmSession, address: z.output<z.ZodObject<Address>>): z.output<z.ZodObject<Now>>;
-    /** The field of its address and its answers that names its shapes: `shapes`, or a Word document's `drawings`. */
-    readonly named: "shapes" | "drawings";
+    /**
+     * Shape `id`, where `address` is, as the tools arranging shapes place it:
+     * its node, the groups whose child space it's placed in, and how the
+     * layout lifts it and the group it's in onto its page. Rejects as
+     * `shapesAt` does.
+     */
+    placing(session: WasmSession, address: z.output<z.ZodObject<Address>>, id: string): Placing;
+    /**
+     * What align_shapes takes beside the shapes to line them up on their page's
+     * own edges, and the frame they line up in: a slide's. None where shapes
+     * line up with each other alone.
+     */
+    readonly aligning?: Aligning | undefined;
     /** The pages its shapes are laid out on, as render_shapes renders them, and what one is called. */
     readonly pages: Paged & { readonly noun: "slide" | "page" };
     /**
@@ -108,6 +129,12 @@ export interface ShapeTreeAt {
         readonly node: ShapeNode;
         readonly name: string;
         readonly parent?: string;
+        /**
+         * Why the tools arranging shapes don't move it, where it's a whole a
+         * shape tree is: a Word drawing, which stands where its placement in
+         * the text puts it.
+         */
+        readonly whole?: string;
     }[];
     /** `command`, run on the tree. */
     edit(command: ShapeCommand): UDocCommand;
@@ -131,17 +158,16 @@ export function countOf(at: ShapesAt): number {
 /**
  * The shapes `at` holds, where they're all in one tree and one group, as the
  * commands arranging shapes take them: siblings, which they move, order or
- * group together. Rejects with a `not_siblings` `ToolError` for shapes in two
- * groups, or a group and the slide.
+ * group together. Rejects with a `not_siblings` `ToolError` for shapes that
+ * aren't, as `office.siblings` says they must be.
  */
-export function siblingsIn(at: ShapesAt): { tree: ShapeTreeAt; ids: string[] } {
+export function siblingsIn(at: ShapesAt, office: OfficeShapes): { tree: ShapeTreeAt; ids: string[] } {
     const [tree, ...others] = at.trees;
     const parents = new Set(tree?.shapes.map(({ parent }) => parent));
     if (!tree || others.length > 0 || parents.size > 1) {
         throw new ToolError(
             "not_siblings",
-            "The shapes aren't side by side in one group, or all on the slide outside any: give shapes that are, " +
-                "as read_slides nests them.",
+            `The shapes aren't ${office.siblings}: give shapes that are, as ${office.reads} nests them.`,
         );
     }
     return { tree, ids: tree.shapes.map(({ id }) => id) };
@@ -155,5 +181,72 @@ export async function shapesChangedTo<Address extends z.ZodRawShape, Now extends
     ids: readonly string[],
     context: ToolContext,
 ): Promise<z.output<ReturnType<typeof shapesNow<Now>>>> {
-    return await shapesChanged(session, office, { ...input, [office.named]: [...ids] }, context);
+    return await shapesChanged(session, office, { ...input, shapes: [...ids] }, context);
+}
+
+/** A shape as the tools arranging shapes place it, from {@link OfficeShapes.placing}. */
+export interface Placing {
+    /** Its node. */
+    readonly node: ShapeNode;
+    /** The groups whose child space it's placed in, outermost first: none for a shape on its page outside any. */
+    readonly groups: readonly ShapeGroup[];
+    /**
+     * How the layout lifts it, and the group it's in, onto its page. Absent
+     * where the page isn't laid out, where its own space is the page's: a
+     * slide's speaker notes.
+     */
+    readonly laid?: { readonly shape: readonly [Rect, Affine] | undefined; readonly frame: Affine | undefined };
+    /** Why it stands nowhere, where the layout places it nowhere: `it's hidden, or …`. */
+    readonly nowhere: string;
+    /** What a message calls where it stands: `the slide`, `its page`. */
+    readonly page: string;
+}
+
+/** What align_shapes takes to line shapes up on their page's own edges, and the frame it gives. */
+export interface Aligning<Input extends z.ZodRawShape = z.ZodRawShape> {
+    /** The fields it takes beside the shapes. */
+    readonly input: Input;
+    /** The minimum shapes it lines up, as `input` asks: one, lining up on the page's edges. */
+    least(input: object): number;
+    /**
+     * The frame `input` lines the shapes up in, where it asks for the page's
+     * edges, or undefined for each other's. Rejects with a `not_on_slide`
+     * `ToolError` for shapes in a group.
+     */
+    frame(
+        session: WasmSession,
+        input: object,
+        parent: string | undefined,
+    ): { x0: number; y0: number; x1: number; y1: number } | undefined;
+    /** What a description says of it: ``, or with `toSlide` of the slide``. */
+    readonly said: string;
+}
+
+/**
+ * The shapes `input` names, all side by side in one group or on their page
+ * outside any, as the commands arranging shapes take them. Rejects as
+ * `siblingsIn` does, with a `whole_drawing` `ToolError` for a whole Word
+ * drawing, and a `few_shapes` one for fewer than `least`.
+ */
+export function siblingsOf(session: WasmSession, office: OfficeShapes, input: object, least = 1, doing = "") {
+    const at = shapesIn(session, office, input);
+    notWhole(at);
+    const siblings = siblingsIn(at, office);
+    if (siblings.ids.length < least) {
+        throw new ToolError("few_shapes", `Give at least ${least} shapes ${doing}.`);
+    }
+    return { ...siblings, at, parent: siblings.tree.shapes[0]?.parent };
+}
+
+/** Rejects with a `whole_drawing` `ToolError` where `at` holds a whole Word drawing, which stands where it's placed. */
+export function notWhole(at: ShapesAt): void {
+    for (const { shapes } of at.trees) {
+        const whole = shapes.find((shape) => shape.whole !== undefined);
+        if (whole) throw new ToolError("whole_drawing", whole.whole!);
+    }
+}
+
+/** The nodes `at` holds, by id. */
+export function nodesOf(at: ShapesAt): { id: string; node: ShapeNode; name: string }[] {
+    return at.trees.flatMap((tree) => tree.shapes.map(({ id, node, name }) => ({ id, node, name })));
 }

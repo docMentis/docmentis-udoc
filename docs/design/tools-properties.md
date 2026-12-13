@@ -5,7 +5,7 @@ characters and paragraphs, and shapes; then a Word document's styles and a
 workbook's cells. It's P2 in [Tools Inspection](tools-inspection.md#priorities).
 
 Status: built: `read_text_properties`, `read_shape_properties`, `list_styles`
-and `read_cell_properties`.
+and `read_sheet_cell_properties`.
 
 ## Why
 
@@ -88,8 +88,8 @@ The other fields, each in effect, are left out here.
 ## read_shape_properties
 
 One tool for a slide's shapes and a Word text's drawings, by the ids the
-shape tools take, as they take them: `shapes` on a slide, `drawings` in Word,
-each read by its drawing's id. Each gives `fill`, `line`, `textBody`, and
+shape tools take, as they take them, `shapes`: a Word drawing's id for the
+drawing whole, with how it stands in the text, or a shape's in its group. Each gives `fill`, `line`, `textBody`, and
 `geometry` and `adjust`, its outline's shape, as `set_shape_fill`,
 `set_shape_line`, `patch_shape_text_body_properties` and
 `set_shape_geometry` take them; each in effect, its placeholder's and its
@@ -115,12 +115,12 @@ the patch tools' vocabulary: a theme's font as its typeface, a list as
 beside them. Table styles and the space a style sets as a share of a line,
 which no tool takes, aren't given.
 
-## read_cell_properties
+## read_sheet_cell_properties
 
 In a workbook, a range of a sheet's cells as its grid draws them, the
-range and its paging as `read_cells` has them, 5,000 cells a call. The
+range and its paging as `read_sheet_cells` has them, 5,000 cells a call. The
 fields are the engine's cell format's, by its names, and are what
-`patch_cell_properties` takes, so a format read passes back as it is, but a
+`patch_sheet_cell_properties` takes, so a format read passes back as it is, but a
 `gradient` fill.
 
 - `formats`: each format the cells draw with, once, with the cells that
@@ -135,13 +135,13 @@ fields are the engine's cell format's, by its names, and are what
   keeping which one set a value.
 - `columns` and `rows`: each column's width and each row's height in
   points, in runs alike, `0` for a hidden one.
-- `text`: where a cell's text shows otherwise than `read_cells` gives it,
+- `text`: where a cell's text shows otherwise than `read_sheet_cells` gives it,
   by its address: `shown`, another form its column's width makes, `####` or
   `1.2E+07`; `spills`, the cells it runs across; `cut`, its text running past
   its side where it can't run on; and `lines`, where it wraps onto more than
   one, which the row's height shows how many of show. A line's box takes its
   leading down, so only across is it a fact where its text stops showing.
-- `merged`: the merged areas among them, as `read_cells` gives them.
+- `merged`: the merged areas among them, as `read_sheet_cells` gives them.
 
 ## What the engine provides
 

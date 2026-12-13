@@ -122,7 +122,9 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "tables' cells, rows and columns and how they look, its sections' margins, and the pictures, text " +
             "boxes and shapes in its text: fill and outline them, change their outline's shape, size, turn and " +
             "flip them, set how they stand in the text and how it wraps around them, move them, and hide or " +
-            "delete them. You can wrap its text in content controls, as list_content_controls lists them, and " +
+            "delete them; and arrange the shapes in a drawing's group, as on a slide: move, size, align, " +
+            "distribute, order, group and ungroup them. A text box's text, a table's cells and a table shape's " +
+            "in a drawing take every text and table tool, however deep. You can wrap its text in content controls, as list_content_controls lists them, and " +
             "move a comment to other text. With `track`, an edit is a suggestion " +
             "instead: a revision, a tracked change, under your name, for the person to accept or reject. Suggest " +
             "your edits that way when they ask for suggestions, a redline or changes to approve. While the editor " +
@@ -143,8 +145,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
         about:
             "A workbook is sheets of cells, a cell named by its sheet and its A1 address, such as `B3`. " +
             "get_structure gives its sheets, each with its used range, its tables and its charts and pictures, and " +
-            "the names it defines; find_text finds text in its cells, read_cells reads a range of them as they " +
-            "display, with their formulas, read_cell_properties how they're formatted, with the columns' widths " +
+            "the names it defines; find_text finds text in its cells, read_sheet_cells reads a range of them as they " +
+            "display, with their formulas, read_sheet_cell_properties how they're formatted, with the columns' widths " +
             "and the rows' heights, and render_range shows how a range looks, with the charts and pictures over it.",
         edits:
             "You can insert, rename, move, hide and delete its sheets; write its cells, values and formulas, as " +

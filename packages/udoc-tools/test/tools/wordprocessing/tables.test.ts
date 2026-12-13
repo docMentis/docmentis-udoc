@@ -13,15 +13,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { SectionProperties, Styles, TextBlock, UDocCommand } from "@docmentis/udoc-wasm";
+import type { SectionProperties, ShapeNode, Styles, TextBlock, UDocCommand } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
-import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
+import { newTable } from "../../../src/tools/drawing/table/new-table.ts";
+import { minting } from "../../../src/tools/drawing/table/office.ts";
+import { type SectionTextPath, sectionTextAt } from "../../../src/tools/wordprocessing/address.ts";
+import { drawingsOf } from "../../../src/text.ts";
 import { BodyLayout } from "../../../src/tools/wordprocessing/body-layout.ts";
 import type { WordTableRead } from "../../../src/tools/wordprocessing/read-text.ts";
 import { wordprocessingTable } from "../../../src/tools/wordprocessing/table.ts";
-import { live, withSample } from "../../live.ts";
+import { live, liveCase, withCase, withSample } from "../../live.ts";
 import {
     type AnyBlock,
     type DocumentParts,
@@ -89,10 +92,10 @@ test("a Word table's cells are set, its rows and columns inserted and deleted, a
         ),
     });
     assert.equal(version, VERSION);
-    await callTool(session, "insert_rows", { ...at, row: 2 });
-    await callTool(session, "insert_columns", { ...at });
-    await callTool(session, "delete_rows", { ...at, rows: [1] });
-    await callTool(session, "delete_columns", { ...at, columns: [2] });
+    await callTool(session, "insert_table_rows", { ...at, row: 2 });
+    await callTool(session, "insert_table_columns", { ...at });
+    await callTool(session, "delete_table_rows", { ...at, rows: [1] });
+    await callTool(session, "delete_table_columns", { ...at, columns: [2] });
     const edits = tableEdits(commands) as Record<string, { rows?: unknown[]; index?: number }>[];
     assert.deepEqual(
         edits.map((edit) => Object.keys(edit)[0]),
@@ -132,8 +135,8 @@ test("a Word table's cells are set, its rows and columns inserted and deleted, a
 
 test("a Word table's cells' properties are patched, a page property too", async () => {
     const { session, commands } = document();
-    await callTool(session, "patch_cell_character_properties", { ...at, columns: [1], baseline: "superscript" });
-    await callTool(session, "patch_cell_paragraph_properties", { ...at, rows: [1], keepWithNext: true });
+    await callTool(session, "patch_table_cell_character_properties", { ...at, columns: [1], baseline: "superscript" });
+    await callTool(session, "patch_table_cell_paragraph_properties", { ...at, rows: [1], keepWithNext: true });
     assert.deepEqual(tableEdits(commands), [
         {
             patchCellCharacterProperties: {
@@ -167,22 +170,22 @@ test("a section, a table or a row there isn't is refused, and nothing is edited"
         });
     };
     await refused(
-        callTool(session, "insert_rows", { at: [{ section: "section9" }], table: "table" }),
+        callTool(session, "insert_table_rows", { at: [{ section: "section9" }], table: "table" }),
         "no_section",
         /no section with the id section9/u,
     );
     await refused(
-        callTool(session, "insert_columns", { at: [{ section: "section0" }], table: "x" }),
+        callTool(session, "insert_table_columns", { at: [{ section: "section0" }], table: "x" }),
         "no_table",
         /^Section section0's text has no table with the id x/u,
     );
     await refused(
-        callTool(session, "delete_rows", { ...at, rows: [2, 1] }),
+        callTool(session, "delete_table_rows", { ...at, rows: [2, 1] }),
         "whole_table",
-        /^That's every row of table table: a table keeps at least one\. Delete_text deletes the table/u,
+        /^That's every row of table table: a table keeps at least one, and delete_text deletes the table/u,
     );
     await refused(
-        callTool(session, "patch_cell_character_properties", { ...at, columns: [3], bold: true }),
+        callTool(session, "patch_table_cell_character_properties", { ...at, columns: [3], bold: true }),
         "no_cell",
         /no column 3/u,
     );
@@ -194,8 +197,8 @@ type WordInserted = { table: WordTableRead; tracked?: true; version: string };
 
 test("a Word table's rows break across pages and its table sits across its column, as a slide's can't", async () => {
     const { session, commands } = document();
-    await callTool(session, "patch_row_properties", { ...at, rows: [1], height: { exact: 30 }, header: true });
-    await callTool(session, "patch_row_properties", { ...at, height: "auto", cantSplit: true });
+    await callTool(session, "patch_table_row_properties", { ...at, rows: [1], height: { exact: 30 }, header: true });
+    await callTool(session, "patch_table_row_properties", { ...at, height: "auto", cantSplit: true });
     await callTool(session, "patch_table_properties", { ...at, alignment: "center" });
     assert.deepEqual(tableEdits(commands), [
         { patchRowProperties: { rows: ["r0"], properties: { height: { exact: 30 }, header: true } } },
@@ -469,15 +472,15 @@ test("live: a Word table filled, grown, formatted and shrunk, each one step, the
         const at = { at: [{ section }] as SectionTextPath, table: "0-2a" };
 
         await callTool(session, "set_table_cells", { ...at, cells: [{ row: 2, column: 1, text: "Artemis I" }] });
-        await callTool(session, "insert_rows", { ...at, row: 2 });
-        const table = texts((await callTool(session, "insert_columns", { ...at })).table.cells!);
+        await callTool(session, "insert_table_rows", { ...at, row: 2 });
+        const table = texts((await callTool(session, "insert_table_columns", { ...at })).table.cells!);
         assert.deepEqual([table.length, table[0]!.length], [7, 5]);
         assert.deepEqual(table[1], ["", "", "", "", ""]);
         assert.equal(table[2]![0], "Artemis I");
-        await callTool(session, "patch_cell_character_properties", { ...at, rows: [2], italic: true });
-        await callTool(session, "patch_cell_paragraph_properties", { ...at, columns: [5], align: "right" });
-        await callTool(session, "delete_rows", { ...at, rows: [2] });
-        const deleted = await callTool(session, "delete_columns", { ...at, columns: [5] });
+        await callTool(session, "patch_table_cell_character_properties", { ...at, rows: [2], italic: true });
+        await callTool(session, "patch_table_cell_paragraph_properties", { ...at, columns: [5], align: "right" });
+        await callTool(session, "delete_table_rows", { ...at, rows: [2] });
+        const deleted = await callTool(session, "delete_table_columns", { ...at, columns: [5] });
         assert.ok("table" in deleted);
         const shrunk = texts(deleted.table.cells!);
         assert.deepEqual(shrunk.slice(1), before.slice(1));
@@ -569,7 +572,7 @@ test(
             };
             const before = [widthOf(1), widthOf(2)];
 
-            const widened = await callTool(session, "set_column_width", {
+            const widened = await callTool(session, "set_table_column_width", {
                 ...on,
                 columns: [{ column: 1, width: 90 }],
                 track: true,
@@ -578,7 +581,7 @@ test(
             // Word sizes a column by the widths its cells state, which follow the grid's.
             assert.ok(Math.abs(widthOf(1) - 90) < 0.01, `${widthOf(1)}, ${before[0]} before`);
             assert.ok(Math.abs(widthOf(2) - before[1]!) < 0.01, `${widthOf(2)}, ${before[1]} before`);
-            const merged = await callTool(session, "merge_cells", {
+            const merged = await callTool(session, "merge_table_cells", {
                 ...on,
                 from: { row: 1, column: 3 },
                 to: { row: 1, column: 4 },
@@ -586,15 +589,20 @@ test(
             assert.ok("table" in merged);
             assert.deepEqual((merged.table as WordTableRead).merges, [{ row: 1, column: 3, rows: 1, columns: 2 }]);
             assert.equal("tracked" in merged, false);
-            const filled = await callTool(session, "patch_cell_properties", {
+            const filled = await callTool(session, "patch_table_cell_properties", {
                 ...on,
                 rows: [2],
                 fill: "#FFF2CC",
                 track: true,
             });
             assert.equal("tracked" in filled && filled.tracked, true);
-            await callTool(session, "patch_cell_borders", { ...on, edges: "inside", color: "#0070C0", dash: "dash" });
-            await callTool(session, "patch_row_properties", { ...on, rows: [3], height: { exact: 40 } });
+            await callTool(session, "patch_table_cell_borders", {
+                ...on,
+                edges: "inside",
+                color: "#0070C0",
+                dash: "dash",
+            });
+            await callTool(session, "patch_table_row_properties", { ...on, rows: [3], height: { exact: 40 } });
             await callTool(session, "patch_table_properties", { ...on, look: { rowBanding: false } });
 
             // Set whole, tracked: what no tool sets, the table's style and width, stays.
@@ -608,22 +616,22 @@ test(
             assert.equal("tracked" in centered && centered.tracked, true);
             assert.deepEqual(style(), styled);
             assert.equal(wordprocessingTable.tableAt(session, on).table.properties?.alignment, "center");
-            await callTool(session, "set_row_properties", { ...on, rows: [3], track: true });
-            await callTool(session, "set_cell_properties", { ...on, rows: [2], track: true });
+            await callTool(session, "set_table_row_properties", { ...on, rows: [3], track: true });
+            await callTool(session, "set_table_cell_properties", { ...on, rows: [2], track: true });
             const cellText = (answer: object) => {
                 assert.ok("table" in answer);
                 return (answer.table as WordTableRead).cells!.map((row) =>
                     row.map(({ blocks }) => blocks.map((block) => ("text" in block ? block.text : "")).join("")),
                 );
             };
-            const cleared = await callTool(session, "clear_cell_text", { ...on, rows: [2], track: true });
+            const cleared = await callTool(session, "clear_table_cell_text", { ...on, rows: [2], track: true });
             assert.equal("tracked" in cleared && cleared.tracked, true);
-            const untracked = cellText(await callTool(session, "clear_cell_text", { ...on, rows: [5] }));
+            const untracked = cellText(await callTool(session, "clear_table_cell_text", { ...on, rows: [5] }));
             assert.deepEqual(
                 untracked[4],
                 untracked[4]!.map(() => ""),
             );
-            const copied = await callTool(session, "replace_cells", {
+            const copied = await callTool(session, "replace_table_cells", {
                 ...on,
                 to: { row: 3, column: 1 },
                 source: { ...on, from: { row: 4, column: 1 }, to: { row: 4, column: 2 } },
@@ -633,6 +641,98 @@ test(
             for (let i = 0; i < 12; i++) await callTool(session, "undo", {});
             assert.deepEqual(await read(), was);
             assert.ok(Math.abs(widthOf(1) - before[0]!) < 0.01);
+        });
+    },
+);
+
+/** A Word document of drawings, one of them a group. */
+const GROUPED = "docx/awery_888_00008363/document.docx";
+
+test(
+    "live: a table shape in a drawing, as a slide's table pasted in is, grown, written in and tracked, then deleted and undone",
+    liveCase(GROUPED),
+    async () => {
+        await withCase(GROUPED, async (session) => {
+            const { section } = await firstSection(session);
+            const at = [{ section }] as SectionTextPath;
+            const story = () => session.wordprocessing.model.root.section(section).story()!;
+            const was = story();
+            // The group drawing, and a table shape put in its group as pasting a slide's table puts one.
+            const placed = drawingsOf(was).find(({ drawing }) => "group" in drawing.tree.root)!;
+            const mint = minting(session);
+            const table = newTable(
+                { rows: 2, columns: 2, width: 60, properties: {}, row: { height: { atLeast: 20 } }, cell: {} },
+                mint,
+            );
+            const id = mint();
+            const frame = {
+                graphicFrame: {
+                    id,
+                    nonVisual: { name: "Table", description: null, title: null, hidden: false, placeholder: null },
+                    transform: {
+                        offset: { x: 0, y: 0 },
+                        extents: { width: 120, height: 40 },
+                        rotation: 0,
+                        flipH: false,
+                        flipV: false,
+                    },
+                    graphic: { table },
+                },
+            } as ShapeNode;
+            session.execute(
+                sectionTextAt(session, at).edit({
+                    editDrawing: {
+                        offset: placed.offset,
+                        command: {
+                            editShape: { command: { insertShapes: { parent: null, index: 0, nodes: [frame] } } },
+                        },
+                    },
+                }),
+            );
+
+            // read_text gives its cells, each by the path the text tools take.
+            const drawn = (await firstSection(session)).blocks
+                .flatMap((block) => block.drawings ?? [])
+                .find((drawing) => drawing.id === placed.drawing.id)!;
+            const shape = drawn.shapes!.find((one) => one.id === id)!;
+            assert.equal(shape.kind, "table");
+            const cell = [...at, { table: id, row: 1, column: 2 }] as SectionTextPath;
+            assert.deepEqual(shape.cells![0]![1]!.at, cell);
+
+            const grown = await callTool(session, "insert_table_rows", { at, table: id, count: 2 });
+            assert.ok("cells" in grown.table);
+            assert.equal(grown.table.cells!.length, 4);
+            const written = await callTool(session, "insert_text", {
+                at: cell,
+                paragraphs: [{ text: "Q4" }],
+                track: true,
+            });
+            assert.ok("tracked" in written && written.tracked);
+            const [paragraph] = written.text.blocks;
+            assert.ok(paragraph && "text" in paragraph);
+            assert.match(paragraph.text, /^<ins by="AI" [^>]*>Q4<\/ins>$/u);
+            const filled = await callTool(session, "patch_table_cell_properties", {
+                at,
+                table: id,
+                rows: [1],
+                fill: "#1F4E79",
+            });
+            assert.equal(filled.table.cells!.length, 4);
+
+            // A table shape goes as a shape does, delete_text taking the text's tables.
+            await assert.rejects(
+                callTool(session, "delete_table_rows", { at, table: id, rows: [1, 2, 3, 4] }),
+                (error: unknown) =>
+                    error instanceof ToolError && /delete_shapes deletes the table/u.test(error.message),
+            );
+            await callTool(session, "delete_shapes", { at, shapes: [id] });
+            await assert.rejects(
+                callTool(session, "insert_table_rows", { at, table: id }),
+                (error: unknown) => error instanceof ToolError && error.code === "no_table",
+            );
+
+            for (let i = 0; i < 5; i++) await callTool(session, "undo", {});
+            assert.deepEqual(story(), was);
         });
     },
 );

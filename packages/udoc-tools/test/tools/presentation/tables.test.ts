@@ -3,9 +3,9 @@
  * named for, run on a table shape: `insert_table` puts a table as Insert Table
  * makes on top of a slide's shapes, its box as given, its cells filled, as
  * one step; `set_table_cells` rewrites each cell
- * given, the last text given a cell, as one step; `insert_rows` and
- * `insert_columns` insert rows and columns like those beside them, ids
- * minted, nothing selected; `delete_rows` and `delete_columns`
+ * given, the last text given a cell, as one step; `insert_table_rows` and
+ * `insert_table_columns` insert rows and columns like those beside them, ids
+ * minted, nothing selected; `delete_table_rows` and `delete_table_columns`
  * delete each once, never the whole table; the cells' character and paragraph
  * properties patched, a block of cells or every one; cells, tables and
  * slides there aren't are refused before anything is edited; and, live,
@@ -100,10 +100,10 @@ test("cells are each rewritten, a cell given twice to its last text, all one ste
 
 test("rows and columns are inserted like those beside them, ids minted, nothing selected", async () => {
     const { session, commands, selected } = slideOf();
-    await callTool(session, "insert_rows", { at: [{ slide: "s1" }], table: "tbl" });
-    await callTool(session, "insert_rows", { at: [{ slide: "s1" }], table: "tbl", row: 1, count: 2 });
-    await callTool(session, "insert_columns", { at: [{ slide: "s1" }], table: "tbl", column: 2 });
-    await callTool(session, "insert_columns", { at: [{ slide: "s1" }], table: "tbl", column: 9, count: 2 });
+    await callTool(session, "insert_table_rows", { at: [{ slide: "s1" }], table: "tbl" });
+    await callTool(session, "insert_table_rows", { at: [{ slide: "s1" }], table: "tbl", row: 1, count: 2 });
+    await callTool(session, "insert_table_columns", { at: [{ slide: "s1" }], table: "tbl", column: 2 });
+    await callTool(session, "insert_table_columns", { at: [{ slide: "s1" }], table: "tbl", column: 9, count: 2 });
     const empty = (story: string) => ({
         body: {
             content: {
@@ -170,19 +170,19 @@ test("rows and columns are inserted like those beside them, ids minted, nothing 
 
 test("the cells' character and paragraph properties are patched, of a block of cells or every one", async () => {
     const { session, commands } = slideOf();
-    await callTool(session, "patch_cell_character_properties", {
+    await callTool(session, "patch_table_cell_character_properties", {
         at: [{ slide: "s1" }],
         table: "tbl",
         rows: [1],
         bold: true,
     });
-    await callTool(session, "patch_cell_paragraph_properties", {
+    await callTool(session, "patch_table_cell_paragraph_properties", {
         at: [{ slide: "s1" }],
         table: "tbl",
         columns: [2, 2],
         align: "right",
     });
-    await callTool(session, "patch_cell_character_properties", { at: [{ slide: "s1" }], table: "tbl", size: 12 });
+    await callTool(session, "patch_table_cell_character_properties", { at: [{ slide: "s1" }], table: "tbl", size: 12 });
     const cell = (row: string, column: string) => ({ row, column });
     assert.deepEqual(tableEdits(commands), [
         {
@@ -217,8 +217,8 @@ test("the cells' character and paragraph properties are patched, of a block of c
 
 test("rows and columns are deleted each once, never every one", async () => {
     const { session, commands } = slideOf();
-    await callTool(session, "delete_rows", { at: [{ slide: "s1" }], table: "tbl", rows: [2, 2] });
-    await callTool(session, "delete_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [1] });
+    await callTool(session, "delete_table_rows", { at: [{ slide: "s1" }], table: "tbl", rows: [2, 2] });
+    await callTool(session, "delete_table_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [1] });
     assert.deepEqual(tableEdits(commands), [
         { id: "tbl", command: { deleteRows: { rows: ["r1"] } } },
         { id: "tbl", command: { deleteColumns: { columns: ["c0"] } } },
@@ -247,33 +247,33 @@ test("a cell, a table or a slide there isn't is refused, and nothing is edited",
         "has 2 columns: no column 5",
     );
     await refused(
-        callTool(session, "delete_rows", { at: [{ slide: "s1" }], table: "tbl", rows: [1, 2] }),
+        callTool(session, "delete_table_rows", { at: [{ slide: "s1" }], table: "tbl", rows: [1, 2] }),
         "whole_table",
         "every row",
     );
     await refused(
-        callTool(session, "delete_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [2, 1, 2] }),
+        callTool(session, "delete_table_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [2, 1, 2] }),
         "whole_table",
         "every column",
     );
     await refused(
-        callTool(session, "delete_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [4] }),
+        callTool(session, "delete_table_columns", { at: [{ slide: "s1" }], table: "tbl", columns: [4] }),
         "no_cell",
         "no column 4",
     );
     await refused(
-        callTool(session, "insert_rows", { at: [{ slide: "s1" }], table: "box" }),
+        callTool(session, "insert_table_rows", { at: [{ slide: "s1" }], table: "box" }),
         "no_table",
         "^Shape box isn't a table",
     );
-    await refused(callTool(session, "insert_columns", { at: [{ slide: "s1" }], table: "x" }), "no_shape", "id x");
+    await refused(callTool(session, "insert_table_columns", { at: [{ slide: "s1" }], table: "x" }), "no_shape", "id x");
     await refused(
-        callTool(session, "delete_rows", { at: [{ slide: "s9" }], table: "tbl", rows: [1] }),
+        callTool(session, "delete_table_rows", { at: [{ slide: "s9" }], table: "tbl", rows: [1] }),
         "no_slide",
         "`s9`",
     );
     await refused(
-        callTool(session, "patch_cell_character_properties", {
+        callTool(session, "patch_table_cell_character_properties", {
             at: [{ slide: "s1" }],
             table: "tbl",
             rows: [3],
@@ -283,7 +283,7 @@ test("a cell, a table or a slide there isn't is refused, and nothing is edited",
         "no row 3",
     );
     await refused(
-        callTool(session, "patch_cell_paragraph_properties", { at: [{ slide: "s1" }], table: "tbl" }),
+        callTool(session, "patch_table_cell_paragraph_properties", { at: [{ slide: "s1" }], table: "tbl" }),
         "invalidRequest",
         "at least one property",
     );
@@ -293,19 +293,19 @@ test("a cell, a table or a slide there isn't is refused, and nothing is edited",
 test("a table's columns, merges, cells, rows and look are set, each by the command a tool is named for", async () => {
     const { session, commands } = slideOf();
     const on = { at: [{ slide: "s1" }] as [{ slide: string }], table: "tbl" };
-    await callTool(session, "set_column_width", { ...on, columns: [{ column: 2, width: 90 }] });
-    await callTool(session, "merge_cells", { ...on, from: { row: 1, column: 1 }, to: { row: 1, column: 2 } });
-    await callTool(session, "unmerge_cells", { ...on, from: { row: 2, column: 2 }, to: { row: 1, column: 1 } });
-    await callTool(session, "patch_cell_properties", {
+    await callTool(session, "set_table_column_width", { ...on, columns: [{ column: 2, width: 90 }] });
+    await callTool(session, "merge_table_cells", { ...on, from: { row: 1, column: 1 }, to: { row: 1, column: 2 } });
+    await callTool(session, "unmerge_table_cells", { ...on, from: { row: 2, column: 2 }, to: { row: 1, column: 1 } });
+    await callTool(session, "patch_table_cell_properties", {
         ...on,
         rows: [1],
         fill: "accent1",
         margins: { left: 4 },
         anchor: "center",
     });
-    await callTool(session, "patch_cell_properties", { ...on, columns: [2], fill: "none" });
-    await callTool(session, "patch_cell_borders", { ...on, edges: "outside" });
-    await callTool(session, "patch_cell_borders", {
+    await callTool(session, "patch_table_cell_properties", { ...on, columns: [2], fill: "none" });
+    await callTool(session, "patch_table_cell_borders", { ...on, edges: "outside" });
+    await callTool(session, "patch_table_cell_borders", {
         ...on,
         from: { row: 2, column: 1 },
         to: { row: 2, column: 2 },
@@ -314,9 +314,9 @@ test("a table's columns, merges, cells, rows and look are set, each by the comma
         width: 2.5,
         dash: "dash",
     });
-    await callTool(session, "patch_cell_borders", { ...on, edges: "all", color: "none" });
-    await callTool(session, "patch_row_properties", { ...on, rows: [2, 2], height: { atLeast: 40 } });
-    await callTool(session, "patch_row_properties", { ...on, height: { atLeast: 20 } });
+    await callTool(session, "patch_table_cell_borders", { ...on, edges: "all", color: "none" });
+    await callTool(session, "patch_table_row_properties", { ...on, rows: [2, 2], height: { atLeast: 40 } });
+    await callTool(session, "patch_table_row_properties", { ...on, height: { atLeast: 20 } });
     await callTool(session, "patch_table_properties", { ...on, look: { firstRow: true, rowBanding: false } });
     const cell = (row: string, column: string) => ({ row, column });
     const line = (fill: unknown, width = 1, dash = "solid") => ({
@@ -405,15 +405,15 @@ test("a table's, rows' and cells' own properties are set whole, what no tool set
     Object.assign(first!.regular.cells[0]!.regular, { properties: { fill: "none", borders: { top: "x" } } });
     const on = { at: [{ slide: "s1" }] as [{ slide: string }], table: "tbl" };
     await callTool(session, "set_table_properties", { ...on, look: { firstColumn: true } });
-    await callTool(session, "set_row_properties", { ...on });
-    await callTool(session, "set_cell_properties", { ...on, rows: [1], anchor: "bottom" });
-    await callTool(session, "clear_cell_text", { ...on, columns: [2] });
-    await callTool(session, "replace_cells", {
+    await callTool(session, "set_table_row_properties", { ...on });
+    await callTool(session, "set_table_cell_properties", { ...on, rows: [1], anchor: "bottom" });
+    await callTool(session, "clear_table_cell_text", { ...on, columns: [2] });
+    await callTool(session, "replace_table_cells", {
         ...on,
         to: { row: 2, column: 2 },
         source: { ...on, from: { row: 1, column: 1 }, to: { row: 1, column: 2 } },
     });
-    await callTool(session, "update_row", { ...on, row: 1, source: 2 });
+    await callTool(session, "update_table_row", { ...on, row: 1, source: 2 });
     const cell = (row: string, column: string) => ({ row, column });
     const edits = tableEdits(commands).map((edit) => (edit as { command: unknown }).command) as Record<
         string,
@@ -496,7 +496,7 @@ test("a table's merged cells are read, and a block of one cell isn't merged", as
         { row: 2, column: 3, rows: 2, columns: 1 },
     ]);
     await assert.rejects(
-        callTool(session, "merge_cells", {
+        callTool(session, "merge_table_cells", {
             at: [{ slide: "s1" }],
             table: "tbl",
             from: { row: 2, column: 2 },
@@ -513,7 +513,7 @@ test("a table's merged cells are read, and a block of one cell isn't merged", as
                 new RegExp(message, "u").test(error.message),
         );
     await invalid(
-        "set_column_width",
+        "set_table_column_width",
         {
             columns: [
                 { column: 1, width: 9 },
@@ -522,11 +522,11 @@ test("a table's merged cells are read, and a block of one cell isn't merged", as
         },
         "each column once",
     );
-    await invalid("patch_cell_borders", { from: { row: 1, column: 1 }, edges: "all" }, "both `from` and `to`");
+    await invalid("patch_table_cell_borders", { from: { row: 1, column: 1 }, edges: "all" }, "both `from` and `to`");
     // A slide's rows break across no pages: what does is a Word table's.
-    await invalid("patch_row_properties", { header: true }, "header");
+    await invalid("patch_table_row_properties", { header: true }, "header");
     await invalid("patch_table_properties", { alignment: "center" }, "alignment");
-    await invalid("patch_cell_properties", { rows: [1] }, "at least one property");
+    await invalid("patch_table_cell_properties", { rows: [1] }, "at least one property");
     assert.deepEqual(commands, []);
 });
 
@@ -742,10 +742,11 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
         ]);
         assert.deepEqual(set.table.cells![1]![1]!.at, [{ slide }, { table: shape, row: 2, column: 2 }]);
         assert.equal(set.version, session.frontier());
-        await callTool(session, "insert_rows", { at: [{ slide }], table: shape, row: 2, count: 2 });
+        await callTool(session, "insert_table_rows", { at: [{ slide }], table: shape, row: 2, count: 2 });
         assert.deepEqual(
             texts(
-                (await callTool(session, "insert_columns", { at: [{ slide }], table: shape, column: 1 })).table.cells!,
+                (await callTool(session, "insert_table_columns", { at: [{ slide }], table: shape, column: 1 })).table
+                    .cells!,
             ),
             [
                 ["", "Instrument", "Band", ""],
@@ -757,7 +758,7 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
         const grown = (await table())!;
         assert.ok(grown.width! > inserted.width! && grown.height! > inserted.height!);
         assert.deepEqual(session.selection(), unselected, "nothing selected, as before");
-        await callTool(session, "patch_cell_character_properties", {
+        await callTool(session, "patch_table_cell_character_properties", {
             at: [{ slide }],
             table: shape,
             rows: [1],
@@ -781,8 +782,12 @@ test("live: a table filled, grown and shrunk, each one step, then undone", live,
         };
         assert.deepEqual(header()[1], [{ bold: true }], "`Instrument` made bold");
 
-        await callTool(session, "delete_rows", { at: [{ slide }], table: shape, rows: [2, 3] });
-        const deleted = await callTool(session, "delete_columns", { at: [{ slide }], table: shape, columns: [1, 4] });
+        await callTool(session, "delete_table_rows", { at: [{ slide }], table: shape, rows: [2, 3] });
+        const deleted = await callTool(session, "delete_table_columns", {
+            at: [{ slide }],
+            table: shape,
+            columns: [1, 4],
+        });
         assert.ok("table" in deleted);
         assert.deepEqual(texts(deleted.table.cells!), [
             ["Instrument", "Band"],
@@ -821,54 +826,54 @@ test("live: a table's columns, merges, cells, rows and look set, each one step, 
         };
 
         const widened = tableOf(
-            await callTool(session, "set_column_width", { ...on, columns: [{ column: 1, width: 250 }] }),
+            await callTool(session, "set_table_column_width", { ...on, columns: [{ column: 1, width: 250 }] }),
         );
         // The table grows by what the column gains, its left edge where it stood, as the read rounds them.
         assert.ok(Math.abs(widened.width - (first.width + 250 - first.width / 3)) < 0.05, String(widened.width));
         assert.equal(widened.x, first.x);
         const header = { from: { row: 1, column: 1 }, to: { row: 1, column: 2 } };
-        assert.deepEqual(tableOf(await callTool(session, "merge_cells", { ...on, ...header })).merges, [
+        assert.deepEqual(tableOf(await callTool(session, "merge_table_cells", { ...on, ...header })).merges, [
             { row: 1, column: 1, rows: 1, columns: 2 },
         ]);
         // A block cutting into a merged cell takes it whole.
         const across = { from: { row: 1, column: 3 }, to: { row: 1, column: 2 } };
-        assert.deepEqual(tableOf(await callTool(session, "merge_cells", { ...on, ...across })).merges, [
+        assert.deepEqual(tableOf(await callTool(session, "merge_table_cells", { ...on, ...across })).merges, [
             { row: 1, column: 1, rows: 1, columns: 3 },
         ]);
         const corner = { from: { row: 1, column: 3 }, to: { row: 1, column: 3 } };
-        assert.equal(tableOf(await callTool(session, "unmerge_cells", { ...on, ...corner })).merges, undefined);
-        await callTool(session, "patch_cell_properties", { ...on, rows: [1], fill: "accent2", anchor: "center" });
-        await callTool(session, "patch_cell_borders", { ...on, edges: "outside", color: "#FF0000", width: 3 });
+        assert.equal(tableOf(await callTool(session, "unmerge_table_cells", { ...on, ...corner })).merges, undefined);
+        await callTool(session, "patch_table_cell_properties", { ...on, rows: [1], fill: "accent2", anchor: "center" });
+        await callTool(session, "patch_table_cell_borders", { ...on, edges: "outside", color: "#FF0000", width: 3 });
         const tall = tableOf(
-            await callTool(session, "patch_row_properties", { ...on, rows: [3], height: { atLeast: 80 } }),
+            await callTool(session, "patch_table_row_properties", { ...on, rows: [3], height: { atLeast: 80 } }),
         );
         assert.ok(tall.height > widened.height + 40, `${tall.height} after ${widened.height}`);
         await callTool(session, "patch_table_properties", { ...on, look: { firstColumn: true } });
 
         // Set whole: the row's height taken off, the header row's fill too.
-        const fitted = tableOf(await callTool(session, "set_row_properties", { ...on, rows: [3] }));
+        const fitted = tableOf(await callTool(session, "set_table_row_properties", { ...on, rows: [3] }));
         assert.ok(fitted.height < tall.height - 40, `${fitted.height} after ${tall.height}`);
-        await callTool(session, "set_cell_properties", { ...on, rows: [1] });
+        await callTool(session, "set_table_cell_properties", { ...on, rows: [1] });
         await callTool(session, "set_table_properties", { ...on, look: { firstRow: true } });
         const texts = (answer: object) =>
             (tableOf(answer) as unknown as { cells: { blocks: { text: string }[] }[][] }).cells.map((row) =>
                 row.map(({ blocks }) => blocks.map(({ text }) => text).join("\n")),
             );
         const filled = texts({ table: tall });
-        const cleared = texts(await callTool(session, "clear_cell_text", { ...on, rows: [1] }));
+        const cleared = texts(await callTool(session, "clear_table_cell_text", { ...on, rows: [1] }));
         assert.deepEqual(
             cleared[0],
             filled[0]!.map(() => ""),
         );
         const copied = texts(
-            await callTool(session, "replace_cells", {
+            await callTool(session, "replace_table_cells", {
                 ...on,
                 to: { row: 1, column: 1 },
                 source: { ...on, from: { row: 2, column: 1 }, to: { row: 2, column: 2 } },
             }),
         );
         assert.deepEqual(copied[0]!.slice(0, 2), filled[1]!.slice(0, 2));
-        const replaced = texts(await callTool(session, "update_row", { ...on, row: 3, source: 2 }));
+        const replaced = texts(await callTool(session, "update_table_row", { ...on, row: 3, source: 2 }));
         assert.deepEqual(replaced[2], filled[1]);
 
         for (let i = 0; i < 16; i++) await callTool(session, "undo", {});

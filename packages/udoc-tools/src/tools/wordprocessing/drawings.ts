@@ -26,6 +26,18 @@ import { drawingsAt, wordprocessingShapes } from "./shapes.ts";
 
 const office = wordprocessingShapes;
 
+/** Where drawings are, as the tools setting a drawing's own settings take them: the text, and their ids. */
+const address = {
+    at: office.address.at,
+    drawings: z
+        .array(z.string())
+        .min(1)
+        .describe("The drawings' ids, as read_text gives them among a paragraph's drawings."),
+};
+
+/** What a description calls the drawings a tool sets. */
+const WHAT = "drawings in the text `at` reaches: its pictures, text boxes and shapes";
+
 /** The errors of a tool that sets a drawing's own settings. */
 const ERRORS = [...office.errors, "untrackable", "layout_not_ready"] as const;
 
@@ -39,14 +51,14 @@ const FARTHEST = 1584;
 export const wordprocessingSetDrawingPlacement = defineTool({
     name: "set_drawing_placement",
     description:
-        `Sets how ${office.what} stand in the text, as one step to undo, as Word's Wrap Text and Position do: ` +
+        `Sets how ${WHAT} stand in the text, as one step to undo, as Word's Wrap Text and Position do: ` +
         "`inline`, in its line as a character, or floating on its page, placed as `placement` says, with the " +
         "text wrapping around it as `wrap` says. A floating one keeps each field not given. One in the line now " +
         "starts where it stands on its page, measured from the page, or at its paragraph's start where it isn't " +
         "laid out, in front of the text, as `wrap: none` has it. read_shape_properties gives each one's " +
         `placement as this takes it.${ENDING}`,
     input: z.strictObject({
-        ...office.address,
+        ...address,
         placement: z
             .union([z.literal("inline"), floatingPlacement])
             .describe("`inline`, or a floating placement: its fields, each optional."),
@@ -56,7 +68,7 @@ export const wordprocessingSetDrawingPlacement = defineTool({
     readOnly: false,
     docTypes: [office.docType],
     run: async (session, input, context) => {
-        const { at, drawings, placement } = input as unknown as z.output<z.ZodObject<typeof office.address>> & {
+        const { at, drawings, placement } = input as unknown as z.output<z.ZodObject<typeof address>> & {
             placement: "inline" | FloatingPlacementGiven;
         };
         const { placed, edit } = drawingsAt(session, { at, drawings });
@@ -79,7 +91,7 @@ export const wordprocessingSetDrawingPlacement = defineTool({
             );
         }
         executeAll(session, commands, revision);
-        return await shapesChanged(session, office, input, context);
+        return await shapesChanged(session, office, { at, shapes: drawings }, context);
 
         /** Where drawing `id`, in its line now, stands on its page, measured from the page: none where it isn't laid out. */
         async function standing(id: string): Promise<TextFloatingPlacement> {
@@ -97,14 +109,14 @@ export const wordprocessingSetDrawingPlacement = defineTool({
 export const wordprocessingSetDrawingExtents = defineTool({
     name: "set_drawing_extents",
     description:
-        `Sets the size of ${office.what}, as one step to undo, as Word's Height and Width do: the box each ` +
+        `Sets the size of ${WHAT}, as one step to undo, as Word's Height and Width do: the box each ` +
         "takes in the text, with what it draws scaled to fill it. One whose proportions are locked, as " +
         "read_shape_properties' `locks` has `noChangeAspect`, as a picture's usually are, keeps them: given one " +
         "side, the other follows; given both, each is as given. One not locked keeps the side not given." +
         ENDING,
     input: z
         .strictObject({
-            ...office.address,
+            ...address,
             width: z.number().gt(0).max(FARTHEST).optional().describe("Its width, in points."),
             height: z.number().gt(0).max(FARTHEST).optional().describe("Its height, in points."),
         })
@@ -116,7 +128,7 @@ export const wordprocessingSetDrawingExtents = defineTool({
     readOnly: false,
     docTypes: [office.docType],
     run: async (session, input, context) => {
-        const { at, drawings, width, height } = input as unknown as z.output<z.ZodObject<typeof office.address>> & {
+        const { at, drawings, width, height } = input as unknown as z.output<z.ZodObject<typeof address>> & {
             width?: number;
             height?: number;
         };
@@ -131,7 +143,7 @@ export const wordprocessingSetDrawingExtents = defineTool({
             return edit(offset, { setDrawingExtents: { extents } });
         });
         executeAll(session, commands, recording(session, context));
-        return await shapesChanged(session, office, input, context);
+        return await shapesChanged(session, office, { at, shapes: drawings }, context);
     },
 });
 
@@ -139,13 +151,13 @@ export const wordprocessingSetDrawingExtents = defineTool({
 export const wordprocessingSetDrawingWrapDistance = defineTool({
     name: "set_drawing_wrap_distance",
     description:
-        `Sets how far the text keeps clear of ${office.what} on each side, as one step to undo, as Word's ` +
+        `Sets how far the text keeps clear of ${WHAT} on each side, as one step to undo, as Word's ` +
         "Distance from text does: each side given, the others as they are. It shows on a floating one whose " +
         "text wraps around it; read_shape_properties' `wrapDistance` gives each one's." +
         ENDING,
     input: z
         .strictObject({
-            ...office.address,
+            ...address,
             ...(Object.fromEntries(
                 Object.entries(WRAP_DISTANCE).map(([side, said]) => [
                     side,
@@ -161,7 +173,7 @@ export const wordprocessingSetDrawingWrapDistance = defineTool({
     readOnly: false,
     docTypes: [office.docType],
     run: async (session, input, context) => {
-        const { at, drawings, ...given } = input as unknown as z.output<z.ZodObject<typeof office.address>> &
+        const { at, drawings, ...given } = input as unknown as z.output<z.ZodObject<typeof address>> &
             Partial<TextDrawingWrapDistance>;
         const { placed, edit } = drawingsAt(session, { at, drawings });
         const commands = placed.map(({ drawing, offset }) => {
@@ -175,7 +187,7 @@ export const wordprocessingSetDrawingWrapDistance = defineTool({
             return edit(offset, { setDrawingWrapDistance: { distance } });
         });
         executeAll(session, commands, recording(session, context));
-        return await shapesChanged(session, office, input, context);
+        return await shapesChanged(session, office, { at, shapes: drawings }, context);
     },
 });
 
@@ -183,11 +195,11 @@ export const wordprocessingSetDrawingWrapDistance = defineTool({
 export const wordprocessingSetDrawingLocks = defineTool({
     name: "set_drawing_locks",
     description:
-        `Sets which edits ${office.what} refuse, as one step to undo, as Word's Lock aspect ratio does: each ` +
+        `Sets which edits ${WHAT} refuse, as one step to undo, as Word's Lock aspect ratio does: each ` +
         "lock given on or off, the others as they are. read_shape_properties' `locks` gives those on." +
         ENDING,
     input: z.strictObject({
-        ...office.address,
+        ...address,
         locks: z
             .strictObject(
                 Object.fromEntries(LOCKS.map((lock) => [lock, z.boolean().optional()])) as Record<
@@ -206,7 +218,7 @@ export const wordprocessingSetDrawingLocks = defineTool({
     readOnly: false,
     docTypes: [office.docType],
     run: async (session, input, context) => {
-        const { at, drawings, locks } = input as unknown as z.output<z.ZodObject<typeof office.address>> & {
+        const { at, drawings, locks } = input as unknown as z.output<z.ZodObject<typeof address>> & {
             locks: Partial<Record<(typeof LOCKS)[number], boolean>>;
         };
         const { placed, edit } = drawingsAt(session, { at, drawings });
@@ -220,7 +232,7 @@ export const wordprocessingSetDrawingLocks = defineTool({
             return edit(offset, { setDrawingLocks: { locks: set } });
         });
         executeAll(session, commands, recording(session, context));
-        return await shapesChanged(session, office, input, context);
+        return await shapesChanged(session, office, { at, shapes: drawings }, context);
     },
 });
 
@@ -291,7 +303,7 @@ export const wordprocessingMoveDrawing = defineTool({
             },
         });
         executeAll(session, [command], recording(session, context));
-        return await shapesChanged(session, office, { at, drawings: [id] }, context);
+        return await shapesChanged(session, office, { at, shapes: [id] }, context);
     },
 });
 
@@ -348,6 +360,6 @@ export const wordprocessingMoveDrawingAnchor = defineTool({
         }
         const command = editText({ moveDrawingAnchor: { offset, to: { offset: to }, placement } });
         executeAll(session, [command], recording(session, context));
-        return await shapesChanged(session, office, { at, drawings: [id] }, context);
+        return await shapesChanged(session, office, { at, shapes: [id] }, context);
     },
 });

@@ -161,7 +161,7 @@ test(
                     (await callTool(session, "get_structure", {})) as { sheets: { name: string; hidden?: true }[] }
                 ).sheets.map(({ name, hidden }) => (hidden ? `(${name})` : name));
             const summary = async () =>
-                (await callTool(session, "read_cells", { sheet: "Summary" })).rows.map(({ cells, formulas }) => [
+                (await callTool(session, "read_sheet_cells", { sheet: "Summary" })).rows.map(({ cells, formulas }) => [
                     cells,
                     formulas,
                 ]);
@@ -172,7 +172,7 @@ test(
                 version: session.frontier(),
             });
             assert.equal((await callTool(session, "create_worksheet", { at: 1 })).name, "Sheet1");
-            await callTool(session, "set_cell_content", {
+            await callTool(session, "set_sheet_cell_content", {
                 sheet: "Summary",
                 at: "A1",
                 rows: [["=COUNTA('6-Month Schedule'!A1:Z27)", "=SUM('6-Month Schedule'!A1:Z27)"]],

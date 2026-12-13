@@ -6,8 +6,8 @@ import { ToolError } from "../../error.ts";
 import { settled } from "../../settle.ts";
 import { type ToolContext, defineTool } from "../../tool.ts";
 import { type Area, LAST_COLUMN, LAST_ROW, columnName, columnNumber } from "./a1.ts";
-import { cellPropertiesOutput, planeOf, tracksOf } from "./read-cell-properties.ts";
-import { worksheetNamed } from "./read-cells.ts";
+import { cellPropertiesOutput, planeOf, tracksOf } from "./read-sheet-cell-properties.ts";
+import { worksheetNamed } from "./read-sheet-cells.ts";
 
 /** The most rows or columns one call inserts. */
 const MOST_INSERTED = 1_000;
@@ -65,13 +65,13 @@ interface Axis<Shape extends z.ZodRawShape, Plural extends "rows" | "columns" = 
 
 const rows = {
     key: "row",
-    first: { row: z.int().min(1).max(LAST_ROW).describe("The number of the first, as read_cells numbers rows.") },
+    first: { row: z.int().min(1).max(LAST_ROW).describe("The number of the first, as read_sheet_cells numbers rows.") },
     besideInput: {
         row: z
             .int()
             .min(1)
             .max(LAST_ROW)
-            .describe("The number of the row they go above, whose place they take, as read_cells numbers rows."),
+            .describe("The number of the row they go above, whose place they take, as read_sheet_cells numbers rows."),
     },
     plural: "rows",
     number: (given) => Number(given),
@@ -100,7 +100,7 @@ const columns = {
         column: z
             .string()
             .regex(LETTERS)
-            .describe("The letters of the first, such as `C`, as read_cells names columns."),
+            .describe("The letters of the first, such as `C`, as read_sheet_cells names columns."),
     },
     besideInput: {
         column: z
@@ -147,7 +147,7 @@ const tracksOutput = z.object({
 function insertTracks<Shape extends z.ZodRawShape, Plural extends "rows" | "columns">(axis: Axis<Shape, Plural>) {
     const { key, plural } = axis;
     return defineTool({
-        name: `create_${plural}`,
+        name: `create_sheet_${plural}`,
         description:
             `Inserts empty ${plural} into a sheet, as one step to undo, as Excel's ${axis.excel.insert} does: ` +
             `${axis.beside} the ${key} given, which moves ${axis.on} with every ${key} ${axis.past} it, the first ` +
@@ -155,7 +155,7 @@ function insertTracks<Shape extends z.ZodRawShape, Plural extends "rows" | "colu
             `its cells formatted as that ${key}'s, or as the given ${key}'s at the sheet's ${axis.start}. Formulas ` +
             `keep reading the cells they read, wherever those move. ${refusedOn} Refused too where a ${key} ` +
             `pushed off the sheet's end holds anything, or where they'd cut through an array formula` +
-            `${key === "column" ? " or a table" : ""}. Returns the sheet's used range after: set_cell_content fills the ` +
+            `${key === "column" ? " or a table" : ""}. Returns the sheet's used range after: set_sheet_cell_content fills the ` +
             `new ${plural}.`,
         input: z.strictObject({
             sheet: z.string().describe("The sheet's name, as get_structure gives it."),
@@ -182,7 +182,7 @@ function insertTracks<Shape extends z.ZodRawShape, Plural extends "rows" | "colu
 function deleteTracks<Shape extends z.ZodRawShape, Plural extends "rows" | "columns">(axis: Axis<Shape, Plural>) {
     const { key, plural } = axis;
     return defineTool({
-        name: `delete_${plural}`,
+        name: `delete_sheet_${plural}`,
         description:
             `Deletes ${plural} from a sheet, as one step to undo, as Excel's ${axis.excel.delete} does: \`count\` ` +
             `${plural} from the ${key} given, the ${plural} ${axis.past} them moving ${axis.back} to close the gap. ` +
@@ -262,25 +262,25 @@ function usedAfter(session: WasmSession, name: string, id: string): Omit<z.infer
 }
 
 /** Empty rows inserted into a sheet. */
-export const spreadsheetCreateRows = insertTracks(rows);
+export const spreadsheetCreateSheetRows = insertTracks(rows);
 
 /** Empty columns inserted into a sheet. */
-export const spreadsheetCreateColumns = insertTracks(columns);
+export const spreadsheetCreateSheetColumns = insertTracks(columns);
 
 /** Rows deleted from a sheet. */
-export const spreadsheetDeleteRows = deleteTracks(rows);
+export const spreadsheetDeleteSheetRows = deleteTracks(rows);
 
 /** Columns deleted from a sheet. */
-export const spreadsheetDeleteColumns = deleteTracks(columns);
+export const spreadsheetDeleteSheetColumns = deleteTracks(columns);
 
 /** Columns' width set, as Excel's Column Width sets it. */
-export const spreadsheetResizeColumns = defineTool({
-    name: "resize_columns",
+export const spreadsheetResizeSheetColumns = defineTool({
+    name: "resize_sheet_columns",
     description:
         "Sets columns' width, as one step to undo, as Excel's Column Width does: `count` columns from the one " +
         "given, each `width` points wide, to within a point, or the sheet's default width. A hidden column " +
-        "stays hidden. read_cell_properties gives each column's width, and the cells whose text shows `####`, " +
-        "runs on or is cut off for want of width. Returns the columns' widths after, as read_cell_properties " +
+        "stays hidden. read_sheet_cell_properties gives each column's width, and the cells whose text shows `####`, " +
+        "runs on or is cut off for want of width. Returns the columns' widths after, as read_sheet_cell_properties " +
         "reads them.",
     input: z.strictObject({
         sheet: z.string().describe("The sheet's name, as get_structure gives it."),
@@ -291,7 +291,7 @@ export const spreadsheetResizeColumns = defineTool({
             .positive()
             .nullable()
             .describe(
-                "Each one's width, in points, as read_cell_properties gives it, or `null` for the sheet's default.",
+                "Each one's width, in points, as read_sheet_cell_properties gives it, or `null` for the sheet's default.",
             ),
     }),
     output: z.object({ sheet: z.string().describe("The sheet's name."), columns: cellPropertiesOutput.shape.columns }),
@@ -308,15 +308,15 @@ export const spreadsheetResizeColumns = defineTool({
 });
 
 /** Rows' height set, as Excel's Row Height sets it, or taken away, leaving the sheet's. */
-export const spreadsheetResizeRows = defineTool({
-    name: "resize_rows",
+export const spreadsheetResizeSheetRows = defineTool({
+    name: "resize_sheet_rows",
     description:
         "Sets rows' height, as one step to undo: `count` rows from the one given, each `height` points tall, " +
         "a height its content doesn't change, as Excel's Row Height does; or none of their own, so each takes " +
         "the height the sheet gives a row: one fitting its content, its tallest font and its wrapped lines, " +
         "but on a sheet that holds every row to one default height while no row has its own, that height. A " +
-        "hidden row stays hidden. read_cell_properties gives each row's height, and how many lines a cell's " +
-        "text wraps onto. Returns the rows' heights after, as read_cell_properties reads them.",
+        "hidden row stays hidden. read_sheet_cell_properties gives each row's height, and how many lines a cell's " +
+        "text wraps onto. Returns the rows' heights after, as read_sheet_cell_properties reads them.",
     input: z.strictObject({
         sheet: z.string().describe("The sheet's name, as get_structure gives it."),
         ...rows.first,
@@ -327,7 +327,7 @@ export const spreadsheetResizeRows = defineTool({
             .max(TALLEST_ROW)
             .nullable()
             .describe(
-                `Each one's height, in points, as read_cell_properties gives it, at most ${TALLEST_ROW}, or ` +
+                `Each one's height, in points, as read_sheet_cell_properties gives it, at most ${TALLEST_ROW}, or ` +
                     "`null` for none of their own.",
             ),
     }),
@@ -360,6 +360,6 @@ async function resized(
     const last = first + count - 1;
     execute(session, { spreadsheet: { editWorksheet: { sheet: id, command: resize(first - 1, last - 1) } } });
     const plane = planeOf(session, id);
-    const edited = { reads: "read_cell_properties" };
+    const edited = { reads: "read_sheet_cell_properties" };
     return await settled(context, () => tracksOf(session, plane, axis.span(first, last), edited), edited);
 }

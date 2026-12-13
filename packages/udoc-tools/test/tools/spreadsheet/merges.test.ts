@@ -1,5 +1,5 @@
 /**
- * `merge_cells` and `unmerge_cells` in a workbook: a merge over the block, or
+ * `merge_sheet_cells` and `unmerge_sheet_cells` in a workbook: a merge over the block, or
  * one a row with `across`, each merge the block meets taken away whole, the
  * cells but each merge's top-left one emptied, and with `center` the block
  * centered, all one undo step, the merges first; a merge the engine refuses
@@ -115,7 +115,7 @@ function emptied(address: string) {
 
 test("a block is merged into one, its other cells emptied, the merges it meets taken away whole", async () => {
     const state = workbook({ B2: "Region", C2: "x", D3: "y", F1: "kept" }, ["A3:B4", "B2:C2", "F1:F3"]);
-    assert.deepEqual(await callTool(state.session, "merge_cells", { sheet: "Sales", range: "b2:d3" }), {
+    assert.deepEqual(await callTool(state.session, "merge_sheet_cells", { sheet: "Sales", range: "b2:d3" }), {
         sheet: "Sales",
         merged: ["B2:D3"],
         emptied: 2,
@@ -140,7 +140,12 @@ test("a block is merged into one, its other cells emptied, the merges it meets t
 test("with `across` each row is merged on its own, and with `center` the block is centered", async () => {
     const state = workbook({ B5: "a", C5: "b", C6: "c" }, []);
     assert.deepEqual(
-        await callTool(state.session, "merge_cells", { sheet: "Sales", range: "B5:C6", across: true, center: true }),
+        await callTool(state.session, "merge_sheet_cells", {
+            sheet: "Sales",
+            range: "B5:C6",
+            across: true,
+            center: true,
+        }),
         { sheet: "Sales", merged: ["B5:C5", "B6:C6"], emptied: 2, version: VERSION },
     );
     const centered = {
@@ -168,18 +173,21 @@ test("with `across` each row is merged on its own, and with `center` the block i
     ]);
     // A single column across is one cell a row: nothing to merge.
     const one = workbook({}, []);
-    assert.deepEqual(await callTool(one.session, "merge_cells", { sheet: "Sales", range: "B1:B4", across: true }), {
-        sheet: "Sales",
-        merged: [],
-        emptied: 0,
-        version: VERSION,
-    });
+    assert.deepEqual(
+        await callTool(one.session, "merge_sheet_cells", { sheet: "Sales", range: "B1:B4", across: true }),
+        {
+            sheet: "Sales",
+            merged: [],
+            emptied: 0,
+            version: VERSION,
+        },
+    );
     assert.deepEqual(one.executed, []);
 });
 
 test("a merge the engine refuses leaves every cell as it was", async () => {
     const state = workbook({ B2: "a", C2: "b" }, [], true);
-    await assert.rejects(callTool(state.session, "merge_cells", { sheet: "Sales", range: "B2:C2" }), {
+    await assert.rejects(callTool(state.session, "merge_sheet_cells", { sheet: "Sales", range: "B2:C2" }), {
         code: "invalidRequest",
         message: "cannot merge part of an array formula",
     });
@@ -188,12 +196,12 @@ test("a merge the engine refuses leaves every cell as it was", async () => {
 
 test("an unmerge takes away each merge the block meets, whole, and nothing where it meets none", async () => {
     const state = workbook({}, ["A1:C1", "E1:E3", "H1:H2"]);
-    assert.deepEqual(await callTool(state.session, "unmerge_cells", { sheet: "Sales", range: "B1:F1" }), {
+    assert.deepEqual(await callTool(state.session, "unmerge_sheet_cells", { sheet: "Sales", range: "B1:F1" }), {
         sheet: "Sales",
         merged: [],
         version: VERSION,
     });
-    await callTool(state.session, "unmerge_cells", { sheet: "Sales", range: "J1:K9" });
+    await callTool(state.session, "unmerge_sheet_cells", { sheet: "Sales", range: "J1:K9" });
     assert.deepEqual(state.executed, [
         {
             setCellMerges: {
@@ -210,28 +218,28 @@ test("blocks that aren't, whole rows or columns, a sheet there isn't and a chart
     const state = workbook({}, []);
     for (const [tool, range, message] of [
         [
-            "merge_cells",
+            "merge_sheet_cells",
             "A:A",
             "`A:A` is whole rows or columns, which aren't merged yet: give the block of cells they hold, such as `C2:C40`.",
         ],
         [
-            "unmerge_cells",
+            "unmerge_sheet_cells",
             "2:3",
             "`2:3` is whole rows or columns, which aren't unmerged yet: give the block of cells they hold, such as `C2:C40`.",
         ],
-        ["merge_cells", "A1:Z1000", "`A1:Z1000` is 26,000 cells: merge at most 10,000 a call."],
+        ["merge_sheet_cells", "A1:Z1000", "`A1:Z1000` is 26,000 cells: merge at most 10,000 a call."],
         [
-            "merge_cells",
+            "merge_sheet_cells",
             "Sales!A1:B2",
             "`Sales!A1:B2` isn't a block of cells in A1: give `B3:F40` or `B3`, without the sheet's name.",
         ],
     ] as const) {
         await assert.rejects(callTool(state.session, tool, { sheet: "Sales", range }), { code: "bad_range", message });
     }
-    await assert.rejects(callTool(state.session, "merge_cells", { sheet: "Nope", range: "A1:B1" }), {
+    await assert.rejects(callTool(state.session, "merge_sheet_cells", { sheet: "Nope", range: "A1:B1" }), {
         code: "no_sheet",
     });
-    await assert.rejects(callTool(state.session, "unmerge_cells", { sheet: "Chart", range: "A1:B1" }), {
+    await assert.rejects(callTool(state.session, "unmerge_sheet_cells", { sheet: "Chart", range: "A1:B1" }), {
         code: "no_cells",
     });
     assert.deepEqual(state.executed, []);
@@ -241,7 +249,7 @@ test("live: the sample workbook's cells merged, across and centered, unmerged, a
     await withSample("xlsx/nasa_asp_schedule_2026_01.xlsx", async (session) => {
         const sheet = "6-Month Schedule";
         // Past the used range, A1:Z27.
-        await callTool(session, "set_cell_content", {
+        await callTool(session, "set_sheet_cell_content", {
             sheet,
             at: "AB1",
             rows: [
@@ -250,28 +258,28 @@ test("live: the sample workbook's cells merged, across and centered, unmerged, a
                 ["c", "d"],
             ],
         });
-        const merged = await callTool(session, "merge_cells", { sheet, range: "AB1:AD1", center: true });
+        const merged = await callTool(session, "merge_sheet_cells", { sheet, range: "AB1:AD1", center: true });
         assert.deepEqual(merged, { sheet, merged: ["AB1:AD1"], emptied: 2, version: session.frontier() });
-        const read = await callTool(session, "read_cells", { sheet, range: "AB1:AD1" });
-        // The others emptied: read_cells leaves off a row's empty cells at its end.
+        const read = await callTool(session, "read_sheet_cells", { sheet, range: "AB1:AD1" });
+        // The others emptied: read_sheet_cells leaves off a row's empty cells at its end.
         assert.deepEqual(read.rows[0]?.cells, ["Total"]);
-        const looks = await callTool(session, "read_cell_properties", { sheet, range: "AB1:AD1" });
+        const looks = await callTool(session, "read_sheet_cell_properties", { sheet, range: "AB1:AD1" });
         assert.deepEqual(looks.merged, ["AB1:AD1"]);
         assert.ok(looks.formats.every(({ alignment }) => alignment.horizontal === "center"));
-        const across = await callTool(session, "merge_cells", { sheet, range: "AB2:AC3", across: true });
+        const across = await callTool(session, "merge_sheet_cells", { sheet, range: "AB2:AC3", across: true });
         assert.ok("merged" in across);
         assert.deepEqual(across.merged, ["AB2:AC2", "AB3:AC3"]);
         // An unmerge leaves the top-left cell what the merge showed.
-        const unmerged = await callTool(session, "unmerge_cells", { sheet, range: "AC1:AC3" });
+        const unmerged = await callTool(session, "unmerge_sheet_cells", { sheet, range: "AC1:AC3" });
         assert.ok("merged" in unmerged);
         assert.deepEqual(unmerged.merged, []);
         assert.deepEqual(
-            (await callTool(session, "read_cells", { sheet, range: "AB1:AB3" })).rows.map(({ cells }) => cells),
+            (await callTool(session, "read_sheet_cells", { sheet, range: "AB1:AB3" })).rows.map(({ cells }) => cells),
             [["Total"], ["a"], ["c"]],
         );
         // Each is one step to undo.
         await callTool(session, "undo", {});
-        assert.deepEqual((await callTool(session, "read_cell_properties", { sheet, range: "AB1:AD3" })).merged, [
+        assert.deepEqual((await callTool(session, "read_sheet_cell_properties", { sheet, range: "AB1:AD3" })).merged, [
             "AB1:AD1",
             "AB2:AC2",
             "AB3:AC3",

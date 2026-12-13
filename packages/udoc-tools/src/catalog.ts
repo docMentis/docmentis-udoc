@@ -12,16 +12,10 @@ import { presentationDeleteSlideBindingOtherwise } from "./tools/presentation/de
 import { presentationRebindSlides } from "./tools/presentation/rebind-slides.ts";
 import { presentationUnbindSlides } from "./tools/presentation/unbind-slides.ts";
 import { commentTools, listComments } from "./tools/drawing/comment/index.ts";
-import { readShapeProperties, renderShapes, shapeTools } from "./tools/drawing/shape/index.ts";
+import { arrangeTools, readShapeProperties, renderShapes, shapeTools } from "./tools/drawing/shape/index.ts";
 import { rowBindingTools, tableTools } from "./tools/drawing/table/index.ts";
 import { insertTable } from "./tools/drawing/table/insert-table.ts";
-import {
-    readTextProperties,
-    renderText,
-    applyParagraphStyle,
-    textBindingTools,
-    textTools,
-} from "./tools/drawing/text/index.ts";
+import { readTextProperties, renderText, textBindingTools, textTools } from "./tools/drawing/text/index.ts";
 import { findText } from "./tools/find-text.ts";
 import { imageGetEditorState } from "./tools/image/get-editor-state.ts";
 import { imageGetStructure } from "./tools/image/get-structure.ts";
@@ -101,15 +95,7 @@ import { presentationReorderSlides } from "./tools/presentation/reorder-slides.t
 import { presentationReadSlides } from "./tools/presentation/read-slides.ts";
 import { presentationRenderRect } from "./tools/presentation/render-rect.ts";
 import { presentationRenderSlides } from "./tools/presentation/render-slides.ts";
-import { presentationSetShapeTransform } from "./tools/presentation/set-shape-transform.ts";
-import { presentationAlignShapes } from "./tools/presentation/align-shapes.ts";
-import { presentationDistributeShapes } from "./tools/presentation/distribute-shapes.ts";
-import { presentationGroupShapes } from "./tools/presentation/group-shapes.ts";
-import { presentationReorderShapes } from "./tools/presentation/reorder-shapes.ts";
-import { presentationScaleShapes } from "./tools/presentation/scale-shapes.ts";
 import { presentationSetShapePlaceholder } from "./tools/presentation/set-shape-placeholder.ts";
-import { presentationTranslateShapes } from "./tools/presentation/translate-shapes.ts";
-import { presentationUngroupShapes } from "./tools/presentation/ungroup-shapes.ts";
 import { presentationSetSlideHidden } from "./tools/presentation/set-slide-hidden.ts";
 import { presentationSetSlideLayout } from "./tools/presentation/set-slide-layout.ts";
 import {
@@ -126,16 +112,19 @@ import {
     wordprocessingSetTrackRevisions,
 } from "./tools/wordprocessing/section-settings.ts";
 import { redo } from "./tools/redo.ts";
-import { spreadsheetClearCellProperties, spreadsheetPatchCellProperties } from "./tools/spreadsheet/cell-formats.ts";
+import {
+    spreadsheetClearSheetCellProperties,
+    spreadsheetPatchSheetCellProperties,
+} from "./tools/spreadsheet/cell-formats.ts";
 import { spreadsheetComments } from "./tools/spreadsheet/comments.ts";
-import { spreadsheetMergeCells, spreadsheetUnmergeCells } from "./tools/spreadsheet/merges.ts";
+import { spreadsheetMergeSheetCells, spreadsheetUnmergeSheetCells } from "./tools/spreadsheet/merges.ts";
 import { spreadsheetFindText } from "./tools/spreadsheet/find-text.ts";
 import { spreadsheetGetEditorState } from "./tools/spreadsheet/get-editor-state.ts";
 import { spreadsheetGetStructure } from "./tools/spreadsheet/get-structure.ts";
-import { spreadsheetReadCellProperties } from "./tools/spreadsheet/read-cell-properties.ts";
-import { spreadsheetReadCells } from "./tools/spreadsheet/read-cells.ts";
+import { spreadsheetReadSheetCellProperties } from "./tools/spreadsheet/read-sheet-cell-properties.ts";
+import { spreadsheetReadSheetCells } from "./tools/spreadsheet/read-sheet-cells.ts";
 import { spreadsheetRenderRange } from "./tools/spreadsheet/render-range.ts";
-import { spreadsheetSetCellContent } from "./tools/spreadsheet/set-cell-content.ts";
+import { spreadsheetSetSheetCellContent } from "./tools/spreadsheet/set-sheet-cell-content.ts";
 import {
     spreadsheetCreateWorksheet,
     spreadsheetDeleteSheets,
@@ -145,14 +134,15 @@ import {
     spreadsheetSetSheetTabColor,
 } from "./tools/spreadsheet/sheets.ts";
 import {
-    spreadsheetDeleteColumns,
-    spreadsheetDeleteRows,
-    spreadsheetCreateColumns,
-    spreadsheetCreateRows,
-    spreadsheetResizeColumns,
-    spreadsheetResizeRows,
+    spreadsheetDeleteSheetColumns,
+    spreadsheetDeleteSheetRows,
+    spreadsheetCreateSheetColumns,
+    spreadsheetCreateSheetRows,
+    spreadsheetResizeSheetColumns,
+    spreadsheetResizeSheetRows,
 } from "./tools/spreadsheet/tracks.ts";
 import { undo } from "./tools/undo.ts";
+import { wordprocessingApplyParagraphStyle } from "./tools/wordprocessing/apply-paragraph-style.ts";
 import { wordprocessingBindings } from "./tools/wordprocessing/bindings.ts";
 import {
     wordprocessingDeleteCommentRange,
@@ -210,7 +200,7 @@ const CATALOG = [
     presentationReadSlides,
     presentationRenderSlides,
     wordprocessingReadText,
-    spreadsheetReadCells,
+    spreadsheetReadSheetCells,
     portableReadPages,
     portableListObjects,
     portableListFormFields,
@@ -219,7 +209,7 @@ const CATALOG = [
     readShapeProperties(presentationShapes),
     readShapeProperties(wordprocessingShapes),
     wordprocessingListStyles,
-    spreadsheetReadCellProperties,
+    spreadsheetReadSheetCellProperties,
     wordprocessingRenderPages,
     portableRenderPages,
     imageRenderImage,
@@ -245,7 +235,7 @@ const CATALOG = [
     listBindings(wordprocessingBindings),
     ...textTools(presentationText),
     ...textTools(wordprocessingText),
-    applyParagraphStyle(wordprocessingText),
+    wordprocessingApplyParagraphStyle,
     insertTable(presentationTable, presentationTableInserting),
     insertTable(wordprocessingTable, wordprocessingTableInserting),
     ...tableTools(presentationTable),
@@ -253,14 +243,8 @@ const CATALOG = [
     presentationInsertTextBox,
     presentationInsertShape,
     presentationInsertLine,
-    presentationSetShapeTransform,
-    presentationTranslateShapes,
-    presentationScaleShapes,
-    presentationReorderShapes,
-    presentationGroupShapes,
-    presentationUngroupShapes,
-    presentationAlignShapes,
-    presentationDistributeShapes,
+    ...arrangeTools(presentationShapes),
+    ...arrangeTools(wordprocessingShapes),
     presentationSetShapePlaceholder,
     ...shapeTools(presentationShapes),
     ...shapeTools(wordprocessingShapes),
@@ -287,17 +271,17 @@ const CATALOG = [
     spreadsheetDeleteSheets,
     spreadsheetSetSheetState,
     spreadsheetSetSheetTabColor,
-    spreadsheetSetCellContent,
-    spreadsheetCreateRows,
-    spreadsheetCreateColumns,
-    spreadsheetDeleteRows,
-    spreadsheetDeleteColumns,
-    spreadsheetResizeColumns,
-    spreadsheetResizeRows,
-    spreadsheetPatchCellProperties,
-    spreadsheetClearCellProperties,
-    spreadsheetMergeCells,
-    spreadsheetUnmergeCells,
+    spreadsheetSetSheetCellContent,
+    spreadsheetCreateSheetRows,
+    spreadsheetCreateSheetColumns,
+    spreadsheetDeleteSheetRows,
+    spreadsheetDeleteSheetColumns,
+    spreadsheetResizeSheetColumns,
+    spreadsheetResizeSheetRows,
+    spreadsheetPatchSheetCellProperties,
+    spreadsheetClearSheetCellProperties,
+    spreadsheetMergeSheetCells,
+    spreadsheetUnmergeSheetCells,
     ...commentTools(presentationComments),
     ...commentTools(wordprocessingComments),
     wordprocessingInsertCommentBetween,

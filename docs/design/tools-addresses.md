@@ -52,8 +52,10 @@ Word           [ {section},  then any of {table, row, column}, {drawing, shape} 
 
 1. **Each step is found in the one before**, and the resolver folds the steps
    into the nested command: a table by its id among the blocks of the text
-   before it, its cell by row and column, a drawing by its id in that text, a
-   shape by its id in its tree. No id is looked for across the document.
+   before it, or among the shapes of a drawing in it, as a slide's table
+   pasted into Word is (`editDrawing`, then `editShapeTable`); its cell by row
+   and column, a drawing by its id in that text, a shape by its id in its
+   tree. No id is looked for across the document.
 2. **Each step is whole, and the path's order is its schema's.** A cell's step
    has its table, row and column, all three, so a row can't come without its
    table; a Word drawing's step names the shape whose text it reaches, a
@@ -63,7 +65,9 @@ Word           [ {section},  then any of {table, row, column}, {drawing, shape} 
    resolver, naming the step: "Cell 3, 2 of table 4a… has no table c7…".
 3. **What the tool acts on is beside `at`**, as today: the text tools' `start`,
    `end` and `quote` in the text `at` reaches, the table tools' `table` and the
-   shape tools' `shapes` (`drawings` in a Word document) in what it reaches.
+   shape tools' `shapes` in what it reaches: in a Word document a drawing's
+   id for the drawing whole, or a shape's in its group. The tools setting how
+   a drawing stands in the text take `drawings`.
 4. **One vocabulary.** The steps' keys are those the reads and a selection
    use, so a step is written from what was read: a selection's levels give
    their ids and positions as steps, in order.
@@ -75,15 +79,16 @@ Replacing `Q3` in cell 2, 1 of a table in cell 3, 2 of a Word table:
   "quote": "Q3", "paragraphs": [{ "text": "Q4" }] }
 ```
 
-| Tools                        | Input                                                     |
-| ---------------------------- | --------------------------------------------------------- |
-| text tools, `insert_comment` | `at`, to a text; `start`, `end`, `quote`                  |
-| table tools                  | `at`, to what holds the table; `table`                    |
-| shape tools                  | `at`, to what holds them; `shapes`, or `drawings` in Word |
-| `set_shape_transform`        | `at`, to the slide; `shape`                               |
-| `insert_rows`, columns       | `row` and `column` for where they go, once `at`           |
-| slide tools                  | `slides`, as today                                        |
-| the rest of comment tools    | `slide` in a presentation, nothing in Word, as today      |
+| Tools                        | Input                                                |
+| ---------------------------- | ---------------------------------------------------- |
+| text tools, `insert_comment` | `at`, to a text; `start`, `end`, `quote`             |
+| table tools                  | `at`, to what holds the table; `table`               |
+| shape tools                  | `at`, to what holds them; `shapes`                   |
+| `set_drawing_*`, moves       | `at`, to the Word text; `drawings`                   |
+| `set_shape_transform`        | `at`, to what holds it; `shape`                      |
+| `insert_table_rows`, columns | `row` and `column` for where they go, once `at`      |
+| slide tools                  | `slides`, as today                                   |
+| the rest of comment tools    | `slide` in a presentation, nothing in Word, as today |
 
 ## What the reads give
 

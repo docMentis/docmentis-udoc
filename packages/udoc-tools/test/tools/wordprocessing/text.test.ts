@@ -326,7 +326,7 @@ test("a path reaches a table in a cell and a text box in it, each tool's command
     await callTool(session, "replace_text", { at: [...at, inner], quote: "Deep", paragraphs: [{ text: "Deeper" }] });
     await callTool(session, "patch_character_properties", { at: [...at, { drawing: "box", shape: "t" }], bold: true });
     await callTool(session, "set_table_cells", { at, table: "inner", cells: [{ row: 1, column: 1, text: "Set" }] });
-    await callTool(session, "delete_shapes", { at, drawings: ["box"] });
+    await callTool(session, "delete_shapes", { at, shapes: ["box"] });
     const cellOf = ["section0-story", "table at 0", "cell r0 c1"];
     assert.deepEqual(commands.map(nesting), [
         [...cellOf, "table at 3", "cell r0 c0", "replaceText"],
@@ -352,9 +352,9 @@ test("a path reaches a table in a cell and a text box in it, each tool's command
         /^Table inner has 1 row: no row 2/u,
     );
     await refused(
-        callTool(session, "delete_shapes", { at: [{ section: "section0" }], drawings: ["box"] }),
-        "no_drawing",
-        /^Section section0's text has no drawing with the id box/u,
+        callTool(session, "delete_shapes", { at: [{ section: "section0" }], shapes: ["box"] }),
+        "no_shape",
+        /^Section section0's text has no drawing or shape with the id box/u,
     );
 });
 

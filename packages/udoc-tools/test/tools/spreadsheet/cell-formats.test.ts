@@ -1,5 +1,5 @@
 /**
- * `patch_cell_properties` and `clear_cell_properties` in a workbook: each
+ * `patch_sheet_cell_properties` and `clear_sheet_cell_properties` in a workbook: each
  * cell's format laid over as one `SetCellFormats`, the format a cell names,
  * else the workbook's first; a font's and an alignment's fields one by one, a
  * fill whole, borders edge by edge; each pool entry the workbook's own where
@@ -154,7 +154,11 @@ test("each cell's format is laid over as one command, a format the workbook hold
     // B1 names none, so draws with f0, the workbook's first.
     const { session, executed } = workbook({ A1: "f1", A2: "f0", B2: "f2" });
     assert.deepEqual(
-        await callTool(session, "patch_cell_properties", { sheet: "Sales", range: "a1:b2", font: { bold: true } }),
+        await callTool(session, "patch_sheet_cell_properties", {
+            sheet: "Sales",
+            range: "a1:b2",
+            font: { bold: true },
+        }),
         {
             sheet: "Sales",
             range: "A1:B2",
@@ -180,7 +184,7 @@ test("each cell's format is laid over as one command, a format the workbook hold
 
 test("a font's fields are laid one by one and a fill whole, each new pool entry minted once", async () => {
     const { session, executed } = workbook({ A1: "f1", A2: "f1" });
-    await callTool(session, "patch_cell_properties", {
+    await callTool(session, "patch_sheet_cell_properties", {
         sheet: "Sales",
         range: "A1:A2",
         numberFormat: "0.0000",
@@ -206,13 +210,13 @@ test("a font's fields are laid one by one and a fill whole, each new pool entry 
     // A built-in number format is named by its id, another code added; a
     // pattern fills with its ink over its background, and none is none.
     executed.length = 0;
-    await callTool(session, "patch_cell_properties", {
+    await callTool(session, "patch_sheet_cell_properties", {
         sheet: "Sales",
         range: "C1",
         numberFormat: "0.00%",
         fill: "none",
     });
-    await callTool(session, "patch_cell_properties", {
+    await callTool(session, "patch_sheet_cell_properties", {
         sheet: "Sales",
         range: "C2",
         numberFormat: "0.000",
@@ -249,7 +253,7 @@ test("a font's fields are laid one by one and a fill whole, each new pool entry 
 
 test("borders are laid edge by edge on each cell, the two diagonals sharing one line", async () => {
     const { session, executed } = workbook({ A3: "f3" });
-    await callTool(session, "patch_cell_properties", {
+    await callTool(session, "patch_sheet_cell_properties", {
         sheet: "Sales",
         range: "A1:B1",
         borders: { bottom: { style: "medium", color: "#FF0000" } },
@@ -257,12 +261,12 @@ test("borders are laid edge by edge on each cell, the two diagonals sharing one 
     });
     // The left edge taken away, the one diagonal taken away leaving the
     // other's line, and the other restyled with the line laid.
-    await callTool(session, "patch_cell_properties", {
+    await callTool(session, "patch_sheet_cell_properties", {
         sheet: "Sales",
         range: "A3",
         borders: { left: null, diagonalUp: null, top: { style: "thin", color: "#000000" } },
     });
-    await callTool(session, "patch_cell_properties", {
+    await callTool(session, "patch_sheet_cell_properties", {
         sheet: "Sales",
         range: "A4",
         borders: { diagonalDown: { style: "double", color: "#FF0000" } },
@@ -317,10 +321,10 @@ test("borders are laid edge by edge on each cell, the two diagonals sharing one 
 
 test("a clear takes each cell back to the workbook's first format, and a block in it already is left", async () => {
     const { session, executed } = workbook({ A1: "f1", A2: "f0", B2: "f2" });
-    await callTool(session, "clear_cell_properties", { sheet: "Sales", range: "A1:B2" });
-    await callTool(session, "clear_cell_properties", { sheet: "Sales", range: "C1:D4" });
+    await callTool(session, "clear_sheet_cell_properties", { sheet: "Sales", range: "A1:B2" });
+    await callTool(session, "clear_sheet_cell_properties", { sheet: "Sales", range: "C1:D4" });
     // Nor does a patch that changes nothing.
-    await callTool(session, "patch_cell_properties", { sheet: "Sales", range: "A1", font: { bold: true } });
+    await callTool(session, "patch_sheet_cell_properties", { sheet: "Sales", range: "A1", font: { bold: true } });
     assert.deepEqual(executed, [
         formatted({}, [
             ["A1", "f0"],
@@ -344,18 +348,18 @@ test("whole rows or columns, too many cells, a sheet there isn't and a chartshee
         ["A1:Z1000", "`A1:Z1000` is 26,000 cells: format at most 10,000 a call."],
         ["Sales!A1", "`Sales!A1` isn't a block of cells in A1: give `B3:F40` or `B3`, without the sheet's name."],
     ] as const) {
-        await assert.rejects(callTool(session, "patch_cell_properties", { sheet: "Sales", range, ...bold }), {
+        await assert.rejects(callTool(session, "patch_sheet_cell_properties", { sheet: "Sales", range, ...bold }), {
             code: "bad_range",
             message,
         });
     }
-    await assert.rejects(callTool(session, "clear_cell_properties", { sheet: "Sales", range: "B:B" }), {
+    await assert.rejects(callTool(session, "clear_sheet_cell_properties", { sheet: "Sales", range: "B:B" }), {
         code: "bad_range",
     });
-    await assert.rejects(callTool(session, "patch_cell_properties", { sheet: "Nope", range: "A1", ...bold }), {
+    await assert.rejects(callTool(session, "patch_sheet_cell_properties", { sheet: "Nope", range: "A1", ...bold }), {
         code: "no_sheet",
     });
-    await assert.rejects(callTool(session, "clear_cell_properties", { sheet: "Chart", range: "A1" }), {
+    await assert.rejects(callTool(session, "clear_sheet_cell_properties", { sheet: "Chart", range: "A1" }), {
         code: "no_cells",
     });
     // Nothing to set, or a value the schema doesn't take.
@@ -367,7 +371,7 @@ test("whole rows or columns, too many cells, a sheet there isn't and a chartshee
         { borders: { top: { style: "none", color: "#000000" } } },
     ] as object[]) {
         await assert.rejects(
-            callTool(session, "patch_cell_properties", { sheet: "Sales", range: "A1", ...patch } as never),
+            callTool(session, "patch_sheet_cell_properties", { sheet: "Sales", range: "A1", ...patch } as never),
             { code: "invalidRequest" },
             JSON.stringify(patch),
         );
@@ -379,8 +383,8 @@ test("live: the sample workbook's cells formatted, patched again, cleared and un
     await withSample("xlsx/nasa_asp_schedule_2026_01.xlsx", async (session) => {
         const sheet = "6-Month Schedule";
         // Past the used range, A1:Z27, in columns AB and AC.
-        await callTool(session, "set_cell_content", { sheet, at: "AB1", rows: [["0.5"]] });
-        const patched = await callTool(session, "patch_cell_properties", {
+        await callTool(session, "set_sheet_cell_content", { sheet, at: "AB1", rows: [["0.5"]] });
+        const patched = await callTool(session, "patch_sheet_cell_properties", {
             sheet,
             range: "AB1:AC2",
             numberFormat: "0.00%",
@@ -400,10 +404,11 @@ test("live: the sample workbook's cells formatted, patched again, cleared and un
         assert.equal(format!.fill, "#FFFF00");
         assert.deepEqual(format!.borders, { bottom: { style: "thin", color: "#000000" } });
         assert.equal(format!.alignment.horizontal, "center");
-        const shown = async () => (await callTool(session, "read_cells", { sheet, range: "AB1" })).rows[0]!.cells[0];
+        const shown = async () =>
+            (await callTool(session, "read_sheet_cells", { sheet, range: "AB1" })).rows[0]!.cells[0];
         assert.equal(await shown(), "50.00%");
         // A font's field laid on its own keeps the rest.
-        const italic = await callTool(session, "patch_cell_properties", {
+        const italic = await callTool(session, "patch_sheet_cell_properties", {
             sheet,
             range: "AB1",
             font: { italic: true },
@@ -413,7 +418,7 @@ test("live: the sample workbook's cells formatted, patched again, cleared and un
             italic.formats.map(({ font: { bold, italic } }) => ({ bold, italic })),
             [{ bold: true, italic: true }],
         );
-        const cleared = await callTool(session, "clear_cell_properties", { sheet, range: "AB1:AC2" });
+        const cleared = await callTool(session, "clear_sheet_cell_properties", { sheet, range: "AB1:AC2" });
         assert.ok(
             cleared.formats.every(
                 ({ numberFormat, fill, borders, font }) =>
@@ -423,17 +428,17 @@ test("live: the sample workbook's cells formatted, patched again, cleared and un
         assert.equal(await shown(), "0.5");
         // Each is one step to undo.
         await callTool(session, "undo", {});
-        const again = await callTool(session, "read_cell_properties", { sheet, range: "AB1" });
+        const again = await callTool(session, "read_sheet_cell_properties", { sheet, range: "AB1" });
         assert.deepEqual(
             again.formats.map(({ numberFormat, font: { bold, italic } }) => ({ numberFormat, bold, italic })),
             [{ numberFormat: "0.00%", bold: true, italic: true }],
         );
         // Each format a read gives passes back as it is, and reads the same.
-        const { formats } = await callTool(session, "read_cell_properties", { sheet, range: "A1:Z6" });
+        const { formats } = await callTool(session, "read_sheet_cell_properties", { sheet, range: "A1:Z6" });
         assert.ok(formats.length > 1);
         for (const [index, { cells, ...format }] of formats.entries()) {
             const range = `AE${index + 1}`;
-            const back = await callTool(session, "patch_cell_properties", { sheet, range, ...format } as never);
+            const back = await callTool(session, "patch_sheet_cell_properties", { sheet, range, ...format } as never);
             assert.ok("formats" in back);
             assert.deepEqual(back.formats, [{ cells: [range], ...format }], cells[0]);
         }

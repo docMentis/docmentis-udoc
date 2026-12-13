@@ -133,12 +133,12 @@ Three variants say less than the engine holds, each for want of a read:
 Everything above the innermost level says where the selection is; the innermost
 level says what is selected there, and so which tools apply:
 
-| Innermost level           | Tools                                                                          |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| `range`                   | the text tools: `insert_text`, `replace_text`, `patch_character_properties`, … |
-| `cells`, `cellText`       | the table tools: `set_table_cells`, `patch_cell_*`, `delete_rows`, …           |
-| `shapes`                  | the shape tools: `delete_shapes`, `set_shape_fill`, `set_shape_transform`, …   |
-| `slides`, `slideSections` | the slide tools: `delete_slides`, `reorder_slides`, …                          |
+| Innermost level           | Tools                                                                            |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| `range`                   | the text tools: `insert_text`, `replace_text`, `patch_character_properties`, …   |
+| `cells`, `cellText`       | the table tools: `set_table_cells`, `patch_table_cell_*`, `delete_table_rows`, … |
+| `shapes`                  | the shape tools: `delete_shapes`, `set_shape_fill`, `set_shape_transform`, …     |
+| `slides`, `slideSections` | the slide tools: `delete_slides`, `reorder_slides`, …                            |
 
 Each level's ids and positions, in order, are the steps of the address the
 editing tools take, so a text found at any depth, such as a table inside a cell,

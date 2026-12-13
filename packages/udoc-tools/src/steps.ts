@@ -103,9 +103,11 @@ export function stepFrom(text: TextAt, step: TextStep, deleting: string): PathTe
 }
 
 /**
- * Table `id` in `text`, a block of it: its grid, and how a command runs on it,
- * where it is. Rejects with a `no_table` `ToolError` for a table it hasn't.
- * `deleting` says how the table is deleted whole, for a message.
+ * Table `id` in `text`: a block of it, or a table shape in a drawing in it, as
+ * a slide's table pasted into a Word document is. Its grid, and how a command
+ * runs on it, where it is. Rejects with a `no_table` `ToolError` for a table
+ * it hasn't. `deleting` says how a block's table is deleted whole, for a
+ * message; a table shape goes as a shape does.
  */
 export function tableInText(text: TextAt, id: string, deleting: string): PathTable {
     for (const { block, start } of text.story ? blocksOf(text.story) : []) {
@@ -117,8 +119,16 @@ export function tableInText(text: TextAt, id: string, deleting: string): PathTab
             };
         }
     }
+    for (const placed of text.story ? drawingsOf(text.story) : []) {
+        const { root } = placed.drawing.tree;
+        const held = shapeIdOf(root) === id || ("group" in root && findShape(root.group, id) !== undefined);
+        if (held) return tableInTree(drawingTree(text, placed), id, DELETING_TABLE_SHAPE);
+    }
     throw new ToolError("no_table", `${capital(text.name)} has no table with the id ${id}.`);
 }
+
+/** How a table shape is deleted whole, for a message: as its shape. */
+const DELETING_TABLE_SHAPE = "delete_shapes deletes the table";
 
 /**
  * The text of cell `row`, `column` of table `table` in `text`. Rejects as
@@ -137,13 +147,16 @@ export function cellInText(text: TextAt, { table, row, column }: CellStep, delet
 export function drawingInText(text: TextAt, { drawing, shape }: DrawingStep): PathText {
     const found = text.story && drawingsOf(text.story).find((candidate) => candidate.drawing.id === drawing);
     if (!found) throw new ToolError("no_drawing", `${capital(text.name)} has no drawing with the id ${drawing}.`);
-    const { offset } = found;
-    const tree: TreeAt = {
-        tree: found.drawing.tree,
-        name: `drawing ${drawing}`,
+    return shapeTextIn(drawingTree(text, found), shape);
+}
+
+/** The shape tree of `placed`, a drawing in `text`: how a shape command runs on it, where it is. */
+function drawingTree(text: TextAt, { drawing, offset }: ReturnType<typeof drawingsOf>[number]): TreeAt {
+    return {
+        tree: drawing.tree,
+        name: `drawing ${drawing.id}`,
         edit: (command) => text.edit({ editDrawing: { offset, command: { editShape: { command } } } }),
     };
-    return shapeTextIn(tree, shape);
 }
 
 /**

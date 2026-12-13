@@ -385,7 +385,7 @@ export function columnsDeleted(grid: TableGrid, columns: readonly number[]): Tab
 function wholeTable(grid: TableGrid, part: string): ToolError {
     return new ToolError(
         "whole_table",
-        `That's every ${part} of ${grid.name}: a table keeps at least one. ${capital(grid.whole)}.`,
+        `That's every ${part} of ${grid.name}: a table keeps at least one, and ${grid.whole}.`,
     );
 }
 

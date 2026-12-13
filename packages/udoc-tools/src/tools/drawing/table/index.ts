@@ -9,27 +9,27 @@ import { deleteRowBindingOption } from "./delete-row-binding-option.ts";
 import { deleteRowBindingOtherwise } from "./delete-row-binding-otherwise.ts";
 import { rebindRows } from "./rebind-rows.ts";
 import { unbindRows } from "./unbind-rows.ts";
-import { insertColumns } from "./insert-columns.ts";
-import { insertRows } from "./insert-rows.ts";
-import { deleteColumns } from "./delete-columns.ts";
-import { deleteRows } from "./delete-rows.ts";
+import { insertTableColumns } from "./insert-table-columns.ts";
+import { insertTableRows } from "./insert-table-rows.ts";
+import { deleteTableColumns } from "./delete-table-columns.ts";
+import { deleteTableRows } from "./delete-table-rows.ts";
 import type { Tracking } from "../../../track.ts";
 import type { OfficeTable } from "./office.ts";
-import { patchCellCharacterProperties } from "./patch-cell-character-properties.ts";
-import { patchCellParagraphProperties } from "./patch-cell-paragraph-properties.ts";
-import { mergeCells } from "./merge-cells.ts";
-import { patchCellBorders } from "./patch-cell-borders.ts";
-import { patchCellProperties } from "./patch-cell-properties.ts";
-import { patchRowProperties } from "./patch-row-properties.ts";
+import { patchTableCellCharacterProperties } from "./patch-table-cell-character-properties.ts";
+import { patchTableCellParagraphProperties } from "./patch-table-cell-paragraph-properties.ts";
+import { mergeTableCells } from "./merge-table-cells.ts";
+import { patchTableCellBorders } from "./patch-table-cell-borders.ts";
+import { patchTableCellProperties } from "./patch-table-cell-properties.ts";
+import { patchTableRowProperties } from "./patch-table-row-properties.ts";
 import { patchTableProperties } from "./patch-table-properties.ts";
-import { setColumnWidth } from "./set-column-width.ts";
+import { setTableColumnWidth } from "./set-table-column-width.ts";
 import { setTableCells } from "./set-table-cells.ts";
-import { unmergeCells } from "./unmerge-cells.ts";
-import { clearCellText } from "./clear-cell-text.ts";
-import { replaceCells } from "./replace-cells.ts";
-import { updateRow } from "./update-row.ts";
-import { setCellProperties } from "./set-cell-properties.ts";
-import { setRowProperties } from "./set-row-properties.ts";
+import { unmergeTableCells } from "./unmerge-table-cells.ts";
+import { clearTableCellText } from "./clear-table-cell-text.ts";
+import { replaceTableCells } from "./replace-table-cells.ts";
+import { updateTableRow } from "./update-table-row.ts";
+import { setTableCellProperties } from "./set-table-cell-properties.ts";
+import { setTableRowProperties } from "./set-table-row-properties.ts";
 import { setTableProperties } from "./set-table-properties.ts";
 
 /**
@@ -51,23 +51,23 @@ export function tableTools<
 >(office: OfficeTable<Address, Code, Properties, Read, Tracking<TrackIn, TrackOut>>) {
     return [
         setTableCells(office),
-        clearCellText(office),
-        replaceCells(office),
-        updateRow(office),
-        insertRows(office),
-        insertColumns(office),
-        deleteRows(office),
-        deleteColumns(office),
-        patchCellCharacterProperties(office),
-        patchCellParagraphProperties(office),
-        setColumnWidth(office),
-        mergeCells(office),
-        unmergeCells(office),
-        patchCellProperties(office),
-        setCellProperties(office),
-        patchCellBorders(office),
-        patchRowProperties(office),
-        setRowProperties(office),
+        clearTableCellText(office),
+        replaceTableCells(office),
+        updateTableRow(office),
+        insertTableRows(office),
+        insertTableColumns(office),
+        deleteTableRows(office),
+        deleteTableColumns(office),
+        patchTableCellCharacterProperties(office),
+        patchTableCellParagraphProperties(office),
+        setTableColumnWidth(office),
+        mergeTableCells(office),
+        unmergeTableCells(office),
+        patchTableCellProperties(office),
+        setTableCellProperties(office),
+        patchTableCellBorders(office),
+        patchTableRowProperties(office),
+        setTableRowProperties(office),
         patchTableProperties(office),
         setTableProperties(office),
     ] as const;

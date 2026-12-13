@@ -95,8 +95,8 @@ test("a drawing is cropped to what it paints where it stands on its page; one pl
         ],
         rendered,
     });
-    assert.deepEqual(await callTool(session, "render_shapes", { at, drawings: ["box", "pic"] }), {
-        drawings: [
+    assert.deepEqual(await callTool(session, "render_shapes", { at, shapes: ["box", "pic"] }), {
+        shapes: [
             // Its ink at (170, 170) on the page, and 12 points around it.
             { id: "box", page: 1, rect: { x: 158, y: 158, width: 78, height: 48 }, scale: 8, image: image(1) },
             { id: "pic" },
@@ -153,11 +153,11 @@ test("live: a heading, a table, a cell and the pictures, each as it shows on its
         const drawings = blocks.flatMap((block) => block.drawings ?? []);
         const answer = await callTool(session, "render_shapes", {
             at: sectionAt,
-            drawings: drawings.map(({ id }) => id),
+            shapes: drawings.map(({ id }) => id),
         });
-        assert.ok("drawings" in answer);
+        assert.ok("shapes" in answer);
         assert.deepEqual(
-            answer.drawings.map(({ id, page }) => ({ id, page })),
+            answer.shapes.map((one) => ({ id: one.id, page: "page" in one ? one.page : undefined })),
             drawings.map(({ id, page }) => ({ id, page })),
         );
     });

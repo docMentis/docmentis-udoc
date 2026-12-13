@@ -19,8 +19,8 @@ import { ToolError } from "../../error.ts";
 import { type ToolContext, defineTool } from "../../tool.ts";
 import { minting } from "../drawing/table/office.ts";
 import { type Area, addressOf, blockOf } from "./a1.ts";
-import { cellPropertiesOutput, cellPropertiesRead } from "./read-cell-properties.ts";
-import { worksheetNamed } from "./read-cells.ts";
+import { cellPropertiesOutput, cellPropertiesRead } from "./read-sheet-cell-properties.ts";
+import { worksheetNamed } from "./read-sheet-cells.ts";
 
 /** A color as a patch takes it, and a read gives it. */
 const color = z
@@ -53,7 +53,7 @@ const edge = z
     .nullable()
     .optional();
 
-/** What patch_cell_properties lays over each cell's format, in read_cell_properties' fields. */
+/** What patch_sheet_cell_properties lays over each cell's format, in read_sheet_cell_properties' fields. */
 const patch = {
     numberFormat: z
         .string()
@@ -146,7 +146,7 @@ const patch = {
         .describe("The alignment's fields to set, each laid over the cell's own: those left out are kept."),
 };
 
-/** What patch_cell_properties lays over each cell's format. */
+/** What patch_sheet_cell_properties lays over each cell's format. */
 export type Patch = {
     [Key in keyof typeof patch]?: z.infer<(typeof patch)[Key]>;
 };
@@ -156,21 +156,23 @@ const block = {
     sheet: z.string().describe("The sheet's name, as get_structure gives it."),
     range: z
         .string()
-        .describe("The block of cells, in A1 without the sheet: `B3:F40`, or a cell, `B3`, as read_cells gives them."),
+        .describe(
+            "The block of cells, in A1 without the sheet: `B3:F40`, or a cell, `B3`, as read_sheet_cells gives them.",
+        ),
 };
 
 /** Sets how a block of a sheet's cells look, laying what's given over each cell's format. */
-export const spreadsheetPatchCellProperties = defineTool({
-    name: "patch_cell_properties",
+export const spreadsheetPatchSheetCellProperties = defineTool({
+    name: "patch_sheet_cell_properties",
     description:
         "Sets how a block of a sheet's cells look, as one step to undo, as Excel's Format Cells does: their " +
-        "number format, font, fill, borders and alignment, in the fields read_cell_properties gives, so a value " +
+        "number format, font, fill, borders and alignment, in the fields read_sheet_cell_properties gives, so a value " +
         "read passes here as it is, but a `gradient` fill. What's given is laid over each cell's own format and the rest kept: a font's " +
         "and an alignment's fields one by one, a fill whole, borders edge by edge. A border is each cell's own: " +
         "`bottom` on `A1:D1` underlines each of the four, and a box round a block is its top row's `top`, its " +
         "bottom row's `bottom`, its first column's `left` and its last column's `right`. Each cell keeps its " +
         "content. Give the sheet by name and the block in A1; whole rows or columns aren't taken yet. Returns " +
-        "the block as read_cell_properties reads it after.",
+        "the block as read_sheet_cell_properties reads it after.",
     input: z
         .strictObject({ ...block, ...patch })
         .refine((given: object) => Object.keys(patch).some((key) => key in given), {
@@ -185,13 +187,13 @@ export const spreadsheetPatchCellProperties = defineTool({
 });
 
 /** Takes a block of a sheet's cells back to the workbook's default format. */
-export const spreadsheetClearCellProperties = defineTool({
-    name: "clear_cell_properties",
+export const spreadsheetClearSheetCellProperties = defineTool({
+    name: "clear_sheet_cell_properties",
     description:
         "Clears how a block of a sheet's cells look, as one step to undo, as Excel's Clear Formats does: each " +
         "takes the workbook's default format, the one a cell with none of its own draws with, and keeps its " +
         "content. Give the sheet by name and the block in A1; whole rows or columns aren't taken yet. " +
-        "Returns the block as read_cell_properties reads it after.",
+        "Returns the block as read_sheet_cell_properties reads it after.",
     input: z.strictObject(block),
     output: cellPropertiesOutput,
     errors: ["no_sheet", "no_cells", "bad_range", "layout_not_ready"],
@@ -230,7 +232,7 @@ async function formatted(
     const area = blockOf(range, FORMATTING);
     const command = formatting(session, id, name, area, lay);
     if (command) execute(session, { spreadsheet: { editWorksheet: { sheet: id, command } } });
-    return await cellPropertiesRead(session, context, name, id, area, { reads: "read_cell_properties" });
+    return await cellPropertiesRead(session, context, name, id, area, { reads: "read_sheet_cell_properties" });
 }
 
 /** What the tools that format cells do to them, in their refusals. */
@@ -238,7 +240,7 @@ const FORMATTING = { act: "format", done: "formatted" } as const;
 
 /**
  * The `SetCellFormats` that lays `patch` over the format of each cell of
- * `area`, on worksheet `id`, named `name`, as patch_cell_properties lays it:
+ * `area`, on worksheet `id`, named `name`, as patch_sheet_cell_properties lays it:
  * none where each is in the format it'd take already.
  */
 export function patching(

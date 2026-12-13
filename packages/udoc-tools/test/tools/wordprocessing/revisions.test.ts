@@ -166,22 +166,22 @@ test("while the editor tracks revisions, every edit is a revision, `track` or no
         context,
     );
     assert.equal(trackedIn(inserted), true);
-    const rows = await callTool(session, "insert_rows", { at: body, table: "table" }, context);
+    const rows = await callTool(session, "insert_table_rows", { at: body, table: "table" }, context);
     assert.equal(trackedIn(rows), true);
     assert.ok("insertRows" in (inBody(commands[1])["editTable"] as { command: object }).command);
     // How a table looks, but its merged cells, Word records as it does its text.
     const formats = [
-        ["set_column_width", { columns: [{ column: 1, width: 90 }] }],
-        ["patch_cell_properties", { fill: "#FFFF00" }],
-        ["patch_cell_borders", { edges: "all" }],
-        ["patch_row_properties", { header: true }],
+        ["set_table_column_width", { columns: [{ column: 1, width: 90 }] }],
+        ["patch_table_cell_properties", { fill: "#FFFF00" }],
+        ["patch_table_cell_borders", { edges: "all" }],
+        ["patch_table_row_properties", { header: true }],
         ["patch_table_properties", { look: { firstRow: false } }],
-        ["set_cell_properties", { anchor: "bottom" }],
-        ["set_row_properties", { cantSplit: true }],
+        ["set_table_cell_properties", { anchor: "bottom" }],
+        ["set_table_row_properties", { cantSplit: true }],
         ["set_table_properties", { alignment: "center" }],
-        ["clear_cell_text", { rows: [1] }],
+        ["clear_table_cell_text", { rows: [1] }],
         [
-            "replace_cells",
+            "replace_table_cells",
             {
                 to: { row: 1, column: 1 },
                 source: { at: body, table: "table", from: { row: 1, column: 2 }, to: { row: 1, column: 2 } },
@@ -194,7 +194,7 @@ test("while the editor tracks revisions, every edit is a revision, `track` or no
     const deleted = await callTool(
         session,
         "delete_shapes",
-        { at: [{ section: "section1" }], drawings: ["box"] },
+        { at: [{ section: "section1" }], shapes: ["box"] },
         context,
     );
     assert.deepEqual(editOnly(deleted), { deleted: 1, tracked: true, version: VERSION });
@@ -212,31 +212,32 @@ test("while the editor tracks revisions, a tool no revision can record refuses, 
             "u",
         );
     const box = { at: [{ section: "section1" }] as SectionTextPath, drawings: ["box"] };
+    const boxShape = { at: box.at, shapes: ["box"] };
     await refused(
-        callTool(session, "insert_columns", { at: body, table: "table" }),
+        callTool(session, "insert_table_columns", { at: body, table: "table" }),
         "untrackable",
         untrackable("insertColumns"),
     );
     await refused(
-        callTool(session, "delete_columns", { at: body, table: "table", columns: [1] }),
+        callTool(session, "delete_table_columns", { at: body, table: "table", columns: [1] }),
         "untrackable",
         untrackable("deleteColumns"),
     );
     const block = { at: body, table: "table", from: { row: 1, column: 1 }, to: { row: 1, column: 2 } };
-    await refused(callTool(session, "merge_cells", block), "untrackable", untrackable("mergeCells"));
-    await refused(callTool(session, "unmerge_cells", block), "untrackable", untrackable("unmergeCells"));
+    await refused(callTool(session, "merge_table_cells", block), "untrackable", untrackable("mergeCells"));
+    await refused(callTool(session, "unmerge_table_cells", block), "untrackable", untrackable("unmergeCells"));
     await refused(
-        callTool(session, "update_row", { at: body, table: "table", row: 1, source: 2 }),
+        callTool(session, "update_table_row", { at: body, table: "table", row: 1, source: 2 }),
         "untrackable",
         untrackable("updateRow"),
     );
     await refused(
-        callTool(session, "rotate_shapes", { ...box, angle: 90 }),
+        callTool(session, "rotate_shapes", { ...boxShape, angle: 90 }),
         "untrackable",
         untrackable("rotateShapes"),
     );
     await refused(
-        callTool(session, "flip_shapes", { ...box, axis: "horizontal" }),
+        callTool(session, "flip_shapes", { ...boxShape, axis: "horizontal" }),
         "untrackable",
         untrackable("flipShapes"),
     );
@@ -266,27 +267,27 @@ test("while the editor tracks revisions, a tool no revision can record refuses, 
         untrackable("setDrawingLocks"),
     );
     await refused(
-        callTool(session, "set_shape_fill", { ...box, fill: "#FF0000" }),
+        callTool(session, "set_shape_fill", { ...boxShape, fill: "#FF0000" }),
         "untrackable",
         untrackable("setShapeFill"),
     );
     await refused(
-        callTool(session, "set_shape_hidden", { ...box, hidden: true }),
+        callTool(session, "set_shape_hidden", { ...boxShape, hidden: true }),
         "untrackable",
         untrackable("setShapeHidden"),
     );
     await refused(
-        callTool(session, "set_shape_line", { ...box, width: 2 }),
+        callTool(session, "set_shape_line", { ...boxShape, width: 2 }),
         "untrackable",
         untrackable("setShapeLine"),
     );
     await refused(
-        callTool(session, "set_shape_geometry", { ...box, geometry: "ellipse" }),
+        callTool(session, "set_shape_geometry", { ...boxShape, geometry: "ellipse" }),
         "untrackable",
         untrackable("setShapeGeometry"),
     );
     await refused(
-        callTool(session, "patch_shape_text_body_properties", { ...box, anchor: "middle" }),
+        callTool(session, "patch_shape_text_body_properties", { ...boxShape, anchor: "middle" }),
         "untrackable",
         untrackable("patchShapeTextBodyProperties"),
     );
@@ -294,7 +295,7 @@ test("while the editor tracks revisions, a tool no revision can record refuses, 
 
     // With Track Changes off, each edits as ever.
     const off = documentOf();
-    await callTool(off.session, "insert_columns", { at: body, table: "table" });
+    await callTool(off.session, "insert_table_columns", { at: body, table: "table" });
     assert.equal(off.commands.length, 1);
     assert.equal(revisionOf(off.commands[0]), undefined);
 });
@@ -509,10 +510,10 @@ test(
                 true,
             );
             const tabled = was.blocks.find(({ kind }) => kind === "table")!;
-            const rows = await callTool(session, "insert_rows", { at, table: tabled.table! }, context);
+            const rows = await callTool(session, "insert_table_rows", { at, table: tabled.table! }, context);
             assert.equal(trackedIn(rows), true);
             await refused(
-                callTool(session, "insert_columns", { at, table: tabled.table! }, context),
+                callTool(session, "insert_table_columns", { at, table: tabled.table! }, context),
                 "untrackable",
                 /`insertColumns`/u,
             );

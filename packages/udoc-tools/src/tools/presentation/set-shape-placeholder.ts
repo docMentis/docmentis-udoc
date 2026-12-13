@@ -6,9 +6,8 @@ import { executeAll } from "../../edit.ts";
 import { ToolError } from "../../error.ts";
 import { anyShape } from "../../shapes.ts";
 import { defineTool } from "../../tool.ts";
-import { shapesChanged, shapesIn, shapesNow } from "../drawing/shape/office.ts";
-import { ARRANGED_ERRORS, arranged, nodesOf } from "./arrange.ts";
-import { transformOf } from "./set-shape-transform.ts";
+import { nodesOf, shapesChanged, shapesIn, shapesNow } from "../drawing/shape/office.ts";
+import { transformOf } from "../drawing/shape/set-shape-transform.ts";
 import { presentationShapes } from "./shapes.ts";
 
 /** The kinds of placeholder a shape fills. */
@@ -41,7 +40,7 @@ export const presentationSetShapePlaceholder = defineTool({
         "the layout's placeholder is, and moves with it. A shape that fills a placeholder already fills this one " +
         `instead. Returns ${presentationShapes.nowSaid}.`,
     input: z.strictObject({
-        ...arranged,
+        ...presentationShapes.address,
         placeholder: z
             .enum(KINDS)
             .describe("Which kind of placeholder, as read_slides names one: such as `title`, `body` or `subTitle`."),
@@ -56,7 +55,7 @@ export const presentationSetShapePlaceholder = defineTool({
         keepPlace: z.boolean().optional().describe("Whether each is to stay where it stands. Not where not given."),
     }),
     output: shapesNow(presentationShapes),
-    errors: [...ARRANGED_ERRORS, "not_placeholder", "layout_not_ready"],
+    errors: [...presentationShapes.errors, "not_placeholder", "layout_not_ready"],
     readOnly: false,
     docTypes: ["presentation"],
     run: async (session, input, context) => {

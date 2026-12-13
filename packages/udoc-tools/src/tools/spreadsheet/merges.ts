@@ -13,12 +13,14 @@ import { ToolError } from "../../error.ts";
 import { defineTool } from "../../tool.ts";
 import { type Area, addressOf, blockOf, onSheet, placeOf, rangeOf } from "./a1.ts";
 import { patching } from "./cell-formats.ts";
-import { mergesIn, worksheetNamed } from "./read-cells.ts";
+import { mergesIn, worksheetNamed } from "./read-sheet-cells.ts";
 
 /** The block of cells a tool that merges or unmerges them takes. */
 const block = {
     sheet: z.string().describe("The sheet's name, as get_structure gives it."),
-    range: z.string().describe("The block of cells, in A1 without the sheet: `B3:F40`, as read_cells gives them."),
+    range: z
+        .string()
+        .describe("The block of cells, in A1 without the sheet: `B3:F40`, as read_sheet_cells gives them."),
 };
 
 /** What a tool that merges or unmerges cells returns. */
@@ -26,12 +28,12 @@ const mergesOutput = z.object({
     sheet: z.string().describe("The sheet's name."),
     merged: z
         .array(z.string())
-        .describe("The merged areas the block meets after, such as `A1:C1`, as read_cells gives them."),
+        .describe("The merged areas the block meets after, such as `A1:C1`, as read_sheet_cells gives them."),
 });
 
 /** A block of cells merged into one, as Excel's Merge Cells, Merge Across and Merge & Center merge them. */
-export const spreadsheetMergeCells = defineTool({
-    name: "merge_cells",
+export const spreadsheetMergeSheetCells = defineTool({
+    name: "merge_sheet_cells",
     description:
         "Merges a block of a sheet's cells into one, as one step to undo, as Excel's Merge Cells does: the " +
         "merged cell shows the block's top-left cell, and the block's other cells are emptied, as Excel warns. " +
@@ -86,8 +88,8 @@ export const spreadsheetMergeCells = defineTool({
 });
 
 /** The merges a block of cells meets taken away, as Excel's Unmerge Cells takes them away. */
-export const spreadsheetUnmergeCells = defineTool({
-    name: "unmerge_cells",
+export const spreadsheetUnmergeSheetCells = defineTool({
+    name: "unmerge_sheet_cells",
     description:
         "Unmerges each merged area a block of a sheet's cells meets, whole, as one step to undo, as Excel's " +
         "Unmerge Cells does: each of its cells shows its own content again, the top-left one what the merge " +
