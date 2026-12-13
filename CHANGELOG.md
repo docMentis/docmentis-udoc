@@ -67,7 +67,8 @@ listed once, by package. Its major and minor version are those of the
   Dragging a column title's right edge resizes the table's column, and a
   double-click on it fits the column to its text. The View tab's Timescale
   shows the Gantt's timescale in hours, days, weeks, months, quarters or
-  years. A schedule can't be edited or saved yet.
+  years, its weeks named by their ISO number. A schedule can't be edited or
+  saved yet.
 
 #### Changed
 

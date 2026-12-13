@@ -293,6 +293,8 @@ export const en: Messages = {
     "schedule.columnTotalFloat": "Total Float",
     "schedule.columnStatus": "Status",
     "schedule.quarter": "Q{quarter}",
+    "schedule.week": "W{week}",
+    "schedule.weekDates": "{week} ({start} - {end})",
     "schedule.timescaleHours": "Hours",
     "schedule.timescaleDays": "Days",
     "schedule.timescaleWeeks": "Weeks",

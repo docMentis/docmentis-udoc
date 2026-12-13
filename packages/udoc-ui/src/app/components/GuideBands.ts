@@ -103,6 +103,11 @@ export interface ScheduleText {
     columnTitle(field: string): string;
     /** A quarter of a year, `1` to `4`, as a timescale cell names it. */
     quarter(quarter: number): string;
+    /** An ISO 8601 week of a year, `1` to `53`, as a timescale cell names it. */
+    week(week: number): string;
+    /** `week`, as {@link week} writes it, with the days it runs from `start`
+     *  to `end`, as an upper tier's cell names it. */
+    weekDates(week: string, start: string, end: string): string;
 }
 
 /** The message titling each of a schedule's columns, by the field it shows —
@@ -130,6 +135,8 @@ export function scheduleText(i18n: I18n): ScheduleText {
             return key ? i18n.t(key) : field;
         },
         quarter: (quarter) => i18n.t("schedule.quarter", { quarter }),
+        week: (week) => i18n.t("schedule.week", { week }),
+        weekDates: (week, start, end) => i18n.t("schedule.weekDates", { week, start, end }),
     };
 }
 
@@ -644,13 +651,8 @@ const TIMESCALE_FORMATS: Readonly<
         upper: [{ month: "long", year: "numeric" }, { month: "short", year: "numeric" }, { month: "short" }],
         lower: [{ month: "short" }, { month: "narrow" }],
     },
-    week: {
-        upper: [
-            { day: "numeric", month: "short", year: "numeric" },
-            { day: "numeric", month: "short" },
-        ],
-        lower: [{ day: "numeric", month: "short" }, { day: "numeric" }],
-    },
+    // A week is named by its number: see timescaleLabels.
+    week: { upper: [], lower: [] },
     day: {
         upper: [{ weekday: "short", day: "numeric", month: "short" }, { day: "numeric" }],
         lower: [{ weekday: "short", day: "numeric" }, { weekday: "short" }, { weekday: "narrow" }],
@@ -689,11 +691,30 @@ function cellDate(date: string): Date | null {
     return Number.isNaN(at.getTime()) ? null : at;
 }
 
+const DAY_MS = 86_400_000;
+
+/** The ISO 8601 week of the year `date` (a UTC midnight) falls in: weeks run
+ *  Monday to Sunday, as the timescale's do, and week 1 holds the year's first
+ *  Thursday. */
+function isoWeek(date: Date): number {
+    const thursday = new Date(date.getTime() + (3 - ((date.getUTCDay() + 6) % 7)) * DAY_MS);
+    const january = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+    return Math.floor((thursday.getTime() - january) / DAY_MS / 7) + 1;
+}
+
 /** The ways `cell` may be written, longest first — in the upper tier with
  *  the larger unit's context (a month's year), in the lower without. */
 function timescaleLabels(cell: TimescaleCell, upper: boolean, text: ScheduleText): string[] {
     const date = cellDate(cell.date);
     if (!date) return [];
+    if (cell.unit === "week") {
+        const week = text.week(isoWeek(date));
+        if (!upper) return [week];
+        const day: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
+        const end = new Date(date.getTime() + 6 * DAY_MS);
+        const dates = text.weekDates(week, formatDate(date, text.locale, day), formatDate(end, text.locale, day));
+        return [dates, week];
+    }
     const formats = TIMESCALE_FORMATS[cell.unit];
     const written = (upper ? formats.upper : formats.lower).map((options) => formatDate(date, text.locale, options));
     if (cell.unit !== "quarter") return written;

@@ -292,6 +292,8 @@ export const ko: Messages = {
     "schedule.columnTotalFloat": "총 여유 시간",
     "schedule.columnStatus": "상태",
     "schedule.quarter": "{quarter}분기",
+    "schedule.week": "{week}주차",
+    "schedule.weekDates": "{week} ({start} - {end})",
     "schedule.timescaleHours": "시간",
     "schedule.timescaleDays": "일",
     "schedule.timescaleWeeks": "주",

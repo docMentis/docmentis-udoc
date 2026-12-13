@@ -292,6 +292,8 @@ export const fr: Messages = {
     "schedule.columnTotalFloat": "Marge totale",
     "schedule.columnStatus": "État",
     "schedule.quarter": "T{quarter}",
+    "schedule.week": "S{week}",
+    "schedule.weekDates": "{week} ({start} - {end})",
     "schedule.timescaleHours": "Heures",
     "schedule.timescaleDays": "Jours",
     "schedule.timescaleWeeks": "Semaines",

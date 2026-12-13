@@ -539,6 +539,13 @@ export interface Messages {
     /** Q{quarter} — a quarter of a year in a Gantt's timescale, `{quarter}`
      *  `1` to `4` */
     "schedule.quarter": string;
+    /** W{week} — an ISO 8601 week of a year in a Gantt's timescale, `{week}`
+     *  `1` to `53` */
+    "schedule.week": string;
+    /** {week} ({start} - {end}) — a week in a Gantt's timescale above its
+     *  days: `{week}` as `schedule.week` writes it, `{start}` and `{end}` its
+     *  Monday and Sunday, a day and a month each */
+    "schedule.weekDates": string;
     /** Hours to Years — what a schedule's timescale counts in below, in the
      *  View tab's Timescale */
     "schedule.timescaleHours": string;

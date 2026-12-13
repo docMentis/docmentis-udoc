@@ -292,6 +292,8 @@ export const ar: Messages = {
     "schedule.columnTotalFloat": "إجمالي الفائض الزمني",
     "schedule.columnStatus": "الحالة",
     "schedule.quarter": "ر{quarter}",
+    "schedule.week": "الأسبوع {week}",
+    "schedule.weekDates": "{week} ({start} - {end})",
     "schedule.timescaleHours": "الساعات",
     "schedule.timescaleDays": "الأيام",
     "schedule.timescaleWeeks": "الأسابيع",

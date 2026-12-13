@@ -292,6 +292,8 @@ export const zhCN: Messages = {
     "schedule.columnTotalFloat": "总浮时",
     "schedule.columnStatus": "状态",
     "schedule.quarter": "第{quarter}季度",
+    "schedule.week": "第{week}周",
+    "schedule.weekDates": "{week}（{start} - {end}）",
     "schedule.timescaleHours": "小时",
     "schedule.timescaleDays": "天",
     "schedule.timescaleWeeks": "周",

@@ -292,6 +292,8 @@ export const de: Messages = {
     "schedule.columnTotalFloat": "Gesamtpuffer",
     "schedule.columnStatus": "Status",
     "schedule.quarter": "Q{quarter}",
+    "schedule.week": "KW {week}",
+    "schedule.weekDates": "{week} ({start} - {end})",
     "schedule.timescaleHours": "Stunden",
     "schedule.timescaleDays": "Tage",
     "schedule.timescaleWeeks": "Wochen",

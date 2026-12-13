@@ -292,6 +292,8 @@ export const zhTW: Messages = {
     "schedule.columnTotalFloat": "總浮時",
     "schedule.columnStatus": "狀態",
     "schedule.quarter": "第{quarter}季",
+    "schedule.week": "第{week}週",
+    "schedule.weekDates": "{week}（{start} - {end}）",
     "schedule.timescaleHours": "小時",
     "schedule.timescaleDays": "天",
     "schedule.timescaleWeeks": "週",

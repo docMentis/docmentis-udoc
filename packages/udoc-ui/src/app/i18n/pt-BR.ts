@@ -292,6 +292,8 @@ export const ptBR: Messages = {
     "schedule.columnTotalFloat": "Folga total",
     "schedule.columnStatus": "Status",
     "schedule.quarter": "T{quarter}",
+    "schedule.week": "S{week}",
+    "schedule.weekDates": "{week} ({start} - {end})",
     "schedule.timescaleHours": "Horas",
     "schedule.timescaleDays": "Dias",
     "schedule.timescaleWeeks": "Semanas",

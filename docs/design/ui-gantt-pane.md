@@ -75,7 +75,10 @@ The worker sends each viewer the guide of the plane it shows. Both bands are
   picks one form, the longest that fits every whole cell it shows, so a row
   of days doesn't mix `M` with `Fri`. A cell that the pane's edge cuts may
   fall back to a shorter form. A label is centred in the part of its cell
-  that shows. A quarter reads `Q{quarter}` (from i18n) with its year.
+  that shows. A quarter reads `Q{quarter}` (from i18n) with its year. A
+  week reads its ISO 8601 number, `W{week}` (`schedule.week`): with its
+  Monday and Sunday above days, `W36 (Sep 6 - Sep 12)`
+  (`schedule.weekDates`), and alone below months.
 - **A column resizes** by dragging its title's right edge, in view mode as
   in edit mode, since its width is the reader's view setting and not an
   edit. The drag is the sheet's: the col-resize cursor, the guide line and

@@ -292,6 +292,8 @@ export const ru: Messages = {
     "schedule.columnTotalFloat": "Общий резерв",
     "schedule.columnStatus": "Состояние",
     "schedule.quarter": "{quarter} кв.",
+    "schedule.week": "Нед. {week}",
+    "schedule.weekDates": "{week} ({start} - {end})",
     "schedule.timescaleHours": "Часы",
     "schedule.timescaleDays": "Дни",
     "schedule.timescaleWeeks": "Недели",

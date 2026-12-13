@@ -292,6 +292,8 @@ export const es: Messages = {
     "schedule.columnTotalFloat": "Holgura total",
     "schedule.columnStatus": "Estado",
     "schedule.quarter": "T{quarter}",
+    "schedule.week": "S{week}",
+    "schedule.weekDates": "{week} ({start} - {end})",
     "schedule.timescaleHours": "Horas",
     "schedule.timescaleDays": "Días",
     "schedule.timescaleWeeks": "Semanas",

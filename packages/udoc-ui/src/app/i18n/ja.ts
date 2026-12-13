@@ -292,6 +292,8 @@ export const ja: Messages = {
     "schedule.columnTotalFloat": "トータルフロート",
     "schedule.columnStatus": "ステータス",
     "schedule.quarter": "第{quarter}四半期",
+    "schedule.week": "第{week}週",
+    "schedule.weekDates": "{week}（{start}～{end}）",
     "schedule.timescaleHours": "時間",
     "schedule.timescaleDays": "日",
     "schedule.timescaleWeeks": "週",
