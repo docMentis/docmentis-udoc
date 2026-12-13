@@ -99,7 +99,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "tables, their cells, rows and columns and how they look, and its speaker notes; its shapes: move, " +
             "size, turn, flip, order, group, align and distribute them, set their fill, outline and outline's " +
             "shape, make one fill a placeholder of its layout, and hide or delete them; and its slides: insert, " +
-            "copy, move, delete and hide them, put them on another layout, and group them in sections. You can copy " +
+            "copy, move, delete and hide them, put them on another layout, and group them in sections. You can put " +
+            "a slide's number in a text, and copy " +
             "a text with its formatting, a table's cells, shapes or slides, and paste them elsewhere in the deck. " +
             "You can't yet add a picture or a chart, change a slide's background, the theme, the " +
             "slide master or the layouts, or edit a chart, SmartArt, animations or transitions. You can make it a template, bind a template's text, table " +
@@ -128,7 +129,9 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "delete them; and arrange the shapes in a drawing's group, as on a slide: move, size, align, " +
             "distribute, order, group and ungroup them. A text box's text, a table's cells and a table shape's " +
             "in a drawing take every text and table tool, however deep. You can copy a text with its formatting, a " +
-            "table's cells or a drawing's shapes, and paste them elsewhere in its body. You can wrap its text " +
+            "table's cells or a drawing's shapes, and paste them elsewhere in its body. You can give a section a " +
+            "header or a footer of its own, and put page numbers in a text, such as `Page 2 of 9` in a footer. " +
+            "You can wrap its text " +
             "in content controls, as list_content_controls lists them, and " +
             "move a comment to other text. With `track`, an edit is a suggestion " +
             "instead: a revision, a tracked change, under your name, for the person to accept or reject. Suggest " +
@@ -139,9 +142,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "restyled, changes nothing and says so. " +
             "accept_revisions and reject_revisions settle revisions by id, accept_all_revisions and " +
             "reject_all_revisions every one: someone else's only when " +
-            "the person asks, and your own suggestion you withdraw by rejecting it. You can't yet add a header or " +
-            "a footer where a section has none, change its footnotes, add a picture or a text box, or change a " +
-            "style itself. You " +
+            "the person asks, and your own suggestion you withdraw by rejecting it. You can't yet change its " +
+            "footnotes, add a picture or a text box, or change a style itself. You " +
             "can make it a template, bind a template's text and table rows and give it sample data, and fill an " +
             "instance again from new data, as the `templates` guide says.",
         text: true,

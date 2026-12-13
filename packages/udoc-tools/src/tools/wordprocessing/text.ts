@@ -1,3 +1,4 @@
+import type { TextCharacterProperties, TextComplexFieldKind, TextSpan } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { pageParagraphProperties, paragraphProperties } from "../../text-properties.ts";
@@ -28,6 +29,24 @@ const paragraph = {
                 "Absent to keep the style where it goes.",
         ),
 };
+
+/**
+ * A Word field spelled with the field code `instruction`, of kind `kind`, as
+ * Insert Field writes one: its two marks, the code's format the character
+ * format where it goes, which the value it works out takes; no value held
+ * between them yet, which Word and the pages work out.
+ */
+function coded(kind: TextComplexFieldKind, instruction: string) {
+    return (characters: TextCharacterProperties, mint: () => string): TextSpan[] => [
+        {
+            complexFieldStart: {
+                field: { id: mint(), kind, instruction, instructionProperties: characters },
+                properties: characters,
+            },
+        },
+        { complexFieldEnd: { properties: characters } },
+    ];
+}
 
 /** Where a text is in a Word document, as the text tools take it. */
 const address = { at: editTextPath };
@@ -60,6 +79,10 @@ export const wordprocessingText = {
         "only where the layout places it. render_pages renders the pages whole.",
     whole: ({ at }) => at.length > 1 || !("section" in at[0]),
     style: paragraphStyle,
+    fields: {
+        page: { said: "the number of the page it's on, Word's PAGE", spans: coded("page", " PAGE ") },
+        pages: { said: "how many pages the document has, Word's NUMPAGES", spans: coded("numPages", " NUMPAGES ") },
+    },
     addressOf: textStepsOf,
 } as const satisfies OfficeText<
     typeof address,

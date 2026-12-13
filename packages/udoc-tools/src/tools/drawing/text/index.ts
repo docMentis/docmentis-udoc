@@ -14,6 +14,7 @@ import { deleteTextBindingOtherwise } from "./delete-text-binding-otherwise.ts";
 import { deleteText } from "./delete-text.ts";
 import { findAndReplaceText } from "./find-and-replace-text.ts";
 import { indentParagraphs } from "./indent-paragraphs.ts";
+import { insertField } from "./insert-field.ts";
 import { insertText } from "./insert-text.ts";
 import type { OfficeText } from "./office.ts";
 import { patchCharacterProperties } from "./patch-character-properties.ts";
@@ -59,6 +60,7 @@ export function textTools<
     return [
         findAndReplaceText(office),
         insertText(office),
+        insertField(office),
         deleteText(office),
         replaceText(office),
         patchCharacterProperties(office),

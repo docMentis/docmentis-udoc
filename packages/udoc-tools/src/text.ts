@@ -513,6 +513,22 @@ export function fragmentIn(story: TextStory, range: { start: number; end: number
 }
 
 /**
+ * The spans `spans` makes of the character format at `offset` of `story`,
+ * as a fragment written there: in the paragraph format there, as
+ * {@link fragmentIn} writes a line in place of nothing.
+ */
+export function spansIn(
+    story: TextStory,
+    offset: number,
+    spans: (characters: TextCharacterProperties) => TextSpan[],
+): TextFragment {
+    const [block] = fragmentIn(story, { start: offset, end: offset }, " ").blocks;
+    const { paragraph } = block as Extract<TextBlock, { paragraph: unknown }>;
+    const [first] = paragraph.spans as [Extract<TextSpan, { regular: unknown }>];
+    return { blocks: [{ paragraph: { ...paragraph, spans: spans(first.regular.properties) } }] };
+}
+
+/**
  * `properties` without the records Track Changes keeps beside them of what
  * they were before someone's change, which aren't the new text's.
  */

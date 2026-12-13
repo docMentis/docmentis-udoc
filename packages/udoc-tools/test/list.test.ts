@@ -38,6 +38,7 @@ test("a document's tools come with their input and output as JSON Schema", () =>
             { name: "list_bindings", readOnly: true },
             { name: "find_and_replace_text", readOnly: false },
             { name: "insert_text", readOnly: false },
+            { name: "insert_field", readOnly: false },
             { name: "delete_text", readOnly: false },
             { name: "replace_text", readOnly: false },
             { name: "patch_character_properties", readOnly: false },

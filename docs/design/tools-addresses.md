@@ -178,6 +178,9 @@ The reads take these steps first, and the editing tools `{header}` and
 settling tools, which list a header's and a footer's revisions after the
 body's. A note's text isn't edited yet, and `paste_at` refuses a header or a
 footer, the engine pasting only where the selection's caret is laid out.
+`create_header` and `create_footer` give a section one of its own in a slot,
+by the engine's `CreateHeader` and `CreateFooter`, and answer with the id
+these steps take.
 
 ### The body across sections
 

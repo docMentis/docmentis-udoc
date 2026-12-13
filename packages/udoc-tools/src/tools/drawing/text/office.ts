@@ -1,6 +1,8 @@
 import type {
     RevisionContext,
+    TextCharacterProperties,
     TextCommand,
+    TextSpan,
     TextStory,
     TextStoryPointer,
     UDocCommand,
@@ -98,6 +100,8 @@ export interface OfficeText<
      * styles. Rejects with a `no_style` `ToolError` for one it hasn't.
      */
     style?(session: WasmSession, name: string): string;
+    /** The fields insert_field writes in the doc type's text, by name. */
+    readonly fields: Readonly<Record<string, OfficeField>>;
     /**
      * The address of the text `selection` selects, and the range it runs
      * between, as a search match's selection gives it. Undefined for one no
@@ -197,6 +201,17 @@ export function shortened<Read extends TextRead<unknown, unknown>>(
     if (kept < 0) return { text };
     const next = (text.blocks[kept] as { start: { offset: number } }).start;
     return { text: { ...text, blocks: text.blocks.slice(0, kept) }, next: { offset: next.offset } };
+}
+
+/** A field insert_field writes, as a doc type spells it. */
+export interface OfficeField {
+    /** What it shows, as a description says it: `the number of the page it's on`. */
+    readonly said: string;
+    /**
+     * It, as the spans the engine writes it with, in the character format
+     * `characters`, each id it takes one `mint` gives.
+     */
+    spans(characters: TextCharacterProperties, mint: () => string): TextSpan[];
 }
 
 /** A text an address names, and for a shape without text, the command giving it some. */

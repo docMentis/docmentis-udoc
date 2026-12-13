@@ -3,8 +3,12 @@
  * `[{ header }]` and `[{ footer }]`, as get_structure names them, each edit
  * the engine's `editHeaderText` or `editFooterText`, a revision with `track`;
  * a header no section names refused; paste_at refusing them, pasting
- * nothing; and, live, a test case's footer cell edited as a suggestion,
- * listed after the body's, found and replaced in, settled and undone.
+ * nothing; create_header and create_footer giving a section one in a slot,
+ * the engine's `createHeader` and `createFooter`, refusing a slot it fills;
+ * insert_field writing a page number field in one; and, live, a test case's
+ * footer cell edited as a suggestion, listed after the body's, found and
+ * replaced in, settled and undone, and a test case without footers given one
+ * reading `Page X of Y`.
  */
 
 import assert from "node:assert/strict";
@@ -96,6 +100,81 @@ test("paste_at refuses a header or a footer, pasting nothing", async () => {
     assert.equal(commands.length, 0);
 });
 
+test("create_header and create_footer give a section one in a slot, refusing a slot it fills", async () => {
+    const { session, commands } = executing(
+        documentSession([[paragraph("Body text")]], [], [], {
+            headers: { h: [paragraph("Confidential")] },
+            sectionProperties: { headers: [{ kind: "default", id: "h" }], footers: [] },
+        } as never),
+        (command) => {
+            const word = (command as { wordprocessing: Record<string, { section: string } | undefined> })
+                .wordprocessing;
+            if (word["createFooter"]) {
+                return { wordprocessing: { footerCreated: { section: word["createFooter"].section, footer: "f2" } } };
+            }
+            if (word["createHeader"]) {
+                return { wordprocessing: { headerCreated: { section: word["createHeader"].section, header: "h2" } } };
+            }
+            return undefined;
+        },
+    );
+    const footer = (await callTool(session, "create_footer", { section: "section0" })) as { footer: string };
+    assert.equal(footer.footer, "f2");
+    const header = (await callTool(session, "create_header", { section: "section0", slot: "first" })) as {
+        header: string;
+    };
+    assert.equal(header.header, "h2");
+    assert.deepEqual(commands, [
+        { wordprocessing: { createFooter: { section: "section0", kind: "default" } } },
+        { wordprocessing: { createHeader: { section: "section0", kind: "first" } } },
+    ]);
+
+    // The slot it names one in already is refused, pointing at that one.
+    await refused(
+        callTool(session, "create_header", { section: "section0" }),
+        "has_header",
+        /has a header of its own in the default slot already, h: the text tools edit it at `at: \[\{ header: "h" \}\]`/u,
+    );
+    assert.equal(commands.length, 2);
+});
+
+test("insert_field writes a page number field in a header's text, a revision with `track`", async () => {
+    const { session, commands } = documentOf();
+    const written = (await callTool(session, "insert_field", {
+        at: [{ header: "h" }],
+        field: "page",
+        track: true,
+    })) as {
+        start: { offset: number };
+        tracked?: true;
+    };
+    assert.equal(written.start.offset, 12);
+    assert.equal(written.tracked, true);
+    const { header, command } = wordOf(commands[0])["editHeaderText"] as unknown as {
+        header: string;
+        command: {
+            replaceText: {
+                range: { start: { offset: number }; end: { offset: number } };
+                fragment: { blocks: { paragraph: { spans: Record<string, unknown>[] } }[] };
+                revision?: { author: string };
+            };
+        };
+    };
+    assert.equal(header, "h");
+    const { range, fragment, revision } = command.replaceText;
+    assert.deepEqual([range.start.offset, range.end.offset], [12, 12]);
+    assert.equal(revision?.author, "AI");
+    assert.deepEqual(fragment.blocks[0]!.paragraph.spans, [
+        {
+            complexFieldStart: {
+                field: { id: "id1", kind: "page", instruction: " PAGE ", instructionProperties: { props: [] } },
+                properties: { props: [] },
+            },
+        },
+        { complexFieldEnd: { properties: { props: [] } } },
+    ]);
+});
+
 const CASE = "docx/awery_charter_brief/document.docx";
 
 test(
@@ -171,6 +250,82 @@ test(
             for (let step = 0; step < 4; step++) await callTool(session, "undo", {});
             const after = (await callTool(session, "read_text", { at: cell })) as { texts: unknown };
             assert.deepEqual(after.texts, (before as { texts: unknown }).texts);
+        });
+    },
+);
+
+/** Two sections, neither naming a header or a footer. */
+const PLAIN = "docx/endnote_section_end/document.docx";
+
+test(
+    "live: a section without a footer gets one reading `Page X of Y`, and undo takes it away",
+    liveCase(PLAIN),
+    async () => {
+        await withCase(PLAIN, async (session) => {
+            type Structure = { sections: { section: string; footers?: { default?: string } }[] };
+            const before = (await callTool(session, "get_structure", {})) as Structure;
+            const [first, second] = before.sections as [Structure["sections"][0], Structure["sections"][0]];
+            assert.equal(first.footers, undefined);
+            assert.equal(second.footers, undefined);
+            await refused(
+                callTool(session, "create_footer", { section: "0-ffff" }),
+                "no_section",
+                /no section with the id 0-ffff/u,
+            );
+
+            const { footer } = (await callTool(session, "create_footer", { section: first.section })) as {
+                footer: string;
+            };
+            const after = (await callTool(session, "get_structure", {})) as Structure;
+            assert.deepEqual(after.sections[0]!.footers, { default: footer });
+            assert.equal(after.sections[1]!.footers, undefined, "the second section shows the first's");
+            await refused(
+                callTool(session, "create_footer", { section: first.section }),
+                "has_footer",
+                /has a footer of its own in the default slot already/u,
+            );
+
+            type Written = { start: { offset: number }; end: { offset: number }; text: { blocks: { text: string }[] } };
+            await callTool(session, "insert_text", { at: [{ footer }], paragraphs: [{ text: "Page " }] });
+            const page = (await callTool(session, "insert_field", { at: [{ footer }], field: "page" })) as Written;
+            assert.deepEqual([page.start.offset, page.end.offset], [5, 7], "a field's two marks");
+            await callTool(session, "insert_text", { at: [{ footer }], paragraphs: [{ text: " of " }] });
+            const pages = (await callTool(session, "insert_field", { at: [{ footer }], field: "pages" })) as Written;
+            assert.equal(pages.text.blocks[0]!.text, "Page  of ", "a field reads as the value it holds: none yet");
+            const story = session.wordprocessing.model.footer(footer).story() as {
+                blocks: { paragraph: { spans: Record<string, { field?: { kind: string; instruction: string } }>[] } }[];
+            };
+            const fields = story.blocks[0]!.paragraph.spans.flatMap((span) =>
+                span["complexFieldStart"] ? [span["complexFieldStart"].field!] : [],
+            );
+            assert.deepEqual(
+                fields.map(({ kind, instruction }) => [kind, instruction]),
+                [
+                    ["page", " PAGE "],
+                    ["numPages", " NUMPAGES "],
+                ],
+            );
+
+            // One in the body as a suggestion, listed as an insertion.
+            const tracked = (await callTool(session, "insert_field", {
+                at: [{ section: second.section }],
+                start: { offset: 0 },
+                end: { offset: 0 },
+                before: true,
+                field: "page",
+                track: true,
+            })) as { tracked?: true };
+            assert.equal(tracked.tracked, true);
+            const { revisions } = (await callTool(session, "list_revisions", {})) as { revisions: { kind: string }[] };
+            assert.deepEqual(
+                revisions.map(({ kind }) => kind),
+                ["insertion"],
+            );
+
+            // The field, the four writes and the footer undo, a step each.
+            for (let step = 0; step < 6; step++) await callTool(session, "undo", {});
+            const undone = (await callTool(session, "get_structure", {})) as Structure;
+            assert.equal(undone.sections[0]!.footers, undefined);
         });
     },
 );

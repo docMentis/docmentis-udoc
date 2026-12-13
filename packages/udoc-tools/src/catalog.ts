@@ -112,6 +112,8 @@ import { presentationShapes } from "./tools/presentation/shapes.ts";
 import { presentationTable, presentationTableInserting } from "./tools/presentation/table.ts";
 import { presentationText } from "./tools/presentation/text.ts";
 import {
+    wordprocessingCreateFooter,
+    wordprocessingCreateHeader,
     wordprocessingSetSectionPageMargins,
     wordprocessingSetTrackRevisions,
 } from "./tools/wordprocessing/section-settings.ts";
@@ -272,6 +274,8 @@ const CATALOG = [
     presentationReorderSlideSections,
     presentationDeleteSlideSections,
     wordprocessingSetSectionPageMargins,
+    wordprocessingCreateHeader,
+    wordprocessingCreateFooter,
     spreadsheetCreateWorksheet,
     spreadsheetRenameSheet,
     spreadsheetReorderSheets,

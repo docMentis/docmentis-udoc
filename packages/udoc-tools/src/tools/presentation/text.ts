@@ -42,6 +42,12 @@ export const presentationText = {
     areas: (session, { at }, range) => slideTextAreas(session, at, range),
     unlaid: "speaker notes aren't laid out on their slide, and read_slides gives their text.",
     whole: () => true,
+    fields: {
+        page: {
+            said: "the number of the slide it's on, PowerPoint's Slide Number",
+            spans: (properties, mint) => [{ simpleField: { id: mint(), kind: "page", properties } }],
+        },
+    },
     addressOf: slideStepsOf,
 } as const satisfies OfficeText<
     typeof address,

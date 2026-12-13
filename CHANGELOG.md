@@ -26,6 +26,21 @@ listed once, by package. Its major and minor version are those of the
   it. A linear gradient's direction is picked from eight tiles, beside the
   box for any other angle.
 
+### udoc-tools
+
+#### Added
+
+- `create_header` and `create_footer` give a Word document's section a
+  header or a footer of its own, in its default, first-page or even-page
+  slot, as Word's Edit Header makes one: an empty paragraph in Word's header
+  or footer style. Where the section showed the one of a section before it,
+  it shows its own after, as turning off Link to Previous does.
+- `insert_field` puts a field in a text that the pages work out: in a Word
+  document the number of the page it's on (`PAGE`) or how many pages there
+  are (`NUMPAGES`), so `Page 2 of 9` in a footer is the words around two
+  fields; on a slide, the slide's number. Each page shows its own, and with
+  `track` it's a revision.
+
 ### udoc-demo
 
 #### Added

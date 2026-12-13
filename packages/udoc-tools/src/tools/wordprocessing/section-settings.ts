@@ -1,4 +1,4 @@
-import type { PageMargins } from "@docmentis/udoc-wasm";
+import type { PageMargins, UDocCommand } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { execute } from "../../edit.ts";
@@ -94,3 +94,76 @@ export const wordprocessingSetTrackRevisions = defineTool({
         return { on };
     },
 });
+
+/** The slots a section names a header or a footer in, as get_structure gives them. */
+const SLOT = z
+    .enum(["default", "first", "even"])
+    .default("default")
+    .describe(
+        "Which: `default` for its pages but those the two others take; `first` for its first page, where " +
+            "get_structure's `differentFirstPage` gives it its own; `even` for its even pages, where " +
+            "`differentOddAndEvenPages` gives them their own. One in a slot that isn't in use doesn't show.",
+    );
+
+/**
+ * A section given a header or a footer of its own, `band` says which, as
+ * Word's Edit Header makes one: the engine's `createHeader` or `createFooter`.
+ */
+function createBand<Band extends "header" | "footer">(band: Band) {
+    const command = band === "header" ? "createHeader" : "createFooter";
+    const code = band === "header" ? "has_header" : "has_footer";
+    return defineTool({
+        name: `create_${band}` as `create_${Band}`,
+        description:
+            `Gives a section of a Word document a ${band} of its own, as one step to undo, as Word's Edit ` +
+            `${band === "header" ? "Header" : "Footer"} makes one: an empty paragraph in Word's ${band} style, ` +
+            `where the document defines it. insert_text and the other text, table and shape tools edit it at ` +
+            `\`at: [{ ${band}: id }]\`, and the section's pages show it. Where the section showed the ${band} of ` +
+            `a section before it, it shows its own after, as turning off Link to Previous does, and the sections ` +
+            `after it that show the section's show this one. get_structure gives each section's own ${band}s by ` +
+            `slot. Returns the ${band}'s id.`,
+        input: z.strictObject({
+            section: z.string().describe("The section's id, as get_structure gives it."),
+            slot: SLOT,
+        }),
+        output: z.object({
+            [band]: z.string().describe(`The ${band}'s id, as \`at\`'s \`{ ${band} }\` step takes it.`),
+        } as Record<Band, z.ZodString>),
+        errors: ["no_section", code],
+        readOnly: false,
+        docTypes: ["wordprocessing"],
+        run: async (session, { section, slot }) => {
+            const properties = session.wordprocessing.model.root.section(section).properties();
+            if (!properties) {
+                throw new ToolError(
+                    "no_section",
+                    `The document has no section with the id ${section}: get_structure gives them.`,
+                );
+            }
+            const held = (band === "header" ? properties.headers : properties.footers).find(
+                ({ kind }) => kind === slot,
+            );
+            if (held) {
+                throw new ToolError(
+                    code,
+                    `Section ${section} has a ${band} of its own in the ${slot} slot already, ${held.id}: the text ` +
+                        `tools edit it at \`at: [{ ${band}: "${held.id}" }]\`.`,
+                );
+            }
+            const outcome = session.execute({ wordprocessing: { [command]: { section, kind: slot } } } as UDocCommand);
+            const made =
+                outcome && "wordprocessing" in outcome
+                    ? (outcome.wordprocessing as Record<string, { header?: string; footer?: string } | undefined>)
+                    : undefined;
+            const id = band === "header" ? made?.headerCreated?.header : made?.footerCreated?.footer;
+            if (id === undefined) throw new Error(`The engine made the section no ${band}.`);
+            return { [band]: id } as never;
+        },
+    });
+}
+
+/** A section given a header of its own: the engine's `createHeader`. */
+export const wordprocessingCreateHeader = createBand("header");
+
+/** A section given a footer of its own: the engine's `createFooter`. */
+export const wordprocessingCreateFooter = createBand("footer");
