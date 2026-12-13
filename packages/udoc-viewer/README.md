@@ -73,7 +73,7 @@ No commercial license key is needed to get started. Free use requires online aut
 | Category                 | Examples                                                            | Highlights                                                                      |
 | ------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | PDF                      | `.pdf`                                                              | Page layout, annotations, interactive forms, layers and outlines                |
-| Word                     | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.rtf`                  | Paginated and pageless views, document structure, comments and revision display |
+| Word                     | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.rtf`, `.odt`          | Paginated and pageless views, document structure, comments and revision display |
 | PowerPoint               | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`, `.ppt`        | Charts, drawing effects, speaker notes and animated slide shows                 |
 | Excel                    | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`                          | Worksheets, chartsheets, recalculated formulas and conditional formatting       |
 | Text and email           | `.txt`, `.md`, `.html`, `.eml`                                      | Text documents, rich content and email previews                                 |

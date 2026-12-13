@@ -21,6 +21,7 @@ format.
 | HTML                        | `.html`, `.htm`                                                                                           | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | Email                       | `.eml`                                                                                                    | ✓    | ✓⁵   | PDF,&nbsp;SVG,&nbsp;PNG |
 | Rich Text Format            | `.rtf`                                                                                                    | ✓    | ✓⁸   | PDF,&nbsp;SVG,&nbsp;PNG |
+| OpenDocument Text           | `.odt`, `.ott`, `.fodt`                                                                                   | ✓    | ✓¹⁰  | PDF,&nbsp;SVG,&nbsp;PNG |
 | CSV                         | `.csv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | TSV                         | `.tsv`, `.tab`                                                                                            | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | PSV                         | `.psv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
@@ -72,6 +73,12 @@ format.
    Unicode, as Word writes it.
 9. A frame or a drop cap in a Word document isn't positioned yet: its text
    reads in place.
+10. An OpenDocument text document saves as `.docx` and a template as `.dotx`,
+    not in its own format. It is laid out as Word lays it out, so a page can
+    break where LibreOffice's doesn't. A shape drawn by its own outline draws
+    as a rectangle, its tracked changes show accepted, and its charts,
+    comments and grouped shapes don't open yet, nor does a document protected
+    by a password.
 
 [Extension documents](./extension-documents) describes the video, audio and web formats, and how to add your own.
 
@@ -90,6 +97,7 @@ needs them to last across an upgrade.
 
 ## Not supported today
 
-- OpenDocument files (`.odt`, `.ods`, `.odp`).
+- OpenDocument spreadsheets, presentations and drawings (`.ods`, `.odp`,
+  `.odg`).
 - HEIC, AVIF, ICO, TGA, PPM, HDR, EXR and QOI images.
 - MKV, AVI and WMV video, and DASH streams.

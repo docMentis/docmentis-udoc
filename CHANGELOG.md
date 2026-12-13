@@ -10,6 +10,12 @@ listed once, by package. Its major and minor version are those of the
 
 #### Added
 
+- An OpenDocument text document (`.odt`, a template `.ott`, a flat file
+  `.fodt`) opens, as a Word document, laid out as Word lays it out, and
+  saves as `.docx` (a template as `.dotx`). Its charts, comments and
+  grouped shapes don't open yet, its tracked changes show accepted, and a
+  shape drawn by its own outline draws as a rectangle. OpenDocument spreadsheets, presentations
+  and drawings are recognised and refused until they load.
 - A shape's shadow and pattern fill in a Word, PowerPoint or Excel 97–2003
   file are drawn where the file keeps them in its own records alone, as one
   saved by Office 97–2003 or another program does. A file Office 2007 or

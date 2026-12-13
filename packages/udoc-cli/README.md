@@ -239,7 +239,7 @@ For high-throughput services or repeated operations on the same open document, c
 | Document type   | Common input formats                                              |
 | --------------- | ----------------------------------------------------------------- |
 | PDF             | `.pdf`                                                            |
-| Word            | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.rtf`                |
+| Word            | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.rtf`, `.odt`        |
 | PowerPoint      | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`, `.ppt`      |
 | Excel           | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`                        |
 | Text and markup | `.txt`, `.md`, `.markdown`, `.html`, `.htm`                       |
