@@ -3676,8 +3676,10 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         // Object selection runs in view and edit; only edit offers
         // move/resize/rotate — but annotations edit in view mode as in edit, so
         // a press on one, or on an annotation selection's handles, takes edit
-        // mode's path there too.
-        const editable = st.mode !== VIEW_MODE || handle !== null || annotationPress(x, y);
+        // mode's path there too. A schedule can't be edited, so a press on one
+        // takes view mode's path in edit mode too: it selects rows.
+        const editable =
+            (st.mode !== VIEW_MODE && st.docType !== "project") || handle !== null || annotationPress(x, y);
         // A press on a form field's widget fills the field in — in view mode as
         // in edit, as a viewer fills one in on a plain click. Edit mode's
         // handles and a selected box's border still move and resize it, and a

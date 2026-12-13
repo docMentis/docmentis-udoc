@@ -971,22 +971,34 @@ export class SelectionLayer {
     }
 
     /**
-     * Stroke the lines the local selection marks — a selected Gantt bar's
-     * frame, and the arrows into and out of it — each run through its page's
-     * on-screen box. Nothing for a line whose page is off screen.
+     * Stroke the lines a selection marks — a selected Gantt bar's frame, and
+     * the arrows into and out of it — each run through its page's on-screen
+     * box: the peers' first, each in its color, then the local user's, on top.
+     * Nothing for a line whose page is off screen.
      */
     #renderPaths(byPage: Map<number, PageView>): void {
         let used = 0;
-        for (const path of this.#state.local.paths ?? []) {
+        const lines = [
+            ...this.#state.peers.flatMap((peer) =>
+                (peer.selection.paths ?? []).map((path) => ({ path, peer: peer.peer.id })),
+            ),
+            ...(this.#state.local.paths ?? []).map((path) => ({ path, peer: null })),
+        ];
+        for (const { path, peer } of lines) {
             const view = byPage.get(path.page);
             if (!view || path.points.length < 2) continue;
             let el = this.#pathEls[used];
             if (!el) {
                 el = document.createElementNS(SVG_NS, "path");
-                el.setAttribute("class", "udoc-ui__selection-path");
                 this.#svg.appendChild(el);
                 this.#pathEls.push(el);
             }
+            // Pooled, so the class and the peer's color reset every frame.
+            el.setAttribute(
+                "class",
+                peer ? "udoc-ui__selection-path udoc-ui__selection-path--peer" : "udoc-ui__selection-path",
+            );
+            el.style.stroke = peer ? peerColor(peer) : "";
             const m = this.#viewportOf(view);
             const d = path.points
                 .map((point, i) => {

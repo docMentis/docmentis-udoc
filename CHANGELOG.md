@@ -48,9 +48,10 @@ listed once, by package. Its major and minor version are those of the
   and later) and XML, and Primavera P6's XER and XML. A schedule shows its
   tasks in a table beside a Gantt chart, its zoom control in the top toolbar.
   The Gantt scrolls sideways on its own, and Ctrl+wheel over it zooms its
-  timescale. A splitter between the two
-  sets the table's width. A click in either selects a row, a drag or
-  Shift+click a run of rows, and the arrow keys move it. The triangle before
+  timescale. A splitter between the two sets the table's width. A click in
+  either selects a row, a drag or Shift+click a run of rows, and the arrow
+  keys move it, in edit mode too. Co-editing, each collaborator's rows show
+  in their color in both panes. The triangle before
   a group's name collapses or expands the rows under it, as do the Left and
   Right arrow keys on the selected rows. The Gantt draws a split task in
   pieces, critical tasks and the links between them in red, manually

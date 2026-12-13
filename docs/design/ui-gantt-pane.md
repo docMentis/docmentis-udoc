@@ -98,12 +98,17 @@ The worker sends each viewer the guide of the plane it shows. Both bands are
   `client.project.selectRows` with the pane's viewer: a click its row, a
   drag the rows it crosses, Shift the run from its anchor. In the table it is
   the canvas's `cellSelect` gesture, as on a sheet's grid; the Gantt pane
-  takes its own presses. A finger selects on a tap.
+  takes its own presses. A finger selects on a tap. A schedule can't be
+  edited, so a press in edit mode, co-editing included, takes view mode's
+  path.
 - **Each pane draws the run** with a `SelectionLayer` of its own, the
   canvas's from the report's geometry and the Gantt's from its viewer's entry
   in `viewers`, as the notes pane's does. The table tints the run's rows;
   the Gantt strokes the geometry's `paths` in the selection color, a frame
   round each of the run's bars and the arrows into and out of them.
+- **A peer's run shows in both panes**, in the peer's color and dashed: its
+  rows as a peer's cell block in the table, and its `paths` in the Gantt
+  (`udoc-ui__selection-path--peer`).
 - **The arrows** move the focus row (`rowKey`), with Ctrl or Cmd to the first
   or the last row and Shift extending, while the canvas's hidden input holds
   the keyboard, which it takes while rows are selected. The focus row

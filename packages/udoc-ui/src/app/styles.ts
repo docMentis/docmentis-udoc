@@ -3127,6 +3127,12 @@ export const uiStyles = css`
         stroke-width: 2px;
         stroke-linejoin: round;
     }
+    /* A remote collaborator's: in the peer's color (set inline), dashed and more
+   transparent, as a peer's box is. */
+    .udoc-ui-root .udoc-ui__selection-path--peer {
+        stroke-dasharray: ${placeholderFrameDashArray};
+        stroke-opacity: 0.7;
+    }
     /* The box you are typing in, dashed as Word's and PowerPoint's are: a caret or
    a range in a text box or a shape's text, where a solid box is a shape picked.
    In an empty placeholder's frame's dash, so typing into one covers its frame. */
