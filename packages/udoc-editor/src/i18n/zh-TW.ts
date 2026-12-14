@@ -165,7 +165,14 @@ export const zhTW: EditMessages = {
     "fill.type": "類型",
     "fill.linear": "線性",
     "fill.radial": "放射狀",
+    "fill.rectangular": "矩形",
     "fill.angle": "角度",
+    "fill.direction": "方向",
+    "fill.fromCenter": "從中央",
+    "fill.fromTopLeft": "從左上角",
+    "fill.fromTopRight": "從右上角",
+    "fill.fromBottomLeft": "從左下角",
+    "fill.fromBottomRight": "從右下角",
     "fill.stop": "停駐點 {index}",
     "fill.position": "位置",
     "fill.addStop": "新增停駐點",
@@ -178,6 +185,7 @@ export const zhTW: EditMessages = {
     "fill.applyToAll": "全部套用",
     "fill.apply": "套用",
     "fill.formatShape": "設定圖案格式",
+    "fill.formatCells": "儲存格格式",
 
     // Shared
     "common.done": "完成",

@@ -2,6 +2,8 @@
 // controls and the menus make, the clipboard, crop mode, and the write-side
 // memory they share.
 import { createArrangeEdits } from "./arrange.js";
+import { createCellFill } from "./cell-fill.js";
+import type { CellFill } from "./cell-fill.js";
 import type { ArrangeEdits } from "./arrange.js";
 import { createClipboard } from "./clipboard.js";
 import type { Clipboard } from "./clipboard.js";
@@ -31,6 +33,8 @@ export interface EditTools {
     readonly crop: Crop;
     /** The Fill dialog over the selected shapes: More Fill Options…. */
     readonly shapeFill: ShapeFill;
+    /** The Fill dialog over the selected cells: More Fill Options…. */
+    readonly cellFill: CellFill;
     readonly paintMemory: PaintMemory;
     /** The style each list button's main region applies. */
     readonly lastListStyle: Record<ListKind, ListStyle>;
@@ -62,6 +66,7 @@ export function createEditTools(host: EditHost, i18n: I18n): EditTools {
         clipboard: createClipboard(host),
         crop: createCrop(host, i18n),
         shapeFill: createShapeFill(host, i18n),
+        cellFill: createCellFill(host, i18n),
         paintMemory: createPaintMemory(),
         lastListStyle: createLastListStyle(),
         fontPreviews: createFontPreviewLoader({

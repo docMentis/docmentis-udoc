@@ -165,7 +165,14 @@ export const ar: EditMessages = {
     "fill.type": "النوع",
     "fill.linear": "خطي",
     "fill.radial": "دائري",
+    "fill.rectangular": "مستطيل",
     "fill.angle": "الزاوية",
+    "fill.direction": "الاتجاه",
+    "fill.fromCenter": "من المركز",
+    "fill.fromTopLeft": "من الزاوية العلوية اليسرى",
+    "fill.fromTopRight": "من الزاوية العلوية اليمنى",
+    "fill.fromBottomLeft": "من الزاوية السفلية اليسرى",
+    "fill.fromBottomRight": "من الزاوية السفلية اليمنى",
     "fill.stop": "نقطة التوقف {index}",
     "fill.position": "الموضع",
     "fill.addStop": "إضافة نقطة توقف",
@@ -178,6 +185,7 @@ export const ar: EditMessages = {
     "fill.applyToAll": "تطبيق على الكل",
     "fill.apply": "تطبيق",
     "fill.formatShape": "تنسيق الشكل",
+    "fill.formatCells": "تنسيق الخلايا",
 
     // Shared
     "common.done": "تم",

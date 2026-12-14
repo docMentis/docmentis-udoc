@@ -765,6 +765,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
                 tools?.clipboard.destroy();
                 tools?.crop.destroy();
                 tools?.shapeFill.destroy();
+                tools?.cellFill.destroy();
                 paintOptionsModal.destroy();
                 modeSwitch.destroy();
                 tools = null;

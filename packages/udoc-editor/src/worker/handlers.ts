@@ -7,7 +7,7 @@ import {
     taggedSelectionEdit,
 } from "@docmentis/udoc-ui/worker";
 import type { ThemePalette } from "@docmentis/udoc-ui/internal";
-import type { PaintColor, PaintFill, WasmSession } from "@docmentis/udoc-wasm";
+import type { PaintColor, PaintFill, ResolvedGridFill, WasmSession } from "@docmentis/udoc-wasm";
 import type { EditRequest, ReplacedMatches, ShownFill } from "./protocol.js";
 
 /** A handler for each of edit mode's requests, by type. */
@@ -153,6 +153,17 @@ export const EDIT_HANDLERS: EditHandlers = {
                     colors: fillColors(fill).map((color) => slide.resolveColor(color) ?? null),
                     ...pictureOf(session, fill),
                 };
+            } catch {
+                return null;
+            }
+        },
+    },
+    cellFill: {
+        // A pure read, lenient as `slideBackground` is.
+        handle({ plane, address }, { session }): ResolvedGridFill | null {
+            try {
+                if (session?.docType() !== "spreadsheet") return null;
+                return session.spreadsheet.layout.plane(plane).grid.resolvedCellProperties(address)?.fill ?? null;
             } catch {
                 return null;
             }

@@ -166,7 +166,14 @@ export const en: EditMessages = {
     "fill.type": "Type",
     "fill.linear": "Linear",
     "fill.radial": "Radial",
+    "fill.rectangular": "Rectangular",
     "fill.angle": "Angle",
+    "fill.direction": "Direction",
+    "fill.fromCenter": "From Center",
+    "fill.fromTopLeft": "From Top Left Corner",
+    "fill.fromTopRight": "From Top Right Corner",
+    "fill.fromBottomLeft": "From Bottom Left Corner",
+    "fill.fromBottomRight": "From Bottom Right Corner",
     "fill.stop": "Stop {index}",
     "fill.position": "Position",
     "fill.addStop": "Add Stop",
@@ -179,6 +186,7 @@ export const en: EditMessages = {
     "fill.applyToAll": "Apply to All",
     "fill.apply": "Apply",
     "fill.formatShape": "Format Shape",
+    "fill.formatCells": "Format Cells",
 
     // Shared
     "common.done": "Done",

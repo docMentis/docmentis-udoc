@@ -166,7 +166,14 @@ export const ptBR: EditMessages = {
     "fill.type": "Tipo",
     "fill.linear": "Linear",
     "fill.radial": "Radial",
+    "fill.rectangular": "Retangular",
     "fill.angle": "Ângulo",
+    "fill.direction": "Direção",
+    "fill.fromCenter": "Do centro",
+    "fill.fromTopLeft": "Do canto superior esquerdo",
+    "fill.fromTopRight": "Do canto superior direito",
+    "fill.fromBottomLeft": "Do canto inferior esquerdo",
+    "fill.fromBottomRight": "Do canto inferior direito",
     "fill.stop": "Parada {index}",
     "fill.position": "Posição",
     "fill.addStop": "Adicionar Parada",
@@ -179,6 +186,7 @@ export const ptBR: EditMessages = {
     "fill.applyToAll": "Aplicar a Todos",
     "fill.apply": "Aplicar",
     "fill.formatShape": "Formatar Forma",
+    "fill.formatCells": "Formatar Células",
 
     // Shared
     "common.done": "Concluído",

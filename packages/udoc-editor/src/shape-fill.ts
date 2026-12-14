@@ -35,7 +35,11 @@ export function createShapeFill(host: EditHost, i18n: I18n): ShapeFill {
                 title: i18n.t("fill.formatShape"),
                 theme: state.docType !== null && THEMED.has(state.docType) ? mapThemeColors(themePalette) : [],
                 shown,
-                picture: state.docType === "presentation",
+                // A picture is a deck's alone: only it brings an image in.
+                kinds:
+                    state.docType === "presentation"
+                        ? ["solid", "gradient", "pattern", "picture"]
+                        : ["solid", "gradient", "pattern"],
                 apply: async (choice) => {
                     if (choice instanceof File) {
                         const bytes = new Uint8Array(await choice.arrayBuffer());

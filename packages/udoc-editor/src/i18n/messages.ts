@@ -314,8 +314,22 @@ export interface Messages extends UIMessages {
     "fill.linear": string;
     /** Radial */
     "fill.radial": string;
+    /** Rectangular */
+    "fill.rectangular": string;
     /** Angle */
     "fill.angle": string;
+    /** Direction */
+    "fill.direction": string;
+    /** From Center */
+    "fill.fromCenter": string;
+    /** From Top Left Corner */
+    "fill.fromTopLeft": string;
+    /** From Top Right Corner */
+    "fill.fromTopRight": string;
+    /** From Bottom Left Corner */
+    "fill.fromBottomLeft": string;
+    /** From Bottom Right Corner */
+    "fill.fromBottomRight": string;
     /** Stop {index} — a gradient's color stop, by number */
     "fill.stop": string;
     /** Position */
@@ -340,6 +354,8 @@ export interface Messages extends UIMessages {
     "fill.apply": string;
     /** Format Shape */
     "fill.formatShape": string;
+    /** Format Cells */
+    "fill.formatCells": string;
 
     // Shared
     /** Done */

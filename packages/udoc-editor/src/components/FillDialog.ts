@@ -1,12 +1,13 @@
 // The Fill dialog: one place to pick a fill — a color, a linear or radial
-// gradient, a preset pattern, or a picture stretched to fill — for whatever
-// holds one: a slide's background, a shape's interior. It edits a copy, shown
-// in its preview: the target stays as it is until Apply, or another of the
-// footer's actions, gives it the fill chosen, in one undo step. Cancel, ✕,
-// Escape and a click outside leave it as it was. A modal on the page-settings
-// dialog's styles, mounted once and opened per target.
+// gradient (rectangular, for a cell), a preset pattern, or a picture stretched
+// to fill — for whatever holds one: a slide's background, a shape's interior,
+// a cell. It edits a copy, shown in its preview: the target stays as it is
+// until Apply, or another of the footer's actions, gives it the fill chosen,
+// in one undo step. Cancel, ✕, Escape and a click outside leave it as it was.
+// A modal on the page-settings dialog's styles, mounted once and opened per
+// target.
 
-import type { PaintColor, PaintFill, PaintPresetPattern } from "@docmentis/udoc-wasm";
+import type { PaintColor, PaintFill, PaintPresetPattern, PaintRelativeRect } from "@docmentis/udoc-wasm";
 import {
     buildPaintPanel,
     createDropdownButton,
@@ -18,11 +19,14 @@ import {
 } from "@docmentis/udoc-ui/internal";
 import type { ThemeSwatch } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
-import { paintToDrawingColor } from "../paint.js";
+import { drawingColorOf, paintToDrawingColor } from "../paint.js";
 import type { ShownFill } from "../worker/protocol.js";
 
 /** What the dialog gives its target: a fill, or a picture file to bring in and stretch over it. */
 export type FillChoice = PaintFill | File;
+
+/** A kind of fill the dialog offers. */
+export type FillKind = "solid" | "gradient" | "pattern" | "picture";
 
 /** What the dialog is opened over: the target, as it shows now and as the fill chosen goes to it. */
 export interface FillTarget {
@@ -32,8 +36,17 @@ export interface FillTarget {
     theme: readonly ThemeSwatch[];
     /** What the target shows now, which the dialog opens on. */
     shown: ShownFill | null;
-    /** Whether it takes a picture: the Picture tab shows only where it does. */
-    picture: boolean;
+    /** The kinds of fill it takes: the dialog offers these alone. */
+    kinds: readonly FillKind[];
+    /** The presets its Pattern gallery offers, in order: PowerPoint's 48 where absent. */
+    patterns?: readonly PaintPresetPattern[];
+    /** Whether a theme color is picked as the color it shows, not a reference to
+     *  the theme: a workbook cell's, as its Fill Color menu picks one. */
+    flat?: boolean;
+    /** Whether a gradient is laid out over a square stretched onto it, as a
+     *  cell's is: its angle runs corner to corner at 45° whatever its shape, and
+     *  its second type ramps out in rectangles rather than circles. */
+    stretched?: boolean;
     /** Give the target the fill chosen. */
     apply(choice: FillChoice): Promise<void>;
     /** Give every target of its kind the fill chosen: Apply to All, shown when given. */
@@ -53,7 +66,8 @@ interface Stop extends Paint {
     position: number;
 }
 
-type Kind = "solid" | "gradient" | "pattern" | "picture";
+/** The kinds, in the order the dialog offers them. */
+const KINDS: readonly FillKind[] = ["solid", "gradient", "pattern", "picture"];
 
 const BLACK: Paint = { color: { base: { sRgb: { r: 0, g: 0, b: 0 } }, transforms: [] }, hex: "#000000" };
 const WHITE: Paint = { color: { base: { sRgb: { r: 255, g: 255, b: 255 } }, transforms: [] }, hex: "#ffffff" };
@@ -64,6 +78,15 @@ const MAX_STOPS = 10;
 
 /** A radial gradient spreads from the target's center. */
 const CENTER = { left: 0.5, top: 0.5, right: 0.5, bottom: 0.5 };
+
+/** The points a rectangular gradient spreads from, each as the inset rectangle closing on it. */
+const DIRECTIONS = [
+    { label: "fill.fromCenter", fillTo: CENTER },
+    { label: "fill.fromTopLeft", fillTo: { left: 0, top: 0, right: 1, bottom: 1 } },
+    { label: "fill.fromTopRight", fillTo: { left: 1, top: 0, right: 0, bottom: 1 } },
+    { label: "fill.fromBottomLeft", fillTo: { left: 0, top: 1, right: 1, bottom: 0 } },
+    { label: "fill.fromBottomRight", fillTo: { left: 1, top: 1, right: 0, bottom: 0 } },
+] as const;
 
 /**
  * Each preset's 8×8 hatch: a byte per row, the bottom row first, bit 7 the
@@ -191,6 +214,44 @@ function hatchImage(preset: PaintPresetPattern, foreground: string, background: 
     return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
+/**
+ * A gradient as a stretched target draws it, as a CSS image: laid out over the
+ * unit square and stretched over the preview. Without `rect`, `stops` run along
+ * `angle` corner to corner, as the engine lays the axis. With it, they ramp out
+ * in rectangles from the point `rect` closes on to the rectangle about it that
+ * just covers the square: four sides, each ramping straight out from it.
+ */
+function stretchedImage(stops: readonly Stop[], angle: number, rect: PaintRelativeRect | null): string {
+    const ramp = stops.map((stop) => `<stop offset="${stop.position / 100}" stop-color="${stop.hex}"/>`).join("");
+    const gradient = (id: string, x1: number, y1: number, x2: number, y2: number) =>
+        `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${ramp}</linearGradient>`;
+    let body: string;
+    if (rect) {
+        const [fx, fy] = [(rect.left + 1 - rect.right) / 2, (rect.top + 1 - rect.bottom) / 2];
+        const [x, y] = [Math.max(fx, 1 - fx), Math.max(fy, 1 - fy)];
+        // The halves above and below the point, then the sides over them, whose
+        // edges meet the halves where both are one color, so no seam shows.
+        body =
+            gradient("t", fx, fy, fx, fy - y) +
+            gradient("b", fx, fy, fx, fy + y) +
+            gradient("l", fx, fy, fx - x, fy) +
+            gradient("r", fx, fy, fx + x, fy) +
+            `<rect x="${fx - x}" y="${fy - y}" width="${2 * x}" height="${y}" fill="url(#t)"/>` +
+            `<rect x="${fx - x}" y="${fy}" width="${2 * x}" height="${y}" fill="url(#b)"/>` +
+            `<path d="M${fx} ${fy}L${fx - x} ${fy - y}V${fy + y}Z" fill="url(#l)"/>` +
+            `<path d="M${fx} ${fy}L${fx + x} ${fy - y}V${fy + y}Z" fill="url(#r)"/>`;
+    } else {
+        const radians = (angle * Math.PI) / 180;
+        const [ux, uy] = [Math.cos(radians), Math.sin(radians)];
+        const half = (Math.abs(ux) + Math.abs(uy)) / 2;
+        body =
+            gradient("g", 0.5 - ux * half, 0.5 - uy * half, 0.5 + ux * half, 0.5 + uy * half) +
+            `<rect width="1" height="1" fill="url(#g)"/>`;
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" preserveAspectRatio="none">${body}</svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / 100% 100% no-repeat`;
+}
+
 /** Whether `#rrggbb` is light: past the middle in perceived brightness. */
 function isLight(hex: string): boolean {
     const rgb = parseInt(hex.slice(1), 16);
@@ -198,10 +259,13 @@ function isLight(hex: string): boolean {
 }
 
 /** A theme slot's color, as the pickers give it, or `fallback` where the theme has none. */
-function themePaint(theme: readonly ThemeSwatch[], slot: string, fallback: Paint): Paint {
+function themePaint(theme: readonly ThemeSwatch[], slot: string, fallback: Paint, flat: boolean): Paint {
     const swatch = theme.find((each) => each.slot === slot);
-    const color = swatch && paintToDrawingColor({ kind: "theme", slot, hex: swatch.hex, transforms: [] });
-    return swatch && color ? { color, hex: swatch.hex } : fallback;
+    if (!swatch) return fallback;
+    const color = flat
+        ? drawingColorOf(swatch.hex)
+        : paintToDrawingColor({ kind: "theme", slot, hex: swatch.hex, transforms: [] });
+    return color ? { color, hex: swatch.hex } : fallback;
 }
 
 /** A segmented row of buttons, one picked: the page-settings dialog's orientation. */
@@ -327,9 +391,11 @@ export function createFillDialog(i18n: I18n) {
 
     // --- state ---
     let target: FillTarget | null = null;
-    let kind: Kind = "solid";
+    let kind: FillKind = "solid";
     let solid: Paint = WHITE;
     let radial = false;
+    // Where a radial gradient spreads from, as the target shows it: its center, unless it shows another.
+    let fillTo: PaintRelativeRect = CENTER;
     let angle = 90;
     // In position order, as the engine keeps them.
     let stops: Stop[] = [];
@@ -355,8 +421,8 @@ export function createFillDialog(i18n: I18n) {
                     gradient: {
                         stops: stops.map((stop) => ({ position: stop.position / 100, color: stop.color })),
                         shade: radial
-                            ? { path: { kind: "circle", fillTo: CENTER } }
-                            : { linear: { angle, scaled: false } },
+                            ? { path: { kind: target?.stretched ? "rect" : "circle", fillTo } }
+                            : { linear: { angle, scaled: target?.stretched ?? false } },
                         tileRect: null,
                         flip: "none",
                         rotateWithShape: true,
@@ -373,26 +439,27 @@ export function createFillDialog(i18n: I18n) {
      * Seed the state from what the target shows. A kind it doesn't show starts
      * from its color, set against the theme's text or background color, whichever
      * shows on it; with no color shown, from the theme's text color on its
-     * background, and a solid from the background. A picture it can't take
-     * shows as no color.
+     * background, and a solid from the background. A kind it doesn't take shows
+     * as no color.
      */
-    function seed({ shown, theme, picture }: FillTarget): void {
-        const dark = themePaint(theme, "tx1", BLACK);
-        const light = themePaint(theme, "bg1", WHITE);
+    function seed({ shown, theme, kinds: takes, patterns, flat = false }: FillTarget): void {
+        const dark = themePaint(theme, "tx1", BLACK, flat);
+        const light = themePaint(theme, "bg1", WHITE, flat);
         const against = (paint: Paint) => (isLight(paint.hex) ? dark : light);
         const paint = (color: PaintColor, index: number): Paint => ({ color, hex: shown?.colors[index] ?? WHITE.hex });
         const fill = typeof shown?.fill === "object" ? shown.fill : null;
         kind = "solid";
         solid = light;
         radial = false;
+        fillTo = CENTER;
         angle = 90;
         selected = 0;
-        preset = GALLERY[0]!;
+        preset = (patterns ?? GALLERY)[0]!;
         shownPicture = null;
         let lead = dark;
         if (fill && "solid" in fill) {
             solid = lead = paint(fill.solid, 0);
-        } else if (fill && "gradient" in fill) {
+        } else if (fill && "gradient" in fill && takes.includes("gradient")) {
             kind = "gradient";
             const { gradient } = fill;
             stops = gradient.stops.map((stop, index) => ({
@@ -400,15 +467,16 @@ export function createFillDialog(i18n: I18n) {
                 position: Math.round(stop.position * 100),
             }));
             radial = "path" in gradient.shade;
+            if ("path" in gradient.shade) fillTo = gradient.shade.path.fillTo ?? CENTER;
             angle = "linear" in gradient.shade ? Math.round(gradient.shade.linear.angle) : 90;
             solid = lead = stops[0]!;
-        } else if (fill && "pattern" in fill) {
+        } else if (fill && "pattern" in fill && takes.includes("pattern")) {
             kind = "pattern";
             preset = fill.pattern.preset;
             foreground = paint(fill.pattern.foreground, 0);
             background = paint(fill.pattern.background, 1);
             solid = lead = foreground;
-        } else if (fill && "blip" in fill && picture) {
+        } else if (fill && "blip" in fill && takes.includes("picture")) {
             kind = "picture";
             shownPicture = fill;
             if (shown?.picture) pictureUrl = URL.createObjectURL(shown.picture);
@@ -442,7 +510,12 @@ export function createFillDialog(i18n: I18n) {
                         none: false,
                         onPick: (spec) => {
                             dd.controller.close();
-                            const color = paintToDrawingColor(spec);
+                            const color =
+                                spec.kind === "none"
+                                    ? null
+                                    : target?.flat
+                                      ? drawingColorOf(spec.hex)
+                                      : paintToDrawingColor(spec);
                             if (color && spec.kind !== "none") onPick({ color, hex: spec.hex });
                         },
                     }),
@@ -463,10 +536,12 @@ export function createFillDialog(i18n: I18n) {
             kind === "solid"
                 ? solid.hex
                 : kind === "gradient"
-                  ? // `a:lin`'s 0° runs left to right, CSS's bottom to top.
-                    radial
-                      ? `radial-gradient(circle, ${ramp()})`
-                      : `linear-gradient(${angle + 90}deg, ${ramp()})`
+                  ? target?.stretched
+                      ? stretchedImage(stops, angle, radial ? fillTo : null)
+                      : // `a:lin`'s 0° runs left to right, CSS's bottom to top.
+                        radial
+                        ? `radial-gradient(circle, ${ramp()})`
+                        : `linear-gradient(${angle + 90}deg, ${ramp()})`
                   : kind === "pattern"
                     ? `${hatchImage(preset, foreground.hex, background.hex)} 0 0 / 16px 16px`
                     : pictureUrl
@@ -477,19 +552,13 @@ export function createFillDialog(i18n: I18n) {
         allBtn.disabled = none;
     }
 
-    const kinds = segmented<Kind>(
-        [
-            { value: "solid", label: i18n.t("fill.solid") },
-            { value: "gradient", label: i18n.t("fill.gradient") },
-            { value: "pattern", label: i18n.t("fill.pattern") },
-            { value: "picture", label: i18n.t("fill.picture") },
-        ],
+    const kinds = segmented<FillKind>(
+        KINDS.map((value) => ({ value, label: i18n.t(`fill.${value}`) })),
         (picked) => {
             kind = picked;
             render();
         },
     );
-    const pictureKind = kinds.el.lastElementChild as HTMLElement;
 
     const shapes = segmented<"linear" | "radial">(
         [
@@ -599,7 +668,43 @@ export function createFillDialog(i18n: I18n) {
         addRow.className = "udoc-page-modal__row";
         addRow.appendChild(add);
 
-        return [row(i18n.t("fill.type"), shapes.el), row(i18n.t("fill.angle"), angleInput), bar, stopRow, addRow];
+        // A rectangular gradient spreads from a point, picked in place of the angle.
+        const aim =
+            radial && target?.stretched
+                ? row(i18n.t("fill.direction"), directions())
+                : row(i18n.t("fill.angle"), angleInput);
+        return [row(i18n.t("fill.type"), shapes.el), aim, bar, stopRow, addRow];
+    }
+
+    /** The points a rectangular gradient spreads from, each a tile of the gradient spreading from it. */
+    function directions(): HTMLElement {
+        const grid = document.createElement("div");
+        grid.className = "udoc-fill-dialog__patterns";
+        grid.setAttribute("role", "radiogroup");
+        grid.setAttribute("aria-label", i18n.t("fill.direction"));
+        const at = (rect: PaintRelativeRect) =>
+            rect.left === fillTo.left &&
+            rect.top === fillTo.top &&
+            rect.right === fillTo.right &&
+            rect.bottom === fillTo.bottom;
+        const tiles = DIRECTIONS.map((direction) => {
+            const tile = document.createElement("button");
+            tile.type = "button";
+            tile.className = "udoc-fill-dialog__pattern";
+            tile.setAttribute("role", "radio");
+            tile.setAttribute("aria-checked", String(at(direction.fillTo)));
+            tile.title = i18n.t(direction.label);
+            tile.setAttribute("aria-label", tile.title);
+            tile.style.background = stretchedImage(stops, angle, direction.fillTo);
+            on(tile, "click", () => {
+                fillTo = direction.fillTo;
+                for (const other of tiles) other.setAttribute("aria-checked", String(other === tile));
+                paintPreview();
+            });
+            return tile;
+        });
+        grid.append(...tiles);
+        return grid;
     }
 
     function patternRows(): HTMLElement[] {
@@ -607,7 +712,7 @@ export function createFillDialog(i18n: I18n) {
         grid.className = "udoc-fill-dialog__patterns";
         grid.setAttribute("role", "radiogroup");
         grid.setAttribute("aria-label", i18n.t("fill.pattern"));
-        const cells = GALLERY.map((each, index) => {
+        const cells = (target?.patterns ?? GALLERY).map((each, index) => {
             const cell = document.createElement("button");
             cell.type = "button";
             cell.className = "udoc-fill-dialog__pattern";
@@ -721,7 +826,10 @@ export function createFillDialog(i18n: I18n) {
         resetBtn.textContent = opened.reset?.label ?? "";
         resetBtn.style.display = opened.reset ? "" : "none";
         allBtn.style.display = opened.applyToAll ? "" : "none";
-        pictureKind.style.display = opened.picture ? "" : "none";
+        KINDS.forEach((each, index) => {
+            (kinds.el.children[index] as HTMLElement).style.display = opened.kinds.includes(each) ? "" : "none";
+        });
+        shapes.el.children[1]!.textContent = i18n.t(opened.stretched ? "fill.rectangular" : "fill.radial");
         seed(opened);
         render();
         el.style.display = "";

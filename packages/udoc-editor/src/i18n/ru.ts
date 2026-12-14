@@ -165,7 +165,14 @@ export const ru: EditMessages = {
     "fill.type": "Тип",
     "fill.linear": "Линейный",
     "fill.radial": "Радиальный",
+    "fill.rectangular": "Прямоугольный",
     "fill.angle": "Угол",
+    "fill.direction": "Направление",
+    "fill.fromCenter": "Из центра",
+    "fill.fromTopLeft": "Из левого верхнего угла",
+    "fill.fromTopRight": "Из правого верхнего угла",
+    "fill.fromBottomLeft": "Из левого нижнего угла",
+    "fill.fromBottomRight": "Из правого нижнего угла",
     "fill.stop": "Точка {index}",
     "fill.position": "Положение",
     "fill.addStop": "Добавить точку",
@@ -178,6 +185,7 @@ export const ru: EditMessages = {
     "fill.applyToAll": "Применить ко всем",
     "fill.apply": "Применить",
     "fill.formatShape": "Формат фигуры",
+    "fill.formatCells": "Формат ячеек",
 
     // Shared
     "common.done": "Готово",

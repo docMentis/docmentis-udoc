@@ -187,6 +187,18 @@ export interface ShownFillRequest {
     index: number;
 }
 
+/**
+ * Read the fill of the cell at `address` (A1) on the sheet of plane `plane`,
+ * as it draws, its colors resolved: what Format Cells opens on. A pure read,
+ * replying with a `ResolvedGridFill`, or `null` with no workbook open or the
+ * grid not laid out.
+ */
+export interface CellFillRequest {
+    type: "cellFill";
+    plane: number;
+    address: string;
+}
+
 /** A fill as the Fill dialog opens on it: a slide's background, say. */
 export interface ShownFill {
     fill: PaintFill;
@@ -368,6 +380,7 @@ export type EditRequest =
     | SlideIdRequest
     | SlideBackgroundRequest
     | ShownFillRequest
+    | CellFillRequest
     | PasteRequest
     | InsertImageRequest
     | SetSlideBackgroundImageRequest

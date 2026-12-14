@@ -165,7 +165,14 @@ export const ko: EditMessages = {
     "fill.type": "종류",
     "fill.linear": "선형",
     "fill.radial": "방사형",
+    "fill.rectangular": "사각형",
     "fill.angle": "각도",
+    "fill.direction": "방향",
+    "fill.fromCenter": "가운데에서",
+    "fill.fromTopLeft": "왼쪽 위 모서리에서",
+    "fill.fromTopRight": "오른쪽 위 모서리에서",
+    "fill.fromBottomLeft": "왼쪽 아래 모서리에서",
+    "fill.fromBottomRight": "오른쪽 아래 모서리에서",
     "fill.stop": "중지점 {index}",
     "fill.position": "위치",
     "fill.addStop": "중지점 추가",
@@ -178,6 +185,7 @@ export const ko: EditMessages = {
     "fill.applyToAll": "모두 적용",
     "fill.apply": "적용",
     "fill.formatShape": "도형 서식",
+    "fill.formatCells": "셀 서식",
 
     // Shared
     "common.done": "완료",

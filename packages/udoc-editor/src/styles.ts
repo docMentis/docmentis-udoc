@@ -460,6 +460,11 @@ export const editorStyles = css`
         margin-top: 12px;
     }
 
+    /* The direction tiles, a row's control, sit under its label as the others do. */
+    .udoc-ui-root .udoc-page-modal__dims > .udoc-fill-dialog__patterns {
+        margin-top: 0;
+    }
+
     .udoc-ui-root .udoc-fill-dialog__pattern {
         height: 28px;
         padding: 0;

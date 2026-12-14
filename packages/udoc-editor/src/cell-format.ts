@@ -107,7 +107,7 @@ function cellEditAction(edit: SelectionEdit): MenuAction {
 /**
  * The Fill Color dropdown: the selected cells' fill. The swatch is the active
  * cell's fill, and the caret opens the color panel, whose No Fill row takes the
- * fill away.
+ * fill away and whose More Fill Options… opens the Fill dialog, for a pattern.
  */
 function cellFillControl(env: RibbonControlEnv, tools: EditTools): RibbonControl {
     const { i18n } = tools;
@@ -133,6 +133,10 @@ function cellFillControl(env: RibbonControlEnv, tools: EditTools): RibbonControl
                             kind: "setCellFill",
                             fill: color ? { pattern: { pattern: "solid", foreground: color } } : null,
                         });
+                    },
+                    onMoreOptions: () => {
+                        dd.controller.close();
+                        void tools.cellFill.open();
                     },
                 }),
         },

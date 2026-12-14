@@ -41,6 +41,11 @@ listed once, by package. Its major and minor version are those of the
   dialog as Format Shape over the shapes selected: a color, a gradient, a
   pattern or, on a deck, a picture stretched over each shape, applied when
   Apply is pressed.
+- More Fill Options…, at the foot of a workbook's Fill Color menu, opens
+  the dialog as Format Cells over the cells selected: a color; a gradient,
+  linear at an angle or rectangular out from the cell's center or a corner,
+  stretched over each cell; or one of Excel's 17 patterns in a foreground
+  color over a background color.
 
 ### udoc-tools
 

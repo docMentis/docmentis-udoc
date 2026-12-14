@@ -165,7 +165,14 @@ export const zhCN: EditMessages = {
     "fill.type": "类型",
     "fill.linear": "线性",
     "fill.radial": "径向",
+    "fill.rectangular": "矩形",
     "fill.angle": "角度",
+    "fill.direction": "方向",
+    "fill.fromCenter": "从中心",
+    "fill.fromTopLeft": "从左上角",
+    "fill.fromTopRight": "从右上角",
+    "fill.fromBottomLeft": "从左下角",
+    "fill.fromBottomRight": "从右下角",
     "fill.stop": "光圈 {index}",
     "fill.position": "位置",
     "fill.addStop": "添加光圈",
@@ -178,6 +185,7 @@ export const zhCN: EditMessages = {
     "fill.applyToAll": "应用到全部",
     "fill.apply": "应用",
     "fill.formatShape": "设置形状格式",
+    "fill.formatCells": "设置单元格格式",
 
     // Shared
     "common.done": "完成",

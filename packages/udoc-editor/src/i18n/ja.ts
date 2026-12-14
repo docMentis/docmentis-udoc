@@ -165,7 +165,14 @@ export const ja: EditMessages = {
     "fill.type": "種類",
     "fill.linear": "線形",
     "fill.radial": "放射",
+    "fill.rectangular": "四角",
     "fill.angle": "角度",
+    "fill.direction": "方向",
+    "fill.fromCenter": "中央から",
+    "fill.fromTopLeft": "左上隅から",
+    "fill.fromTopRight": "右上隅から",
+    "fill.fromBottomLeft": "左下隅から",
+    "fill.fromBottomRight": "右下隅から",
     "fill.stop": "分岐点 {index}",
     "fill.position": "位置",
     "fill.addStop": "分岐点を追加",
@@ -178,6 +185,7 @@ export const ja: EditMessages = {
     "fill.applyToAll": "すべてに適用",
     "fill.apply": "適用",
     "fill.formatShape": "図形の書式設定",
+    "fill.formatCells": "セルの書式設定",
 
     // Shared
     "common.done": "完了",

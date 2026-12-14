@@ -189,7 +189,7 @@ export function mountSlideBackground(host: EditHost, i18n: I18n): { open(): Prom
                 title: i18n.t("background.title"),
                 theme: mapThemeColors(editState(host.store.getState()).themePalette),
                 shown,
-                picture: true,
+                kinds: ["solid", "gradient", "pattern", "picture"],
                 apply: (choice) => give(ids, choice),
                 applyToAll: async (choice) => {
                     const count = host.store.getState().pageCount;

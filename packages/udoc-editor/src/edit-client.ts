@@ -5,6 +5,7 @@ import type {
     FontFamilySummary,
     PaintFill,
     ParagraphStyleSummary,
+    ResolvedGridFill,
     SearchMatchLocation,
     ShapeNode,
     ShapePreview,
@@ -278,6 +279,15 @@ export class EditClient {
      *  presentation open, or with no background at all. */
     slideBackground(index: number): Promise<ShownFill | null> {
         return this.#request({ type: "slideBackground", index });
+    }
+
+    /**
+     * The fill of the cell at `address` (A1) on the sheet of plane `plane`, as
+     * it draws, its colors resolved: `null` with no workbook open or the grid
+     * not laid out.
+     */
+    cellFill(plane: number, address: string): Promise<ResolvedGridFill | null> {
+        return this.#request({ type: "cellFill", plane, address });
     }
 
     /** `fill` with its colors as the page at `index` (0-based) paints them: a
