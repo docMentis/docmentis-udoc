@@ -1932,6 +1932,16 @@ export class WorkerClient {
         },
 
         /**
+         * Write the table's dates by `pattern`: each run of `y`, `M`, `d`,
+         * `H`, `h`, `m` or `t` a part of the date (`yyyy-MM-dd`,
+         * `ddd d MMM`), anything else as it stands. A view setting, never
+         * saved; the table opens with `dd-MMM-yy`. Fire-and-forget.
+         */
+        setDateFormat: (pattern: string): void => {
+            this.#post({ type: "setProjectDateFormat", pattern });
+        },
+
+        /**
          * Where a view of the Gantt opens, points across it: the Monday of
          * the week before its first bar, though its timescale may reach back
          * to a status date long before. `null` before a viewer lays the Gantt out, and for any

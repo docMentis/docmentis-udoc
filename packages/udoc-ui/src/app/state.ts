@@ -494,6 +494,7 @@ export type CommandId =
     | "ganttTimescale"
     | "ganttBaseline"
     | "tableColumns"
+    | "projectDateFormat"
     | "taskDetails";
 
 /**
@@ -709,6 +710,9 @@ export interface UIState {
      *  tab's Timescale marks; `null` until its Gantt has drawn a timescale,
      *  and for any other document. */
     ganttTimescale: TimescaleUnit | null;
+    /** The pattern an open schedule's table writes its dates by, which the
+     *  View tab's Date Format marks: {@link DEFAULT_DATE_FORMAT} as it opens. */
+    projectDateFormat: string;
     /** Each plane's tab colour as `#rrggbb`, indexed by plane — the sheet-tab
      *  colours. Empty with no document open; `null` for a tab in no colour, and
      *  `undefined` for one whose sheet the worker hasn't loaded yet. */
@@ -1300,6 +1304,10 @@ export interface DeveloperOptions {
     repaintArea: boolean;
 }
 
+/** The pattern a schedule's table writes its dates by as it opens, the
+ *  engine's: `28-Jan-25`. */
+export const DEFAULT_DATE_FORMAT = "dd-MMM-yy";
+
 export const initialState: UIState = {
     status: "empty",
     loadProgress: null,
@@ -1319,6 +1327,7 @@ export const initialState: UIState = {
     projectColumns: [],
     focusRowCells: [],
     ganttTimescale: null,
+    projectDateFormat: DEFAULT_DATE_FORMAT,
     planeColors: [],
     planeChartsheets: [],
     planeVisibility: [],

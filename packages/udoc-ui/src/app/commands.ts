@@ -17,6 +17,7 @@ import type { SelectionCapabilities } from "../geometry.js";
 import {
     commentable,
     copyAllowed,
+    DEFAULT_DATE_FORMAT,
     marksShownIn,
     PAGELESS_PLANE,
     panelOpenable,
@@ -89,6 +90,7 @@ import {
     ICON_PAGELESS_VIEW,
     ICON_REVISION_DISPLAY,
     ICON_TABLE_COLUMNS,
+    ICON_DATE_FORMAT,
     ICON_TASK_DETAILS,
     ICON_TIMESCALE,
     ICON_MARKUP_OPTIONS,
@@ -334,6 +336,7 @@ export type MenuAction =
     | { kind: "setRevisionDisplayMode"; mode: RevisionDisplayMode }
     | { kind: "setProjectBaseline"; project: string; shown: ProjectBaselineSource | null }
     | { kind: "setProjectColumnShown"; field: string; shown: boolean }
+    | { kind: "setProjectDateFormat"; pattern: string }
     | { kind: "setGanttTimescale"; unit: TimescaleUnit }
     | { kind: "toggleRevisionFilter"; filter: RevisionFilter }
     | { kind: "startSlideShow"; fromCurrent: boolean }
@@ -717,6 +720,31 @@ function timescaleMenu(shown: TimescaleUnit | null): readonly MenuItem[] {
         label: TIMESCALE_LABELS[unit],
         enabledWhen: whenReady,
         activeWhen: () => shown === unit,
+    }));
+}
+
+/** The patterns the View tab's Date Format offers, each with the date
+ *  Tuesday 28 January 2025, 08:00 as the engine writes it by the pattern —
+ *  its label. The first is the engine's {@link DEFAULT_DATE_FORMAT}. */
+const DATE_FORMATS: readonly (readonly [string, string])[] = [
+    [DEFAULT_DATE_FORMAT, "28-Jan-25"],
+    ["yyyy-MM-dd", "2025-01-28"],
+    ["MM/dd/yy", "01/28/25"],
+    ["dd/MM/yy", "28/01/25"],
+    ["MMM d, yyyy", "Jan 28, 2025"],
+    ["d MMMM yyyy", "28 January 2025"],
+    ["ddd dd-MMM-yy", "Tue 28-Jan-25"],
+    ["dd-MMM-yy HH:mm", "28-Jan-25 08:00"],
+];
+
+/** The View tab's Date Format: each pattern of {@link DATE_FORMATS}, labelled
+ *  by its example, the one the table writes by marked. */
+function dateFormatMenu(shown: string): readonly MenuItem[] {
+    return DATE_FORMATS.map(([pattern, example]) => ({
+        action: { kind: "setProjectDateFormat", pattern },
+        label: ["schedule.dateFormatExample", { example }],
+        enabledWhen: whenReady,
+        activeWhen: () => shown === pattern,
     }));
 }
 
@@ -1533,6 +1561,17 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         group: "show",
         labeled: true,
         run: { kind: "menu", menu: (state) => columnsMenu(state.projectColumns) },
+        enabledWhen: (c) => c.ready && c.projectColumns,
+    },
+    // How a schedule's table writes its dates: a pick of patterns, each
+    // shown by its example, a view setting that isn't saved.
+    projectDateFormat: {
+        id: "projectDateFormat",
+        label: "command.projectDateFormat",
+        icon: ICON_DATE_FORMAT,
+        group: "show",
+        labeled: true,
+        run: { kind: "menu", menu: (state) => dateFormatMenu(state.projectDateFormat) },
         enabledWhen: (c) => c.ready && c.projectColumns,
     },
     // A word document's or a deck's formatting marks, as Word's toggle and

@@ -5047,6 +5047,10 @@ export function mountUIShell(
                 client.project.setColumnShown(action.field, action.shown);
                 store.dispatch({ type: "SET_PROJECT_COLUMN_SHOWN", field: action.field, shown: action.shown });
                 break;
+            case "setProjectDateFormat":
+                client.project.setDateFormat(action.pattern);
+                store.dispatch({ type: "SET_PROJECT_DATE_FORMAT", pattern: action.pattern });
+                break;
             case "copy":
                 clipboard.copy();
                 break;

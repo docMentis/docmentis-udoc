@@ -89,7 +89,10 @@ const VIEW_COMMANDS: Readonly<Record<UDocType, { pages: readonly CommandId[]; sh
     },
     image: { pages: [...SCROLL, "gapless"], shows: [] },
     spreadsheet: { pages: ["sheetNormalView", "sheetPageLayoutView"], shows: ["formulaBar", "hideCommentMarkup"] },
-    project: { pages: [], shows: ["ganttBaseline", "tableColumns", "ganttTimescale", "taskDetails"] },
+    project: {
+        pages: [],
+        shows: ["ganttBaseline", "tableColumns", "projectDateFormat", "ganttTimescale", "taskDetails"],
+    },
 };
 
 /** The views only edit mode's View tab offers: a deck's Slide Master, where

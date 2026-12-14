@@ -2,6 +2,7 @@ import { cssPxPerPt } from "../geometry.js";
 import type { Action } from "./actions.js";
 import type { UIState, PanelTab, ToolbarTab } from "./state.js";
 import {
+    DEFAULT_DATE_FORMAT,
     LEFT_PANEL_TABS,
     NO_FIT,
     PAGELESS_PLANE,
@@ -225,6 +226,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 projectColumns: [],
                 focusRowCells: [],
                 ganttTimescale: null,
+                projectDateFormat: DEFAULT_DATE_FORMAT,
                 planeColors: [],
                 planeChartsheets: [],
                 planeVisibility: [],
@@ -322,6 +324,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 projectColumns: [],
                 focusRowCells: [],
                 ganttTimescale: null,
+                projectDateFormat: DEFAULT_DATE_FORMAT,
                 planeColors: [],
                 planeChartsheets: [],
                 planeVisibility: [],
@@ -359,6 +362,9 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             return { ...state, projectColumns: action.columns };
         case "SET_FOCUS_ROW_CELLS":
             return { ...state, focusRowCells: action.cells };
+
+        case "SET_PROJECT_DATE_FORMAT":
+            return { ...state, projectDateFormat: action.pattern };
 
         case "SET_GANTT_TIMESCALE":
             return { ...state, ganttTimescale: action.unit };

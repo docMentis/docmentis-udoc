@@ -123,10 +123,11 @@ const ICONS = {
     ICON_PAGES_VIEW: "description",
     ICON_PAGELESS_VIEW: "subject",
     ICON_REVISION_DISPLAY: "difference",
-    // A schedule's View tab: its timescale, its table's columns, and the
-    // Details panel's selected row
+    // A schedule's View tab: its timescale, its table's columns and date
+    // format, and the Details panel's selected row
     ICON_TIMESCALE: "date_range",
     ICON_TABLE_COLUMNS: "view_column",
+    ICON_DATE_FORMAT: "calendar_today",
     ICON_TASK_DETAILS: "info",
     ICON_MARKUP_OPTIONS: "tune",
     ICON_REVISIONS: "list_alt",

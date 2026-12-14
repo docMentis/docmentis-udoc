@@ -3103,6 +3103,16 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 }
                 break;
             }
+            case "setProjectDateFormat": {
+                // A schedule's table alone, which lays out again: the selected
+                // row's cells, the Details panel's, are posted again once its
+                // first frame has.
+                if (session?.docType() === "project" && session.project.setDateFormat(msg.pattern)) {
+                    selectionAfterPaint = true;
+                    scheduleFrame();
+                }
+                break;
+            }
             case "selectProjectRows": {
                 // A press or drag in either of a schedule's panes: presence
                 // only. The report's geometry is the session's viewer's, read

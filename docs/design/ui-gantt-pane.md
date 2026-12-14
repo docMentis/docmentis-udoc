@@ -163,6 +163,19 @@ where the file has some. The list is read with
 baselines, and kept in `UIState.projectColumns`. Like a width, the choice
 isn't kept once the schedule closes.
 
+## Date format
+
+The View tab's Date Format picks the pattern the table writes its dates by,
+every date column's, a constraint's and a custom field's alike, through
+`client.project.setDateFormat`. It lists the patterns of `DATE_FORMATS`,
+each labelled by a date the engine writes by it (`28-Jan-25`, `2025-01-28`,
+`Jan 28, 2025`, `28-Jan-25 08:00`), the one in `UIState.projectDateFormat`
+marked: `DEFAULT_DATE_FORMAT`, the engine's `dd-MMM-yy`, as a schedule
+opens. The worker posts the selection again after the table's next frame, so
+the Details panel reads its row's new text. A column keeps its width, so a
+longer pattern clips its dates at their left until a double-click fits it.
+Like a column's, the pick isn't kept once the schedule closes.
+
 ## Search
 
 The Search panel finds the table's text through the engine's search, as it
@@ -189,8 +202,8 @@ mode alike.
 
 ## Profile
 
-`PROJECT_PROFILE`'s one tab is View, with Baseline, Columns, Timescale and
-Details. It has no sheet tabs, left panels, text editing or paged view
+`PROJECT_PROFILE`'s one tab is View, with Baseline, Columns, Date Format,
+Timescale and Details. It has no sheet tabs, left panels, text editing or paged view
 controls, and its right panels are Search and Details. Its view controls,
 zoom alone, sit in the top toolbar, where they cover neither pane; an
 embedder's placement still wins.

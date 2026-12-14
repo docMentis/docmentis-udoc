@@ -102,6 +102,9 @@ export type Action =
     // the reader's showing or hiding one, which the shell has told the engine.
     | { type: "SET_PROJECT_COLUMNS"; columns: readonly ProjectColumnChoice[] }
     | { type: "SET_GANTT_TIMESCALE"; unit: TimescaleUnit | null }
+    // The pattern an open schedule's table writes its dates by, which the
+    // shell has told the engine.
+    | { type: "SET_PROJECT_DATE_FORMAT"; pattern: string }
     | { type: "SET_PROJECT_COLUMN_SHOWN"; field: string; shown: boolean }
     // The cells of the row an open schedule's selection ends on, from the
     // selection's properties.

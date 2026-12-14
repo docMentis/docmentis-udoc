@@ -1756,6 +1756,16 @@ export interface SetProjectColumnShownRequest {
 }
 
 /**
+ * Write the schedule table's dates by `pattern` (`dd-MMM-yy`, `yyyy-MM-dd`):
+ * the reader's view setting, never saved. The table lays out again.
+ * Fire-and-forget.
+ */
+export interface SetProjectDateFormatRequest {
+    type: "setProjectDateFormat";
+    pattern: string;
+}
+
+/**
  * Read what each project of a schedule offers its Gantt to compare its bars
  * against — its tasks' planned dates (P6's) or its baselines — and which the
  * Gantt draws. Replies with the list: a project offering nothing isn't in it,
@@ -2957,6 +2967,7 @@ export type WorkerRequest =
     | FitProjectColumnRequest
     | ProjectColumnsRequest
     | SetProjectColumnShownRequest
+    | SetProjectDateFormatRequest
     | GanttOpeningRequest
     | ProjectBaselinesRequest
     | SetProjectBaselineRequest

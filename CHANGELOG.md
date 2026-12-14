@@ -24,7 +24,9 @@ listed once, by package. Its major and minor version are those of the
   stands beside its bar, and a line marks today. Selecting a row in the
   table, or moving to it with the arrow keys, scrolls the Gantt across to
   its bar where none of it shows. Numbers, dates, durations and costs sit at
-  the right of their cells, and a Yes or No in the middle.
+  the right of their cells, and a Yes or No in the middle. The View tab's
+  Date Format writes the table's dates in another pattern, such as
+  `2025-01-28`, `Jan 28, 2025` or with the time.
 
 ### udoc-viewer and udoc-editor
 
