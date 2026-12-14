@@ -113,7 +113,13 @@ The worker sends each viewer the guide of the plane it shows. Both bands are
 - **The arrows** move the focus row (`rowKey`), with Ctrl or Cmd to the first
   or the last row and Shift extending, while the canvas's hidden input holds
   the keyboard, which it takes while rows are selected. The focus row
-  scrolls into view down only, so neither pane scrolls across.
+  scrolls into view down only, so the table doesn't scroll across.
+- **The focus row's bar scrolls into view across.** When a press in the
+  table or a key moves the selection and none of the focus row's bar shows,
+  the Gantt pane scrolls across to it, its start 32 px in from the left. The
+  bar is the `focus` of the Gantt viewer's geometry. A press in the Gantt,
+  whose bars are already in sight, leaves it where it is: the pane listens
+  for presses and keys on the panes to tell which moved it.
 - **A press on a toggle** collapses or expands the rows under its row,
   through `client.project.toggleRow`, and selects nothing. The hover probe's
   hit says the pointer is on one (`project.toggle`), as it says one is on a

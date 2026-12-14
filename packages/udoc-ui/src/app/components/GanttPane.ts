@@ -1,5 +1,12 @@
 import { EMPTY_SELECTION_CAPABILITIES, cssPxPerPt } from "../../geometry.js";
-import type { ContentPadding, PageGap, PageViewsFrame, RgbColor, SelectionState } from "../../geometry.js";
+import type {
+    ContentPadding,
+    PageGap,
+    PageViewsFrame,
+    RgbColor,
+    SelectionBox,
+    SelectionState,
+} from "../../geometry.js";
 import type { TimescaleUnit } from "@docmentis/udoc-wasm";
 import { subscribeSelector } from "../../framework/index.js";
 import type { Store } from "../../framework/index.js";
@@ -48,6 +55,8 @@ const TABLE_SHARE = 0.55;
 const MIN_PANE = 40;
 /** How far an arrow key on the splitter moves it, CSS px. */
 const RESIZE_STEP = 20;
+/** How far in from the pane's left edge a bar scrolled to starts, CSS px. */
+const BAR_MARGIN = 32;
 
 /** CSS px of a wheel tick that counts lines rather than pixels. */
 const WHEEL_LINE_PX = 16;
@@ -157,6 +166,10 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         touch: boolean;
         last: { x: number; y: number } | null;
     } | null = null;
+    // Whether the latest press in the panes was in the Gantt, where its bars
+    // are already in sight: the rows it selects don't scroll the pane across.
+    // One in the table, or a key, scrolls the focus row's bar into view.
+    let pressedHere = false;
 
     /** Whether the pane shows in `state`: a schedule open. */
     function showsIn(state: UIState): boolean {
@@ -373,9 +386,20 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         press = null;
     };
 
-    /** Adopt the selection as the pane's viewer projects it. */
+    /** Scroll across to `bar`, the focus row's, where none of it shows: its
+     *  start a little in from the pane's left edge. */
+    function revealBar(bar: SelectionBox | null | undefined): void {
+        if (!bar || !frame) return;
+        const { x0, x1 } = bar.rect;
+        if (x1 >= scrollX && x0 <= scrollX + width / frame.scale) return;
+        scrollTo(x0 - BAR_MARGIN / frame.scale);
+    }
+
+    /** Adopt the selection as the pane's viewer projects it, scrolling across
+     *  to the focus row's bar where the table or a key moved it. */
     function adoptSelection(state: SelectionState): void {
         const own = state.viewers.find((entry) => entry.viewer === viewer.index);
+        if (state.localChanged && !state.dragging && !pressedHere) revealBar(own?.geometry.focus);
         selection.setState({
             local: own?.geometry ?? { objects: [], annotations: [], cells: [], text: [], caret: null, headers: null },
             peers: own?.peers ?? [],
@@ -456,6 +480,8 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         vScrollbar.mount(host, s);
 
         listen(host, "wheel", onWheel, { passive: false });
+        listen(container, "pointerdown", (ev) => (pressedHere = el.contains(ev.target as Node)), { capture: true });
+        listen(container, "keydown", () => (pressedHere = false), { capture: true });
         listen(host, "pointerdown", onPressDown);
         listen(host, "pointermove", onPressMove);
         listen(host, "pointerup", onPressUp);
