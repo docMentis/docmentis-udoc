@@ -25,10 +25,11 @@ listed once, by package. Its major and minor version are those of the
   table, or moving to it with the arrow keys, scrolls the Gantt across to
   its bar where none of it shows. Numbers, dates, durations and costs sit at
   the right of their cells. A Yes, as in Critical or a custom flag, shows as
-  a check mark, and a No as nothing. The View tab's Date Format writes the
+  a check mark, and a No as nothing. The View tab's Format writes the
   table's dates in another pattern, such as `2025-01-28`, `Jan 28, 2025` or
-  with the time. % Complete draws a progress bar beside its percent, and
-  Status sits on a grey, blue or green pill.
+  with the time, and shows every duration in one unit, from minutes to
+  months, work keeping hours. % Complete draws a progress bar beside its
+  percent, and Status sits on a grey, blue or green pill.
 
 ### udoc-viewer and udoc-editor
 

@@ -9,6 +9,7 @@ import type {
     RevisionDisplayMode,
     SheetLayoutMode,
     StampIcon,
+    TaskDurationUnit,
     TimescaleUnit,
     UDocType,
 } from "@docmentis/udoc-wasm";
@@ -90,7 +91,7 @@ import {
     ICON_PAGELESS_VIEW,
     ICON_REVISION_DISPLAY,
     ICON_TABLE_COLUMNS,
-    ICON_DATE_FORMAT,
+    ICON_TABLE_FORMAT,
     ICON_TASK_DETAILS,
     ICON_TIMESCALE,
     ICON_MARKUP_OPTIONS,
@@ -337,6 +338,7 @@ export type MenuAction =
     | { kind: "setProjectBaseline"; project: string; shown: ProjectBaselineSource | null }
     | { kind: "setProjectColumnShown"; field: string; shown: boolean }
     | { kind: "setProjectDateFormat"; pattern: string }
+    | { kind: "setProjectDurationUnit"; unit: TaskDurationUnit | null }
     | { kind: "setGanttTimescale"; unit: TimescaleUnit }
     | { kind: "toggleRevisionFilter"; filter: RevisionFilter }
     | { kind: "startSlideShow"; fromCurrent: boolean }
@@ -723,7 +725,7 @@ function timescaleMenu(shown: TimescaleUnit | null): readonly MenuItem[] {
     }));
 }
 
-/** The patterns the View tab's Date Format offers, each with the date
+/** The patterns the View tab's Format offers for dates, each with the date
  *  Tuesday 28 January 2025, 08:00 as the engine writes it by the pattern —
  *  its label. The first is the engine's {@link DEFAULT_DATE_FORMAT}. */
 const DATE_FORMATS: readonly (readonly [string, string])[] = [
@@ -737,15 +739,46 @@ const DATE_FORMATS: readonly (readonly [string, string])[] = [
     ["dd-MMM-yy HH:mm", "28-Jan-25 08:00"],
 ];
 
-/** The View tab's Date Format: each pattern of {@link DATE_FORMATS}, labelled
- *  by its example, the one the table writes by marked. */
-function dateFormatMenu(shown: string): readonly MenuItem[] {
-    return DATE_FORMATS.map(([pattern, example]) => ({
-        action: { kind: "setProjectDateFormat", pattern },
-        label: ["schedule.dateFormatExample", { example }],
-        enabledWhen: whenReady,
-        activeWhen: () => shown === pattern,
-    }));
+/** The units the View tab's Format offers for durations, after As Saved:
+ *  MS Project's, but for years, in which it shows no duration. */
+const DURATION_UNITS: readonly (readonly [TaskDurationUnit, MessageKey])[] = [
+    ["minutes", "schedule.durationsMinutes"],
+    ["hours", "schedule.durationsHours"],
+    ["days", "schedule.durationsDays"],
+    ["weeks", "schedule.durationsWeeks"],
+    ["months", "schedule.durationsMonths"],
+];
+
+/** The View tab's Format: a submenu of the patterns of {@link DATE_FORMATS},
+ *  each labelled by its example, and one of the units of
+ *  {@link DURATION_UNITS} after As Saved, which shows each duration in the
+ *  unit it was entered in. What the table writes by is marked in each. */
+function formatMenu(dates: string, durations: TaskDurationUnit | null): readonly MenuItem[] {
+    const datesMenu = DATE_FORMATS.map(
+        ([pattern, example]): MenuItem => ({
+            action: { kind: "setProjectDateFormat", pattern },
+            label: ["schedule.dateFormatExample", { example }],
+            enabledWhen: whenReady,
+            activeWhen: () => dates === pattern,
+        }),
+    );
+    const units: readonly (readonly [TaskDurationUnit | null, MessageKey])[] = [
+        [null, "schedule.durationsAsSaved"],
+        ...DURATION_UNITS,
+    ];
+    const durationsMenu = units.map(
+        ([unit, label], index): MenuItem => ({
+            action: { kind: "setProjectDurationUnit", unit },
+            label,
+            enabledWhen: whenReady,
+            activeWhen: () => durations === unit,
+            separatorBefore: index === 1,
+        }),
+    );
+    return [
+        { label: "schedule.formatDates", submenu: datesMenu, enabledWhen: whenReady },
+        { label: "schedule.formatDurations", submenu: durationsMenu, enabledWhen: whenReady },
+    ];
 }
 
 /** The View tab's Columns' submenus, each with the fields of the table's own
@@ -1563,15 +1596,19 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         run: { kind: "menu", menu: (state) => columnsMenu(state.projectColumns) },
         enabledWhen: (c) => c.ready && c.projectColumns,
     },
-    // How a schedule's table writes its dates: a pick of patterns, each
-    // shown by its example, a view setting that isn't saved.
-    projectDateFormat: {
-        id: "projectDateFormat",
-        label: "command.projectDateFormat",
-        icon: ICON_DATE_FORMAT,
+    // How a schedule's table writes its dates and durations: a pick of
+    // patterns, each shown by its example, and of units, view settings that
+    // aren't saved.
+    projectFormat: {
+        id: "projectFormat",
+        label: "command.projectFormat",
+        icon: ICON_TABLE_FORMAT,
         group: "show",
         labeled: true,
-        run: { kind: "menu", menu: (state) => dateFormatMenu(state.projectDateFormat) },
+        run: {
+            kind: "menu",
+            menu: (state) => formatMenu(state.projectDateFormat, state.projectDurationUnit),
+        },
         enabledWhen: (c) => c.ready && c.projectColumns,
     },
     // A word document's or a deck's formatting marks, as Word's toggle and

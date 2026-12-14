@@ -5051,6 +5051,10 @@ export function mountUIShell(
                 client.project.setDateFormat(action.pattern);
                 store.dispatch({ type: "SET_PROJECT_DATE_FORMAT", pattern: action.pattern });
                 break;
+            case "setProjectDurationUnit":
+                client.project.setDurationUnit(action.unit);
+                store.dispatch({ type: "SET_PROJECT_DURATION_UNIT", unit: action.unit });
+                break;
             case "copy":
                 clipboard.copy();
                 break;

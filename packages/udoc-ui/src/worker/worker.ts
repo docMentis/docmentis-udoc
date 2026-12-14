@@ -3113,6 +3113,15 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 }
                 break;
             }
+            case "setProjectDurationUnit": {
+                // As a date format's: the table lays out again, and the
+                // Details panel's cells are posted again after it.
+                if (session?.docType() === "project" && session.project.setDurationUnit(msg.unit ?? undefined)) {
+                    selectionAfterPaint = true;
+                    scheduleFrame();
+                }
+                break;
+            }
             case "selectProjectRows": {
                 // A press or drag in either of a schedule's panes: presence
                 // only. The report's geometry is the session's viewer's, read

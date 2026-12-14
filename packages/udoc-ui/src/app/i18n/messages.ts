@@ -219,9 +219,9 @@ export interface Messages {
     /** Timescale — the View tab's menu of what a schedule's timescale counts
      *  in, hours to years */
     "command.ganttTimescale": string;
-    /** Date Format — the View tab's menu of the patterns a schedule's table
-     *  writes its dates by */
-    "command.projectDateFormat": string;
+    /** Format — the View tab's menu of how a schedule's table writes its
+     *  values: the patterns of its dates and the unit of its durations */
+    "command.projectFormat": string;
     "command.ganttBaseline": string;
     /** Columns — the View tab's menu of the columns a schedule's table shows */
     "command.tableColumns": string;
@@ -582,9 +582,30 @@ export interface Messages {
     /** {name} — a column the schedule's file defines, a custom field, in the
      *  View tab's Columns: `{name}` the field's name, as the file writes it */
     "schedule.columnNamed": string;
-    /** {example} — a pattern in the View tab's Date Format: `{example}` a
+    /** {example} — a pattern in the View tab's Format's Dates: `{example}` a
      *  date written by it, as the table would write it */
     "schedule.dateFormatExample": string;
+    /** Dates — the View tab's Format's submenu of the patterns a schedule's
+     *  table writes its dates by */
+    "schedule.formatDates": string;
+    /** Durations — the View tab's Format's submenu of the units a schedule's
+     *  table shows its durations in */
+    "schedule.formatDurations": string;
+    /** As Saved — in the View tab's Format's Durations, each duration in the
+     *  unit it was entered in, as the file saved it */
+    "schedule.durationsAsSaved": string;
+    /** Minutes — in the View tab's Format's Durations, every duration in
+     *  minutes */
+    "schedule.durationsMinutes": string;
+    /** Hours — in the View tab's Format's Durations, every duration in hours */
+    "schedule.durationsHours": string;
+    /** Days — in the View tab's Format's Durations, every duration in days */
+    "schedule.durationsDays": string;
+    /** Weeks — in the View tab's Format's Durations, every duration in weeks */
+    "schedule.durationsWeeks": string;
+    /** Months — in the View tab's Format's Durations, every duration in
+     *  months */
+    "schedule.durationsMonths": string;
     /** Progress — the submenu of the View tab's Columns holding % Complete,
      *  Status, Actual Start and Actual Finish */
     "schedule.columnsProgress": string;

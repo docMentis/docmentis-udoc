@@ -16,6 +16,7 @@ import type {
     SlideMasterSummary,
     StampIcon,
     StartError,
+    TaskDurationUnit,
     TimescaleUnit,
     UDocSearchScope,
     UDocType,
@@ -105,6 +106,9 @@ export type Action =
     // The pattern an open schedule's table writes its dates by, which the
     // shell has told the engine.
     | { type: "SET_PROJECT_DATE_FORMAT"; pattern: string }
+    // The unit an open schedule's table shows its durations in, `null` for
+    // each in its own, which the shell has told the engine.
+    | { type: "SET_PROJECT_DURATION_UNIT"; unit: TaskDurationUnit | null }
     | { type: "SET_PROJECT_COLUMN_SHOWN"; field: string; shown: boolean }
     // The cells of the row an open schedule's selection ends on, from the
     // selection's properties.

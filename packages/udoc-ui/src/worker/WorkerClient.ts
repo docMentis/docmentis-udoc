@@ -70,6 +70,7 @@ import type {
     SheetLayoutMode,
     SlideMasterSummary,
     SlideShowInput,
+    TaskDurationUnit,
     UDocCommand,
     UDocFragment,
     UDocHit,
@@ -1939,6 +1940,15 @@ export class WorkerClient {
          */
         setDateFormat: (pattern: string): void => {
             this.#post({ type: "setProjectDateFormat", pattern });
+        },
+
+        /**
+         * Show the table's durations in `unit`, or with `null` each in the
+         * unit it was entered in; work keeps hours. A view setting, never
+         * saved. Fire-and-forget.
+         */
+        setDurationUnit: (unit: TaskDurationUnit | null): void => {
+            this.#post({ type: "setProjectDurationUnit", unit });
         },
 
         /**

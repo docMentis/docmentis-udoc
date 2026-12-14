@@ -67,6 +67,7 @@ import type {
     TextCharacterPropertyKey,
     TextParagraphProperties,
     TextParagraphPropertyKey,
+    TaskDurationUnit,
     UDocCommand,
     UDocError,
     UDocFragment,
@@ -1766,6 +1767,16 @@ export interface SetProjectDateFormatRequest {
 }
 
 /**
+ * Show the schedule table's durations in `unit`, or with `null` each in the
+ * unit it was entered in; work keeps hours. The reader's view setting, never
+ * saved. The table lays out again. Fire-and-forget.
+ */
+export interface SetProjectDurationUnitRequest {
+    type: "setProjectDurationUnit";
+    unit: TaskDurationUnit | null;
+}
+
+/**
  * Read what each project of a schedule offers its Gantt to compare its bars
  * against — its tasks' planned dates (P6's) or its baselines — and which the
  * Gantt draws. Replies with the list: a project offering nothing isn't in it,
@@ -2968,6 +2979,7 @@ export type WorkerRequest =
     | ProjectColumnsRequest
     | SetProjectColumnShownRequest
     | SetProjectDateFormatRequest
+    | SetProjectDurationUnitRequest
     | GanttOpeningRequest
     | ProjectBaselinesRequest
     | SetProjectBaselineRequest

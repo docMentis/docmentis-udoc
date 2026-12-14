@@ -30,6 +30,7 @@ import type {
     SlideMasterSummary,
     StampIcon,
     StartError,
+    TaskDurationUnit,
     TimescaleUnit,
     UDocSearchScope,
     UDocType,
@@ -494,7 +495,7 @@ export type CommandId =
     | "ganttTimescale"
     | "ganttBaseline"
     | "tableColumns"
-    | "projectDateFormat"
+    | "projectFormat"
     | "taskDetails";
 
 /**
@@ -711,8 +712,12 @@ export interface UIState {
      *  and for any other document. */
     ganttTimescale: TimescaleUnit | null;
     /** The pattern an open schedule's table writes its dates by, which the
-     *  View tab's Date Format marks: {@link DEFAULT_DATE_FORMAT} as it opens. */
+     *  View tab's Format marks: {@link DEFAULT_DATE_FORMAT} as it opens. */
     projectDateFormat: string;
+    /** The unit an open schedule's table shows its durations in, which the
+     *  View tab's Format marks: `null`, each in the unit it was entered in,
+     *  as it opens. */
+    projectDurationUnit: TaskDurationUnit | null;
     /** Each plane's tab colour as `#rrggbb`, indexed by plane — the sheet-tab
      *  colours. Empty with no document open; `null` for a tab in no colour, and
      *  `undefined` for one whose sheet the worker hasn't loaded yet. */
@@ -1328,6 +1333,7 @@ export const initialState: UIState = {
     focusRowCells: [],
     ganttTimescale: null,
     projectDateFormat: DEFAULT_DATE_FORMAT,
+    projectDurationUnit: null,
     planeColors: [],
     planeChartsheets: [],
     planeVisibility: [],
