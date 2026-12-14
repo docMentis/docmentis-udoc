@@ -258,6 +258,9 @@ export interface PaintPanelConfig {
     /** The explicit-nothing row's label, when not the variant's own ("No Fill",
      *  "No Line", "No Color"). */
     noneLabel?: string;
+    /** Whether the explicit-nothing row shows: `false` for a color that has to
+     *  be one, as a gradient stop's. Shown when absent. */
+    none?: boolean;
     /** Apply a chosen paint (a swatch, or "No Fill" / "No Line"), with the opacity
      *  the custom picker gave it, on a paint that takes one. */
     onPick: (paint: PaintSpec, opacity?: number) => void;
@@ -417,19 +420,21 @@ export function buildPaintPanel(panel: HTMLElement, cfg: PaintPanelConfig): void
     panel.classList.add("udoc-paintpanel");
 
     // "No Fill" / "No Line" — the explicit-nothing row.
-    const noneRow = document.createElement("button");
-    noneRow.type = "button";
-    noneRow.className = "udoc-menu__item udoc-paintpanel__none";
-    noneRow.classList.toggle("udoc-paintpanel__none--selected", active?.kind === "none");
-    noneRow.setAttribute("role", "menuitem");
-    noneRow.innerHTML =
-        `<span class="udoc-menu__item-icon">${ICON_NO_FILL}</span>` +
-        `<span class="udoc-menu__item-label">${cfg.noneLabel ?? i18n.t(PAINT_WORDS[variant].none)}</span>`;
-    noneRow.addEventListener("click", (e) => {
-        e.stopPropagation();
-        onPick({ kind: "none" });
-    });
-    panel.appendChild(noneRow);
+    if (cfg.none !== false) {
+        const noneRow = document.createElement("button");
+        noneRow.type = "button";
+        noneRow.className = "udoc-menu__item udoc-paintpanel__none";
+        noneRow.classList.toggle("udoc-paintpanel__none--selected", active?.kind === "none");
+        noneRow.setAttribute("role", "menuitem");
+        noneRow.innerHTML =
+            `<span class="udoc-menu__item-icon">${ICON_NO_FILL}</span>` +
+            `<span class="udoc-menu__item-label">${cfg.noneLabel ?? i18n.t(PAINT_WORDS[variant].none)}</span>`;
+        noneRow.addEventListener("click", (e) => {
+            e.stopPropagation();
+            onPick({ kind: "none" });
+        });
+        panel.appendChild(noneRow);
+    }
 
     // Theme block (Office only): base row + a tint/shade ladder per slot.
     if (theme && theme.length > 0) {

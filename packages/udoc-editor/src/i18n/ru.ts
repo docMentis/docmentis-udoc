@@ -88,6 +88,7 @@ export const ru: EditMessages = {
     "command.changeShape": "Изменить фигуру",
     "command.changeLayout": "Изменить макет",
     "command.layout": "Макет",
+    "command.slideBackground": "Фон",
     "command.cropPage": "Обрезать",
     "command.resizePage": "Размер изображения",
     "command.pageResize": "Изменить размер страницы",
@@ -150,6 +151,33 @@ export const ru: EditMessages = {
     "newSlide.label": "Макет нового слайда",
     "newSlide.layouts": "Макеты слайдов",
     "newSlide.layout": "Макет {index}",
+
+    // Format Background
+    "background.title": "Формат фона",
+    "background.reset": "Восстановить фон",
+
+    // Fill dialog
+    "fill.solid": "Сплошной",
+    "fill.gradient": "Градиент",
+    "fill.pattern": "Узор",
+    "fill.picture": "Рисунок",
+    "fill.color": "Цвет",
+    "fill.type": "Тип",
+    "fill.linear": "Линейный",
+    "fill.radial": "Радиальный",
+    "fill.angle": "Угол",
+    "fill.stop": "Точка {index}",
+    "fill.position": "Положение",
+    "fill.addStop": "Добавить точку",
+    "fill.removeStop": "Удалить точку",
+    "fill.foreground": "Передний план",
+    "fill.background": "Фон",
+    "fill.patternPreset": "Узор {index}",
+    "fill.choosePicture": "Выбрать рисунок…",
+    "fill.pictureHint": "Рисунок растягивается на всю область.",
+    "fill.applyToAll": "Применить ко всем",
+    "fill.apply": "Применить",
+    "fill.formatShape": "Формат фигуры",
 
     // Shared
     "common.done": "Готово",

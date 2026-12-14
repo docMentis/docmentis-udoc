@@ -510,8 +510,16 @@ export function paintControl(
                       },
                   }
                 : {}),
-            // No `onMoreOptions`: the More Options row waits for the advanced
-            // dialog to hold the richer fill / line surface.
+            // More Fill Options… on a drawing's shapes: the Fill dialog, for the
+            // fills a menu can't hold. A line has no such dialog yet.
+            ...(channel === "fill" && profileFor(state.docType).drawingShapes
+                ? {
+                      onMoreOptions: () => {
+                          close();
+                          void tools.shapeFill.open();
+                      },
+                  }
+                : {}),
         };
     };
 

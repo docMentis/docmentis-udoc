@@ -88,6 +88,7 @@ export const zhCN: EditMessages = {
     "command.changeShape": "更改形状",
     "command.changeLayout": "更改版式",
     "command.layout": "版式",
+    "command.slideBackground": "背景",
     "command.cropPage": "裁剪",
     "command.resizePage": "图像大小",
     "command.pageResize": "调整页面大小",
@@ -150,6 +151,33 @@ export const zhCN: EditMessages = {
     "newSlide.label": "新建幻灯片版式",
     "newSlide.layouts": "幻灯片版式",
     "newSlide.layout": "版式 {index}",
+
+    // Format Background
+    "background.title": "设置背景格式",
+    "background.reset": "重置背景",
+
+    // Fill dialog
+    "fill.solid": "纯色",
+    "fill.gradient": "渐变",
+    "fill.pattern": "图案",
+    "fill.picture": "图片",
+    "fill.color": "颜色",
+    "fill.type": "类型",
+    "fill.linear": "线性",
+    "fill.radial": "径向",
+    "fill.angle": "角度",
+    "fill.stop": "光圈 {index}",
+    "fill.position": "位置",
+    "fill.addStop": "添加光圈",
+    "fill.removeStop": "删除光圈",
+    "fill.foreground": "前景",
+    "fill.background": "背景",
+    "fill.patternPreset": "图案 {index}",
+    "fill.choosePicture": "选择图片…",
+    "fill.pictureHint": "图片将拉伸以填满区域。",
+    "fill.applyToAll": "应用到全部",
+    "fill.apply": "应用",
+    "fill.formatShape": "设置形状格式",
 
     // Shared
     "common.done": "完成",

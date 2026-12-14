@@ -88,6 +88,7 @@ export const de: EditMessages = {
     "command.changeShape": "Form ändern",
     "command.changeLayout": "Layout ändern",
     "command.layout": "Layout",
+    "command.slideBackground": "Hintergrund",
     "command.cropPage": "Zuschneiden",
     "command.resizePage": "Bildgröße",
     "command.pageResize": "Seitengröße ändern",
@@ -151,6 +152,33 @@ export const de: EditMessages = {
     "newSlide.label": "Layout für neue Folie",
     "newSlide.layouts": "Folienlayouts",
     "newSlide.layout": "Layout {index}",
+
+    // Format Background
+    "background.title": "Hintergrund formatieren",
+    "background.reset": "Hintergrund zurücksetzen",
+
+    // Fill dialog
+    "fill.solid": "Einfarbig",
+    "fill.gradient": "Farbverlauf",
+    "fill.pattern": "Muster",
+    "fill.picture": "Bild",
+    "fill.color": "Farbe",
+    "fill.type": "Typ",
+    "fill.linear": "Linear",
+    "fill.radial": "Radial",
+    "fill.angle": "Winkel",
+    "fill.stop": "Stopp {index}",
+    "fill.position": "Position",
+    "fill.addStop": "Stopp hinzufügen",
+    "fill.removeStop": "Stopp entfernen",
+    "fill.foreground": "Vordergrund",
+    "fill.background": "Hintergrund",
+    "fill.patternPreset": "Muster {index}",
+    "fill.choosePicture": "Bild auswählen…",
+    "fill.pictureHint": "Das Bild wird so gestreckt, dass es die Fläche füllt.",
+    "fill.applyToAll": "Auf alle anwenden",
+    "fill.apply": "Anwenden",
+    "fill.formatShape": "Form formatieren",
 
     // Shared
     "common.done": "Fertig",

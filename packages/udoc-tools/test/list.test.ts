@@ -96,6 +96,7 @@ test("a document's tools come with their input and output as JSON Schema", () =>
             { name: "reorder_slides", readOnly: false },
             { name: "delete_slides", readOnly: false },
             { name: "set_slide_hidden", readOnly: false },
+            { name: "set_slide_background", readOnly: false },
             { name: "set_slide_layout", readOnly: false },
             { name: "create_slide_section", readOnly: false },
             { name: "rename_slide_section", readOnly: false },

@@ -89,6 +89,7 @@ export const en: EditMessages = {
     "command.changeShape": "Change Shape",
     "command.changeLayout": "Change Layout",
     "command.layout": "Layout",
+    "command.slideBackground": "Background",
     "command.cropPage": "Crop",
     "command.resizePage": "Image Size",
     "command.pageResize": "Resize Page",
@@ -151,6 +152,33 @@ export const en: EditMessages = {
     "newSlide.label": "New slide layout",
     "newSlide.layouts": "Slide layouts",
     "newSlide.layout": "Layout {index}",
+
+    // Format Background
+    "background.title": "Format Background",
+    "background.reset": "Reset Background",
+
+    // Fill dialog
+    "fill.solid": "Solid",
+    "fill.gradient": "Gradient",
+    "fill.pattern": "Pattern",
+    "fill.picture": "Picture",
+    "fill.color": "Color",
+    "fill.type": "Type",
+    "fill.linear": "Linear",
+    "fill.radial": "Radial",
+    "fill.angle": "Angle",
+    "fill.stop": "Stop {index}",
+    "fill.position": "Position",
+    "fill.addStop": "Add Stop",
+    "fill.removeStop": "Remove Stop",
+    "fill.foreground": "Foreground",
+    "fill.background": "Background",
+    "fill.patternPreset": "Pattern {index}",
+    "fill.choosePicture": "Choose Picture…",
+    "fill.pictureHint": "The picture is stretched to fill the area.",
+    "fill.applyToAll": "Apply to All",
+    "fill.apply": "Apply",
+    "fill.formatShape": "Format Shape",
 
     // Shared
     "common.done": "Done",

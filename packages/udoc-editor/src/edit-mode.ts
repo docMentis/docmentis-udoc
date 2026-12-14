@@ -49,7 +49,14 @@ import { replaceMatches, replacesIn } from "./replace.js";
 import { reviewCommands, revisionActions } from "./review.js";
 import { createRuler, RULER_COMMAND, rulerShown, setShowRuler } from "./ruler.js";
 import { selectionRuler } from "./ruler-edits.js";
-import { changeLayoutCommand, deleteSlideCommand, mountSlideLayouts, newSlideCommand } from "./slide-commands.js";
+import {
+    changeLayoutCommand,
+    deleteSlideCommand,
+    mountSlideBackground,
+    mountSlideLayouts,
+    newSlideCommand,
+    slideBackgroundCommand,
+} from "./slide-commands.js";
 import type { SlideLayouts } from "./slide-commands.js";
 import { editorStyles } from "./styles.js";
 import { tableCommands } from "./table.js";
@@ -263,6 +270,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
     let host: EditHost | null = null;
     let tools: EditTools | null = null;
     let slideLayouts: SlideLayouts | null = null;
+    let slideBackground: ReturnType<typeof mountSlideBackground> | null = null;
     let imageSize: ImageSize | null = null;
     let tableProperties: TableProperties | null = null;
     let cellAlignment: CellAlignment | null = null;
@@ -645,6 +653,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
             createSlide: newSlideCommand(() => void slideLayouts?.newSlide()),
             deleteSlide: deleteSlideCommand(() => host),
             changeLayout: changeLayoutCommand(() => void slideLayouts?.changeLayout()),
+            slideBackground: slideBackgroundCommand(() => void slideBackground?.open()),
             ...insertCommands(() => {
                 if (host) pickImage(host);
             }),
@@ -714,6 +723,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
             const unmountRuler = ruler.mount(mounted);
             const unmountPageControls = showPageControls ? mountPageControls(mounted, i18n) : null;
             slideLayouts = mountSlideLayouts(mounted, i18n);
+            slideBackground = mountSlideBackground(mounted, i18n);
             imageSize = mountImageSize(mounted, i18n);
             tableProperties = mountTableProperties(mounted, i18n);
             cellAlignment = mountCellAlignment(mounted, i18n);
@@ -745,6 +755,8 @@ export function editMode(options: UDocEditorOptions): EditMode {
                 imageSize = null;
                 slideLayouts?.destroy();
                 slideLayouts = null;
+                slideBackground?.destroy();
+                slideBackground = null;
                 unmountPageControls?.();
                 unmountRuler();
                 unmountTrackRevisions();
@@ -752,6 +764,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
                 unmountDocumentState();
                 tools?.clipboard.destroy();
                 tools?.crop.destroy();
+                tools?.shapeFill.destroy();
                 paintOptionsModal.destroy();
                 modeSwitch.destroy();
                 tools = null;

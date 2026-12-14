@@ -88,6 +88,7 @@ export const ko: EditMessages = {
     "command.changeShape": "도형 변경",
     "command.changeLayout": "레이아웃 변경",
     "command.layout": "레이아웃",
+    "command.slideBackground": "배경",
     "command.cropPage": "자르기",
     "command.resizePage": "이미지 크기",
     "command.pageResize": "페이지 크기 조정",
@@ -150,6 +151,33 @@ export const ko: EditMessages = {
     "newSlide.label": "새 슬라이드 레이아웃",
     "newSlide.layouts": "슬라이드 레이아웃",
     "newSlide.layout": "레이아웃 {index}",
+
+    // Format Background
+    "background.title": "배경 서식",
+    "background.reset": "배경 원래대로",
+
+    // Fill dialog
+    "fill.solid": "단색",
+    "fill.gradient": "그라데이션",
+    "fill.pattern": "패턴",
+    "fill.picture": "그림",
+    "fill.color": "색",
+    "fill.type": "종류",
+    "fill.linear": "선형",
+    "fill.radial": "방사형",
+    "fill.angle": "각도",
+    "fill.stop": "중지점 {index}",
+    "fill.position": "위치",
+    "fill.addStop": "중지점 추가",
+    "fill.removeStop": "중지점 제거",
+    "fill.foreground": "전경",
+    "fill.background": "배경",
+    "fill.patternPreset": "패턴 {index}",
+    "fill.choosePicture": "그림 선택…",
+    "fill.pictureHint": "그림이 영역을 채우도록 늘어납니다.",
+    "fill.applyToAll": "모두 적용",
+    "fill.apply": "적용",
+    "fill.formatShape": "도형 서식",
 
     // Shared
     "common.done": "완료",

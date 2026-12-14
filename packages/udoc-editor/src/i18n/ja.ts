@@ -88,6 +88,7 @@ export const ja: EditMessages = {
     "command.changeShape": "図形の変更",
     "command.changeLayout": "レイアウトの変更",
     "command.layout": "レイアウト",
+    "command.slideBackground": "背景",
     "command.cropPage": "トリミング",
     "command.resizePage": "画像サイズ",
     "command.pageResize": "ページのサイズ変更",
@@ -150,6 +151,33 @@ export const ja: EditMessages = {
     "newSlide.label": "新しいスライドのレイアウト",
     "newSlide.layouts": "スライドのレイアウト",
     "newSlide.layout": "レイアウト {index}",
+
+    // Format Background
+    "background.title": "背景の書式設定",
+    "background.reset": "背景のリセット",
+
+    // Fill dialog
+    "fill.solid": "単色",
+    "fill.gradient": "グラデーション",
+    "fill.pattern": "パターン",
+    "fill.picture": "画像",
+    "fill.color": "色",
+    "fill.type": "種類",
+    "fill.linear": "線形",
+    "fill.radial": "放射",
+    "fill.angle": "角度",
+    "fill.stop": "分岐点 {index}",
+    "fill.position": "位置",
+    "fill.addStop": "分岐点を追加",
+    "fill.removeStop": "分岐点を削除",
+    "fill.foreground": "前景",
+    "fill.background": "背景",
+    "fill.patternPreset": "パターン {index}",
+    "fill.choosePicture": "画像を選択…",
+    "fill.pictureHint": "画像は領域全体に合わせて引き伸ばされます。",
+    "fill.applyToAll": "すべてに適用",
+    "fill.apply": "適用",
+    "fill.formatShape": "図形の書式設定",
 
     // Shared
     "common.done": "完了",

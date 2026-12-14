@@ -1,6 +1,6 @@
 // The requests edit mode sends its render worker beyond the engine's own —
 // answered by the handlers in handlers.ts, sent by `EditClient`.
-import type { SearchMatchLocation, ShapeNode, UDocFragment } from "@docmentis/udoc-wasm";
+import type { PaintFill, SearchMatchLocation, ShapeNode, UDocFragment } from "@docmentis/udoc-wasm";
 import type { DocumentLayout } from "@docmentis/udoc-ui/internal";
 
 /**
@@ -166,6 +166,64 @@ export interface SlideIdRequest {
 }
 
 /**
+ * Read the background of the deck's slide at `index` (0-based) — its own, else
+ * its layout's or master's — which Format Background opens on. A pure read.
+ * Replies with a {@link ShownFill}, or `null` past the last slide, with no
+ * presentation open, or where nothing gives the slide a background.
+ */
+export interface SlideBackgroundRequest {
+    type: "slideBackground";
+    index: number;
+}
+
+/**
+ * Resolve the colors of `fill` as the page at `index` (0-based) paints them:
+ * the Fill dialog's read of a fill the main thread holds, the selected shapes'.
+ * A pure read, replying with a {@link ShownFill}.
+ */
+export interface ShownFillRequest {
+    type: "shownFill";
+    fill: PaintFill;
+    index: number;
+}
+
+/** A fill as the Fill dialog opens on it: a slide's background, say. */
+export interface ShownFill {
+    fill: PaintFill;
+    /** The `#rrggbb` each color of `fill` paints as where it is: a solid fill's
+     *  one, a gradient's stops' in order, a pattern's foreground then background,
+     *  a theme's color resolved — `null` where it can't be. */
+    colors: (string | null)[];
+    /** A deck's picture fill's file, which the dialog previews: absent where
+     *  `fill` is no picture, or the deck holds its image decoded. */
+    picture?: Blob;
+}
+
+/**
+ * Give the slides `ids` the image file `bytes` as their background, stretched
+ * over each — Format Background's picture. `contentType` is as
+ * {@link InsertImageRequest}'s, and the image an opaque part as its is. A
+ * committing edit (one undo step), replying like `InsertImageRequest`.
+ */
+export interface SetSlideBackgroundImageRequest {
+    type: "setSlideBackgroundImage";
+    ids: string[];
+    bytes: ArrayBuffer;
+    contentType: string;
+}
+
+/**
+ * Fill the selected shapes with the image file `bytes`, stretched over each —
+ * Format Shape's picture. As {@link SetSlideBackgroundImageRequest} is
+ * otherwise.
+ */
+export interface SetShapeFillImageRequest {
+    type: "setShapeFillImage";
+    bytes: ArrayBuffer;
+    contentType: string;
+}
+
+/**
  * Paste a {@link import("@docmentis/udoc-wasm").UDocFragment} the host
  * read back off the system clipboard — the fragment's objects are re-inserted with
  * fresh ids onto the selection's page (else the current page) and become the
@@ -308,8 +366,12 @@ export type EditRequest =
     | FontFamiliesRequest
     | RenderFontPreviewRequest
     | SlideIdRequest
+    | SlideBackgroundRequest
+    | ShownFillRequest
     | PasteRequest
     | InsertImageRequest
+    | SetSlideBackgroundImageRequest
+    | SetShapeFillImageRequest
     | InsertTableRequest
     | ReplaceMatchesRequest
     | SelectionHandlePreviewRequest

@@ -27,6 +27,29 @@ listed once, by package. Its major and minor version are those of the
   player's language, where it showed hls.js's message in English, and a
   stream's playlist is retried for longer before it fails.
 
+### udoc-editor
+
+#### Added
+
+- Background, on a deck's Slide tab, opens Format Background over the
+  current slide, or the slides or sections picked in the thumbnails. It
+  fills them with a color, a linear or radial gradient, one of PowerPoint's
+  48 patterns, or a picture stretched over the slide, shown in its preview
+  until Apply gives it to them, or Apply to All to every slide, in one undo
+  step. Reset Background gives the slides their layout's background again.
+- More Fill Options…, at the foot of a shape's Fill menu, opens the same
+  dialog as Format Shape over the shapes selected: a color, a gradient, a
+  pattern or, on a deck, a picture stretched over each shape, applied when
+  Apply is pressed.
+
+### udoc-tools
+
+#### Added
+
+- `set_slide_background` gives slides a background of their own: a color, a
+  gradient, or a picture, its bytes in base64. `layout` gives them their
+  layout's again.
+
 ## [0.9.2] - 2026-12-13
 
 Built on `@docmentis/udoc-wasm` 0.9.2.

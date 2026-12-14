@@ -166,6 +166,8 @@ export interface Messages extends UIMessages {
     "command.changeLayout": string;
     /** Layout — the button that opens the layout picker */
     "command.layout": string;
+    /** Background — the button that opens Format Background */
+    "command.slideBackground": string;
     /** Crop */
     "command.cropPage": string;
     /** Image Size */
@@ -288,6 +290,56 @@ export interface Messages extends UIMessages {
     "newSlide.layouts": string;
     /** Layout {index} */
     "newSlide.layout": string;
+
+    // Format Background, a deck's slides' background, in the Fill dialog
+    /** Format Background — the dialog's heading */
+    "background.title": string;
+    /** Reset Background — gives the slides their layout's background again */
+    "background.reset": string;
+
+    // The Fill dialog, which picks a fill for whatever holds one
+    /** Solid */
+    "fill.solid": string;
+    /** Gradient */
+    "fill.gradient": string;
+    /** Pattern */
+    "fill.pattern": string;
+    /** Picture */
+    "fill.picture": string;
+    /** Color */
+    "fill.color": string;
+    /** Type — a gradient's, linear or radial */
+    "fill.type": string;
+    /** Linear */
+    "fill.linear": string;
+    /** Radial */
+    "fill.radial": string;
+    /** Angle */
+    "fill.angle": string;
+    /** Stop {index} — a gradient's color stop, by number */
+    "fill.stop": string;
+    /** Position */
+    "fill.position": string;
+    /** Add Stop */
+    "fill.addStop": string;
+    /** Remove Stop */
+    "fill.removeStop": string;
+    /** Foreground — a pattern's hatch color */
+    "fill.foreground": string;
+    /** Background — the color behind a pattern's hatch */
+    "fill.background": string;
+    /** Pattern {index} — a preset pattern of the gallery, by number */
+    "fill.patternPreset": string;
+    /** Choose Picture… */
+    "fill.choosePicture": string;
+    /** The picture is stretched to fill the area. */
+    "fill.pictureHint": string;
+    /** Apply to All */
+    "fill.applyToAll": string;
+    /** Apply */
+    "fill.apply": string;
+    /** Format Shape */
+    "fill.formatShape": string;
 
     // Shared
     /** Done */

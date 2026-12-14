@@ -88,6 +88,7 @@ export const zhTW: EditMessages = {
     "command.changeShape": "變更圖案",
     "command.changeLayout": "變更版面配置",
     "command.layout": "版面配置",
+    "command.slideBackground": "背景",
     "command.cropPage": "裁剪",
     "command.resizePage": "影像大小",
     "command.pageResize": "調整頁面大小",
@@ -150,6 +151,33 @@ export const zhTW: EditMessages = {
     "newSlide.label": "新投影片版面配置",
     "newSlide.layouts": "投影片版面配置",
     "newSlide.layout": "版面配置 {index}",
+
+    // Format Background
+    "background.title": "背景格式",
+    "background.reset": "重設背景",
+
+    // Fill dialog
+    "fill.solid": "實心",
+    "fill.gradient": "漸層",
+    "fill.pattern": "圖樣",
+    "fill.picture": "圖片",
+    "fill.color": "色彩",
+    "fill.type": "類型",
+    "fill.linear": "線性",
+    "fill.radial": "放射狀",
+    "fill.angle": "角度",
+    "fill.stop": "停駐點 {index}",
+    "fill.position": "位置",
+    "fill.addStop": "新增停駐點",
+    "fill.removeStop": "移除停駐點",
+    "fill.foreground": "前景",
+    "fill.background": "背景",
+    "fill.patternPreset": "圖樣 {index}",
+    "fill.choosePicture": "選擇圖片…",
+    "fill.pictureHint": "圖片會延展以填滿區域。",
+    "fill.applyToAll": "全部套用",
+    "fill.apply": "套用",
+    "fill.formatShape": "設定圖案格式",
 
     // Shared
     "common.done": "完成",

@@ -95,6 +95,7 @@ export type EditCommandId =
     | "createSlide"
     | "deleteSlide"
     | "changeLayout"
+    | "slideBackground"
     | "insertImage"
     | "insertTable"
     | "insertPageImage"
@@ -418,12 +419,13 @@ const PORTABLE_PAGE_TAB: EditTab = {
 
 /**
  * The presentation Slide tab: the slides' edits — New Slide, after the current
- * slide, then Delete Slide and Layout, of the current slide or those picked in
- * the thumbnails — then what goes on a slide: a text box and the gallery's
- * shapes, dragged out on it, a picture, and a table sized on a grid — then New
- * Comment, on what is selected or else the slide. New Slide and Layout are named
- * beside their icons, as PowerPoint's are, the rest by their tooltips. A deck's
- * strip opens on it, and slides or sections picked or nothing selected open it.
+ * slide, then Delete Slide, Layout and Background, of the current slide or those
+ * picked in the thumbnails — then what goes on a slide: a text box and the
+ * gallery's shapes, dragged out on it, a picture, and a table sized on a grid —
+ * then New Comment, on what is selected or else the slide. New Slide, Layout and
+ * Background are named beside their icons, as PowerPoint's are, the rest by
+ * their tooltips. A deck's strip opens on it, and slides or sections picked or
+ * nothing selected open it.
  */
 const PRESENTATION_SLIDE_TAB: EditTab = {
     id: "slide",
@@ -433,13 +435,14 @@ const PRESENTATION_SLIDE_TAB: EditTab = {
         "createSlide",
         "deleteSlide",
         "changeLayout",
+        "slideBackground",
         "insertTextBox",
         "insertGalleryShape",
         "insertImage",
         "insertTable",
         "newComment",
     ] satisfies EditCommandId[],
-    labeled: ["createSlide", "changeLayout"],
+    labeled: ["createSlide", "changeLayout", "slideBackground"],
     opensOnEntry: true,
     opensFor: slidesOrNothing,
 };

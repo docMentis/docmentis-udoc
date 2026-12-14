@@ -1,8 +1,9 @@
 /**
- * `delete_slides`, `reorder_slides`, `duplicate_slides` and `set_slide_hidden`:
- * each the one slide edit it asks for, by the slides' ids, each once; an id no
- * slide has refused before anything is edited; and, live, the demo's sample
- * presentation reordered, copied, hidden from and cut, then undone.
+ * `delete_slides`, `reorder_slides`, `duplicate_slides`, `set_slide_hidden` and
+ * `set_slide_background`: each the one slide edit it asks for, by the slides'
+ * ids, each once; an id no slide has refused before anything is edited; and,
+ * live, the demo's sample presentation reordered, copied, hidden from and cut,
+ * then undone, and a slide's background painted and given back.
  */
 
 import assert from "node:assert/strict";
@@ -61,6 +62,59 @@ test("each tool asks for its one edit, of each slide once", async () => {
     ]);
 });
 
+test("a background is a color, a gradient, a picture, or the layout's again", async () => {
+    const { session, commands } = presentationOf();
+    const pictures: unknown[] = [];
+    Object.assign(session, {
+        setSlideBackgroundImage: (ids: string[], bytes: Uint8Array, type: string) =>
+            pictures.push({ ids, bytes: [...bytes], type }),
+    });
+    const black = { base: { sRgb: { r: 0, g: 0, b: 0 } }, transforms: [] };
+    const white = { base: { sRgb: { r: 255, g: 255, b: 255 } }, transforms: [] };
+    const stops = [
+        { color: "#000000", position: 0 },
+        { color: "#FFFFFF", position: 100 },
+    ];
+    await callTool(session, "set_slide_background", { slides: ["s1", "s2"], background: "accent1" });
+    await callTool(session, "set_slide_background", {
+        slides: ["s3"],
+        background: { gradient: { type: "linear", stops } },
+    });
+    await callTool(session, "set_slide_background", {
+        slides: ["s3"],
+        background: { gradient: { type: "radial", angle: 45, stops } },
+    });
+    await callTool(session, "set_slide_background", { slides: ["s1"], background: "layout" });
+    await callTool(session, "set_slide_background", {
+        slides: ["s4"],
+        background: { picture: { data: btoa("PNG"), mimeType: "image/png" } },
+    });
+    const gradient = (shade: unknown) => ({
+        gradient: {
+            stops: [
+                { position: 0, color: black },
+                { position: 1, color: white },
+            ],
+            shade,
+            tileRect: null,
+            flip: "none",
+            rotateWithShape: true,
+        },
+    });
+    assert.deepEqual(edits(commands), [
+        { setSlideBackground: { ids: ["s1", "s2"], fill: { solid: { base: { scheme: "accent1" }, transforms: [] } } } },
+        { setSlideBackground: { ids: ["s3"], fill: gradient({ linear: { angle: 90, scaled: false } }) } },
+        {
+            setSlideBackground: {
+                ids: ["s3"],
+                fill: gradient({ path: { kind: "circle", fillTo: { left: 0.5, top: 0.5, right: 0.5, bottom: 0.5 } } }),
+            },
+        },
+        { setSlideBackground: { ids: ["s1"] } },
+    ]);
+    assert.deepEqual(pictures, [{ ids: ["s4"], bytes: [0x50, 0x4e, 0x47], type: "image/png" }]);
+});
+
 test("copies go right after the last of the slides copied, or where they're asked to", async () => {
     const { session, commands } = presentationOf();
     assert.deepEqual(await callTool(session, "duplicate_slides", { slides: ["s3", "s1"] }), {
@@ -84,6 +138,7 @@ test("an id no slide has is refused, naming it, and nothing is edited", async ()
         callTool(session, "reorder_slides", { slides: ["gone"], to: 1 }),
         callTool(session, "duplicate_slides", { slides: ["gone", "s1"] }),
         callTool(session, "set_slide_hidden", { slides: ["gone"], hidden: true }),
+        callTool(session, "set_slide_background", { slides: ["gone"], background: "accent1" }),
     ];
     for (const call of calls) {
         await assert.rejects(call, (error: unknown) => {
@@ -128,5 +183,21 @@ test("live: slides moved, copied, hidden and deleted, then undone", live, async 
 
         for (let i = 0; i < 4; i++) await callTool(session, "undo", {});
         assert.deepEqual(await list(), before);
+    });
+});
+
+test("live: a slide's background painted, then its layout's again, then undone", live, async () => {
+    await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
+        const [slide] = session.presentation.model.root.slideIds();
+        const background = () => session.presentation.model.slide(slide!).background();
+        const before = background();
+
+        await callTool(session, "set_slide_background", { slides: [slide!], background: "#336699" });
+        assert.deepEqual(background(), { solid: { base: { sRgb: { r: 0x33, g: 0x66, b: 0x99 } }, transforms: [] } });
+
+        await callTool(session, "set_slide_background", { slides: [slide!], background: "layout" });
+        await callTool(session, "undo", {});
+        await callTool(session, "undo", {});
+        assert.deepEqual(background(), before);
     });
 });

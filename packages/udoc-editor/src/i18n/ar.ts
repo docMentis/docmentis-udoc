@@ -88,6 +88,7 @@ export const ar: EditMessages = {
     "command.changeShape": "تغيير الشكل",
     "command.changeLayout": "تغيير التخطيط",
     "command.layout": "تخطيط",
+    "command.slideBackground": "الخلفية",
     "command.cropPage": "قص",
     "command.resizePage": "حجم الصورة",
     "command.pageResize": "تغيير حجم الصفحة",
@@ -150,6 +151,33 @@ export const ar: EditMessages = {
     "newSlide.label": "تخطيط الشريحة الجديدة",
     "newSlide.layouts": "تخطيطات الشرائح",
     "newSlide.layout": "تخطيط {index}",
+
+    // Format Background
+    "background.title": "تنسيق الخلفية",
+    "background.reset": "إعادة تعيين الخلفية",
+
+    // Fill dialog
+    "fill.solid": "خالص",
+    "fill.gradient": "متدرج",
+    "fill.pattern": "نقش",
+    "fill.picture": "صورة",
+    "fill.color": "اللون",
+    "fill.type": "النوع",
+    "fill.linear": "خطي",
+    "fill.radial": "دائري",
+    "fill.angle": "الزاوية",
+    "fill.stop": "نقطة التوقف {index}",
+    "fill.position": "الموضع",
+    "fill.addStop": "إضافة نقطة توقف",
+    "fill.removeStop": "إزالة نقطة التوقف",
+    "fill.foreground": "المقدمة",
+    "fill.background": "الخلفية",
+    "fill.patternPreset": "نقش {index}",
+    "fill.choosePicture": "اختيار صورة…",
+    "fill.pictureHint": "تُمدّ الصورة لتملأ المساحة.",
+    "fill.applyToAll": "تطبيق على الكل",
+    "fill.apply": "تطبيق",
+    "fill.formatShape": "تنسيق الشكل",
 
     // Shared
     "common.done": "تم",

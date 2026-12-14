@@ -99,6 +99,7 @@ import { presentationReadSlides } from "./tools/presentation/read-slides.ts";
 import { presentationRenderRect } from "./tools/presentation/render-rect.ts";
 import { presentationRenderSlides } from "./tools/presentation/render-slides.ts";
 import { presentationSetShapePlaceholder } from "./tools/presentation/set-shape-placeholder.ts";
+import { presentationSetSlideBackground } from "./tools/presentation/set-slide-background.ts";
 import { presentationSetSlideHidden } from "./tools/presentation/set-slide-hidden.ts";
 import { presentationSetSlideLayout } from "./tools/presentation/set-slide-layout.ts";
 import {
@@ -264,6 +265,7 @@ const CATALOG = [
     presentationReorderSlides,
     presentationDeleteSlides,
     presentationSetSlideHidden,
+    presentationSetSlideBackground,
     presentationSetSlideLayout,
     presentationCreateSlideSection,
     presentationRenameSlideSection,

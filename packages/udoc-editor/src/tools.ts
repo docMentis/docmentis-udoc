@@ -14,6 +14,8 @@ import type { FontPreviewLoader } from "./fonts/preview.js";
 import type { I18n } from "./i18n/index.js";
 import { createPaintEdits, createPaintMemory } from "./paint.js";
 import type { PaintEdits, PaintMemory } from "./paint.js";
+import { createShapeFill } from "./shape-fill.js";
+import type { ShapeFill } from "./shape-fill.js";
 import { updateEditState } from "./state.js";
 import { createTextEdits } from "./text-format.js";
 import type { ListKind, ListStyle, TextEdits } from "./text-format.js";
@@ -27,6 +29,8 @@ export interface EditTools {
     readonly clipboard: Clipboard;
     /** Crop mode on an image's page. */
     readonly crop: Crop;
+    /** The Fill dialog over the selected shapes: More Fill Options…. */
+    readonly shapeFill: ShapeFill;
     readonly paintMemory: PaintMemory;
     /** The style each list button's main region applies. */
     readonly lastListStyle: Record<ListKind, ListStyle>;
@@ -57,6 +61,7 @@ export function createEditTools(host: EditHost, i18n: I18n): EditTools {
         arrange: createArrangeEdits(host),
         clipboard: createClipboard(host),
         crop: createCrop(host, i18n),
+        shapeFill: createShapeFill(host, i18n),
         paintMemory: createPaintMemory(),
         lastListStyle: createLastListStyle(),
         fontPreviews: createFontPreviewLoader({

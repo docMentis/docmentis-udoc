@@ -88,6 +88,7 @@ export const ptBR: EditMessages = {
     "command.changeShape": "Alterar Forma",
     "command.changeLayout": "Alterar Layout",
     "command.layout": "Layout",
+    "command.slideBackground": "Plano de Fundo",
     "command.cropPage": "Cortar",
     "command.resizePage": "Tamanho da imagem",
     "command.pageResize": "Redimensionar página",
@@ -151,6 +152,33 @@ export const ptBR: EditMessages = {
     "newSlide.label": "Layout do novo slide",
     "newSlide.layouts": "Layouts de slide",
     "newSlide.layout": "Layout {index}",
+
+    // Format Background
+    "background.title": "Formatar Plano de Fundo",
+    "background.reset": "Redefinir Plano de Fundo",
+
+    // Fill dialog
+    "fill.solid": "Sólido",
+    "fill.gradient": "Gradiente",
+    "fill.pattern": "Padrão",
+    "fill.picture": "Imagem",
+    "fill.color": "Cor",
+    "fill.type": "Tipo",
+    "fill.linear": "Linear",
+    "fill.radial": "Radial",
+    "fill.angle": "Ângulo",
+    "fill.stop": "Parada {index}",
+    "fill.position": "Posição",
+    "fill.addStop": "Adicionar Parada",
+    "fill.removeStop": "Remover Parada",
+    "fill.foreground": "Primeiro plano",
+    "fill.background": "Plano de fundo",
+    "fill.patternPreset": "Padrão {index}",
+    "fill.choosePicture": "Escolher Imagem…",
+    "fill.pictureHint": "A imagem é esticada para preencher a área.",
+    "fill.applyToAll": "Aplicar a Todos",
+    "fill.apply": "Aplicar",
+    "fill.formatShape": "Formatar Forma",
 
     // Shared
     "common.done": "Concluído",

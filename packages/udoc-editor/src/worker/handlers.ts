@@ -7,7 +7,8 @@ import {
     taggedSelectionEdit,
 } from "@docmentis/udoc-ui/worker";
 import type { ThemePalette } from "@docmentis/udoc-ui/internal";
-import type { EditRequest, ReplacedMatches } from "./protocol.js";
+import type { PaintColor, PaintFill, WasmSession } from "@docmentis/udoc-wasm";
+import type { EditRequest, ReplacedMatches, ShownFill } from "./protocol.js";
 
 /** A handler for each of edit mode's requests, by type. */
 type EditHandlers = { readonly [T in EditRequest["type"]]: WorkerHandler<Extract<EditRequest, { type: T }>> };
@@ -138,6 +139,47 @@ export const EDIT_HANDLERS: EditHandlers = {
             }
         },
     },
+    slideBackground: {
+        // A pure read, lenient as `slideId` is.
+        handle(request, { session }): ShownFill | null {
+            try {
+                const id = session?.presentation.model.root.slideIds()[request.index];
+                if (!session || !id) return null;
+                const slide = session.presentation.model.slide(id);
+                const fill = slide.background();
+                if (!fill) return null;
+                return {
+                    fill,
+                    colors: fillColors(fill).map((color) => slide.resolveColor(color) ?? null),
+                    ...pictureOf(session, fill),
+                };
+            } catch {
+                return null;
+            }
+        },
+    },
+    shownFill: {
+        // A pure read: a deck's colors resolve on the slide, a document's in it.
+        handle({ fill, index }, { session }): ShownFill {
+            const resolve = (color: PaintColor): string | null => {
+                try {
+                    if (session?.docType() === "presentation") {
+                        const id = session.presentation.model.root.slideIds()[index];
+                        return (id && session.presentation.model.slide(id).resolveColor(color)) ?? null;
+                    }
+                    if (session?.docType() === "wordprocessing")
+                        return session.wordprocessing.model.resolveColor(color);
+                } catch {
+                    return null;
+                }
+                // An image's shapes have no theme: their colors are their own.
+                return "sRgb" in color.base
+                    ? `#${[color.base.sRgb.r, color.base.sRgb.g, color.base.sRgb.b].map((c) => c.toString(16).padStart(2, "0")).join("")}`
+                    : null;
+            };
+            return { fill, colors: fillColors(fill).map(resolve), ...(session && pictureOf(session, fill)) };
+        },
+    },
     paste: {
         handle(request, worker) {
             const { session } = worker;
@@ -160,6 +202,24 @@ export const EDIT_HANDLERS: EditHandlers = {
             // current page and is selected, so the layout rides back, the
             // selection re-posts, history updates, and a repaint redraws.
             session.insertImage(worker.viewer, new Uint8Array(request.bytes), request.contentType);
+            return worker.committed(session);
+        },
+    },
+    setSlideBackgroundImage: {
+        handle(request, worker) {
+            const { session } = worker;
+            if (!session) throw new Error("engine worker: setSlideBackgroundImage before open");
+            // A committing edit like `insertImage`.
+            session.setSlideBackgroundImage(request.ids, new Uint8Array(request.bytes), request.contentType);
+            return worker.committed(session);
+        },
+    },
+    setShapeFillImage: {
+        handle(request, worker) {
+            const { session } = worker;
+            if (!session) throw new Error("engine worker: setShapeFillImage before open");
+            // A committing edit like `insertImage`.
+            session.setShapeFillImage(new Uint8Array(request.bytes), request.contentType);
             return worker.committed(session);
         },
     },
@@ -226,3 +286,26 @@ export const EDIT_HANDLERS: EditHandlers = {
             session ? (session.moveDrawingAnchorPreview(viewer, page, to.x, to.y) ?? null) : null,
     },
 };
+
+/** The colors of `fill`, in the order {@link ShownFill}'s `colors` resolves them. */
+/** The file of a deck's picture fill `fill`, as {@link ShownFill}'s `picture`: none where there is no file to show. */
+function pictureOf(session: WasmSession, fill: PaintFill): Pick<ShownFill, "picture"> {
+    if (session.docType() !== "presentation" || typeof fill !== "object" || !("blip" in fill)) return {};
+    const source = fill.blip.blip.source;
+    if (!source || !("embed" in source)) return {};
+    try {
+        const image = session.presentation.model.image(source.embed);
+        const bytes = image.bytes();
+        return bytes ? { picture: new Blob([bytes as Uint8Array<ArrayBuffer>], { type: image.contentType() }) } : {};
+    } catch {
+        return {};
+    }
+}
+
+function fillColors(fill: PaintFill): PaintColor[] {
+    if (typeof fill !== "object") return [];
+    if ("solid" in fill) return [fill.solid];
+    if ("gradient" in fill) return fill.gradient.stops.map((stop) => stop.color);
+    if ("pattern" in fill) return [fill.pattern.foreground, fill.pattern.background];
+    return [];
+}

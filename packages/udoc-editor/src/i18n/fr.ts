@@ -88,6 +88,7 @@ export const fr: EditMessages = {
     "command.changeShape": "Modifier la forme",
     "command.changeLayout": "Modifier la disposition",
     "command.layout": "Disposition",
+    "command.slideBackground": "Arrière-plan",
     "command.cropPage": "Rogner",
     "command.resizePage": "Taille de l'image",
     "command.pageResize": "Redimensionner la page",
@@ -151,6 +152,33 @@ export const fr: EditMessages = {
     "newSlide.label": "Disposition de la nouvelle diapositive",
     "newSlide.layouts": "Dispositions des diapositives",
     "newSlide.layout": "Disposition {index}",
+
+    // Format Background
+    "background.title": "Mettre en forme l’arrière-plan",
+    "background.reset": "Rétablir l’arrière-plan",
+
+    // Fill dialog
+    "fill.solid": "Uni",
+    "fill.gradient": "Dégradé",
+    "fill.pattern": "Motif",
+    "fill.picture": "Image",
+    "fill.color": "Couleur",
+    "fill.type": "Type",
+    "fill.linear": "Linéaire",
+    "fill.radial": "Radial",
+    "fill.angle": "Angle",
+    "fill.stop": "Point {index}",
+    "fill.position": "Position",
+    "fill.addStop": "Ajouter un point",
+    "fill.removeStop": "Supprimer le point",
+    "fill.foreground": "Premier plan",
+    "fill.background": "Arrière-plan",
+    "fill.patternPreset": "Motif {index}",
+    "fill.choosePicture": "Choisir une image…",
+    "fill.pictureHint": "L’image est étirée pour remplir la zone.",
+    "fill.applyToAll": "Appliquer partout",
+    "fill.apply": "Appliquer",
+    "fill.formatShape": "Format de la forme",
 
     // Shared
     "common.done": "Terminé",

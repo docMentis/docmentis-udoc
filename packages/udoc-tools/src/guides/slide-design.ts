@@ -26,7 +26,9 @@ export const slideDesign: GuideSource = {
         "A slide's layout places its title, its body and the like, so slides on one layout look alike. To arrange " +
             "a slide another way, put it on another layout with set_slide_layout rather than moving its " +
             "placeholders one by one, and leave placeholders where their layout puts them unless you're asked to " +
-            "move them. list_slide_layouts lists the layouts there are, and get_structure the one each slide is on.",
+            "move them. list_slide_layouts lists the layouts there are, and get_structure the one each slide is on. " +
+            "A slide's background is its layout's too: give slides one of their own with set_slide_background, " +
+            "alike on slides alike, and `layout` gives them their layout's back.",
 
         "## Keep to the theme",
 

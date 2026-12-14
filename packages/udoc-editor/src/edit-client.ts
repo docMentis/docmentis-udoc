@@ -3,6 +3,7 @@
 import type {
     FontFamily,
     FontFamilySummary,
+    PaintFill,
     ParagraphStyleSummary,
     SearchMatchLocation,
     ShapeNode,
@@ -17,7 +18,7 @@ import type {
     UIShellHost,
     WorkerClient,
 } from "@docmentis/udoc-ui/internal";
-import type { EditRequest, FontPreviewImage, ReplacedMatches } from "./worker/protocol.js";
+import type { EditRequest, FontPreviewImage, ReplacedMatches, ShownFill } from "./worker/protocol.js";
 
 /** Edit mode's requests of the render worker, over the shell's client. */
 export class EditClient {
@@ -270,6 +271,42 @@ export class EditClient {
      *  its slide by. */
     slideId(index: number): Promise<string | null> {
         return this.#request({ type: "slideId", index });
+    }
+
+    /** The background of the deck's slide at `index` (0-based) — its own, else
+     *  its layout's or master's — or `null` past the last slide, with no
+     *  presentation open, or with no background at all. */
+    slideBackground(index: number): Promise<ShownFill | null> {
+        return this.#request({ type: "slideBackground", index });
+    }
+
+    /** `fill` with its colors as the page at `index` (0-based) paints them: a
+     *  theme's resolved, `null` where it can't be. */
+    shownFill(fill: PaintFill, index: number): Promise<ShownFill> {
+        return this.#request({ type: "shownFill", fill, index });
+    }
+
+    /**
+     * Give the slides `ids` the image file `bytes` as their background,
+     * stretched over each. `contentType` is as {@link insertImage}'s. A
+     * committing edit (one undo step), so it resolves with the document's new
+     * layout.
+     */
+    setSlideBackgroundImage(ids: string[], bytes: Uint8Array, contentType: string): Promise<DocumentLayout> {
+        const buffer = bytes.slice().buffer;
+        return this.#request(
+            { type: "setSlideBackgroundImage", ids, bytes: buffer, contentType },
+            { transfer: [buffer] },
+        );
+    }
+
+    /**
+     * Fill the selected shapes with the image file `bytes`, stretched over
+     * each. As {@link setSlideBackgroundImage} is otherwise.
+     */
+    setShapeFillImage(bytes: Uint8Array, contentType: string): Promise<DocumentLayout> {
+        const buffer = bytes.slice().buffer;
+        return this.#request({ type: "setShapeFillImage", bytes: buffer, contentType }, { transfer: [buffer] });
     }
 }
 
