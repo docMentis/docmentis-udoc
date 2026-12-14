@@ -32,6 +32,10 @@ listed once, by package. Its major and minor version are those of the
   % Complete draws a progress bar beside its percent, and Status sits on a
   grey, blue or green pill, in the table and the Details panel alike, which
   leaves a No out.
+- An OpenDocument file protected by a password opens once its password is
+  given, encrypted as LibreOffice encrypts one today or as its older
+  versions and OpenOffice.org did, and saves as `.docx`, `.xlsx` or `.pptx`
+  protected by the same password.
 
 ### udoc-viewer and udoc-editor
 

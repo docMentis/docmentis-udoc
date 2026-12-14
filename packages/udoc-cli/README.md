@@ -77,7 +77,7 @@ Each command reads one document and writes at most one file.
 | `-o`, `--out <file>` | `export`, `render`, `save` | Where to write. Its extension names the format. Required for `export` and `save`; `render` writes `<input-name>_page_<n>.png` without it. An existing file is overwritten. |
 | `-p`, `--page <n>`   | `render`                   | The page to render, counting from 1. Default 1.                                                                                                                            |
 | `-s`, `--scale <s>`  | `render`, to a PNG         | Output pixels per point: 1 is 72 DPI, 2 is 144 DPI. Default 1.                                                                                                             |
-| `--password <p>`     | Every command              | The password of a protected Word, PowerPoint or Excel file, or a protected PDF's user or owner password.                                                                   |
+| `--password <p>`     | Every command              | The password of a protected Word, PowerPoint, Excel or OpenDocument file, or a protected PDF's user or owner password.                                                     |
 | `--delimiter <c>`    | A `.csv`, in or out        | The character a CSV's fields are split by: the input's, which is otherwise detected, and for `save` to a `.csv`, the one written.                                          |
 | `-h`, `--help`       |                            | Print the command and option reference.                                                                                                                                    |
 | `--version`          |                            | Print the CLI's version.                                                                                                                                                   |
@@ -173,7 +173,7 @@ Supply the password for a document you are authorized to open:
 udoc render contract.pdf --page 1 --password "$PASSWORD" --out contract.png
 ```
 
-`--password` takes a Word, PowerPoint or Excel file's password, 97–2003 ones too, or a PDF's user or owner password. A PDF protected by an owner password alone opens without one. A Word, PowerPoint or Excel file saved in its own format stays protected by the same password; a 97–2003 one saves as `.docx`, `.pptx` or `.xlsx` protected by it too.
+`--password` takes a Word, PowerPoint or Excel file's password, 97–2003 ones too, an OpenDocument file's, or a PDF's user or owner password. A PDF protected by an owner password alone opens without one. A Word, PowerPoint or Excel file saved in its own format stays protected by the same password; a 97–2003 one or an OpenDocument one saves as `.docx`, `.pptx` or `.xlsx` protected by it too.
 
 Avoid hardcoding passwords in scripts or CI configuration. Command-line arguments may be visible to other processes or recorded in logs; use suitable precautions for sensitive documents.
 
