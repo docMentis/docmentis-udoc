@@ -27,7 +27,8 @@ listed once, by package. Its major and minor version are those of the
   the right of their cells. A Yes, as in Critical or a custom flag, shows as
   a check mark, and a No as nothing. The View tab's Date Format writes the
   table's dates in another pattern, such as `2025-01-28`, `Jan 28, 2025` or
-  with the time. % Complete draws a progress bar beside its percent.
+  with the time. % Complete draws a progress bar beside its percent, and
+  Status sits on a grey, blue or green pill.
 
 ### udoc-viewer and udoc-editor
 
