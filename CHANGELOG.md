@@ -33,10 +33,11 @@ listed once, by package. Its major and minor version are those of the
 
 - Background, on a deck's Slide tab, opens Format Background over the
   current slide, or the slides or sections picked in the thumbnails. It
-  fills them with a color, a linear or radial gradient, one of PowerPoint's
-  48 patterns, or a picture stretched over the slide, shown in its preview
-  until Apply gives it to them, or Apply to All to every slide, in one undo
-  step. Reset Background gives the slides their layout's background again.
+  fills them with a color, a linear gradient or a radial one spreading from
+  the center or a corner, one of PowerPoint's 48 patterns, or a picture
+  stretched over the slide, shown in its preview until Apply gives it to
+  them, or Apply to All to every slide, in one undo step. Reset Background
+  gives the slides their layout's background again.
 - More Fill Options…, at the foot of a shape's Fill menu, opens the same
   dialog as Format Shape over the shapes selected: a color, a gradient, a
   pattern or, on a deck, a picture stretched over each shape, applied when

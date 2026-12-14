@@ -79,7 +79,7 @@ const MAX_STOPS = 10;
 /** A radial gradient spreads from the target's center. */
 const CENTER = { left: 0.5, top: 0.5, right: 0.5, bottom: 0.5 };
 
-/** The points a rectangular gradient spreads from, each as the inset rectangle closing on it. */
+/** The points a radial or rectangular gradient spreads from, each as the inset rectangle closing on it. */
 const DIRECTIONS = [
     { label: "fill.fromCenter", fillTo: CENTER },
     { label: "fill.fromTopLeft", fillTo: { left: 0, top: 0, right: 1, bottom: 1 } },
@@ -227,7 +227,7 @@ function stretchedImage(stops: readonly Stop[], angle: number, rect: PaintRelati
         `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${ramp}</linearGradient>`;
     let body: string;
     if (rect) {
-        const [fx, fy] = [(rect.left + 1 - rect.right) / 2, (rect.top + 1 - rect.bottom) / 2];
+        const [fx, fy] = focusOf(rect);
         const [x, y] = [Math.max(fx, 1 - fx), Math.max(fy, 1 - fy)];
         // The halves above and below the point, then the sides over them, whose
         // edges meet the halves where both are one color, so no seam shows.
@@ -250,6 +250,11 @@ function stretchedImage(stops: readonly Stop[], angle: number, rect: PaintRelati
     }
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" preserveAspectRatio="none">${body}</svg>`;
     return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / 100% 100% no-repeat`;
+}
+
+/** The point an inset rectangle closes on, as fractions of the area across and down. */
+function focusOf(rect: PaintRelativeRect): [number, number] {
+    return [(rect.left + 1 - rect.right) / 2, (rect.top + 1 - rect.bottom) / 2];
 }
 
 /** Whether `#rrggbb` is light: past the middle in perceived brightness. */
@@ -530,18 +535,29 @@ export function createFillDialog(i18n: I18n) {
         return stops.map((stop) => `${stop.hex} ${stop.position}%`).join(", ");
     }
 
+    /**
+     * The gradient spreading from the point `rect` closes on, as a CSS image:
+     * in rectangles stretched over the area for a stretched target, else in
+     * circles out to its farthest corner, as the engine draws a point inside.
+     */
+    function pathImage(rect: PaintRelativeRect): string {
+        if (target?.stretched) return stretchedImage(stops, angle, rect);
+        const [x, y] = focusOf(rect);
+        return `radial-gradient(circle farthest-corner at ${x * 100}% ${y * 100}%, ${ramp()})`;
+    }
+
     /** Paint the preview with the fill chosen, and let Apply give it only once there is one. */
     function paintPreview(): void {
         preview.style.background =
             kind === "solid"
                 ? solid.hex
                 : kind === "gradient"
-                  ? target?.stretched
-                      ? stretchedImage(stops, angle, radial ? fillTo : null)
-                      : // `a:lin`'s 0° runs left to right, CSS's bottom to top.
-                        radial
-                        ? `radial-gradient(circle, ${ramp()})`
-                        : `linear-gradient(${angle + 90}deg, ${ramp()})`
+                  ? radial
+                      ? pathImage(fillTo)
+                      : target?.stretched
+                        ? stretchedImage(stops, angle, null)
+                        : // `a:lin`'s 0° runs left to right, CSS's bottom to top.
+                          `linear-gradient(${angle + 90}deg, ${ramp()})`
                   : kind === "pattern"
                     ? `${hatchImage(preset, foreground.hex, background.hex)} 0 0 / 16px 16px`
                     : pictureUrl
@@ -585,7 +601,6 @@ export function createFillDialog(i18n: I18n) {
 
     function gradientRows(): HTMLElement[] {
         const angleInput = numberField(i18n.t("fill.angle"), angle, 0, 359);
-        angleInput.disabled = radial;
         on(angleInput, "change", () => {
             angle = numberIn(angleInput, 0, 359, angle);
             angleInput.value = String(angle);
@@ -668,15 +683,12 @@ export function createFillDialog(i18n: I18n) {
         addRow.className = "udoc-page-modal__row";
         addRow.appendChild(add);
 
-        // A rectangular gradient spreads from a point, picked in place of the angle.
-        const aim =
-            radial && target?.stretched
-                ? row(i18n.t("fill.direction"), directions())
-                : row(i18n.t("fill.angle"), angleInput);
+        // A radial or rectangular gradient spreads from a point, picked in place of the angle.
+        const aim = radial ? row(i18n.t("fill.direction"), directions()) : row(i18n.t("fill.angle"), angleInput);
         return [row(i18n.t("fill.type"), shapes.el), aim, bar, stopRow, addRow];
     }
 
-    /** The points a rectangular gradient spreads from, each a tile of the gradient spreading from it. */
+    /** The points a radial or rectangular gradient spreads from, each a tile of the gradient spreading from it. */
     function directions(): HTMLElement {
         const grid = document.createElement("div");
         grid.className = "udoc-fill-dialog__patterns";
@@ -695,7 +707,7 @@ export function createFillDialog(i18n: I18n) {
             tile.setAttribute("aria-checked", String(at(direction.fillTo)));
             tile.title = i18n.t(direction.label);
             tile.setAttribute("aria-label", tile.title);
-            tile.style.background = stretchedImage(stops, angle, direction.fillTo);
+            tile.style.background = pathImage(direction.fillTo);
             on(tile, "click", () => {
                 fillTo = direction.fillTo;
                 for (const other of tiles) other.setAttribute("aria-checked", String(other === tile));
