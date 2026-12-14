@@ -23,7 +23,8 @@ listed once, by package. Its major and minor version are those of the
   project's totals, the costs in the file's currency. Each task's name
   stands beside its bar, and a line marks today. Selecting a row in the
   table, or moving to it with the arrow keys, scrolls the Gantt across to
-  its bar where none of it shows.
+  its bar where none of it shows. Numbers, dates, durations and costs sit at
+  the right of their cells, and a Yes or No in the middle.
 
 ### udoc-viewer and udoc-editor
 
