@@ -165,7 +165,7 @@ isn't kept once the schedule closes.
 
 ## Format
 
-The View tab's Format picks how the table writes its values, in two
+The View tab's Format picks how the table writes its values, in three
 submenus. Dates picks the pattern every date is written by, a date
 column's, a constraint's and a custom field's alike, through
 `client.project.setDateFormat`. It lists the patterns of `DATE_FORMATS`,
@@ -176,7 +176,11 @@ opens. Durations picks the unit every duration shows in, through
 `client.project.setDurationUnit`: As Saved, each in the unit it was entered
 in, then the units of `DURATION_UNITS`, minutes to months, the one in
 `UIState.projectDurationUnit` marked (`null`, As Saved, as a schedule
-opens). Work keeps hours whatever is picked. After either pick the worker
+opens). Work keeps hours whatever is picked. Costs picks how every amount
+of money is written, through `client.project.setCostFormat`: As Saved, to
+the currency's digits (`$1,234.50`), Whole Amounts (`$1,235`) or Compact
+(`$1.2K`, `$3.4M`), the one in `UIState.projectCostFormat` marked
+(`"asSaved"` as a schedule opens). After any pick the worker
 posts the selection again after the table's next frame, so the Details
 panel reads its row's new text. A column keeps its width, so a longer text
 clips at its left until a double-click fits it. Like a column's, the picks

@@ -5,6 +5,7 @@ import type {
     ProjectBaselineChoice,
     ProjectBaselineSource,
     ProjectColumnChoice,
+    ProjectCostFormat,
     RevisionDisplay,
     RevisionDisplayMode,
     SheetLayoutMode,
@@ -339,6 +340,7 @@ export type MenuAction =
     | { kind: "setProjectColumnShown"; field: string; shown: boolean }
     | { kind: "setProjectDateFormat"; pattern: string }
     | { kind: "setProjectDurationUnit"; unit: TaskDurationUnit | null }
+    | { kind: "setProjectCostFormat"; costs: ProjectCostFormat }
     | { kind: "setGanttTimescale"; unit: TimescaleUnit }
     | { kind: "toggleRevisionFilter"; filter: RevisionFilter }
     | { kind: "startSlideShow"; fromCurrent: boolean }
@@ -749,11 +751,20 @@ const DURATION_UNITS: readonly (readonly [TaskDurationUnit, MessageKey])[] = [
     ["months", "schedule.durationsMonths"],
 ];
 
+/** The ways the View tab's Format offers to write amounts of money, in the
+ *  file's currency: as saved, to its digits, then whole and compact. */
+const COST_FORMATS: readonly (readonly [ProjectCostFormat, MessageKey])[] = [
+    ["asSaved", "schedule.formatAsSaved"],
+    ["whole", "schedule.costsWhole"],
+    ["compact", "schedule.costsCompact"],
+];
+
 /** The View tab's Format: a submenu of the patterns of {@link DATE_FORMATS},
- *  each labelled by its example, and one of the units of
- *  {@link DURATION_UNITS} after As Saved, which shows each duration in the
- *  unit it was entered in. What the table writes by is marked in each. */
-function formatMenu(dates: string, durations: TaskDurationUnit | null): readonly MenuItem[] {
+ *  each labelled by its example; one of the units of {@link DURATION_UNITS}
+ *  after As Saved, which shows each duration in the unit it was entered in;
+ *  and one of the {@link COST_FORMATS}. What the table writes by is marked
+ *  in each. */
+function formatMenu(dates: string, durations: TaskDurationUnit | null, costs: ProjectCostFormat): readonly MenuItem[] {
     const datesMenu = DATE_FORMATS.map(
         ([pattern, example]): MenuItem => ({
             action: { kind: "setProjectDateFormat", pattern },
@@ -763,7 +774,7 @@ function formatMenu(dates: string, durations: TaskDurationUnit | null): readonly
         }),
     );
     const units: readonly (readonly [TaskDurationUnit | null, MessageKey])[] = [
-        [null, "schedule.durationsAsSaved"],
+        [null, "schedule.formatAsSaved"],
         ...DURATION_UNITS,
     ];
     const durationsMenu = units.map(
@@ -775,9 +786,19 @@ function formatMenu(dates: string, durations: TaskDurationUnit | null): readonly
             separatorBefore: index === 1,
         }),
     );
+    const costsMenu = COST_FORMATS.map(
+        ([format, label], index): MenuItem => ({
+            action: { kind: "setProjectCostFormat", costs: format },
+            label,
+            enabledWhen: whenReady,
+            activeWhen: () => costs === format,
+            separatorBefore: index === 1,
+        }),
+    );
     return [
         { label: "schedule.formatDates", submenu: datesMenu, enabledWhen: whenReady },
         { label: "schedule.formatDurations", submenu: durationsMenu, enabledWhen: whenReady },
+        { label: "schedule.formatCosts", submenu: costsMenu, enabledWhen: whenReady },
     ];
 }
 
@@ -1596,9 +1617,9 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         run: { kind: "menu", menu: (state) => columnsMenu(state.projectColumns) },
         enabledWhen: (c) => c.ready && c.projectColumns,
     },
-    // How a schedule's table writes its dates and durations: a pick of
-    // patterns, each shown by its example, and of units, view settings that
-    // aren't saved.
+    // How a schedule's table writes its dates, durations and costs: a pick
+    // of patterns, each shown by its example, of units and of ways to write
+    // money, view settings that aren't saved.
     projectFormat: {
         id: "projectFormat",
         label: "command.projectFormat",
@@ -1607,7 +1628,7 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         labeled: true,
         run: {
             kind: "menu",
-            menu: (state) => formatMenu(state.projectDateFormat, state.projectDurationUnit),
+            menu: (state) => formatMenu(state.projectDateFormat, state.projectDurationUnit, state.projectCostFormat),
         },
         enabledWhen: (c) => c.ready && c.projectColumns,
     },

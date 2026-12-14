@@ -16,6 +16,7 @@ import type {
     SlideMasterSummary,
     StampIcon,
     StartError,
+    ProjectCostFormat,
     TaskDurationUnit,
     TimescaleUnit,
     UDocSearchScope,
@@ -109,6 +110,9 @@ export type Action =
     // The unit an open schedule's table shows its durations in, `null` for
     // each in its own, which the shell has told the engine.
     | { type: "SET_PROJECT_DURATION_UNIT"; unit: TaskDurationUnit | null }
+    // How an open schedule's table writes its amounts of money, which the
+    // shell has told the engine.
+    | { type: "SET_PROJECT_COST_FORMAT"; costs: ProjectCostFormat }
     | { type: "SET_PROJECT_COLUMN_SHOWN"; field: string; shown: boolean }
     // The cells of the row an open schedule's selection ends on, from the
     // selection's properties.

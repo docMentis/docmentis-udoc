@@ -70,6 +70,7 @@ import type {
     SheetLayoutMode,
     SlideMasterSummary,
     SlideShowInput,
+    ProjectCostFormat,
     TaskDurationUnit,
     UDocCommand,
     UDocFragment,
@@ -1949,6 +1950,15 @@ export class WorkerClient {
          */
         setDurationUnit: (unit: TaskDurationUnit | null): void => {
             this.#post({ type: "setProjectDurationUnit", unit });
+        },
+
+        /**
+         * Write the table's amounts of money as saved, to the currency's
+         * digits, whole, or compact (`$1.2K`). A view setting, never saved.
+         * Fire-and-forget.
+         */
+        setCostFormat: (costs: ProjectCostFormat): void => {
+            this.#post({ type: "setProjectCostFormat", costs });
         },
 
         /**

@@ -5055,6 +5055,10 @@ export function mountUIShell(
                 client.project.setDurationUnit(action.unit);
                 store.dispatch({ type: "SET_PROJECT_DURATION_UNIT", unit: action.unit });
                 break;
+            case "setProjectCostFormat":
+                client.project.setCostFormat(action.costs);
+                store.dispatch({ type: "SET_PROJECT_COST_FORMAT", costs: action.costs });
+                break;
             case "copy":
                 clipboard.copy();
                 break;

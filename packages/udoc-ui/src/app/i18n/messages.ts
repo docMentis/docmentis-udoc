@@ -591,9 +591,10 @@ export interface Messages {
     /** Durations — the View tab's Format's submenu of the units a schedule's
      *  table shows its durations in */
     "schedule.formatDurations": string;
-    /** As Saved — in the View tab's Format's Durations, each duration in the
-     *  unit it was entered in, as the file saved it */
-    "schedule.durationsAsSaved": string;
+    /** As Saved — in the View tab's Format's Durations and Costs, each value
+     *  written as the file saved it: a duration in the unit it was entered
+     *  in, an amount to its currency's digits */
+    "schedule.formatAsSaved": string;
     /** Minutes — in the View tab's Format's Durations, every duration in
      *  minutes */
     "schedule.durationsMinutes": string;
@@ -606,6 +607,16 @@ export interface Messages {
     /** Months — in the View tab's Format's Durations, every duration in
      *  months */
     "schedule.durationsMonths": string;
+    /** Costs — the View tab's Format's submenu of the ways a schedule's table
+     *  writes its amounts of money */
+    "schedule.formatCosts": string;
+    /** Whole Amounts — in the View tab's Format's Costs, every amount rounded
+     *  to a whole one ($1,235) */
+    "schedule.costsWhole": string;
+    /** Compact (1.2K) — in the View tab's Format's Costs, every amount short,
+     *  in thousands, millions or billions ($1.2K, $3.4M); the example stays
+     *  as it is */
+    "schedule.costsCompact": string;
     /** Progress — the submenu of the View tab's Columns holding % Complete,
      *  Status, Actual Start and Actual Finish */
     "schedule.columnsProgress": string;

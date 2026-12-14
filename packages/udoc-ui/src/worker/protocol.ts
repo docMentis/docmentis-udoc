@@ -67,6 +67,7 @@ import type {
     TextCharacterPropertyKey,
     TextParagraphProperties,
     TextParagraphPropertyKey,
+    ProjectCostFormat,
     TaskDurationUnit,
     UDocCommand,
     UDocError,
@@ -1777,6 +1778,16 @@ export interface SetProjectDurationUnitRequest {
 }
 
 /**
+ * Write the schedule table's amounts of money as saved, whole or compact
+ * (`$1.2K`), in the file's currency. The reader's view setting, never saved.
+ * The table lays out again. Fire-and-forget.
+ */
+export interface SetProjectCostFormatRequest {
+    type: "setProjectCostFormat";
+    costs: ProjectCostFormat;
+}
+
+/**
  * Read what each project of a schedule offers its Gantt to compare its bars
  * against — its tasks' planned dates (P6's) or its baselines — and which the
  * Gantt draws. Replies with the list: a project offering nothing isn't in it,
@@ -2980,6 +2991,7 @@ export type WorkerRequest =
     | SetProjectColumnShownRequest
     | SetProjectDateFormatRequest
     | SetProjectDurationUnitRequest
+    | SetProjectCostFormatRequest
     | GanttOpeningRequest
     | ProjectBaselinesRequest
     | SetProjectBaselineRequest

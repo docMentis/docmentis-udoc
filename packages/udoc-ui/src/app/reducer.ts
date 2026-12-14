@@ -228,6 +228,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 ganttTimescale: null,
                 projectDateFormat: DEFAULT_DATE_FORMAT,
                 projectDurationUnit: null,
+                projectCostFormat: "asSaved",
                 planeColors: [],
                 planeChartsheets: [],
                 planeVisibility: [],
@@ -327,6 +328,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 ganttTimescale: null,
                 projectDateFormat: DEFAULT_DATE_FORMAT,
                 projectDurationUnit: null,
+                projectCostFormat: "asSaved",
                 planeColors: [],
                 planeChartsheets: [],
                 planeVisibility: [],
@@ -369,6 +371,8 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             return { ...state, projectDateFormat: action.pattern };
         case "SET_PROJECT_DURATION_UNIT":
             return { ...state, projectDurationUnit: action.unit };
+        case "SET_PROJECT_COST_FORMAT":
+            return { ...state, projectCostFormat: action.costs };
 
         case "SET_GANTT_TIMESCALE":
             return { ...state, ganttTimescale: action.unit };

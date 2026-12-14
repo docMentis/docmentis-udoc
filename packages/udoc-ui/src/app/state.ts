@@ -30,6 +30,7 @@ import type {
     SlideMasterSummary,
     StampIcon,
     StartError,
+    ProjectCostFormat,
     TaskDurationUnit,
     TimescaleUnit,
     UDocSearchScope,
@@ -718,6 +719,10 @@ export interface UIState {
      *  View tab's Format marks: `null`, each in the unit it was entered in,
      *  as it opens. */
     projectDurationUnit: TaskDurationUnit | null;
+    /** How an open schedule's table writes its amounts of money, which the
+     *  View tab's Format marks: `"asSaved"`, to its currency's digits, as it
+     *  opens. */
+    projectCostFormat: ProjectCostFormat;
     /** Each plane's tab colour as `#rrggbb`, indexed by plane — the sheet-tab
      *  colours. Empty with no document open; `null` for a tab in no colour, and
      *  `undefined` for one whose sheet the worker hasn't loaded yet. */
@@ -1334,6 +1339,7 @@ export const initialState: UIState = {
     ganttTimescale: null,
     projectDateFormat: DEFAULT_DATE_FORMAT,
     projectDurationUnit: null,
+    projectCostFormat: "asSaved",
     planeColors: [],
     planeChartsheets: [],
     planeVisibility: [],
