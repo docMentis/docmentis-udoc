@@ -8,6 +8,7 @@ import type { EditHost } from "./edit-client.js";
 import type { I18n } from "./i18n/index.js";
 import { fillWithOpacity } from "./opacity.js";
 import { mapThemeColors, selectionOpacity, THEMED } from "./paint.js";
+import { stretchedPicture } from "./slide-shape.js";
 import { editState } from "./state.js";
 
 /** The Fill dialog over the selected shapes. */
@@ -42,8 +43,14 @@ export function createShapeFill(host: EditHost, i18n: I18n): ShapeFill {
                         : ["solid", "gradient", "pattern"],
                 apply: async (choice) => {
                     if (choice instanceof File) {
+                        // Staged, and brought in with the fill that shows
+                        // it.
                         const bytes = new Uint8Array(await choice.arrayBuffer());
-                        return host.commit(() => host.edit.setShapeFillImage(bytes, choice.type));
+                        return host.commit(async () => {
+                            const image = await host.edit.stageImage(bytes, choice.type);
+                            const fill = { blip: stretchedPicture(image.id) };
+                            return host.client.executeOnSelection({ family: "shape", kind: "setShapeFill", fill });
+                        });
                     }
                     const edit = {
                         family: "shape",

@@ -427,7 +427,8 @@ export type SelectionEditKind =
     | `section.${SectionSelectionEditType}`
     | `worksheet.${WorksheetSelectionEditType}`
     | "insertComment"
-    | "createWorksheet";
+    | "createWorksheet"
+    | "createTable";
 
 /** `edit`'s capability name: `family.kind`, or its kind where it has no family. */
 export function selectionEditKind(edit: SelectionEdit): SelectionEditKind {

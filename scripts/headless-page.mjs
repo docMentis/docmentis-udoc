@@ -405,6 +405,11 @@ async function editing() {
         await ui.insertImage(await read(IMAGE), "image/png");
         expect((await ui.selection())?.presentation?.shapes, "nothing selected");
     });
+    await check("editor: insertImage selects the picture on a PDF's page", async () => {
+        await ui.open(await read(SHORT_PDF), { filename: "short.pdf" });
+        await ui.insertImage(await read(IMAGE), "image/png");
+        expect((await ui.selection())?.portable?.objects?.ids.length === 1, "the picture isn't selected");
+    });
     ui.destroy();
 }
 

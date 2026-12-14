@@ -66,8 +66,10 @@ test("a background is a color, a gradient, a pattern, a picture, or the layout's
     const { session, commands } = presentationOf();
     const pictures: unknown[] = [];
     Object.assign(session, {
-        setSlideBackgroundImage: (ids: string[], bytes: Uint8Array, type: string) =>
-            pictures.push({ ids, bytes: [...bytes], type }),
+        stageImage: (bytes: Uint8Array, type: string) => {
+            pictures.push({ bytes: [...bytes], type });
+            return { id: "i1", size: { width: 100, height: 50 } };
+        },
     });
     const black = { base: { sRgb: { r: 0, g: 0, b: 0 } }, transforms: [] };
     const white = { base: { sRgb: { r: 255, g: 255, b: 255 } }, transforms: [] };
@@ -121,8 +123,22 @@ test("a background is a color, a gradient, a pattern, a picture, or the layout's
             },
         },
         { setSlideBackground: { ids: ["s1"] } },
+        {
+            setSlideBackground: {
+                ids: ["s4"],
+                fill: {
+                    blip: {
+                        blip: { source: { embed: "i1" }, effects: [] },
+                        sourceRect: null,
+                        mode: { stretch: { fillRect: { left: 0, top: 0, right: 0, bottom: 0 } } },
+                        dpi: null,
+                        rotateWithShape: true,
+                    },
+                },
+            },
+        },
     ]);
-    assert.deepEqual(pictures, [{ ids: ["s4"], bytes: [0x50, 0x4e, 0x47], type: "image/png" }]);
+    assert.deepEqual(pictures, [{ bytes: [0x50, 0x4e, 0x47], type: "image/png" }]);
 });
 
 test("copies go right after the last of the slides copied, or where they're asked to", async () => {

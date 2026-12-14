@@ -5,7 +5,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fetchCutLogs } from "../packages/udoc-ui/dist/app/collaboration.js";
-import { DOCUMENTS, png, run } from "./e2e-documents.mjs";
+import { DOCUMENTS, insertPicture, run } from "./e2e-documents.mjs";
 import {
     check,
     checkpointHolds,
@@ -100,13 +100,13 @@ for (const [type, t] of Object.entries(DOCUMENTS)) {
     const racers = [await remote(server.base, id), await remote(server.base, id)];
     await Promise.all([a.joined, old.joined]);
     t.first(a.session, ids);
-    if (t.image) a.session.insertImage(a.session.addViewer(), png, "image/png");
+    if (t.image) insertPicture(a.session);
     a.send();
     const firstModel = await modelOf(a.session.saveToPackage());
     await onServer("the server takes the first edits", server.base, id, firstModel);
     await converge("an open editor takes them", old.session, a.session);
     t.one(unsent, ids, 3);
-    if (t.image) unsent.insertImage(unsent.addViewer(), png, "image/png");
+    if (t.image) insertPicture(unsent);
     t.one(racers[0], ids, 4);
     t.one(racers[1], ids, 5);
     await Promise.all([a.close(), old.close()]);
@@ -128,7 +128,7 @@ for (const [type, t] of Object.entries(DOCUMENTS)) {
     await Promise.all([c.joined, d.joined]);
     t.one(c.session, ids, 0);
     t.two(d.session, ids, 0);
-    if (t.image) c.session.insertImage(c.session.addViewer(), png, "image/png");
+    if (t.image) insertPicture(c.session);
     if (type === "spreadsheet") {
         run(c.session, "renameSheet", {
             spreadsheet: { editWorkbook: { command: { renameSheet: { id: ids.sheet, name: "Renamed" } } } },

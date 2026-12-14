@@ -6,7 +6,7 @@
 // the branch starts too. docs/design/node-branches.md says what should happen.
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { DOCUMENTS, png, run } from "./e2e-documents.mjs";
+import { DOCUMENTS, insertPicture, png, run } from "./e2e-documents.mjs";
 import {
     check,
     converge,
@@ -205,7 +205,7 @@ const REVIEWS = {
                         },
                     });
                     // A picture: an opaque part, which the merge has to bring along.
-                    s.insertImage(s.addViewer(), png, "image/png");
+                    insertPicture(s);
                     return comment.id;
                 },
             },

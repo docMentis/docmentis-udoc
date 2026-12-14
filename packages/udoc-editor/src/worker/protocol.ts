@@ -212,30 +212,6 @@ export interface ShownFill {
 }
 
 /**
- * Give the slides `ids` the image file `bytes` as their background, stretched
- * over each — Format Background's picture. `contentType` is as
- * {@link InsertImageRequest}'s, and the image an opaque part as its is. A
- * committing edit (one undo step), replying like `InsertImageRequest`.
- */
-export interface SetSlideBackgroundImageRequest {
-    type: "setSlideBackgroundImage";
-    ids: string[];
-    bytes: ArrayBuffer;
-    contentType: string;
-}
-
-/**
- * Fill the selected shapes with the image file `bytes`, stretched over each —
- * Format Shape's picture. As {@link SetSlideBackgroundImageRequest} is
- * otherwise.
- */
-export interface SetShapeFillImageRequest {
-    type: "setShapeFillImage";
-    bytes: ArrayBuffer;
-    contentType: string;
-}
-
-/**
  * Paste a {@link import("@docmentis/udoc-wasm").UDocFragment} the host
  * read back off the system clipboard — the fragment's objects are re-inserted with
  * fresh ids onto the selection's page (else the current page) and become the
@@ -249,30 +225,29 @@ export interface PasteRequest {
 }
 
 /**
- * Insert the image file `bytes` as a picture on the current page, centred and
- * scaled down to fit, and select it. `contentType` is the file's MIME type
- * (`image/png`, …); an empty one is read from the bytes' own signature. The
- * image is an opaque part (docs/design/core-editor-opaque-part.md): its bytes never enter
- * the CRDT. A committing edit (one undo step), so it replies with the
- * document's layout like udoc-ui's `ExecuteRequest`, schedules a repaint, and
- * re-posts the selection in a `SelectionReport`.
+ * Stage the image file `bytes` for the next edit to show: an `execute` or
+ * `executeOnSelection` that names the id it replies with brings the image in,
+ * in its undo step. `contentType` is the file's MIME type (`image/png`, …); an
+ * empty one is read from the bytes' own signature. The image is an opaque part
+ * (docs/design/core-editor-opaque-part.md): its bytes never enter the CRDT.
+ * Nothing changes yet. Replies with the image's id and its own size in points,
+ * a deck's or a PDF's.
  */
-export interface InsertImageRequest {
-    type: "insertImage";
+export interface StageImageRequest {
+    type: "stageImage";
     bytes: ArrayBuffer;
     contentType: string;
 }
 
 /**
- * Insert a table of `rows` × `columns` and put the caret in its first cell —
- * Insert Table: on a deck centred on the current slide, in a word document at
- * the caret in a section's body. A committing edit (one undo step), replying
- * like `InsertImageRequest`.
+ * Read the box the PDF's page at `index` (0-based) shows — its crop box, else
+ * its media box — in the page's own points, which its objects are placed in. A
+ * pure read, replying with the box, or `null` past the last page or with no PDF
+ * open.
  */
-export interface InsertTableRequest {
-    type: "insertTable";
-    rows: number;
-    columns: number;
+export interface PageBoxRequest {
+    type: "pageBox";
+    index: number;
 }
 
 /**
@@ -382,10 +357,8 @@ export type EditRequest =
     | ShownFillRequest
     | CellFillRequest
     | PasteRequest
-    | InsertImageRequest
-    | SetSlideBackgroundImageRequest
-    | SetShapeFillImageRequest
-    | InsertTableRequest
+    | StageImageRequest
+    | PageBoxRequest
     | ReplaceMatchesRequest
     | SelectionHandlePreviewRequest
     | ShapePreviewRequest

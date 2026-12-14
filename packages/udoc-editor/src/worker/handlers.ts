@@ -7,7 +7,7 @@ import {
     taggedSelectionEdit,
 } from "@docmentis/udoc-ui/worker";
 import type { ThemePalette } from "@docmentis/udoc-ui/internal";
-import type { PaintColor, PaintFill, ResolvedGridFill, WasmSession } from "@docmentis/udoc-wasm";
+import type { StagedImage, PaintColor, PaintFill, Rect, ResolvedGridFill, WasmSession } from "@docmentis/udoc-wasm";
 import type { EditRequest, ReplacedMatches, ShownFill } from "./protocol.js";
 
 /** A handler for each of edit mode's requests, by type. */
@@ -205,43 +205,24 @@ export const EDIT_HANDLERS: EditHandlers = {
             return worker.committed(session);
         },
     },
-    insertImage: {
-        handle(request, worker) {
-            const { session } = worker;
-            if (!session) throw new Error("engine worker: insertImage before open");
-            // A committing edit like `execute`: the picture lands on the
-            // current page and is selected, so the layout rides back, the
-            // selection re-posts, history updates, and a repaint redraws.
-            session.insertImage(worker.viewer, new Uint8Array(request.bytes), request.contentType);
-            return worker.committed(session);
+    stageImage: {
+        // Not an edit yet: the engine holds the image for the next one, which
+        // the host sends naming it.
+        handle(request, { session }): StagedImage {
+            if (!session) throw new Error("engine worker: stageImage before open");
+            return session.stageImage(new Uint8Array(request.bytes), request.contentType);
         },
     },
-    setSlideBackgroundImage: {
-        handle(request, worker) {
-            const { session } = worker;
-            if (!session) throw new Error("engine worker: setSlideBackgroundImage before open");
-            // A committing edit like `insertImage`.
-            session.setSlideBackgroundImage(request.ids, new Uint8Array(request.bytes), request.contentType);
-            return worker.committed(session);
-        },
-    },
-    setShapeFillImage: {
-        handle(request, worker) {
-            const { session } = worker;
-            if (!session) throw new Error("engine worker: setShapeFillImage before open");
-            // A committing edit like `insertImage`.
-            session.setShapeFillImage(new Uint8Array(request.bytes), request.contentType);
-            return worker.committed(session);
-        },
-    },
-    insertTable: {
-        handle(request, worker) {
-            const { session } = worker;
-            if (!session) throw new Error("engine worker: insertTable before open");
-            // A committing edit like `insertImage`: the table lands with the
-            // caret in its first cell, which re-posts as the selection.
-            session.insertTable(worker.viewer, request.rows, request.columns);
-            return worker.committed(session);
+    pageBox: {
+        // A pure read, lenient as `slideId` is.
+        handle(request, { session }): Rect | null {
+            try {
+                const id = session?.portable.model.root.pageIdByIndex(request.index);
+                const page = id === undefined ? undefined : session?.portable.model.page(id).dump();
+                return page ? (page.cropBox ?? page.mediaBox) : null;
+            } catch {
+                return null;
+            }
         },
     },
     replaceMatches: {

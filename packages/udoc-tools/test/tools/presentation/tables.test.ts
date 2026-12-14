@@ -736,10 +736,13 @@ test("live: tables inserted where Insert Table puts one and where told, each one
 test("live: a table filled, grown and shrunk, each one step, then undone", live, async () => {
     await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
         const slide = session.presentation.model.root.slideIds()[1]!;
-        // Insert Table puts a table on the slide shown, and its caret in it.
-        session.goToPage(0, 1);
-        session.insertTable(0, 2, 3);
-        session.clearSelection(0);
+        await callTool(session, "insert_table", {
+            at: [{ slide }],
+            rows: [
+                ["", "", ""],
+                ["", "", ""],
+            ],
+        });
         const unselected = session.selection();
         const table = async () => {
             const read = (await callTool(session, "read_slides", { from: 2, to: 2 })).slides[0]!;

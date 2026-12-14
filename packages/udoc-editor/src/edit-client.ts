@@ -1,10 +1,12 @@
 // Edit mode's calls on the render worker: the requests its own handlers answer
 // (worker/handlers.ts), sent through the shell's client.
 import type {
+    StagedImage,
     FontFamily,
     FontFamilySummary,
     PaintFill,
     ParagraphStyleSummary,
+    Rect,
     ResolvedGridFill,
     SearchMatchLocation,
     ShapeNode,
@@ -172,27 +174,24 @@ export class EditClient {
     }
 
     /**
-     * Insert the image file `bytes` as a picture on the current page, centred
-     * and scaled down to fit, and select it. `contentType` is the file's MIME
-     * type; an empty one is read from the bytes. A committing edit (one undo
-     * step), so it resolves with the document's new layout; the selection
-     * follows via the client's `onSelection`.
+     * Stage the image file `bytes` for the next edit to show, and resolve with
+     * its id and its own size in points. Nothing changes yet: the next
+     * `execute` or `executeOnSelection`, which names the id in a picture fill,
+     * a picture or an image object, brings the image in, in its undo step.
+     * `contentType` is the file's MIME type; an empty one is read from the
+     * bytes.
      */
-    insertImage(bytes: Uint8Array, contentType: string): Promise<DocumentLayout> {
+    stageImage(bytes: Uint8Array, contentType: string): Promise<StagedImage> {
         // Transfer a fresh copy of the buffer to avoid detaching the caller's.
         const buffer = bytes.slice().buffer;
-        return this.#request({ type: "insertImage", bytes: buffer, contentType }, { transfer: [buffer] });
+        return this.#request({ type: "stageImage", bytes: buffer, contentType }, { transfer: [buffer] });
     }
 
-    /**
-     * Insert a table of `rows` × `columns` and put the caret in its first cell
-     * — on a deck centred on the current slide, in a word document at the
-     * caret in a section's body, splitting the paragraph there. A committing
-     * edit (one undo step), so it resolves with the document's new layout; the
-     * selection follows via the client's `onSelection`.
-     */
-    insertTable(rows: number, columns: number): Promise<DocumentLayout> {
-        return this.#request({ type: "insertTable", rows, columns });
+    /** The box the PDF's page at `index` (0-based) shows — its crop box, else
+     *  its media box — in the page's own points, or `null` past the last page
+     *  or with no PDF open. */
+    pageBox(index: number): Promise<Rect | null> {
+        return this.#request({ type: "pageBox", index });
     }
 
     /**
@@ -294,29 +293,6 @@ export class EditClient {
      *  theme's resolved, `null` where it can't be. */
     shownFill(fill: PaintFill, index: number): Promise<ShownFill> {
         return this.#request({ type: "shownFill", fill, index });
-    }
-
-    /**
-     * Give the slides `ids` the image file `bytes` as their background,
-     * stretched over each. `contentType` is as {@link insertImage}'s. A
-     * committing edit (one undo step), so it resolves with the document's new
-     * layout.
-     */
-    setSlideBackgroundImage(ids: string[], bytes: Uint8Array, contentType: string): Promise<DocumentLayout> {
-        const buffer = bytes.slice().buffer;
-        return this.#request(
-            { type: "setSlideBackgroundImage", ids, bytes: buffer, contentType },
-            { transfer: [buffer] },
-        );
-    }
-
-    /**
-     * Fill the selected shapes with the image file `bytes`, stretched over
-     * each. As {@link setSlideBackgroundImage} is otherwise.
-     */
-    setShapeFillImage(bytes: Uint8Array, contentType: string): Promise<DocumentLayout> {
-        const buffer = bytes.slice().buffer;
-        return this.#request({ type: "setShapeFillImage", bytes: buffer, contentType }, { transfer: [buffer] });
     }
 }
 

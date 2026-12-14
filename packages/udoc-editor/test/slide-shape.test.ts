@@ -1,7 +1,8 @@
 /**
  * The shapes the Insert tab places on a slide: a shape across the drag, styled
  * from the theme with an empty text body to type into; a line a connector
- * running the way it was dragged, its arrowheads its only outline of its own.
+ * running the way it was dragged, its arrowheads its only outline of its own;
+ * and a picture at its image's own size, scaled down to fit and centred.
  */
 
 import assert from "node:assert/strict";
@@ -10,7 +11,7 @@ import { test } from "node:test";
 import type { PaintFill, Shape, ShapeConnector, ShapeNode, TextBody, TextStory } from "@docmentis/udoc-wasm";
 
 import type { GalleryShape } from "../src/shape-gallery.ts";
-import { slideShape, slideShapeColors } from "../src/slide-shape.ts";
+import { slidePicture, slideShape, slideShapeColors } from "../src/slide-shape.ts";
 
 /** The story `body` holds alone. */
 function storyOf(body: TextBody | null | undefined): TextStory | undefined {
@@ -183,4 +184,30 @@ test("an opacity with no color takes the color the style would paint", () => {
         line: { base: { scheme: "accent1" }, transforms: [{ shade: 0.15 }] },
     });
     assert.deepEqual(slideShapeColors(gallery("line")).line, { base: { scheme: "accent1" }, transforms: [] });
+});
+
+/** Where {@link slidePicture} puts an image `size` points large on a 960 × 540 slide. */
+function pictureBox(size: { width: number; height: number }) {
+    const node = slidePicture("p", { id: "i", size }, { width: 960, height: 540 });
+    assert.ok("picture" in node);
+    assert.deepEqual(node.picture.blipFill.blip.source, { embed: "i" });
+    return node.picture.properties.transform;
+}
+
+test("a picture keeps its image's own size, centred on the slide", () => {
+    const box = pictureBox({ width: 200, height: 100 });
+    assert.deepEqual(box?.extents, { width: 200, height: 100 });
+    assert.deepEqual(box?.offset, { x: 380, y: 220 });
+});
+
+test("a picture larger than the slide is scaled down to fit it, its shape kept", () => {
+    const box = pictureBox({ width: 1920, height: 540 });
+    assert.deepEqual(box?.extents, { width: 960, height: 270 });
+    assert.deepEqual(box?.offset, { x: 0, y: 135 });
+});
+
+test("a picture whose image has no size of its own takes half the slide", () => {
+    const box = pictureBox({ width: 0, height: 0 });
+    assert.deepEqual(box?.extents, { width: 480, height: 270 });
+    assert.deepEqual(box?.offset, { x: 240, y: 135 });
 });

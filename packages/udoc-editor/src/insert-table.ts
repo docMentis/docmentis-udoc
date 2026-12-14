@@ -10,7 +10,7 @@ import type { EditHost } from "./edit-client.js";
 import type { MessageKey } from "./i18n/index.js";
 import { ICON_INSERT_TABLE } from "./icons.js";
 import { placeMarkupTable } from "./image.js";
-import { overImage } from "./insert.js";
+import { overImage, placeSlideTable } from "./insert.js";
 import { whenTableEdit } from "./table.js";
 import { inSize, PICKER_COLUMNS, PICKER_ROWS, pickedSize } from "./table-picker.js";
 import type { TableSize } from "./table-picker.js";
@@ -28,10 +28,15 @@ export function canInsertTable(c: CommandContext): boolean {
 }
 
 /** Insert a `size` table and put the caret in its first cell — one committing
- *  edit. An image's is drawn over its page, as its shapes are. */
+ *  edit. A deck's is centred on its slide, an image's drawn over its page, as
+ *  their shapes are, and a word document's goes in at the caret. */
 export function insertTable(host: EditHost, size: TableSize): Promise<void> {
-    if (host.store.getState().docType === "image") return placeMarkupTable(host, size);
-    return host.commit(() => host.edit.insertTable(size.rows, size.columns));
+    const { docType } = host.store.getState();
+    if (docType === "image") return placeMarkupTable(host, size);
+    if (docType === "presentation") return placeSlideTable(host, size);
+    return host.commit(() =>
+        host.client.executeOnSelection({ kind: "createTable", rows: size.rows, columns: size.columns }),
+    );
 }
 
 /**

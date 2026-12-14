@@ -2122,6 +2122,10 @@ export type SelectionEdit =
      *  a document's text, a slide's text, shape or slide, a sheet's active cell
      *  — where the capabilities read grants `insertComment`. */
     | { kind: "insertComment"; comment: CommentDraft }
+    /** Word: insert a table of `rows` × `columns` at the caret in a section's
+     *  body, splitting the paragraph there, with the caret in its first cell —
+     *  Insert Table, recorded under Track Changes. */
+    | { kind: "createTable"; rows: number; columns: number }
     /** PDF: set the box the text caret is in to `frame`, in page-local points
      *  (a ruler's margin edges). The engine's
      *  corner-to-corner rect. */

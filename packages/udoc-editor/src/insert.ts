@@ -2,10 +2,10 @@
 // out: Shapes — a PDF's four as page objects, from its Page and Object tabs, the
 // gallery's on a deck's slides, from its Slide and Shape tabs, and over an image's
 // pages, from its Image and Shape tabs — and Text Box beside them, on a PDF's page
-// a page object; and Image on a
-// slide deck or a PDF's page, asked for and inserted at once. A shape paints with
-// what was last specified (`PaintMemory`), else its document's default: a deck's
-// theme, or docMentis's colors on a PDF or an image.
+// a page object; and Image on a slide deck or a PDF's page, asked for and inserted
+// at once, and a deck's Insert Table on its slide. A shape paints with what was
+// last specified (`PaintMemory`), else its document's default: a deck's theme, or
+// docMentis's colors on a PDF or an image.
 import {
     ICON_SUBTOOL_ARROW,
     ICON_SUBTOOL_ELLIPSE,
@@ -16,20 +16,22 @@ import {
     segmentsFor,
 } from "@docmentis/udoc-ui/internal";
 import type { CommandContext, CommandDef, PickerOption, ShapeKind, ShapePoint } from "@docmentis/udoc-ui/internal";
-import type { GraphicsObject, ShapePreview } from "@docmentis/udoc-wasm";
+import type { StagedImage, Affine, GraphicsObject, Rect, ShapePreview, Size } from "@docmentis/udoc-wasm";
 import { DOCMENTIS_FILL, DOCMENTIS_LINE } from "./docmentis-theme.js";
 import type { EditHost } from "./edit-client.js";
 import { EditCommand } from "./edit-command.js";
 import type { MessageKey } from "./i18n/index.js";
 import { ICON_INSERT_IMAGE, ICON_SHAPES } from "./icons.js";
 import { markupPreview, placeMarkup, placeMarkupTextBox } from "./image.js";
+import { newTableIds, slideTable } from "./markup.js";
 import { galleryShape, PREVIEW_NODE_ID, PREVIEW_STORY_ID, SHAPE_GALLERY } from "./shape-gallery.js";
 import type { GalleryShape } from "./shape-gallery.js";
 import { specifiedPaint, specifiedPortablePaint } from "./paint.js";
 import type { PaintMemory } from "./paint.js";
-import { slideShape, slideShapeColors, slideTextBox } from "./slide-shape.js";
+import { slidePicture, slideShape, slideShapeColors, slideTextBox } from "./slide-shape.js";
 import type { SlideShapePaint } from "./slide-shape.js";
 import { editStateOf } from "./state.js";
+import type { TableSize } from "./table-picker.js";
 
 /** A large insert index that clamps to "on top" in the engine. */
 const APPEND_INDEX = 0x7fff_ffff;
@@ -420,11 +422,132 @@ async function placeSlideTextBox(host: EditHost, page: number, p0: ShapePoint, p
     });
 }
 
-/** Insert the image file `bytes` as a picture on the current slide or page,
- *  centred and scaled down to fit, then selected — a committing edit, so the picture's
- *  selection rides back. */
-export function insertImage(host: EditHost, bytes: Uint8Array, contentType: string): Promise<void> {
-    return host.commit(() => host.edit.insertImage(bytes, contentType));
+/**
+ * Put a `size` table on the deck's current slide, centred, with the caret in its
+ * first cell — Insert Table. One committing edit. A no-op past the last slide.
+ */
+export async function placeSlideTable(host: EditHost, size: TableSize): Promise<void> {
+    const page = host.store.getState().pageIndex;
+    const [slide, slideSize, ...ids] = await Promise.all([
+        host.edit.slideId(page),
+        host.client.pageDisplaySize(0, page),
+        ...Array.from({ length: newTableIds(size) }, () => host.client.mintId()),
+    ]);
+    const minted = ids.filter((id) => id !== null);
+    if (!slide || minted.length < ids.length) return;
+    const { node, caret } = slideTable(() => minted.shift() ?? "", size, slideSize);
+    const container = { slide };
+    await host.commit(() =>
+        host.client.execute({
+            presentation: {
+                editShape: {
+                    container,
+                    command: { insertShapes: { parent: null, index: APPEND_INDEX, nodes: [node] } },
+                },
+            },
+        }),
+    );
+    host.client.setSelection({ presentation: { shapes: { container, selection: caret } } });
+}
+
+/**
+ * What places an image's unit square — its top row along `y = 0`, in the page's
+ * own Y-down points — `size` points large, scaled down to fit `box`, centred on
+ * it, reading upright on a page shown turned `turns` quarter turns clockwise: its
+ * width runs the way the screen's right is on the page, and its height the way
+ * the screen's down is.
+ */
+function pictureTransform(box: Rect, size: Size, turns: number): Affine {
+    const [cos, sin] = QUARTER_TURNS[(4 - turns) % 4]!;
+    const width = box.x1 - box.x0;
+    const height = box.y1 - box.y0;
+    const [roomAcross, roomDown] = turns % 2 === 0 ? [width, height] : [height, width];
+    const scale = Math.min(roomAcross / size.width, roomDown / size.height, 1);
+    const across = size.width * scale;
+    const down = size.height * scale;
+    const centerX = box.x0 + width / 2;
+    const centerY = box.y0 + height / 2;
+    return {
+        scaleX: across * cos,
+        skewY: across * sin,
+        skewX: -down * sin,
+        scaleY: down * cos,
+        translateX: centerX - (across / 2) * cos + (down / 2) * sin,
+        translateY: centerY - (across / 2) * sin - (down / 2) * cos,
+    };
+}
+
+/** An image object showing the added `image` on a page whose box is `box`, shown
+ *  turned `turns` quarter turns clockwise, as {@link pictureTransform} places it. */
+function imageObject(image: StagedImage, box: Rect, turns: number): GraphicsObject {
+    return {
+        transform: pictureTransform(box, image.size, turns),
+        clips: [],
+        markedContent: null,
+        content: {
+            image: {
+                image: image.id,
+                nonstrokingStyle: {
+                    brush: { solid: { components: [0], colorSpace: "deviceGray" } },
+                    alpha: 1,
+                    overprint: false,
+                },
+                renderStyle: {
+                    blendMode: "normal",
+                    alphaIsShape: false,
+                    overprintMode: "default",
+                    renderingIntent: "relativeColorimetric",
+                },
+                softMask: null,
+            },
+        },
+    };
+}
+
+/**
+ * Insert the image file `bytes` as a picture on the current slide or page, at its
+ * own size, scaled down to fit and centred, then selected: one committing edit,
+ * which brings the image in. A page shown turned has the picture turned back, so
+ * it reads upright. A no-op with neither a deck nor a PDF open.
+ */
+export async function insertImage(host: EditHost, bytes: Uint8Array, contentType: string): Promise<void> {
+    const state = host.store.getState();
+    if (state.status !== "ready") return;
+    const page = state.pageIndex;
+    if (state.docType === "presentation") {
+        const [slide, size, id] = await Promise.all([
+            host.edit.slideId(page),
+            host.client.pageDisplaySize(0, page),
+            host.client.mintId(),
+        ]);
+        if (!slide || !id) return;
+        const container = { slide };
+        await host.commit(async () => {
+            const image = await host.edit.stageImage(bytes, contentType);
+            const nodes = [slidePicture(id, image, size)];
+            return host.client.execute({
+                presentation: {
+                    editShape: { container, command: { insertShapes: { parent: null, index: APPEND_INDEX, nodes } } },
+                },
+            });
+        });
+        host.client.setSelection({ presentation: { shapes: { container, selection: { shapes: [id] } } } });
+        return;
+    }
+    if (state.docType !== "portable") return;
+    const [pageId, box] = await Promise.all([host.client.portable.pageIdByIndex(page), host.edit.pageBox(page)]);
+    if (pageId === undefined || !box) return;
+    const turns = host.pageView(page)?.view.rotation ?? 0;
+    // The page selection's edit, which selects what it inserts.
+    host.client.setSelection({ portable: { pages: { ids: [pageId] } } });
+    await host.commit(async () => {
+        const image = await host.edit.stageImage(bytes, contentType);
+        return host.client.executeOnSelection({
+            family: "page",
+            kind: "insertObjects",
+            objects: [imageObject(image, box, turns)],
+        });
+    });
 }
 
 /** Ask for an image file and {@link insertImage} it. The engine reads the

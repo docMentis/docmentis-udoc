@@ -1,8 +1,10 @@
 // The shapes the Slide tab places on a deck's slides: a gallery shape across the
 // drag, styled from the deck's theme as PowerPoint styles a shape it inserts, over
-// what was last specified for it, and a text box. Pure — `insert.ts` places what
-// this builds.
+// what was last specified for it, a text box, and a picture. Pure — `insert.ts`
+// places what this builds.
 import type {
+    StagedImage,
+    PaintBlipFill,
     PaintColor,
     PaintFill,
     PaintLine,
@@ -12,6 +14,7 @@ import type {
     ShapeNonVisualProperties,
     ShapeProperties,
     ShapeStyle,
+    Size,
     TextBody,
 } from "@docmentis/udoc-wasm";
 import type { ShapePoint } from "@docmentis/udoc-ui/internal";
@@ -189,6 +192,53 @@ export function slideShape(
             textBody: emptyBody(story),
             textTransform: null,
             diagramPoint: null,
+        },
+    };
+}
+
+/** A fill of the image `image` stretched over what it paints: a picture's own,
+ *  and the picture fill a shape or a slide's background takes. */
+export function stretchedPicture(image: string): PaintBlipFill {
+    return {
+        blip: { source: { embed: image }, effects: [] },
+        sourceRect: null,
+        mode: { stretch: { fillRect: { left: 0, top: 0, right: 0, bottom: 0 } } },
+        dpi: null,
+        rotateWithShape: true,
+    };
+}
+
+/**
+ * A picture `id` showing the added `image` on a slide `slide` points in size, as
+ * Insert Picture places one: at the image's own size, scaled down to fit when
+ * larger, and centred. An image with no size of its own takes half the slide.
+ */
+export function slidePicture(id: string, image: StagedImage, slide: Size): ShapeNode {
+    const own = image.size;
+    const sized = own.width > 0 && own.height > 0;
+    const scale = sized ? Math.min(slide.width / own.width, slide.height / own.height, 1) : 0.5;
+    const width = (sized ? own.width : slide.width) * scale;
+    const height = (sized ? own.height : slide.height) * scale;
+    return {
+        picture: {
+            id,
+            nonVisual: { name: "Picture", description: null, title: null, hidden: false, placeholder: null },
+            blipFill: stretchedPicture(image.id),
+            properties: {
+                transform: {
+                    offset: { x: (slide.width - width) / 2, y: (slide.height - height) / 2 },
+                    extents: { width, height },
+                    rotation: 0,
+                    flipH: false,
+                    flipV: false,
+                },
+                geometry: { preset: { preset: "rect", adjustValues: [] } },
+                fill: null,
+                line: null,
+                effects: null,
+                scene3d: null,
+                shape3d: null,
+            },
         },
     };
 }

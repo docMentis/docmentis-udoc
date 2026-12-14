@@ -14,6 +14,40 @@ export function run(s, label, command) {
     }
 }
 
+/** Put `png` on deck `s`'s first slide as a picture at its own size: the image
+ *  staged, an opaque part the insert that shows it brings in. */
+export function insertPicture(s) {
+    const image = s.stageImage(png, "image/png");
+    const picture = {
+        id: s.mintId(),
+        nonVisual: { name: "Picture", description: null, title: null, hidden: false, placeholder: null },
+        blipFill: {
+            blip: { source: { embed: image.id }, effects: [] },
+            sourceRect: null,
+            mode: { stretch: { fillRect: { left: 0, top: 0, right: 0, bottom: 0 } } },
+            dpi: null,
+            rotateWithShape: true,
+        },
+        properties: {
+            transform: { offset: { x: 0, y: 0 }, extents: image.size, rotation: 0, flipH: false, flipV: false },
+            geometry: { preset: { preset: "rect", adjustValues: [] } },
+            fill: null,
+            line: null,
+            effects: null,
+            scene3d: null,
+            shape3d: null,
+        },
+    };
+    run(s, "a picture", {
+        presentation: {
+            editShape: {
+                container: { slide: s.presentation.model.root.slideIds()[0] },
+                command: { insertShapes: { parent: null, index: 4294967295, nodes: [{ picture }] } },
+            },
+        },
+    });
+}
+
 /** A value each call, since Loro drops a write of the value already there. */
 let lastValue = 0;
 const nextValue = () => ++lastValue;

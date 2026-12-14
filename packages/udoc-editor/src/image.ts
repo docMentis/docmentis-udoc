@@ -25,7 +25,7 @@ import {
     DOCMENTIS_ON_FILL,
     DOCMENTIS_ON_LINE,
 } from "./docmentis-theme.js";
-import { markupShape, markupTable, markupTableIds, markupTextBox } from "./markup.js";
+import { markupShape, markupTable, markupTextBox, newTableIds } from "./markup.js";
 import type { MarkupPaint, MarkupTablePaint } from "./markup.js";
 import { drawingColorOf, specifiedPaint } from "./paint.js";
 import type { PaintMemory } from "./paint.js";
@@ -287,7 +287,7 @@ const TABLE_PAINT: MarkupTablePaint = {
 export async function placeMarkupTable(host: EditHost, size: TableSize): Promise<void> {
     const [info, ...ids] = await Promise.all([
         currentPage(host),
-        ...Array.from({ length: markupTableIds(size) }, () => host.client.mintId()),
+        ...Array.from({ length: newTableIds(size) }, () => host.client.mintId()),
     ]);
     if (!info) return;
     const minted: string[] = [];

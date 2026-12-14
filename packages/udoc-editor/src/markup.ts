@@ -1,6 +1,8 @@
 // The shapes the Image tab draws over an image's pages: a shape in the paint it's
 // given, with an outline at a weight that reads at the page's size and a box's room
-// for a label, a text box, and a table. Pure — `image.ts` places what this builds.
+// for a label, a text box, and a table, built as a deck's Insert Table builds one
+// on its slide, which it builds too. Pure — `image.ts` and `insert-table.ts` place
+// what this builds.
 import type {
     PaintColor,
     PaintFill,
@@ -12,6 +14,7 @@ import type {
     TablePartStyle,
     TableRow,
     TableStyle,
+    TableStyleRef,
     TableThemeableLine,
     TextBody,
 } from "@docmentis/udoc-wasm";
@@ -252,9 +255,14 @@ const TABLE_WIDTH_SHARE = 2 / 3;
  *  `a:tblStyle` is named by a GUID; this one is docMentis's own. */
 const MARKUP_TABLE_STYLE_ID = "{8EAE1DE5-23EC-47FE-95E1-36B4BED9CE17}";
 
-/** How many ids {@link markupTable} mints for a table of `size`: its frame, the
- *  table, each column and row, and each cell's text story. */
-export function markupTableIds(size: TableSize): number {
+/** `Medium Style 2 - Accent 1`, the style PowerPoint gives a table it inserts:
+ *  one of the built-ins every deck resolves. */
+const DECK_TABLE_STYLE_ID = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
+
+/** How many ids {@link markupTable} and {@link slideTable} mint for a table of
+ *  `size`: its frame, the table, each column and row, and each cell's text
+ *  story. */
+export function newTableIds(size: TableSize): number {
     return 2 + size.columns + size.rows * (1 + size.columns);
 }
 
@@ -323,9 +331,9 @@ function markupTableStyle(paint: MarkupTablePaint, scale: number): TableStyle {
  * places one on its slide: two thirds of the page wide and centred on it, its
  * columns alike, its header row and banded rows on — but in `paint` rather than
  * the deck's theme, which an image has none of, and at the size of a label rather
- * than a slide's 18 points, its rows, margins and rules scaled along. A table too
- * tall for the page starts at its top. Its ids are `mint`'s, in the order
- * {@link markupTableIds} counts them. With it, the caret in its first cell.
+ * than a slide's 18 points, its rows, margins and rules scaled along. Its ids are
+ * `mint`'s, in the order {@link newTableIds} counts them. With it, the caret in
+ * its first cell.
  */
 export function markupTable(
     mint: () => string,
@@ -335,6 +343,36 @@ export function markupTable(
 ): { node: ShapeNode; caret: ShapeSelection } {
     const textSize = markupTextSize(page.width, page.height);
     const scale = textSize / DECK_TABLE_TEXT_SIZE;
+    return newTable(mint, size, page, { style: { inline: markupTableStyle(paint, scale) }, scale, textSize });
+}
+
+/**
+ * A table of `size` on a slide `slide` points in size, as PowerPoint's Insert
+ * Table makes one: two thirds of the slide wide and centred on it, its columns
+ * alike, its rows at the default height, in `Medium Style 2 - Accent 1` with the
+ * header row and banded rows on. Its ids are `mint`'s, in the order
+ * {@link newTableIds} counts them. With it, the caret in its first cell.
+ */
+export function slideTable(
+    mint: () => string,
+    size: TableSize,
+    slide: { width: number; height: number },
+): { node: ShapeNode; caret: ShapeSelection } {
+    return newTable(mint, size, slide, { style: { id: DECK_TABLE_STYLE_ID }, scale: 1, textSize: null });
+}
+
+/**
+ * A table of `size` on a page `page` points in size, two thirds of its width and
+ * centred on it, with the caret in its first cell: in `style`, its rows, margins
+ * and rules a deck's scaled by `scale`, its text at `textSize` points, or its
+ * style's with none. A table too tall for the page starts at its top.
+ */
+function newTable(
+    mint: () => string,
+    size: TableSize,
+    page: { width: number; height: number },
+    { style, scale, textSize }: { style: TableStyleRef; scale: number; textSize: number | null },
+): { node: ShapeNode; caret: ShapeSelection } {
     const width = page.width * TABLE_WIDTH_SHARE;
     const rowHeight = DECK_ROW_HEIGHT * scale;
     const height = rowHeight * size.rows;
@@ -361,7 +399,13 @@ export function markupTable(
                                     {
                                         paragraph: {
                                             properties: { props: [] },
-                                            end: { mark: { properties: { props: [{ size: textSize }] } } },
+                                            end: {
+                                                mark: {
+                                                    properties: {
+                                                        props: textSize === null ? [] : [{ size: textSize }],
+                                                    },
+                                                },
+                                            },
                                             spans: [],
                                         },
                                     },
@@ -389,7 +433,7 @@ export function markupTable(
                 table: {
                     id: table,
                     properties: {
-                        style: { inline: markupTableStyle(paint, scale) },
+                        style,
                         look: {
                             firstRow: true,
                             lastRow: false,

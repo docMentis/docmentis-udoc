@@ -2,7 +2,8 @@
  * The shapes the Image tab draws over an image: a box across the drag, a line
  * running the way it was dragged, an arrow's heads where it ended — and began,
  * for a double arrow — and an outline weight that reads at the page's size; and
- * a table, placed as a deck's Insert Table places one, at a label's size.
+ * a table, placed as a deck's Insert Table places one, at a label's size, and a
+ * deck's own.
  */
 
 import assert from "node:assert/strict";
@@ -23,9 +24,10 @@ import {
     markupLineWeight,
     markupShape,
     markupTable,
-    markupTableIds,
     markupTextBox,
     markupTextSize,
+    newTableIds,
+    slideTable,
 } from "../src/markup.ts";
 import type { MarkupPaint, MarkupTablePaint } from "../src/markup.ts";
 import type { GalleryShape } from "../src/shape-gallery.ts";
@@ -236,7 +238,7 @@ function table(size: { rows: number; columns: number }, page = PAGE) {
 
 test("a table spans two thirds of the page, centred, its columns alike, a row per row picked", () => {
     const { node, minted } = table({ rows: 3, columns: 4 });
-    assert.equal(minted, markupTableIds({ rows: 3, columns: 4 }), "the ids it mints are the ones counted");
+    assert.equal(minted, newTableIds({ rows: 3, columns: 4 }), "the ids it mints are the ones counted");
     const [frame, model] = tableOf(node);
     // A 1440 × 810 page sets a label at 27 points, half again a deck's 18, so a
     // row is half again a deck's 29.2 points.
@@ -324,4 +326,23 @@ test("a table too tall for its page starts at the page's top", () => {
     const [frame] = tableOf(table({ rows: 8, columns: 2 }, { width: 72, height: 72 }).node);
     assert.equal(frame.transform?.offset?.y, 0);
     assert.equal(frame.transform?.offset?.x, 12);
+});
+
+test("a deck's table names Medium Style 2 - Accent 1, at a deck's own measures and its style's text size", () => {
+    let next = 0;
+    const { node } = slideTable(() => `id-${++next}`, { rows: 2, columns: 3 }, { width: 960, height: 540 });
+    assert.equal(next, newTableIds({ rows: 2, columns: 3 }));
+    const [frame, model] = tableOf(node);
+    assert.deepEqual(model.properties?.style, { id: "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}" });
+    assert.deepEqual(frame.transform?.extents, { width: 640, height: 2 * 29.2 });
+    assert.deepEqual(frame.transform?.offset, { x: 160, y: (540 - 2 * 29.2) / 2 });
+    const [row] = model.rows;
+    assert.ok(row && "regular" in row);
+    assert.deepEqual(row.regular.properties?.height, { atLeast: 29.2 });
+    const [cell] = row.regular.cells;
+    assert.ok(cell && "regular" in cell);
+    assert.deepEqual(cell.regular.properties?.margins, { top: 3.6, bottom: 3.6, left: 7.2, right: 7.2 });
+    const [block] = storyOf(cell.regular.body)?.blocks ?? [];
+    assert.ok(block && "paragraph" in block);
+    assert.deepEqual(block.paragraph.end, { mark: { properties: { props: [] } } });
 });

@@ -13,6 +13,7 @@ import type { LayoutOption } from "./components/SlideLayoutModal.js";
 import type { I18n, MessageKey } from "./i18n/index.js";
 import { ICON_CHANGE_LAYOUT, ICON_SLIDE_BACKGROUND } from "./icons.js";
 import { mapThemeColors } from "./paint.js";
+import { stretchedPicture } from "./slide-shape.js";
 import { editState } from "./state.js";
 
 /** An insert index past any deck's end, which the engine clamps — the end of
@@ -172,11 +173,15 @@ export function mountSlideLayouts(host: EditHost, i18n: I18n): SlideLayouts {
 export function mountSlideBackground(host: EditHost, i18n: I18n): { open(): Promise<void>; destroy(): void } {
     const dialog = createFillDialog(i18n);
     dialog.mount(host.root);
-    /** Give the slides `ids` the fill chosen: a picture is brought in as a part of the deck. */
+    /** Give the slides `ids` the fill chosen: a picture is staged in the deck,
+     *  and comes in with the background that shows it. */
     const give = async (ids: string[], choice: FillChoice) => {
         if (!(choice instanceof File)) return host.commit(() => host.client.execute(setSlideBackground(ids, choice)));
         const bytes = new Uint8Array(await choice.arrayBuffer());
-        return host.commit(() => host.edit.setSlideBackgroundImage(ids, bytes, choice.type));
+        return host.commit(async () => {
+            const image = await host.edit.stageImage(bytes, choice.type);
+            return host.client.execute(setSlideBackground(ids, { blip: stretchedPicture(image.id) }));
+        });
     };
     const idsOf = async (slides: number[]) =>
         (await Promise.all(slides.map((slide) => host.edit.slideId(slide)))).filter((id) => id !== null);

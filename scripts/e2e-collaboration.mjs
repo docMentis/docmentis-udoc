@@ -3,7 +3,7 @@
 // the package opened alone, and a save to the document's own format.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { DOCUMENTS, png } from "./e2e-documents.mjs";
+import { DOCUMENTS, insertPicture } from "./e2e-documents.mjs";
 import {
     check,
     checkpointHolds,
@@ -46,7 +46,7 @@ for (const [type, t] of Object.entries(DOCUMENTS)) {
     const old = new Peer(server.base, id, await remote(server.base, id));
     await Promise.all([a.joined, old.joined]);
     t.first(a.session, ids);
-    if (t.image) a.session.insertImage(a.session.addViewer(), png, "image/png");
+    if (t.image) insertPicture(a.session);
     a.send();
     const firstModel = await modelOf(a.session.saveToPackage());
     await onServer("the server takes the first edits", server.base, id, firstModel);
@@ -63,7 +63,7 @@ for (const [type, t] of Object.entries(DOCUMENTS)) {
     check("an editor opened over v1 and its log: the same model", freshParts.length === 0, freshParts.join(", "));
     t.one(old.session, ids, 0);
     t.two(fresh.session, ids, 0);
-    if (t.image) old.session.insertImage(old.session.addViewer(), png, "image/png");
+    if (t.image) insertPicture(old.session);
     old.send();
     fresh.send();
     await converge("editors from before and after a checkpoint merge their first copies", old.session, fresh.session);
