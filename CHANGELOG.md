@@ -26,7 +26,8 @@ listed once, by package. Its major and minor version are those of the
   its bar where none of it shows. Numbers, dates, durations and costs sit at
   the right of their cells, and a Yes or No in the middle. The View tab's
   Date Format writes the table's dates in another pattern, such as
-  `2025-01-28`, `Jan 28, 2025` or with the time.
+  `2025-01-28`, `Jan 28, 2025` or with the time. % Complete draws a progress
+  bar beside its percent.
 
 ### udoc-viewer and udoc-editor
 
