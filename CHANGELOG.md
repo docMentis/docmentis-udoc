@@ -20,7 +20,8 @@ listed once, by package. Its major and minor version are those of the
   fields and codes. The Columns menu groups the columns in submenus, the
   custom fields in one of their own. Work, Actual Work, Remaining Work,
   Cost, Actual Cost and Remaining Cost show a task's, a group's and a
-  project's totals, the costs in the file's currency.
+  project's totals, the costs in the file's currency. Each task's name
+  stands beside its bar, and a line marks today.
 
 ### udoc-viewer and udoc-editor
 
