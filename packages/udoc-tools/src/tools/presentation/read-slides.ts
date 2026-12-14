@@ -45,6 +45,7 @@ import { bodyStory } from "../../text.ts";
 import { type ParagraphName, paragraphProperties } from "../../text-properties.ts";
 import { defineTool } from "../../tool.ts";
 import { type SlideTextPath, slideTextAt, slideTextPath, treeAt } from "./address.ts";
+import { fillRead, readFill } from "../../paint.ts";
 import { type SlidePage, laidOut } from "./place.ts";
 import { layoutNames, slideHead } from "./slides.ts";
 
@@ -112,7 +113,8 @@ export const presentationReadSlides = defineTool({
         "Reads the content of slides `from` to `to`, all of them by default: each slide's shapes in stacking " +
         "order, back to front, each with its id, name and kind, the placeholder it fills, its position, size and " +
         "rotation on the slide, its text, a table's cells, a picture's alternative text and a group's shapes, " +
-        "beneath them those its slide layout and slide master show on it; and the slide's speaker notes. A text, " +
+        "beneath them those its slide layout and slide master show on it; the slide's background; and its speaker " +
+        "notes. A text, " +
         "a shape's or a cell's, comes with its `at`, which the editing tools take, and its paragraphs, each with " +
         "its `start` and `end` in it and, as laid out, its list level, the bullet or number it shows and how many " +
         "lines it takes; a shape's text also says how it fits its box. Text, tables and shapes read as read_text " +
@@ -140,6 +142,12 @@ export const presentationReadSlides = defineTool({
                     .optional()
                     .describe("The name of the slide layout it's built on, such as `Title and Content`."),
                 hidden: z.literal(true).optional().describe("Present for a slide the slide show skips."),
+                background: fillRead
+                    .optional()
+                    .describe(
+                        "What its background is filled with, as set_slide_background takes it: its own, else its " +
+                            `layout's or its master's. ${fillRead.description}`,
+                    ),
                 bindings: z
                     .array(z.string())
                     .optional()
@@ -205,8 +213,11 @@ function slidesRead(session: WasmSession, from: number, to: number | undefined) 
         const notes = notesOf(model.shapeTree({ notes: id }).dump(), inNotes);
         const own = tree && "group" in tree.root ? tree.root.group.children.map((node) => on.shape(node)) : [];
         const bindings = slideBindingsOf(ranges, n - 1);
+        const shown = model.slide(id).background();
+        const background = shown ? readFill(shown, (color) => model.slide(id).resolveColor(color)) : undefined;
         const slide = {
             ...slideHead(session, id, n, layouts),
+            ...(background !== undefined ? { background } : {}),
             ...(bindings.length > 0 ? { bindings } : {}),
             shapes: [...(page ? beneath(page, () => parts.of(model.slide(id).slideLayoutId())) : []), ...own],
             ...(notes.length > 0 ? { notes } : {}),

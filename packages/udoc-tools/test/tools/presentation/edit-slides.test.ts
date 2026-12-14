@@ -62,7 +62,7 @@ test("each tool asks for its one edit, of each slide once", async () => {
     ]);
 });
 
-test("a background is a color, a gradient, a picture, or the layout's again", async () => {
+test("a background is a color, a gradient, a pattern, a picture, or the layout's again", async () => {
     const { session, commands } = presentationOf();
     const pictures: unknown[] = [];
     Object.assign(session, {
@@ -83,6 +83,10 @@ test("a background is a color, a gradient, a picture, or the layout's again", as
     await callTool(session, "set_slide_background", {
         slides: ["s3"],
         background: { gradient: { type: "radial", angle: 45, stops } },
+    });
+    await callTool(session, "set_slide_background", {
+        slides: ["s2"],
+        background: { pattern: { pattern: "diagonalBrick", color: "#000000", background: "#FFFFFF" } },
     });
     await callTool(session, "set_slide_background", { slides: ["s1"], background: "layout" });
     await callTool(session, "set_slide_background", {
@@ -108,6 +112,12 @@ test("a background is a color, a gradient, a picture, or the layout's again", as
             setSlideBackground: {
                 ids: ["s3"],
                 fill: gradient({ path: { kind: "circle", fillTo: { left: 0.5, top: 0.5, right: 0.5, bottom: 0.5 } } }),
+            },
+        },
+        {
+            setSlideBackground: {
+                ids: ["s2"],
+                fill: { pattern: { preset: "diagonalBrick", foreground: black, background: white } },
             },
         },
         { setSlideBackground: { ids: ["s1"] } },

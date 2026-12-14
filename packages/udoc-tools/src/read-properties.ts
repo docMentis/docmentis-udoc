@@ -24,7 +24,7 @@ import * as z from "zod";
 import { type PointerGiven, pointer } from "./address.ts";
 import type { LaidOutText, ShapesLayout } from "./laid-out.ts";
 import { adjustOf, adjusts } from "./geometry.ts";
-import { colorName } from "./paint.ts";
+import { colorName, fillRead, readFill } from "./paint.ts";
 import { type Stretch, type TextRead, paragraphHead, shapeHead, textRead } from "./read.ts";
 import { anyShape, kindOf } from "./shapes.ts";
 import {
@@ -59,8 +59,8 @@ const paintRead = z
             "`gradient`, `pattern` or `picture`.",
     );
 
-/** What `fill` reads as: a color as the tools take it, or the kind of paint it is. */
-function fillRead(fill: PaintFill, colors: ColorResolver): string | undefined {
+/** What `fill`, a text's or a line's, reads as: a color as the tools take it, or the kind of paint it is. */
+function colorRead(fill: PaintFill, colors: ColorResolver): string | undefined {
     if (fill === "none") return "none";
     if (fill === "group") return undefined;
     if ("solid" in fill) return colorName(fill.solid, colors);
@@ -98,7 +98,7 @@ export type CharacterValues = { [Name in keyof typeof characterValues]?: z.outpu
 
 /** `resolved`, a run's character properties in effect, as a read gives them, its colors resolved by `colors`. */
 function characterValuesOf(resolved: ResolvedCharacterProperties, colors: ColorResolver): CharacterValues {
-    const color = fillRead(resolved.fill, colors);
+    const color = colorRead(resolved.fill, colors);
     const highlight = resolved.highlight ? colorName(resolved.highlight, colors) : undefined;
     const target = resolved.hyperlink?.target;
     const link = target && "url" in target ? target.url : undefined;
@@ -219,7 +219,7 @@ export function characterValuesSet(props: readonly TextCharacterProperty[], reso
         else if ("italic" in prop) values.italic = prop.italic;
         else if ("size" in prop) values.size = hundredths(prop.size);
         else if ("fontLatin" in prop) values.font = resolving.font(prop.fontLatin);
-        else if ("fill" in prop) values.color = fillRead(prop.fill, resolving.colors);
+        else if ("fill" in prop) values.color = colorRead(prop.fill, resolving.colors);
         else if ("highlight" in prop) values.highlight = colorName(prop.highlight, resolving.colors);
         else if ("underline" in prop) values.underline = prop.underline.style !== "none";
         // Struck through once or twice, either way.
@@ -523,12 +523,12 @@ export const shapePropertiesRead = z.object({
             "The adjust values that tune its outline's shape, by name, as `set_shape_geometry` takes them: each " +
                 "its own, else its preset's default. Absent for a shape with none, such as `rect`.",
         ),
-    fill: paintRead.optional().describe(`What fills it. ${paintRead.description}`),
+    fill: fillRead.optional(),
     line: z
         .union([
             z.literal("none"),
             z.object({
-                color: paintRead.optional().describe("Its color, as a fill reads."),
+                color: paintRead.optional().describe(`Its color. ${paintRead.description}`),
                 width: z.number().optional().describe("How thick it is, in points. Absent for the default."),
                 dash: z
                     .string()
@@ -605,7 +605,7 @@ function resolvedShapeValues(
               ? resolved.geometry.preset.preset
               : "custom";
     const adjust = adjustOf(resolved.geometry);
-    const fill = fillRead(resolved.fill, colors);
+    const fill = readFill(resolved.fill, colors);
     return {
         geometry,
         ...(Object.keys(adjust).length > 0 ? { adjust } : {}),
@@ -617,7 +617,7 @@ function resolvedShapeValues(
 /** `line`, a shape's outline in effect, as a read gives it. */
 function lineRead(line: PaintLine | null, colors: ColorResolver): ShapePropertiesRead["line"] {
     if (line === null || line.fill === "none") return "none";
-    const color = line.fill ? fillRead(line.fill, colors) : undefined;
+    const color = line.fill ? colorRead(line.fill, colors) : undefined;
     const dash = line.dash === null ? "solid" : "preset" in line.dash ? line.dash.preset : "custom";
     return {
         ...(color !== undefined ? { color } : {}),

@@ -264,13 +264,57 @@ test("a sheet's used range reads each format once, with the cells that draw with
             { cells: ["A1:D1"], ...formatOf({ fill: "#4472C4", bold: true }) },
             { cells: ["A2:A3", "C2:D3", "A4:C4"], ...formatOf({}) },
             { cells: ["B2:B3"], ...formatOf({ numberFormat: "0.0%" }) },
-            { cells: ["D4"], ...formatOf({ fill: { pattern: "gray125", color: "#000000", background: "#FFFFFF" } }) },
+            {
+                cells: ["D4"],
+                ...formatOf({ fill: { pattern: { pattern: "pct20", color: "#000000", background: "#FFFFFF" } } }),
+            },
         ],
         merged: ["C1:D1"],
         version: VERSION,
     });
     // The rows read are composed first, counting from 0.
     assert.deepEqual(composed, [{ rows: { start: 0, limit: 3 } }]);
+});
+
+test("a cell's gradient reads as a patch takes it, and one spreading from no center or corner as its kind", async () => {
+    const white = { r: 255, g: 255, b: 255 };
+    const blue = { r: 0x44, g: 0x72, b: 0xc4 };
+    const gradient = (kind: "linear" | "path", edge: number, degree = 0): ResolvedGridFill => ({
+        gradient: {
+            kind,
+            degree,
+            left: edge,
+            top: edge,
+            right: edge,
+            bottom: edge,
+            stops: [
+                [0, white],
+                [0.25, blue],
+            ],
+        },
+    });
+    const { session } = workbook(
+        {
+            A1: { fill: gradient("linear", 0, 90) },
+            B1: { fill: gradient("path", 1) },
+            C1: { fill: gradient("path", 0.2) },
+        },
+        { used: "A1:C1" },
+    );
+    const { formats } = await callTool(session, "read_sheet_cell_properties", { sheet: "Sales" });
+    const stops = [
+        { color: "#FFFFFF", position: 0 },
+        { color: "#4472C4", position: 25 },
+    ];
+    assert.deepEqual(
+        formats.map(({ cells, fill }) => [cells, fill]),
+        [
+            [["A1"], { gradient: { type: "linear", angle: 90, stops } }],
+            // Excel's edges all at 1 close on the bottom right corner.
+            [["B1"], { gradient: { type: "rectangular", from: "bottomRight", stops } }],
+            [["C1"], "gradient"],
+        ],
+    );
 });
 
 test("a cell's text says where it shows otherwise than as displayed: another form, running on, cut off, wrapped", async () => {

@@ -304,6 +304,11 @@ test("a table's columns, merges, cells, rows and look are set, each by the comma
         anchor: "center",
     });
     await callTool(session, "patch_table_cell_properties", { ...on, columns: [2], fill: "none" });
+    await callTool(session, "patch_table_cell_properties", {
+        ...on,
+        rows: [2],
+        fill: { pattern: { pattern: "pct50", color: "#FF0000", background: "accent1" } },
+    });
     await callTool(session, "patch_table_cell_borders", { ...on, edges: "outside" });
     await callTool(session, "patch_table_cell_borders", {
         ...on,
@@ -351,6 +356,21 @@ test("a table's columns, merges, cells, rows and look are set, each by the comma
                 },
             },
             { patchCellProperties: { cells: [cell("r0", "c1"), cell("r1", "c1")], properties: { fill: "none" } } },
+            // A slide's table's cell takes any fill a shape does.
+            {
+                patchCellProperties: {
+                    cells: [cell("r1", "c0"), cell("r1", "c1")],
+                    properties: {
+                        fill: {
+                            pattern: {
+                                preset: "pct50",
+                                foreground: { base: { sRgb: { r: 255, g: 0, b: 0 } }, transforms: [] },
+                                background: { base: { scheme: "accent1" }, transforms: [] },
+                            },
+                        },
+                    },
+                },
+            },
             // The whole table where no block is given, in the editor's starting pen.
             { patchCellBorders: { ...whole, edges: "outside", border: line(black) } },
             {

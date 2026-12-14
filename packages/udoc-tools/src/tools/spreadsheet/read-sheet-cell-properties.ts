@@ -1,5 +1,7 @@
 import type {
     Affine,
+    GridPatternType,
+    PaintPresetPattern,
     PaintSRgbColor,
     ResolvedCellProperties,
     ResolvedGridBorderProperties,
@@ -10,6 +12,7 @@ import * as z from "zod";
 
 import { concat, lifted } from "../../box.ts";
 import { ToolError } from "../../error.ts";
+import { fillRead, fromOf, percent } from "../../paint.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
 import { type ToolContext, defineTool } from "../../tool.ts";
 import { type Area, LAST_COLUMN, addressOf, areaOf, columnName, inUse, onSheet, rangeOf } from "./a1.ts";
@@ -53,16 +56,7 @@ const formatOutput = z.object({
         verticalAlign: z.string().describe("`baseline`, `superscript` or `subscript`."),
         color,
     }),
-    fill: z
-        .union([
-            z.string(),
-            z.object({
-                pattern: z.string().describe("The pattern, such as `gray125` or `darkHorizontal`."),
-                color: color.describe("The pattern's ink, `#RRGGBB`."),
-                background: color.describe("What it's drawn over, `#RRGGBB`."),
-            }),
-        ])
-        .describe("`none`, a solid fill's `#RRGGBB`, a pattern, or `gradient`."),
+    fill: fillRead,
     borders: z
         .object({ left: edge, right: edge, top: edge, bottom: edge, diagonalUp: edge, diagonalDown: edge })
         .optional()
@@ -477,7 +471,7 @@ function formatRead({ numberFormat, font, fill, border, alignment }: ResolvedCel
             verticalAlign: font.verticalAlign,
             color: hex(font.color),
         },
-        fill: fillRead(fill),
+        fill: fillOf(fill),
         ...(Object.keys(drawn).length > 0 ? { borders: drawn } : {}),
         alignment: {
             horizontal: alignment.horizontal,
@@ -490,15 +484,48 @@ function formatRead({ numberFormat, font, fill, border, alignment }: ResolvedCel
     };
 }
 
-/** A resolved fill, as a read gives it. */
-function fillRead(fill: ResolvedGridFill): FormatRead["fill"] {
+/**
+ * Excel's patterns, each by the DrawingML preset a fill names it with: the
+ * one tiling the same 8×8 bitmap, `darkGray`'s and `lightTrellis`'s shifted
+ * a pixel or three.
+ */
+export const PRESETS: Partial<Record<GridPatternType, PaintPresetPattern>> = {
+    darkGray: "pct70",
+    mediumGray: "pct50",
+    lightGray: "pct25",
+    gray125: "pct20",
+    gray0625: "pct10",
+    darkHorizontal: "darkHorizontal",
+    darkVertical: "darkVertical",
+    darkDown: "darkDownwardDiagonal",
+    darkUp: "darkUpwardDiagonal",
+    darkGrid: "smallCheckerBoard",
+    darkTrellis: "trellis",
+    lightHorizontal: "lightHorizontal",
+    lightVertical: "lightVertical",
+    lightDown: "lightDownwardDiagonal",
+    lightUp: "lightUpwardDiagonal",
+    lightGrid: "smallGrid",
+    lightTrellis: "pct30",
+};
+
+/** A resolved fill, as a read gives it: as a patch takes it, where it can be said so. */
+function fillOf(fill: ResolvedGridFill): FormatRead["fill"] {
     if (fill === "none") return "none";
     if ("solid" in fill) return hex(fill.solid);
     if ("pattern" in fill) {
         const { pattern, foreground, background } = fill.pattern;
-        return { pattern, color: hex(foreground), background: hex(background) };
+        const preset = PRESETS[pattern];
+        return preset
+            ? { pattern: { pattern: preset, color: hex(foreground), background: hex(background) } }
+            : "pattern";
     }
-    return "gradient";
+    const { kind, degree, left, top, right, bottom, stops } = fill.gradient;
+    const read = stops.map(([position, color]) => ({ color: hex(color), position: percent(position) }));
+    if (kind === "linear") return { gradient: { type: "linear", angle: degree, stops: read } };
+    // Excel's edges close on the point a gradient spreads from as DrawingML's inset rectangle does.
+    const from = fromOf({ left, top, right: 1 - right, bottom: 1 - bottom });
+    return from ? { gradient: { type: "rectangular", from, stops: read } } : "gradient";
 }
 
 /** `color` as `#RRGGBB`. */

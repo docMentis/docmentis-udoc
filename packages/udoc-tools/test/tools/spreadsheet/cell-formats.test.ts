@@ -220,7 +220,7 @@ test("a font's fields are laid one by one and a fill whole, each new pool entry 
         sheet: "Sales",
         range: "C2",
         numberFormat: "0.000",
-        fill: { pattern: "darkGrid", color: "#000000", background: "#FF0000" },
+        fill: { pattern: { pattern: "smallCheckerBoard", color: "#000000", background: "#FF0000" } },
     });
     assert.deepEqual(executed, [
         formatted(
@@ -249,6 +249,54 @@ test("a font's fields are laid one by one and a fill whole, each new pool entry 
             [["C2", "m7"]],
         ),
     ]);
+});
+
+test("a gradient is stretched over each cell, linear or from a corner, and a theme's color follows its theme", async () => {
+    const { session, executed } = workbook({});
+    const given = [
+        { color: "accent1", position: 0 },
+        { color: "#FF0000", position: 100 },
+    ];
+    await callTool(session, "patch_sheet_cell_properties", {
+        sheet: "Sales",
+        range: "A1",
+        fill: { gradient: { type: "linear", angle: 45, stops: given } },
+    });
+    await callTool(session, "patch_sheet_cell_properties", {
+        sheet: "Sales",
+        range: "B1",
+        fill: { gradient: { type: "rectangular", from: "topLeft", stops: given } },
+    });
+    const stops = [
+        { position: 0, color: { value: { theme: 4 }, tint: 0 } },
+        { position: 1, color: RED },
+    ];
+    const edges = { left: 0, top: 0, right: 0, bottom: 0 };
+    assert.deepEqual(executed, [
+        formatted(
+            {
+                fills: [["m1", { gradient: { kind: "linear", degree: 45, ...edges, stops } }]],
+                cellFormats: [["m2", cellFormat({ fill: "m1", apply: { fill: true } })]],
+            },
+            [["A1", "m2"]],
+        ),
+        formatted(
+            {
+                fills: [["m3", { gradient: { kind: "path", degree: 0, ...edges, stops } }]],
+                cellFormats: [["m4", cellFormat({ fill: "m3", apply: { fill: true } })]],
+            },
+            [["B1", "m4"]],
+        ),
+    ]);
+    // A cell's gradient spreads in rectangles, not circles.
+    await assert.rejects(
+        callTool(session, "patch_sheet_cell_properties", {
+            sheet: "Sales",
+            range: "C1",
+            fill: { gradient: { type: "radial", stops: given } },
+        } as never),
+        { code: "invalidRequest" },
+    );
 });
 
 test("borders are laid edge by edge on each cell, the two diagonals sharing one line", async () => {

@@ -15,7 +15,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Affine, Rect, ShapeNode } from "@docmentis/udoc-wasm";
+import type { Affine, PaintFill, Rect, ShapeNode } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { parseSource } from "../../../src/source.ts";
@@ -370,6 +370,30 @@ test("a range reads its slides alone, a hidden one and one on an unnamed layout 
         [4],
     );
     assert.deepEqual(await read({ from: 5 }), []);
+});
+
+test("each slide's background is read as set_slide_background takes it, a picture as its kind", async () => {
+    const solid: PaintFill = { solid: { base: { scheme: "accent1" }, transforms: [] } };
+    const pattern: PaintFill = {
+        pattern: {
+            preset: "smallGrid",
+            foreground: { base: { scheme: "text1" }, transforms: [] },
+            // A theme's color tinted reads as the color it shows.
+            background: { base: { scheme: "background1" }, transforms: [{ lumMod: 50_000 }] },
+        },
+    };
+    const picture = { blip: { blip: { embed: "i1" }, sourceRect: null, mode: { stretch: null } } };
+    const session = slidesSession([
+        { id: "a", background: solid },
+        { id: "b", background: pattern },
+        { id: "c", background: picture as unknown as PaintFill },
+        { id: "d" },
+    ]);
+    const { slides } = await callTool(session, "read_slides", {});
+    assert.deepEqual(
+        slides.map(({ background }) => background),
+        ["accent1", { pattern: { pattern: "smallGrid", color: "text1", background: "#ABCDEF" } }, "picture", undefined],
+    );
 });
 
 test("reading stops short at its size limit, saying where to go on, but always gives a slide", async () => {

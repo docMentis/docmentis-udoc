@@ -28,7 +28,12 @@ export function setTableCellProperties<
             "cell where neither is given, which then take their table's and its style's. Their borders, and what " +
             "else they state of their own, stay. patch_table_cell_properties sets some and keeps the others. Rows and " +
             `columns count from 1, as ${office.reads} gives the table's cells.`,
-        input: z.strictObject({ ...office.address, ...cellsGiven, ...cellProperties, ...office.tracking.input }),
+        input: z.strictObject({
+            ...office.address,
+            ...cellsGiven,
+            ...cellProperties(office.docType),
+            ...office.tracking.input,
+        }),
         output: z.object({ ...tableNow(office).shape, ...office.tracking.output }),
         errors: [...office.errors, "no_cell", "layout_not_ready"],
         readOnly: false,

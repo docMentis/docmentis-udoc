@@ -80,8 +80,22 @@ listed once, by package. Its major and minor version are those of the
 #### Added
 
 - `set_slide_background` gives slides a background of their own: a color, a
-  gradient, or a picture, its bytes in base64. `layout` gives them their
-  layout's again.
+  gradient, a pattern, or a picture, its bytes in base64. `layout` gives them
+  their layout's again. `read_slides` gives the background each slide shows.
+
+#### Changed
+
+- Every tool that sets a fill takes one shape for it, and every read gives a
+  fill back in that shape: a color, `none`, `{ gradient }` (linear at an
+  angle, or radial or rectangular from the center or a corner), `{ pattern }`
+  (one of DrawingML's preset patterns, by name) or `{ picture }`, as what it
+  fills can hold each. `set_shape_fill` and a slide's table's cells now take
+  gradients and patterns, and a sheet's cells gradients and the theme's
+  colors. `read_shape_properties` and `read_sheet_cell_properties` read a
+  gradient and a pattern whole, where they read only its kind before.
+- A sheet cell's pattern is now `{ pattern: { pattern, color, background } }`
+  and named by its DrawingML preset, `pct20` for Excel's `gray125`, in what
+  `patch_sheet_cell_properties` takes and `read_sheet_cell_properties` gives.
 
 ## [0.9.2] - 2026-12-13
 

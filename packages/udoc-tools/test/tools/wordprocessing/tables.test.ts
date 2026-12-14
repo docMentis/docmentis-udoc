@@ -189,6 +189,15 @@ test("a section, a table or a row there isn't is refused, and nothing is edited"
         "no_cell",
         /no column 3/u,
     );
+    // A Word table's cell is shaded in a color, which is all its file keeps.
+    const gradient = {
+        type: "linear",
+        stops: ["#000000", "#FFFFFF"].map((color, i) => ({ color, position: i * 100 })),
+    };
+    await assert.rejects(
+        callTool(session, "patch_table_cell_properties", { ...at, rows: [1], fill: { gradient } } as never),
+        { code: "invalidRequest" },
+    );
     assert.deepEqual(commands, []);
 });
 

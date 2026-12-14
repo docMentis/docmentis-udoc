@@ -8,6 +8,7 @@ import type {
     AutomationRole,
     Comment,
     CommentAt,
+    PaintFill,
     PaintLine,
     ParagraphStyleSummary,
     Rect,
@@ -158,6 +159,8 @@ export interface StandInSlide {
     /** Its slide layout's id: `content`, named `Title and Content`, by default, or `unnamed`, which has no name. */
     layout?: string;
     hidden?: boolean;
+    /** The fill its background shows, where it shows one. */
+    background?: PaintFill;
     /** Its shapes, back to front. */
     shapes?: ShapeNode[];
     /** Its notes' shapes, where it has notes. */
@@ -357,6 +360,7 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
         }),
         slide: (id: string) => ({
             hidden: () => slide(id).hidden ?? false,
+            background: () => slide(id).background ?? null,
             slideLayoutId: () => slide(id).layout ?? "content",
             themePalette: () => PALETTE,
             // A theme's color shaded or tinted paints as this.

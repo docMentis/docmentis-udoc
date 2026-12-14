@@ -127,6 +127,62 @@ test("a line takes what's given over each shape's own, the rest of it kept, all 
     assert.equal(steps.length, 2);
 });
 
+test("a shape is filled with a gradient or a pattern, as a slide's background is, but not a picture", async () => {
+    const { session, commands } = slideOf();
+    const stops = [
+        { color: "#000000", position: 0 },
+        { color: "accent1", position: 100 },
+    ];
+    const at: [{ slide: string }] = [{ slide: "s1" }];
+    await callTool(session, "set_shape_fill", {
+        at,
+        shapes: ["t"],
+        fill: { gradient: { type: "rectangular", from: "bottomLeft", stops } },
+    });
+    await callTool(session, "set_shape_fill", {
+        at,
+        shapes: ["t"],
+        fill: { pattern: { pattern: "pct5", color: "#000000", background: "accent1" } },
+    });
+    const black = { base: { sRgb: { r: 0, g: 0, b: 0 } }, transforms: [] };
+    const accent = { base: { scheme: "accent1" }, transforms: [] };
+    assert.deepEqual(edits(commands), [
+        [
+            { slide: "s1" },
+            {
+                setShapeFill: {
+                    ids: ["t"],
+                    fill: {
+                        gradient: {
+                            stops: [
+                                { position: 0, color: black },
+                                { position: 1, color: accent },
+                            ],
+                            shade: { path: { kind: "rect", fillTo: { left: 0, top: 1, right: 1, bottom: 0 } } },
+                            tileRect: null,
+                            flip: "none",
+                            rotateWithShape: true,
+                        },
+                    },
+                },
+            },
+        ],
+        [
+            { slide: "s1" },
+            {
+                setShapeFill: {
+                    ids: ["t"],
+                    fill: { pattern: { preset: "pct5", foreground: black, background: accent } },
+                },
+            },
+        ],
+    ]);
+    const picture = { picture: { data: "UE5H", mimeType: "image/png" } };
+    await assert.rejects(callTool(session, "set_shape_fill", { at, shapes: ["t"], fill: picture } as never), {
+        code: "invalidRequest",
+    });
+});
+
 test("an outline's shape is a preset's, with the adjust values given, the rest at its defaults", async () => {
     const { session, commands, steps } = slideOf();
     await callTool(session, "set_shape_geometry", {

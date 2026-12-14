@@ -7,6 +7,7 @@ import type {
     GridColor,
     GridFill,
     GridFont,
+    GridPatternType,
     GridStyles,
     GridStylesAddition,
     WasmSession,
@@ -15,18 +16,19 @@ import type {
 import * as z from "zod";
 
 import { execute } from "../../edit.ts";
+import { COLORS, type Fill, color as paintColor, fillInput, FROM } from "../../paint.ts";
 import { ToolError } from "../../error.ts";
 import { type ToolContext, defineTool } from "../../tool.ts";
 import { minting } from "../drawing/table/office.ts";
 import { type Area, addressOf, blockOf } from "./a1.ts";
-import { cellPropertiesOutput, cellPropertiesRead } from "./read-sheet-cell-properties.ts";
+import { PRESETS, cellPropertiesOutput, cellPropertiesRead } from "./read-sheet-cell-properties.ts";
 import { worksheetNamed } from "./read-sheet-cells.ts";
 
-/** A color as a patch takes it, and a read gives it. */
-const color = z
-    .string()
-    .regex(/^#[0-9A-Fa-f]{6}$/u)
-    .describe("`#RRGGBB`.");
+/** A color as a patch takes it: a read gives it as `#RRGGBB`. */
+const color = paintColor.describe(COLORS);
+
+/** The Excel pattern each DrawingML preset of {@link PRESETS} stands for. */
+const PATTERN_OF = new Map(Object.entries(PRESETS).map(([pattern, preset]) => [preset, pattern as GridPatternType]));
 
 /** A border edge's line, as a patch takes it: `null` takes the edge away. */
 const edge = z
@@ -76,39 +78,12 @@ const patch = {
         })
         .optional()
         .describe("The font's fields to set, each laid over the cell's own: those left out are kept."),
-    fill: z
-        .union([
-            z.literal("none"),
-            color,
-            z.strictObject({
-                pattern: z
-                    .enum([
-                        "solid",
-                        "mediumGray",
-                        "darkGray",
-                        "lightGray",
-                        "darkHorizontal",
-                        "darkVertical",
-                        "darkDown",
-                        "darkUp",
-                        "darkGrid",
-                        "darkTrellis",
-                        "lightHorizontal",
-                        "lightVertical",
-                        "lightDown",
-                        "lightUp",
-                        "lightGrid",
-                        "lightTrellis",
-                        "gray125",
-                        "gray0625",
-                    ])
-                    .describe("The pattern."),
-                color: color.describe("The pattern's ink, `#RRGGBB`."),
-                background: color.describe("What it's drawn over, `#RRGGBB`."),
-            }),
-        ])
+    fill: fillInput({ none: true, gradients: ["linear", "rectangular"], patterns: Object.values(PRESETS) })
         .optional()
-        .describe("`none`, a solid fill's `#RRGGBB`, or a pattern: the cell's fill, whole."),
+        .describe(
+            `The cell's fill, whole: a color, ${COLORS} Or \`none\`; \`{ gradient }\`, stretched over each ` +
+                "cell; or `{ pattern }`, one of Excel's, by its DrawingML name.",
+        ),
     borders: z
         .strictObject({ left: edge, right: edge, top: edge, bottom: edge, diagonalUp: edge, diagonalDown: edge })
         .optional()
@@ -167,7 +142,7 @@ export const spreadsheetPatchSheetCellProperties = defineTool({
     description:
         "Sets how a block of a sheet's cells look, as one step to undo, as Excel's Format Cells does: their " +
         "number format, font, fill, borders and alignment, in the fields read_sheet_cell_properties gives, so a value " +
-        "read passes here as it is, but a `gradient` fill. What's given is laid over each cell's own format and the rest kept: a font's " +
+        "read passes here as it is, but a fill read as only the kind it is, `gradient` or `pattern`. What's given is laid over each cell's own format and the rest kept: a font's " +
         "and an alignment's fields one by one, a fill whole, borders edge by edge. A border is each cell's own: " +
         "`bottom` on `A1:D1` underlines each of the four, and a box round a block is its top row's `top`, its " +
         "bottom row's `bottom`, its first column's `left` and its last column's `right`. Each cell keeps its " +
@@ -439,18 +414,57 @@ function borderLine({ style, color: ink }: { style: GridBorderProperties["style"
     return { style, color: gridColor(ink) } satisfies GridBorderProperties;
 }
 
-/** A fill, as the model holds it. */
-function gridFill(fill: NonNullable<Patch["fill"]>): GridFill {
+/** A fill, as the model holds it: a gradient's edges closing where DrawingML's inset rectangle does. */
+function gridFill(fill: Fill): GridFill {
     if (fill === "none") return { pattern: { pattern: "none" } };
     if (typeof fill === "string") return { pattern: { pattern: "solid", foreground: gridColor(fill) } };
+    if ("pattern" in fill) {
+        const { pattern, color: ink, background } = fill.pattern;
+        return {
+            pattern: {
+                pattern: PATTERN_OF.get(pattern)!,
+                foreground: gridColor(ink),
+                background: gridColor(background),
+            },
+        };
+    }
+    if (!("gradient" in fill)) throw new Error("A cell holds no picture.");
+    const { type, angle, from, stops } = fill.gradient;
+    const { left, top, right, bottom } = FROM[from ?? "center"];
     return {
-        pattern: { pattern: fill.pattern, foreground: gridColor(fill.color), background: gridColor(fill.background) },
+        gradient: {
+            kind: type === "linear" ? "linear" : "path",
+            degree: type === "linear" ? (angle ?? 90) : 0,
+            ...(type === "linear"
+                ? { left: 0, top: 0, right: 0, bottom: 0 }
+                : { left, top, right: 1 - right, bottom: 1 - bottom }),
+            stops: [...stops]
+                .sort((a, b) => a.position - b.position)
+                .map((stop) => ({ position: stop.position / 100, color: gridColor(stop.color) })),
+        },
     };
 }
 
-/** `#RRGGBB` as the model holds a color: opaque, `0xAARRGGBB`. */
-export function gridColor(hex: string): GridColor {
-    return { value: { rgb: 0xff_00_00_00 + Number.parseInt(hex.slice(1), 16) }, tint: 0 };
+/** The theme's colors, by the `@theme` index Excel gives each. */
+const THEME_INDEX: Readonly<Record<string, number>> = {
+    background1: 0,
+    text1: 1,
+    background2: 2,
+    text2: 3,
+    accent1: 4,
+    accent2: 5,
+    accent3: 6,
+    accent4: 7,
+    accent5: 8,
+    accent6: 9,
+    hyperlink: 10,
+};
+
+/** A color, `#RRGGBB` or a theme's, as the model holds it: in RGB opaque, `0xAARRGGBB`. */
+export function gridColor(given: string): GridColor {
+    const theme = THEME_INDEX[given];
+    if (theme !== undefined) return { value: { theme }, tint: 0 };
+    return { value: { rgb: 0xff_00_00_00 + Number.parseInt(given.slice(1), 16) }, tint: 0 };
 }
 
 /** `fields` without those left out. */
