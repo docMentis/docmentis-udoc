@@ -84,10 +84,12 @@ equivalent.
    reads in place.
 10. An OpenDocument text document saves as `.docx` and a template as `.dotx`,
     not in its own format. It is laid out as Word lays it out, so a page can
-    break where LibreOffice's doesn't. Its tracked changes show accepted, and
-    its comments don't open yet. A document protected by a password opens
-    once its password is given, and saves as `.docx` protected by the same
-    password; one encrypted to an OpenPGP key doesn't open.
+    break where LibreOffice's doesn't. Its comments open, and its tracked
+    insertions and deletions show as tracked; a tracked change of formatting
+    doesn't, since the file keeps no record of what it changed. A document
+    protected by a password opens once its password is given, and saves as
+    `.docx` protected by the same password; one encrypted to an OpenPGP key
+    doesn't open.
 11. An OpenDocument spreadsheet saves as `.xlsx` and a template as `.xltx`,
     not in its own format. It is laid out as Excel lays it out, so a long
     sheet can break its pages a row away from where LibreOffice does. Its
@@ -97,11 +99,11 @@ equivalent.
     password is given, and saves as `.xlsx` protected by the same password.
 12. An OpenDocument presentation or drawing saves as `.pptx` and a template
     as `.potx`, not in its own format; a drawing opens as a presentation, a
-    slide to a page. Its transitions and animations don't play yet, and its
-    3-D scenes, a picture's crop and a line's hollow ends don't show yet. A
-    hatch is drawn as the nearest PowerPoint pattern. A presentation or a
-    drawing protected by a password opens once its password is given, and
-    saves as `.pptx` protected by the same password.
+    slide to a page. Its transitions and animations play as PowerPoint plays
+    them, without their sounds; its 3-D scenes and a line's hollow ends don't
+    show yet. A hatch is drawn as the nearest PowerPoint pattern. A
+    presentation or a drawing protected by a password opens once its password
+    is given, and saves as `.pptx` protected by the same password.
 13. A schedule opens view only: its tasks in a table beside a Gantt chart,
     whichever program saved it. An `.mpp` from Project 98 or later opens,
     and one protected by a password once its password is given, apart from

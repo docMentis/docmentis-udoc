@@ -36,6 +36,12 @@ listed once, by package. Its major and minor version are those of the
   given, encrypted as LibreOffice encrypts one today or as its older
   versions and OpenOffice.org did, and saves as `.docx`, `.xlsx` or `.pptx`
   protected by the same password.
+- An OpenDocument text document's comments open, and its tracked
+  insertions and deletions show as tracked, where they showed accepted. A
+  presentation's comments open, and its transitions and animations play as
+  PowerPoint plays them, without their sounds. A cropped picture shows
+  cropped, and LibreOffice's fontwork bends its text as PowerPoint's
+  WordArt does, in any OpenDocument file.
 
 ### udoc-viewer and udoc-editor
 

@@ -86,7 +86,7 @@ No commercial license key is needed to get started. Free use requires online aut
 
 Native document formats are processed by the docMentis engine. Media and web integrations use the Viewer's extension mechanism; they do not necessarily support the same document APIs or export capabilities. You can also integrate your own document types and viewers.
 
-Password-protected PDFs, and Word, PowerPoint and Excel files, 97–2003 ones too, are supported. Office 97–2003, RTF and OpenDocument files save in the matching modern Office format. Microsoft Project and Primavera P6 schedules open view only.
+Password-protected PDFs, Word, PowerPoint and Excel files, 97–2003 ones too, and OpenDocument files are supported. Office 97–2003, RTF and OpenDocument files save in the matching modern Office format. Microsoft Project and Primavera P6 schedules open view only.
 
 See the [complete supported-format matrix](https://www.docmentis.com/docs/guide/supported-formats) and [extension API guide](https://www.docmentis.com/docs/guide/extension-documents) for details.
 
