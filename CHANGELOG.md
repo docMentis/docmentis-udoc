@@ -42,6 +42,51 @@ listed once, by package. Its major and minor version are those of the
   PowerPoint plays them, without their sounds. A cropped picture shows
   cropped, and LibreOffice's fontwork bends its text as PowerPoint's
   WordArt does, in any OpenDocument file.
+- The slide command `setSlideBackground` gives slides a fill of their own,
+  or takes it off so their layout's shows again. `setSlideBackgroundImage`
+  fills slides' backgrounds with a picture, and `setShapeFillImage` the
+  selected shapes, the picture brought in with the fill in one undo step.
+  `presentation.model.slide(id).background()` reads the fill a slide shows,
+  its layout's or its master's where it has none of its own, and
+  `presentation.model.image(id).bytes()` and `.contentType()` a picture's
+  file.
+- A schedule's `project.setDateFormat`, `project.setDurationUnit` and
+  `project.setCostFormat` set how its table writes dates, durations and
+  costs, as the View tab's Format does. Its selection's properties give
+  `cells`, the focus row's cell in every column, hidden ones too, each with
+  the progress bar, check or pill the table draws in it.
+
+#### Changed
+
+- A schedule's Gantt has taller rows, task bars with rounded corners, and
+  baselines with round ends, tinted from their bar's color. A summary is a
+  thin grey pill, and links turn round corners. The selection's frame is
+  rounded as its bar is, and takes in the bar's baseline, where it ran over
+  it.
+
+#### Fixed
+
+- A document with a paragraph whose lines are exactly no height in a table
+  cell, as an OpenDocument text document can hold, opens. Laying it out
+  asked for more and more pages until memory ran out.
+- A workbook cell's gradient fill draws, linear at its angle or out in
+  rectangles from its center or a corner, stretched over each cell, or over
+  a merged range whole. It drew nothing.
+- More of an OpenDocument file draws as LibreOffice draws it. Shape text in
+  the automatic color is white or black against what's behind it, a picture
+  fill included, and text takes the color its own style sets, automatic or
+  not, over one it inherits. An axial gradient's colors are the right way
+  round. A spreadsheet keeps more of its cells' number formats, a General
+  cell's color and text, a format's fill character (`*`) and blank digits
+  (`?`), justified and distributed alignment, an indent's width, and the
+  gridlines its settings show. A text document numbers its footnotes and
+  endnotes as it sets them, draws a page's footnote separator, starts a
+  page at a section that names a page style, and grows a header or a footer
+  into its spacing where it lets it. A list's number takes the style of text
+  covering its whole paragraph.
+- Text or a paragraph in a Word document (`.docx`) given no shading over one
+  it would otherwise take on, as a list's number over its paragraph's, saves
+  with none. The saved file showed the shading underneath.
 
 ### udoc-viewer and udoc-editor
 
