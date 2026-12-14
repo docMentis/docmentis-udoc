@@ -54,7 +54,7 @@
     },
     "dependencies": {
         "@docmentis/udoc-tools": "0.9.2",
-        "@docmentis/udoc-wasm": "0.9.2"
+        "@docmentis/udoc-wasm": "0.9.3"
     },
     "devDependencies": {
         "@videojs/dash-video": "10.9.0",
