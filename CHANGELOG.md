@@ -30,7 +30,8 @@ listed once, by package. Its major and minor version are those of the
   with the time, shows every duration in one unit, from minutes to months,
   work keeping hours, and writes costs whole or compact (`$1.2K`, `$3.4M`).
   % Complete draws a progress bar beside its percent, and Status sits on a
-  grey, blue or green pill.
+  grey, blue or green pill, in the table and the Details panel alike, which
+  leaves a No out.
 
 ### udoc-viewer and udoc-editor
 

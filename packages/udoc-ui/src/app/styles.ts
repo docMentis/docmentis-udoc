@@ -4122,6 +4122,46 @@ export const uiStyles = css`
         margin: 0;
         overflow-wrap: anywhere;
     }
+    /* A percent's progress bar before its text, as the table draws it: 40px
+       wide, 4px tall, its done part in the color the cell gives. */
+    .udoc-ui-root .udoc-details-panel__progress {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .udoc-ui-root .udoc-details-panel__bar {
+        flex: none;
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        overflow: hidden;
+        background: var(--udoc-color-outline-variant);
+    }
+    .udoc-ui-root .udoc-details-panel__bar > span {
+        display: block;
+        height: 100%;
+        border-radius: 2px;
+    }
+    /* A flag's Yes, as a check in the panel's text color. */
+    .udoc-ui-root .udoc-details-panel__check {
+        display: inline-flex;
+        width: 16px;
+        height: 16px;
+        vertical-align: middle;
+    }
+    .udoc-ui-root .udoc-details-panel__check svg {
+        width: 100%;
+        height: 100%;
+    }
+    /* A status on its pill, in the color the cell gives: a light tint, so the
+       text on it stays dark in either theme, as in the table. */
+    .udoc-ui-root .udoc-details-panel__pill {
+        display: inline-block;
+        padding: 0 6px;
+        border-radius: 9px;
+        line-height: 18px;
+        color: #262626;
+    }
 
     /* =========================================================================
    Data panel (the right panel's Data tab): what acts on all the data, then a
