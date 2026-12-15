@@ -135,6 +135,14 @@ document of a type the agent has been briefed on.
 `agentBriefing`'s `files` says the host opens and saves documents, so the
 briefing doesn't say the agent can't.
 
+### The name
+
+A client shows a server, and names its tools, by what the person called it as
+they set it up, which is what the setup instructions say: `docMentis`, not
+`docmentis`, which reads as a misspelling of "documentis". The server gives the
+same name. `udoc`, the CLI's, is easier to type, so `instructions` say it means
+the server too. Otherwise an agent asked to "use udoc" may look for the command.
+
 ### Results
 
 - Text and image blocks go as they are.

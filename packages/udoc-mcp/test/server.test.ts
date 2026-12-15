@@ -62,6 +62,14 @@ for (const [version, mode] of Object.entries(PROTOCOLS)) {
         assert.ok(JSON.stringify(before.tools).length < 12_000, "the list is small enough for every client to load");
     });
 
+    test(`${version}: the server goes by both names a person may ask for it by`, async (t) => {
+        const { client } = await connected(t, mode);
+        assert.equal(client.getServerVersion()?.name, "docMentis");
+        const instructions = client.getInstructions() ?? "";
+        assert.match(instructions, /^docMentis, also called udoc,/);
+        assert.ok(instructions.length < 4096, "Claude Code cuts them off there");
+    });
+
     test(`${version}: an edit is signed with the client's name`, async (t) => {
         const { sessions, call, open } = await connected(t, mode);
         const { document } = await open();

@@ -6,6 +6,14 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-mcp
+
+#### Changed
+
+- The server gives its name as `docMentis`, as its setup instructions now do,
+  and tells the agent it's also called udoc, so a person can ask for it by
+  either. A server set up under another name keeps it.
+
 ## [0.9.4] - 2026-12-15
 
 Built on `@docmentis/udoc-wasm` 0.9.4.
