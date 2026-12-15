@@ -116,6 +116,23 @@ A client may go while the host is asked. A reset of its connection is heard, whe
 unheard it would end the process, and one already gone is never taken into a
 collaboration, which would wait on it to leave for good.
 
+## The command
+
+The `udoc-server` command is a host with no users, so its `authorize` (`own-origin.ts`)
+allows everything but a write, any access that isn't a `read`, from a web page of another
+origin. A browser lets any page send an upload, or open a WebSocket, to any server it
+reaches, one on loopback too, and keeps from the page only the answers it may not read.
+So reads need no check, and a client that sends no `Origin` is no browser.
+
+The server's own origin is the one its request's `Host` names, or the one `--origin`
+gives, and then no other. A proxy that rewrites `Host` needs it given: Chrome marks a
+`fetch` with `Sec-Fetch-Site` and a WebSocket with nothing, so a join by the server's own
+page through such a proxy looks just like another site's. A denial is logged with both
+origins, since whoever runs the server is the one who can tell.
+
+`Host` alone doesn't stop a page whose own name was made to resolve to the server (DNS
+rebinding), which is of the origin it names. `--origin` stops its writes.
+
 ## Limits
 
 - **A join is asked once.** Access taken away later holds until the client's connection
@@ -173,13 +190,10 @@ have the document open.
 - Shockwave on `authorize`. It still guards udoc-server with a gate of its own, by URL.
 - Closing a client's connection when its access ends, and a client that joins to read
   alone. Only the server can do either, and each would add to the types here.
-- An `Origin` check in the `udoc-server` command, which passes no `authorize`. Any page
-  open in a browser on the same machine can send it an upload, or join a document whose
-  id it knows. Refusing an `Origin` that isn't the server's own would stop both; behind a
-  proxy that rewrites `Host`, the command would have to be told its own origin.
 
 ## Tests
 
 `udoc-server`'s own tests ask for each row of the table on a fake session, allowed and
 denied, and give the answers the server can't read, a limit it doesn't know among them;
-join denied, and leave while the host is asked.
+join denied, and leave while the host is asked; and write from pages of other origins
+under the command's `authorize`.

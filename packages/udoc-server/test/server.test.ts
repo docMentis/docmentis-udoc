@@ -42,6 +42,7 @@ import type {
 
 import type { Access, Authorization } from "../src/authorize.ts";
 import type { Engine } from "../src/engine.ts";
+import { ownOriginWrites } from "../src/own-origin.ts";
 import { serverOn } from "../src/server.ts";
 import type { UDocServerOptions } from "../src/server.ts";
 import { DirectoryDocumentStore } from "../src/store.ts";
@@ -1792,4 +1793,54 @@ test("a client gone before it is let in ends nothing and leaves nothing held", a
         assert.equal((await request("GET", `/documents/${id}/layout/page-count`)).status, 200);
         await until(() => udoc.opened.every(({ session }) => session.isClosed));
     }
+});
+
+test("the command's server lets no page of another origin write, its own told by Host or by name", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const logged = t.mock.method(console, "error", () => {});
+    /** How a server whose origin is `named` answers an upload, a read and a join from a page of each origin. */
+    const answers = async (named: string, from: (origin: string) => (string | undefined)[]) => {
+        const { origin, base, request, upload, close } = await serve(t, directory, {
+            authorize: ownOriginWrites(named),
+        });
+        const id = await upload();
+        const answered: unknown[] = [];
+        for (const page of from(origin)) {
+            const headers = page === undefined ? undefined : { origin: page };
+            const socket = new WebSocket(
+                `${base.replace("http:", "ws:")}/documents/${id}/collaboration`,
+                (headers ? { headers } : undefined) as unknown as string[],
+            );
+            const joined = new Promise((resolve) => {
+                socket.addEventListener("close", ({ code }) => resolve(code));
+                // Let in, it is there to be heard; refused, it is closed at once.
+                socket.addEventListener("open", () => {
+                    socket.send(new Uint8Array([JOIN, ...bytesOf("[]")]));
+                });
+                socket.addEventListener("message", () => resolve("joined"));
+            });
+            answered.push([
+                (await request("POST", "/documents", "pdf", headers)).status,
+                (await request("GET", `/documents/${id}/original`, undefined, headers)).status,
+                await joined,
+            ]);
+            socket.close();
+        }
+        await close();
+        return answered;
+    };
+    const allowed = [201, 200, "joined"];
+    const denied = [403, 200, 4005];
+
+    assert.deepEqual(
+        await answers("", (own) => [undefined, own, "https://elsewhere.test", own.replace(/\d+$/, "1"), "null"]),
+        [allowed, allowed, denied, denied, denied],
+    );
+    assert.match(String(logged.mock.calls[0]?.arguments[0]), /"https:\/\/elsewhere\.test".*give --origin/);
+    // Named, it is that one alone: a proxy's, whatever Host it sends on.
+    assert.deepEqual(await answers("https://docs.example.com", (own) => [undefined, "https://docs.example.com", own]), [
+        allowed,
+        allowed,
+        denied,
+    ]);
 });

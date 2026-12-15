@@ -302,18 +302,23 @@ const udoc = createUDocServer({
 - It is asked on every request, and opening a document makes many, so keep it quick. A collaboration is asked for once, when a client joins, so access you take away lasts until the client's connection ends.
 - The Viewer and the Editor send your cookies to a Server on the page's own origin, and have no option to send a header. Browsers let any site open a WebSocket to yours, so make a session cookie `SameSite`, or check `request.headers.origin`.
 
-The standalone service has no `authorize`: whatever reaches it is allowed.
+### Run the standalone service
+
+The standalone service takes no `authorize`, and knows no users: it allows whatever reaches it, except a write from a web page of another origin. Any page open in a browser that reaches the service could otherwise upload to it, or join a document whose id it knows. An upload, an edit or a join whose `Origin` isn't the service's own is refused, with `403` or the close code `4005`, and logged; a client that isn't a browser sends no `Origin`.
+
+Its own origin is the one the request's `Host` header names. Behind a proxy that changes that header, as nginx does by default, have the proxy pass it on (`proxy_set_header Host $http_host;`) or give `--origin`.
 
 The standalone executable accepts command-line configuration and a TOML configuration file, whose keys are the flags' names:
 
-| Flag                    | TOML key          | Default       | Purpose                                                        |
-| ----------------------- | ----------------- | ------------- | -------------------------------------------------------------- |
-| `-p`, `--port <n>`      | `port`            | `8080`        | The port to listen on                                          |
-| `--host <address>`      | `host`            | `127.0.0.1`   | The address to bind                                            |
-| `--data-dir <path>`     | `data-dir`        | `./udoc-data` | Where documents are kept; in a TOML file, relative to the file |
-| `--session-timeout <s>` | `session-timeout` | `300`         | Seconds a document's session stays open with no request        |
-| `--session-pool <n>`    | `session-pool`    | `32`          | How many sessions stay open once their requests finish         |
-| `--config <path>`       |                   |               | The TOML file; a flag given as well overrides its key          |
+| Flag                    | TOML key          | Default       | Purpose                                                                      |
+| ----------------------- | ----------------- | ------------- | ---------------------------------------------------------------------------- |
+| `-p`, `--port <n>`      | `port`            | `8080`        | The port to listen on                                                        |
+| `--host <address>`      | `host`            | `127.0.0.1`   | The address to bind                                                          |
+| `--origin <origin>`     | `origin`          | `Host`'s      | The origin browsers reach the service at, such as `https://docs.example.com` |
+| `--data-dir <path>`     | `data-dir`        | `./udoc-data` | Where documents are kept; in a TOML file, relative to the file               |
+| `--session-timeout <s>` | `session-timeout` | `300`         | Seconds a document's session stays open with no request                      |
+| `--session-pool <n>`    | `session-pool`    | `32`          | How many sessions stay open once their requests finish                       |
+| `--config <path>`       |                   |               | The TOML file; a flag given as well overrides its key                        |
 
 ```toml
 host = "127.0.0.1"

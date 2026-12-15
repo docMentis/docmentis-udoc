@@ -16,6 +16,8 @@ import { parse } from "smol-toml";
 export interface Settings {
     port: number;
     host: string;
+    /** The origin browsers reach the server at; empty to take it from each request's `Host`. */
+    origin: string;
     /** Absolute. */
     dataDir: string;
     /** In seconds. */
@@ -24,7 +26,7 @@ export interface Settings {
 }
 
 /** A setting's name: its flag's, without the dashes, and its key in a config file. */
-export type SettingName = "port" | "host" | "data-dir" | "session-timeout" | "session-pool";
+export type SettingName = "port" | "host" | "origin" | "data-dir" | "session-timeout" | "session-pool";
 
 /** The settings as given — a flag's text, a config file's value — before they are checked. */
 export type GivenSettings = Partial<Record<SettingName, unknown>>;
@@ -32,6 +34,7 @@ export type GivenSettings = Partial<Record<SettingName, unknown>>;
 const DEFAULTS = {
     port: 8080,
     host: "127.0.0.1",
+    origin: "",
     "data-dir": "udoc-data",
     "session-timeout": 300,
     "session-pool": 32,
@@ -84,6 +87,7 @@ export function settingsOf(
     return {
         port: wholeNumber(...pick("port"), 0, 65535),
         host: text(...pick("host")),
+        origin: originOrNone(...pick("origin")),
         dataDir: resolve(text(...pick("data-dir"))),
         sessionTimeout: wholeNumber(...pick("session-timeout"), 1),
         sessionPool: wholeNumber(...pick("session-pool"), 1),
@@ -112,4 +116,12 @@ function text(where: string, value: unknown): string {
         throw new Error(`${where} takes a non-empty string, got ${JSON.stringify(value)}`);
     }
     return value;
+}
+
+/** An origin as a browser writes it, so it can be compared as it is: no path, not even a `/`. */
+function originOrNone(where: string, value: unknown): string {
+    if (value === "" || (typeof value === "string" && URL.canParse(value) && new URL(value).origin === value)) {
+        return value;
+    }
+    throw new Error(`${where} takes an origin such as "https://docs.example.com", got ${JSON.stringify(value)}`);
 }

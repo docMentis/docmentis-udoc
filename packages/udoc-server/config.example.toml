@@ -12,6 +12,11 @@
 # so put it behind whatever authenticates your users before exposing it.
 host = "127.0.0.1"
 
+# The origin browsers reach the server at, such as "https://docs.example.com". A
+# web page of any other can't change anything here. Empty, it is the one each
+# request's Host header names: set it behind a proxy that changes that header.
+origin = ""
+
 # The port to listen on.
 port = 8080
 

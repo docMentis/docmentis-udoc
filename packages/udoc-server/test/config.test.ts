@@ -29,6 +29,7 @@ test("each setting comes from its flag, else the config file, else its default",
     assert.deepEqual(settingsOf({}), {
         port: 8080,
         host: "127.0.0.1",
+        origin: "",
         dataDir: resolve("udoc-data"),
         sessionTimeout: 300,
         sessionPool: 32,
@@ -36,14 +37,20 @@ test("each setting comes from its flag, else the config file, else its default",
 
     const path = await configFile(
         t,
-        ["# the server's settings", 'host = "0.0.0.0"', "port = 9000", 'data-dir = "docs"', "session-pool = 4"].join(
-            "\n",
-        ),
+        [
+            "# the server's settings",
+            'host = "0.0.0.0"',
+            'origin = "https://docs.example.com"',
+            "port = 9000",
+            'data-dir = "docs"',
+            "session-pool = 4",
+        ].join("\n"),
     );
     const file = await readConfigFile(path);
     assert.deepEqual(settingsOf({ port: "9100" }, file, path), {
         port: 9100,
         host: "0.0.0.0",
+        origin: "https://docs.example.com",
         // Relative to the file that names it, not to where the server starts.
         dataDir: join(path, "..", "docs"),
         sessionTimeout: 300,
@@ -73,6 +80,9 @@ test("what a config file or flag shouldn't say is refused, naming where it was s
         ["session-pool = 0", /server\.toml: session-pool takes a whole number of at least 1, got 0/],
         ["session-timeout = 1.5", /server\.toml: session-timeout takes a whole number of at least 1, got 1.5/],
         ["host = 1", /server\.toml: host takes a non-empty string, got 1/],
+        ['origin = "docs.example.com"', /server\.toml: origin takes an origin such as .*, got "docs\.example\.com"/],
+        // As no browser writes it, so it would match none.
+        ['origin = "https://docs.example.com/"', /server\.toml: origin takes an origin such as /],
         ["port = ", /server\.toml: /],
     ];
     for (const [toml, refusal] of refusals) {

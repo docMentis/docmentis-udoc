@@ -6,7 +6,8 @@
 // opened — an upload's, and each reopen of a kept document. With a key,
 // `UDOC_DISABLE_TELEMETRY` stops usage being reported. It listens on
 // loopback unless told otherwise, because nothing in front of it checks who is
-// asking. Its settings come from its flags, over a TOML config file given with
+// asking; it checks itself only that no other site's page writes
+// (`own-origin.ts`). Its settings come from its flags, over a TOML config file given with
 // `--config` (see `config.ts`). It is the server's host: its own HTTP server
 // hands the server each request and upgrade, and answers any the server's
 // routes don't have with a 404.
@@ -20,11 +21,13 @@ import { engineOptionsFromEnvironment } from "@docmentis/udoc-node/internal";
 
 import { readConfigFile, settingsOf } from "./config.ts";
 import { failureReply, notFound, refuseUpgrade, writeReply } from "./http.ts";
+import { ownOriginWrites } from "./own-origin.ts";
 import { createUDocServer } from "./server.ts";
 import { DirectoryDocumentStore } from "./store.ts";
 
 const USAGE = `Usage: udoc-server [--config <path>] [--port <n>] [--host <address>]
-                   [--data-dir <path>] [--session-timeout <seconds>] [--session-pool <n>]
+                   [--origin <origin>] [--data-dir <path>]
+                   [--session-timeout <seconds>] [--session-pool <n>]
 
       --config <path>         a TOML file of settings: each flag below is a key of
                               the same name (port = 8080, data-dir = "docs", …),
@@ -32,6 +35,10 @@ const USAGE = `Usage: udoc-server [--config <path>] [--port <n>] [--host <addres
                               data-dir in the file is relative to the file.
   -p, --port <n>              port to listen on (default 8080)
       --host <address>        address to bind (default 127.0.0.1)
+      --origin <origin>       the origin browsers reach the server at, such as
+                              https://docs.example.com: web pages of any other
+                              can't change anything. Needed behind a proxy that
+                              changes the Host header (default: the request's Host)
       --data-dir <path>       where documents are kept (default ./udoc-data)
       --session-timeout <s>   close a document's session after this long with no
                               request for it (default 300)
@@ -54,6 +61,7 @@ async function main(): Promise<void> {
             config: { type: "string" },
             port: { type: "string", short: "p" },
             host: { type: "string" },
+            origin: { type: "string" },
             "data-dir": { type: "string" },
             "session-timeout": { type: "string" },
             "session-pool": { type: "string" },
@@ -66,7 +74,7 @@ async function main(): Promise<void> {
     }
     const { config, ...flags } = values;
     const configPath = config === undefined ? undefined : resolve(config);
-    const { port, host, dataDir, sessionTimeout, sessionPool } = settingsOf(
+    const { port, host, origin, dataDir, sessionTimeout, sessionPool } = settingsOf(
         flags,
         configPath === undefined ? {} : await readConfigFile(configPath),
         configPath,
@@ -75,6 +83,7 @@ async function main(): Promise<void> {
     const server = createUDocServer({
         ...engineOptionsFromEnvironment(process.env),
         store: new DirectoryDocumentStore(dataDir),
+        authorize: ownOriginWrites(origin),
         sessionTimeoutMs: sessionTimeout * 1000,
         sessionPool,
     });

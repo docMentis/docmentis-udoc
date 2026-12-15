@@ -28,6 +28,17 @@ listed once, by package. Its major and minor version are those of the
   `{ effect: "deny", code }`, answered `401`, `403` or `404`. A collaboration
   it denies is closed with `4004`, `4005` or `4000`, after which an editor
   doesn't rejoin. Without it, every request is allowed, as before.
+- The `udoc-server` command's `--origin`, and `origin` in its config file: the
+  origin browsers reach it at.
+
+#### Changed
+
+- The `udoc-server` command refuses an upload, an edit or a join from a web
+  page of another origin, by the `Origin` a browser sends: any page open on
+  the same machine could make one. Its own origin is the one the request's
+  `Host` names. Behind a proxy that changes `Host`, as nginx does by default,
+  have the proxy pass it on or give `--origin`, or the service's own pages are
+  refused too. A server embedded with `createUDocServer` isn't changed.
 
 #### Fixed
 

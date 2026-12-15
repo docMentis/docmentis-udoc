@@ -81,7 +81,8 @@ the packages here call through — is documented with the engine, not here.
   udoc-server asks its host whether a request may do what it asks, and why not a gate
   in front; the access each route asks for, the typed answer, refused where the
   server doesn't wholly understand it, and how a refusal reaches a request and a
-  collaboration; its limits; and, not built, what redaction by who is reading needs.
+  collaboration; the command's, which keeps other sites' pages from writing; its
+  limits; and, not built, what redaction by who is reading needs.
 
 ### Tools
 
