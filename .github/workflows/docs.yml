@@ -21,12 +21,11 @@ concurrency:
     group: pages
     cancel-in-progress: false
 
+# The deploy is a job of its own so that it finds the artifact the build
+# uploaded, and a re-run of a failed deploy doesn't upload a second one.
 jobs:
-    deploy:
+    build:
         runs-on: ubuntu-latest
-        environment:
-            name: github-pages
-            url: ${{ steps.deployment.outputs.page_url }}
         steps:
             - uses: actions/checkout@v7
             - uses: actions/setup-node@v7
@@ -40,5 +39,13 @@ jobs:
             - uses: actions/upload-pages-artifact@v5
               with:
                   path: packages/udoc-docs/dist
+
+    deploy:
+        needs: build
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
             - id: deployment
               uses: actions/deploy-pages@v5
