@@ -14,6 +14,9 @@ listed once, by package. Its major and minor version are those of the
   up to a second, so its first slide plays in them. Text an animation brings
   in a word at a time showed words cut off or missing where a font landed
   just after the show started.
+- A shape wider or taller than the slide that a motion path pans across it,
+  as a panorama is, is drawn whole in a slide show. It showed a gap where its
+  far end should have been.
 
 ### udoc-editor
 
