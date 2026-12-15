@@ -405,8 +405,9 @@ export const editorStyles = css`
 
     /* The Fill dialog's, beyond the page-settings dialog's: wider, for its
    footer's four buttons, its color pickers opening over its edge; Linear and
-   Radial filling their row; the preview; the gradient's stops along a bar of
-   its ramp, the edited one ringed; the pattern gallery, the picked one ringed;
+   Radial filling their row, and a number field no more than its number; the
+   preview; the gradient's stops on a bar of its ramp, the edited one ringed,
+   and Add Stop at their row's end; the pattern gallery, the picked one ringed;
    the picture's file name; and Reset and Apply to All at the footer's start,
    Apply greyed until there is a fill to apply. */
     .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__dialog {
@@ -419,8 +420,17 @@ export const editorStyles = css`
         flex: 1 1 0;
     }
 
+    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__row > .udoc-page-modal__dims {
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__input {
+        width: 72px;
+    }
+
     .udoc-ui-root .udoc-fill-dialog__preview {
-        height: 72px;
+        height: 96px;
         margin-top: 12px;
         border: 1px solid var(--udoc-color-outline-variant);
         border-radius: 6px;
@@ -428,29 +438,66 @@ export const editorStyles = css`
 
     .udoc-ui-root .udoc-fill-dialog__stops {
         position: relative;
-        height: 16px;
-        margin: 14px 6px 22px;
+        height: 24px;
+        margin: 18px 9px 16px;
         border: 1px solid var(--udoc-color-outline-variant);
-        border-radius: 3px;
+        border-radius: 6px;
+        cursor: copy;
+        touch-action: none;
     }
 
+    /* On the ramp, in its own color there: ringed white and dark, as the color
+   picker's thumbs are, to show on any. */
     .udoc-ui-root .udoc-fill-dialog__stop {
         position: absolute;
-        top: calc(100% + 3px);
-        width: 12px;
-        height: 12px;
-        margin-left: -6px;
+        top: 50%;
+        width: 18px;
+        height: 18px;
         padding: 0;
-        border: 1px solid var(--udoc-color-outline);
-        border-radius: 2px;
+        border: 2px solid #fff;
+        border-radius: 50%;
         background: var(--swatch-color);
-        cursor: pointer;
+        box-shadow:
+            0 0 0 1px rgba(0, 0, 0, 0.35),
+            inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+        transform: translate(-50%, -50%);
+        cursor: ew-resize;
     }
 
-    .udoc-ui-root .udoc-fill-dialog__stop[aria-pressed="true"],
+    /* Held from the bar's whole height, so a press just off it adds no other. */
+    .udoc-ui-root .udoc-fill-dialog__stop::before {
+        content: "";
+        position: absolute;
+        inset: -6px -4px;
+    }
+
+    /* Over the others, to be dragged off one it sits on. */
+    .udoc-ui-root .udoc-fill-dialog__stop--selected {
+        z-index: 1;
+    }
+
+    /* Its ring is lost on a ramp of the ring's color, so it's pointed at too,
+   from under the bar. */
+    .udoc-ui-root .udoc-fill-dialog__stop--selected::after {
+        content: "";
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 50%;
+        border: 5px solid transparent;
+        border-top: none;
+        border-bottom-color: var(--udoc-color-primary);
+        transform: translateX(-50%);
+    }
+
+    /* The stop named twice, to outweigh the root's no outline on a pressed control. */
+    .udoc-ui-root .udoc-fill-dialog__stop.udoc-fill-dialog__stop--selected,
     .udoc-ui-root .udoc-fill-dialog__pattern[aria-checked="true"] {
         outline: 2px solid var(--udoc-color-primary);
         outline-offset: 1px;
+    }
+
+    .udoc-ui-root .udoc-fill-dialog__add {
+        margin-left: auto;
     }
 
     .udoc-ui-root .udoc-fill-dialog__patterns {
@@ -460,12 +507,16 @@ export const editorStyles = css`
         margin-top: 12px;
     }
 
-    /* The direction tiles, a row's control, sit under its label as the others do. */
+    /* The direction tiles, a row's control, sit under its label as the others do,
+   and wrap where the dialog is narrow. */
     .udoc-ui-root .udoc-page-modal__dims > .udoc-fill-dialog__patterns {
+        display: flex;
+        flex-wrap: wrap;
         margin-top: 0;
     }
 
     .udoc-ui-root .udoc-fill-dialog__pattern {
+        width: 28px;
         height: 28px;
         padding: 0;
         border: 1px solid var(--udoc-color-outline-variant);

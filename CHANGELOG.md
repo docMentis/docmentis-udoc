@@ -6,6 +6,17 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-editor
+
+#### Changed
+
+- The Fill dialog's gradient stops sit on a larger bar and are dragged along
+  it, or moved with the arrow keys and removed with Delete. Clicking the bar
+  adds a stop there. A stop added there or by Add Stop takes the color the
+  gradient has at that point, where it repeated the color of the stop before
+  it. A linear gradient's direction is picked from eight tiles, beside the
+  box for any other angle.
+
 ### udoc-demo
 
 #### Added

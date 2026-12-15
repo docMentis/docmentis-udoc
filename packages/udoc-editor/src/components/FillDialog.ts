@@ -9,6 +9,7 @@
 
 import type { PaintColor, PaintFill, PaintPresetPattern, PaintRelativeRect } from "@docmentis/udoc-wasm";
 import {
+    applyPaintBar,
     buildPaintPanel,
     createDropdownButton,
     ICON_CLEAR,
@@ -17,8 +18,9 @@ import {
     on,
     paintSwatch,
 } from "@docmentis/udoc-ui/internal";
-import type { ThemeSwatch } from "@docmentis/udoc-ui/internal";
+import type { DropdownButton, ThemeSwatch } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
+import { colorOpacity, withOpacity } from "../opacity.js";
 import { drawingColorOf, paintToDrawingColor } from "../paint.js";
 import type { ShownFill } from "../worker/protocol.js";
 
@@ -78,6 +80,21 @@ const MAX_STOPS = 10;
 
 /** A radial gradient spreads from the target's center. */
 const CENTER = { left: 0.5, top: 0.5, right: 0.5, bottom: 0.5 };
+
+/** The angles a linear gradient's tiles offer, the way each runs: clockwise from left to right. */
+const ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
+
+/** How far each key moves a stop, in percent. */
+const STOP_KEYS: Partial<Record<string, number>> = {
+    ArrowLeft: -1,
+    ArrowDown: -1,
+    ArrowRight: 1,
+    ArrowUp: 1,
+    PageDown: -10,
+    PageUp: 10,
+    Home: -100,
+    End: 100,
+};
 
 /** The points a radial or rectangular gradient spreads from, each as the inset rectangle closing on it. */
 const DIRECTIONS = [
@@ -257,6 +274,26 @@ function focusOf(rect: PaintRelativeRect): [number, number] {
     return [(rect.left + 1 - rect.right) / 2, (rect.top + 1 - rect.bottom) / 2];
 }
 
+/**
+ * The color a gradient of `stops` has at `position`, so a stop added there
+ * leaves it as it was: the stop's own where one color runs through it, a
+ * theme's kept, else the mix of the stops either side.
+ */
+function colorAt(stops: readonly Stop[], position: number): Paint {
+    const next = stops.findIndex((stop) => stop.position > position);
+    const after = stops[next];
+    const before = stops[(after ? next : stops.length) - 1];
+    if (!before) return after!;
+    if (!after) return before;
+    const t = (position - before.position) / (after.position - before.position);
+    const [from, to] = [colorOpacity(before.color), colorOpacity(after.color)];
+    if (t === 0 || (before.hex === after.hex && from === to)) return before;
+    const channel = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16);
+    const mix = (at: number) => Math.round(channel(before.hex, at) * (1 - t) + channel(after.hex, at) * t);
+    const hex = `#${[1, 3, 5].map((at) => mix(at).toString(16).padStart(2, "0")).join("")}`;
+    return { color: withOpacity(drawingColorOf(hex), from * (1 - t) + to * t), hex };
+}
+
 /** Whether `#rrggbb` is light: past the middle in perceived brightness. */
 function isLight(hex: string): boolean {
     const rgb = parseInt(hex.slice(1), 16);
@@ -330,6 +367,14 @@ function numberField(label: string, value: number, min: number, max: number): HT
 function numberIn(input: HTMLInputElement, min: number, max: number, fallback: number): number {
     const n = Number(input.value);
     return Number.isFinite(n) && input.value.trim() !== "" ? Math.min(max, Math.max(min, n)) : fallback;
+}
+
+/** The unit after a number field. */
+function unitLabel(unit: string): HTMLSpanElement {
+    const el = document.createElement("span");
+    el.className = "udoc-page-modal__unit-label";
+    el.textContent = unit;
+    return el;
 }
 
 /** A footer button in the page-settings dialog's secondary style. */
@@ -499,7 +544,7 @@ export function createFillDialog(i18n: I18n) {
     }
 
     /** A color dropdown showing `paint`, picking another into `onPick`. */
-    function colorButton(label: string, paint: Paint, onPick: (paint: Paint) => void): HTMLElement {
+    function colorDropdown(label: string, paint: Paint, onPick: (paint: Paint) => void): DropdownButton {
         const dd = createDropdownButton(
             { icon: paintSwatch(ICON_FILL, { kind: "solid", hex: paint.hex }), label },
             {
@@ -526,6 +571,12 @@ export function createFillDialog(i18n: I18n) {
                     }),
             },
         );
+        return dd;
+    }
+
+    /** A {@link colorDropdown} of the body as drawn, gone as it's drawn again. */
+    function colorButton(label: string, paint: Paint, onPick: (paint: Paint) => void): HTMLElement {
+        const dd = colorDropdown(label, paint, onPick);
         dropdowns.push(dd);
         return dd.el;
     }
@@ -546,6 +597,13 @@ export function createFillDialog(i18n: I18n) {
         return `radial-gradient(circle farthest-corner at ${x * 100}% ${y * 100}%, ${ramp()})`;
     }
 
+    /** The gradient running along `along`, as a CSS image. */
+    function linearImage(along: number): string {
+        if (target?.stretched) return stretchedImage(stops, along, null);
+        // `a:lin`'s 0° runs left to right, CSS's bottom to top.
+        return `linear-gradient(${along + 90}deg, ${ramp()})`;
+    }
+
     /** Paint the preview with the fill chosen, and let Apply give it only once there is one. */
     function paintPreview(): void {
         preview.style.background =
@@ -554,10 +612,7 @@ export function createFillDialog(i18n: I18n) {
                 : kind === "gradient"
                   ? radial
                       ? pathImage(fillTo)
-                      : target?.stretched
-                        ? stretchedImage(stops, angle, null)
-                        : // `a:lin`'s 0° runs left to right, CSS's bottom to top.
-                          `linear-gradient(${angle + 90}deg, ${ramp()})`
+                      : linearImage(angle)
                   : kind === "pattern"
                     ? `${hatchImage(preset, foreground.hex, background.hex)} 0 0 / 16px 16px`
                     : pictureUrl
@@ -583,7 +638,7 @@ export function createFillDialog(i18n: I18n) {
         ],
         (picked) => {
             radial = picked === "radial";
-            render();
+            drawGradient();
         },
     );
     body.append(kinds.el, preview, rows);
@@ -599,124 +654,210 @@ export function createFillDialog(i18n: I18n) {
         return [row(label, color)];
     }
 
-    function gradientRows(): HTMLElement[] {
-        const angleInput = numberField(i18n.t("fill.angle"), angle, 0, 359);
-        on(angleInput, "change", () => {
-            angle = numberIn(angleInput, 0, 359, angle);
-            angleInput.value = String(angle);
-            paintPreview();
-        });
+    // The gradient's rows, made once and brought up to its state by
+    // `drawGradient`: a redraw would take the stop being dragged from the pointer.
 
-        // The stops along a bar of the ramp, the one the stop row edits marked.
-        const bar = document.createElement("div");
-        bar.className = "udoc-fill-dialog__stops";
-        const drawBar = () => {
-            bar.style.background = `linear-gradient(90deg, ${ramp()})`;
-            bar.replaceChildren(
-                ...stops.map((stop, index) => {
-                    const marker = document.createElement("button");
-                    marker.type = "button";
-                    marker.className = "udoc-fill-dialog__stop";
-                    marker.style.left = `${stop.position}%`;
-                    marker.style.setProperty("--swatch-color", stop.hex);
-                    marker.setAttribute("aria-label", i18n.t("fill.stop", { index: index + 1 }));
-                    marker.setAttribute("aria-pressed", String(index === selected));
-                    on(marker, "click", () => {
-                        selected = index;
-                        render();
-                    });
-                    return marker;
-                }),
-            );
-        };
-        drawBar();
-
-        const stop = stops[selected]!;
-        const label = i18n.t("fill.stop", { index: selected + 1 });
-        const color = colorButton(label, stop, (paint) => {
-            stops[selected] = { ...paint, position: stops[selected]!.position };
-            render();
-        });
-        const position = numberField(i18n.t("fill.position"), stop.position, 0, 100);
-        const percent = document.createElement("span");
-        percent.className = "udoc-page-modal__unit-label";
-        percent.textContent = "%";
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "udoc-page-modal__close";
-        remove.innerHTML = ICON_DELETE;
-        remove.title = i18n.t("fill.removeStop");
-        remove.setAttribute("aria-label", remove.title);
-        remove.disabled = stops.length <= MIN_STOPS;
-        on(remove, "click", () => {
-            stops.splice(selected, 1);
-            selected = Math.min(selected, stops.length - 1);
-            render();
-        });
-        const stopRow = row(label, color, position, percent, remove);
-        // A stop moved past another takes its place in the order, and its number.
-        on(position, "change", () => {
-            const moved = { ...stops[selected]!, position: numberIn(position, 0, 100, stops[selected]!.position) };
-            stops[selected] = moved;
-            stops.sort((a, b) => a.position - b.position);
-            selected = stops.indexOf(moved);
-            position.value = String(moved.position);
-            stopRow.firstElementChild!.textContent = i18n.t("fill.stop", { index: selected + 1 });
-            drawBar();
-            paintPreview();
-        });
-
-        const add = secondaryButton(i18n.t("fill.addStop"));
-        add.disabled = stops.length >= MAX_STOPS;
-        // In the widest gap, in the color of the stop before it.
-        on(add, "click", () => {
-            const gap = (i: number) => stops[i + 1]!.position - stops[i]!.position;
-            let at = 0;
-            for (let i = 1; i < stops.length - 1; i++) if (gap(i) > gap(at)) at = i;
-            const before = stops[at]!;
-            const position = Math.round((before.position + stops[at + 1]!.position) / 2);
-            stops.splice(at + 1, 0, { ...before, position });
-            selected = at + 1;
-            render();
-        });
-        const addRow = document.createElement("div");
-        addRow.className = "udoc-page-modal__row";
-        addRow.appendChild(add);
-
-        // A radial or rectangular gradient spreads from a point, picked in place of the angle.
-        const aim = radial ? row(i18n.t("fill.direction"), directions()) : row(i18n.t("fill.angle"), angleInput);
-        return [row(i18n.t("fill.type"), shapes.el), aim, bar, stopRow, addRow];
-    }
-
-    /** The points a radial or rectangular gradient spreads from, each a tile of the gradient spreading from it. */
-    function directions(): HTMLElement {
+    /** A row of tiles, each the gradient run one way, picking one into `onPick`. */
+    function directionTiles<T>(options: readonly { value: T; label: string }[], onPick: (value: T) => void) {
         const grid = document.createElement("div");
         grid.className = "udoc-fill-dialog__patterns";
         grid.setAttribute("role", "radiogroup");
         grid.setAttribute("aria-label", i18n.t("fill.direction"));
-        const at = (rect: PaintRelativeRect) =>
-            rect.left === fillTo.left &&
-            rect.top === fillTo.top &&
-            rect.right === fillTo.right &&
-            rect.bottom === fillTo.bottom;
-        const tiles = DIRECTIONS.map((direction) => {
+        const tiles = options.map(({ value, label }) => {
             const tile = document.createElement("button");
             tile.type = "button";
             tile.className = "udoc-fill-dialog__pattern";
             tile.setAttribute("role", "radio");
-            tile.setAttribute("aria-checked", String(at(direction.fillTo)));
-            tile.title = i18n.t(direction.label);
-            tile.setAttribute("aria-label", tile.title);
-            tile.style.background = pathImage(direction.fillTo);
+            tile.title = label;
+            tile.setAttribute("aria-label", label);
             on(tile, "click", () => {
-                fillTo = direction.fillTo;
-                for (const other of tiles) other.setAttribute("aria-checked", String(other === tile));
-                paintPreview();
+                onPick(value);
+                drawGradient();
             });
-            return tile;
+            return { value, tile };
         });
-        grid.append(...tiles);
-        return grid;
+        grid.append(...tiles.map(({ tile }) => tile));
+        const draw = (image: (value: T) => string, picked: (value: T) => boolean) => {
+            for (const { value, tile } of tiles) {
+                tile.style.background = image(value);
+                tile.setAttribute("aria-checked", String(picked(value)));
+            }
+        };
+        return { grid, draw };
+    }
+
+    const angles = directionTiles(
+        ANGLES.map((value) => ({ value, label: `${value}°` })),
+        (picked) => (angle = picked),
+    );
+    const angleInput = numberField(i18n.t("fill.angle"), angle, 0, 359);
+    on(angleInput, "change", () => {
+        angle = numberIn(angleInput, 0, 359, angle);
+        drawGradient();
+    });
+    const angleRow = row(i18n.t("fill.direction"), angles.grid, angleInput, unitLabel("°"));
+
+    // A radial or rectangular gradient spreads from a point, picked in place of the angle.
+    const points = directionTiles<PaintRelativeRect>(
+        DIRECTIONS.map((direction) => ({ value: direction.fillTo, label: i18n.t(direction.label) })),
+        (picked) => (fillTo = picked),
+    );
+    const pointRow = row(i18n.t("fill.direction"), points.grid);
+
+    // The stops along a bar of the ramp, a slider each: dragged, or moved by the
+    // arrow keys, and taken away by Delete. A press between them adds one there.
+    const bar = document.createElement("div");
+    bar.className = "udoc-fill-dialog__stops";
+    bar.title = i18n.t("fill.addStop");
+    // How far the pointer holds a stop from its center while it drags it.
+    let grab = 0;
+    /** The position under the pointer at `x`, unrounded, in percent. */
+    const positionAt = (x: number) => {
+        const { left, width } = bar.getBoundingClientRect();
+        return ((x - left) / width) * 100;
+    };
+    const stopMarker = () => {
+        const marker = document.createElement("button");
+        marker.type = "button";
+        marker.className = "udoc-fill-dialog__stop";
+        marker.setAttribute("role", "slider");
+        marker.setAttribute("aria-valuemin", "0");
+        marker.setAttribute("aria-valuemax", "100");
+        return marker;
+    };
+    on(bar, "pointerdown", (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        const at = positionAt(e.clientX);
+        const held = stops[[...bar.children].indexOf(e.target as Element)];
+        // A number typed and not yet entered is the fill's as it was, so first.
+        (document.activeElement as HTMLElement | null)?.blur();
+        if (held) selected = stops.indexOf(held);
+        else if (stops.length < MAX_STOPS) addStop(at);
+        else return;
+        grab = at - stops[selected]!.position;
+        bar.setPointerCapture(e.pointerId);
+        drawGradient();
+        focusStop();
+    });
+    on(bar, "pointermove", (e) => {
+        if (bar.hasPointerCapture(e.pointerId)) moveStop(Math.round(positionAt(e.clientX) - grab));
+    });
+    on(bar, "focusin", (e) => {
+        const focused = [...bar.children].indexOf(e.target as Element);
+        if (focused < 0 || focused === selected) return;
+        selected = focused;
+        drawGradient();
+    });
+    on(bar, "keydown", (e) => {
+        const step = STOP_KEYS[e.key];
+        if (step !== undefined) moveStop(stops[selected]!.position + step);
+        else if (e.key === "Delete" || e.key === "Backspace") removeStop();
+        else return;
+        e.preventDefault();
+    });
+
+    // The selected stop's row, and Add Stop.
+    const stopColor = colorDropdown(i18n.t("fill.color"), WHITE, (paint) => {
+        stops[selected] = { ...paint, position: stops[selected]!.position };
+        drawGradient();
+    });
+    const position = numberField(i18n.t("fill.position"), 0, 0, 100);
+    on(position, "change", () => moveStop(numberIn(position, 0, 100, stops[selected]!.position)));
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "udoc-page-modal__close";
+    remove.innerHTML = ICON_DELETE;
+    remove.title = i18n.t("fill.removeStop");
+    remove.setAttribute("aria-label", remove.title);
+    on(remove, "click", removeStop);
+    const add = secondaryButton(i18n.t("fill.addStop"));
+    add.classList.add("udoc-fill-dialog__add");
+    // In the widest gap.
+    on(add, "click", () => {
+        const gap = (i: number) => stops[i + 1]!.position - stops[i]!.position;
+        let at = 0;
+        for (let i = 1; i < stops.length - 1; i++) if (gap(i) > gap(at)) at = i;
+        addStop(stops[at]!.position + gap(at) / 2);
+        drawGradient();
+        focusStop();
+    });
+    const stopRow = row("", stopColor.el, position, unitLabel("%"), remove, add);
+
+    const gradientRows = [row(i18n.t("fill.type"), shapes.el), angleRow, pointRow, bar, stopRow];
+
+    function focusStop(): void {
+        (bar.children[selected] as HTMLElement).focus();
+    }
+
+    /** Add a stop at `at`, in the color the gradient has there, and select it. */
+    function addStop(at: number): void {
+        const position = Math.min(100, Math.max(0, Math.round(at)));
+        const stop = { ...colorAt(stops, position), position };
+        const next = stops.findIndex((each) => each.position > position);
+        selected = next < 0 ? stops.length : next;
+        stops.splice(selected, 0, stop);
+    }
+
+    /** Take the selected stop away, unless the gradient needs it. */
+    function removeStop(): void {
+        if (stops.length <= MIN_STOPS) return;
+        stops.splice(selected, 1);
+        selected = Math.min(selected, stops.length - 1);
+        drawGradient();
+        focusStop();
+    }
+
+    /** Move the selected stop to `to`: past another, it takes its place in the order, and its number. */
+    function moveStop(to: number): void {
+        const stop = stops[selected]!;
+        stop.position = Math.min(100, Math.max(0, to));
+        stops.sort((a, b) => a.position - b.position);
+        selected = stops.indexOf(stop);
+        drawGradient();
+    }
+
+    /** Bring the gradient's rows and the preview up to the gradient as it stands. */
+    function drawGradient(): void {
+        shapes.select(radial ? "radial" : "linear");
+        angleRow.style.display = radial ? "none" : "";
+        pointRow.style.display = radial ? "" : "none";
+        angleInput.value = String(angle);
+        if (radial) {
+            points.draw(
+                pathImage,
+                (rect) =>
+                    rect.left === fillTo.left &&
+                    rect.top === fillTo.top &&
+                    rect.right === fillTo.right &&
+                    rect.bottom === fillTo.bottom,
+            );
+        } else angles.draw(linearImage, (each) => each === angle);
+
+        const focused = bar.contains(document.activeElement);
+        while (bar.children.length < stops.length) bar.append(stopMarker());
+        while (bar.children.length > stops.length) bar.lastElementChild!.remove();
+        bar.style.background = `linear-gradient(90deg, ${ramp()})`;
+        stops.forEach((stop, index) => {
+            const marker = bar.children[index] as HTMLElement;
+            marker.style.left = `${stop.position}%`;
+            marker.style.setProperty("--swatch-color", stop.hex);
+            marker.classList.toggle("udoc-fill-dialog__stop--selected", index === selected);
+            marker.title = i18n.t("fill.stop", { index: index + 1 });
+            marker.setAttribute("aria-label", marker.title);
+            marker.setAttribute("aria-valuenow", String(stop.position));
+            marker.setAttribute("aria-valuetext", `${stop.position}%`);
+        });
+        // The focus goes with the stop past another.
+        if (focused) focusStop();
+
+        const stop = stops[selected]!;
+        stopRow.firstElementChild!.textContent = i18n.t("fill.stop", { index: selected + 1 });
+        applyPaintBar(stopColor.trigger, { kind: "solid", hex: stop.hex });
+        position.value = String(stop.position);
+        remove.disabled = stops.length <= MIN_STOPS;
+        add.disabled = stops.length >= MAX_STOPS;
+        paintPreview();
     }
 
     function patternRows(): HTMLElement[] {
@@ -795,17 +936,17 @@ export function createFillDialog(i18n: I18n) {
         for (const dd of dropdowns) dd.destroy();
         dropdowns = [];
         kinds.select(kind);
-        shapes.select(radial ? "radial" : "linear");
         rows.replaceChildren(
             ...(kind === "solid"
                 ? solidRows()
                 : kind === "gradient"
-                  ? gradientRows()
+                  ? gradientRows
                   : kind === "pattern"
                     ? patternRows()
                     : pictureRows()),
         );
-        paintPreview();
+        if (kind === "gradient") drawGradient();
+        else paintPreview();
         // A control redrawn under the focus takes it away with it: keep it in the
         // dialog, whose keys are its own, not the shell's behind it.
         if (target && !dialog.contains(document.activeElement)) dialog.focus();
@@ -853,6 +994,7 @@ export function createFillDialog(i18n: I18n) {
         target = null;
         for (const dd of dropdowns) dd.destroy();
         dropdowns = [];
+        stopColor.controller.close();
         picture = null;
         if (pictureUrl) URL.revokeObjectURL(pictureUrl);
         pictureUrl = null;
@@ -873,6 +1015,7 @@ export function createFillDialog(i18n: I18n) {
 
     function destroy(): void {
         close();
+        stopColor.destroy();
         el.remove();
     }
 
