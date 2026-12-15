@@ -6,6 +6,26 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Added
+
+- The Word commands `createHeader` and `createFooter` give a section a
+  header or a footer of its own, in its `default`, `first` or `even` slot, as
+  Word's Edit Header makes one, and `execute` resolves with the id of the one
+  made. A slot the section fills already is left as it is.
+
+#### Removed
+
+- `insertImage`, `insertTable`, `setSlideBackgroundImage` and
+  `setShapeFillImage` on a `@docmentis/udoc-wasm` session, for a host of its
+  own. `stageImage` takes an image file in their place and gives an id and
+  the image's size in points: the next edit brings the image in, in one undo
+  step, and shows it by that id, as a picture, a slide's background or a
+  shape's fill. A Word document's table is the selection edit `createTable`,
+  and a slide's is inserted with `insertShapes`. The editor's own
+  `insertImage` is unchanged.
+
 ### udoc-viewer and udoc-editor
 
 #### Fixed
@@ -13,7 +33,9 @@ listed once, by package. Its major and minor version are those of the
 - A slide show started before the deck's fonts have loaded waits for them,
   up to a second, so its first slide plays in them. Text an animation brings
   in a word at a time showed words cut off or missing where a font landed
-  just after the show started.
+  just after the show started. A font that lands later, as the show plays,
+  has the slide drawn again in it, where text already shown kept its
+  stand-in.
 - A shape wider or taller than the slide that a motion path pans across it,
   as a panorama is, is drawn whole in a slide show. It showed a gap where its
   far end should have been.
