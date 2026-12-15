@@ -6,6 +6,18 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-demo
+
+#### Added
+
+- A second PowerPoint sample, Destination Mars: NASA's Perseverance
+  mission, made to be presented. It plays morphs (a globe into an orbit
+  diagram, a picture's crop zooming in, a title's words, a 3-D model's
+  view), animations (motion paths, a turntable of the rover's 3-D model, text
+  built by word and by letter, markers that reveal their notes when clicked)
+  and PowerPoint's showier transitions, such as Vortex, Airplane, Honeycomb
+  and Origami.
+
 ## [0.9.3] - 2026-12-14
 
 Built on `@docmentis/udoc-wasm` 0.9.3.
