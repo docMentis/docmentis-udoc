@@ -6,6 +6,34 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-viewer and udoc-editor
+
+#### Changed
+
+- A copy, a checkpoint or a fill that udoc-server's host denies rejects with
+  a `UDocError` whose code is `io`, as opening a document it denies does, its
+  message giving the HTTP status. A host's own gate that answered
+  `forbidden` or `unauthenticated` had that as the code, which is none of
+  `UDocErrorCode`'s.
+
+### udoc-server
+
+#### Added
+
+- `createUDocServer` takes `authorize`, which is asked whether a request may do
+  what it asks before the server does any of it, for HTTP and a collaboration's
+  WebSocket alike. It is given an `Access`, to `create`, `read`, `edit` or
+  `delete`, with the ids of the document, branch or version the server acts on,
+  and answers an `Authorization`: `{ effect: "allow" }`, or
+  `{ effect: "deny", code }`, answered `401`, `403` or `404`. A collaboration
+  it denies is closed with `4004`, `4005` or `4000`, after which an editor
+  doesn't rejoin. Without it, every request is allowed, as before.
+
+#### Fixed
+
+- A client whose connection was reset as it joined a collaboration, before it
+  was let in, ended the server's process.
+
 ### udoc-mcp
 
 #### Changed

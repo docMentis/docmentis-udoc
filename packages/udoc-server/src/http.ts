@@ -13,7 +13,8 @@ import type { UDocErrorCode } from "@docmentis/udoc-node";
  * A request answered with a failure: its status, and a code to branch on —
  * the engine's (docs/design/errors.md), or one only HTTP knows:
  * `methodNotAllowed`, `payloadTooLarge`, `upgradeRequired`,
- * `incorrectPassword`, `cannotImportPackage`.
+ * `incorrectPassword`, `cannotImportPackage`, and the host's denials,
+ * `unauthenticated` and `forbidden`.
  */
 export class HttpFailure extends Error {
     readonly status: number;
@@ -89,6 +90,10 @@ export function refuseUpgrade(socket: Duplex, failure: HttpFailure): void {
 
 export function notFound(message = "no such resource"): HttpFailure {
     return new HttpFailure(404, "notFound", message);
+}
+
+export function noDocument(id: string): HttpFailure {
+    return notFound(`no document ${JSON.stringify(id)}`);
 }
 
 /** The status each engine code answers with. A license refusal is `503`: this

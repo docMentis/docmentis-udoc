@@ -5,9 +5,10 @@
 // document routes in `document.ts` — and are matched in turn: the first route
 // whose pattern matches the path and whose method is the request's answers it.
 // A path no route has is a 404; one some route has, but for another method, a
-// 405. The routes sit beneath a base path, and a request whose path no route
-// has there is not the server's: it is left untouched, for whatever the server
-// is embedded in to answer.
+// 405. What a route the server serves asks of its host is asked once the route
+// is known, and before it does anything. The routes sit beneath a base path,
+// and a request whose path no route has there is not the server's: it is left
+// untouched, for whatever the server is embedded in to answer.
 //
 // A pattern is a path whose segments may hold parameters: `:name` is a segment,
 // or the part of one between literal text (`:index.png`, `file.:format`), and
@@ -17,6 +18,8 @@
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+import { authorized } from "./authorize.ts";
+import type { Access, Authorize } from "./authorize.ts";
 import { HttpFailure, failureOf, failureReply, notFound, refuseUpgrade, writeReply } from "./http.ts";
 import type { Reply, Upgrade } from "./http.ts";
 
@@ -34,24 +37,34 @@ export interface RouteRequest {
 export type Handler = (request: RouteRequest) => Promise<Reply>;
 
 /**
- * What takes a WebSocket upgrade for a route — or, refusing it, answers the
- * refusal itself: a browser can't read the answer to an upgrade it isn't given.
+ * What takes a WebSocket upgrade for a route, and answers every refusal of one
+ * itself: a browser can't read the answer to an upgrade it isn't given.
  */
-export type UpgradeHandler = (request: RouteRequest, upgrade: Upgrade) => Promise<void>;
+export interface UpgradeHandler {
+    take(request: RouteRequest, upgrade: Upgrade): Promise<void>;
+    /** Refuse `upgrade`, which the host didn't allow, for `error`. */
+    refuse(upgrade: Upgrade, error: unknown): void;
+}
 
-/** A request of `method` whose path matches `pattern` is answered by `handle`, a WebSocket upgrade by `upgrade`. */
+/** A request of `method` whose path matches `pattern` is answered by `handle`. */
 export interface Route<H = Handler> {
     readonly method: string;
     readonly pattern: RegExp;
     readonly handle: H;
+}
+
+/** What a request for a route asks of the host: each access it needs, in the order they are asked. */
+export type Asks = (request: RouteRequest) => Access[];
+
+/** A route the server serves: the host allows a request what it `asks` before `handle` answers it, or `upgrade` takes it. */
+export interface ServedRoute extends Route {
+    readonly asks: Asks;
     readonly upgrade?: UpgradeHandler;
 }
 
 export interface RouteOptions {
     /** The grammar of each parameter that has one: a path whose parameter doesn't match it names no route. */
     params?: Record<string, RegExp>;
-    /** Takes a WebSocket upgrade for the route's path. */
-    upgrade?: UpgradeHandler;
 }
 
 /** A `:name` or `*name` parameter in a pattern. */
@@ -70,12 +83,7 @@ export function route<H>(method: string, path: string, handle: H, options: Route
         literal = parameter.index + whole.length;
     }
     source += escape(pattern.slice(literal));
-    return {
-        method,
-        pattern: new RegExp(`^${source}$`),
-        handle,
-        ...(options.upgrade ? { upgrade: options.upgrade } : {}),
-    };
+    return { method, pattern: new RegExp(`^${source}$`), handle };
 }
 
 /**
@@ -83,7 +91,7 @@ export function route<H>(method: string, path: string, handle: H, options: Route
  * first whose pattern matches and whose method is `method`. None has the path:
  * a 404; one has it, for another method: a 405.
  */
-export function match<H>(table: readonly Route<H>[], method: string, path: string): [Route<H>, Params] {
+export function match<R extends Route<unknown>>(table: readonly R[], method: string, path: string): [R, Params] {
     const segments = segmentsOf(path);
     const allowed: string[] = [];
     for (const route of table) {
@@ -124,16 +132,19 @@ export function has(table: readonly Route[], path: string): boolean {
     return table.some((route) => route.pattern.test(segments));
 }
 
-/** Answer `request`, at `target`, by the route of `table` it names; failing, with the failure. */
+/** Answer `request`, at `target`, by the route of `table` it names, if `authorize` allows it; failing, with the failure. */
 export async function answerRequest(
-    table: readonly Route[],
+    table: readonly ServedRoute[],
     { path, query }: Target,
     request: IncomingMessage,
     response: ServerResponse,
+    authorize: Authorize | undefined,
 ): Promise<void> {
     try {
         const [route, params] = match(table, request.method ?? "GET", path);
-        writeReply(response, await route.handle({ params, query, incoming: request }));
+        const routed = { params, query, incoming: request };
+        await authorized(authorize, route.asks(routed), request);
+        writeReply(response, await route.handle(routed));
     } catch (error) {
         const failure = failureOf(error);
         if (response.headersSent) {
@@ -147,12 +158,20 @@ export async function answerRequest(
 
 /**
  * Answer `upgrade`, at `target`, by the route of `table` that takes upgrades
- * at its path, which answers its refusals itself. A path no such route has is
- * answered as a request would be, and hung up.
+ * at its path, if `authorize` allows it; the route answers every refusal
+ * itself. A path no such route has is answered as a request would be, and hung up.
  */
-export async function answerUpgrade(table: readonly Route[], { path, query }: Target, upgrade: Upgrade): Promise<void> {
+export async function answerUpgrade(
+    table: readonly ServedRoute[],
+    { path, query }: Target,
+    upgrade: Upgrade,
+    authorize: Authorize | undefined,
+): Promise<void> {
     const { request, socket } = upgrade;
-    let matched: [Route, Params];
+    // The client may reset its connection before it is let in, an error that
+    // ends the process if nothing hears it.
+    socket.on("error", () => socket.destroy());
+    let matched: [ServedRoute, Params];
     try {
         matched = match(
             table.filter((route) => route.upgrade !== undefined),
@@ -163,8 +182,17 @@ export async function answerUpgrade(table: readonly Route[], { path, query }: Ta
         refuseUpgrade(socket, error instanceof HttpFailure ? error : notFound());
         return;
     }
-    const [route, params] = matched;
-    await route.upgrade!({ params, query, incoming: request }, upgrade);
+    const [{ asks, upgrade: handler }, params] = matched;
+    const routed = { params, query, incoming: request };
+    try {
+        await authorized(authorize, asks(routed), request);
+    } catch (error) {
+        handler!.refuse(upgrade, error);
+        return;
+    }
+    // Gone while the host was asked, its close is past hearing.
+    if (socket.destroyed) return;
+    await handler!.take(routed, upgrade);
 }
 
 /** `path`'s segments, joined: no leading, trailing or doubled `/`. */

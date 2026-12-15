@@ -124,7 +124,7 @@ The Server is one way to collaborate. The Editor can also share a document betwe
 
 This makes it possible to build collaborative review portals, proposal authoring tools, document approval workflows, and multi-user editing experiences without maintaining a separate document synchronization implementation.
 
-Your application remains responsible for user identity and access policies. A collaborator's display name is not authentication, and the Server doesn't authenticate the WebSocket connection: authorize it in your host before passing it on.
+Your application remains responsible for user identity and access policies. A collaborator's display name is not authentication: the Server asks your [`authorize`](#authorize-requests) whether a connection may join, and lets every one in without it.
 
 ## Versions, branches, and merging
 
@@ -249,17 +249,60 @@ process.once("SIGTERM", async () => {
 });
 ```
 
-This minimal loopback-only example illustrates the HTTP and WebSocket integration points. `handleRequest` and `handleUpgrade` return `false`, leaving the request untouched, for a path that isn't one of the Server's routes, so they sit beside your own. In a real application, authorize both request types before forwarding them to udoc-server. Call `await udoc.close()` during graceful shutdown to finish collaboration persistence and release document sessions, and close the host HTTP server separately.
+This minimal loopback-only example illustrates the HTTP and WebSocket integration points. `handleRequest` and `handleUpgrade` return `false`, leaving the request untouched, for a path that isn't one of the Server's routes, so they sit beside your own. In a real application, pass [`authorize`](#authorize-requests) too. Call `await udoc.close()` during graceful shutdown to finish collaboration persistence and release document sessions, and close the host HTTP server separately.
 
 | Option                                                                   | Default   | Purpose                                                                           |
 | ------------------------------------------------------------------------ | --------- | --------------------------------------------------------------------------------- |
 | `store`                                                                  | required  | Where documents are kept: a `DirectoryDocumentStore`, or your own `DocumentStore` |
+| `authorize`                                                              |           | Whether a request may do what it asks (see [below](#authorize-requests))          |
 | `basePath`                                                               | `""`      | The path the routes sit beneath: `"/udoc"` serves `/udoc/documents/…`             |
 | `maxUploadBytes`                                                         | 256 MiB   | The largest document accepted; a larger one is refused with `413`                 |
 | `sessionTimeoutMs`                                                       | 5 minutes | How long a document's session stays open with no request for it                   |
 | `sessionPool`                                                            | 32        | How many sessions stay open once their requests finish                            |
 | `cutMinSavedBytes`                                                       | 128 KiB   | The smallest saving worth compacting an edit log for                              |
 | `license`, `domain`, `disableTelemetry`, `enableGoogleFonts`, `fonts`, … |           | The engine's options, as `UDocNode.create` takes them                             |
+
+### Authorize requests
+
+The Server keeps no users. Before it does anything a request asks, HTTP or WebSocket, it asks your `authorize` whether the request may:
+
+```javascript
+const udoc = createUDocServer({
+    store: new DirectoryDocumentStore("./udoc-data"),
+    async authorize(access, request) {
+        const user = await userOf(request); // your session cookie, say
+        if (!user) return { effect: "deny", code: "unauthenticated" };
+        switch (access.action) {
+            case "read":
+                return (await mayRead(user, access.document))
+                    ? { effect: "allow" }
+                    : { effect: "deny", code: "notFound" };
+            case "edit":
+                return (await mayEdit(user, access.document))
+                    ? { effect: "allow" }
+                    : { effect: "deny", code: "forbidden" };
+            default:
+                return { effect: "deny", code: "forbidden" };
+        }
+    },
+});
+```
+
+| `access.action` | Asks to                                                                                            | Names                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `create`        | Keep a new document, or start a branch of `document`                                               | `document`, for a branch                                       |
+| `read`          | Read a branch as it is now, a version as it was, or the document's original, branches and versions | `document`, and `branch` or `version`, or neither for the last |
+| `edit`          | Change a branch, save a version of it, or join its collaboration                                   | `document`, `branch`                                           |
+| `delete`        | Delete the document, or a branch of it                                                             | `document`, and `branch` for a branch                          |
+
+- A request that does two things asks twice: a merge reads its source and edits its target, and filling a template into a new document reads the one and creates the other.
+- `branch` is `"main"` where the path doesn't name one. Reading a branch gives its edit history, what was deleted included; reading a version doesn't.
+- A denial answers `401`, `403` or `404` by its `code`, and closes a collaboration with `4004`, `4005` or `4000`, after which the Editor doesn't rejoin.
+- Any other answer, and an `authorize` that throws, is logged and refused with `500`. A key the Server doesn't know is refused too, so a limit a later release adds is never ignored by an earlier one.
+- It is asked on every request, and opening a document makes many, so keep it quick. A collaboration is asked for once, when a client joins, so access you take away lasts until the client's connection ends.
+- The Viewer and the Editor send your cookies to a Server on the page's own origin, and have no option to send a header. Browsers let any site open a WebSocket to yours, so make a session cookie `SameSite`, or check `request.headers.origin`.
+
+The standalone service has no `authorize`: whatever reaches it is allowed.
 
 The standalone executable accepts command-line configuration and a TOML configuration file, whose keys are the flags' names:
 
@@ -288,7 +331,7 @@ The built-in `DirectoryDocumentStore` stores documents in a directory, one per d
 
 The Server opens an engine session over a document's branch when a request needs one, and keeps it while requests continue. It closes the session after the session timeout, or when the pool is full, least recently used first, but never while a request uses it or an editor is connected; the next request reopens it from the store. When an idle session closes, the Server may compact the branch's edit log: it saves a version at that point and drops the earlier history from the log, which the kept versions still hold, so later opens use less memory.
 
-For deployment, configure upload limits, session pooling and idle timeouts as appropriate. Protect HTTP and WebSocket endpoints with the host application's authentication and per-document authorization, use TLS for remote clients, and plan storage capacity, backups and resource limits. The Server has no authentication or tenant isolation of its own. Do not assume that a shared filesystem alone provides a coordinated multi-instance deployment: each process holds its own sessions and collaborations.
+For deployment, configure upload limits, session pooling and idle timeouts as appropriate. Authorize each request by document with [`authorize`](#authorize-requests), use TLS for remote clients, and plan storage capacity, backups and resource limits. The Server has no authentication or tenant isolation of its own. Do not assume that a shared filesystem alone provides a coordinated multi-instance deployment: each process holds its own sessions and collaborations.
 
 **Important:** The internal `.udoc` package format is still in beta. Saved checkpoint packages and branches may not be compatible with newer releases. Pin versions, test upgrades against copies of your data, and preserve important document states in their native formats with `file.docx` or the document's own format. Do not use internal packages as the sole long-term archival representation of your documents.
 

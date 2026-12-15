@@ -84,11 +84,13 @@ closed it — the server unreachable, a refusal — ends it.
 | 1003       | a message that isn't a binary frame                                                                                        | no      |
 | 1006       | never sent: the connection was lost without a close                                                                        | yes     |
 | 1008       | a payload the engine couldn't merge                                                                                        | no      |
-| 1011       | the document's session ended                                                                                               | yes     |
-| 4000       | no such document — deleted, or never kept                                                                                  | no      |
+| 1011       | the document's session ended, or the host couldn't say whether the client may join                                         | yes     |
+| 4000       | no such document — deleted, never kept, or denied as if it weren't                                                         | no      |
 | 4001       | a license refusal                                                                                                          | no      |
 | 4002       | the document couldn't be opened                                                                                            | no      |
 | 4003       | the client is behind the log's [cut](node-log-cut.md), and catches up first                                                | yes     |
+| 4004       | the host doesn't know who is asking ([Node Authorization](node-authorization.md))                                          | no      |
+| 4005       | the host doesn't allow it                                                                                                  | no      |
 
 There is no REST fallback. WebSocket over TLS passes nearly everywhere, and a fallback
 would have to keep the join, ordering and presence identical over polling — where no
@@ -123,5 +125,5 @@ still holds a local collaboration service).
   grows with what it holds since its last [cut](node-log-cut.md), and a document never
   idle is never cut. A client's first patch carries the baseline it materialized, so a
   document opened in a collaboration gains a log even before anyone edits it.
-- Authorization, which a host does in front of the server today
+- Ending a client's connection when the host no longer allows it
   ([Node Authorization](node-authorization.md)).

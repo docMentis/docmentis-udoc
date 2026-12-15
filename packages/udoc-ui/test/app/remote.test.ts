@@ -1,12 +1,13 @@
 /**
  * What a client asks of the udoc server it opened from: here, telling one
- * checkpoint's package, which is read-only, from the document's by its URL.
+ * checkpoint's package, which is read-only, from the document's by its URL, and
+ * what a refusal rejects with.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isCheckpointPackage } from "../../src/app/remote.ts";
+import { isCheckpointPackage, remoteCheckpoint } from "../../src/app/remote.ts";
 
 test("a checkpoint's package is told from the document's by its path", () => {
     for (const url of [
@@ -24,5 +25,20 @@ test("a checkpoint's package is told from the document's by its path", () => {
         "https://udoc.test/documents/a/package?checkpoints/3/package",
     ]) {
         assert.equal(isCheckpointPackage(url), false, url);
+    }
+});
+
+test("a refusal rejects with the engine's code for it, and a denial, which has none, with io", async (t) => {
+    for (const [status, error, code] of [
+        [409, "refused", "refused"],
+        [404, "notFound", "notFound"],
+        [401, "unauthenticated", "io"],
+        [403, "forbidden", "io"],
+    ] as const) {
+        t.mock.method(globalThis, "fetch", async () => Response.json({ error, message: "why" }, { status }));
+        await assert.rejects(remoteCheckpoint("https://udoc.test/documents/a/package"), {
+            code,
+            message: `HTTP ${status}: why`,
+        });
     }
 });

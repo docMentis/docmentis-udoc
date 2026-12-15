@@ -88,15 +88,19 @@ function jsonPost(body: unknown): RequestInit {
     return { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
 }
 
+/** udoc-server's codes for a request its host denies: the engine has none for them. */
+const DENIALS: ReadonlySet<unknown> = new Set(["unauthenticated", "forbidden"]);
+
 /**
  * What a server's failed answer says: its `{ error, message }` body, the code
- * its `error` — or, for a body that isn't one, its status, as `io`. The codes
+ * its `error` — or, for a body that isn't one, its status, as `io`. A denial is
+ * `io` too, as it is when the engine is denied what it opens. The other codes
  * udoc-server keeps of its own answer requests this side never makes, so what
  * comes back is one of the engine's.
  */
 async function refusalOf(response: Response): Promise<UDocError> {
     const body = (await response.json().catch(() => undefined)) as { error?: unknown; message?: unknown } | undefined;
     const message = typeof body?.message === "string" ? `: ${body.message}` : "";
-    const code = typeof body?.error === "string" ? (body.error as UDocErrorCode) : "io";
+    const code = typeof body?.error === "string" && !DENIALS.has(body.error) ? (body.error as UDocErrorCode) : "io";
     return new UDocError(code, `HTTP ${response.status}${message}`);
 }

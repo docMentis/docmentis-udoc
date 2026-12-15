@@ -40,6 +40,9 @@ const CLOSE_LICENSE_REFUSED = 4001;
 const CLOSE_CANNOT_OPEN = 4002;
 /** The client is behind the document's log cut: it catches up, and joins again. */
 const CLOSE_BEHIND_CUT = 4003;
+/** The host's denials. */
+const CLOSE_UNAUTHENTICATED = 4004;
+const CLOSE_FORBIDDEN = 4005;
 
 /** The collaboration on each branch being edited now, and the clients arriving at them. */
 export class Collaborations {
@@ -74,15 +77,16 @@ export class Collaborations {
             await collaboration.session;
         } catch (error) {
             arrival.leave();
-            this.refuse(upgrade, error);
+            this.#refuse(upgrade, ...closeOf(error, true));
             return;
         }
         this.#sockets.handleUpgrade(upgrade.request, upgrade.socket, upgrade.head, (client) => arrival.admit(client));
     }
 
     /**
-     * Take `upgrade` and close it with the code `error` calls for: no such
-     * document, a license refusal, or a document that can't be opened.
+     * Take `upgrade`, which joins no collaboration, and close it with the code
+     * `error` calls for: no such document, the host's denial, or its failing
+     * to answer.
      */
     refuse(upgrade: Upgrade, error: unknown): void {
         this.#refuse(upgrade, ...closeOf(error, false));
@@ -329,7 +333,7 @@ class Collaboration {
             // What a client sent that the engine can't take ends that client
             // alone; nothing of it was sent on or kept.
             if (this.#ended) return;
-            const [code, reason] = closeOf(error, true);
+            const [code, reason] = closeOf(error, false);
             client.close(code, truncateReason(reason));
         }
     }
@@ -410,16 +414,19 @@ function truncateReason(reason: string): string {
 
 /**
  * The close code and reason `error` calls for, picked by its code: a license
- * refusal, or no such document; a client behind the log's cut; then, for a
- * document that couldn't be opened, that; and once it is open, its session failing
- * — `internal` or `crashed` — or else a payload the engine couldn't merge.
+ * refusal, no such document, or the host's denial; a client behind the log's
+ * cut; then, for one from `opening` the document, that it couldn't be opened; and
+ * for any other, the server failing, the document's session or its host —
+ * `internal` or `crashed` — or else a payload the engine couldn't merge.
  */
-function closeOf(error: unknown, opened: boolean): [code: number, reason: string] {
+function closeOf(error: unknown, opening: boolean): [code: number, reason: string] {
     const { code, message } = failureOf(error);
     if (LICENSE_CODES.has(code)) return [CLOSE_LICENSE_REFUSED, message];
     if (code === "notFound") return [CLOSE_NO_DOCUMENT, message];
+    if (code === "unauthenticated") return [CLOSE_UNAUTHENTICATED, message];
+    if (code === "forbidden") return [CLOSE_FORBIDDEN, message];
     if (code === "behindCut") return [CLOSE_BEHIND_CUT, message];
-    if (!opened) return [CLOSE_CANNOT_OPEN, message];
+    if (opening) return [CLOSE_CANNOT_OPEN, message];
     if (code === "internal" || code === "crashed") return [CLOSE_SESSION_ENDED, message];
     return [CLOSE_DID_NOT_MERGE, message];
 }

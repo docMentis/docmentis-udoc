@@ -1,7 +1,5 @@
 # Node Authorization
 
-**Proposed: nothing here is built.**
-
 udoc-server asks its host whether a request may do what it asks, through one option,
 `authorize`, and enforces the answer. Who is asking, and what they may do, stay the
 host's: it has the users, the sessions and the roles, and the server keeps none. So
@@ -9,8 +7,8 @@ there is no authentication here, and no policy.
 
 ## Why not a gate in front
 
-Today a host guards `handleRequest` and `handleUpgrade` from outside, by the request's
-URL. That falls short in four ways:
+A host can guard `handleRequest` and `handleUpgrade` from outside, by the request's URL,
+and before `authorize` had to. That falls short in four ways:
 
 - **It parses the server's URLs again.** The router ignores a doubled or trailing `/`,
   and `…/package` means `main`'s. A gate that reads a URL any other way checks one
@@ -26,9 +24,12 @@ URL. That falls short in four ways:
 
 ```ts
 interface UDocServerOptions {
-    /** Whether `request` may have `access`. Absent, every request may. */
-    authorize?(access: Access, request: IncomingMessage): Authorization | Promise<Authorization>;
+    /** Absent, every request may do what it asks. */
+    authorize?: Authorize;
 }
+
+/** Whether `request` may have `access`. */
+type Authorize = (access: Access, request: IncomingMessage) => Authorization | Promise<Authorization>;
 
 /** One thing a request asks to do. */
 type Access =
@@ -43,7 +44,7 @@ type Access =
 type Authorization = { effect: "allow" } | { effect: "deny"; code: "unauthenticated" | "forbidden" | "notFound" };
 ```
 
-`Access` holds the ids the server acts on, `main` written out where a path leaves it
+The types are in `udoc-server`'s `authorize.ts`. `Access` holds the ids the server acts on, `main` written out where a path leaves it
 unsaid. `request` is there to say who is asking, by its cookies or headers.
 
 The answer is an object, not a boolean, so an allow can later carry limits: a limit is a
@@ -70,8 +71,9 @@ A host's `authorize` denies by default in the same way: a later release may add 
 | a branch's or a version's `instances`                                       | `read` it, then `create`                          |
 | `DELETE …/branches/:branch`, `DELETE /documents/:id`                        | `delete`                                          |
 
-- **A route declares what it asks**, as a required part of the route table's entry, so a
-  route added without it doesn't compile.
+- **A route declares what it asks**, as a required part of its entry in the route table
+  (`ServedRoute`'s `asks`), so a route added without it doesn't compile. What answers
+  every route (`route.ts`) does the asking, so no handler can forget to.
 - **It is asked once the route is known, and before any work**: before the body is read,
   the store is touched or a session is opened, so a denied request spends no permit. A
   path no route has is still `404`, and an id the server couldn't have minted is `404`
@@ -94,19 +96,25 @@ ask nothing.
 | ----------------- | ------- | ------------------------- |
 | `unauthenticated` | `401`   | `4004`                    |
 | `forbidden`       | `403`   | `4005`                    |
-| `notFound`        | `404`   | `4000`, as today          |
-| no usable answer  | `500`   | `1011`, as today          |
+| `notFound`        | `404`   | `4000`                    |
+| no usable answer  | `500`   | `1011`                    |
 
-`notFound` is for a document whose existence is itself private: the body is the one a
-document that isn't kept answers with, so the two can't be told apart.
+`notFound` is for a document whose existence is itself private. A host that denies a
+document it doesn't know the same way answers the same for both, so the two can't be told
+apart.
 
 A refused upgrade is taken and then closed with its code, as the server's other refusals
 are ([Node Collaboration](node-collaboration.md)), since a browser can't read the answer
 to an upgrade it isn't given. `udoc-ui` rejoins after neither `4004` nor `4005`, so the
 collaboration ends with `"collaboration:failed"` and the code. It does rejoin after
-`1011`, which suits a host whose database was briefly away. `udoc-ui` reads a refused
-request's `error` as one of the engine's codes (`app/remote.ts`), which
-`unauthenticated` and `forbidden` aren't, so it has to learn them.
+`1011`, which suits a host whose database was briefly away. A refused request rejects
+with a `UDocError`, whose codes are the engine's and have none for `unauthenticated` or
+`forbidden`: both are `io` there, its message giving the status, whether the engine was
+denied an open or `udoc-ui` a save (`app/remote.ts`).
+
+A client may go while the host is asked. A reset of its connection is heard, where
+unheard it would end the process, and one already gone is never taken into a
+collaboration, which would wait on it to leave for good.
 
 ## Limits
 
@@ -121,7 +129,8 @@ request's `error` as one of the engine's codes (`app/remote.ts`), which
   them, so a reader of another branch who knows its id can read it.
 - **Cookies, in practice.** `udoc-ui` has no option to add a header to its requests, and a
   browser's WebSocket can't carry one. A session cookie on the server's own origin
-  reaches every request.
+  reaches every request. A browser lets any site open a WebSocket to any other, so the
+  cookie has to be `SameSite`, or `authorize` to check the request's `Origin`.
 
 ## Redaction
 
@@ -160,7 +169,8 @@ have the document open.
 
 ## Not built
 
-- All of the above.
+- Redaction, as above.
+- Shockwave on `authorize`. It still guards udoc-server with a gate of its own, by URL.
 - Closing a client's connection when its access ends, and a client that joins to read
   alone. Only the server can do either, and each would add to the types here.
 - An `Origin` check in the `udoc-server` command, which passes no `authorize`. Any page
@@ -170,6 +180,6 @@ have the document open.
 
 ## Tests
 
-`udoc-server`'s own tests are to run each row of the table on a fake session, allowed and
-denied, along with the answers it can't read. Shockwave's gate is to move onto
-`authorize`, which its `npm run test:isolation` then checks on the real server.
+`udoc-server`'s own tests ask for each row of the table on a fake session, allowed and
+denied, and give the answers the server can't read, a limit it doesn't know among them;
+join denied, and leave while the host is asked.

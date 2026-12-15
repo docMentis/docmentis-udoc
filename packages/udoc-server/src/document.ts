@@ -16,11 +16,11 @@ import { BRANCH_ID, MINTED_ID, branchKey } from "./branch.ts";
 import type { VersionNumbers } from "./branch.ts";
 import type { Collaborations } from "./collaboration.ts";
 import type { Engine } from "./engine.ts";
-import { HttpFailure, bytes, failureOf, json, noContent, notFound } from "./http.ts";
+import { HttpFailure, bytes, failureOf, json, noContent, noDocument, notFound } from "./http.ts";
 import type { Reply, Upgrade } from "./http.ts";
 import { readPackage } from "./package.ts";
 import { route } from "./route.ts";
-import type { Params, Route, RouteOptions, RouteRequest } from "./route.ts";
+import type { Asks, Handler, Params, RouteOptions, RouteRequest, ServedRoute, UpgradeHandler } from "./route.ts";
 import type { SessionPool } from "./session-pool.ts";
 import { MAIN_BRANCH } from "./store.ts";
 import type { At, DocumentStore, KeptDocument, KeptVersion } from "./store.ts";
@@ -54,6 +54,27 @@ const SAVE_STRATEGIES: readonly SaveStrategy[] = ["rewrite", "delta", "increment
 /** A version's number in a path. */
 const VERSION = /\d+/;
 
+/** What the routes ask of the host (docs/design/node-authorization.md). */
+const createsDocument: Asks = () => [{ action: "create" }];
+const readsDocument: Asks = ({ params }) => [{ action: "read", document: documentId(params) }];
+const deletesDocument: Asks = ({ params }) => [{ action: "delete", document: documentId(params) }];
+const readsBranch: Asks = ({ params }) => [{ action: "read", ...branchIn(params) }];
+const editsBranch: Asks = ({ params }) => [{ action: "edit", ...branchIn(params) }];
+const deletesBranch: Asks = ({ params }) => [{ action: "delete", ...branchIn(params) }];
+const readsVersion: Asks = ({ params }) => [
+    { action: "read", document: documentId(params), version: Number(params.version) },
+];
+/** Merging writes the branch, and reads the one it is merged from. */
+const mergesBranch: Asks = (request) => [
+    { action: "read", document: documentId(request.params), branch: mergeSource(request) },
+    ...editsBranch(request),
+];
+/** A branch holds the version it starts at. */
+const createsBranch: Asks = (request) => [
+    ...readsVersion(request),
+    { action: "create", document: documentId(request.params) },
+];
+
 /**
  * The document routes. A failure answers `{ error, message }`, where `error`
  * is a code: a license refusal's own type (`invalidLicense`, `permitRefused`,
@@ -61,7 +82,8 @@ const VERSION = /\d+/;
  * `incorrectPassword`, `cannotImportPackage`, `pageNotFound`, `cannotSave`,
  * `upgradeRequired`, `notFound`, `badRequest`, `methodNotAllowed`,
  * `payloadTooLarge`, `cannotMergeAgain`, `notAutomated`, `notATemplate`,
- * `serverClosing` or `internal`.
+ * `serverClosing`, `internal`, or the host's denial, `unauthenticated`,
+ * `forbidden` or `notFound`.
  */
 export function documentRoutes({
     udoc,
@@ -71,57 +93,85 @@ export function documentRoutes({
     maxUploadBytes,
     numbers,
     openKept,
-}: DocumentRoutesOptions): Route[] {
+}: DocumentRoutesOptions): ServedRoute[] {
     /** The merge into each branch under way, which another into it waits for. */
     const merging = new Map<string, Promise<void>>();
 
     return [
-        route("POST", "/documents", importDocument),
-        route("DELETE", "/documents/:id", deleteDocument),
-        route("GET", "/documents/:id/original", original),
-        route("GET", "/documents/:id/branches", branchList),
-        route("POST", "/documents/:id/versions/:version/branches", createBranch, { params: { version: VERSION } }),
-        route("DELETE", "/documents/:id/branches/:branch", deleteBranch, { params: { branch: BRANCH_ID } }),
-        route("POST", "/documents/:id/branches/:branch/merge", merge, { params: { branch: BRANCH_ID } }),
-        ...onBranches("POST", "/fill", fill),
-        ...onBranches("POST", "/instances", instances),
-        ...onBranches("GET", "/automation", automation),
-        ...onBranches("GET", "/layout/page-count", pageCount),
-        ...onBranches("GET", "/layout/pages.pdf", pages),
-        ...onBranches("GET", "/layout/pages/:index.:format", page, { params: { index: /\d+/, format: /png|svg/ } }),
-        ...onBranches("GET", "/file.:format", file, { params: { format: /\w+/ } }),
-        ...onBranches("GET", "/package", packageResource),
-        ...onBranches("GET", "/package/*route", packageResource),
-        ...onBranches("GET", "/collaboration", upgradeRequired, { upgrade: collaboration }),
-        route("POST", "/documents/:id/branches/:branch/versions", checkpoint, { params: { branch: BRANCH_ID } }),
-        route("POST", "/documents/:id/checkpoints", checkpoint),
-        route("GET", "/documents/:id/versions", versionList),
-        route("GET", "/documents/:id/checkpoints", mainVersionList),
-        ...onVersions("/package", versionResource),
-        ...onVersions("/package/*route", versionResource),
-        ...onVersions("/file.:format", versionFile, { params: { format: /\w+/ } }),
-        ...onVersions("/instances", instances, { method: "POST" }),
-        ...onVersions("/automation", automation),
+        served("POST", "/documents", createsDocument, importDocument),
+        served("DELETE", "/documents/:id", deletesDocument, deleteDocument),
+        served("GET", "/documents/:id/original", readsDocument, original),
+        served("GET", "/documents/:id/branches", readsDocument, branchList),
+        served("POST", "/documents/:id/versions/:version/branches", createsBranch, createBranch, {
+            params: { version: VERSION },
+        }),
+        served("DELETE", "/documents/:id/branches/:branch", deletesBranch, deleteBranch, {
+            params: { branch: BRANCH_ID },
+        }),
+        served("POST", "/documents/:id/branches/:branch/merge", mergesBranch, merge, { params: { branch: BRANCH_ID } }),
+        ...onBranches("POST", "/fill", editsBranch, fill),
+        ...onBranches(
+            "POST",
+            "/instances",
+            (request) => [...readsBranch(request), ...createsDocument(request)],
+            instances,
+        ),
+        ...onBranches("GET", "/automation", readsBranch, automation),
+        ...onBranches("GET", "/layout/page-count", readsBranch, pageCount),
+        ...onBranches("GET", "/layout/pages.pdf", readsBranch, pages),
+        ...onBranches("GET", "/layout/pages/:index.:format", readsBranch, page, {
+            params: { index: /\d+/, format: /png|svg/ },
+        }),
+        ...onBranches("GET", "/file.:format", readsBranch, file, { params: { format: /\w+/ } }),
+        ...onBranches("GET", "/package", readsBranch, packageResource),
+        ...onBranches("GET", "/package/*route", readsBranch, packageResource),
+        ...onBranches("GET", "/collaboration", editsBranch, upgradeRequired, {
+            upgrade: { take: collaboration, refuse: (upgrade, error) => collaborations.refuse(upgrade, error) },
+        }),
+        served("POST", "/documents/:id/branches/:branch/versions", editsBranch, checkpoint, {
+            params: { branch: BRANCH_ID },
+        }),
+        served("POST", "/documents/:id/checkpoints", editsBranch, checkpoint),
+        served("GET", "/documents/:id/versions", readsDocument, versionList),
+        served("GET", "/documents/:id/checkpoints", readsDocument, mainVersionList),
+        ...onVersions("GET", "/package", readsVersion, versionResource),
+        ...onVersions("GET", "/package/*route", readsVersion, versionResource),
+        ...onVersions("GET", "/file.:format", readsVersion, versionFile, { params: { format: /\w+/ } }),
+        ...onVersions(
+            "POST",
+            "/instances",
+            (request) => [...readsVersion(request), ...createsDocument(request)],
+            instances,
+        ),
+        ...onVersions("GET", "/automation", readsVersion, automation),
     ];
 
     /** A route of a branch's: `main`'s beneath the document, and every branch's beneath `branches/:branch`. */
-    function onBranches<H>(method: string, path: string, handle: H, options: RouteOptions = {}): Route<H>[] {
+    function onBranches(
+        method: string,
+        path: string,
+        asks: Asks,
+        handle: Handler,
+        options: ServedRouteOptions = {},
+    ): ServedRoute[] {
         const params = { ...options.params, branch: BRANCH_ID };
         return [
-            route(method, `/documents/:id${path}`, handle, options),
-            route(method, `/documents/:id/branches/:branch${path}`, handle, { ...options, params }),
+            served(method, `/documents/:id${path}`, asks, handle, options),
+            served(method, `/documents/:id/branches/:branch${path}`, asks, handle, { ...options, params }),
         ];
     }
 
-    /** A route of one version's, beneath `versions/:version`, and beneath `checkpoints/:version`, as it was named before; a `GET` unless `method` says otherwise. */
-    function onVersions<H>(
+    /** A route of one version's, beneath `versions/:version`, and beneath `checkpoints/:version`, as it was named before. */
+    function onVersions(
+        method: string,
         path: string,
-        handle: H,
-        { method = "GET", ...options }: RouteOptions & { method?: string } = {},
-    ): Route<H>[] {
+        asks: Asks,
+        handle: Handler,
+        options: RouteOptions = {},
+    ): ServedRoute[] {
         const params = { ...options.params, version: VERSION };
         return ["versions", "checkpoints"].map((under) =>
-            route(method, `/documents/:id/${under}/:version${path}`, handle, { ...options, params }),
+            served(method, `/documents/:id/${under}/:version${path}`, asks, handle, { params }),
         );
     }
 
@@ -353,17 +403,10 @@ export function documentRoutes({
 
     /**
      * Edit the branch together with every other client connected to it
-     * (docs/design/node-collaboration.md). An id this server didn't mint is
-     * refused as every refusal of a collaboration is: the upgrade taken, and
-     * closed with a code.
+     * (docs/design/node-collaboration.md).
      */
     async function collaboration({ params }: RouteRequest, upgrade: Upgrade): Promise<void> {
-        const id = params.id!;
-        if (!DOCUMENT_ID.test(id)) {
-            collaborations.refuse(upgrade, noDocument(id));
-            return;
-        }
-        await collaborations.join(id, params.branch ?? MAIN_BRANCH, upgrade);
+        await collaborations.join(documentId(params), params.branch ?? MAIN_BRANCH, upgrade);
     }
 
     /**
@@ -469,13 +512,10 @@ export function documentRoutes({
      * into from a source is merged from it no more, `409 cannotMergeAgain`. It
      * opens a session of its own over the source, spending a permit.
      */
-    async function merge({ params, query }: RouteRequest): Promise<Reply> {
-        const id = documentId(params);
-        const target = params.branch!;
-        const source = query.get("from");
-        if (source === null || !new RegExp(`^(?:${BRANCH_ID.source})$`).test(source)) {
-            throw new HttpFailure(400, "invalidRequest", "name the branch to merge from in ?from=");
-        }
+    async function merge(request: RouteRequest): Promise<Reply> {
+        const id = documentId(request.params);
+        const target = request.params.branch!;
+        const source = mergeSource(request);
         if (source === target) throw new HttpFailure(400, "invalidRequest", "a branch is no merge of itself");
         // Into one branch, one at a time.
         const key = branchKey(id, target);
@@ -606,6 +646,22 @@ export function documentRoutes({
     }
 }
 
+interface ServedRouteOptions extends RouteOptions {
+    /** Takes a WebSocket upgrade for the route's path. */
+    upgrade?: UpgradeHandler;
+}
+
+/** A request of `method` at a path matching `path`, answered by `handle` once the host allows what it `asks`. */
+function served(
+    method: string,
+    path: string,
+    asks: Asks,
+    handle: Handler,
+    { upgrade, ...options }: ServedRouteOptions = {},
+): ServedRoute {
+    return { ...route(method, path, handle, options), asks, ...(upgrade ? { upgrade } : {}) };
+}
+
 /**
  * The document `params` names. Checked before anything reaches the store,
  * where an id becomes a file name: a string this server did not mint names no
@@ -616,8 +672,18 @@ function documentId({ id }: Params): string {
     return id!;
 }
 
-export function noDocument(id: string): HttpFailure {
-    return new HttpFailure(404, "notFound", `no document ${JSON.stringify(id)}`);
+/** The branch of the document a route's `params` name: its own, or `main`. */
+function branchIn(params: Params): { document: string; branch: string } {
+    return { document: documentId(params), branch: params.branch ?? MAIN_BRANCH };
+}
+
+/** The branch a merge is asked to bring the edits of, `?from=`. */
+function mergeSource({ query }: RouteRequest): string {
+    const source = query.get("from");
+    if (source === null || !new RegExp(`^(?:${BRANCH_ID.source})$`).test(source)) {
+        throw new HttpFailure(400, "invalidRequest", "name the branch to merge from in ?from=");
+    }
+    return source;
 }
 
 /**

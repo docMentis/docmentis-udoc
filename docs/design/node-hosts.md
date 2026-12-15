@@ -209,7 +209,8 @@ or a Word document's automation and bindings;
 SVG, `udoc export` writes the document as a PDF of its pages, and `udoc save` writes
 it in the format its output's extension names;
 `udoc-server`, listening on loopback by default or embedded in a host's own Node
-server beneath a base path, keeps each upload as its original, its branches and
+server beneath a base path, asks its host whether each request may do what it asks
+([Node Authorization](node-authorization.md)); keeps each upload as its original, its branches and
 their versions, a directory per document; serves the original and each package
 part by part from the store ([Node Streaming](node-streaming.md)); serves counts,
 pages as PNGs or SVGs, the document exported as a PDF, copies and checkpoints from a
@@ -225,5 +226,4 @@ has.
 
 - A host font from the CLI or the server. Neither takes a font file or a Google Fonts
   setting, so each offers only the package's fonts and the Google catalog.
-- Planes past the first, export to other formats, authorization
-  ([Node Authorization](node-authorization.md)).
+- Planes past the first, export to other formats.

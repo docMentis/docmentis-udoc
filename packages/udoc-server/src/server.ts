@@ -22,6 +22,9 @@
 // (`package.ts`), matched by `route.ts`. Here they are built over one store,
 // opening documents on the server's own engine (`engine.ts`).
 //
+// Who may ask for what is the host's to say: it is asked before a route does
+// anything (`authorize.ts`).
+//
 // The server answers requests and WebSocket upgrades; it doesn't listen. Its
 // host hands it each one — `main.ts` from an HTTP server of its own, an
 // embedder from theirs — and answers itself any whose path no route has.
@@ -32,16 +35,17 @@ import type { Duplex } from "node:stream";
 import { UDocError } from "@docmentis/udoc-node";
 import type { UDocNodeOptions, UDocSession } from "@docmentis/udoc-node";
 
+import type { Authorize } from "./authorize.ts";
 import { VersionNumbers, branchOfKey } from "./branch.ts";
 import { Collaborations } from "./collaboration.ts";
-import { documentRoutes, noDocument } from "./document.ts";
+import { documentRoutes } from "./document.ts";
 import { serverEngine } from "./engine.ts";
 import type { Engine } from "./engine.ts";
-import { HttpFailure, LICENSE_CODES, notFound } from "./http.ts";
+import { HttpFailure, LICENSE_CODES, noDocument, notFound } from "./http.ts";
 import { logCutter } from "./log-cut.ts";
 import { readPackage } from "./package.ts";
 import { answerRequest, answerUpgrade, has, targetOf } from "./route.ts";
-import type { Route } from "./route.ts";
+import type { ServedRoute } from "./route.ts";
 import { SessionPool } from "./session-pool.ts";
 import type { At, DocumentStore } from "./store.ts";
 
@@ -55,6 +59,10 @@ import type { At, DocumentStore } from "./store.ts";
 export interface UDocServerOptions extends UDocNodeOptions {
     /** Where each document is kept between sessions. */
     store: DocumentStore;
+    /** Whether a request may do what it asks, asked before the server does any
+     *  of it. Absent, every request may, so whatever reaches the server has to
+     *  be let through by what is in front of it. */
+    authorize?: Authorize;
     /** The largest document accepted, in bytes. Defaults to 256 MiB. */
     maxUploadBytes?: number;
     /** How long a session stays open with no request for it, in milliseconds.
@@ -124,7 +132,7 @@ export function createUDocServer(options: UDocServerOptions): UDocServer {
  * the server's own engine, or a test's fake. Not exported from the package.
  */
 export function serverOn(udoc: Engine, options: UDocServerOptions): UDocServer {
-    const { store, basePath = "" } = options;
+    const { store, authorize, basePath = "" } = options;
     const maxUploadBytes = options.maxUploadBytes ?? DEFAULT_MAX_UPLOAD_BYTES;
     const numbers = new VersionNumbers(store);
     // A pooled session is one branch's, by its key.
@@ -139,7 +147,7 @@ export function serverOn(udoc: Engine, options: UDocServerOptions): UDocServer {
     );
     const collaborations = new Collaborations(store, sessions, maxUploadBytes);
     /** Every route the server answers: each family's, in turn. */
-    const routes: Route[] = [
+    const routes: ServedRoute[] = [
         ...documentRoutes({
             udoc,
             store,
@@ -156,13 +164,13 @@ export function serverOn(udoc: Engine, options: UDocServerOptions): UDocServer {
         handleRequest(request, response) {
             const target = targetOf(request, basePath);
             if (!target || !has(routes, target.path)) return false;
-            void answerRequest(routes, target, request, response);
+            void answerRequest(routes, target, request, response, authorize);
             return true;
         },
         handleUpgrade(request, socket, head) {
             const target = targetOf(request, basePath);
             if (!target || !has(upgradeRoutes, target.path)) return false;
-            answerUpgrade(routes, target, { request, socket, head }).catch(() => socket.destroy());
+            answerUpgrade(routes, target, { request, socket, head }, authorize).catch(() => socket.destroy());
             return true;
         },
         async close() {

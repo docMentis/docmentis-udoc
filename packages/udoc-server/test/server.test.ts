@@ -9,7 +9,8 @@
  * never closed under a request that is using it, and always opened over the
  * store — and that a collaboration sends each client's edits on to the others,
  * keeps them as the edit log a reopen applies, and keeps a client's opaque
- * parts before the patch naming them.
+ * parts before the patch naming them — and that the host is asked whether a
+ * request may do what it asks before anything is done for it.
  *
  * The `UDocNode` and its sessions are stand-ins, so no engine is loaded, no real
  * session is started and no permit is spent; the HTTP and the store's
@@ -21,6 +22,7 @@ import { once } from "node:events";
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { createServer, request as httpRequest } from "node:http";
 import type { IncomingMessage } from "node:http";
+import { connect } from "node:net";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -38,6 +40,7 @@ import type {
     UDocType,
 } from "@docmentis/udoc-node";
 
+import type { Access, Authorization } from "../src/authorize.ts";
 import type { Engine } from "../src/engine.ts";
 import { serverOn } from "../src/server.ts";
 import type { UDocServerOptions } from "../src/server.ts";
@@ -1573,4 +1576,220 @@ test("a document's automation answers its part and its bindings, or null for eac
         automation: null,
         bindings: null,
     });
+});
+
+/** A branch's id this server could have minted. */
+const BRANCH = "11111111-1111-4111-8111-111111111111";
+
+/** What each request asks the host, by the ids the server acts on. */
+const ASKED: [method: string, path: string, asked: Access[]][] = (() => {
+    const document = NOT_KEPT;
+    const at = `/documents/${document}`;
+    const main: Access = { action: "read", document, branch: "main" };
+    const branch: Access = { action: "read", document, branch: BRANCH };
+    const v3: Access = { action: "read", document, version: 3 };
+    const whole: Access = { action: "read", document };
+    const editsMain: Access = { action: "edit", document, branch: "main" };
+    const editsBranch: Access = { action: "edit", document, branch: BRANCH };
+    return [
+        ["POST", "/documents", [{ action: "create" }]],
+        ["DELETE", at, [{ action: "delete", document }]],
+        ["GET", `${at}/original`, [whole]],
+        ["GET", `${at}/branches`, [whole]],
+        ["GET", `${at}/versions`, [whole]],
+        ["GET", `${at}/checkpoints`, [whole]],
+        ["GET", `${at}/package`, [main]],
+        ["GET", `${at}/package/batch?p=pages/0-1`, [main]],
+        ["GET", `${at}/package/cuts/3/crdt`, [main]],
+        ["GET", `${at}/layout/page-count`, [main]],
+        ["GET", `${at}/layout/pages.pdf`, [main]],
+        ["GET", `${at}/layout/pages/0.png`, [main]],
+        ["GET", `${at}/file.pdf`, [main]],
+        ["GET", `${at}/automation`, [main]],
+        ["GET", `${at}/branches/main/package`, [main]],
+        ["GET", `${at}/branches/${BRANCH}/package/crdt`, [branch]],
+        // The route's own reading of the path, however it is written.
+        ["GET", `${at}//branches//${BRANCH}/file.pdf/`, [branch]],
+        ["GET", `${at}/versions/3/package`, [v3]],
+        ["GET", `${at}/checkpoints/3/package/pages/0-1`, [v3]],
+        ["GET", `${at}/versions/3/file.pdf`, [v3]],
+        ["GET", `${at}/versions/3/automation`, [v3]],
+        ["GET", `${at}/collaboration`, [editsMain]],
+        ["POST", `${at}/fill`, [editsMain]],
+        ["POST", `${at}/branches/${BRANCH}/fill`, [editsBranch]],
+        ["POST", `${at}/checkpoints`, [editsMain]],
+        ["POST", `${at}/branches/${BRANCH}/versions`, [editsBranch]],
+        ["POST", `${at}/branches/${BRANCH}/merge?from=main`, [main, editsBranch]],
+        ["POST", `${at}/versions/3/branches`, [v3, { action: "create", document }]],
+        ["POST", `${at}/instances`, [main, { action: "create" }]],
+        ["POST", `${at}/checkpoints/3/instances`, [v3, { action: "create" }]],
+        ["DELETE", `${at}/branches/${BRANCH}`, [{ action: "delete", document, branch: BRANCH }]],
+    ];
+})();
+
+test("each route asks the host for what it does, by the ids it acts on, and does nothing it isn't allowed", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const asked: [Access, user: string | undefined][] = [];
+    let answer: Authorization = { effect: "allow" };
+    const { udoc, request } = await serve(t, directory, {
+        authorize: async (access, { headers }) => {
+            asked.push([access, headers["x-user"] as string | undefined]);
+            return answer;
+        },
+    });
+    const ask = async (method: string, path: string) => {
+        asked.length = 0;
+        return request(method, path, method === "POST" ? "pdf" : undefined, { "x-user": "alex" });
+    };
+
+    for (const [method, path, accesses] of ASKED) {
+        await (await ask(method, path)).arrayBuffer();
+        assert.deepEqual(
+            asked,
+            accesses.map((access) => [access, "alex"]),
+            `${method} ${path}`,
+        );
+    }
+
+    // Denied, it is told so and nothing more: no session opened, nothing kept,
+    // and nothing further asked.
+    const [opened, keptBefore] = [udoc.opened.length, await readdir(directory)];
+    answer = { effect: "deny", code: "forbidden" };
+    for (const [method, path, accesses] of ASKED) {
+        assert.deepEqual(await errorOf(await ask(method, path)), [403, "forbidden"], `${method} ${path}`);
+        assert.deepEqual(asked, [[accesses[0], "alex"]], `${method} ${path}`);
+    }
+    assert.equal(udoc.opened.length, opened);
+    assert.deepEqual(await readdir(directory), keptBefore);
+
+    // What names nothing to ask about is answered without asking.
+    for (const [method, path, expected] of [
+        ["GET", "/documents/not-an-id/original", [404, "notFound"]],
+        ["PUT", "/documents", [405, "methodNotAllowed"]],
+        ["GET", "/elsewhere", [HOST_STATUS, "host"]],
+        ["POST", `/documents/${NOT_KEPT}/branches/main/merge`, [400, "invalidRequest"]],
+    ] as const) {
+        assert.deepEqual(await errorOf(await ask(method, path)), expected, `${method} ${path}`);
+        assert.deepEqual(asked, [], `${method} ${path}`);
+    }
+});
+
+test("a denial answers its own status and code, whichever access it is for", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const denied = new Map<Access["action"], Authorization>();
+    const { base, request, upload } = await serve(t, directory, {
+        authorize: ({ action }) => denied.get(action) ?? { effect: "allow" },
+    });
+    const id = await upload();
+    const created = await request("POST", `/documents/${id}/versions/0/branches`);
+    const { branch } = (await created.json()) as { branch: string };
+    const original = async () => {
+        const response = await request("GET", `/documents/${id}/original`);
+        return [response.status, await response.json()];
+    };
+
+    denied.set("read", { effect: "deny", code: "unauthenticated" });
+    assert.deepEqual(await original(), [
+        401,
+        { error: "unauthenticated", message: "the request doesn't say who is asking" },
+    ]);
+    denied.set("read", { effect: "deny", code: "forbidden" });
+    assert.deepEqual(await original(), [403, { error: "forbidden", message: "the request isn't allowed" }]);
+    // As a document that isn't kept is answered.
+    denied.set("read", { effect: "deny", code: "notFound" });
+    assert.deepEqual(await original(), [404, { error: "notFound", message: `no document "${id}"` }]);
+
+    // Reading the source isn't enough to merge it.
+    denied.clear();
+    denied.set("edit", { effect: "deny", code: "forbidden" });
+    const robin = await request("POST", `/documents/${id}/branches/main/merge?from=${branch}`);
+    assert.deepEqual(await errorOf(robin), [403, "forbidden"]);
+    assert.equal((await kept(directory, id))[`branches/main/merges/${branch}.json`], undefined);
+
+    // A collaboration is refused the way a browser can read: taken, then closed.
+    const refusals: unknown[] = [];
+    for (const code of ["unauthenticated", "forbidden", "notFound"] as const) {
+        denied.set("edit", { effect: "deny", code });
+        refusals.push(await (await collaborator(t, base, id)).closed);
+    }
+    assert.deepEqual(refusals, [
+        { code: 4004, reason: "the request doesn't say who is asking" },
+        { code: 4005, reason: "the request isn't allowed" },
+        { code: 4000, reason: `no document "${id}"` },
+    ]);
+
+    denied.clear();
+    const alex = await collaborator(t, base, id);
+    alex.send(JOIN, "[]");
+    alex.send(PATCH, '["alex 1"]');
+    await until(async () => (await kept(directory, id))[LOG] === '["alex 1"]');
+});
+
+test("an answer the server doesn't wholly understand is no access, and its host's to read about", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const logged = t.mock.method(console, "error", () => {});
+    let authorize: () => unknown = () => ({ effect: "allow" });
+    const { base, request, upload } = await serve(t, directory, {
+        authorize: () => authorize() as Authorization,
+    });
+    const id = await upload();
+    const answers: [answer: () => unknown, logged: RegExp][] = [
+        [() => true, /true is no Authorization/],
+        [() => undefined, /undefined is no Authorization/],
+        [() => ({}), /\{\} is no Authorization/],
+        // A limit a later release may know: ignored, it would serve everything.
+        [() => ({ effect: "allow", redact: ["page 3"] }), /redact/],
+        [() => ({ effect: "redact" }), /redact/],
+        [() => ({ effect: "deny" }), /deny/],
+        [() => ({ effect: "deny", code: "toString" }), /toString/],
+        [() => Promise.reject(new Error("the database is away")), /the database is away/],
+        [
+            () => {
+                throw new Error("a bug");
+            },
+            /a bug/,
+        ],
+    ];
+    for (const [answer, reason] of answers) {
+        authorize = answer;
+        const response = await request("GET", `/documents/${id}/original`);
+        assert.deepEqual(
+            [response.status, await response.json()],
+            [500, { error: "internal", message: "the request couldn't be authorized" }],
+        );
+        assert.match(String(logged.mock.calls.at(-1)?.arguments[0]), reason);
+    }
+    assert.equal(logged.mock.callCount(), answers.length);
+    // One a joined client rejoins after: the host may be back by then.
+    assert.deepEqual(await (await collaborator(t, base, id)).closed, {
+        code: 1011,
+        reason: "the request couldn't be authorized",
+    });
+});
+
+test("a client gone before it is let in ends nothing and leaves nothing held", async (t) => {
+    const directory = await temporaryDirectory(t);
+    let allow: (() => void) | undefined;
+    const { udoc, base, request, upload } = await serve(t, directory, {
+        sessionTimeoutMs: 20,
+        authorize: ({ action }) =>
+            action === "edit"
+                ? new Promise((resolve) => (allow = () => resolve({ effect: "allow" })))
+                : { effect: "allow" },
+    });
+    const id = await upload();
+    const upgrade =
+        `GET /documents/${id}/collaboration HTTP/1.1\r\nhost: udoc.test\r\nconnection: Upgrade\r\n` +
+        "upgrade: websocket\r\nsec-websocket-version: 13\r\nsec-websocket-key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n";
+    for (const leave of ["resetAndDestroy", "destroy"] as const) {
+        allow = undefined;
+        const client = connect(Number(new URL(base).port), "127.0.0.1", () => client.write(upgrade));
+        await until(() => allow !== undefined);
+        client[leave]();
+        await sleep(20);
+        allow!();
+        // Held by no one, a session over the document idles out.
+        assert.equal((await request("GET", `/documents/${id}/layout/page-count`)).status, 200);
+        await until(() => udoc.opened.every(({ session }) => session.isClosed));
+    }
 });
