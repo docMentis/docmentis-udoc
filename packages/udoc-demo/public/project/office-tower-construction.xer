@@ -1,0 +1,632 @@
+ERMHDR	20.12	2026-12-14	Project	demo	demo	dbxDatabaseNoName	Project Management	USD
+%T	CURRTYPE
+%F	curr_id	decimal_digit_cnt	curr_symbol	decimal_symbol	digit_group_symbol	pos_curr_fmt_type	neg_curr_fmt_type	curr_type	curr_short_name	group_digit_cnt	base_exch_rate
+%R	1	2	$	.	,	#1.1	(#1.1)	US Dollar	USD	3	1
+%T	OBS
+%F	obs_id	parent_obs_id	guid	seq_num	obs_name	obs_descr
+%R	500		P2MDsKDzUJirtzCqXQYt0A	0	Enterprise	
+%T	UMEASURE
+%F	unit_id	seq_num	unit_abbrev	unit_name
+%R	20	0	CY	Cubic Yard
+%T	COSTTYPE
+%F	cost_type_id	seq_num	cost_type
+%R	30	0	Materials & Equipment
+%T	MEMOTYPE
+%F	memo_type_id	seq_num	eps_flag	proj_flag	wbs_flag	task_flag	memo_type
+%R	10	0	N	Y	Y	Y	Progress Notes
+%T	UDFTYPE
+%F	udf_type_id	table_name	udf_type_name	udf_type_label	logical_data_type	super_flag	indicator_expression	summary_indicator_expression	export_flag
+%R	160	TASK	user_field_160	Permit Status	FT_TEXT	N			Y
+%T	PROJECT
+%F	proj_id	fy_start_month_num	rsrc_self_add_flag	allow_complete_flag	rsrc_multi_assign_flag	checkout_flag	project_flag	step_complete_flag	cost_qty_recalc_flag	batch_sum_flag	name_sep_char	def_complete_pct_type	proj_short_name	acct_id	orig_proj_id	source_proj_id	base_type_id	clndr_id	sum_base_proj_id	task_code_base	task_code_step	priority_num	wbs_max_sum_level	strgy_priority_num	last_checksum	critical_drtn_hr_cnt	def_cost_per_qty	last_recalc_date	plan_start_date	plan_end_date	scd_end_date	add_date	last_tasksum_date	fcst_start_date	def_duration_type	task_code_prefix	guid	def_qty_type	add_by_name	web_local_root_path	proj_url	def_rate_type	add_act_remain_flag	act_this_per_link_flag	def_task_type	act_pct_link_flag	critical_path_type	task_code_prefix_flag	def_rollup_dates_flag	use_project_baseline_flag	rem_target_link_flag	reset_planned_flag	allow_neg_act_flag	sum_assign_level	last_fin_dates_id	fintmpl_id	last_baseline_update_date	cr_external_key	apply_actuals_date	location_id	loaded_scope_level	export_flag	new_fin_dates_id	baselines_to_export	baseline_names_to_export	next_data_date	close_period_flag	sum_refresh_date	trsrcsum_loaded	sumtask_loaded
+%R	5001	1	Y	Y	Y	N	Y	N	N	Y	.	CP_Drtn	TOWER					601		1000	10	10	2	500		0	0.0000	2026-12-14 08:00	2026-03-02 08:00		2027-10-28 17:00	2026-02-16 09:00			DT_FixedDrtn	A	t9E5+aFGVXaWNVyaJ4D8Iw	QT_Hour	demo			COST_PER_QTY	N	Y	TT_Task	Y	CT_TotFloat	Y	Y	Y	N	N	N	SL_Taskrsrc							7	Y								
+%T	CALENDAR
+%F	clndr_id	default_flag	clndr_name	proj_id	base_clndr_id	last_chng_date	clndr_type	day_hr_cnt	week_hr_cnt	month_hr_cnt	year_hr_cnt	rsrc_private	clndr_data
+%R	601	Y	Standard 5 Day Workweek			2026-02-16 09:00	CA_Base	8	40	172	2000	N	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||3()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||4()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||5()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||6()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||7()())))(0||Exceptions()((0||0(d|46167)())(0||1(d|46206)())(0||2(d|46272)())(0||3(d|46352)())(0||4(d|46353)())(0||5(d|46381)())(0||6(d|46388)())(0||7(d|46538)())(0||8(d|46573)())(0||9(d|46636)())(0||10(d|46716)())(0||11(d|46717)())(0||12(d|46745)())))))
+%T	SCHEDOPTIONS
+%F	schedoptions_id	proj_id	sched_outer_depend_type	sched_open_critical_flag	sched_lag_early_start_flag	sched_retained_logic	sched_setplantoforecast	sched_float_type	sched_calendar_on_relationship_lag	sched_use_expect_end_flag	sched_progress_override	level_float_thrs_cnt	level_outer_assign_flag	level_outer_assign_priority	level_over_alloc_pct	level_within_float_flag	level_keep_sched_date_flag	level_all_rsrc_flag	sched_use_project_end_date_for_float	enable_multiple_longest_path_calc	limit_multiple_longest_path_calc	max_multiple_longest_path	use_total_float_multiple_longest_paths	key_activity_for_multiple_longest_paths	LevelPriorityList
+%R	1	5001	SD_Both	N	Y	Y	N	FT_FF	rcal_Predecessor	Y	N	0	N	5	25	N	Y	Y	Y	N	Y	10	Y		priority_type,ASC
+%T	PROJWBS
+%F	wbs_id	proj_id	obs_id	seq_num	est_wt	proj_node_flag	sum_data_flag	status_code	wbs_short_name	wbs_name	phase_id	parent_wbs_id	ev_user_pct	ev_etc_user_value	orig_cost	indep_remain_total_cost	ann_dscnt_rate_pct	dscnt_period_type	indep_remain_work_qty	anticip_start_date	anticip_end_date	ev_compute_type	ev_etc_compute_type	guid	tmpl_guid	plan_open_state
+%R	40000	5001	500	100	1	Y	Y	WS_Open	TOWER	Office Tower Construction			6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	tYiZAHr3XfWW26liAIaI+Q		
+%R	40001	5001	500	100	1	N	Y	WS_Open	DES	Design & Permits		40000	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	br4/5l3wUbmiO0XBYCViUQ		
+%R	40002	5001	500	200	1	N	Y	WS_Open	PRO	Procurement		40000	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	kEWNBnRkUF2eIJCYMaNu8g		
+%R	40003	5001	500	300	1	N	Y	WS_Open	FND	Site Work & Foundations		40000	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	n7OBk4wjX3WpKUDnAvR8Xw		
+%R	40004	5001	500	400	1	N	Y	WS_Open	STR	Structure		40000	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	y/CbSYzVULW3TmdxojGBNw		
+%R	40005	5001	500	500	1	N	Y	WS_Open	CRN	Tower Crane		40004	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	dftHYOpdWESMeJ5GiRaQwA		
+%R	40006	5001	500	600	1	N	Y	WS_Open	LOW	Levels 1–6		40004	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	kCLTXIpNWDq+8Si3fu0xCQ		
+%R	40007	5001	500	700	1	N	Y	WS_Open	UPR	Levels 7–12		40004	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	nKIef9arUUWdv+0AgfAUXw		
+%R	40008	5001	500	800	1	N	Y	WS_Open	ROOF	Roof		40004	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	0rWLXq8dWj6YlYPBY7WRVA		
+%R	40009	5001	500	900	1	N	Y	WS_Open	ENV	Facade & Roof		40000	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	AJo7Czw0X2OcyhX88ubm7Q		
+%R	40010	5001	500	1000	1	N	Y	WS_Open	MEP	Mechanical & Electrical		40000	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	n5HaSPBOXPKrMw+OkfPpLw		
+%R	40011	5001	500	1100	1	N	Y	WS_Open	LOW	Levels 1–6		40010	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	x9tieIKLVcu1i8xMiX7L9A		
+%R	40012	5001	500	1200	1	N	Y	WS_Open	UPR	Levels 7–12		40010	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	JGF3O85/W7G+I7JI0edJkQ		
+%R	40013	5001	500	1300	1	N	Y	WS_Open	PLNT	Plant & Equipment		40010	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	rzFGGaadWtC48ZlD0TbJ+Q		
+%R	40014	5001	500	1400	1	N	Y	WS_Open	INT	Interiors		40000	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	K2Aim9gIVmOnIq0bYS88Rg		
+%R	40015	5001	500	1500	1	N	Y	WS_Open	COM	Commissioning & Handover		40000	6	0.88	0.0000	0.0000						EC_Cmp_pct	EE_Rem_hr	YIHRnniMU2GSzJg8dod0Rw		
+%T	RSRC
+%F	rsrc_id	parent_rsrc_id	clndr_id	role_id	shift_id	user_id	pobs_id	guid	rsrc_seq_num	email_addr	employee_code	office_phone	other_phone	rsrc_name	rsrc_short_name	rsrc_title_name	def_qty_per_hr	cost_qty_type	ot_factor	active_flag	auto_compute_act_flag	def_cost_qty_link_flag	ot_flag	curr_id	unit_id	rsrc_type	location_id	rsrc_notes	load_tasks_flag	level_flag	last_checksum
+%R	1400		601					YBX9jaITX1Gp80jHAn8/xw	0					Project Manager	PM		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1401		601					pbwAsEzEW4u9V7fCVhC8Gw	100					Architect	ARCH		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1402		601					mFE86GHWUu2O4aBYAQykVw	200					Structural Engineer	SENG		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1403		601					jaSSpVUAVOCL0HlzGSdeDQ	300					MEP Engineer	MENG		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1404		601					RNQ75oc2XvGzuxu2U7MBug	400					Earthworks Crew	CIVIL		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1405		601					41U1MFSdWJWfaT5OrqV8MQ	500					Piling Crew	PILE		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1406		601					Ec4pvkflVZiJBAXazPyBdQ	600					Concrete Crew	CONC		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1407		601					IfufQ63DXnu4cX6KBKCZCw	700					Rebar Crew	REBAR		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1408		601					3AIzNuiQUoaWzO8vxE77eA	800					Curtain Wall Crew	FACADE		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1409		601					UkgFM+QfXQyYWdTaH7SBug	900					Roofing Crew	ROOF		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1410		601					L325uZjOVaqew8OK9Cx8vA	1000					HVAC Crew	HVAC		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1411		601					ZkSEQBYDVo28fAdZbXbyXA	1100					Electrical Crew	ELEC		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1412		601					ElwtPzIoVqKYT/6CbMsWyQ	1200					Plumbing Crew	PLUMB		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1413		601					s7jFreJDX+SSoTgwe6gIQA	1300					Elevator Crew	LIFT		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1414		601					+gI1CIUcXb28Nk7Yq/zndQ	1400					Drywall Crew	DRYW		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1415		601					CUCqEeVPXnCMODbqRpJczg	1500					Finishes Crew	FIN		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1416		601					3AmGWSXUU22StwqwXsMlww	1600					Landscaping Crew	LAND		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1417		601					4Xko/wZWU7CGVBp+oeQDuw	1700					Commissioning Agent	CXA		1	QT_Hour		Y	Y	Y	N	1		RT_Labor			N	N	
+%R	1418		601					8FRIrSWDVuiikcGuxfNPYQ	1800					Tower Crane	CRANE		1	QT_Hour		Y	Y	Y	N	1		RT_Equip			N	N	
+%R	1419		601					YjXxoZgwUkmSJCS2G9z+ug	1900					Drill Rig	RIG		1	QT_Hour		Y	Y	Y	N	1		RT_Equip			N	N	
+%R	1420		601					PjK582DGVdSxEqn8Ak2GtA	2000					Ready-Mix Concrete	CY		1	QT_Hour		Y	Y	Y	N	1	20	RT_Mat			N	N	
+%T	RSRCRATE
+%F	rsrc_rate_id	rsrc_id	max_qty_per_hr	cost_per_qty	start_date	shift_period_id	cost_per_qty2	cost_per_qty3	cost_per_qty4	cost_per_qty5
+%R	1800	1400	2	145.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1801	1401	2	165.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1802	1402	2	170.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1803	1403	2	160.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1804	1404	2	620.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1805	1405	2	780.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1806	1406	2	860.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1807	1407	2	540.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1808	1408	2	690.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1809	1409	2	440.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1810	1410	2	580.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1811	1411	2	610.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1812	1412	2	550.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1813	1413	2	640.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1814	1414	2	490.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1815	1415	2	420.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1816	1416	2	360.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1817	1417	2	190.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1818	1418	2	320.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1819	1419	2	410.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%R	1820	1420	0	185.0000	2026-03-02 08:00		0.0000	0.0000	0.0000	0.0000
+%T	ACTVTYPE
+%F	actv_code_type_id	actv_short_len	seq_num	actv_code_type	proj_id	wbs_id	actv_code_type_scope	export_flag
+%R	200	20	0	Bid Package	5001		AS_Project	Y
+%R	201	20	1	Location	5001		AS_Project	Y
+%T	ACTVCODE
+%F	actv_code_id	parent_actv_code_id	actv_code_type_id	actv_code_name	short_name	seq_num	color	total_assignments
+%R	2000		200	Design Team	DES	0		
+%R	2001		200	General Contractor	GC	1		
+%R	2002		200	Earthworks	BP-01	2		
+%R	2003		200	Foundations	BP-02	3		
+%R	2004		200	Concrete Structure	BP-03	4		
+%R	2005		200	Curtain Wall	BP-04	5		
+%R	2006		200	Roofing	BP-05	6		
+%R	2007		200	Mechanical	BP-06	7		
+%R	2008		200	Electrical	BP-07	8		
+%R	2009		200	Plumbing & Fire Protection	BP-08	9		
+%R	2010		200	Elevators	BP-09	10		
+%R	2011		200	Interior Finishes	BP-10	11		
+%R	2012		200	Landscaping	BP-11	12		
+%R	2100		201	Off Site	Off Site	0		
+%R	2101		201	Site	Site	1		
+%R	2102		201	Basement	Basement	2		
+%R	2103		201	Levels 1–6	Levels 1–6	3		
+%R	2104		201	Levels 7–12	Levels 7–12	4		
+%R	2105		201	Roof	Roof	5		
+%R	2106		201	Lobby	Lobby	6		
+%R	2107		201	Whole Building	Whole Building	7		
+%T	TASK
+%F	task_id	proj_id	wbs_id	clndr_id	phys_complete_pct	rev_fdbk_flag	est_wt	lock_plan_flag	auto_compute_act_flag	complete_pct_type	task_type	duration_type	status_code	task_code	task_name	rsrc_id	total_float_hr_cnt	free_float_hr_cnt	remain_drtn_hr_cnt	act_work_qty	remain_work_qty	target_work_qty	target_drtn_hr_cnt	target_equip_qty	act_equip_qty	remain_equip_qty	cstr_date	act_start_date	act_end_date	late_start_date	late_end_date	expect_end_date	early_start_date	early_end_date	restart_date	reend_date	target_start_date	target_end_date	rem_late_start_date	rem_late_end_date	cstr_type	priority_type	suspend_date	resume_date	float_path	float_path_order	guid	tmpl_guid	cstr_date2	cstr_type2	driving_path_flag	act_this_per_work_qty	act_this_per_equip_qty	external_early_start_date	external_late_end_date	create_date	update_date	create_user	update_user	location_id
+%R	70000	5001	40001	601	0	N	1	N	N	CP_Drtn	TT_Mile	DT_FixedDrtn	TK_Complete	A1000	Notice to Proceed				0	0	0	0	0	0	0	0		2026-03-02 08:00	2026-03-02 08:00								2026-03-02 08:00	2026-03-02 08:00				PT_Normal					NqAFYD1/VYecVWoXhCsWuw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70001	5001	40001	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1010	Schematic Design				0	800	0	800	200	0	0	0		2026-03-02 08:00	2026-04-03 17:00								2026-03-02 08:00	2026-04-03 17:00				PT_Normal					HERYjpp8X2q3dJU7PpQWxw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70002	5001	40001	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1020	Geotechnical Survey				0	120	0	120	120	0	0	0		2026-03-02 08:00	2026-03-20 17:00								2026-03-02 08:00	2026-03-20 17:00				PT_Normal					q33OEqn/VD2fj3IyA1xLzw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70003	5001	40001	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1030	Design Development				0	1920	0	1920	240	0	0	0		2026-04-06 08:00	2026-05-15 17:00								2026-04-06 08:00	2026-05-15 17:00				PT_Normal					ZSM350tvWqOgzquY3Ms3cQ				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70004	5001	40001	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1040	Foundation Design Package				0	320	0	320	160	0	0	0		2026-04-20 08:00	2026-05-15 17:00								2026-04-20 08:00	2026-05-15 17:00				PT_Normal					TKp+7GZ8X86p+BO3npHcxQ				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70005	5001	40001	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1050	Construction Documents				0	3600	0	3600	360	0	0	0		2026-04-27 08:00	2026-06-29 17:00								2026-04-27 08:00	2026-06-29 17:00				PT_Normal					c617R9z9XV64i4TvX7np3Q				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70006	5001	40001	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1060	Foundation Permit Review				0	80	0	80	160	0	0	0		2026-05-18 08:00	2026-06-15 17:00								2026-05-18 08:00	2026-06-15 17:00				PT_Normal					qECV07kZXrW9sAVbaB5L0w				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70007	5001	40001	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1070	Building Permit Review				0	160	0	160	320	0	0	0		2026-06-30 08:00	2026-08-25 17:00								2026-06-30 08:00	2026-08-25 17:00				PT_Normal					GRnNnBJ9U+eo59hHkewcYQ				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70008	5001	40001	601	0	N	1	N	N	CP_Drtn	TT_FinMile	DT_FixedDrtn	TK_Complete	A1080	Building Permit Issued				0	0	0	0	0	0	0	0		2026-08-25 17:00	2026-08-25 17:00								2026-08-25 17:00	2026-08-25 17:00				PT_Normal					5+pQ5OuSWHm86XyWEI/MZw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70009	5001	40002	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1090	Tower Crane Hire Agreement				0	60	0	60	120	0	0	0		2026-05-18 08:00	2026-06-08 17:00								2026-05-18 08:00	2026-06-08 17:00				PT_Normal					O8W4OLsuWACoVJTMadAdtQ				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70010	5001	40002	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Active	A1100	Curtain Wall Fabrication		152	0	120	230	30	260	1040	0	0	0		2026-06-30 08:00		2027-01-12 08:00	2027-02-01 17:00		2026-12-14 08:00	2027-01-05 17:00	2026-12-14 08:00	2027-01-05 17:00	2026-06-30 08:00	2027-01-05 17:00	2027-01-12 08:00	2027-02-01 17:00		PT_Normal					QJIFkGsOWSGkV8vLp2fEiw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70011	5001	40002	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Active	A1110	Elevator Manufacture & Delivery		488	304	360	230	90	320	1280	0	0	0		2026-06-30 08:00		2027-03-11 08:00	2027-05-12 17:00		2026-12-14 08:00	2027-02-16 17:00	2026-12-14 08:00	2027-02-16 17:00	2026-06-30 08:00	2027-02-16 17:00	2027-03-11 08:00	2027-05-12 17:00		PT_Normal					Y+G5eu5nUIaMPmcvmnnv9A				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70012	5001	40002	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Active	A1120	Switchgear & Transformer Delivery		328	152	400	230	100	330	1320	0	0	0		2026-06-30 08:00		2027-02-11 08:00	2027-04-21 17:00		2026-12-14 08:00	2027-02-23 17:00	2026-12-14 08:00	2027-02-23 17:00	2026-06-30 08:00	2027-02-23 17:00	2027-02-11 08:00	2027-04-21 17:00		PT_Normal					UK1oRDJDUfu1qrWQn2cGZg				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70013	5001	40002	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Active	A1130	Air Handling Unit Delivery		928	464	280	210	70	280	1120	0	0	0		2026-07-15 08:00		2027-05-27 08:00	2027-07-16 17:00		2026-12-14 08:00	2027-02-02 17:00	2026-12-14 08:00	2027-02-02 17:00	2026-07-15 08:00	2027-02-02 17:00	2027-05-27 08:00	2027-07-16 17:00		PT_Normal					2eCX8tohUxSDqnGWH9cs1w				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70014	5001	40003	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1140	Mobilization & Site Fencing				0	160	0	160	80	0	0	0		2026-06-16 08:00	2026-06-29 17:00								2026-06-16 08:00	2026-06-29 17:00				PT_Normal					THuGWNAiUt+AAvzw9/sStQ				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70015	5001	40003	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1150	Demolition & Site Clearing				0	96	0	96	96	0	0	0		2026-06-30 08:00	2026-07-16 17:00								2026-06-30 08:00	2026-07-16 17:00				PT_Normal					2mNr2MLaWl2Jv5K1oSuJuw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70016	5001	40003	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1160	Utility Relocation				0	264	0	180	120	0	0	0		2026-07-08 08:00	2026-08-06 17:00								2026-07-08 08:00	2026-07-28 17:00				PT_Normal					ZbEVYi4lVaSvnirI8npbIA				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70017	5001	40003	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1170	Shoring & Excavation				0	448	0	400	200	0	0	0		2026-08-07 08:00	2026-09-16 17:00								2026-07-29 08:00	2026-09-01 17:00				PT_Normal					zdBgIE3LVxiPHBom0KMmeQ				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70018	5001	40003	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1180	Bored Piles				0	176	0	160	160	320	352	0		2026-08-28 08:00	2026-09-29 17:00								2026-08-19 08:00	2026-09-16 17:00				PT_Normal					Q1TjYGcvWq+sKokC6XS83w				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70019	5001	40003	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1190	Pile Caps & Raft Slab				0	240	0	240	120	0	0	0		2026-09-30 08:00	2026-10-20 17:00								2026-09-17 08:00	2026-10-07 17:00				PT_Normal					DFqPDcLwWjuIQCT+Yet28Q				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70020	5001	40003	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1200	Basement Walls				0	240	0	240	120	0	0	0		2026-10-21 08:00	2026-11-10 17:00								2026-10-08 08:00	2026-10-28 17:00				PT_Normal					xvBRzWDPWHiJldZyWaK4Lw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70021	5001	40003	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1210	Waterproofing & Backfill				0	80	0	80	80	0	0	0		2026-11-02 08:00	2026-11-13 17:00								2026-10-20 08:00	2026-11-02 17:00				PT_Normal					mzvsQqPiX7+7TRB9mssJ7w				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70022	5001	40003	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1220	Ground Floor Slab				0	128	0	128	64	0	0	0		2026-11-11 08:00	2026-11-20 17:00								2026-10-29 08:00	2026-11-09 17:00				PT_Normal					efCEVtk9Xr+hSjgNUIAyfQ				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70023	5001	40003	601	0	N	1	N	N	CP_Drtn	TT_FinMile	DT_FixedDrtn	TK_Complete	A1230	Foundations Complete				0	0	0	0	0	0	0	0		2026-11-20 17:00	2026-11-20 17:00								2026-11-09 17:00	2026-11-09 17:00				PT_Normal					q0hIwTFPV0K9Pe6UJnBRzg				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70024	5001	40005	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1240	Tower Crane Erection				0	20	0	20	40	40	40	0		2026-11-11 08:00	2026-11-17 17:00								2026-10-29 08:00	2026-11-04 17:00				PT_Normal					EU0HyOt1XReK6clLy2kFRw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70025	5001	40005	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1250	Tower Crane Removal		464	0	40	0	0	0	40	40	0	40				2027-08-02 08:00	2027-08-06 17:00		2027-05-10 08:00	2027-05-14 17:00	2027-05-10 08:00	2027-05-14 17:00	2027-04-27 08:00	2027-05-03 17:00	2027-08-02 08:00	2027-08-06 17:00		PT_Normal					BBpYlRrDWm+TGMhcmobZdA				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70026	5001	40006	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Active	A1260	Core Walls, Levels 1–6		0	0	184	208	368	576	288	144	52	92		2026-11-23 08:00		2026-12-14 08:00	2027-01-15 17:00		2026-12-14 08:00	2027-01-15 17:00	2026-12-14 08:00	2027-01-15 17:00	2026-11-10 08:00	2027-01-04 17:00	2026-12-14 08:00	2027-01-15 17:00		PT_Normal					HBrdVdp6W6yEVztHvY6LvA				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70027	5001	40006	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Active	A1270	Columns & Slabs, Levels 1–3		0	0	88	168	264	432	144	72	28	44		2026-12-03 08:00		2026-12-14 08:00	2026-12-29 17:00		2026-12-14 08:00	2026-12-29 17:00	2026-12-14 08:00	2026-12-29 17:00	2026-11-18 08:00	2026-12-15 17:00	2026-12-14 08:00	2026-12-29 17:00		PT_Normal					dc6e4hzAU2KmXBilpql06g				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70028	5001	40006	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1280	Columns & Slabs, Levels 4–6		0	0	144	0	432	432	144	72	0	72				2026-12-30 08:00	2027-01-25 17:00		2026-12-30 08:00	2027-01-25 17:00	2026-12-30 08:00	2027-01-25 17:00	2026-12-16 08:00	2027-01-12 17:00	2026-12-30 08:00	2027-01-25 17:00		PT_Normal					C1JNM3S9UcqYjXkjtTEy6Q				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70029	5001	40007	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1290	Core Walls, Levels 7–12		24	0	288	0	576	576	288	144	0	144				2027-01-21 08:00	2027-03-11 17:00		2027-01-18 08:00	2027-03-08 17:00	2027-01-18 08:00	2027-03-08 17:00	2027-01-05 08:00	2027-02-23 17:00	2027-01-21 08:00	2027-03-11 17:00		PT_Normal					ZFo+LCUQU2+Z4yqtt138Hg				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70030	5001	40007	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1300	Columns & Slabs, Levels 7–9		24	0	144	0	432	432	144	72	0	72				2027-01-29 08:00	2027-02-23 17:00		2027-01-26 08:00	2027-02-18 17:00	2027-01-26 08:00	2027-02-18 17:00	2027-01-13 08:00	2027-02-05 17:00	2027-01-29 08:00	2027-02-23 17:00		PT_Normal					zuWi1oVSUqmBOBzZJBVDiQ				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70031	5001	40007	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1310	Columns & Slabs, Levels 10–12		24	0	144	0	432	432	144	72	0	72				2027-02-24 08:00	2027-03-19 17:00		2027-02-19 08:00	2027-03-16 17:00	2027-02-19 08:00	2027-03-16 17:00	2027-02-08 08:00	2027-03-03 17:00	2027-02-24 08:00	2027-03-19 17:00		PT_Normal					ZU7Xlwm5UPuvWBY52FhAhw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70032	5001	40008	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1320	Roof Slab		24	0	64	0	128	128	64	64	0	64				2027-03-22 08:00	2027-03-31 17:00		2027-03-17 08:00	2027-03-26 17:00	2027-03-17 08:00	2027-03-26 17:00	2027-03-04 08:00	2027-03-15 17:00	2027-03-22 08:00	2027-03-31 17:00		PT_Normal					QNljcbuYWXyKGUzdkvVsAw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70033	5001	40008	601	0	N	1	N	N	CP_Drtn	TT_FinMile	DT_FixedDrtn	TK_NotStart	A1330	Topping Out		184	0	0	0	0	0	0	0	0	0				2027-04-28 17:00	2027-04-28 17:00		2027-03-26 17:00	2027-03-26 17:00	2027-03-26 17:00	2027-03-26 17:00	2027-03-15 17:00	2027-03-15 17:00	2027-04-28 17:00	2027-04-28 17:00		PT_Normal					inN5OyeqUImpPflplIbEXw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70034	5001	40009	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_Complete	A1340	Curtain Wall Mock-Up & Testing				0	240	0	240	160	0	0	0		2026-09-24 08:00	2026-10-21 17:00								2026-09-24 08:00	2026-10-21 17:00				PT_Normal					hUVi0O18UxqUqSkVrndLEA				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70035	5001	40009	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1350	Curtain Wall, Levels 1–4		0	0	160	0	320	320	160	0	0	0				2027-02-02 08:00	2027-03-01 17:00		2027-02-02 08:00	2027-03-01 17:00	2027-02-02 08:00	2027-03-01 17:00	2027-01-20 08:00	2027-02-16 17:00	2027-02-02 08:00	2027-03-01 17:00		PT_Normal					yPohR16VXh29ygXQrLTmZA				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70036	5001	40009	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1360	Curtain Wall, Levels 5–8		16	0	160	0	320	320	160	0	0	0				2027-03-04 08:00	2027-03-31 17:00		2027-03-02 08:00	2027-03-29 17:00	2027-03-02 08:00	2027-03-29 17:00	2027-02-17 08:00	2027-03-16 17:00	2027-03-04 08:00	2027-03-31 17:00		PT_Normal					F1+enK36UrqwbQa+XXep/A				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70037	5001	40009	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1370	Curtain Wall, Levels 9–12		16	0	160	0	320	320	160	0	0	0				2027-04-01 08:00	2027-04-28 17:00		2027-03-30 08:00	2027-04-26 17:00	2027-03-30 08:00	2027-04-26 17:00	2027-03-17 08:00	2027-04-13 17:00	2027-04-01 08:00	2027-04-28 17:00		PT_Normal					aCO9m6J0Vf2oU/TX2LIAxg				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70038	5001	40009	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1380	Roof Membrane & Insulation		24	0	120	0	120	120	120	0	0	0				2027-04-08 08:00	2027-04-28 17:00		2027-04-05 08:00	2027-04-23 17:00	2027-04-05 08:00	2027-04-23 17:00	2027-03-23 08:00	2027-04-12 17:00	2027-04-08 08:00	2027-04-28 17:00		PT_Normal					hnWlrv4QV9668MqHrB/sGg				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70039	5001	40009	601	0	N	1	N	N	CP_Drtn	TT_FinMile	DT_FixedDrtn	TK_NotStart	A1390	Building Watertight		16	0	0	0	0	0	0	0	0	0				2027-04-28 17:00	2027-04-28 17:00		2027-04-26 17:00	2027-04-26 17:00	2027-04-26 17:00	2027-04-26 17:00	2027-04-13 17:00	2027-04-13 17:00	2027-04-28 17:00	2027-04-28 17:00		PT_Normal					FjMm+IK6X3SG6qQHHQSl4w				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70040	5001	40011	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1400	Risers & Main Distribution		80	0	320	0	960	960	320	0	0	0				2027-02-09 08:00	2027-04-05 17:00		2027-01-26 08:00	2027-03-22 17:00	2027-01-26 08:00	2027-03-22 17:00	2027-01-13 08:00	2027-03-09 17:00	2027-02-09 08:00	2027-04-05 17:00		PT_Normal					31DHAbdLULymkXTIf/1gyw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70041	5001	40011	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1410	HVAC Ductwork, Levels 1–6		0	0	240	0	480	480	240	0	0	0				2027-03-02 08:00	2027-04-12 17:00		2027-03-02 08:00	2027-04-12 17:00	2027-03-02 08:00	2027-04-12 17:00	2027-02-17 08:00	2027-03-30 17:00	2027-03-02 08:00	2027-04-12 17:00		PT_Normal					dFWHz4N6XZuqkBiQUBthfA				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70042	5001	40011	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1420	Electrical Rough-In, Levels 1–6		0	0	240	0	480	480	240	0	0	0				2027-03-09 08:00	2027-04-19 17:00		2027-03-09 08:00	2027-04-19 17:00	2027-03-09 08:00	2027-04-19 17:00	2027-02-24 08:00	2027-04-06 17:00	2027-03-09 08:00	2027-04-19 17:00		PT_Normal					Ehl4VgI1X2+itHLiqi15Pg				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70043	5001	40011	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1430	Plumbing & Sprinklers, Levels 1–6		80	40	200	0	400	400	200	0	0	0				2027-03-23 08:00	2027-04-26 17:00		2027-03-09 08:00	2027-04-12 17:00	2027-03-09 08:00	2027-04-12 17:00	2027-02-24 08:00	2027-03-30 17:00	2027-03-23 08:00	2027-04-26 17:00		PT_Normal					nEjdE6NzW9Sa5nMn03GZYw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70044	5001	40012	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1440	HVAC Ductwork, Levels 7–12		0	0	240	0	480	480	240	0	0	0				2027-04-13 08:00	2027-05-24 17:00		2027-04-13 08:00	2027-05-24 17:00	2027-04-13 08:00	2027-05-24 17:00	2027-03-31 08:00	2027-05-11 17:00	2027-04-13 08:00	2027-05-24 17:00		PT_Normal					VuuePS/JXTqJhmBlZZ89pA				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70045	5001	40012	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1450	Electrical Rough-In, Levels 7–12		0	0	240	0	480	480	240	0	0	0				2027-04-20 08:00	2027-06-01 17:00		2027-04-20 08:00	2027-06-01 17:00	2027-04-20 08:00	2027-06-01 17:00	2027-04-07 08:00	2027-05-18 17:00	2027-04-20 08:00	2027-06-01 17:00		PT_Normal					X9Pm66u+WYK9xOn2w+MoOA				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70046	5001	40012	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1460	Plumbing & Sprinklers, Levels 7–12		40	40	200	0	400	400	200	0	0	0				2027-04-27 08:00	2027-06-01 17:00		2027-04-20 08:00	2027-05-24 17:00	2027-04-20 08:00	2027-05-24 17:00	2027-04-07 08:00	2027-05-11 17:00	2027-04-27 08:00	2027-06-01 17:00		PT_Normal					aQuPfnZDUre4wdbPaEQCzQ				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70047	5001	40013	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1470	Rooftop Air Handling Units		464	0	80	0	80	80	80	40	0	40				2027-07-19 08:00	2027-07-30 17:00		2027-04-26 08:00	2027-05-07 17:00	2027-04-26 08:00	2027-05-07 17:00	2027-04-13 08:00	2027-04-26 17:00	2027-07-19 08:00	2027-07-30 17:00		PT_Normal					LTKlPK6UVU+fd9m+PBWPyA				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70048	5001	40013	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1480	Switchgear Installation		176	0	160	0	160	160	160	0	0	0				2027-04-22 08:00	2027-05-19 17:00		2027-03-23 08:00	2027-04-19 17:00	2027-03-23 08:00	2027-04-19 17:00	2027-03-10 08:00	2027-04-06 17:00	2027-04-22 08:00	2027-05-19 17:00		PT_Normal					vcVwt+ioWG6C3KdU5xuHig				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70049	5001	40013	601	0	N	1	N	N	CP_Drtn	TT_FinMile	DT_FixedDrtn	TK_NotStart	A1490	Permanent Power On		176	160	0	0	0	0	0	0	0	0				2027-06-03 17:00	2027-06-03 17:00		2027-05-03 17:00	2027-05-03 17:00	2027-05-03 17:00	2027-05-03 17:00	2027-04-20 17:00	2027-04-20 17:00	2027-06-03 17:00	2027-06-03 17:00		PT_Normal					ZQs/4IUlXde15r7GnGN0mA				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70050	5001	40013	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1500	Elevator Installation		184	0	480	0	960	960	480	0	0	0				2027-05-13 08:00	2027-08-06 17:00		2027-04-12 08:00	2027-07-06 17:00	2027-04-12 08:00	2027-07-06 17:00	2027-03-30 08:00	2027-06-22 17:00	2027-05-13 08:00	2027-08-06 17:00		PT_Normal					R4E7e1jVXoSHUSxmeIYSbw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70051	5001	40014	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1510	Framing & Drywall, Levels 1–4		16	0	200	0	400	400	200	0	0	0				2027-04-29 08:00	2027-06-03 17:00		2027-04-27 08:00	2027-06-01 17:00	2027-04-27 08:00	2027-06-01 17:00	2027-04-14 08:00	2027-05-18 17:00	2027-04-29 08:00	2027-06-03 17:00		PT_Normal					pD44djc4X9SY0HthqNt94g				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70052	5001	40014	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1520	Framing & Drywall, Levels 5–8		0	0	200	0	400	400	200	0	0	0				2027-06-02 08:00	2027-07-07 17:00		2027-06-02 08:00	2027-07-07 17:00	2027-06-02 08:00	2027-07-07 17:00	2027-05-19 08:00	2027-06-23 17:00	2027-06-02 08:00	2027-07-07 17:00		PT_Normal					rg/lZ7xDXG+M9n9VMmO8nw				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70053	5001	40014	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1530	Framing & Drywall, Levels 9–12		0	0	200	0	400	400	200	0	0	0				2027-06-23 08:00	2027-07-28 17:00		2027-06-23 08:00	2027-07-28 17:00	2027-06-23 08:00	2027-07-28 17:00	2027-06-10 08:00	2027-07-15 17:00	2027-06-23 08:00	2027-07-28 17:00		PT_Normal					1ouJsltiXXKHaIFtB6IYYw				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70054	5001	40014	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1540	Ceilings & Lighting, Levels 1–6		16	0	200	0	400	400	200	0	0	0				2027-06-04 08:00	2027-07-09 17:00		2027-06-02 08:00	2027-07-07 17:00	2027-06-02 08:00	2027-07-07 17:00	2027-05-19 08:00	2027-06-23 17:00	2027-06-04 08:00	2027-07-09 17:00		PT_Normal					9AyJfU+SUmGj+oQKQeSLmg				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70055	5001	40014	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1550	Ceilings & Lighting, Levels 7–12		0	0	200	0	400	400	200	0	0	0				2027-07-29 08:00	2027-09-01 17:00		2027-07-29 08:00	2027-09-01 17:00	2027-07-29 08:00	2027-09-01 17:00	2027-07-16 08:00	2027-08-19 17:00	2027-07-29 08:00	2027-09-01 17:00		PT_Normal					5N/N+LT7UieC/QlIPYN0FQ				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70056	5001	40014	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1560	Flooring & Painting, Levels 1–6		16	0	200	0	400	400	200	0	0	0				2027-07-12 08:00	2027-08-13 17:00		2027-07-08 08:00	2027-08-11 17:00	2027-07-08 08:00	2027-08-11 17:00	2027-06-24 08:00	2027-07-29 17:00	2027-07-12 08:00	2027-08-13 17:00		PT_Normal					CcnFEqhnVTu1CJ/GlnABzg				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70057	5001	40014	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1570	Flooring & Painting, Levels 7–12		16	0	200	0	400	400	200	0	0	0				2027-08-16 08:00	2027-09-20 17:00		2027-08-12 08:00	2027-09-16 17:00	2027-08-12 08:00	2027-09-16 17:00	2027-07-30 08:00	2027-09-02 17:00	2027-08-16 08:00	2027-09-20 17:00		PT_Normal					/HNOvVz7ViaaseFSqcZHjg				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70058	5001	40014	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1580	Restrooms & Millwork		256	240	280	0	420	420	280	0	0	0				2027-08-02 08:00	2027-09-20 17:00		2027-06-16 08:00	2027-08-04 17:00	2027-06-16 08:00	2027-08-04 17:00	2027-06-03 08:00	2027-07-22 17:00	2027-08-02 08:00	2027-09-20 17:00		PT_Normal					4iFtQOmtVP+yqC+u9+kZpA				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70059	5001	40014	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1590	Lobby Finishes		184	168	240	0	240	240	240	0	0	0				2027-08-09 08:00	2027-09-20 17:00		2027-07-07 08:00	2027-08-17 17:00	2027-07-07 08:00	2027-08-17 17:00	2027-06-23 08:00	2027-08-04 17:00	2027-08-09 08:00	2027-09-20 17:00		PT_Normal					JZ9CUs3VVDCYAU8nycOM0Q				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70060	5001	40014	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1600	Hardscape & Landscaping		624	608	240	0	240	240	240	0	0	0				2027-09-07 08:00	2027-10-18 17:00		2027-05-17 08:00	2027-06-28 17:00	2027-05-17 08:00	2027-06-28 17:00	2027-05-04 08:00	2027-06-15 17:00	2027-09-07 08:00	2027-10-18 17:00		PT_Normal					qb3zArklWwWd20dttmoPdQ				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70061	5001	40015	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1610	Air & Water Balancing		0	0	160	0	320	320	160	0	0	0				2027-09-02 08:00	2027-09-30 17:00		2027-09-02 08:00	2027-09-30 17:00	2027-09-02 08:00	2027-09-30 17:00	2027-08-20 08:00	2027-09-17 17:00	2027-09-02 08:00	2027-09-30 17:00		PT_Normal					qIoE79ecVJCA0GvWnmB8gQ				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70062	5001	40015	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1620	Fire Alarm & Life Safety Tests		96	80	80	0	160	160	80	0	0	0				2027-10-05 08:00	2027-10-18 17:00		2027-09-17 08:00	2027-09-30 17:00	2027-09-17 08:00	2027-09-30 17:00	2027-09-03 08:00	2027-09-17 17:00	2027-10-05 08:00	2027-10-18 17:00		PT_Normal					Z4U8spjoVWm0s838YUaK6g				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70063	5001	40015	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1630	Elevator Inspection		544	528	40	0	20	20	40	0	0	0				2027-10-12 08:00	2027-10-18 17:00		2027-07-07 08:00	2027-07-13 17:00	2027-07-07 08:00	2027-07-13 17:00	2027-06-23 08:00	2027-06-29 17:00	2027-10-12 08:00	2027-10-18 17:00		PT_Normal					3owpiUVpWvmE7jFsdnDPuw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70064	5001	40015	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1640	Building Systems Commissioning		0	0	160	0	480	480	160	0	0	0				2027-09-17 08:00	2027-10-14 17:00		2027-09-17 08:00	2027-10-14 17:00	2027-09-17 08:00	2027-10-14 17:00	2027-09-03 08:00	2027-10-01 17:00	2027-09-17 08:00	2027-10-14 17:00		PT_Normal					tBlhfO1fUJaB4df0U5DC5A				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70065	5001	40015	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1650	Punch List		16	0	160	0	320	320	160	0	0	0				2027-09-21 08:00	2027-10-18 17:00		2027-09-17 08:00	2027-10-14 17:00	2027-09-17 08:00	2027-10-14 17:00	2027-09-03 08:00	2027-10-01 17:00	2027-09-21 08:00	2027-10-18 17:00		PT_Normal					J/BkUny4WkyzKm4shTJJiw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70066	5001	40015	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1660	Final Inspections		16	0	64	0	64	64	64	0	0	0				2027-10-19 08:00	2027-10-28 17:00		2027-10-15 08:00	2027-10-26 17:00	2027-10-15 08:00	2027-10-26 17:00	2027-10-04 08:00	2027-10-13 17:00	2027-10-19 08:00	2027-10-28 17:00		PT_Normal					d2Hqkp3xX2imqtPtDaupDw				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70067	5001	40015	601	0	N	1	N	N	CP_Drtn	TT_FinMile	DT_FixedDrtn	TK_NotStart	A1670	Certificate of Occupancy		16	16	0	0	0	0	0	0	0	0				2027-10-28 17:00	2027-10-28 17:00		2027-10-26 17:00	2027-10-26 17:00	2027-10-26 17:00	2027-10-26 17:00	2027-10-13 17:00	2027-10-13 17:00	2027-10-28 17:00	2027-10-28 17:00		PT_Normal					KZ6BFhN9XEGIrAihE6t9Kg				N	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70068	5001	40015	601	0	N	1	N	N	CP_Drtn	TT_Task	DT_FixedDrtn	TK_NotStart	A1680	Staff Training & Manuals		0	0	80	0	160	160	80	0	0	0				2027-10-15 08:00	2027-10-28 17:00		2027-10-15 08:00	2027-10-28 17:00	2027-10-15 08:00	2027-10-28 17:00	2027-10-04 08:00	2027-10-15 17:00	2027-10-15 08:00	2027-10-28 17:00		PT_Normal					Cv5Mwz+YUZSY2QnhsRBD9g				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%R	70069	5001	40015	601	0	N	1	N	N	CP_Drtn	TT_FinMile	DT_FixedDrtn	TK_NotStart	A1690	Handover to Owner		0	0	0	0	0	0	0	0	0	0	2027-11-19 17:00			2027-10-28 17:00	2027-10-28 17:00		2027-10-28 17:00	2027-10-28 17:00	2027-10-28 17:00	2027-10-28 17:00	2027-10-15 17:00	2027-10-15 17:00	2027-10-28 17:00	2027-10-28 17:00	CS_MEOB	PT_Normal					OvdjvM9jW4eYTzuwqP06VA				Y	0	0			2026-02-16 09:00	2026-12-14 09:00	demo	demo	
+%T	PROJCOST
+%F	cost_item_id	acct_id	pobs_id	cost_type_id	proj_id	task_id	cost_name	po_number	vendor_name	act_cost	cost_per_qty	remain_cost	target_cost	cost_load_type	auto_compute_act_flag	target_qty	qty_name	cost_descr
+%R	95000			30	5001	70002	Materials & Equipment			48000.0000	48000.0000	0.0000	48000.0000	CL_Uniform	N	1		
+%R	95001			30	5001	70006	Materials & Equipment			35000.0000	35000.0000	0.0000	35000.0000	CL_Uniform	N	1		
+%R	95002			30	5001	70007	Materials & Equipment			210000.0000	210000.0000	0.0000	210000.0000	CL_Uniform	N	1		
+%R	95003			30	5001	70010	Materials & Equipment			8315384.6154	9400000.0000	1084615.3846	9400000.0000	CL_Uniform	N	1		
+%R	95004			30	5001	70011	Materials & Equipment			3306250.0000	4600000.0000	1293750.0000	4600000.0000	CL_Uniform	N	1		
+%R	95005			30	5001	70012	Materials & Equipment			1637878.7879	2350000.0000	712121.2121	2350000.0000	CL_Uniform	N	1		
+%R	95006			30	5001	70013	Materials & Equipment			2175000.0000	2900000.0000	725000.0000	2900000.0000	CL_Uniform	N	1		
+%R	95007			30	5001	70014	Materials & Equipment			180000.0000	180000.0000	0.0000	180000.0000	CL_Uniform	N	1		
+%R	95008			30	5001	70015	Materials & Equipment			140000.0000	140000.0000	0.0000	140000.0000	CL_Uniform	N	1		
+%R	95009			30	5001	70016	Materials & Equipment			610000.0000	420000.0000	0.0000	420000.0000	CL_Uniform	N	1		
+%R	95010			30	5001	70017	Materials & Equipment			1150000.0000	1150000.0000	0.0000	1150000.0000	CL_Uniform	N	1		
+%R	95011			30	5001	70018	Materials & Equipment			520000.0000	520000.0000	0.0000	520000.0000	CL_Uniform	N	1		
+%R	95012			30	5001	70019	Materials & Equipment			640000.0000	640000.0000	0.0000	640000.0000	CL_Uniform	N	1		
+%R	95013			30	5001	70020	Materials & Equipment			310000.0000	310000.0000	0.0000	310000.0000	CL_Uniform	N	1		
+%R	95014			30	5001	70021	Materials & Equipment			260000.0000	260000.0000	0.0000	260000.0000	CL_Uniform	N	1		
+%R	95015			30	5001	70022	Materials & Equipment			145000.0000	145000.0000	0.0000	145000.0000	CL_Uniform	N	1		
+%R	95016			30	5001	70024	Materials & Equipment			165000.0000	165000.0000	0.0000	165000.0000	CL_Uniform	N	1		
+%R	95017			30	5001	70025	Materials & Equipment			0.0000	120000.0000	120000.0000	120000.0000	CL_Uniform	N	1		
+%R	95018			30	5001	70026	Materials & Equipment			260000.0000	720000.0000	460000.0000	720000.0000	CL_Uniform	N	1		
+%R	95019			30	5001	70027	Materials & Equipment			268333.3333	690000.0000	421666.6667	690000.0000	CL_Uniform	N	1		
+%R	95020			30	5001	70028	Materials & Equipment			0.0000	690000.0000	690000.0000	690000.0000	CL_Uniform	N	1		
+%R	95021			30	5001	70029	Materials & Equipment			0.0000	690000.0000	690000.0000	690000.0000	CL_Uniform	N	1		
+%R	95022			30	5001	70030	Materials & Equipment			0.0000	690000.0000	690000.0000	690000.0000	CL_Uniform	N	1		
+%R	95023			30	5001	70031	Materials & Equipment			0.0000	690000.0000	690000.0000	690000.0000	CL_Uniform	N	1		
+%R	95024			30	5001	70032	Materials & Equipment			0.0000	210000.0000	210000.0000	210000.0000	CL_Uniform	N	1		
+%R	95025			30	5001	70034	Materials & Equipment			190000.0000	190000.0000	0.0000	190000.0000	CL_Uniform	N	1		
+%R	95026			30	5001	70035	Materials & Equipment			0.0000	260000.0000	260000.0000	260000.0000	CL_Uniform	N	1		
+%R	95027			30	5001	70036	Materials & Equipment			0.0000	260000.0000	260000.0000	260000.0000	CL_Uniform	N	1		
+%R	95028			30	5001	70037	Materials & Equipment			0.0000	260000.0000	260000.0000	260000.0000	CL_Uniform	N	1		
+%R	95029			30	5001	70038	Materials & Equipment			0.0000	480000.0000	480000.0000	480000.0000	CL_Uniform	N	1		
+%R	95030			30	5001	70040	Materials & Equipment			0.0000	1350000.0000	1350000.0000	1350000.0000	CL_Uniform	N	1		
+%R	95031			30	5001	70041	Materials & Equipment			0.0000	980000.0000	980000.0000	980000.0000	CL_Uniform	N	1		
+%R	95032			30	5001	70042	Materials & Equipment			0.0000	870000.0000	870000.0000	870000.0000	CL_Uniform	N	1		
+%R	95033			30	5001	70043	Materials & Equipment			0.0000	640000.0000	640000.0000	640000.0000	CL_Uniform	N	1		
+%R	95034			30	5001	70044	Materials & Equipment			0.0000	980000.0000	980000.0000	980000.0000	CL_Uniform	N	1		
+%R	95035			30	5001	70045	Materials & Equipment			0.0000	870000.0000	870000.0000	870000.0000	CL_Uniform	N	1		
+%R	95036			30	5001	70046	Materials & Equipment			0.0000	640000.0000	640000.0000	640000.0000	CL_Uniform	N	1		
+%R	95037			30	5001	70047	Materials & Equipment			0.0000	145000.0000	145000.0000	145000.0000	CL_Uniform	N	1		
+%R	95038			30	5001	70048	Materials & Equipment			0.0000	230000.0000	230000.0000	230000.0000	CL_Uniform	N	1		
+%R	95039			30	5001	70050	Materials & Equipment			0.0000	380000.0000	380000.0000	380000.0000	CL_Uniform	N	1		
+%R	95040			30	5001	70051	Materials & Equipment			0.0000	520000.0000	520000.0000	520000.0000	CL_Uniform	N	1		
+%R	95041			30	5001	70052	Materials & Equipment			0.0000	520000.0000	520000.0000	520000.0000	CL_Uniform	N	1		
+%R	95042			30	5001	70053	Materials & Equipment			0.0000	520000.0000	520000.0000	520000.0000	CL_Uniform	N	1		
+%R	95043			30	5001	70054	Materials & Equipment			0.0000	760000.0000	760000.0000	760000.0000	CL_Uniform	N	1		
+%R	95044			30	5001	70055	Materials & Equipment			0.0000	760000.0000	760000.0000	760000.0000	CL_Uniform	N	1		
+%R	95045			30	5001	70056	Materials & Equipment			0.0000	690000.0000	690000.0000	690000.0000	CL_Uniform	N	1		
+%R	95046			30	5001	70057	Materials & Equipment			0.0000	690000.0000	690000.0000	690000.0000	CL_Uniform	N	1		
+%R	95047			30	5001	70058	Materials & Equipment			0.0000	840000.0000	840000.0000	840000.0000	CL_Uniform	N	1		
+%R	95048			30	5001	70059	Materials & Equipment			0.0000	920000.0000	920000.0000	920000.0000	CL_Uniform	N	1		
+%R	95049			30	5001	70060	Materials & Equipment			0.0000	430000.0000	430000.0000	430000.0000	CL_Uniform	N	1		
+%R	95050			30	5001	70061	Materials & Equipment			0.0000	40000.0000	40000.0000	40000.0000	CL_Uniform	N	1		
+%R	95051			30	5001	70062	Materials & Equipment			0.0000	30000.0000	30000.0000	30000.0000	CL_Uniform	N	1		
+%R	95052			30	5001	70063	Materials & Equipment			0.0000	12000.0000	12000.0000	12000.0000	CL_Uniform	N	1		
+%R	95053			30	5001	70064	Materials & Equipment			0.0000	60000.0000	60000.0000	60000.0000	CL_Uniform	N	1		
+%R	95054			30	5001	70065	Materials & Equipment			0.0000	90000.0000	90000.0000	90000.0000	CL_Uniform	N	1		
+%R	95055			30	5001	70066	Materials & Equipment			0.0000	25000.0000	25000.0000	25000.0000	CL_Uniform	N	1		
+%R	95056			30	5001	70068	Materials & Equipment			0.0000	20000.0000	20000.0000	20000.0000	CL_Uniform	N	1		
+%T	TASKACTV
+%F	task_id	actv_code_type_id	actv_code_id	proj_id
+%R	70000	200	2001	5001
+%R	70000	201	2107	5001
+%R	70001	200	2000	5001
+%R	70001	201	2100	5001
+%R	70002	200	2000	5001
+%R	70002	201	2101	5001
+%R	70003	200	2000	5001
+%R	70003	201	2100	5001
+%R	70004	200	2000	5001
+%R	70004	201	2100	5001
+%R	70005	200	2000	5001
+%R	70005	201	2100	5001
+%R	70006	200	2001	5001
+%R	70006	201	2100	5001
+%R	70007	200	2001	5001
+%R	70007	201	2100	5001
+%R	70008	200	2001	5001
+%R	70008	201	2100	5001
+%R	70009	200	2001	5001
+%R	70009	201	2100	5001
+%R	70010	200	2005	5001
+%R	70010	201	2100	5001
+%R	70011	200	2010	5001
+%R	70011	201	2100	5001
+%R	70012	200	2008	5001
+%R	70012	201	2100	5001
+%R	70013	200	2007	5001
+%R	70013	201	2100	5001
+%R	70014	200	2001	5001
+%R	70014	201	2101	5001
+%R	70015	200	2002	5001
+%R	70015	201	2101	5001
+%R	70016	200	2002	5001
+%R	70016	201	2101	5001
+%R	70017	200	2002	5001
+%R	70017	201	2102	5001
+%R	70018	200	2003	5001
+%R	70018	201	2102	5001
+%R	70019	200	2003	5001
+%R	70019	201	2102	5001
+%R	70020	200	2003	5001
+%R	70020	201	2102	5001
+%R	70021	200	2003	5001
+%R	70021	201	2102	5001
+%R	70022	200	2003	5001
+%R	70022	201	2106	5001
+%R	70023	200	2003	5001
+%R	70023	201	2102	5001
+%R	70024	200	2001	5001
+%R	70024	201	2101	5001
+%R	70025	200	2001	5001
+%R	70025	201	2101	5001
+%R	70026	200	2004	5001
+%R	70026	201	2103	5001
+%R	70027	200	2004	5001
+%R	70027	201	2103	5001
+%R	70028	200	2004	5001
+%R	70028	201	2103	5001
+%R	70029	200	2004	5001
+%R	70029	201	2104	5001
+%R	70030	200	2004	5001
+%R	70030	201	2104	5001
+%R	70031	200	2004	5001
+%R	70031	201	2104	5001
+%R	70032	200	2004	5001
+%R	70032	201	2105	5001
+%R	70033	200	2004	5001
+%R	70033	201	2105	5001
+%R	70034	200	2005	5001
+%R	70034	201	2100	5001
+%R	70035	200	2005	5001
+%R	70035	201	2103	5001
+%R	70036	200	2005	5001
+%R	70036	201	2104	5001
+%R	70037	200	2005	5001
+%R	70037	201	2104	5001
+%R	70038	200	2006	5001
+%R	70038	201	2105	5001
+%R	70039	200	2001	5001
+%R	70039	201	2107	5001
+%R	70040	200	2007	5001
+%R	70040	201	2107	5001
+%R	70041	200	2007	5001
+%R	70041	201	2103	5001
+%R	70042	200	2008	5001
+%R	70042	201	2103	5001
+%R	70043	200	2009	5001
+%R	70043	201	2103	5001
+%R	70044	200	2007	5001
+%R	70044	201	2104	5001
+%R	70045	200	2008	5001
+%R	70045	201	2104	5001
+%R	70046	200	2009	5001
+%R	70046	201	2104	5001
+%R	70047	200	2007	5001
+%R	70047	201	2105	5001
+%R	70048	200	2008	5001
+%R	70048	201	2102	5001
+%R	70049	200	2008	5001
+%R	70049	201	2102	5001
+%R	70050	200	2010	5001
+%R	70050	201	2107	5001
+%R	70051	200	2011	5001
+%R	70051	201	2103	5001
+%R	70052	200	2011	5001
+%R	70052	201	2104	5001
+%R	70053	200	2011	5001
+%R	70053	201	2104	5001
+%R	70054	200	2011	5001
+%R	70054	201	2103	5001
+%R	70055	200	2011	5001
+%R	70055	201	2104	5001
+%R	70056	200	2011	5001
+%R	70056	201	2103	5001
+%R	70057	200	2011	5001
+%R	70057	201	2104	5001
+%R	70058	200	2011	5001
+%R	70058	201	2107	5001
+%R	70059	200	2011	5001
+%R	70059	201	2106	5001
+%R	70060	200	2012	5001
+%R	70060	201	2101	5001
+%R	70061	200	2007	5001
+%R	70061	201	2107	5001
+%R	70062	200	2009	5001
+%R	70062	201	2107	5001
+%R	70063	200	2010	5001
+%R	70063	201	2107	5001
+%R	70064	200	2007	5001
+%R	70064	201	2107	5001
+%R	70065	200	2001	5001
+%R	70065	201	2107	5001
+%R	70066	200	2001	5001
+%R	70066	201	2107	5001
+%R	70067	200	2001	5001
+%R	70067	201	2107	5001
+%R	70068	200	2001	5001
+%R	70068	201	2107	5001
+%R	70069	200	2001	5001
+%R	70069	201	2107	5001
+%T	TASKMEMO
+%F	memo_id	task_id	memo_type_id	proj_id	task_memo
+%R	85000	70011	10	5001	<HTML><BODY>Six cars from one maker. The factory has confirmed that the first two ship in January.</BODY></HTML>
+%R	85001	70016	10	5001	<HTML><BODY>An unrecorded telecom duct was found along the north boundary. Work stopped until it was rerouted, which added seven days and $190,000.</BODY></HTML>
+%R	85002	70017	10	5001	<HTML><BODY>Groundwater stood higher than the survey showed, so two more dewatering wells were sunk.</BODY></HTML>
+%R	85003	70069	10	5001	<HTML><BODY>The contract's completion date is November 19, 2027.</BODY></HTML>
+%T	TASKPRED
+%F	task_pred_id	task_id	pred_task_id	proj_id	pred_proj_id	pred_type	lag_hr_cnt	float_path	aref	arls
+%R	80000	70001	70000	5001	5001	PR_FS	0			
+%R	80001	70002	70000	5001	5001	PR_FS	0			
+%R	80002	70003	70001	5001	5001	PR_FS	0			
+%R	80003	70004	70002	5001	5001	PR_FS	0			
+%R	80004	70004	70003	5001	5001	PR_SS	80			
+%R	80005	70005	70003	5001	5001	PR_SS	120			
+%R	80006	70006	70004	5001	5001	PR_FS	0			
+%R	80007	70007	70005	5001	5001	PR_FS	0			
+%R	80008	70008	70007	5001	5001	PR_FS	0			
+%R	80009	70009	70004	5001	5001	PR_FS	0			
+%R	80010	70010	70005	5001	5001	PR_FS	0			
+%R	80011	70011	70005	5001	5001	PR_FS	0			
+%R	80012	70012	70005	5001	5001	PR_FS	0			
+%R	80013	70013	70005	5001	5001	PR_FS	80			
+%R	80014	70014	70006	5001	5001	PR_FS	0			
+%R	80015	70015	70014	5001	5001	PR_FS	0			
+%R	80016	70016	70015	5001	5001	PR_SS	40			
+%R	80017	70017	70016	5001	5001	PR_FS	0			
+%R	80018	70018	70017	5001	5001	PR_SS	120			
+%R	80019	70019	70017	5001	5001	PR_FS	0			
+%R	80020	70019	70018	5001	5001	PR_FS	0			
+%R	80021	70020	70019	5001	5001	PR_FS	0			
+%R	80022	70021	70020	5001	5001	PR_SS	64			
+%R	80023	70022	70020	5001	5001	PR_FS	0			
+%R	80024	70023	70021	5001	5001	PR_FS	0			
+%R	80025	70023	70022	5001	5001	PR_FS	0			
+%R	80026	70024	70009	5001	5001	PR_FS	0			
+%R	80027	70024	70020	5001	5001	PR_FS	0			
+%R	80028	70025	70037	5001	5001	PR_FS	0			
+%R	80029	70025	70047	5001	5001	PR_FS	0			
+%R	80030	70026	70008	5001	5001	PR_FS	0			
+%R	80031	70026	70023	5001	5001	PR_FS	0			
+%R	80032	70026	70024	5001	5001	PR_FS	0			
+%R	80033	70027	70022	5001	5001	PR_FS	0			
+%R	80034	70027	70026	5001	5001	PR_SS	48			
+%R	80035	70028	70027	5001	5001	PR_FS	0			
+%R	80036	70029	70026	5001	5001	PR_FS	0			
+%R	80037	70030	70028	5001	5001	PR_FS	0			
+%R	80038	70030	70029	5001	5001	PR_SS	48			
+%R	80039	70031	70030	5001	5001	PR_FS	0			
+%R	80040	70032	70029	5001	5001	PR_FS	0			
+%R	80041	70032	70031	5001	5001	PR_FS	0			
+%R	80042	70033	70032	5001	5001	PR_FS	0			
+%R	80043	70034	70010	5001	5001	PR_SS	480			
+%R	80044	70035	70010	5001	5001	PR_FS	0			
+%R	80045	70035	70028	5001	5001	PR_FS	40			
+%R	80046	70035	70034	5001	5001	PR_FS	0			
+%R	80047	70036	70030	5001	5001	PR_FS	40			
+%R	80048	70036	70035	5001	5001	PR_FS	0			
+%R	80049	70037	70032	5001	5001	PR_FS	0			
+%R	80050	70037	70036	5001	5001	PR_FS	0			
+%R	80051	70038	70032	5001	5001	PR_FS	40			
+%R	80052	70039	70037	5001	5001	PR_FS	0			
+%R	80053	70039	70038	5001	5001	PR_FS	0			
+%R	80054	70040	70028	5001	5001	PR_FS	0			
+%R	80055	70041	70035	5001	5001	PR_FS	0			
+%R	80056	70041	70040	5001	5001	PR_SS	120			
+%R	80057	70042	70041	5001	5001	PR_SS	40			
+%R	80058	70043	70041	5001	5001	PR_SS	40			
+%R	80059	70044	70031	5001	5001	PR_FS	0			
+%R	80060	70044	70036	5001	5001	PR_FS	0			
+%R	80061	70044	70041	5001	5001	PR_FS	0			
+%R	80062	70045	70044	5001	5001	PR_SS	40			
+%R	80063	70045	70042	5001	5001	PR_FS	0			
+%R	80064	70046	70044	5001	5001	PR_SS	40			
+%R	80065	70046	70043	5001	5001	PR_FS	0			
+%R	80066	70047	70013	5001	5001	PR_FS	0			
+%R	80067	70047	70038	5001	5001	PR_FS	0			
+%R	80068	70048	70012	5001	5001	PR_FS	0			
+%R	80069	70048	70040	5001	5001	PR_FS	0			
+%R	80070	70049	70042	5001	5001	PR_FS	0			
+%R	80071	70049	70048	5001	5001	PR_FS	80			
+%R	80072	70050	70011	5001	5001	PR_FS	0			
+%R	80073	70050	70033	5001	5001	PR_FS	80			
+%R	80074	70051	70039	5001	5001	PR_FS	0			
+%R	80075	70051	70042	5001	5001	PR_FS	0			
+%R	80076	70051	70043	5001	5001	PR_FS	0			
+%R	80077	70052	70045	5001	5001	PR_FS	0			
+%R	80078	70052	70046	5001	5001	PR_FS	0			
+%R	80079	70052	70051	5001	5001	PR_SS	120			
+%R	80080	70053	70052	5001	5001	PR_SS	120			
+%R	80081	70054	70049	5001	5001	PR_FS	0			
+%R	80082	70054	70051	5001	5001	PR_FS	0			
+%R	80083	70055	70053	5001	5001	PR_FS	0			
+%R	80084	70055	70054	5001	5001	PR_FS	0			
+%R	80085	70056	70054	5001	5001	PR_FS	0			
+%R	80086	70057	70055	5001	5001	PR_SS	80			
+%R	80087	70057	70056	5001	5001	PR_FS	0			
+%R	80088	70058	70054	5001	5001	PR_SS	80			
+%R	80089	70059	70025	5001	5001	PR_FS	0			
+%R	80090	70059	70050	5001	5001	PR_FS	0			
+%R	80091	70060	70025	5001	5001	PR_FS	0			
+%R	80092	70061	70047	5001	5001	PR_FS	0			
+%R	80093	70061	70055	5001	5001	PR_FS	0			
+%R	80094	70062	70057	5001	5001	PR_FF	40			
+%R	80095	70062	70061	5001	5001	PR_SS	80			
+%R	80096	70063	70050	5001	5001	PR_FS	0			
+%R	80097	70064	70061	5001	5001	PR_SS	80			
+%R	80098	70065	70057	5001	5001	PR_FS	0			
+%R	80099	70065	70058	5001	5001	PR_FS	0			
+%R	80100	70065	70059	5001	5001	PR_FS	0			
+%R	80101	70066	70060	5001	5001	PR_FS	0			
+%R	80102	70066	70062	5001	5001	PR_FS	0			
+%R	80103	70066	70063	5001	5001	PR_FS	0			
+%R	80104	70066	70065	5001	5001	PR_FS	0			
+%R	80105	70067	70066	5001	5001	PR_FS	0			
+%R	80106	70068	70064	5001	5001	PR_FS	0			
+%R	80107	70069	70067	5001	5001	PR_FS	0			
+%R	80108	70069	70068	5001	5001	PR_FS	0			
+%T	TASKRSRC
+%F	taskrsrc_id	task_id	proj_id	cost_qty_link_flag	role_id	acct_id	rsrc_id	pobs_id	skill_level	remain_qty	target_qty	remain_qty_per_hr	target_lag_drtn_hr_cnt	target_qty_per_hr	act_ot_qty	act_reg_qty	relag_drtn_hr_cnt	ot_factor	cost_per_qty	target_cost	act_reg_cost	act_ot_cost	remain_cost	act_start_date	act_end_date	restart_date	reend_date	target_start_date	target_end_date	rem_late_start_date	rem_late_end_date	rollup_dates_flag	target_crv	remain_crv	actual_crv	ts_pend_act_end_flag	guid	rate_type	act_this_per_cost	act_this_per_qty	curv_id	rsrc_type	cost_per_qty_source_type	create_user	create_date	has_rsrchours	taskrsrc_sum_id
+%R	90000	70001	5001	Y			1401			0	600	3	0	3	0	600	0		165.0000	99000.0000	99000.0000	0.0000	0.0000	2026-03-02 08:00	2026-04-03 17:00			2026-03-02 08:00	2026-04-03 17:00			Y				N	4Df7VCYFW3OLTdDwnb2w5g	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90001	70001	5001	Y			1402			0	200	1	0	1	0	200	0		170.0000	34000.0000	34000.0000	0.0000	0.0000	2026-03-02 08:00	2026-04-03 17:00			2026-03-02 08:00	2026-04-03 17:00			Y				N	oM9mhNCPWp+DhDe09m3IEg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90002	70002	5001	Y			1402			0	120	1	0	1	0	120	0		170.0000	20400.0000	20400.0000	0.0000	0.0000	2026-03-02 08:00	2026-03-20 17:00			2026-03-02 08:00	2026-03-20 17:00			Y				N	2j5HoCVJVYSxFV+3NM7v3A	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90003	70003	5001	Y			1401			0	960	4	0	4	0	960	0		165.0000	158400.0000	158400.0000	0.0000	0.0000	2026-04-06 08:00	2026-05-15 17:00			2026-04-06 08:00	2026-05-15 17:00			Y				N	t4EVxuIeWfGNKYvmlYeN9A	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90004	70003	5001	Y			1402			0	480	2	0	2	0	480	0		170.0000	81600.0000	81600.0000	0.0000	0.0000	2026-04-06 08:00	2026-05-15 17:00			2026-04-06 08:00	2026-05-15 17:00			Y				N	AVRTszMxUOeeIRxSfAjiKQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90005	70003	5001	Y			1403			0	480	2	0	2	0	480	0		160.0000	76800.0000	76800.0000	0.0000	0.0000	2026-04-06 08:00	2026-05-15 17:00			2026-04-06 08:00	2026-05-15 17:00			Y				N	5DGKqs+zW8KEVC/vYB10Sg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90006	70004	5001	Y			1402			0	320	2	0	2	0	320	0		170.0000	54400.0000	54400.0000	0.0000	0.0000	2026-04-20 08:00	2026-05-15 17:00			2026-04-20 08:00	2026-05-15 17:00			Y				N	P2hIIA23U1iqSMmm9Ju8OA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90007	70005	5001	Y			1401			0	1800	5	0	5	0	1800	0		165.0000	297000.0000	297000.0000	0.0000	0.0000	2026-04-27 08:00	2026-06-29 17:00			2026-04-27 08:00	2026-06-29 17:00			Y				N	67u/+S3EW5OSk1j7LqriOg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90008	70005	5001	Y			1402			0	720	2	0	2	0	720	0		170.0000	122400.0000	122400.0000	0.0000	0.0000	2026-04-27 08:00	2026-06-29 17:00			2026-04-27 08:00	2026-06-29 17:00			Y				N	vJtZ0Gu7WeS+ik0lxELg6Q	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90009	70005	5001	Y			1403			0	1080	3	0	3	0	1080	0		160.0000	172800.0000	172800.0000	0.0000	0.0000	2026-04-27 08:00	2026-06-29 17:00			2026-04-27 08:00	2026-06-29 17:00			Y				N	tYXpTzKlUQSYK8hdfcoYgQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90010	70006	5001	Y			1400			0	80	0.5	0	0.5	0	80	0		145.0000	11600.0000	11600.0000	0.0000	0.0000	2026-05-18 08:00	2026-06-15 17:00			2026-05-18 08:00	2026-06-15 17:00			Y				N	wlDEwSaYUEWrbOxdwxWtFg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90011	70007	5001	Y			1400			0	160	0.5	0	0.5	0	160	0		145.0000	23200.0000	23200.0000	0.0000	0.0000	2026-06-30 08:00	2026-08-25 17:00			2026-06-30 08:00	2026-08-25 17:00			Y				N	mTzvE0yVXZ+W277CRqwnvg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90012	70009	5001	Y			1400			0	60	0.5	0	0.5	0	60	0		145.0000	8700.0000	8700.0000	0.0000	0.0000	2026-05-18 08:00	2026-06-08 17:00			2026-05-18 08:00	2026-06-08 17:00			Y				N	s66JUqHMVTSXIWgWm3CdAQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90013	70010	5001	Y			1400			30	260	0.25	0	0.25	0	230	0		145.0000	37700.0000	33350.0000	0.0000	4350.0000	2026-06-30 08:00		2026-12-14 08:00	2027-01-05 17:00	2026-06-30 08:00	2027-01-05 17:00	2027-01-12 08:00	2027-02-01 17:00	Y				N	6r/M3sLcU7aXr0VY+IMsMA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90014	70011	5001	Y			1400			90	320	0.25	0	0.25	0	230	0		145.0000	46400.0000	33350.0000	0.0000	13050.0000	2026-06-30 08:00		2026-12-14 08:00	2027-02-16 17:00	2026-06-30 08:00	2027-02-16 17:00	2027-03-11 08:00	2027-05-12 17:00	Y				N	GES4Ix/hUqe8/CTNCVvHDA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90015	70012	5001	Y			1400			100	330	0.25	0	0.25	0	230	0		145.0000	47850.0000	33350.0000	0.0000	14500.0000	2026-06-30 08:00		2026-12-14 08:00	2027-02-23 17:00	2026-06-30 08:00	2027-02-23 17:00	2027-02-11 08:00	2027-04-21 17:00	Y				N	UVuN91GYX0K/34ssJR1VXA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90016	70013	5001	Y			1400			70	280	0.25	0	0.25	0	210	0		145.0000	40600.0000	30450.0000	0.0000	10150.0000	2026-07-15 08:00		2026-12-14 08:00	2027-02-02 17:00	2026-07-15 08:00	2027-02-02 17:00	2027-05-27 08:00	2027-07-16 17:00	Y				N	mfeS7j28VxSKhUU822Lqdw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90017	70014	5001	Y			1404			0	80	1	0	1	0	80	0		620.0000	49600.0000	49600.0000	0.0000	0.0000	2026-06-16 08:00	2026-06-29 17:00			2026-06-16 08:00	2026-06-29 17:00			Y				N	8oslEH8SVXa4xnO/RArWBg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90018	70014	5001	Y			1400			0	80	1	0	1	0	80	0		145.0000	11600.0000	11600.0000	0.0000	0.0000	2026-06-16 08:00	2026-06-29 17:00			2026-06-16 08:00	2026-06-29 17:00			Y				N	Qa2lTu/sX/W7tM8uiL6Vag	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90019	70015	5001	Y			1404			0	96	1	0	1	0	96	0		620.0000	59520.0000	59520.0000	0.0000	0.0000	2026-06-30 08:00	2026-07-16 17:00			2026-06-30 08:00	2026-07-16 17:00			Y				N	jvGbq8PwVma5Zea6m67jqA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90020	70016	5001	Y			1404			0	120	1	0	1	0	176	0		620.0000	74400.0000	109120.0000	0.0000	0.0000	2026-07-08 08:00	2026-08-06 17:00			2026-07-08 08:00	2026-07-28 17:00			Y				N	ji6ICXm5XDizsoUGtnZcKA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90021	70016	5001	Y			1411			0	60	0.5	0	0.5	0	88	0		610.0000	36600.0000	53680.0000	0.0000	0.0000	2026-07-08 08:00	2026-08-06 17:00			2026-07-08 08:00	2026-07-28 17:00			Y				N	osdb53KBWyeqwzsflaZ2gA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90022	70017	5001	Y			1404			0	400	2	0	2	0	448	0		620.0000	248000.0000	277760.0000	0.0000	0.0000	2026-08-07 08:00	2026-09-16 17:00			2026-07-29 08:00	2026-09-01 17:00			Y				N	m55D9AeqXTa0ClWU8N4vrg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90023	70018	5001	Y			1405			0	160	1	0	1	0	176	0		780.0000	124800.0000	137280.0000	0.0000	0.0000	2026-08-28 08:00	2026-09-29 17:00			2026-08-19 08:00	2026-09-16 17:00			Y				N	dZS37tDkW+e/3aKuEfGRMg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90024	70018	5001	Y			1419			0	320	2	0	2	0	352	0		410.0000	131200.0000	144320.0000	0.0000	0.0000	2026-08-28 08:00	2026-09-29 17:00			2026-08-19 08:00	2026-09-16 17:00			Y				N	jVAJVfqvXCqecakBZGTG2w	COST_PER_QTY	0.0000	0		RT_Equip	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90025	70018	5001	Y			1420			0	2400	15	0	15	0	2400	0		185.0000	444000.0000	444000.0000	0.0000	0.0000	2026-08-28 08:00	2026-09-29 17:00			2026-08-19 08:00	2026-09-16 17:00			Y				N	MVoCNEVTWseOQthh/1VslQ	COST_PER_QTY	0.0000	0		RT_Mat	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90026	70019	5001	Y			1406			0	120	1	0	1	0	120	0		860.0000	103200.0000	103200.0000	0.0000	0.0000	2026-09-30 08:00	2026-10-20 17:00			2026-09-17 08:00	2026-10-07 17:00			Y				N	WGdgvGooWH2/qYa6jcbsDA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90027	70019	5001	Y			1407			0	120	1	0	1	0	120	0		540.0000	64800.0000	64800.0000	0.0000	0.0000	2026-09-30 08:00	2026-10-20 17:00			2026-09-17 08:00	2026-10-07 17:00			Y				N	D0RG9rjPUtS6nzyVNwaO2A	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90028	70019	5001	Y			1420			0	3100	25.833333	0	25.833333	0	3100	0		185.0000	573500.0000	573500.0000	0.0000	0.0000	2026-09-30 08:00	2026-10-20 17:00			2026-09-17 08:00	2026-10-07 17:00			Y				N	+bkXecqgWrS71WXPM9GIpQ	COST_PER_QTY	0.0000	0		RT_Mat	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90029	70020	5001	Y			1406			0	120	1	0	1	0	120	0		860.0000	103200.0000	103200.0000	0.0000	0.0000	2026-10-21 08:00	2026-11-10 17:00			2026-10-08 08:00	2026-10-28 17:00			Y				N	Uul9j6UTXu2SoMNN2NRv9w	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90030	70020	5001	Y			1407			0	120	1	0	1	0	120	0		540.0000	64800.0000	64800.0000	0.0000	0.0000	2026-10-21 08:00	2026-11-10 17:00			2026-10-08 08:00	2026-10-28 17:00			Y				N	Al2lsEeyV2S+GPVCxLxhJw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90031	70020	5001	Y			1420			0	950	7.916667	0	7.916667	0	950	0		185.0000	175750.0000	175750.0000	0.0000	0.0000	2026-10-21 08:00	2026-11-10 17:00			2026-10-08 08:00	2026-10-28 17:00			Y				N	k8IOAdfcUvmyLSJnxPfN0Q	COST_PER_QTY	0.0000	0		RT_Mat	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90032	70021	5001	Y			1404			0	80	1	0	1	0	80	0		620.0000	49600.0000	49600.0000	0.0000	0.0000	2026-11-02 08:00	2026-11-13 17:00			2026-10-20 08:00	2026-11-02 17:00			Y				N	9DR0c5/ZWmmsKfTgZyUj7w	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90033	70022	5001	Y			1406			0	64	1	0	1	0	64	0		860.0000	55040.0000	55040.0000	0.0000	0.0000	2026-11-11 08:00	2026-11-20 17:00			2026-10-29 08:00	2026-11-09 17:00			Y				N	35ucQlHpVj6vVQ6b94TcoA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90034	70022	5001	Y			1407			0	64	1	0	1	0	64	0		540.0000	34560.0000	34560.0000	0.0000	0.0000	2026-11-11 08:00	2026-11-20 17:00			2026-10-29 08:00	2026-11-09 17:00			Y				N	deqjjemsWbGWm7xYJR3rng	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90035	70022	5001	Y			1420			0	620	9.6875	0	9.6875	0	620	0		185.0000	114700.0000	114700.0000	0.0000	0.0000	2026-11-11 08:00	2026-11-20 17:00			2026-10-29 08:00	2026-11-09 17:00			Y				N	kLxor8Z7X1qnt34WeGMKDA	COST_PER_QTY	0.0000	0		RT_Mat	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90036	70024	5001	Y			1418			0	40	1	0	1	0	40	0		320.0000	12800.0000	12800.0000	0.0000	0.0000	2026-11-11 08:00	2026-11-17 17:00			2026-10-29 08:00	2026-11-04 17:00			Y				N	o1XHLD8kVMaDBpdHWome+Q	COST_PER_QTY	0.0000	0		RT_Equip	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90037	70024	5001	Y			1406			0	20	0.5	0	0.5	0	20	0		860.0000	17200.0000	17200.0000	0.0000	0.0000	2026-11-11 08:00	2026-11-17 17:00			2026-10-29 08:00	2026-11-04 17:00			Y				N	aOLO2BfRUQaNU690akcu3A	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90038	70025	5001	Y			1418			40	40	1	0	1	0	0	0		320.0000	12800.0000	0.0000	0.0000	12800.0000			2027-05-10 08:00	2027-05-14 17:00	2027-04-27 08:00	2027-05-03 17:00	2027-08-02 08:00	2027-08-06 17:00	Y				N	rhOQXdgNU1+G68OO41hksw	COST_PER_QTY	0.0000	0		RT_Equip	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90039	70026	5001	Y			1406			184	288	1	0	1	0	104	0		860.0000	247680.0000	89440.0000	0.0000	158240.0000	2026-11-23 08:00		2026-12-14 08:00	2027-01-15 17:00	2026-11-10 08:00	2027-01-04 17:00	2026-12-14 08:00	2027-01-15 17:00	Y				N	CrJgpuogUP2P0+lqbpharQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90040	70026	5001	Y			1407			184	288	1	0	1	0	104	0		540.0000	155520.0000	56160.0000	0.0000	99360.0000	2026-11-23 08:00		2026-12-14 08:00	2027-01-15 17:00	2026-11-10 08:00	2027-01-04 17:00	2026-12-14 08:00	2027-01-15 17:00	Y				N	l1Qz5NkwWr66Zqv8QupeYQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90041	70026	5001	Y			1418			92	144	0.5	0	0.5	0	52	0		320.0000	46080.0000	16640.0000	0.0000	29440.0000	2026-11-23 08:00		2026-12-14 08:00	2027-01-15 17:00	2026-11-10 08:00	2027-01-04 17:00	2026-12-14 08:00	2027-01-15 17:00	Y				N	98iJidB1ViuEnqb4dKN/xA	COST_PER_QTY	0.0000	0		RT_Equip	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90042	70026	5001	Y			1420			1213.888889	1900	6.597222	0	6.597222	0	686.111111	0		185.0000	351500.0000	126930.5556	0.0000	224569.4444	2026-11-23 08:00		2026-12-14 08:00	2027-01-15 17:00	2026-11-10 08:00	2027-01-04 17:00	2026-12-14 08:00	2027-01-15 17:00	Y				N	LoDh35utUWSSkZ/seEyWjA	COST_PER_QTY	0.0000	0		RT_Mat	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90043	70027	5001	Y			1406			176	288	2	0	2	0	112	0		860.0000	247680.0000	96320.0000	0.0000	151360.0000	2026-12-03 08:00		2026-12-14 08:00	2026-12-29 17:00	2026-11-18 08:00	2026-12-15 17:00	2026-12-14 08:00	2026-12-29 17:00	Y				N	jaDS0r3WWdSqtOaAbZHjEg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90044	70027	5001	Y			1407			88	144	1	0	1	0	56	0		540.0000	77760.0000	30240.0000	0.0000	47520.0000	2026-12-03 08:00		2026-12-14 08:00	2026-12-29 17:00	2026-11-18 08:00	2026-12-15 17:00	2026-12-14 08:00	2026-12-29 17:00	Y				N	OlxefDcCVNm6vnMyV58KpA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90045	70027	5001	Y			1418			44	72	0.5	0	0.5	0	28	0		320.0000	23040.0000	8960.0000	0.0000	14080.0000	2026-12-03 08:00		2026-12-14 08:00	2026-12-29 17:00	2026-11-18 08:00	2026-12-15 17:00	2026-12-14 08:00	2026-12-29 17:00	Y				N	5FEBS3wrWICprq0IuTTHjg	COST_PER_QTY	0.0000	0		RT_Equip	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90046	70027	5001	Y			1420			1130.555556	1850	12.847222	0	12.847222	0	719.444444	0		185.0000	342250.0000	133097.2222	0.0000	209152.7778	2026-12-03 08:00		2026-12-14 08:00	2026-12-29 17:00	2026-11-18 08:00	2026-12-15 17:00	2026-12-14 08:00	2026-12-29 17:00	Y				N	KkjXch9EUzOcVzPgEDXmbQ	COST_PER_QTY	0.0000	0		RT_Mat	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90047	70028	5001	Y			1406			288	288	2	0	2	0	0	0		860.0000	247680.0000	0.0000	0.0000	247680.0000			2026-12-30 08:00	2027-01-25 17:00	2026-12-16 08:00	2027-01-12 17:00	2026-12-30 08:00	2027-01-25 17:00	Y				N	JiGpgOmaX8WfCFxGGdcReQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90048	70028	5001	Y			1407			144	144	1	0	1	0	0	0		540.0000	77760.0000	0.0000	0.0000	77760.0000			2026-12-30 08:00	2027-01-25 17:00	2026-12-16 08:00	2027-01-12 17:00	2026-12-30 08:00	2027-01-25 17:00	Y				N	VN0GVqtdVEKbassp00EA+g	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90049	70028	5001	Y			1418			72	72	0.5	0	0.5	0	0	0		320.0000	23040.0000	0.0000	0.0000	23040.0000			2026-12-30 08:00	2027-01-25 17:00	2026-12-16 08:00	2027-01-12 17:00	2026-12-30 08:00	2027-01-25 17:00	Y				N	tNZdUhm4U3WYR6TCqBxSEA	COST_PER_QTY	0.0000	0		RT_Equip	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90050	70028	5001	Y			1420			1850	1850	12.847222	0	12.847222	0	0	0		185.0000	342250.0000	0.0000	0.0000	342250.0000			2026-12-30 08:00	2027-01-25 17:00	2026-12-16 08:00	2027-01-12 17:00	2026-12-30 08:00	2027-01-25 17:00	Y				N	h7d/WtguX8qu2pxnV45ikw	COST_PER_QTY	0.0000	0		RT_Mat	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90051	70029	5001	Y			1406			288	288	1	0	1	0	0	0		860.0000	247680.0000	0.0000	0.0000	247680.0000			2027-01-18 08:00	2027-03-08 17:00	2027-01-05 08:00	2027-02-23 17:00	2027-01-21 08:00	2027-03-11 17:00	Y				N	KTGHsBTsXHCz3mE8J7oliQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90052	70029	5001	Y			1407			288	288	1	0	1	0	0	0		540.0000	155520.0000	0.0000	0.0000	155520.0000			2027-01-18 08:00	2027-03-08 17:00	2027-01-05 08:00	2027-02-23 17:00	2027-01-21 08:00	2027-03-11 17:00	Y				N	U5474uKEVK26Tsqb4qEJSw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90053	70029	5001	Y			1418			144	144	0.5	0	0.5	0	0	0		320.0000	46080.0000	0.0000	0.0000	46080.0000			2027-01-18 08:00	2027-03-08 17:00	2027-01-05 08:00	2027-02-23 17:00	2027-01-21 08:00	2027-03-11 17:00	Y				N	//x3XIFBUvSWn1xr2n3JkA	COST_PER_QTY	0.0000	0		RT_Equip	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90054	70029	5001	Y			1420			1750	1750	6.076389	0	6.076389	0	0	0		185.0000	323750.0000	0.0000	0.0000	323750.0000			2027-01-18 08:00	2027-03-08 17:00	2027-01-05 08:00	2027-02-23 17:00	2027-01-21 08:00	2027-03-11 17:00	Y				N	BiysghC3U1W4p/NemVmxrA	COST_PER_QTY	0.0000	0		RT_Mat	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90055	70030	5001	Y			1406			288	288	2	0	2	0	0	0		860.0000	247680.0000	0.0000	0.0000	247680.0000			2027-01-26 08:00	2027-02-18 17:00	2027-01-13 08:00	2027-02-05 17:00	2027-01-29 08:00	2027-02-23 17:00	Y				N	6fk9audoWZut0s3aKfCR8Q	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90056	70030	5001	Y			1407			144	144	1	0	1	0	0	0		540.0000	77760.0000	0.0000	0.0000	77760.0000			2027-01-26 08:00	2027-02-18 17:00	2027-01-13 08:00	2027-02-05 17:00	2027-01-29 08:00	2027-02-23 17:00	Y				N	+3nMlv+7X/qUKrsYeHGJsQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90057	70030	5001	Y			1418			72	72	0.5	0	0.5	0	0	0		320.0000	23040.0000	0.0000	0.0000	23040.0000			2027-01-26 08:00	2027-02-18 17:00	2027-01-13 08:00	2027-02-05 17:00	2027-01-29 08:00	2027-02-23 17:00	Y				N	mIlHbwsAVw+3AlttvvwOZw	COST_PER_QTY	0.0000	0		RT_Equip	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90058	70030	5001	Y			1420			1850	1850	12.847222	0	12.847222	0	0	0		185.0000	342250.0000	0.0000	0.0000	342250.0000			2027-01-26 08:00	2027-02-18 17:00	2027-01-13 08:00	2027-02-05 17:00	2027-01-29 08:00	2027-02-23 17:00	Y				N	CD1w7ECbXFK10fKgFVQBDw	COST_PER_QTY	0.0000	0		RT_Mat	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90059	70031	5001	Y			1406			288	288	2	0	2	0	0	0		860.0000	247680.0000	0.0000	0.0000	247680.0000			2027-02-19 08:00	2027-03-16 17:00	2027-02-08 08:00	2027-03-03 17:00	2027-02-24 08:00	2027-03-19 17:00	Y				N	7lDJhJYJUPGblFuTgOQkjw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90060	70031	5001	Y			1407			144	144	1	0	1	0	0	0		540.0000	77760.0000	0.0000	0.0000	77760.0000			2027-02-19 08:00	2027-03-16 17:00	2027-02-08 08:00	2027-03-03 17:00	2027-02-24 08:00	2027-03-19 17:00	Y				N	35HMwUzBWuaBaeUaOtlSzA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90061	70031	5001	Y			1418			72	72	0.5	0	0.5	0	0	0		320.0000	23040.0000	0.0000	0.0000	23040.0000			2027-02-19 08:00	2027-03-16 17:00	2027-02-08 08:00	2027-03-03 17:00	2027-02-24 08:00	2027-03-19 17:00	Y				N	n0bFeFi3Wwi3frIK1MlOqA	COST_PER_QTY	0.0000	0		RT_Equip	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90062	70031	5001	Y			1420			1850	1850	12.847222	0	12.847222	0	0	0		185.0000	342250.0000	0.0000	0.0000	342250.0000			2027-02-19 08:00	2027-03-16 17:00	2027-02-08 08:00	2027-03-03 17:00	2027-02-24 08:00	2027-03-19 17:00	Y				N	Oq+04WJJUDa7R4ewtmrCWA	COST_PER_QTY	0.0000	0		RT_Mat	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90063	70032	5001	Y			1406			64	64	1	0	1	0	0	0		860.0000	55040.0000	0.0000	0.0000	55040.0000			2027-03-17 08:00	2027-03-26 17:00	2027-03-04 08:00	2027-03-15 17:00	2027-03-22 08:00	2027-03-31 17:00	Y				N	t5bQVSUIUN2VU4SggICHLQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90064	70032	5001	Y			1407			64	64	1	0	1	0	0	0		540.0000	34560.0000	0.0000	0.0000	34560.0000			2027-03-17 08:00	2027-03-26 17:00	2027-03-04 08:00	2027-03-15 17:00	2027-03-22 08:00	2027-03-31 17:00	Y				N	KrPCbV8iVmeKz834MOKU0A	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90065	70032	5001	Y			1418			64	64	1	0	1	0	0	0		320.0000	20480.0000	0.0000	0.0000	20480.0000			2027-03-17 08:00	2027-03-26 17:00	2027-03-04 08:00	2027-03-15 17:00	2027-03-22 08:00	2027-03-31 17:00	Y				N	eeCYJ6vVUpOvDsAH6zVJvQ	COST_PER_QTY	0.0000	0		RT_Equip	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90066	70032	5001	Y			1420			640	640	10	0	10	0	0	0		185.0000	118400.0000	0.0000	0.0000	118400.0000			2027-03-17 08:00	2027-03-26 17:00	2027-03-04 08:00	2027-03-15 17:00	2027-03-22 08:00	2027-03-31 17:00	Y				N	e3MPUVW8VVmev0Wr8w5Exw	COST_PER_QTY	0.0000	0		RT_Mat	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90067	70034	5001	Y			1408			0	80	0.5	0	0.5	0	80	0		690.0000	55200.0000	55200.0000	0.0000	0.0000	2026-09-24 08:00	2026-10-21 17:00			2026-09-24 08:00	2026-10-21 17:00			Y				N	g+SoWHJxWBaPU4RDFX35FA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90068	70034	5001	Y			1401			0	160	1	0	1	0	160	0		165.0000	26400.0000	26400.0000	0.0000	0.0000	2026-09-24 08:00	2026-10-21 17:00			2026-09-24 08:00	2026-10-21 17:00			Y				N	ZDVTMCC3XfGyCQdFJqxbRw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90069	70035	5001	Y			1408			320	320	2	0	2	0	0	0		690.0000	220800.0000	0.0000	0.0000	220800.0000			2027-02-02 08:00	2027-03-01 17:00	2027-01-20 08:00	2027-02-16 17:00	2027-02-02 08:00	2027-03-01 17:00	Y				N	HyUYOdNQUHm49BergQ13kg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90070	70036	5001	Y			1408			320	320	2	0	2	0	0	0		690.0000	220800.0000	0.0000	0.0000	220800.0000			2027-03-02 08:00	2027-03-29 17:00	2027-02-17 08:00	2027-03-16 17:00	2027-03-04 08:00	2027-03-31 17:00	Y				N	ggW/jR9MVhuCOM9JlP1FPw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90071	70037	5001	Y			1408			320	320	2	0	2	0	0	0		690.0000	220800.0000	0.0000	0.0000	220800.0000			2027-03-30 08:00	2027-04-26 17:00	2027-03-17 08:00	2027-04-13 17:00	2027-04-01 08:00	2027-04-28 17:00	Y				N	d1tw1ISNXiO6rREJts7Hbg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90072	70038	5001	Y			1409			120	120	1	0	1	0	0	0		440.0000	52800.0000	0.0000	0.0000	52800.0000			2027-04-05 08:00	2027-04-23 17:00	2027-03-23 08:00	2027-04-12 17:00	2027-04-08 08:00	2027-04-28 17:00	Y				N	EMrJXQJBVmyvnpIGhxmw8Q	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90073	70040	5001	Y			1410			320	320	1	0	1	0	0	0		580.0000	185600.0000	0.0000	0.0000	185600.0000			2027-01-26 08:00	2027-03-22 17:00	2027-01-13 08:00	2027-03-09 17:00	2027-02-09 08:00	2027-04-05 17:00	Y				N	4iqBlwa0WZuWQs9gebmc9g	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90074	70040	5001	Y			1411			320	320	1	0	1	0	0	0		610.0000	195200.0000	0.0000	0.0000	195200.0000			2027-01-26 08:00	2027-03-22 17:00	2027-01-13 08:00	2027-03-09 17:00	2027-02-09 08:00	2027-04-05 17:00	Y				N	ahun3X+PWz+VP3lOhKyrMg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90075	70040	5001	Y			1412			320	320	1	0	1	0	0	0		550.0000	176000.0000	0.0000	0.0000	176000.0000			2027-01-26 08:00	2027-03-22 17:00	2027-01-13 08:00	2027-03-09 17:00	2027-02-09 08:00	2027-04-05 17:00	Y				N	Lob3NC4BXkSejObU7aIPlw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90076	70041	5001	Y			1410			480	480	2	0	2	0	0	0		580.0000	278400.0000	0.0000	0.0000	278400.0000			2027-03-02 08:00	2027-04-12 17:00	2027-02-17 08:00	2027-03-30 17:00	2027-03-02 08:00	2027-04-12 17:00	Y				N	Co1rGdDQVqy8wYGFKokG7Q	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90077	70042	5001	Y			1411			480	480	2	0	2	0	0	0		610.0000	292800.0000	0.0000	0.0000	292800.0000			2027-03-09 08:00	2027-04-19 17:00	2027-02-24 08:00	2027-04-06 17:00	2027-03-09 08:00	2027-04-19 17:00	Y				N	HDMsZXKvXlmb+CjAGTc2dw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90078	70043	5001	Y			1412			400	400	2	0	2	0	0	0		550.0000	220000.0000	0.0000	0.0000	220000.0000			2027-03-09 08:00	2027-04-12 17:00	2027-02-24 08:00	2027-03-30 17:00	2027-03-23 08:00	2027-04-26 17:00	Y				N	FzRyV8FzWZGdACpiMn3OvQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90079	70044	5001	Y			1410			480	480	2	0	2	0	0	0		580.0000	278400.0000	0.0000	0.0000	278400.0000			2027-04-13 08:00	2027-05-24 17:00	2027-03-31 08:00	2027-05-11 17:00	2027-04-13 08:00	2027-05-24 17:00	Y				N	25zrrWuQU3uRh3QubcLJLQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90080	70045	5001	Y			1411			480	480	2	0	2	0	0	0		610.0000	292800.0000	0.0000	0.0000	292800.0000			2027-04-20 08:00	2027-06-01 17:00	2027-04-07 08:00	2027-05-18 17:00	2027-04-20 08:00	2027-06-01 17:00	Y				N	uDBzf7hWViK5ZORldphYPg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90081	70046	5001	Y			1412			400	400	2	0	2	0	0	0		550.0000	220000.0000	0.0000	0.0000	220000.0000			2027-04-20 08:00	2027-05-24 17:00	2027-04-07 08:00	2027-05-11 17:00	2027-04-27 08:00	2027-06-01 17:00	Y				N	0sTic0r8XDePXo1HzGLpbw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90082	70047	5001	Y			1410			80	80	1	0	1	0	0	0		580.0000	46400.0000	0.0000	0.0000	46400.0000			2027-04-26 08:00	2027-05-07 17:00	2027-04-13 08:00	2027-04-26 17:00	2027-07-19 08:00	2027-07-30 17:00	Y				N	gKCyxT8PU3OX2egmpXpE5A	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90083	70047	5001	Y			1418			40	40	0.5	0	0.5	0	0	0		320.0000	12800.0000	0.0000	0.0000	12800.0000			2027-04-26 08:00	2027-05-07 17:00	2027-04-13 08:00	2027-04-26 17:00	2027-07-19 08:00	2027-07-30 17:00	Y				N	o43xldKRWz+xzlEeUp1NZA	COST_PER_QTY	0.0000	0		RT_Equip	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90084	70048	5001	Y			1411			160	160	1	0	1	0	0	0		610.0000	97600.0000	0.0000	0.0000	97600.0000			2027-03-23 08:00	2027-04-19 17:00	2027-03-10 08:00	2027-04-06 17:00	2027-04-22 08:00	2027-05-19 17:00	Y				N	RRiqDy9OUVivvlHgroSvVA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90085	70050	5001	Y			1413			960	960	2	0	2	0	0	0		640.0000	614400.0000	0.0000	0.0000	614400.0000			2027-04-12 08:00	2027-07-06 17:00	2027-03-30 08:00	2027-06-22 17:00	2027-05-13 08:00	2027-08-06 17:00	Y				N	C8oEps7oUBup0YgBgDEfuQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90086	70051	5001	Y			1414			400	400	2	0	2	0	0	0		490.0000	196000.0000	0.0000	0.0000	196000.0000			2027-04-27 08:00	2027-06-01 17:00	2027-04-14 08:00	2027-05-18 17:00	2027-04-29 08:00	2027-06-03 17:00	Y				N	BCeZP37+XLe6dVuX6n+YaA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90087	70052	5001	Y			1414			400	400	2	0	2	0	0	0		490.0000	196000.0000	0.0000	0.0000	196000.0000			2027-06-02 08:00	2027-07-07 17:00	2027-05-19 08:00	2027-06-23 17:00	2027-06-02 08:00	2027-07-07 17:00	Y				N	U8KunbgcWv+l7m8jmlpPHA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90088	70053	5001	Y			1414			400	400	2	0	2	0	0	0		490.0000	196000.0000	0.0000	0.0000	196000.0000			2027-06-23 08:00	2027-07-28 17:00	2027-06-10 08:00	2027-07-15 17:00	2027-06-23 08:00	2027-07-28 17:00	Y				N	UDz6LX7kWbitOebVW0y36w	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90089	70054	5001	Y			1415			200	200	1	0	1	0	0	0		420.0000	84000.0000	0.0000	0.0000	84000.0000			2027-06-02 08:00	2027-07-07 17:00	2027-05-19 08:00	2027-06-23 17:00	2027-06-04 08:00	2027-07-09 17:00	Y				N	IFohtRGrX+Ofadd3qSOwjw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90090	70054	5001	Y			1411			200	200	1	0	1	0	0	0		610.0000	122000.0000	0.0000	0.0000	122000.0000			2027-06-02 08:00	2027-07-07 17:00	2027-05-19 08:00	2027-06-23 17:00	2027-06-04 08:00	2027-07-09 17:00	Y				N	vY5gFAlVUK+vHDBuxKAKCw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90091	70055	5001	Y			1415			200	200	1	0	1	0	0	0		420.0000	84000.0000	0.0000	0.0000	84000.0000			2027-07-29 08:00	2027-09-01 17:00	2027-07-16 08:00	2027-08-19 17:00	2027-07-29 08:00	2027-09-01 17:00	Y				N	Ks29oaIfUEG7bJdSBSESFw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90092	70055	5001	Y			1411			200	200	1	0	1	0	0	0		610.0000	122000.0000	0.0000	0.0000	122000.0000			2027-07-29 08:00	2027-09-01 17:00	2027-07-16 08:00	2027-08-19 17:00	2027-07-29 08:00	2027-09-01 17:00	Y				N	0ABizCzeWO+ignOXpFQrcg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90093	70056	5001	Y			1415			400	400	2	0	2	0	0	0		420.0000	168000.0000	0.0000	0.0000	168000.0000			2027-07-08 08:00	2027-08-11 17:00	2027-06-24 08:00	2027-07-29 17:00	2027-07-12 08:00	2027-08-13 17:00	Y				N	dkum29SbV/iR9xgeGYCuWQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90094	70057	5001	Y			1415			400	400	2	0	2	0	0	0		420.0000	168000.0000	0.0000	0.0000	168000.0000			2027-08-12 08:00	2027-09-16 17:00	2027-07-30 08:00	2027-09-02 17:00	2027-08-16 08:00	2027-09-20 17:00	Y				N	O/erm+myUfmU1K82au6HBg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90095	70058	5001	Y			1415			280	280	1	0	1	0	0	0		420.0000	117600.0000	0.0000	0.0000	117600.0000			2027-06-16 08:00	2027-08-04 17:00	2027-06-03 08:00	2027-07-22 17:00	2027-08-02 08:00	2027-09-20 17:00	Y				N	vc/+D9NqX2uk4laeW0ma+Q	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90096	70058	5001	Y			1412			140	140	0.5	0	0.5	0	0	0		550.0000	77000.0000	0.0000	0.0000	77000.0000			2027-06-16 08:00	2027-08-04 17:00	2027-06-03 08:00	2027-07-22 17:00	2027-08-02 08:00	2027-09-20 17:00	Y				N	+jUp49nNXJOyWSTl9RWtfQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90097	70059	5001	Y			1415			240	240	1	0	1	0	0	0		420.0000	100800.0000	0.0000	0.0000	100800.0000			2027-07-07 08:00	2027-08-17 17:00	2027-06-23 08:00	2027-08-04 17:00	2027-08-09 08:00	2027-09-20 17:00	Y				N	tzTLRM8AVXWnIhRLlSCxZA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90098	70060	5001	Y			1416			240	240	1	0	1	0	0	0		360.0000	86400.0000	0.0000	0.0000	86400.0000			2027-05-17 08:00	2027-06-28 17:00	2027-05-04 08:00	2027-06-15 17:00	2027-09-07 08:00	2027-10-18 17:00	Y				N	TvyiNtWwUYWsT8l+Bt5i7w	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90099	70061	5001	Y			1410			160	160	1	0	1	0	0	0		580.0000	92800.0000	0.0000	0.0000	92800.0000			2027-09-02 08:00	2027-09-30 17:00	2027-08-20 08:00	2027-09-17 17:00	2027-09-02 08:00	2027-09-30 17:00	Y				N	hoa6H9aUW0+booD34Fw2KA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90100	70061	5001	Y			1417			160	160	1	0	1	0	0	0		190.0000	30400.0000	0.0000	0.0000	30400.0000			2027-09-02 08:00	2027-09-30 17:00	2027-08-20 08:00	2027-09-17 17:00	2027-09-02 08:00	2027-09-30 17:00	Y				N	HNQZUIkxXjusECWQWbdVKA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90101	70062	5001	Y			1411			80	80	1	0	1	0	0	0		610.0000	48800.0000	0.0000	0.0000	48800.0000			2027-09-17 08:00	2027-09-30 17:00	2027-09-03 08:00	2027-09-17 17:00	2027-10-05 08:00	2027-10-18 17:00	Y				N	CJRp2JfZVruhXjbNg4Erxg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90102	70062	5001	Y			1417			80	80	1	0	1	0	0	0		190.0000	15200.0000	0.0000	0.0000	15200.0000			2027-09-17 08:00	2027-09-30 17:00	2027-09-03 08:00	2027-09-17 17:00	2027-10-05 08:00	2027-10-18 17:00	Y				N	7aPTZTHEUW+neh+/9rRzlA	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90103	70063	5001	Y			1413			20	20	0.5	0	0.5	0	0	0		640.0000	12800.0000	0.0000	0.0000	12800.0000			2027-07-07 08:00	2027-07-13 17:00	2027-06-23 08:00	2027-06-29 17:00	2027-10-12 08:00	2027-10-18 17:00	Y				N	75tPdwJJVCCmaKBCulM9TQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90104	70064	5001	Y			1417			320	320	2	0	2	0	0	0		190.0000	60800.0000	0.0000	0.0000	60800.0000			2027-09-17 08:00	2027-10-14 17:00	2027-09-03 08:00	2027-10-01 17:00	2027-09-17 08:00	2027-10-14 17:00	Y				N	PrPynG9DUquBo9f4q3GlIg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90105	70064	5001	Y			1403			160	160	1	0	1	0	0	0		160.0000	25600.0000	0.0000	0.0000	25600.0000			2027-09-17 08:00	2027-10-14 17:00	2027-09-03 08:00	2027-10-01 17:00	2027-09-17 08:00	2027-10-14 17:00	Y				N	JSK4crtjUBeJkJhjIEGAeQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90106	70065	5001	Y			1400			160	160	1	0	1	0	0	0		145.0000	23200.0000	0.0000	0.0000	23200.0000			2027-09-17 08:00	2027-10-14 17:00	2027-09-03 08:00	2027-10-01 17:00	2027-09-21 08:00	2027-10-18 17:00	Y				N	eENo4hNfW7i1XeXR6Ndevw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90107	70065	5001	Y			1415			160	160	1	0	1	0	0	0		420.0000	67200.0000	0.0000	0.0000	67200.0000			2027-09-17 08:00	2027-10-14 17:00	2027-09-03 08:00	2027-10-01 17:00	2027-09-21 08:00	2027-10-18 17:00	Y				N	I1XODkW/UVyeUgqlaQczjQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90108	70066	5001	Y			1400			64	64	1	0	1	0	0	0		145.0000	9280.0000	0.0000	0.0000	9280.0000			2027-10-15 08:00	2027-10-26 17:00	2027-10-04 08:00	2027-10-13 17:00	2027-10-19 08:00	2027-10-28 17:00	Y				N	nvDesWYqW7CM/75gdB/5BQ	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90109	70068	5001	Y			1417			80	80	1	0	1	0	0	0		190.0000	15200.0000	0.0000	0.0000	15200.0000			2027-10-15 08:00	2027-10-28 17:00	2027-10-04 08:00	2027-10-15 17:00	2027-10-15 08:00	2027-10-28 17:00	Y				N	rTJjxdJuXG6nAmPS1+/qQw	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%R	90110	70068	5001	Y			1400			80	80	1	0	1	0	0	0		145.0000	11600.0000	0.0000	0.0000	11600.0000			2027-10-15 08:00	2027-10-28 17:00	2027-10-04 08:00	2027-10-15 17:00	2027-10-15 08:00	2027-10-28 17:00	Y				N	+7uTWHLsXcubf0KK+0TLFg	COST_PER_QTY	0.0000	0		RT_Labor	ST_Rsrc	demo	2026-02-16 09:00		
+%T	UDFVALUE
+%F	udf_type_id	fk_id	proj_id	udf_date	udf_number	udf_text	udf_code_id
+%R	160	70006	5001			Approved	
+%R	160	70007	5001			Approved	
+%R	160	70008	5001			Approved	
+%R	160	70062	5001			Not Filed	
+%R	160	70063	5001			Not Filed	
+%R	160	70066	5001			Not Filed	
+%R	160	70067	5001			Not Filed	
+%E

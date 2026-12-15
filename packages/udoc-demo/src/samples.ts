@@ -1,11 +1,12 @@
 // Sample document catalog. Files live in `public/` (copied from the viewer
-// demo — NASA material, credited at the sidebar's foot by `SAMPLE_CREDIT`).
+// demo — NASA material, credited at the sidebar's foot by `SAMPLE_CREDIT`, but
+// for the schedules, whose project is made up).
 // Editing modes favor the editable formats (DOCX/PPTX), but every type is here
 // so the type-rail has full cover. The videos are NASA's own, on its YouTube
 // and Vimeo channels, which the viewer and the editor stream from the sites:
 // the demo hosts none of them.
 
-export type DocType = "pdf" | "docx" | "pptx" | "xlsx" | "img" | "video";
+export type DocType = "pdf" | "docx" | "pptx" | "xlsx" | "project" | "img" | "video";
 
 export interface SampleDoc {
     name: string;
@@ -65,6 +66,15 @@ export const SAMPLE_CATEGORIES: SampleCategory[] = [
         documents: [{ name: "NASA Airborne Science Program", path: asset("xlsx/nasa_asp_schedule_2026_01.xlsx") }],
     },
     {
+        type: "project",
+        label: "Project",
+        // One plan, in each program's format.
+        documents: [
+            { name: "Office Tower Construction (P6)", path: asset("project/office-tower-construction.xer") },
+            { name: "Office Tower Construction (MS Project)", path: asset("project/office-tower-construction.xml") },
+        ],
+    },
+    {
         type: "img",
         label: "Image",
         documents: [
@@ -94,10 +104,11 @@ export const SAMPLE_CATEGORIES: SampleCategory[] = [
 /**
  * The samples' credit, at the sidebar's foot: NASA's media guidelines ask for credit
  * and rule out implying NASA endorses a product, and the Webb images are
- * ESA's, CSA's and STScI's as well as NASA's.
+ * ESA's, CSA's and STScI's as well as NASA's. The schedules aren't NASA's.
  */
 export const SAMPLE_CREDIT =
-    "Samples courtesy of NASA; Webb images NASA, ESA, CSA, STScI. NASA does not endorse docMentis.";
+    "Samples courtesy of NASA; Webb images NASA, ESA, CSA, STScI. NASA does not endorse docMentis. " +
+    "Office Tower Construction is a made-up project.";
 
 /** What the demo opens on first load. */
 export const DEFAULT_SAMPLE: SampleDoc = SAMPLE_CATEGORIES.find((c) => c.type === "docx")!.documents[0]!;

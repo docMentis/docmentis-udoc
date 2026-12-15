@@ -14,6 +14,15 @@ listed once, by package. Its major and minor version are those of the
   and tells the agent it's also called udoc, so a person can ask for it by
   either. A server set up under another name keeps it.
 
+### udoc-demo
+
+#### Added
+
+- Two project schedules, as samples under Project: Office Tower
+  Construction, a made-up project, as a Primavera P6 XER and as Microsoft
+  Project XML. Its 70 tasks are shown part way through, the foundations
+  behind their baseline, with resources, costs, float and custom fields.
+
 ## [0.9.4] - 2026-12-15
 
 Built on `@docmentis/udoc-wasm` 0.9.4.

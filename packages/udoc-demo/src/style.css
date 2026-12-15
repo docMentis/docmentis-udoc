@@ -33,6 +33,7 @@
     --docx: #2563eb;
     --pptx: #ea580c;
     --xlsx: #16a34a;
+    --project: #db2777;
     --img: #0891b2;
     --video: #9333ea;
 }
@@ -354,6 +355,9 @@ body {
 .doc-icon.xlsx {
     color: var(--xlsx);
 }
+.doc-icon.project {
+    color: var(--project);
+}
 .doc-icon.img {
     color: var(--img);
 }
@@ -400,6 +404,9 @@ body {
 }
 .rail-btn.type.xlsx {
     color: var(--xlsx);
+}
+.rail-btn.type.project {
+    color: var(--project);
 }
 .rail-btn.type.img {
     color: var(--img);
