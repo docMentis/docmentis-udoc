@@ -1,6 +1,6 @@
 {
     "name": "@docmentis/udoc-cli",
-    "version": "0.9.3",
+    "version": "0.9.4",
     "description": "Command-line document processing tool for PDF, Word, PowerPoint, Excel, OpenDocument, and more. Convert Office documents to PDF, render pages as PNG or SVG, convert file formats, and automate document workflows.",
     "keywords": [
         "cli",
@@ -81,6 +81,6 @@
         "clean": "rm -rf dist"
     },
     "dependencies": {
-        "@docmentis/udoc-node": "0.9.3"
+        "@docmentis/udoc-node": "0.9.4"
     }
 }
