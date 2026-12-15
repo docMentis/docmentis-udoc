@@ -78,7 +78,9 @@ export class Stage {
      * to another rebuilds the editor host(s) from scratch — a fresh editor per
      * document, so no engine or view state leaks across documents. The first
      * open reuses the editor `setMode` just built (no document loaded yet), so
-     * boot doesn't spin up a second worker.
+     * boot doesn't spin up a second worker. In View, a `slideShow` document's
+     * show then starts, over the viewer's own box; a rebuild, for a mode or an
+     * option, doesn't start it again.
      */
     async openDoc(doc: OpenDoc): Promise<void> {
         const switching = this.#doc !== null;
@@ -89,6 +91,9 @@ export class Stage {
             const editors = this.#editors;
             const service = await this.#openIn(editors, doc);
             if (this.#editors === editors) this.#syncEditors(editors, service);
+        }
+        if (doc.slideShow && this.#doc === doc && this.#mode === "view") {
+            this.#editors[0]?.startSlideShow({ fill: "container" });
         }
     }
 

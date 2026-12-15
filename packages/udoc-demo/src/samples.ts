@@ -17,6 +17,8 @@ export interface SampleDoc {
      * or the editor streams from its address, and which is only viewed.
      */
     slug?: string;
+    /** Set for a deck whose slide show View starts as the sample is picked. */
+    slideShow?: boolean;
 }
 
 export interface SampleCategory {
@@ -54,7 +56,7 @@ export const SAMPLE_CATEGORIES: SampleCategory[] = [
         label: "PPTX",
         documents: [
             { name: "James Webb Space Telescope", path: asset("pptx/james-webb-space-telescope.pptx") },
-            { name: "Destination Mars", path: asset("pptx/destination-mars.pptx") },
+            { name: "Destination Mars", path: asset("pptx/destination-mars.pptx"), slideShow: true },
         ],
     },
     {

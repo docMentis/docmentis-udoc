@@ -19,6 +19,12 @@ export const MODES: { id: Mode; label: string; icon: "edit" | "view" | "sparkle"
  * a display name, and the format to open it as where detection can't tell:
  * `url`, a web page the viewer or the editor frames. `viewOnly` for one with
  * nothing to co-edit, a web page or an online video, which Co-edit's editors
- * each open from its source.
+ * each open from its source. `slideShow` for a deck View plays as it opens.
  */
-export type OpenDoc = { name: string; source: Uint8Array | Blob | string; format?: string; viewOnly?: boolean };
+export type OpenDoc = {
+    name: string;
+    source: Uint8Array | Blob | string;
+    format?: string;
+    viewOnly?: boolean;
+    slideShow?: boolean;
+};

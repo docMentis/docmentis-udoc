@@ -27,7 +27,8 @@ listed once, by package. Its major and minor version are those of the
   view), animations (motion paths, a turntable of the rover's 3-D model, text
   built by word and by letter, markers that reveal their notes when clicked)
   and PowerPoint's showier transitions, such as Vortex, Airplane, Honeycomb
-  and Origami.
+  and Origami. In View mode its slide show starts as it is picked, over
+  the viewer's own box.
 
 ## [0.9.3] - 2026-12-14
 

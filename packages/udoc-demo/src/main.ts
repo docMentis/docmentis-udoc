@@ -335,7 +335,7 @@ async function openSample(doc: SampleDoc): Promise<void> {
         const bytes = await fetchBytes(doc.path);
         // Another document was asked for while this one downloaded.
         if (shownDoc !== asked) return;
-        await stage.openDoc({ name, source: bytes });
+        await stage.openDoc({ name, source: bytes, ...(doc.slideShow && { slideShow: true }) });
     } catch (err) {
         console.error("udoc: failed to open sample", err);
         showError(`Could not load "${doc.name}".`);
