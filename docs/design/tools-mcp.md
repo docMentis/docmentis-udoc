@@ -6,9 +6,10 @@ chat as the agent works on it. What the tools give is in
 [Tools Inspection](tools-inspection.md), and how they answer on a live
 document in [Tools Live Document](tools-live-document.md).
 
-Status: proposed. Built so far: [udoc-ui's two fixes](#fixes-in-udoc-ui).
-The MCP App's sandbox was measured in Claude Desktop, VS Code and ChatGPT on
-2026-12-10, with a probe kept outside the repo;
+Status: the stdio server is built, step 1 of the [order](#order), and
+[udoc-ui's two fixes](#fixes-in-udoc-ui). The app and the remote handler are
+proposed. The MCP App's sandbox was measured in Claude Desktop, VS Code and
+ChatGPT on 2026-12-10, with a probe kept outside the repo;
 [The hosts' sandboxes](#the-hosts-sandboxes) gives what it found.
 
 ## The package
@@ -22,7 +23,7 @@ The MCP App's sandbox was measured in Claude Desktop, VS Code and ChatGPT on
   `@modelcontextprotocol/ext-apps`. It imports udoc-viewer, never udoc-node.
   `eslint.config.mjs` holds both lines, as it holds udoc-ui's.
 - A `udoc-mcp` bin serves stdio, for Claude Code, Claude Desktop, Cursor and
-  VS Code. The SDK's fetch-style handler is exported for an HTTP host to
+  VS Code. The SDK's fetch-style handler is to be exported for an HTTP host to
   mount.
 
 One package, because the app is nothing without its server: the host reads
@@ -33,58 +34,127 @@ only if something else comes to need the app.
 
 ## The server
 
-udoc-tools has the tools in MCP's shape already: `listTools()` gives name,
-description, `inputSchema` and `outputSchema`, `readOnly` becomes
-`readOnlyHint`, and `toolContent()` gives text and image blocks.
-`UDocSession.listTools` and `callTool` run them in Node, in dedicated mode.
-The engine needs nothing new.
+`UDocSession.listTools` and `callTool` run udoc-tools in Node, in dedicated
+mode. The server holds the open documents (`documents.ts`) and gives them to
+MCP (`server.ts`). The engine needs nothing new.
 
-### One document per connection
+It speaks both protocols clients do: 2025-11-25, which connects with
+`initialize`, and 2026-07-28, which has no handshake and no session. The SDK
+picks by how the client opens.
 
-Each doc type has its own tools: a presentation 42, a Word document 35, a
-workbook 12, a PDF 6, an image 4. 25 names, `insert_text` and `insert_comment`
-among them, take a different schema in each type, so the lists don't merge,
-and each is some 70 KB of JSON, near 18k tokens. MCP gives a connection one
-list.
+### A fixed list of tools
 
-So a connection holds one document. Before one is open, the list is the host
-tools. Opening one adds that type's tools, and the server sends
-`notifications/tools/list_changed`. No tool takes a document argument, and
-the briefing and the guides name the tools the agent sees. The cost: a slide
-can't be copied from one deck to another in one connection.
+The first design gave a connection one document and changed the list to that
+document's tools as it opened. MCP's 2026-07-28 revision rules it out:
+
+- `tools/list` "MUST NOT vary per-connection or as a side effect of other
+  requests on the connection".
+- State that spans calls "MUST be referenced by an explicit identifier the
+  client passes on each request".
+
+Nor can the list hold every type's tools. On 2026-12-15 that was:
+
+| Doc type      | Tools | Names, descriptions and inputs | With output schemas |
+| ------------- | ----- | ------------------------------ | ------------------- |
+| Presentation  | 116   | 197 KB                         | 1.6 MB              |
+| Word document | 119   | 291 KB                         | 2.0 MB              |
+| Workbook      | 33    | 40 KB                          | 104 KB              |
+| PDF           | 45    | 61 KB                          | 154 KB              |
+| Image         | 15    | 12 KB                          | 32 KB               |
+
+328 in all, 600 KB, with 91 names that take a different input in each type.
+VS Code takes 128 tools in a request, and only some clients search a long list
+rather than load it.
+
+So the list is ten tools, 8 KB, the same always, and the document's tools are
+reached through three of them:
+
+- `open_document` gives a `document` handle and the names of the document's
+  tools, those that read apart from those that edit.
+- `describe_tools` gives the description and the input of the tools asked for.
+- `read_document` and `edit_document` run one, by its name.
+
+Two to run them, not one: `read_document` refuses a tool that edits, so a
+client can let it through on its `readOnlyHint` and still ask before an edit.
+
+The costs: a call more before a tool is first used, and the client's own
+checks don't see a tool's schema. udoc-tools checks every input itself, and
+the refusal says what was wrong and names `describe_tools`.
+
+Every other tool takes the handle, so several documents are open at once. A
+handle is random, so one from before the server started again names nothing,
+rather than another document.
 
 ### Host tools
 
-What udoc-tools leaves to its host:
+What udoc-tools leaves to its host: `open_document`, `create_document`,
+`list_documents`, `save_document`, `export_document`, `close_document`, and
+`read_guide`, for the guides `listGuides` names. A tool, not MCP resources, as most clients
+don't let a model read a resource on its own.
 
-- `open` a path, or `create` a document of a type, giving the type's briefing.
-- `save`, `save_as`, `export` to a path, and `close`.
-- `read_guide`, for the guides `listGuides` names. A tool, not MCP resources,
-  as most clients don't let a model read a resource on its own.
+`save_document` is Save and Save As: given a `path`, the document's file is
+that one from then on. `export_document` writes a PDF, or a page as a PNG or
+an SVG.
+
+`list_documents` is for an agent that has lost a handle, as when its client
+compacts a long conversation. A document with a file it could open again, but
+a new one not saved yet has nothing else to be found by. A remote handler
+lists only the caller's own.
+
+`create_document` opens a blank file the package ships, `assets/blank.*`, made
+by `scripts/blank-files.mjs`: a Word document with the usual styles, a
+widescreen deck with the usual layouts and no slides, a workbook of one sheet.
+
+### A person's files
+
+The agent has no one to ask "replace it?", so the server refuses, and says
+what to do about it:
+
+- a save or an export over a file that's there already, without `overwrite`;
+- a save back to a file that has changed since it was opened, without
+  `overwrite`;
+- a close with unsaved edits, without `discard`.
+
+Whether there are unsaved edits comes from the `version` every tool's answer
+carries, against the one last saved. A file open already opens as the same
+document, so an agent that lost its handle doesn't get a second copy without
+its edits. A write goes to a file beside the target and takes its place.
+
+The server reads and writes wherever the person can. MCP's roots, which would
+have said where an agent may, are deprecated.
 
 ### Briefing
 
-`agentBriefing(docType)` needs a type, but MCP's `instructions` go out at
-initialize, before any document is open. udoc-tools splits it: a briefing
-with no type for `instructions`, and the type's part in what `open` and
-`create` give.
+`agentBriefing(docType)` needs a type, but MCP's `instructions` go out before
+any document is open, and a client may cut them short (Claude Code, at 4,096
+characters) or not show them. So `instructions` say only how to begin, and
+`open_document` gives the whole briefing, 4 to 7 KB, then how the tools are
+called here. `briefing: false` leaves it and the names out, for another
+document of a type the agent has been briefed on.
+
+`agentBriefing`'s `files` says the host opens and saves documents, so the
+briefing doesn't say the agent can't.
 
 ### Results
 
 - Text and image blocks go as they are.
-- A `source` block has no MCP counterpart. It goes as text, or as a
-  `resource_link` to its `udoc:text` URI.
-- `structuredContent` would repeat a render tool's base64 image, so the render
-  tools give no `outputSchema`.
-- A `ToolError` is a result with `isError: true`, its message the text.
+- A `source` block has no MCP counterpart, so there are none: `toolContent`'s
+  `sources: false` keeps each text in the JSON.
+- No tool gives an `outputSchema` or `structuredContent`, which would repeat
+  every answer, a picture's base64 included.
+- A `ToolError` or a `UDocError` is a result with `isError: true`, its message
+  the text.
 
 ### Context and licensing
 
-- `agentName`, which the agent's comments are signed with, comes from the
-  client's `clientInfo`, and `fileName` from the path opened.
+- `agentName`, which the agent's comments are signed with, is the client's
+  title or name, from the request since 2026-07-28 and from `initialize`
+  before. `fileName` is the document's file's.
 - The license comes from `UDOC_LICENSE` and `UDOC_DOMAIN` in the `env` of the
   client's MCP config, read as the CLI reads them
   ([Node Hosts](node-hosts.md#licensing-from-node)).
+- The engine is compiled at the first open: a client starts every server it
+  has, and most conversations open no document.
 
 ### Remote
 
@@ -92,7 +162,8 @@ udoc-server has no authentication of its own, and the connectors of claude.ai
 and ChatGPT expect OAuth. So an embedder mounts the handler behind its own
 gate, as shockwave mounts udoc-server behind its tenant's; there's no open
 `/mcp` route. Remotely the agent's edits go into the document's edit log, and
-anyone with the editor open watches them land.
+anyone with the editor open watches them land. There a handle is a name, not a
+permission: each call checks that its caller may use the document it names.
 
 ## The app
 
@@ -104,7 +175,8 @@ A client without MCP Apps ignores `_meta.ui`.
 
 The app is udoc-viewer, showing the document the agent works on:
 
-- `open`, `create` and the edits name it, so the person sees what changed.
+- `open_document`, `create_document` and `edit_document` name it, so the person
+  sees what changed.
 - What the person selects goes to the model through
   `ui/update-model-context`: the "this" that `get_editor_state` gives.
 - Locally, the document reaches the app through app-only tools
@@ -233,8 +305,8 @@ same way.
 
 ## Order
 
-1. The stdio server, one document per connection, with an e2e suite on a real
-   MCP client and the real engine.
+1. Built: the stdio server, with an e2e suite (`npm run e2e -- mcp`) on a real
+   MCP client and the real engine, in both protocols.
 2. The app: the viewer, and the pages as pictures behind it.
 3. The remote handler, dogfooded in shockwave.
 
@@ -242,10 +314,6 @@ Later: a `.mcpb` bundle for Claude Desktop, and an entry in the MCP Registry.
 
 ## Open questions
 
-- **One document per connection or several.** Several would need each type's
-  tools named apart and a document argument on each.
-- **Local or remote first.**
-- **A package or a command:** `@docmentis/udoc-mcp`, or `udoc mcp` in the CLI.
 - **The app's origins** in a paid license's domain list.
-- **Which clients act on `list_changed`**, and what the server does in one
-  that doesn't.
+- **Pictures from outside**, once a tool inserts one: by a path the server
+  reads, as `open_document` does.

@@ -1,4 +1,5 @@
 export { agentBriefing } from "./briefing.ts";
+export type { BriefingOptions } from "./briefing.ts";
 export { callTool } from "./call.ts";
 export { parseSource, textRangeOf, toolContent } from "./content.ts";
 export type { TextSource, ToolContent, ToolContentOptions, ToolImage, ToolSource } from "./content.ts";

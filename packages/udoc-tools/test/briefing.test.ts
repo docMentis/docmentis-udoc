@@ -69,3 +69,12 @@ test("an agent whose tools only read is told it can't change the document", () =
     }
     assert.doesNotMatch(agentBriefing("portable"), /takes `at`/u);
 });
+
+test("an agent whose host opens and saves documents isn't told it can't", () => {
+    for (const docType of DOC_TYPES) {
+        assert.match(agentBriefing(docType), /can't open another document, or save, download, print or share/u);
+        const briefing = agentBriefing(docType, { files: true });
+        assert.doesNotMatch(briefing, /can't open another document/u);
+        assert.match(briefing, /can't print or share this document/u);
+    }
+});

@@ -5,6 +5,7 @@
 import { basename, extname } from "node:path";
 import { parseArgs } from "node:util";
 
+import { savedFormat } from "@docmentis/udoc-node/internal";
 import type { ExportFormat, FileFormat } from "@docmentis/udoc-node";
 
 export const USAGE = `Usage: udoc render <input> [--page <n>] [--scale <s>] [--out <file.png|file.svg>]
@@ -245,49 +246,8 @@ function scaleOf(value: string | undefined): number {
     return scale;
 }
 
-/** Each extension `save` writes, and the format it names. */
-const SAVE_FORMATS: Readonly<Record<string, FileFormat | "udoc">> = {
-    pdf: "pdf",
-    docx: "docx",
-    docm: "docm",
-    dotx: "dotx",
-    dotm: "dotm",
-    txt: "txt",
-    md: "md",
-    markdown: "md",
-    html: "html",
-    htm: "html",
-    pptx: "pptx",
-    pptm: "pptm",
-    potx: "potx",
-    potm: "potm",
-    ppsx: "ppsx",
-    ppsm: "ppsm",
-    xlsx: "xlsx",
-    xlsm: "xlsm",
-    xltx: "xltx",
-    xltm: "xltm",
-    csv: "csv",
-    tsv: "tsv",
-    tab: "tsv",
-    psv: "psv",
-    jpg: "jpg",
-    jpeg: "jpg",
-    png: "png",
-    gif: "gif",
-    bmp: "bmp",
-    tif: "tiff",
-    tiff: "tiff",
-    webp: "webp",
-    svg: "svg",
-    emf: "emf",
-    wmf: "wmf",
-    udoc: "udoc",
-};
-
 function saveFormatOf(out: string): FileFormat | "udoc" {
-    const ext = extname(out).slice(1).toLowerCase();
-    const format = SAVE_FORMATS[ext];
+    const format = savedFormat(out);
     if (format === undefined) {
         throw new UsageError(`--out ${JSON.stringify(out)} doesn't name a format save writes`);
     }

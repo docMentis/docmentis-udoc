@@ -1,0 +1,75 @@
+{
+    "name": "@docmentis/udoc-mcp",
+    "version": "0.9.3",
+    "description": "MCP server for documents: an AI agent opens, reads, sees, edits, creates, and saves Word, PowerPoint, Excel, PDF, and image files on your computer.",
+    "keywords": [
+        "mcp",
+        "mcp-server",
+        "model-context-protocol",
+        "ai",
+        "agent",
+        "ai-agent",
+        "agent-tools",
+        "llm",
+        "document-editing",
+        "document-processing",
+        "document-generation",
+        "pdf",
+        "docx",
+        "pptx",
+        "xlsx",
+        "word",
+        "powerpoint",
+        "excel",
+        "office",
+        "nodejs",
+        "webassembly",
+        "wasm",
+        "docmentis",
+        "udoc"
+    ],
+    "homepage": "https://github.com/docMentis/docmentis-udoc/tree/main/packages/udoc-mcp",
+    "bugs": {
+        "url": "https://github.com/docMentis/docmentis-udoc/issues"
+    },
+    "license": "MIT OR Apache-2.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/docMentis/docmentis-udoc.git",
+        "directory": "packages/udoc-mcp"
+    },
+    "type": "module",
+    "files": [
+        "assets",
+        "dist",
+        "LICENSE-MIT",
+        "LICENSE-APACHE"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
+    "bin": {
+        "udoc-mcp": "dist/server/main.js"
+    },
+    "engines": {
+        "node": ">=22.18"
+    },
+    "scripts": {
+        "dev": "tsc -p tsconfig.json --watch",
+        "build": "npm run clean && node scripts/check-version.mjs && tsc -p tsconfig.json && chmod +x dist/server/main.js",
+        "blank-files": "node scripts/blank-files.mjs",
+        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+        "test": "node --test",
+        "clean": "rm -rf dist"
+    },
+    "dependencies": {
+        "@docmentis/udoc-node": "0.9.3",
+        "@modelcontextprotocol/server": "^2.5.0",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "@modelcontextprotocol/client": "^2.5.0",
+        "@types/yazl": "^3.3.1",
+        "yazl": "^3.3.1"
+    }
+}

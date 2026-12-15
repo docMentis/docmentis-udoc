@@ -1,15 +1,15 @@
 # Releasing
 
 The published packages (udoc-tools, udoc-ui, udoc-viewer, udoc-editor,
-udoc-node, udoc-cli, udoc-server and udoc-demo) release together, from CI, on
+udoc-node, udoc-cli, udoc-server, udoc-mcp and udoc-demo) release together, from CI, on
 the engine release they pin.
 
 ## One version
 
 Every published package is at one version, and a release publishes them all,
 changed or not. They pin each other exactly (udoc-ui and udoc-node pin
-udoc-tools; the viewer and the editor, udoc-ui; the CLI and the server,
-udoc-node) and each pins the
+udoc-tools; the viewer and the editor, udoc-ui; the CLI, the server and the
+MCP server, udoc-node) and each pins the
 `@docmentis/udoc-wasm` it is built against, so a fix to udoc-ui is already a
 release of the viewer and the editor, and an engine release is a release of
 every package that runs it. Versions apart would be bookkeeping with nothing

@@ -14,6 +14,7 @@ export type { TextSource, ToolContent, ToolContentOptions, ToolImage, ToolSource
 // What a model is to know with the tools, and the guides to doing a task well
 // with them, for a host to give it.
 export { agentBriefing } from "@docmentis/udoc-tools/briefing";
+export type { BriefingOptions } from "@docmentis/udoc-tools/briefing";
 export { listGuides, readGuide } from "@docmentis/udoc-tools/guide";
 export type { Guide } from "@docmentis/udoc-tools/guide";
 // A document in and out: what it opened as, and the formats it saves and

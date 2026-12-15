@@ -1,0 +1,184 @@
+// udoc-mcp as an MCP client runs it (scripts/e2e.mjs): the real server, started
+// on stdio by a real client, on the real engine, making a document of each
+// Office type and editing one, in each protocol a client may speak: 2025-11-25,
+// which connects with `initialize`, and 2026-07-28, which doesn't.
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { check, finish, SAMPLES } from "./e2e-harness.mjs";
+import { domain, license } from "./e2e-identity.mjs";
+import { root } from "./packages.mjs";
+
+/** The client's modules, resolved from udoc-mcp, whose dependency it is. */
+const { resolve } = createRequire(join(root, "packages/udoc-mcp/package.json"));
+const { Client } = await import(pathToFileURL(resolve("@modelcontextprotocol/client")));
+const { StdioClientTransport } = await import(pathToFileURL(resolve("@modelcontextprotocol/client/stdio")));
+
+/** A client with a server of its own, whose process ends as it closes. */
+async function start(mode) {
+    const client = new Client(
+        { name: "udoc-e2e", title: "E2E Agent", version: "1.0.0" },
+        { versionNegotiation: { mode } },
+    );
+    await client.connect(
+        new StdioClientTransport({
+            command: process.execPath,
+            args: [join(root, "packages/udoc-mcp/dist/server/main.js")],
+            env: {
+                PATH: process.env["PATH"] ?? "",
+                UDOC_DOMAIN: domain,
+                ...(license ? { UDOC_LICENSE: license, UDOC_DISABLE_TELEMETRY: "1" } : {}),
+            },
+            stderr: "inherit",
+        }),
+    );
+    /** Call tool `name`: its JSON, what it said, and its pictures. */
+    const call = async (name, args) => {
+        const { content, isError } = await client.callTool({ name, arguments: args });
+        const texts = content.filter(({ type }) => type === "text").map(({ text }) => text);
+        const images = content.filter(({ type }) => type === "image").map(({ data }) => Buffer.from(data, "base64"));
+        if (isError) return { error: texts.join("\n"), images };
+        return { ...JSON.parse(texts[0]), briefing: texts[1], images };
+    };
+    /** Call tool `tool` of `document`, which must work. */
+    const on =
+        (document) =>
+        async (tool, input, run = "edit_document") => {
+            const answer = await call(run, { document, tool, input });
+            if (answer.error) check(`${tool} runs`, false, answer.error.slice(0, 300));
+            return answer;
+        };
+    return { client, call, on };
+}
+
+const isPng = (bytes) => bytes?.subarray(1, 4).toString() === "PNG";
+const isZip = (bytes) => bytes.subarray(0, 2).toString() === "PK";
+
+for (const [version, mode] of [
+    ["2025-11-25", "legacy"],
+    ["2026-07-28", "auto"],
+]) {
+    const directory = await mkdtemp(join(tmpdir(), "udoc-e2e-mcp-"));
+    const file = (name) => join(directory, name);
+    const { client, call, on } = await start(mode);
+    try {
+        check(`${version}: the client and the server speak it`, client.getNegotiatedProtocolVersion() === version);
+        const { tools } = await client.listTools();
+
+        // A deck: a slide built on a layout, filled in, seen, saved, opened again.
+        const deck = await call("create_document", { format: "pptx" });
+        check(
+            `${version}: a new deck opens, briefed`,
+            deck.docType === "presentation" && deck.briefing?.includes("## The presentation"),
+        );
+        const deckTool = on(deck.document);
+        const slide = await deckTool("create_slide", { layout: "Title and Content" });
+        for (const [i, texts] of [["Revenue grew 18%"], ["Subscriptions led", "Churn fell"]].entries()) {
+            await deckTool("replace_text", {
+                at: [{ slide: slide.id }, { shape: slide.shapes[i].id }],
+                paragraphs: texts.map((text) => ({ text })),
+            });
+        }
+        const seen = await deckTool("render_slides", {}, "read_document");
+        check(`${version}: the agent sees the slide as a picture`, seen.images.length === 1 && isPng(seen.images[0]));
+        check(
+            `${version}: a close refuses to lose the deck`,
+            (await call("close_document", { document: deck.document })).error?.includes("aren't saved"),
+        );
+        const saved = await call("save_document", { document: deck.document, path: file("deck.pptx") });
+        check(
+            `${version}: the deck is saved`,
+            saved.unsavedChanges === false && isZip(await readFile(file("deck.pptx"))),
+            saved.error,
+        );
+        await call("export_document", { document: deck.document, path: file("deck.pdf") });
+        await call("export_document", { document: deck.document, path: file("slide.png"), page: 1 });
+        check(
+            `${version}: it exports as a PDF and a picture`,
+            (await readFile(file("deck.pdf"))).subarray(0, 5).toString() === "%PDF-" &&
+                isPng(await readFile(file("slide.png"))),
+        );
+        await call("close_document", { document: deck.document });
+        const reopened = await call("open_document", { path: file("deck.pptx"), briefing: false });
+        const found = await on(reopened.document)("find_text", { query: "Churn fell" }, "read_document");
+        check(
+            `${version}: the deck opens again with its text`,
+            reopened.document !== deck.document && found.matches?.length === 1,
+        );
+
+        // A Word document in its blank file's own styles.
+        const report = await call("create_document", { format: "docx" });
+        const reportTool = on(report.document);
+        const { sections } = await reportTool("get_structure", {}, "read_document");
+        const written = await reportTool("insert_text", {
+            at: [{ section: sections[0].section }],
+            paragraphs: [
+                { text: "Status", style: "Title" },
+                { text: "Risks", style: "heading 1" },
+                { text: "Supplier delay", style: "List Bullet" },
+                { text: "Call them", style: "List Number" },
+            ],
+        });
+        const labels = written.text?.blocks.map(({ style, label }) => `${style}${label ? ` ${label}` : ""}`).join(", ");
+        check(
+            `${version}: a new Word document has the usual styles`,
+            labels?.startsWith("Title, heading 1, List Bullet •, List Number 1."),
+            labels,
+        );
+
+        // A workbook that calculates.
+        const book = await call("create_document", { format: "xlsx" });
+        const cells = await on(book.document)("set_sheet_cell_content", {
+            sheet: "Sheet1",
+            at: "A1",
+            rows: [["1200"], ["1350"], ["=SUM(A1:A2)"]],
+        });
+        check(`${version}: a new workbook calculates`, cells.rows?.at(-1).cells[0] === "2550");
+
+        // A person's file: a comment signed with the client's name, saved to another, the first as it was.
+        const original = join(SAMPLES, "docx/nasa-artemis-status-report.docx");
+        const before = await readFile(original);
+        const artemis = await call("open_document", { path: original, briefing: false });
+        const artemisTool = on(artemis.document);
+        const { matches } = await artemisTool("find_text", { query: "Artemis" }, "read_document");
+        const { at, start, end } = matches[0];
+        await artemisTool("insert_comment", { at, start, end, text: "Which one?" });
+        const { threads } = await artemisTool("list_comments", {}, "read_document");
+        check(
+            `${version}: a comment is signed with the client's name`,
+            threads?.at(-1)?.author === "E2E Agent",
+            threads?.at(-1)?.author,
+        );
+        const copy = await call("save_document", { document: artemis.document, path: file("copy.docx") });
+        check(
+            `${version}: a person's file is saved to another, and stays as it was`,
+            copy.path === file("copy.docx") && before.equals(await readFile(original)),
+            copy.error,
+        );
+
+        const { documents } = await call("list_documents", {});
+        check(
+            `${version}: the open documents are listed, the new ones as unsaved`,
+            documents.length === 4 &&
+                documents
+                    .filter(({ unsavedChanges }) => unsavedChanges)
+                    .map(({ document }) => document)
+                    .join() === [report.document, book.document].join(),
+            JSON.stringify(documents.map(({ docType, unsavedChanges }) => [docType, unsavedChanges])),
+        );
+
+        check(
+            `${version}: the list of tools never changed`,
+            JSON.stringify((await client.listTools()).tools) === JSON.stringify(tools),
+        );
+    } catch (error) {
+        check(`${version}: the suite runs`, false, String(error?.stack ?? error).slice(0, 600));
+    } finally {
+        await client.close();
+        await rm(directory, { recursive: true, force: true });
+    }
+}
+
+finish();

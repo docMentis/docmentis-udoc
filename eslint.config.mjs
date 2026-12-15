@@ -115,6 +115,7 @@ export default tseslint.config(
             "packages/udoc-node/src/**/*.ts",
             "packages/udoc-cli/src/**/*.ts",
             "packages/udoc-server/src/**/*.ts",
+            "packages/udoc-mcp/src/server/**/*.ts",
         ],
         languageOptions: {
             globals: {

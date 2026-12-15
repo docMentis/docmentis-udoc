@@ -81,3 +81,19 @@ test("sources are numbered on from the first given", () => {
         { type: "source", source: "udoc:text?page=2", title: "Page 2", text: "Up 4%" },
     ]);
 });
+
+test("a host whose model can't cite a source keeps each text in the JSON, its source dropped", () => {
+    const output = {
+        blocks: [
+            { kind: "paragraph", text: "Q3 Results", source: "udoc:text?page=1" },
+            { kind: "picture", image: { type: "image", mimeType: "image/png", data: "AAA" } },
+        ],
+    };
+    assert.deepEqual(toolContent(output, { sources: false }), [
+        {
+            type: "text",
+            text: '{"blocks":[{"kind":"paragraph","text":"Q3 Results"},{"kind":"picture","image":"[image 1]"}]}',
+        },
+        { type: "image", mimeType: "image/png", data: "AAA" },
+    ]);
+});

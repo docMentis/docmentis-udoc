@@ -149,9 +149,11 @@ the packages here call through — is documented with the engine, not here.
   `what_changed` and `basedOn` deferred.
 - [Tools MCP](tools-mcp.md) — the tools to an agent outside docMentis:
   `@docmentis/udoc-mcp`, a stdio server and a mountable handler on udoc-node,
-  with its MCP App in the same package; one document per connection, the
-  list changing to its type's tools, the host tools, the briefing split and
-  the results mapped; the app running the real viewer, the sandboxes Claude
+  with its MCP App in the same package; a fixed list of ten tools, as MCP's
+  2026-07-28 revision asks, through which a document's own are named, described
+  and run by its handle; the host tools and what they refuse to do to a
+  person's files, the briefing and the results; the app running the real
+  viewer, the sandboxes Claude
   Desktop, VS Code and ChatGPT were measured to give it, the one CSP
   declaration that works on all three and the page pictures it falls back to;
   the app's origins and licensing, and udoc-ui's two fixes the probe found.

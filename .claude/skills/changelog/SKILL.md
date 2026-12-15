@@ -64,7 +64,7 @@ what changed for the user, one change a line.
 
 - Under `## [Unreleased]`, a `### <package>` heading for each package with
   something to say, in the order udoc-viewer, udoc-editor, udoc-ui, udoc-node,
-  udoc-cli, udoc-server. A change two packages show alike goes under one
+  udoc-cli, udoc-server, udoc-mcp. A change two packages show alike goes under one
   heading naming both (`### udoc-viewer and udoc-editor`), and an engine change
   every package shows (how a document renders, opens or saves) under
   `### All packages`, first.

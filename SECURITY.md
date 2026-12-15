@@ -24,7 +24,7 @@ Include:
 
 ## Scope
 
-This policy covers the TypeScript source code in this repository and the packages published from it: `@docmentis/udoc-ui`, `@docmentis/udoc-viewer`, `@docmentis/udoc-editor`, `@docmentis/udoc-node`, `@docmentis/udoc-cli` and `@docmentis/udoc-server`. Report a vulnerability in the document engine they run on, `@docmentis/udoc-wasm`, the same way.
+This policy covers the TypeScript source code in this repository and the packages published from it: `@docmentis/udoc-ui`, `@docmentis/udoc-viewer`, `@docmentis/udoc-editor`, `@docmentis/udoc-node`, `@docmentis/udoc-cli`, `@docmentis/udoc-server` and `@docmentis/udoc-mcp`. Report a vulnerability in the document engine they run on, `@docmentis/udoc-wasm`, the same way.
 
 ## Supported Versions
 

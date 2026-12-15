@@ -26,10 +26,25 @@ listed once, by package. Its major and minor version are those of the
   it. A linear gradient's direction is picked from eight tiles, beside the
   box for any other angle.
 
+### udoc-mcp
+
+#### Added
+
+- A new package, an MCP server: an AI agent in Claude Code, Claude Desktop,
+  Cursor, VS Code or any other MCP client opens, reads, renders, edits, creates
+  and saves documents on your computer, with the tools of udoc-tools. A client
+  starts it with `npx -y @docmentis/udoc-mcp`. It doesn't replace a file, save
+  over one that changed since it was opened, or drop unsaved edits unless the
+  agent says to.
+
 ### udoc-tools
 
 #### Added
 
+- `agentBriefing` takes `files`, for a host whose own tools open, save and
+  export documents: the briefing then doesn't tell the agent it can't.
+- `toolContent` takes `sources: false`, for a host whose model can't cite a
+  source, as over MCP: each text stays in the JSON.
 - `create_header` and `create_footer` give a Word document's section a
   header or a footer of its own, in its default, first-page or even-page
   slot, as Word's Edit Header makes one: an empty paragraph in Word's header

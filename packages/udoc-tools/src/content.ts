@@ -39,6 +39,12 @@ export interface ToolContentOptions {
      * result's on from the last's.
      */
     readonly firstSource?: number;
+    /**
+     * Whether to give the document's texts as sources. `false` is for a host
+     * whose model has no way to cite one, as over MCP: each text stays in the
+     * JSON, its `source` dropped. `true` unless given.
+     */
+    readonly sources?: boolean;
 }
 
 /**
@@ -49,7 +55,8 @@ export interface ToolContentOptions {
  * it, `"[image 1]"` for the first, and a source's text's place names it,
  * `"[source 1]"` for the first unless `options` number them on from another:
  * a source is a text that has a `source` beside it, which it takes with it. An
- * empty text stays in the JSON, its `source` dropped.
+ * empty text stays in the JSON, its `source` dropped, as every text does where
+ * `options` asks for no sources.
  */
 export function toolContent(output: unknown, options: ToolContentOptions = {}): ToolContent[] {
     const first = options.firstSource ?? 1;
@@ -62,7 +69,7 @@ export function toolContent(output: unknown, options: ToolContentOptions = {}): 
         }
         if (!isSourced(this)) return value;
         if (key === "source") return undefined;
-        if (key === "text" && this.text.trim()) {
+        if (key === "text" && this.text.trim() && options.sources !== false) {
             const where = parseSource(this.source)!;
             sources.push({ type: "source", source: this.source, title: sourceTitle(where), text: this.text });
             return `[source ${first + sources.length - 1}]`;

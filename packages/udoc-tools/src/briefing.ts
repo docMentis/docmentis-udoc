@@ -82,6 +82,11 @@ const LIMITS =
     "Your tools can't open another document, or save, download, print or share this one. Asked for something no " +
     "tool does, say so plainly, and offer what you can do instead.";
 
+/** {@link LIMITS} where the host's own tools open, save and export documents. */
+const LIMITS_WITH_FILES =
+    "Your tools can't print or share this document. Asked for something no tool does, say so plainly, and offer what " +
+    "you can do instead.";
+
 const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
     presentation: {
         title: "The presentation",
@@ -202,6 +207,16 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
     },
 };
 
+/** Which of a document's tools a briefing is for, and what the agent has beside them. */
+export interface BriefingOptions extends ToolListOptions {
+    /**
+     * Whether the host gives the agent tools of its own that open, save and
+     * export documents, as an MCP server does: the briefing then doesn't say
+     * the agent can't. `false` unless given.
+     */
+    readonly files?: boolean;
+}
+
 /**
  * What an agent is to know before it calls a tool on a document of `docType`,
  * for a host to give a model with the tools `listTools` lists, given the same
@@ -213,7 +228,7 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
  * Markdown, for a system prompt or MCP's `instructions`, to which a host adds
  * what's its own, such as how long a reply should be. Needs no session.
  */
-export function agentBriefing(docType: UDocType, options: ToolListOptions = {}): string {
+export function agentBriefing(docType: UDocType, options: BriefingOptions = {}): string {
     const doc = DOCS[docType];
     const edits = options.readOnly === true ? undefined : doc.edits;
     return [
@@ -225,7 +240,7 @@ export function agentBriefing(docType: UDocType, options: ToolListOptions = {}):
         ...(edits !== undefined && doc.text === true ? [ADDRESSES] : []),
         ...(edits !== undefined ? [CHANGING] : []),
         TELLING,
-        LIMITS,
+        options.files === true ? LIMITS_WITH_FILES : LIMITS,
         `## ${doc.title}`,
         doc.about,
         ...(edits !== undefined ? [edits] : []),

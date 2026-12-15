@@ -7,8 +7,8 @@ Guidance for Claude Code when working in this repo.
 `docmentis-udoc` holds the open-source TypeScript packages of docMentis udoc:
 the web viewer and editor, `udoc-ui` they are built on, the Node hosts
 (`udoc-node`, `udoc-cli`, `udoc-server`), `udoc-tools` that an AI agent or a
-script reads and edits a document with, the demo `udoc-demo` and the private
-`udoc-docs`. The repo is public and dual-licensed MIT OR Apache-2.0.
+script reads and edits a document with, `udoc-mcp`, the MCP server that gives
+an agent those tools, the demo `udoc-demo` and the private `udoc-docs`. The repo is public and dual-licensed MIT OR Apache-2.0.
 
 The engine they run on is not here. The Rust crates and
 `@docmentis/udoc-wasm`, the proprietary WebAssembly runtime built from them,
@@ -49,7 +49,8 @@ udoc-ui's generated engine version and the CDN URLs the docs write out.
   it on a change to the browser packages or the examples, and nightly. A change to how the packages load (the engine, its
   fonts, the workers, a new bare import) runs it before it lands.
 - `scripts/e2e*` are the end-to-end suites: the real `udoc-server`, the real
-  engine, and editors joined over its WebSocket, in Node and in headless Chrome.
+  engine, and editors joined over its WebSocket, in Node and in headless Chrome;
+  and the real `udoc-mcp`, called by a real MCP client (`npm run e2e -- mcp`).
   The packages' own tests run the server on a fake session, so a change to
   collaboration, the edit log or a package's contents runs `npm run e2e` before
   it lands; the E2E workflow runs it on a change to the packages.

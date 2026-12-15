@@ -1,18 +1,19 @@
 # Node Hosts
 
-Three packages run the udoc engine outside a browser: **`@docmentis/udoc-node`**,
+Four packages run the udoc engine outside a browser: **`@docmentis/udoc-node`**,
 the library a customer embeds in their own Node application; **`@docmentis/udoc-cli`**,
-the `udoc` command; and **`@docmentis/udoc-server`**, a service that holds open
-documents. All three run the same wasm build the editor does, and enter it through
-the same door — `startSession` — so a Node host
+the `udoc` command; **`@docmentis/udoc-server`**, a service that holds open
+documents; and **`@docmentis/udoc-mcp`**, the MCP server an AI agent works on
+documents through ([Tools MCP](tools-mcp.md)). All four run the same wasm build the
+editor does, and enter it through the same door — `startSession` — so a Node host
 is licensed and metered exactly like a browser one.
 
 ```
-  udoc-cli        udoc-server         hosts — own their configuration, their page
-       \            /                 numbering and their transport
-        udoc-node                     the library — UDocNode → UDocSession
-            |
-        udoc-wasm                     the one engine build (wasm-bindgen glue + binary)
+  udoc-cli   udoc-server   udoc-mcp   hosts — own their configuration, their page
+       \          |          /        numbering and their transport
+              udoc-node               the library — UDocNode → UDocSession
+                  |
+              udoc-wasm               the one engine build (wasm-bindgen glue + binary)
 ```
 
 The Rust `udoc-debug` binary (`tools/docmentis-udoc-debug`) is not in this stack. It
@@ -61,11 +62,11 @@ flight does, so a script that forgets `close()` still exits.
 
 A Node host has no page, so what the browser reads from `location` it declares:
 
-| field        | from a Node host                                                                                                                                                       |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `domain`     | declared (`UDOC_DOMAIN` for the CLI and server), `"unknown"` if not. A license is checked against its domain list, so a licensed host must declare one the key covers. |
-| `wrapper`    | `udoc-node`, or `udoc-cli` / `udoc-server` when they are the embedder. Paired with its version so the two cannot disagree.                                             |
-| `distinctId` | the host's, if it has one; none otherwise, and usage attributes to the domain.                                                                                         |
+| field        | from a Node host                                                                                                                                                            |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain`     | declared (`UDOC_DOMAIN` for the CLI and the servers), `"unknown"` if not. A license is checked against its domain list, so a licensed host must declare one the key covers. |
+| `wrapper`    | `udoc-node`, or `udoc-cli` / `udoc-server` / `udoc-mcp` when they are the embedder. Paired with its version so the two cannot disagree.                                     |
+| `distinctId` | the host's, if it has one; none otherwise, and usage attributes to the domain.                                                                                              |
 
 Free usage spends a permit per session opened, metered by client IP because a Node
 host sends no browser `Origin`. A server opens a session for every upload and again
