@@ -286,6 +286,9 @@ let renderPoisoned = false;
 let slideShow: "show" | "preview" | null = null;
 let slideShowRafId: number | null = null;
 let slideShowTimer: ReturnType<typeof setTimeout> | null = null;
+// Set while a show starting waits for the fonts on order, its own token, and no
+// frame is drawn; `null` once it plays.
+let slideShowHold: object | null = null;
 // Where the show was when the host was last told, so it is told only of a move.
 let slideShowReported: SlideShowPosition | null = null;
 // The show's new size, taken in by the frame drawn at it: a canvas resized
@@ -324,14 +327,36 @@ const PAGE_SHOW_PLANE = 0;
 /** How long ahead of a frame due later its animation frame is asked for, ms. */
 const SLIDE_SHOW_FRAME_AHEAD = 20;
 
+/** How long a show starting waits at most for the fonts on order, ms. */
+const SLIDE_SHOW_FONTS_WAIT = 1000;
+
+/**
+ * Draw the first frame of the show just started once the fonts on order have
+ * landed — its first slide's among them, put on order as starting it composed
+ * the slide — so the slide doesn't change as they do. One slower than
+ * {@link SLIDE_SHOW_FONTS_WAIT} lands in the show as it plays.
+ */
+function playSlideShowInItsFonts(): void {
+    const hold = {};
+    slideShowHold = hold;
+    const play = (): void => {
+        if (slideShowHold !== hold) return;
+        slideShowHold = null;
+        scheduleSlideShowFrame(0);
+    };
+    void fetchFontOrders.settled().then(play);
+    setTimeout(play, SLIDE_SHOW_FONTS_WAIT);
+}
+
 /**
  * Draw the slide show's next frame at `nextFrame` (ms, the worker's clock): on
  * the next animation frame for a moment due, after a wait for a later one — a
- * slide that moves on of itself — and none while the show waits for input.
+ * slide that moves on of itself — and none while the show waits for input, or
+ * for its fonts.
  */
 function scheduleSlideShowFrame(nextFrame: number | null): void {
     cancelSlideShowFrame();
-    if (nextFrame === null) return;
+    if (nextFrame === null || slideShowHold) return;
     const wait = nextFrame - performance.now() - SLIDE_SHOW_FRAME_AHEAD;
     if (wait > 0) {
         slideShowTimer = setTimeout(() => {
@@ -428,6 +453,7 @@ function endSlideShowPlaying(): void {
 /** Stop the slide show or preview, if one plays, without a word to the host. */
 function stopSlideShow(): void {
     cancelSlideShowFrame();
+    slideShowHold = null;
     slideShow = null;
     pageShow = null;
     slideShowReported = null;
@@ -1269,6 +1295,8 @@ const fetchFontOrders = createFontPump({
     },
     repaint: () => {
         scheduleFrame();
+        // The show draws its slides as they now stand, though it waits for input.
+        if (slideShow !== null) scheduleSlideShowFrame(0);
         fontsReshaped();
         // Text may sit elsewhere now; what the host placed by it is placed again.
         scope.postMessage({ type: "fontsRefreshed" });
@@ -1893,7 +1921,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                     Object.assign(mirror.canvas, { width: mirror.width, height: mirror.height });
                     slideShowMirror = { canvas: mirror.canvas, context, slide: mirror.slide };
                 }
-                scheduleSlideShowFrame(0);
+                playSlideShowInItsFonts();
                 reply(id, undefined);
                 break;
             }

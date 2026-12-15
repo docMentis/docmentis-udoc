@@ -6,6 +6,15 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-viewer and udoc-editor
+
+#### Fixed
+
+- A slide show started before the deck's fonts have loaded waits for them,
+  up to a second, so its first slide plays in them. Text an animation brings
+  in a word at a time showed words cut off or missing where a font landed
+  just after the show started.
+
 ### udoc-editor
 
 #### Changed
