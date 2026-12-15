@@ -41,6 +41,11 @@ listed once, by package. Its major and minor version are those of the
   fields; on a slide, the slide's number. Each page shows its own, and with
   `track` it's a revision.
 
+#### Fixed
+
+- An agent opened on a presentation is told it can give slides a background
+  of their own, with `set_slide_background`, where it was told it couldn't.
+
 ### udoc-demo
 
 #### Added
