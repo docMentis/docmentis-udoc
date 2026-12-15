@@ -52,10 +52,30 @@ binary they fetch.
 ## A new package
 
 npm sets up trusted publishing only for a package it already has. So a newly
-published package goes out once by hand, as a placeholder `0.0.0-stage`
-published from a directory that holds only its `package.json`, before its
-first release. Then, in its settings on npmjs.com, add a trusted publisher
-(GitHub Actions, `docMentis/docmentis-udoc`, workflow `release.yml`), and set
-its publishing access to require two-factor authentication and disallow
-tokens. Its manifest needs `repository` naming this repo, which provenance
+published package goes out once by hand, as a placeholder, before its first
+release. Its manifest needs `repository` naming this repo, which provenance
 checks, and `publishConfig.access: "public"`.
+
+1. Publish `0.0.0-placeholder` from a directory that holds only a
+   `package.json`, with the package's name, `license`, `repository` and
+   `publishConfig`: `npm publish --tag latest`. npm refuses a prerelease
+   without a tag, and the first release moves `latest` off it. The version
+   can't be `0.0.0-stage`: npm keeps that one for itself, and adds it to a new
+   package.
+2. Trust the Release workflow, once everything else is ready to release. npm
+   drops a new trusted publisher that nothing is published through within 2
+   days.
+
+    ```sh
+    npm trust github <package> --file release.yml --repo docMentis/docmentis-udoc --allow-publish
+    ```
+
+    Without `--allow-publish` it may only stage a version, and the workflow
+    runs `npm publish`. npm doesn't check any of this until then.
+
+3. In the package's settings on npmjs.com, set its publishing access to
+   require two-factor authentication and disallow tokens.
+
+Until this is done, a release stops at the new package: `scripts/publish.mjs`
+publishes neither it nor the packages after it. Set it up and run the workflow
+again.
