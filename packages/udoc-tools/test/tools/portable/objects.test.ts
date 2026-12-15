@@ -3,7 +3,8 @@
  * with their text; shapes and a text box inserted, moved, turned, resized,
  * flipped, aligned, spaced, reordered, grouped and taken apart, restyled and
  * deleted; a title retyped, a paragraph split, a text box rewrapped and moved;
- * what isn't there refused; and every edit undone.
+ * pictures inserted, on a page turned too, and no SVG; what isn't there
+ * refused; and every edit undone.
  */
 
 import assert from "node:assert/strict";
@@ -11,7 +12,9 @@ import { test } from "node:test";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
+import { objectsOf } from "../../../src/tools/portable/objects.ts";
 import { live, withSample } from "../../live.ts";
+import { READING } from "../../pictures.ts";
 
 /** Whether `a` and `b` are within a point of each other. */
 function near(a: number, b: number): boolean {
@@ -161,5 +164,62 @@ test("live: a PDF's text retyped, a paragraph split, a text box rewrapped and mo
 
         for (let i = 0; i < 5; i++) await callTool(session, "undo", {});
         assert.equal(text(), was);
+    });
+});
+
+test("live: pictures on a PDF's page, reading upright on one turned, and no SVG, then undone", live, async () => {
+    await withSample("pdf/nasa-hubble-fact-sheet-mission-operations.pdf", async (session) => {
+        const objects = async (page: number) => (await callTool(session, "list_objects", { page })).objects;
+        const was = [await objects(1), await objects(2)];
+        const picture = { path: "four.png" };
+
+        const inserted = await callTool(
+            session,
+            "insert_objects",
+            {
+                page: 1,
+                objects: [
+                    { kind: "image", picture },
+                    { kind: "image", picture, box: { x: 20, y: 30, width: 100, height: 100 } },
+                ],
+            },
+            READING,
+        );
+        assert.deepEqual(
+            inserted.objects.map(({ kind, box }) => [kind, box]),
+            [
+                ["image", { x: 270, y: 378, width: 72, height: 36 }],
+                ["image", { x: 20, y: 55, width: 100, height: 50 }],
+            ],
+            "one at its own size, centred on the page, and one as big as fits its box, centred in it",
+        );
+
+        await callTool(session, "rotate_pages", { pages: [2] });
+        const turned = await callTool(
+            session,
+            "insert_objects",
+            { page: 2, objects: [{ kind: "image", picture, box: { x: 20, y: 30, width: 144, height: 72 } }] },
+            READING,
+        );
+        assert.deepEqual(turned.objects[0]!.box, { x: 20, y: 30, width: 144, height: 72 });
+        // Its width runs to the page's right as it shows, which is up the page as the model holds it, and its
+        // height down the page as it shows, which is to the right.
+        const { transform } = objectsOf(session, session.portable.model.root.pageIds()[1]!).at(-1)!;
+        assert.deepEqual(
+            [transform.scaleX, transform.skewY, transform.skewX, transform.scaleY].map((n) => Math.round(n) + 0),
+            [0, -144, 72, 0],
+        );
+
+        await refused(
+            callTool(
+                session,
+                "insert_objects",
+                { page: 1, objects: [{ kind: "image", picture: { path: "logo.svg" } }] },
+                READING,
+            ),
+            "bad_picture",
+        );
+        for (let i = 0; i < 3; i++) await callTool(session, "undo", {});
+        assert.deepEqual([await objects(1), await objects(2)], was);
     });
 });

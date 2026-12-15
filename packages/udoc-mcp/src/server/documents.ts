@@ -164,6 +164,8 @@ export class Documents {
             output = await document.session.callTool(name, input, {
                 ...(document.file ? { fileName: basename(document.file.path) } : {}),
                 ...(agentName !== undefined ? { agentName } : {}),
+                // What a tool puts in from a file, such as a picture, by a path as open_document takes one.
+                readFile: async (path) => readFile(absolutePath(path)),
             });
         } catch (error) {
             // Input the tool's schema rejects: the agent guessed at it. The

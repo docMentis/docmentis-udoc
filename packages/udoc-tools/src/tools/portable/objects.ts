@@ -20,6 +20,7 @@ import * as z from "zod";
 
 import { executeAll, inOneStep } from "../../edit.ts";
 import { ToolError } from "../../error.ts";
+import { PDF_PICTURES, PICTURE_ERRORS, type Size, picture, pictureFile, pictureSize, staged } from "../../picture.ts";
 import { VIEWER } from "../../search.ts";
 import { defineTool } from "../../tool.ts";
 import { type Box, box, boxOn, changeOn, colorOf, hex, moveOn, point, pointOn, rectOn, resizeOn } from "./pages.ts";
@@ -725,6 +726,16 @@ const objectGiven = z.discriminatedUnion("kind", [
             .default("helvetica")
             .describe("Its font, one every PDF reader has."),
     }),
+    z.strictObject({
+        kind: z.literal("image").describe(`A picture, reading upright: ${PDF_PICTURES}. A PDF takes no SVG.`),
+        picture,
+        box: box
+            .optional()
+            .describe(
+                "The box it goes in on the page: as big as fits in it in its own proportions, centred in it. Absent " +
+                    "for its own size, scaled down to fit the page, and centred on it.",
+            ),
+    }),
 ]);
 
 type ObjectGiven = z.output<typeof objectGiven>;
@@ -858,6 +869,58 @@ function textObject(
     } as unknown as GraphicsObject;
 }
 
+/**
+ * The model `GraphicsObject` showing the staged image `image` in `shown`, a
+ * box on `page` as it shows, upright as it shows. An image fills a unit
+ * square, its top left corner at 0, 0, which its transform places.
+ */
+function imageObject(page: Page, image: string, shown: Box): GraphicsObject {
+    const corner = pointOn(page, shown);
+    const right = pointOn(page, { x: shown.x + shown.width, y: shown.y });
+    const down = pointOn(page, { x: shown.x, y: shown.y + shown.height });
+    return {
+        transform: {
+            scaleX: right.x - corner.x,
+            skewY: right.y - corner.y,
+            skewX: down.x - corner.x,
+            scaleY: down.y - corner.y,
+            translateX: corner.x,
+            translateY: corner.y,
+        },
+        clips: [],
+        markedContent: null,
+        content: {
+            image: {
+                image,
+                nonstrokingStyle: {
+                    brush: { solid: { components: [0], colorSpace: "deviceGray" } },
+                    alpha: 1,
+                    overprint: false,
+                },
+                renderStyle: {
+                    blendMode: "normal",
+                    alphaIsShape: false,
+                    overprintMode: "default",
+                    renderingIntent: "relativeColorimetric",
+                },
+                softMask: null,
+            },
+        },
+    };
+}
+
+/** The box `width` by `height` centred in `room`. */
+function centredIn(room: Box, { width, height }: Size): Box {
+    return { x: room.x + (room.width - width) / 2, y: room.y + (room.height - height) / 2, width, height };
+}
+
+/** As big as a picture `own` in size fits in `room`, in its own proportions. */
+function filling(own: Size, room: Size): Size {
+    const { width, height } = pictureSize(own, room);
+    const scale = Math.min(room.width / width, room.height / height);
+    return { width: width * scale, height: height * scale };
+}
+
 /** A quarter turn's cosine and sine, by quarter turns clockwise. */
 const QUARTER_TURNS: Record<Page["rotation"], readonly [number, number]> = {
     none: [1, 0],
@@ -875,20 +938,24 @@ function standardFont(session: WasmSession, font: StandardFont): string | undefi
 export const portableInsertObjects = defineTool({
     name: "insert_objects",
     description:
-        "Adds objects to a PDF's page, on top of what's there, as one step to undo, as a PDF editor's shapes " +
-        "and Add Text do: rectangles, ellipses, lines and arrows, and text boxes, whose text wraps to their " +
-        "width. Returns them as list_objects lists them, with their ids.",
+        "Adds objects to a PDF's page, on top of what's there, as one step to undo, as a PDF editor's shapes, " +
+        "Add Text and Add Image do: rectangles, ellipses, lines and arrows, text boxes, whose text wraps to their " +
+        "width, and pictures. Returns them as list_objects lists them, with their ids.",
     input: z.strictObject({
         page: pageNumber,
         objects: z.array(objectGiven).min(1).max(100).describe("The objects, bottom to top."),
     }),
     output: objectsNow,
-    errors: ["no_page"],
+    errors: ["no_page", ...PICTURE_ERRORS],
     readOnly: false,
     docTypes: ["portable"],
-    run: async (session, input) => {
+    run: async (session, input, context) => {
         const { page: n, objects } = input as { page: number; objects: ObjectGiven[] };
+        const files = await Promise.all(
+            objects.map((given) => (given.kind === "image" ? pictureFile(context, given.picture) : undefined)),
+        );
         const { id: pageId, index, page } = pageNamed(session, n);
+        const images = files.map((file) => file && staged(session, file, PDF_PICTURES));
         const commands: UDocCommand[] = [];
         const fonts = new Map<string, string>();
         for (const given of objects) {
@@ -905,8 +972,16 @@ export const portableInsertObjects = defineTool({
         const inserted: string[] = [];
         // Each text box after its insert: its frame, then its text over the placeholder.
         const after: UDocCommand[] = [];
-        const made = objects.map((given): GraphicsObject => {
+        const made = objects.map((given, place): GraphicsObject => {
             switch (given.kind) {
+                case "image": {
+                    const image = images[place]!;
+                    const all = boxOn(page, page.mediaBox);
+                    const shown = given.box
+                        ? centredIn(given.box, filling(image.size, given.box))
+                        : centredIn(all, pictureSize(image.size, all));
+                    return imageObject(page, image.id, shown);
+                }
                 case "rectangle":
                 case "ellipse":
                     return pathObject(

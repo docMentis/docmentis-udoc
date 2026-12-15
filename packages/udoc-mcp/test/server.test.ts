@@ -6,8 +6,8 @@
 
 import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { join, relative } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 
@@ -83,9 +83,23 @@ for (const [version, mode] of Object.entries(PROTOCOLS)) {
         const { sessions, call, open } = await connected(t, mode);
         const { document } = await open();
         await call("edit_document", { document, tool: "insert_text", input: { text: " More." } });
-        assert.deepEqual(sessions[0]!.contexts.at(-1), { fileName: "report.docx", agentName: "Test Client" });
+        const { readFile: _, ...known } = sessions[0]!.contexts.at(-1)!;
+        assert.deepEqual(known, { fileName: "report.docx", agentName: "Test Client" });
     });
 }
+
+test("a tool reads a file by its path, from the server's working directory or the person's home", async (t) => {
+    const { sessions, call, open, path } = await connected(t);
+    const { document } = await open();
+    await call("edit_document", { document, tool: "insert_text", input: { text: " More." } });
+    const { readFile } = sessions[0]!.contexts.at(-1)!;
+    assert.ok(readFile);
+    const read = async (from: string) => new TextDecoder().decode(await readFile(from));
+    assert.equal(await read(path), "Report.");
+    assert.equal(await read(relative(process.cwd(), path)), "Report.");
+    assert.equal(await read(`~/${relative(homedir(), path)}`), "Report.");
+    await assert.rejects(read(`${path}.png`), /no such file/u);
+});
 
 test("only what reads says it does, for a client that lets an agent read without asking", async (t) => {
     const { client } = await connected(t);

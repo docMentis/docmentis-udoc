@@ -26,6 +26,8 @@ import { bundledFontUrls, bundledFormatWasmUrls, bundledGeographyUrl } from "@do
 
 import { blockingFetch } from "./blocking-fetch.js";
 import type {
+    FileAnswer,
+    FileRequest,
     FontFileAnswer,
     FontFileRequest,
     Opened,
@@ -227,6 +229,7 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                             output: await callTool(s, request.name, request.input, {
                                 ...request.context,
                                 settle: (signal) => settleForTool(s, signal),
+                                ...(request.files ? { readFile: hostFiles(request.files) } : {}),
                             }),
                         },
                     };
@@ -354,6 +357,29 @@ async function settleForTool(s: WasmSession, signal: AbortSignal): Promise<boole
     }
     installOrders(s, landed);
     return true;
+}
+
+/**
+ * A tool's reading of the host's files (`ToolContext.readFile`): each asked for
+ * on `files`, the port its call carried, which the host's side answers on and
+ * closes once the call is done.
+ */
+function hostFiles(files: MessagePort): (path: string) => Promise<Uint8Array> {
+    const pending = new Map<number, { resolve(file: Uint8Array): void; reject(error: Error): void }>();
+    files.on("message", (answer: FileAnswer) => {
+        const asked = pending.get(answer.id);
+        pending.delete(answer.id);
+        if (answer.ok) asked?.resolve(new Uint8Array(answer.body));
+        else asked?.reject(new Error(answer.message));
+    });
+    let nextId = 1;
+    return (path) => {
+        const id = nextId++;
+        return new Promise((resolve, reject) => {
+            pending.set(id, { resolve, reject });
+            files.postMessage({ id, path } satisfies FileRequest);
+        });
+    };
 }
 
 /** Install what `fetched` brings once it lands, as a request of its own: no order is left unanswered. */

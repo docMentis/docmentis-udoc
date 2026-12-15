@@ -153,9 +153,14 @@ export function cellInText(text: TextAt, { table, row, column }: CellStep, delet
  * {@link shapeTextIn} does.
  */
 export function drawingInText(text: TextAt, { drawing, shape }: DrawingStep): PathText {
+    return shapeTextIn(treeInText(text, drawing), shape);
+}
+
+/** The shape tree of drawing `drawing` in `text`. Rejects with a `no_drawing` `ToolError` for a drawing it hasn't. */
+export function treeInText(text: TextAt, drawing: string): TreeAt {
     const found = text.story && drawingsOf(text.story).find((candidate) => candidate.drawing.id === drawing);
     if (!found) throw new ToolError("no_drawing", `${capital(text.name)} has no drawing with the id ${drawing}.`);
-    return shapeTextIn(drawingTree(text, found), shape);
+    return drawingTree(text, found);
 }
 
 /** The shape tree of `placed`, a drawing in `text`: how a shape command runs on it, where it is. */

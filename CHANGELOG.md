@@ -45,7 +45,36 @@ listed once, by package. Its major and minor version are those of the
 - A client whose connection was reset as it joined a collaboration, before it
   was let in, ended the server's process.
 
+### udoc-tools
+
+#### Added
+
+- `insert_picture` puts a picture on a slide or in a Word document's text: a
+  PNG, a JPEG, a GIF, an SVG, a TIFF, a BMP, a WebP, an EMF or a WMF. It goes
+  in at its own size, scaled down to fit the slide, the page's margins, the
+  cell or the text box it's in, or as big as it's told. In Word it stands in
+  the line, or with `ownParagraph` in a paragraph of its own, in the body, a
+  header, a footer, a cell or a text box, and as a suggestion with `track`.
+- `insert_objects` takes a picture, of kind `image`, for a PDF's page: any of
+  those but an SVG, an EMF or a WMF, reading upright on a page that's turned.
+- A picture is given as `{ path }`, a file the host reads, or as `{ data }`,
+  its bytes in base64, whose `mimeType` can be left out.
+  `set_slide_background`'s is too.
+- `ToolContext` takes `readFile`, with which a host reads the files an agent
+  names by path. Without it, a tool given a path says to give the bytes.
+
+### udoc-node
+
+#### Added
+
+- `callTool`'s context takes `readFile`, as udoc-tools' does.
+
 ### udoc-mcp
+
+#### Added
+
+- An agent can put a picture in a deck, a Word document or a PDF by its
+  file's path.
 
 #### Changed
 

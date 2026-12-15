@@ -77,10 +77,12 @@ test(
         const session = await udoc.open(onePagePdf());
         try {
             const tools = await session.listTools();
-            assert.deepEqual(
-                tools.map(({ name }) => name),
-                ["get_editor_state", "get_structure", "read_pages", "render_pages", "render_rect", "find_text"],
-            );
+            // A PDF's, and no other document's; udoc-tools' tests name them all.
+            const names = new Set(tools.map(({ name }) => name));
+            for (const name of ["get_structure", "read_pages", "render_pages", "find_text", "insert_objects"]) {
+                assert.ok(names.has(name), name);
+            }
+            assert.ok(!names.has("read_slides"));
             // The page is blank, so the search finds nothing there.
             const { version, ...found } = await session.callTool("find_text", { query: "Q3 Results" });
             assert.deepEqual(found, { matches: [], more: false });
@@ -98,6 +100,42 @@ test(
                 assert.equal(error.code, "invalidRequest");
                 return true;
             });
+        } finally {
+            await session.close();
+        }
+    },
+);
+
+/** A 1 × 1 PNG. */
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+test(
+    "live: a tool reads a picture the agent names by its path through the host",
+    { skip: !process.env["UDOC_LIVE_ENGINE"] && "set UDOC_LIVE_ENGINE=1 to start a real session" },
+    async () => {
+        const license = process.env["UDOC_LICENSE"];
+        const domain = process.env["UDOC_DOMAIN"];
+        const udoc = await UDocNode.create({
+            ...(license ? { license } : {}),
+            ...(domain ? { domain } : {}),
+        });
+        const session = await udoc.open(onePagePdf());
+        try {
+            const bytes = new Uint8Array(Buffer.from(PNG, "base64"));
+            const readFile = async (path: string) => {
+                if (path !== "logo.png") throw new Error("no such file");
+                return bytes;
+            };
+            const insert = (path: string) =>
+                session.callTool(
+                    "insert_objects",
+                    { page: 1, objects: [{ kind: "image", picture: { path } }] },
+                    { readFile },
+                );
+            const { objects } = await insert("logo.png");
+            assert.equal(objects.length, 1);
+            assert.ok(bytes.length > 0, "the host's own bytes stay its own");
+            await assert.rejects(insert("none.png"), { code: "no_file" });
         } finally {
             await session.close();
         }

@@ -174,7 +174,7 @@ export function readTextAt(session: WasmSession, [first, ...steps]: ReadTextPath
  * the one whose composition of it a selection in it names. Undefined for one
  * no section names.
  */
-function sectionNaming(session: WasmSession, key: "headers" | "footers", band: string): string | undefined {
+export function sectionNaming(session: WasmSession, key: "headers" | "footers", band: string): string | undefined {
     const { root } = session.wordprocessing.model;
     return root.sectionIds().find((section) =>
         root

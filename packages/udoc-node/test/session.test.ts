@@ -16,7 +16,7 @@ import { ToolError } from "@docmentis/udoc-tools/error";
 import { UDocError } from "@docmentis/udoc-wasm/error";
 
 import { UDocSession } from "../src/session.ts";
-import type { WorkerReply, WorkerRequest } from "../src/protocol.ts";
+import type { FileAnswer, FileRequest, WorkerReply, WorkerRequest } from "../src/protocol.ts";
 
 class FakeThread extends EventEmitter {
     readonly posted: WorkerRequest[] = [];
@@ -200,6 +200,45 @@ test("what the host knows of the document goes to the thread with the call, the 
     const [call] = thread.posted;
     assert.ok(call?.type === "callTool");
     assert.deepEqual(call.context, { fileName: "Q3 review.pptx", mode: "dedicated" });
+});
+
+test("a file a tool names by its path is read by the host, for that call alone", async () => {
+    const thread = new FakeThread();
+    const session = sessionOn(thread);
+    const asked: string[] = [];
+    const readFile = async (path: string) => {
+        asked.push(path);
+        if (path !== "logo.png") throw new Error("no such file");
+        return new Uint8Array([1, 2, 3]);
+    };
+    const called = session.callTool("find_text", { query: "Q3" }, { agentName: "Claude", readFile });
+    const [call] = thread.posted;
+    assert.ok(call?.type === "callTool" && call.files);
+    assert.deepEqual(call.context, { agentName: "Claude", mode: "dedicated" }, "the function itself doesn't cross");
+
+    const { files } = call;
+    const answers: FileAnswer[] = [];
+    const both = new Promise<void>((resolve) => {
+        files.on("message", (answer: FileAnswer) => {
+            if (answers.push(answer) === 2) resolve();
+        });
+    });
+    files.postMessage({ id: 1, path: "logo.png" } satisfies FileRequest);
+    files.postMessage({ id: 2, path: "none.png" } satisfies FileRequest);
+    await both;
+    assert.deepEqual(asked, ["logo.png", "none.png"]);
+    assert.deepEqual(
+        answers.map((answer) => [answer.id, answer.ok ? [...new Uint8Array(answer.body)] : answer.message]),
+        [
+            [1, [1, 2, 3]],
+            [2, "no such file"],
+        ],
+    );
+
+    const closed = new Promise<void>((resolve) => files.once("close", resolve));
+    thread.reply({ id: call.id, ok: true, result: { output: { matches: [], more: false } } });
+    await called;
+    await closed;
 });
 
 test("a tool's call goes to the thread as it is, and comes back as its output or its failure", async () => {

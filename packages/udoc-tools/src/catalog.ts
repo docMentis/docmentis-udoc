@@ -84,6 +84,7 @@ import { portableRenderPages } from "./tools/portable/render-pages.ts";
 import { portableRenderRect } from "./tools/portable/render-rect.ts";
 import { presentationInsertLine, presentationInsertShape } from "./tools/presentation/insert-shape.ts";
 import { presentationCreateSlide } from "./tools/presentation/create-slide.ts";
+import { presentationInsertPicture } from "./tools/presentation/insert-picture.ts";
 import { presentationInsertTextBox } from "./tools/presentation/insert-text-box.ts";
 import { presentationBindings } from "./tools/presentation/bindings.ts";
 import { presentationCopy, presentationPaste } from "./tools/presentation/clipboard.ts";
@@ -169,6 +170,7 @@ import {
 import { wordprocessingFindText } from "./tools/wordprocessing/find-text.ts";
 import { wordprocessingGetEditorState } from "./tools/wordprocessing/get-editor-state.ts";
 import { wordprocessingGetStructure } from "./tools/wordprocessing/get-structure.ts";
+import { wordprocessingInsertPicture } from "./tools/wordprocessing/insert-picture.ts";
 import { wordprocessingListStyles } from "./tools/wordprocessing/list-styles.ts";
 import { wordprocessingReadText } from "./tools/wordprocessing/read-text.ts";
 import { wordprocessingRenderPages } from "./tools/wordprocessing/render-pages.ts";
@@ -248,6 +250,8 @@ const CATALOG = [
     insertTable(wordprocessingTable, wordprocessingTableInserting),
     ...tableTools(presentationTable),
     ...tableTools(wordprocessingTable),
+    presentationInsertPicture,
+    wordprocessingInsertPicture,
     presentationInsertTextBox,
     presentationInsertShape,
     presentationInsertLine,

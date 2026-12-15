@@ -100,14 +100,14 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "writes from data, and an instance's filled values read as `<bind tag='…'>` markup, which " +
             "list_bindings lists.",
         edits:
-            "You can insert tables, text boxes, shapes and lines, and change its text and how it looks, its " +
+            "You can insert pictures, tables, text boxes, shapes and lines, and change its text and how it looks, its " +
             "tables, their cells, rows and columns and how they look, and its speaker notes; its shapes: move, " +
             "size, turn, flip, order, group, align and distribute them, set their fill, outline and outline's " +
             "shape, make one fill a placeholder of its layout, and hide or delete them; and its slides: insert, " +
             "copy, move, delete and hide them, put them on another layout, give them a background of their own, " +
             "and group them in sections. You can put a slide's number in a text, and copy " +
             "a text with its formatting, a table's cells, shapes or slides, and paste them elsewhere in the deck. " +
-            "You can't yet add a picture or a chart, change the theme, the " +
+            "You can't yet add a chart, change the theme, the " +
             "slide master or the layouts, or edit a chart, SmartArt, animations or transitions. You can make it a template, bind a template's text, table " +
             "rows, slides and shapes and give it sample data, and fill an instance again from new data, as the " +
             "`templates` guide says.",
@@ -126,7 +126,7 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "it, and render_rect any part of a page. A template's binding places, which a fill writes from data, " +
             "and an instance's filled values read as `<bind tag='…'>` markup, which list_bindings lists.",
         edits:
-            "You can insert tables, and change its body's, its headers' and its footers' text and how it looks, " +
+            "You can insert pictures and tables, and change its body's, its headers' and its footers' text and how it looks, " +
             "at `[{ header }]` or `[{ footer }]` as get_structure names them, its paragraphs' styles, its " +
             "tables' cells, rows and columns and how they look, its sections' margins, and the pictures, text " +
             "boxes and shapes in its text: fill and outline them, change their outline's shape, size, turn and " +
@@ -148,7 +148,7 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "accept_revisions and reject_revisions settle revisions by id, accept_all_revisions and " +
             "reject_all_revisions every one: someone else's only when " +
             "the person asks, and your own suggestion you withdraw by rejecting it. You can't yet change its " +
-            "footnotes, add a picture or a text box, or change a style itself. You " +
+            "footnotes, add a text box, or change a style itself. You " +
             "can make it a template, bind a template's text and table rows and give it sample data, and fill an " +
             "instance again from new data, as the `templates` guide says.",
         text: true,
@@ -182,12 +182,12 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
         edits:
             "You can change its pages: add, copy, move, turn, size and delete them; its text, by a quote of it on " +
             "a page: type over it in its own font, split a paragraph, and size or move the box its paragraphs " +
-            "flow in; what a page is drawn with, by the ids list_objects gives: add rectangles, ellipses, lines, " +
+            "flow in; what a page is drawn with, by the ids list_objects gives: add pictures, rectangles, ellipses, lines, " +
             "arrows and text boxes, and move, turn, size, align, order, group, fill, outline and delete them; " +
             "its annotations: add notes, replies, text boxes, highlights over the boxes find_text gives, stamps " +
             "and drawings, each under your name, and change, move, size and delete them, a locked one staying as " +
             "it is; and its form: fill its fields in, or change them. You can copy its pages, objects and " +
-            "annotations, and paste them on or after another page. You can't yet add a picture, a link or a " +
+            "annotations, and paste them on or after another page. You can't yet add a link or a " +
             "bookmark, or change its layers or tags.",
     },
     image: {

@@ -31,7 +31,10 @@ import { ToolError } from "@docmentis/udoc-tools/error";
 
 import type { FontCache } from "./font-cache.js";
 import type {
+    CallContext,
     FetchAnswer,
+    FileAnswer,
+    FileRequest,
     FontFileAnswer,
     FontFileRequest,
     Opened,
@@ -534,7 +537,11 @@ export class UDocSession {
      * it, which its comments are signed with. The agent is always in
      * `dedicated` mode here, as `get_editor_state` tells it: a session is no
      * one's screen, so it's the agent's own, and the person, joined with an
-     * editor of theirs, is a collaborator. Resolves with what the tool
+     * editor of theirs, is a collaborator. Its `readFile` reads the files the
+     * agent names by path, such as a picture to insert: give one only where
+     * the agent may read what it reads, and have it reject for any other. It
+     * must not wait on this session, whose call is waiting on it. Left out, the
+     * agent gives a file's bytes instead. Resolves with what the tool
      * returns, typed by its name when that's written in the call, in which
      * case a name no tool has doesn't compile. Rejects with a `ToolError` for
      * the tool's own failure, its code one the tool declares, and with a
@@ -547,8 +554,26 @@ export class UDocSession {
         input: ToolInput<Name>,
         context: Omit<ToolContext, "mode" | "settle"> = {},
     ): Promise<ToolOutput<Name>> {
-        const dedicated: Omit<ToolContext, "settle"> = { ...context, mode: "dedicated" };
-        const result = await this.#call((id) => ({ id, type: "callTool", name, input, context: dedicated }));
+        const { readFile, ...known } = context;
+        const dedicated: CallContext = { ...known, mode: "dedicated" };
+        const files = readFile && new MessageChannel();
+        if (files) answerFiles(files.port1, readFile);
+        let result: WorkerResult["callTool"];
+        try {
+            result = await this.#call(
+                (id) => ({
+                    id,
+                    type: "callTool",
+                    name,
+                    input,
+                    context: dedicated,
+                    ...(files ? { files: files.port2 } : {}),
+                }),
+                files ? [files.port2] : [],
+            );
+        } finally {
+            files?.port1.close();
+        }
         if ("toolError" in result) throw new ToolError(result.toolError.code, result.toolError.message);
         return result.output as ToolOutput<Name>;
     }
@@ -763,6 +788,23 @@ function answerFontFiles(port: MessagePort, cache: FontCache): void {
             .then((answer) => port.postMessage(answer, answer.ok ? [answer.body] : []));
     });
     port.unref();
+}
+
+/**
+ * Answer each file a tool asks for on `port` with what `readFile`, the host's,
+ * reads at its path. The call that asks closes `port` once it's done.
+ */
+function answerFiles(port: MessagePort, readFile: (path: string) => Promise<Uint8Array>): void {
+    port.on("message", ({ id, path }: FileRequest) => {
+        void Promise.resolve()
+            .then(() => readFile(path))
+            .then(
+                // A copy: the host keeps its own, and this one is transferred.
+                (bytes): FileAnswer => ({ id, ok: true, body: new Uint8Array(bytes).buffer }),
+                (error: unknown): FileAnswer => ({ id, ok: false, message: reasonOf(error) }),
+            )
+            .then((answer) => port.postMessage(answer, answer.ok ? [answer.body] : []));
+    });
 }
 
 /** The whole body `url` answers with, or a throw saying why it didn't come. */

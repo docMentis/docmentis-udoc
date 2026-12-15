@@ -2,7 +2,7 @@
 // on stdio by a real client, on the real engine, making a document of each
 // Office type and editing one, in each protocol a client may speak: 2025-11-25,
 // which connects with `initialize`, and 2026-07-28, which doesn't.
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -83,6 +83,17 @@ for (const [version, mode] of [
         }
         const seen = await deckTool("render_slides", {}, "read_document");
         check(`${version}: the agent sees the slide as a picture`, seen.images.length === 1 && isPng(seen.images[0]));
+        await writeFile(file("picture.png"), seen.images[0]);
+        const pictured = await deckTool("insert_picture", {
+            at: [{ slide: slide.id }],
+            picture: { path: file("picture.png") },
+            width: 96,
+        });
+        check(
+            `${version}: a picture goes in by its file's path`,
+            pictured.shape?.kind === "picture" && pictured.shape.width === 96,
+            JSON.stringify(pictured.shape),
+        );
         check(
             `${version}: a close refuses to lose the deck`,
             (await call("close_document", { document: deck.document })).error?.includes("aren't saved"),

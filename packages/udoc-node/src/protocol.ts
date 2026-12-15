@@ -72,6 +72,21 @@ export interface FontFileRequest {
 /** The session side's answer to a {@link FontFileRequest}: the file, or why it didn't come. */
 export type FontFileAnswer = { id: number; ok: true; body: ArrayBuffer } | { id: number; ok: false; message: string };
 
+/**
+ * A file a tool asks the host for by its path, on the port its call carried,
+ * where the host gave a `readFile`. `id` pairs it with its {@link FileAnswer}.
+ */
+export interface FileRequest {
+    id: number;
+    path: string;
+}
+
+/** The host's answer to a {@link FileRequest}: the file, or why it wasn't read. */
+export type FileAnswer = { id: number; ok: true; body: ArrayBuffer } | { id: number; ok: false; message: string };
+
+/** What a tool's call carries of its context: what crosses as data. */
+export type CallContext = Omit<ToolContext, "settle" | "readFile">;
+
 /** A request to the worker. `id` pairs it with its {@link WorkerReply}. */
 export type WorkerRequest =
     | { id: number; type: "open"; bytes: Uint8Array; format?: FileFormat; delimiter?: string; fontFiles: MessagePort }
@@ -101,7 +116,7 @@ export type WorkerRequest =
     | { id: number; type: "mergePresence"; presence: Uint8Array }
     | { id: number; type: "execute"; command: UDocCommand }
     | { id: number; type: "listTools"; options: ToolListOptions }
-    | { id: number; type: "callTool"; name: string; input: unknown; context: Omit<ToolContext, "settle"> }
+    | { id: number; type: "callTool"; name: string; input: unknown; context: CallContext; files?: MessagePort }
     | { id: number; type: "automation" }
     | { id: number; type: "bindings" };
 

@@ -40,6 +40,14 @@ export interface ToolContext {
      * taken as settled.
      */
     readonly settle?: (signal: AbortSignal) => Promise<boolean>;
+    /**
+     * Reads the file at `path`, whole, for a tool that puts a file in the
+     * document, such as a picture an agent names by its path. `path` is as
+     * the agent gave it: the host decides what it means, and which files the
+     * agent may read, rejecting for any other. Where it's left out, no file is
+     * read, and the agent gives the bytes instead.
+     */
+    readonly readFile?: (path: string) => Promise<Uint8Array>;
 }
 
 /** The two ways an agent is handed a viewer or editor: the person's own, or one of its own. */

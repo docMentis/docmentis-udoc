@@ -1,0 +1,82 @@
+import type { WasmSession } from "@docmentis/udoc-wasm";
+
+import type { Size } from "../../picture.ts";
+import { type PathText, type TextStep, shapeNodeIn, stepFrom, tableInText, treeInText } from "../../steps.ts";
+import { cellTextWidth } from "../../table.ts";
+import { DELETING_TABLE, type EditTextPath, editTextAt, sectionNaming } from "./address.ts";
+
+/** Word's page where a section gives none: US Letter, with 1" margins. */
+const PAGE = { width: 612, height: 792, margin: 72 };
+
+/** A cell's left and right margins where neither it nor its table gives them, in points: Word's Normal Table's. */
+const CELL_MARGIN = 5.4;
+
+/** A text box's insets where it gives none, in points: DrawingML's, across its sides and down its ends. */
+const INSET = { side: 7.2, end: 3.6 };
+
+/**
+ * How wide `section`'s text runs, in points: its page's width less its left
+ * and right margins, Word's US Letter and 1" margins where it gives none,
+ * and one column's width where it sets its text in more.
+ */
+export function textWidth(session: WasmSession, section: string): number {
+    return Math.max(sectionRoom(session, section).width, 1);
+}
+
+/** One column of `section`'s text on one page: how wide, and how high. */
+function sectionRoom(session: WasmSession, section: string): Size {
+    const { pageSize, pageMargins, columns } = session.wordprocessing.model.root.section(section).properties() ?? {};
+    const across =
+        (pageSize?.width ?? PAGE.width) - (pageMargins?.left ?? PAGE.margin) - (pageMargins?.right ?? PAGE.margin);
+    const height =
+        (pageSize?.height ?? PAGE.height) -
+        Math.abs(pageMargins?.top ?? PAGE.margin) -
+        Math.abs(pageMargins?.bottom ?? PAGE.margin);
+    const width =
+        !columns || columns.count <= 1 ? across : (across - columns.spacing * (columns.count - 1)) / columns.count;
+    return { width, height };
+}
+
+/**
+ * The room a picture has in the text `at` reaches, in points: as wide as its
+ * lines run, and as high as its page's text, or its box where the box keeps
+ * its height. A cell is as wide as the columns it spans, and a shape's text as
+ * its box, each less its margins; one that says no width takes the room of the
+ * text it's in. A header or a footer takes that of the first section showing
+ * it. Rejects as `editTextAt` does.
+ */
+export function roomAt(session: WasmSession, at: EditTextPath): Size {
+    const [first, ...steps] = at;
+    const section =
+        "section" in first
+            ? first.section
+            : "header" in first
+              ? sectionNaming(session, "headers", first.header)
+              : sectionNaming(session, "footers", first.footer);
+    let text = editTextAt(session, [first]);
+    let room: Size = section === undefined ? { width: 468, height: 648 } : sectionRoom(session, section);
+    for (const step of steps) {
+        room = roomIn(text, step, room);
+        text = stepFrom(text, step, DELETING_TABLE);
+    }
+    return { width: Math.max(room.width, 1), height: Math.max(room.height, 1) };
+}
+
+/** The room in the text `step` reaches from `text`, whose own is `room`. */
+function roomIn(text: PathText, step: TextStep, room: Size): Size {
+    if ("table" in step) {
+        const table = tableInText(text, step.table, DELETING_TABLE);
+        const width = cellTextWidth(table, step.row, step.column, CELL_MARGIN);
+        return width > 0 ? { width, height: room.height } : room;
+    }
+    const node = shapeNodeIn(treeInText(text, step.drawing), step.shape);
+    if (!("shape" in node)) return room;
+    const { extents } = node.shape.properties.transform ?? {};
+    const body = node.shape.textBody?.properties ?? {};
+    if (!extents) return room;
+    const width = extents.width - (body.insetLeft ?? INSET.side) - (body.insetRight ?? INSET.side);
+    const height = extents.height - (body.insetTop ?? INSET.end) - (body.insetBottom ?? INSET.end);
+    // A box that grows with its text is as high as what's in it.
+    const keeps = body.autoFit !== "shape" && height > 0;
+    return { width: width > 0 ? width : room.width, height: keeps ? height : room.height };
+}

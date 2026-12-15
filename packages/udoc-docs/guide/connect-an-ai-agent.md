@@ -94,15 +94,19 @@ Comments and tracked changes the agent makes are signed with its client's name.
 
 ## What the agent can do
 
-| Document   | It can                                                                                                                       | It can't yet                                                                               |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Word       | Edit text, tables, headers and footers, apply styles, suggest edits as tracked changes, comment, and make and fill templates | Add a picture or a text box, or change footnotes or a style itself                         |
-| PowerPoint | Add, move and delete slides, edit text, tables, shapes and speaker notes, comment, and make and fill templates               | Add a picture or a chart, or change the theme, the slide master, animations or transitions |
-| Excel      | Write values and formulas, format cells, add and delete rows, columns and sheets, and comment                                | Add or change charts, pictures, tables or conditional formats, or sort or filter           |
-| PDF        | Edit text, add, move, turn and delete pages, draw shapes, add notes, highlights and stamps, and fill in forms                | Add a picture, a link or a bookmark                                                        |
-| Images     | Turn, flip, crop and resize them                                                                                             | Draw on them, or change their colors                                                       |
+| Document   | It can                                                                                                                                     | It can't yet                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Word       | Edit text, tables, headers and footers, add pictures, apply styles, suggest edits as tracked changes, comment, and make and fill templates | Add a text box, or change footnotes or a style itself                            |
+| PowerPoint | Add, move and delete slides, edit text, tables, shapes and speaker notes, add pictures, comment, and make and fill templates               | Add a chart, or change the theme, the slide master, animations or transitions    |
+| Excel      | Write values and formulas, format cells, add and delete rows, columns and sheets, and comment                                              | Add or change charts, pictures, tables or conditional formats, or sort or filter |
+| PDF        | Edit text, add, move, turn and delete pages, draw shapes, add pictures, notes, highlights and stamps, and fill in forms                    | Add a link or a bookmark                                                         |
+| Images     | Turn, flip, crop and resize them                                                                                                           | Draw on them, or change their colors                                             |
 
 It can also save a document as a PDF, or a page as a PNG or an SVG.
+
+To have it add a picture, say where the picture's file is: "Put
+~/Pictures/logo.png at the top of the first slide." The agent gives the server
+the path, and the server reads the file.
 
 [Supported formats](/guide/supported-formats) lists the other documents that
 open, such as OpenDocument and Office 97–2003 files, and the format each saves

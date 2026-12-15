@@ -125,6 +125,14 @@ its edits. A write goes to a file beside the target and takes its place.
 The server reads and writes wherever the person can. MCP's roots, which would
 have said where an agent may, are deprecated.
 
+A picture comes in by its path too. A model can't write out a photo's base64,
+so insert_picture, insert_objects and set_slide_background take
+`picture: { path }` beside `{ data }`. A tool runs in the session's worker and
+reads no files: it asks `ToolContext.readFile`, which the server gives
+udoc-node with each call, and which takes a path as `open_document` does. A
+host that gives none, such as a browser or a server open to others, has the
+tool answer that files can't be read there.
+
 ### Briefing
 
 `agentBriefing(docType)` needs a type, but MCP's `instructions` go out before
@@ -337,5 +345,3 @@ Later: a `.mcpb` bundle for Claude Desktop, and an entry in the MCP Registry.
 ## Open questions
 
 - **The app's origins** in a paid license's domain list.
-- **Pictures from outside**, once a tool inserts one: by a path the server
-  reads, as `open_document` does.

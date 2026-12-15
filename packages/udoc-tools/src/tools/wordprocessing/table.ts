@@ -12,6 +12,7 @@ import { type OfficeTable, minting } from "../drawing/table/office.ts";
 import { RANGE_ERRORS, rangeGivenIn } from "../drawing/text/office.ts";
 import { DELETING_TABLE, EDIT_TEXT_ERRORS, editTextAt, editTextPath } from "./address.ts";
 import { type DrawnShapeRead, type WordTableRead, drawnShape, wordTable, wordTableRead } from "./read-text.ts";
+import { textWidth } from "./room.ts";
 import { wordprocessingText } from "./text.ts";
 
 /** Where a table is in a Word document: the text that holds it, a section's body, a header's or a cell's in it, say. */
@@ -170,17 +171,4 @@ function insertTable(session: WasmSession, section: string, rows: number, column
         },
         cell: { width: { fixed: width } },
     };
-}
-
-/**
- * How wide `section`'s text runs, in points: its page's width less its left
- * and right margins, Word's US Letter and 1" margins where it gives none,
- * and one column's width where it sets its text in more.
- */
-function textWidth(session: WasmSession, section: string): number {
-    const { pageSize, pageMargins, columns } = session.wordprocessing.model.root.section(section).properties() ?? {};
-    const page = pageSize?.width ?? 612;
-    const text = Math.max(page - (pageMargins?.left ?? 72) - (pageMargins?.right ?? 72), 1);
-    if (!columns || columns.count <= 1) return text;
-    return Math.max((text - columns.spacing * (columns.count - 1)) / columns.count, 1);
 }

@@ -13,7 +13,11 @@ export const PASSWORD = "secret";
 /** What a stand-in session was asked, for a test to look at. */
 export interface StandIn {
     /** The context of each tool call. */
-    readonly contexts: { fileName?: string; agentName?: string }[];
+    readonly contexts: {
+        fileName?: string;
+        agentName?: string;
+        readFile?: (path: string) => Promise<Uint8Array>;
+    }[];
     /** The options of each save. */
     readonly saves: unknown[];
     /** Ends the session as a crash of its engine does. */

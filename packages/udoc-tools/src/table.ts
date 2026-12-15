@@ -96,6 +96,25 @@ export function columnAt(grid: TableGrid, n: number): string {
     return column;
 }
 
+/**
+ * How wide the text of the cell in row `row` and column `column` of `grid`
+ * runs, in points, counting from 1: as wide as the columns the cell spans,
+ * less its left and right margins, its own or else its table's, or `margin`
+ * each where neither gives them. 0 or less where the columns say no width.
+ * Rejects as `rowAt` and `columnAt` do.
+ */
+export function cellTextWidth(grid: TableGrid, row: number, column: number, margin: number): number {
+    rowAt(grid, row);
+    columnAt(grid, column);
+    const { table } = grid;
+    const cell = regularRowsOf(table.rows)[row - 1]?.cells[column - 1];
+    const across = table.columns
+        .slice(column - 1, column - 1 + spanOf(cell?.horizontal))
+        .reduce((width, spanned) => width + spanned.width, 0);
+    const [own, all] = [cell?.properties?.margins, table.properties?.defaultMargins];
+    return across - (own?.left ?? all?.left ?? margin) - (own?.right ?? all?.right ?? margin);
+}
+
 /** Where cell `ref` of `grid` is: its row and its column, counting from 1. Undefined for a cell `grid` hasn't. */
 export function cellNumbers(grid: TableGrid, ref: TableCellRef): { row: number; column: number } | undefined {
     const row = grid.rows.findIndex(({ id }) => id === ref.row) + 1;

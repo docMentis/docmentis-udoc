@@ -68,6 +68,7 @@ test("a document's tools come with their input and output as JSON Schema", () =>
             { name: "set_table_row_properties", readOnly: false },
             { name: "patch_table_properties", readOnly: false },
             { name: "set_table_properties", readOnly: false },
+            { name: "insert_picture", readOnly: false },
             { name: "insert_text_box", readOnly: false },
             { name: "insert_shape", readOnly: false },
             { name: "insert_line", readOnly: false },

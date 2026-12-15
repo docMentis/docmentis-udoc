@@ -8,6 +8,8 @@ import type {
 } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { type Picture, picture } from "./picture.ts";
+
 /** The theme's colors a color can name, which change as the theme does. */
 const THEME_COLORS = [
     "text1",
@@ -154,7 +156,7 @@ export type Fill =
     | string
     | { gradient: Gradient }
     | { pattern: { pattern: PaintPresetPattern; color: string; background: string } }
-    | { picture: { data: string; mimeType: string } };
+    | { picture: Picture };
 
 /** What a fill takes beside a color, as the thing it fills can hold. */
 export interface FillKinds {
@@ -216,12 +218,6 @@ function patternOf(patterns: readonly PaintPresetPattern[]) {
     });
 }
 
-/** A picture, as a fill takes it. */
-const picture = z.strictObject({
-    data: z.string().describe("The picture's bytes, in base64."),
-    mimeType: z.string().describe("Its type, such as `image/png` or `image/jpeg`."),
-});
-
 /**
  * A fill as a tool takes it, of the kinds `kinds` says beside a color: one
  * shape for every fill the tools set, so what a read gives passes back.
@@ -257,8 +253,8 @@ export const fillRead = z
     );
 
 /**
- * `fill`, of any kind but a picture, which a call taking its bytes brings in,
- * as a drawing's fill.
+ * `fill`, of any kind but a picture, whose image a call stages first, as a
+ * drawing's fill.
  */
 export function paintFill(fill: Exclude<Fill, { picture: unknown }>): PaintFill {
     if (fill === "none") return "none";
