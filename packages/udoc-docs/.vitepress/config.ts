@@ -185,6 +185,7 @@ export default defineConfig({
                         { text: "Customize the UI", link: "/guide/customize-the-ui" },
                         { text: "Watermarks", link: "/guide/watermarks" },
                         { text: "Extension documents", link: "/guide/extension-documents" },
+                        { text: "Connect an AI agent", link: "/guide/connect-an-ai-agent" },
                     ],
                 },
                 {

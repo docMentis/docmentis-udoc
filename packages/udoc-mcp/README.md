@@ -19,7 +19,13 @@ It needs Node.js 22.18 or later. Your MCP client starts it.
 **Claude Code**
 
 ```sh
-claude mcp add docmentis -- npx -y @docmentis/udoc-mcp
+claude mcp add --scope user docMentis -- npx -y @docmentis/udoc-mcp
+```
+
+**Codex**
+
+```sh
+codex mcp add docMentis -- npx -y @docmentis/udoc-mcp
 ```
 
 **Claude Desktop, Cursor, and others** that take an `mcpServers` list:
@@ -27,7 +33,7 @@ claude mcp add docmentis -- npx -y @docmentis/udoc-mcp
 ```json
 {
     "mcpServers": {
-        "docmentis": {
+        "docMentis": {
             "command": "npx",
             "args": ["-y", "@docmentis/udoc-mcp"]
         }
@@ -35,19 +41,22 @@ claude mcp add docmentis -- npx -y @docmentis/udoc-mcp
 }
 ```
 
-**VS Code**, in `.vscode/mcp.json`:
+**VS Code**, in `.mcp.json` in your workspace's root folder:
 
 ```json
 {
-    "servers": {
-        "docmentis": {
+    "mcpServers": {
+        "docMentis": {
             "type": "stdio",
             "command": "npx",
-            "args": ["-y", "@docmentis/udoc-mcp"]
+            "args": ["-y", "@docmentis/udoc-mcp"],
+            "tools": ["*"]
         }
     }
 }
 ```
+
+[Connect an AI agent](https://www.docmentis.com/docs/guide/connect-an-ai-agent) says where each client keeps its configuration.
 
 Then ask for what you want done: "Tighten the summary in ~/Documents/report.docx, as tracked changes", or "Make a five-slide deck from these notes and save it to my desktop".
 
@@ -106,6 +115,7 @@ A document that uses a font it doesn't embed and udoc doesn't include has it fet
 
 ## Documentation and support
 
+- [Connect an AI agent](https://www.docmentis.com/docs/guide/connect-an-ai-agent)
 - [Supported formats](https://www.docmentis.com/docs/guide/supported-formats)
 - [GitHub repository](https://github.com/docMentis/docmentis-udoc)
 - [Changelog](https://github.com/docMentis/docmentis-udoc/blob/main/CHANGELOG.md)

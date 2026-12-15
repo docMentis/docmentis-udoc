@@ -29,6 +29,7 @@ guides:
         - guide: supported-formats
         - guide: customize-the-ui
         - guide: extension-documents
+        - guide: connect-an-ai-agent
         - guide: migrate-from-0-7
 
 # A card that names a package says what its package.json does: its name and
@@ -51,6 +52,10 @@ features:
       package: udoc-cli
       link: https://github.com/docMentis/docmentis-udoc/tree/main/packages/udoc-cli#readme
       linkText: README
+    - title: MCP server
+      package: udoc-mcp
+      link: /guide/connect-an-ai-agent
+      linkText: Guide
     - title: Node
       package: udoc-node
       link: /api/udoc-node/

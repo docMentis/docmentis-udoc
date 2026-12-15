@@ -4,7 +4,7 @@
 
 Build document viewing, rich interaction, editing, collaboration, and automation into your applications with docMentis. Work with PDF, Word, PowerPoint, Excel, their 97–2003 files, OpenDocument, and 70+ formats in all, powered by a single high-fidelity document engine built in Rust and WebAssembly.
 
-Embed a ready-to-use document viewer or editor that runs directly in the browser, with no dedicated document processing server required. Use the same engine in Node.js, command-line workflows, and optional self-hosted document services.
+Embed a ready-to-use document viewer or editor that runs directly in the browser, with no dedicated document processing server required. Use the same engine in Node.js, command-line workflows, and optional self-hosted document services, or give it to an AI agent through the MCP server.
 
 **Open-source packages. Free-to-use engine. Commercial applications included.**
 
@@ -28,16 +28,18 @@ Embed a ready-to-use document viewer or editor that runs directly in the browser
 - **Collaboration built in.** Co-edit in real time, work offline, and merge changes on reconnection. Connect peers directly or use your own document server.
 - **Client-side by default.** Rendering and editing run in the browser. Your application controls document storage and sharing. Add server infrastructure only when your workflow needs it.
 - **Built for integration.** Use customizable JavaScript and TypeScript components with any framework, or work directly through headless APIs. The same engine also powers Node.js and CLI workflows.
+- **Ready for AI agents.** An agent reads, edits, and checks documents with tools built for it, in your own application or through an MCP server in clients such as Claude and VS Code.
 
 ## Choose a package
 
-| Package                                          | What it does                                                                  | Resources                                                                                                          |
-| ------------------------------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| [`@docmentis/udoc-viewer`](packages/udoc-viewer) | Embed a universal document viewer with rich interaction and presentation.     | [Product](https://www.docmentis.com/products/viewer) · [npm](https://www.npmjs.com/package/@docmentis/udoc-viewer) |
-| [`@docmentis/udoc-editor`](packages/udoc-editor) | Revise documents, review changes, collaborate, and build dynamic templates.   | [Product](https://www.docmentis.com/products/editor) · [npm](https://www.npmjs.com/package/@docmentis/udoc-editor) |
-| [`@docmentis/udoc-node`](packages/udoc-node)     | Render, convert, and process documents programmatically in Node.js.           | [Product](https://www.docmentis.com/products/node) · [npm](https://www.npmjs.com/package/@docmentis/udoc-node)     |
-| [`@docmentis/udoc-cli`](packages/udoc-cli)       | Automate document processing in terminals, scripts, and CI pipelines.         | [Product](https://www.docmentis.com/products/cli) · [npm](https://www.npmjs.com/package/@docmentis/udoc-cli)       |
-| [`@docmentis/udoc-server`](packages/udoc-server) | Self-host document streaming, storage, collaboration, and version management. | [Product](https://www.docmentis.com/products/server) · [npm](https://www.npmjs.com/package/@docmentis/udoc-server) |
+| Package                                          | What it does                                                                  | Resources                                                                                                                    |
+| ------------------------------------------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| [`@docmentis/udoc-viewer`](packages/udoc-viewer) | Embed a universal document viewer with rich interaction and presentation.     | [Product](https://www.docmentis.com/products/viewer) · [npm](https://www.npmjs.com/package/@docmentis/udoc-viewer)           |
+| [`@docmentis/udoc-editor`](packages/udoc-editor) | Revise documents, review changes, collaborate, and build dynamic templates.   | [Product](https://www.docmentis.com/products/editor) · [npm](https://www.npmjs.com/package/@docmentis/udoc-editor)           |
+| [`@docmentis/udoc-node`](packages/udoc-node)     | Render, convert, and process documents programmatically in Node.js.           | [Product](https://www.docmentis.com/products/node) · [npm](https://www.npmjs.com/package/@docmentis/udoc-node)               |
+| [`@docmentis/udoc-cli`](packages/udoc-cli)       | Automate document processing in terminals, scripts, and CI pipelines.         | [Product](https://www.docmentis.com/products/cli) · [npm](https://www.npmjs.com/package/@docmentis/udoc-cli)                 |
+| [`@docmentis/udoc-server`](packages/udoc-server) | Self-host document streaming, storage, collaboration, and version management. | [Product](https://www.docmentis.com/products/server) · [npm](https://www.npmjs.com/package/@docmentis/udoc-server)           |
+| [`@docmentis/udoc-mcp`](packages/udoc-mcp)       | Let AI agents read, edit, and create documents on your computer, over MCP.    | [Guide](https://www.docmentis.com/docs/guide/connect-an-ai-agent) · [npm](https://www.npmjs.com/package/@docmentis/udoc-mcp) |
 
 Two foundational packages support the product family:
 
@@ -142,6 +144,20 @@ Use the Server when you need centralized document storage, streaming, remote col
 
 [Explore Server](https://www.docmentis.com/products/server)
 
+### Give an AI agent your documents
+
+Add the Model Context Protocol (MCP) server to Claude Code:
+
+```sh
+claude mcp add --scope user docMentis -- npx -y @docmentis/udoc-mcp
+```
+
+Then ask for what you want, such as "Tighten the summary in ~/Documents/report.docx, as tracked changes". The agent opens, edits, and saves the files on your computer. Claude Desktop, VS Code, Codex, Cursor, and other MCP clients work too.
+
+To build an agent into your own application, use `listTools` and `callTool` in the Viewer, the Editor, or Node.
+
+[Set up the MCP server](https://www.docmentis.com/docs/guide/connect-an-ai-agent)
+
 ## Supported formats
 
 The Viewer supports 70+ formats and content types, combining native document processing with media and web extensions.
@@ -200,6 +216,7 @@ The Editor is designed for embedded document revision and review workflows. It i
 
 - Open and inspect documents, render pages as PNG or SVG, and convert documents to PDF.
 - Work with the document engine through APIs in the browser or Node.js, or automate tasks through the CLI.
+- Give AI agents tools to read, edit, and render documents, through the MCP server or in your own application.
 - Self-host document streaming, remote collaboration, storage, checkpoints, versions, branches, and merging.
 
 ## Architecture
@@ -209,10 +226,10 @@ The product packages provide different interfaces to the same document engine. C
 | Layer        | Components                                |
 | ------------ | ----------------------------------------- |
 | Interactive  | Viewer · Editor                           |
-| Programmatic | Node · CLI · Server                       |
+| Programmatic | Node · CLI · Server · MCP server          |
 | Foundation   | Shared Rust / WebAssembly document engine |
 
-The Viewer and Editor render documents on the user's device. Node and CLI provide independent programmatic processing, and Server provides optional document infrastructure. Browser-based rendering and editing do not depend on udoc-server.
+The Viewer and Editor render documents on the user's device. Node and CLI provide independent programmatic processing, the MCP server runs on the computer of the person using the agent, and Server provides optional document infrastructure. Browser-based rendering and editing do not depend on udoc-server.
 
 The `.udoc` package format and the Server's version history built on it are currently in beta. Retain important originals in their native formats; cross-version compatibility of persisted `.udoc` packages is not yet guaranteed. See [format documentation](https://www.docmentis.com/docs/guide/supported-formats#the-udoc-format) for details.
 
@@ -255,12 +272,9 @@ The four cumulative commercial tiers are:
 - [Quick start](https://www.docmentis.com/docs/guide/quick-start) — integrate the Viewer or Editor and configure the engine.
 - [Developer documentation and API reference](https://www.docmentis.com/docs) — guides and references for the product family.
 - [Supported formats](https://www.docmentis.com/docs/guide/supported-formats) — viewing, editing, and export support by format.
+- [Connect an AI agent](https://www.docmentis.com/docs/guide/connect-an-ai-agent) — set up the MCP server in Claude, VS Code, Codex, Cursor, and other clients.
 - [Examples](examples) — sample applications using React, Next.js, Vue, Nuxt, Svelte, Angular, and plain JavaScript.
 - [Changelog](CHANGELOG.md) — release history and changes.
-
-## What's next
-
-Agent tools and Model Context Protocol (MCP) integrations are planned. They will build on the same document engine and APIs. These integrations are not yet available.
 
 ## Development and contributing
 
