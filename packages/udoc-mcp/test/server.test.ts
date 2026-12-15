@@ -70,6 +70,15 @@ for (const [version, mode] of Object.entries(PROTOCOLS)) {
         assert.ok(instructions.length < 4096, "Claude Code cuts them off there");
     });
 
+    test(`${version}: the agent is told what its client calls the tools, and that a handle isn't the file's`, async (t) => {
+        const { client, call } = await connected(t, mode);
+        const { content } = await call("create_document", { format: "docx" });
+        for (const told of [client.getInstructions() ?? "", content[1]!.text!]) {
+            assert.match(told, /under longer names, such as `mcp__docMentis__read_document`/u);
+            assert.match(told, /handle.*to the person/su);
+        }
+    });
+
     test(`${version}: an edit is signed with the client's name`, async (t) => {
         const { sessions, call, open } = await connected(t, mode);
         const { document } = await open();
@@ -151,10 +160,11 @@ test("a failure is a result that says why, for the agent to act on", async (t) =
     };
     const edit = (tool: string, input: Record<string, unknown>) => failure("edit_document", { document, tool, input });
     assert.equal(await edit("insert_text", { text: "stale" }), "The text has changed.");
-    assert.match(
-        await edit("insert_text", {}),
-        /expected string\n\ndescribe_tools gives the input `insert_text` takes/u,
-    );
+    const described = await call("describe_tools", { document, tools: ["insert_text"] });
+    const [{ inputSchema }] = JSON.parse(described.content[0]!.text!);
+    const [why, takes] = (await edit("insert_text", {})).split("\n\nThe input `insert_text` takes: ");
+    assert.match(why!, /expected string/u);
+    assert.deepEqual(JSON.parse(takes!), inputSchema, "the schema comes with the refusal, for the next call");
     assert.match(await edit("type_text", {}), /There is no tool `type_text`.*insert_text/u);
     assert.match(await failure("save_document", { document: "doc_0" }), /No document `doc_0` is open/u);
     assert.match(await failure("read_guide", { name: "none" }), /There is no guide `none`/u);

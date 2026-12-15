@@ -41,6 +41,11 @@ listed once, by package. Its major and minor version are those of the
 - The server gives its name as `docMentis`, as its setup instructions now do,
   and tells the agent it's also called udoc, so a person can ask for it by
   either. A server set up under another name keeps it.
+- A call refused for its input gives the input the tool takes, so the agent's
+  next call can be right without a `describe_tools` in between.
+- The agent is told that its client may show the tools under longer names,
+  such as `mcp__docMentis__read_document`, and that a document's handle is for
+  the tools alone, not a name or a number to give the person.
 
 ### udoc-demo
 

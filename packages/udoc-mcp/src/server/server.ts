@@ -28,17 +28,27 @@ const INSTRUCTIONS =
     "2. describe_tools gives the description and the input of the tools you pick, several at once.\n" +
     "3. read_document runs a tool that reads, edit_document one that edits.\n" +
     "4. save_document writes the document to its file. Until then, edits are only in the open document.\n\n" +
+    "You may have these tools under longer names, such as `mcp__docMentis__read_document` for read_document: call " +
+    "them by the names you have. The tools of a document are none of them, and run only through read_document and " +
+    "edit_document.\n\n" +
+    "The `document` handle, such as `doc_1a2b3c4d5e`, is for these tools alone. It is nothing the file says, such as " +
+    "a document number: to the person, name the document by its file or its title.\n\n" +
     "Render the pages or slides you changed to see how they look before you save.";
 
 /** What follows the briefing of a document just opened: how its tools are called here. */
 const CALLING =
     "## Calling the tools\n\n" +
     "The tools named here are the document's, not the server's: run one in `reads` with read_document and one in " +
-    "`edits` with edit_document, by its name, with this `document`. Get the input of those you mean to use from " +
-    "describe_tools first, several at once, rather than guessing at it. Edits are in the open document alone until " +
-    "save_document writes them to its file.";
+    "`edits` with edit_document, by its name, with this `document`. You may have the server's own under longer " +
+    "names, such as `mcp__docMentis__read_document`. Get the input of those you mean to use from describe_tools " +
+    "first, several at once, rather than guessing at it. Edits are in the open document alone until save_document " +
+    "writes them to its file.\n\n" +
+    "`document` is the handle these tools take, not something the file says: don't give it to the person as the " +
+    "document's name or number.";
 
-const document = z.string().describe("The handle open_document or create_document gave.");
+const document = z
+    .string()
+    .describe("The handle open_document or create_document gave: for these tools alone, not for the person.");
 const briefing = z
     .boolean()
     .default(true)

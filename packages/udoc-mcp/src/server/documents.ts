@@ -166,11 +166,12 @@ export class Documents {
                 ...(agentName !== undefined ? { agentName } : {}),
             });
         } catch (error) {
-            // Input the tool's schema rejects: the agent guessed at it.
+            // Input the tool's schema rejects: the agent guessed at it. The
+            // schema goes with the refusal, so the next call can be right.
             if (error instanceof UDocError && error.code === "invalidRequest") {
                 throw new ToolError(
                     "invalid_input",
-                    `${error.message}\n\ndescribe_tools gives the input \`${name}\` takes.`,
+                    `${error.message}\n\nThe input \`${name}\` takes: ${JSON.stringify(tool.inputSchema)}`,
                 );
             }
             throw error;

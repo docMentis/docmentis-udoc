@@ -79,7 +79,9 @@ client can let it through on its `readOnlyHint` and still ask before an edit.
 
 The costs: a call more before a tool is first used, and the client's own
 checks don't see a tool's schema. udoc-tools checks every input itself, and
-the refusal says what was wrong and names `describe_tools`.
+the refusal says what was wrong and gives the schema. Agents guess at an input
+though they're told not to: in 12 test tasks, 5 of the 10 calls that failed
+were refused for it. A schema is 2 KB or less for most tools, and 9 KB at most.
 
 Every other tool takes the handle, so several documents are open at once. A
 handle is random, so one from before the server started again names nothing,
@@ -142,6 +144,18 @@ they set it up, which is what the setup instructions say: `docMentis`, not
 `docmentis`, which reads as a misspelling of "documentis". The server gives the
 same name. `udoc`, the CLI's, is easier to type, so `instructions` say it means
 the server too. Otherwise an agent asked to "use udoc" may look for the command.
+
+Claude Code puts that name before each tool's, `mcp__docMentis__read_document`,
+and the briefing can only say `read_document`. Agents called the bare name, or
+a document's tool under the prefix, `mcp__docMentis__find_text`, neither of
+which the client has. So `instructions` and what follows the briefing say that
+the tools may have longer names, and that a document's are none of them.
+
+### The handle
+
+A handle, `doc_1a2b3c4d5e`, looks like something the file might say: an agent
+asked for a document's number gave it. So the agent is told it is for the tools
+alone, and to name a document to the person by its file or its title.
 
 ### Results
 
