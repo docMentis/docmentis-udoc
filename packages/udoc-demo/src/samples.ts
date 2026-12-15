@@ -56,7 +56,7 @@ export const SAMPLE_CATEGORIES: SampleCategory[] = [
         label: "PPTX",
         documents: [
             { name: "James Webb Space Telescope", path: asset("pptx/james-webb-space-telescope.pptx") },
-            { name: "Destination Mars", path: asset("pptx/destination-mars.pptx"), slideShow: true },
+            { name: "Destination Mars (Slide Show)", path: asset("pptx/destination-mars.pptx"), slideShow: true },
         ],
     },
     {
