@@ -77,6 +77,11 @@ the packages here call through — is documented with the engine, not here.
   numbered across the document; the routes, the store's layout and reads along a
   version's ancestry, a merge through cuts of either line, and why one moved merges no
   more.
+- [Node Authorization](node-authorization.md) — proposed: `authorize`, the option by
+  which udoc-server asks its host whether a request may do what it asks, and why not
+  a gate in front; the access each route asks for, the typed answer, refused where the
+  server doesn't wholly understand it, and how a refusal reaches a request and a
+  collaboration; its limits; and what redaction by who is reading would need.
 
 ### Tools
 

@@ -225,4 +225,5 @@ has.
 
 - A host font from the CLI or the server. Neither takes a font file or a Google Fonts
   setting, so each offers only the package's fonts and the Google catalog.
-- Planes past the first, export to other formats, authentication.
+- Planes past the first, export to other formats, authorization
+  ([Node Authorization](node-authorization.md)).

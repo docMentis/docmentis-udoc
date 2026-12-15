@@ -123,4 +123,5 @@ still holds a local collaboration service).
   grows with what it holds since its last [cut](node-log-cut.md), and a document never
   idle is never cut. A client's first patch carries the baseline it materialized, so a
   document opened in a collaboration gains a log even before anyone edits it.
-- Authentication.
+- Authorization, which a host does in front of the server today
+  ([Node Authorization](node-authorization.md)).
