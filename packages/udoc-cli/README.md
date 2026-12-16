@@ -77,6 +77,7 @@ Each command reads one document and writes at most one file.
 | `-o`, `--out <file>` | `export`, `render`, `save`                                  | Where to write. Its extension names the format. Required for `export` and `save`; `render` writes `<input-name>_page_<n>.png` without it. An existing file is overwritten. |
 | `-p`, `--page <n>`   | `render`                                                    | The page to render, counting from 1. Default 1.                                                                                                                            |
 | `-s`, `--scale <s>`  | `render`, to a PNG                                          | Output pixels per point: 1 is 72 DPI, 2 is 144 DPI. Default 1.                                                                                                             |
+| `--layout <pages>`   | A presentation, with `export`, `render` or `page-count`     | What its pages are: `slides`, or `notes-pages`, each slide with its notes under it. Default `slides`.                                                                      |
 | `--paper <size>`     | A project schedule, with `export`, `render` or `page-count` | The paper it prints on: `letter`, `tabloid`, `a4` or `a3`. Default `letter`.                                                                                               |
 | `--password <p>`     | Every command                                               | The password of a protected Word, PowerPoint, Excel or OpenDocument file, or a protected PDF's user or owner password.                                                     |
 | `--delimiter <c>`    | A `.csv`, in or out                                         | The character a CSV's fields are split by: the input's, which is otherwise detected, and for `save` to a `.csv`, the one written.                                          |
@@ -101,6 +102,12 @@ udoc export data.csv --out data.pdf
 ```
 
 A workbook or CSV prints every worksheet on paper, as Excel's Page Layout view lays it out: its print area, page breaks, and scaling. `udoc export` has printed workbooks and CSV files since v0.8.10.
+
+A presentation exports its slides, or with `--layout notes-pages` a page for each slide with its notes under it. `page-count` and `render` take `--layout` too.
+
+```sh
+udoc export slides.pptx --layout notes-pages --out notes.pdf
+```
 
 A project schedule (MPP, XER, or Microsoft Project or Primavera P6 XML) prints its task table beside its Gantt chart on landscape pages, with the whole timescale fitted to one page wide. The paper is US Letter, or what `--paper` names: `letter`, `tabloid`, `a4` or `a3`. `page-count` and `render` use the same pages, and take `--paper` too.
 

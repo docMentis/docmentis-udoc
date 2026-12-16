@@ -1,11 +1,11 @@
 # UI Pages and Printing
 
-**Designed, not built.**
+**Step 1 is built: the rule for every doc type, `setPrintSetup`, and a deck's
+notes pages on paper. Project's Page Layout view, a worksheet's paper in Node
+and handouts are designed.**
 
 Which pages each call of the viewer, the editor and the Node hosts means, and
-which pages go on paper. Today each call picks them its own way: `pageCount`
-counts the pages on screen while `renderPage` draws the first plane's, and
-`print` in Word's Pageless view prints one page of many.
+which pages go on paper.
 
 ## The rule
 
@@ -57,10 +57,10 @@ what prints, not what shows.
 
 ## The calls
 
-- **`renderPage` draws a grid's used area**, as `exportPageToBytes` does. Today
-  it rejects, as the whole grid is too large for an image.
+- **`renderPage` draws a grid's used area**, as `exportPageToBytes` does: the
+  whole grid is too large for an image.
 - **`print` waits for fonts** as the exports do, so it and a PDF break pages
-  alike. Today it doesn't wait.
+  alike (`composeSettled` in `shell.ts`).
 - **`print`'s `pages` count the print plane's pages.** That is `pageCount` while
   the paper is on screen. An index past the last rejects with the count.
 - **`printPageCount` isn't public.** The print dialog is what needs it.
@@ -125,19 +125,20 @@ type is ignored:
 
 ## Node hosts
 
-Nothing is on screen, so a session opens with its print plane as the current
-one, and its page calls follow the same rule. Markdown, which opens pageless in
-a browser, has its pages here.
+Nothing is on screen, so the page calls are the print plane's: the session's
+viewer goes to it for each request, and back after (`onPages` in udoc-node's
+`worker.ts`). Markdown, which opens pageless in a browser, has its pages here.
 
 `pageCount`, `exportPageToBytes` and `exportToBytes` keep taking the setup as an
-option, as the CLI and the server do `--paper` and `?paper=`, and a deck's
-`layout` and `slidesPerPage` join it. Requests to a server share one session, so
+option, a deck's `layout` and a schedule's `paper`, as the CLI does `--layout`
+and `--paper` and the server `?layout=` and `?paper=`. `slidesPerPage` joins them
+with handouts. Requests to a server share one session, so
 each has to carry its own, and its pages are those of the plane its setup prints.
 
 A workbook stays on its first sheet's grid until a worksheet's paper has a plane.
 After that, `udoc` and the server draw its pages as paper, not its used area.
 
-## What a host will notice
+## What a host notices
 
 - In Pageless view, `renderPage(0)` draws the one tall page, not the first
   printed page. A bitmap or PNG holds 65,535 pixels a side, so a long document
@@ -149,9 +150,9 @@ After that, `udoc` and the server draw its pages as paper, not its used area.
 
 ## Steps
 
-1. **The rule**, for every doc type, and `setPrintSetup` in place of the options
-   on each call, before those are released. A deck prints its slides or its notes
-   pages. Excel goes on switching a sheet to paper and back to print it.
+1. **Built: the rule**, for every doc type, and `setPrintSetup`, with no option on
+   a call in the browser. A deck prints its slides or its notes pages. Excel goes
+   on switching a sheet to paper and back to print it.
 2. **Project's Page Layout view.**
 3. **A worksheet's paper plane**, and Node's workbooks on paper.
 4. **Handouts.**

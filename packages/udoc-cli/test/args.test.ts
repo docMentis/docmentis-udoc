@@ -78,10 +78,17 @@ test("page-count takes the one document it counts", () => {
 });
 
 test("--paper names what a schedule's pages are laid out on", () => {
-    const paperOf = (argv: string[]) => (parseInvocation(argv) as { paper?: string }).paper;
+    const paperOf = (argv: string[]) => (parseInvocation(argv) as { print?: { paper?: string } }).print?.paper;
     assert.equal(paperOf(["export", "a.mpp", "-o", "a.pdf", "--paper", "a4"]), "a4");
     assert.equal(paperOf(["render", "a.mpp", "--paper", "A3"]), "a3");
     assert.equal(paperOf(["page-count", "a.mpp", "--paper", "tabloid"]), "tabloid");
+});
+
+test("--layout names what of a deck its pages are", () => {
+    const printOf = (argv: string[]) => (parseInvocation(argv) as { print?: object }).print;
+    assert.deepEqual(printOf(["export", "a.pptx", "-o", "a.pdf", "--layout", "notes-pages"]), { layout: "notesPages" });
+    assert.deepEqual(printOf(["render", "a.pptx", "--layout", "slides"]), { layout: "slides" });
+    assert.equal(printOf(["page-count", "a.pptx"]), undefined);
 });
 
 test("what can't be run is a usage error", () => {
@@ -114,6 +121,8 @@ test("what can't be run is a usage error", () => {
         ["save", "a.pdf", "-o", "b.pdf", "--page", "2"],
         ["save", "a.mpp", "-o", "b.mpp", "--paper", "a4"],
         ["export", "a.mpp", "-o", "a.pdf", "--paper", "b5"],
+        ["save", "a.pptx", "-o", "b.pptx", "--layout", "slides"],
+        ["export", "a.pptx", "-o", "a.pdf", "--layout", "handouts"],
     ]) {
         assert.throws(() => parseInvocation(argv), UsageError, JSON.stringify(argv));
     }

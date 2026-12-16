@@ -308,12 +308,14 @@ export class UDocSession {
     }
 
     /**
-     * How many pages the document's primary plane has: a workbook's first
-     * sheet, and for a project schedule, the pages it prints on, as `setup`
-     * lays them out.
+     * How many pages the document prints on, as `setup` has them: a deck's
+     * slides, or its notes pages with `layout: "notesPages"`, and a project
+     * schedule's sheets of paper. Of a workbook, how many its first sheet
+     * shows: one, its whole grid, or its pages of paper if it was saved in Page
+     * Layout view.
      *
-     * A page is known only once it is composed, so this composes the whole
-     * plane — for a long flowing document, the cost of laying out all of it.
+     * A page is known only once it is composed, so this composes them all —
+     * for a long flowing document, the cost of laying out all of it.
      * Once paid it is not paid again: asking twice, or rendering any page
      * after, reuses the composed pages. Rejects when a page fails to compose,
      * since the count is then unknown.
@@ -447,22 +449,22 @@ export class UDocSession {
     }
 
     /**
-     * Export the whole document as `format`, `"pdf"` — a rendering of its
-     * laid-out pages, fixed and one-way. A spreadsheet prints: every sheet
-     * goes in, a worksheet on paper as Excel's Page Layout view lays it out;
-     * and so does a schedule, its table beside its Gantt on sheets of paper, as
-     * `setup` lays them out.
+     * Export the whole document as `format`, `"pdf"` — a rendering of the
+     * pages it prints on, fixed and one-way: a deck's slides, or its notes pages
+     * with `layout: "notesPages"`; every sheet of a workbook, a worksheet on
+     * paper as Excel's Page Layout view lays it out; and a schedule's table
+     * beside its Gantt, on the `paper` that `setup` names.
      */
     exportToBytes(format: ExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
         return this.#call((id) => ({ id, type: "exportToBytes", format, print: setup }));
     }
 
     /**
-     * Export page `index` (0-based) of the document's primary plane as
-     * `format`: `{ png: { scale } }`, where `scale` is output pixels per
-     * document point (`1` is 72 DPI), or `"svg"`, an SVG document sized in
-     * points. A schedule's pages are the sheets of paper it prints on, as
-     * `setup` lays them out.
+     * Export page `index` (0-based) as `format`: `{ png: { scale } }`, where
+     * `scale` is output pixels per document point (`1` is 72 DPI), or `"svg"`,
+     * an SVG document sized in points. It's one of those {@link pageCount}
+     * counts by the same `setup`; a worksheet's whole grid exports the part of
+     * it in use.
      *
      * Composes the document through that page first — not past it. Rejects
      * `notFound` when the document turns out to have fewer pages; its message

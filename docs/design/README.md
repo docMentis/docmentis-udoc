@@ -37,12 +37,12 @@ the packages here call through — is documented with the engine, not here.
   sideways on its own, Ctrl+wheel zooming the timescale about the pointer,
   where the Gantt opens, the column and timescale bands, and the View tab's
   Baseline, which keeps the dates in view as a baseline widens the timescale.
-- [UI Pages and Printing](ui-pages-and-printing.md) — **designed, not built**:
-  which pages each call means: the page calls the plane on screen, `print` and a
-  PDF the print plane, with no option for a plane or a view; project's Page
-  Layout view; the one print setup a document has, which picks a schedule's paper
-  and whether a deck prints slides, notes pages or handouts; where Node hosts open
-  a document; what a host will notice, and the steps.
+- [UI Pages and Printing](ui-pages-and-printing.md) — which pages each
+  call means: the page calls the plane on screen, `print` and a PDF the print
+  plane, with no option for a plane or a view; the one print setup a document has,
+  which picks a schedule's paper and whether a deck prints slides or notes pages;
+  the pages Node hosts take, and what a host notices (**built**); and project's
+  Page Layout view and a deck's handouts (**designed**).
 - [UI Background Work](ui-background-work.md) — how the engine worker fits
   compose-ahead, thumbnails, a workbook's other sheets and web fonts around the
   reader: a lane of requests ahead of prioritized background tasks, each handing

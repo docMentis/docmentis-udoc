@@ -56,12 +56,12 @@ async function render({
     scale,
     out,
     format,
-    paper,
+    print,
 }: RenderInvocation): Promise<void> {
     const session = await open(input, password, delimiter);
     try {
         const bytes = await session
-            .exportPageToBytes(page - 1, format === "svg" ? "svg" : { png: { scale } }, { paper })
+            .exportPageToBytes(page - 1, format === "svg" ? "svg" : { png: { scale } }, print)
             .catch((error: unknown) => {
                 // The engine counts pages from 0 and says only how many there
                 // are; the address is ours to word, in the user's numbering.
@@ -77,10 +77,10 @@ async function render({
     }
 }
 
-async function exportDocument({ input, password, delimiter, out, format, paper }: ExportInvocation): Promise<void> {
+async function exportDocument({ input, password, delimiter, out, format, print }: ExportInvocation): Promise<void> {
     const session = await open(input, password, delimiter);
     try {
-        const bytes = await session.exportToBytes(format, { paper });
+        const bytes = await session.exportToBytes(format, print);
         await fileIo(writeFile(out, bytes));
         console.log(`Exported → ${out} (${bytes.length} bytes)`);
     } finally {
@@ -109,10 +109,10 @@ async function save({ input, password, delimiter, out, format, outDelimiter }: S
     }
 }
 
-async function pageCount({ input, password, delimiter, paper }: PageCountInvocation): Promise<void> {
+async function pageCount({ input, password, delimiter, print }: PageCountInvocation): Promise<void> {
     const session = await open(input, password, delimiter);
     try {
-        console.log(await session.pageCount({ paper }));
+        console.log(await session.pageCount(print));
     } finally {
         await session.close();
     }

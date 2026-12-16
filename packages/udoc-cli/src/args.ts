@@ -5,8 +5,8 @@
 import { basename, extname } from "node:path";
 import { parseArgs } from "node:util";
 
-import { PAPERS, savedFormat } from "@docmentis/udoc-node/internal";
-import type { ExportFormat, FileFormat, ProjectPaper } from "@docmentis/udoc-node";
+import { PAPERS, PRINT_LAYOUTS, savedFormat } from "@docmentis/udoc-node/internal";
+import type { ExportFormat, FileFormat, PrintSetup } from "@docmentis/udoc-node";
 
 export const USAGE = `Usage: udoc render <input> [--page <n>] [--scale <s>] [--out <file.png|file.svg>]
        udoc export <input> --out <file.pdf>
@@ -39,6 +39,10 @@ Options (save):
   -o, --out <file>  where to write it; its extension names the format
 
 Options (render, export, page-count):
+      --layout <pages>
+                    what of a presentation its pages are: slides, or
+                    notes-pages, each slide with its notes (default slides);
+                    any other document ignores it
       --paper <size>
                     the paper a project schedule prints on, on its side:
                     letter, tabloid, a4 or a3 (default letter); any other
@@ -85,8 +89,8 @@ interface OpenInvocation {
 
 /** What every command that lays a document out on pages takes. */
 interface PagesInvocation extends OpenInvocation {
-    /** The paper a schedule prints on. */
-    paper?: ProjectPaper;
+    /** How a deck's or a schedule's pages go on paper. */
+    print?: PrintSetup;
 }
 
 export interface PageCountInvocation extends PagesInvocation {
@@ -138,6 +142,7 @@ export function parseInvocation(argv: readonly string[]): Invocation {
                 page: { type: "string", short: "p" },
                 scale: { type: "string", short: "s" },
                 out: { type: "string", short: "o" },
+                layout: { type: "string" },
                 paper: { type: "string" },
                 password: { type: "string" },
                 delimiter: { type: "string" },
@@ -154,7 +159,11 @@ export function parseInvocation(argv: readonly string[]): Invocation {
 
     const [command, ...operands] = positionals;
     const password = values.password !== undefined ? { password: values.password } : {};
-    const paper = values.paper !== undefined ? { paper: paperOf(values.paper) } : {};
+    const setup: PrintSetup = {
+        ...(values.layout !== undefined ? { layout: layoutOf(values.layout) } : {}),
+        ...(values.paper !== undefined ? { paper: paperOf(values.paper) } : {}),
+    };
+    const print = Object.keys(setup).length > 0 ? { print: setup } : {};
     const { delimiter } = values;
     /** `--delimiter` for `input`, which takes one only as a CSV. */
     const inputDelimiter = (input: string) => {
@@ -180,7 +189,7 @@ export function parseInvocation(argv: readonly string[]): Invocation {
                 scale,
                 out,
                 format,
-                ...paper,
+                ...print,
                 ...password,
                 ...inputDelimiter(input),
             };
@@ -200,7 +209,7 @@ export function parseInvocation(argv: readonly string[]): Invocation {
                 input,
                 out: values.out,
                 format: "pdf",
-                ...paper,
+                ...print,
                 ...password,
                 ...inputDelimiter(input),
             };
@@ -210,7 +219,9 @@ export function parseInvocation(argv: readonly string[]): Invocation {
             if (values.page !== undefined || values.scale !== undefined) {
                 throw new UsageError("--page and --scale are for render");
             }
-            if (values.paper !== undefined) throw new UsageError("--paper is for render, export and page-count");
+            if (values.layout !== undefined || values.paper !== undefined) {
+                throw new UsageError("--layout and --paper are for render, export and page-count");
+            }
             if (values.out === undefined) throw new UsageError("save needs --out, whose extension names the format");
             const input = operands[0]!;
             const format = saveFormatOf(values.out);
@@ -235,7 +246,7 @@ export function parseInvocation(argv: readonly string[]): Invocation {
                 throw new UsageError("--page, --scale and --out are for render");
             }
             const input = operands[0]!;
-            return { command: "page-count", input, ...paper, ...password, ...inputDelimiter(input) };
+            return { command: "page-count", input, ...print, ...password, ...inputDelimiter(input) };
         }
         default:
             throw new UsageError(`unknown command ${JSON.stringify(command)}`);
@@ -264,7 +275,19 @@ function scaleOf(value: string | undefined): number {
     return scale;
 }
 
-function paperOf(value: string): ProjectPaper {
+/** The print layout `--layout` names, its words joined by a dash as options' are. */
+function layoutOf(value: string): NonNullable<PrintSetup["layout"]> {
+    const named = (layout: string) => layout.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    const layout = PRINT_LAYOUTS.find((known) => named(known) === value.toLowerCase());
+    if (layout === undefined) {
+        throw new UsageError(
+            `--layout takes one of ${PRINT_LAYOUTS.map(named).join(", ")}, got ${JSON.stringify(value)}`,
+        );
+    }
+    return layout;
+}
+
+function paperOf(value: string): NonNullable<PrintSetup["paper"]> {
     const paper = PAPERS.find((known) => known === value.toLowerCase());
     if (paper === undefined) {
         throw new UsageError(`--paper takes one of ${PAPERS.join(", ")}, got ${JSON.stringify(value)}`);

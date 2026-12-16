@@ -130,21 +130,20 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 // An encrypted OOXML package tells its doc type and format
                 // only once it is decrypted.
                 return { id, ok: true, result: session.authenticate(request.password) ? openedAs(session) : null };
-            case "pageCount": {
-                const s = opened();
-                layPrintOut(s, request.print);
-                // Nothing is known about a page until it is composed, so the
-                // count is known only once every page is: compose the whole
-                // primary plane. A pass that falls short had a page fail, and
-                // then the count is not known at all.
-                if (!(await updateLayoutSettled(s, WHOLE_DOCUMENT))) {
-                    throw new UDocError(
-                        "malformed",
-                        `the page count is unknown: a page failed to compose after ${s.firstUncomposedPage(VIEWER)} page(s)`,
-                    );
-                }
-                return { id, ok: true, result: s.firstUncomposedPage(VIEWER) };
-            }
+            case "pageCount":
+                return onPages(request.print, async (s) => {
+                    // Nothing is known about a page until it is composed, so
+                    // the count is known only once every page is: compose them
+                    // all. A pass that falls short had a page fail, and then
+                    // the count is not known at all.
+                    if (!(await updateLayoutSettled(s, WHOLE_DOCUMENT))) {
+                        throw new UDocError(
+                            "malformed",
+                            `the page count is unknown: a page failed to compose after ${s.firstUncomposedPage(VIEWER)} page(s)`,
+                        );
+                    }
+                    return { id, ok: true, result: s.firstUncomposedPage(VIEWER) };
+                });
             case "saveToBytes": {
                 const s = opened();
                 // A format the main wasm leaves out saves in its format wasm.
@@ -161,41 +160,42 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
             }
             case "saveToPackage":
                 return { id, ok: true, result: opened().saveToPackage({ version: request.version ?? null }) };
-            case "exportToBytes": {
-                const s = opened();
-                layPrintOut(s, request.print);
-                // Every page goes in: compose them all, their fonts filled, so
-                // none is drawn in the stand-in a font still on order is.
-                await updateLayoutSettled(s, WHOLE_DOCUMENT);
-                return { id, ok: true, result: s.exportToBytes(request.format) };
-            }
+            case "exportToBytes":
+                return onPages(request.print, async (s) => {
+                    // Every page goes in: compose them all, their fonts filled,
+                    // so none is drawn in the stand-in a font still on order is.
+                    // The export composes a workbook's other sheets itself,
+                    // whose fonts may be new.
+                    await updateLayoutSettled(s, WHOLE_DOCUMENT);
+                    return { id, ok: true, result: await settled(s, () => s.exportToBytes(request.format)) };
+                });
             case "setWatermarks":
                 // Its fonts are fetched as the export that needs them composes.
                 opened().setWatermarks(request.watermarks);
                 return { id, ok: true, result: undefined };
-            case "exportPageToBytes": {
-                const s = opened();
-                layPrintOut(s, request.print);
-                // A page is known only once composed, so compose through the
-                // one asked for — not the whole document. If the pass finishes
-                // the document short of it, the page doesn't exist.
-                const complete = await updateLayoutSettled(s, request.index);
-                const count = s.firstUncomposedPage(VIEWER);
-                if (request.index >= count) {
-                    if (complete) {
-                        // Says what the document has, not which page was asked
-                        // for: a host numbers pages its own way (the CLI from
-                        // 1) and words the address itself.
-                        const message = `the document has ${count} page(s)`;
-                        return { id, ok: false, failure: { code: "notFound", message } };
+            case "exportPageToBytes":
+                return onPages(request.print, async (s) => {
+                    // A page is known only once composed, so compose through
+                    // the one asked for — not the whole document. If the pass
+                    // finishes the document short of it, the page doesn't exist.
+                    const complete = await updateLayoutSettled(s, request.index);
+                    const count = s.firstUncomposedPage(VIEWER);
+                    if (request.index >= count) {
+                        if (complete) {
+                            // Says what the document has, not which page was
+                            // asked for: a host numbers pages its own way (the
+                            // CLI from 1) and words the address itself.
+                            const message = `the document has ${count} page(s)`;
+                            return { id, ok: false, failure: { code: "notFound", message } };
+                        }
+                        throw new UDocError(
+                            "malformed",
+                            `page index ${request.index} is not composed: the document composed ${count} page(s)`,
+                        );
                     }
-                    throw new UDocError(
-                        "malformed",
-                        `page index ${request.index} is not composed: the document composed ${count} page(s)`,
-                    );
-                }
-                return { id, ok: true, result: s.exportPageToBytes(pagePlane(s), request.index, request.format) };
-            }
+                    const plane = s.currentPlane(VIEWER);
+                    return { id, ok: true, result: s.exportPageToBytes(plane, request.index, request.format) };
+                });
             case "snapshot":
                 return { id, ok: true, result: opened().snapshot() };
             case "cutLog":
@@ -311,28 +311,35 @@ function registerHostFonts(s: WasmSession): void {
 }
 
 /**
- * Compose through page `index`, then fill every font order the composing
- * placed, and the countries a region map asked for, and compose again, until
- * none is left — so what a call answers with is drawn in the document's fonts,
- * never in the stand-in a font still on order is drawn in, and its maps with
- * their countries. Whether the document composed to its end, as `updateLayout`
- * says it.
+ * Compose through page `index`, {@link settled}. Whether the document composed
+ * to its end, as `updateLayout` says it.
+ */
+function updateLayoutSettled(s: WasmSession, index: number): Promise<boolean> {
+    return settled(s, () => s.updateLayout(VIEWER, { pages: { start: 0, limit: index } }));
+}
+
+/**
+ * Run `compose`, then fill every font order its composing placed, and the
+ * countries a region map asked for, and run it again, until none is left — so
+ * what a call answers with is drawn in the document's fonts, never in the
+ * stand-in a font still on order is drawn in, and its maps with their
+ * countries. Resolves with what the last run returned.
  *
  * It ends: each settled order installs its font or retires its characters from
  * that vendor — putting the next one on order — a family's chain of vendors is
  * finite, and the countries are asked for once.
  */
-async function updateLayoutSettled(s: WasmSession, index: number): Promise<boolean> {
-    let complete = s.updateLayout(VIEWER, { pages: { start: 0, limit: index } });
+async function settled<T>(s: WasmSession, compose: () => T): Promise<T> {
+    let composed = compose();
     for (;;) {
         const orders = takeOrders(s);
-        if (orders === undefined) return complete;
+        if (orders === undefined) return composed;
         // A round of nothing but refusals installed nothing, so there is
         // nothing to compose again; the next vendors are already on order.
         if (!installOrders(s, await fetchOrders(orders))) continue;
         // Re-shaping can move page breaks, so the page asked for may sit
         // beyond what is composed now.
-        complete = s.updateLayout(VIEWER, { pages: { start: 0, limit: index } });
+        composed = compose();
     }
 }
 
@@ -472,24 +479,31 @@ function settleFontFile(answer: FontFileAnswer): void {
 }
 
 /**
- * The plane whose pages `s`'s document is counted and exported by: the primary
- * one, the deck for a presentation; or the sheets of paper a schedule prints
- * on, its Gantt fitted across one, as its table and Gantt have no pages.
+ * Run `job`, a request's, with the viewer on the pages the open document prints
+ * on by `setup`, a workbook's being its first sheet's, and back on what it
+ * showed after, which the agent's tools take as what it shows.
  */
-function pagePlane(s: WasmSession): number {
-    return s.docType() === "project" ? 2 : 0;
-}
-
-/** Lay the sheets of paper `s`'s schedule prints on out by `setup`, for the request carrying it. */
-function layPrintOut(s: WasmSession, { paper = "letter" }: PrintSetup = {}): void {
-    if (s.docType() === "project") s.project.setPrintSetup({ paper, timescale: "fitted" });
+async function onPages<T>(
+    { layout = "slides", paper = "letter" }: PrintSetup = {},
+    job: (s: WasmSession) => Promise<T>,
+): Promise<T> {
+    const s = opened();
+    const docType = s.docType();
+    if (docType === "presentation") s.presentation.setPrintSetup({ layout });
+    else if (docType === "project") s.project.setPrintSetup({ paper, timescale: "fitted" });
+    const shown = s.currentPlane(VIEWER);
+    const pages = s.printPlane(0);
+    if (pages !== shown) s.goToPlane(VIEWER, pages);
+    try {
+        return await job(s);
+    } finally {
+        if (pages !== shown) s.goToPlane(VIEWER, shown);
+    }
 }
 
 /** What `s`, just opened, opened as. */
 function openedAs(s: WasmSession): Opened {
     const docType = s.docType();
-    // So the layout passes compose a schedule's sheets.
-    if (docType === "project") s.goToPlane(VIEWER, pagePlane(s));
     const needsPassword = s.needsPassword();
     if (docType === undefined && !needsPassword) {
         throw new UDocError("internal", "the document opened, but its doc type is unknown");

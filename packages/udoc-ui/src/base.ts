@@ -8,7 +8,15 @@ import { mountUIShell } from "./app/shell.js";
 import type { UIShell } from "./app/shell.js";
 import type { RemoteCheckpointResponse } from "./app/remote.js";
 import type { AnnotationPatch } from "./app/annotation-patch.js";
-import { pageStep, renderZoom, revisionDisplayOf, sheetViewOf, viewDpi, wordprocessingViewOf } from "./app/state.js";
+import {
+    pageStep,
+    renderZoom,
+    revisionDisplayOf,
+    sheetViewOf,
+    viewDpi,
+    viewOfPlane,
+    wordprocessingViewOf,
+} from "./app/state.js";
 import { showsPage } from "./app/page-subset.js";
 import type {
     PanelTab,
@@ -351,9 +359,8 @@ export interface UDocOptions {
     extensionDocuments?: readonly ExtensionDocument[];
 }
 
-/** Options for {@link UDocBase.renderPage}, with how a schedule is laid out on
- *  paper. Every field is optional; each says its default. */
-export interface RenderPageOptions extends PrintSetup {
+/** Options for {@link UDocBase.renderPage}. Every field is optional; each says its default. */
+export interface RenderPageOptions {
     /** Image pixels per document point: `1` renders at 72 DPI, `2` at 144.
      *  Default `1`. */
     scale?: number;
@@ -1370,10 +1377,12 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /** The error `call` fails with for page `page`, one of the document's the
-     *  host left out of {@link pageSubset}; null for any other page. */
+     *  host left out of {@link pageSubset}; null for any other page, as a page
+     *  of a deck's Slide Master view, which the set says nothing of. */
     #leftOut(call: string, page: number): Error | null {
-        const { pageSubset, pageCount } = this.shell.getState();
+        const { pageSubset, pageCount, planeKinds, currentPlane } = this.shell.getState();
         if (!Number.isInteger(page) || page < 0 || page >= pageCount || showsPage(pageSubset, page)) return null;
+        if (viewOfPlane(planeKinds, currentPlane) === "slideMaster") return null;
         return new Error(`${call}: page ${page} is not one the document shows`);
     }
 
@@ -1578,13 +1587,14 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * showing only some of its pages ({@link setPageSubset}) prints those,
      * and every page means every page shown.
      *
-     * A workbook prints its current sheet, as Excel prints the active sheet:
-     * on the pages its Page Layout view shows, whichever view it is shown in,
-     * so `options.pages` counts those pages. A schedule prints its table
-     * beside its Gantt on sheets of paper, with the columns, rows, formats and
-     * baseline it shows, each sheet with its titles and timescale:
-     * `options.paper` sizes them, the dialog opening on US Letter or A4 by the
-     * browser's language, and `options.timescale` spreads the Gantt over them. {@link printPageCount} counts the pages.
+     * It prints the pages the document goes on paper as, whichever view shows
+     * it, and `options.pages` counts those: a Word document's pages, a deck's
+     * slides or its notes pages, a schedule's sheets of paper, its table beside
+     * its Gantt, with the columns, rows, formats and baseline it shows, and for a
+     * workbook, the pages the Page Layout view of its current sheet shows, as
+     * Excel prints the active sheet. {@link setPrintSetup} picks what isn't in
+     * the file. The fonts the document names are fetched first, so none is
+     * drawn in a stand-in.
      *
      * Every page of a PDF at `"standard"` quality prints as the PDF itself,
      * saved as {@link download} saves it, through the browser's own viewer —
@@ -1600,60 +1610,68 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
-     * How many pages {@link print} prints of the open document, as it now
-     * shows: what `options.pages` counts. Those of a workbook's current sheet,
-     * a schedule's sheets of paper, as `setup` lays them out, or else the
-     * document's pages, each of them composed to count them. Rejects with no
-     * document open.
+     * Have the open document go on paper as `setup` says: whether a deck prints
+     * its slides or its notes pages, and the paper a schedule prints on, with how
+     * its Gantt is spread over it. A field left out stays as it is, and one of
+     * another doc type does nothing.
+     *
+     * {@link print} and a PDF of {@link exportToBytes} read it, and so does the
+     * print dialog, where a pick sets it as this does, though the print is
+     * cancelled. Nothing on screen changes, and nothing is saved with the
+     * document: each opens with {@link PrintSetup}'s defaults. Rejects with no
+     * document open, or for a value the doc type doesn't know.
      */
-    printPageCount(setup?: PrintSetup): Promise<number> {
-        return this.shell.printPageCount(setup);
+    setPrintSetup(setup: PrintSetup): Promise<void> {
+        return this.shell.setPrintSetup(setup);
     }
 
     /**
      * Render page `page` — a 0-based index, as {@link goToPage} takes it — to an
      * image, as the document now stands, at {@link RenderPageOptions}'
      * `scale`. It renders off the viewport, so nothing on screen changes; a
-     * page not yet composed is composed first. A schedule's pages are the
-     * sheets of paper it prints on, as the options lay them out, and as many as
-     * {@link printPageCount} says of the same. Rejects with no document open, one without
-     * pages (a spreadsheet), or a page past its last.
+     * page not yet composed is composed first.
+     *
+     * The page is one of those on screen, which {@link pageCount} counts: in a
+     * deck's Notes Page or Slide Master view, that view's; of a workbook, the
+     * current sheet's, whose grid draws the part of it in use; of a schedule, its
+     * table. A Word document's Pageless view is one page as tall as its text,
+     * which can be too tall for an image, of 65,535 pixels at the most: show its
+     * pages first ({@link setWordprocessingView}). Rejects with no document open,
+     * one without pages, or a page past its last.
      */
     renderPage(page: number, options: RenderPageOptions = {}): Promise<ImageBitmap> {
         const left = this.#leftOut("renderPage", page);
         if (left) return Promise.reject(left);
-        return this.shell.renderPage(page, options.scale ?? 1, options);
+        return this.shell.renderPage(page, options.scale ?? 1);
     }
 
     /**
-     * Export the open document as `format`, `"pdf"` — a rendering of its
-     * laid-out pages as the document now stands, fixed and one-way, unlike
-     * {@link saveToBytes}, whose bytes reopen as the same document. Every page
-     * is composed first, and the fonts it names fetched, so none is drawn in a
-     * stand-in. A spreadsheet prints: every sheet goes in, a worksheet on paper
-     * as Excel's Page Layout view lays it out; and so does a schedule, its
-     * table beside its Gantt on sheets of paper, as `setup` lays them out.
-     * Rejects with no document open.
+     * Export the open document as `format`, `"pdf"` — a rendering of it as the
+     * document now stands, fixed and one-way, unlike {@link saveToBytes}, whose
+     * bytes reopen as the same document. Its pages are those {@link print}
+     * prints, as {@link setPrintSetup} has them, whichever view shows it, but for
+     * a workbook, where every sheet goes in. Every page is composed first, and
+     * the fonts it names fetched, so none is drawn in a stand-in. Rejects with no
+     * document open.
      */
-    exportToBytes(format: ExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
-        return this.shell.exportToBytes(format, setup);
+    exportToBytes(format: ExportFormat): Promise<Uint8Array> {
+        return this.shell.exportToBytes(format);
     }
 
     /**
-     * Export page `page` — a 0-based index, as {@link goToPage} takes it — as
-     * the document now stands, as `format`: `{ png: { scale } }`, the bytes of
-     * a PNG at `scale` image pixels per point (`1` is 72 DPI), or `"svg"`, an
-     * SVG document sized in points. Like {@link renderPage}, it renders off the
-     * viewport, and composes a page not yet composed first; unlike it, it
-     * fetches the fonts the page names first, so none is drawn in a stand-in. A
-     * schedule's pages are those {@link renderPage} renders, laid out by `setup`.
-     * Rejects with no document open, a page past its last, or a `scale` that
-     * isn't a positive number.
+     * Export page `page` as the document now stands, as `format`:
+     * `{ png: { scale } }`, the bytes of a PNG at `scale` image pixels per point
+     * (`1` is 72 DPI), or `"svg"`, an SVG document sized in points. The page is
+     * one of those on screen, as {@link renderPage}'s is, and like it, this
+     * renders off the viewport, and composes a page not yet composed first;
+     * unlike it, it fetches the fonts the page names first, so none is drawn in a
+     * stand-in. Rejects with no document open, a page past its last, or a
+     * `scale` that isn't a positive number.
      */
-    exportPageToBytes(page: number, format: PageExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
+    exportPageToBytes(page: number, format: PageExportFormat): Promise<Uint8Array> {
         const left = this.#leftOut("exportPageToBytes", page);
         if (left) return Promise.reject(left);
-        return this.shell.exportPageToBytes(page, format, setup);
+        return this.shell.exportPageToBytes(page, format);
     }
 
     /**
@@ -2327,12 +2345,13 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
-     * The open document's page count: its total where the engine knows it up
-     * front (a PDF, a presentation), else the pages composed so far — not the
-     * document's total until composing finishes, so it grows as pages compose
-     * ahead. `0` with no document open, or for a doc type without pages. A
-     * schedule shows as one; {@link printPageCount} counts the sheets of paper
-     * it prints on.
+     * How many pages the open document has in the view that shows it: its total
+     * where the engine knows it up front (a PDF, a presentation), else the
+     * pages composed so far — not the document's total until composing
+     * finishes, so it grows as pages compose ahead. `0` with no document open,
+     * or for a doc type without pages. A Word document's Pageless view, a
+     * worksheet's grid and a schedule's table are each one page, however many
+     * they print on.
      */
     get pageCount(): number {
         return this.shell.getState().pageCount;

@@ -67,6 +67,7 @@ import type {
     TextCharacterPropertyKey,
     TextParagraphProperties,
     TextParagraphPropertyKey,
+    PresentationPrintSetup,
     ProjectCostFormat,
     ProjectPrintSetup,
     TaskDurationUnit,
@@ -2606,27 +2607,19 @@ export interface SaveToPackageRequest {
 }
 
 /**
- * Export the open document as `format` — a rendering of its laid-out pages,
+ * Export the open document as `format` — a rendering of the pages it prints on,
  * fixed and one-way. Replies with the bytes (an `ArrayBuffer`).
  */
-export interface ExportToBytesRequest extends PrintSetupRequest {
+export interface ExportToBytesRequest {
     type: "exportToBytes";
     format: ExportFormat;
-}
-
-/**
- * What a request that reads the sheets of paper a schedule prints on carries:
- * how they're laid out, for it alone. Absent for any other document.
- */
-export interface PrintSetupRequest {
-    print?: ProjectPrintSetup | undefined;
 }
 
 /**
  * Export page `index` (0-based) on `plane` as `format`, the page composed
  * already. Replies with the bytes (an `ArrayBuffer`).
  */
-export interface ExportPageToBytesRequest extends PrintSetupRequest {
+export interface ExportPageToBytesRequest {
     type: "exportPageToBytes";
     plane: number;
     index: number;
@@ -2781,23 +2774,41 @@ export interface MergeOpaquePartsRequest {
     data: ArrayBuffer;
 }
 
+/** How the open document prints, each field one doc type's. */
+export type PrintSetup = PresentationPrintSetup & ProjectPrintSetup;
+
 /**
- * Count the pages the sheet on `plane` prints on: a worksheet's Page Layout
- * view's paper, laid out now whichever sheet layout mode it shows, or a
- * chartsheet's one page. The sheet shows as it did after. Or count the sheets
- * of paper a schedule prints on. Replies with the count — what a print offers
- * to choose from.
+ * Have the open document print as `setup` says, each field it leaves out as it
+ * stands. A field of another doc type is kept and prints nothing. Replies with
+ * the {@link PrintSetup} it prints by.
  */
-export interface PrintPageCountRequest extends PrintSetupRequest {
+export interface SetPrintSetupRequest {
+    type: "setPrintSetup";
+    setup: Partial<PrintSetup>;
+}
+
+/** The plane whose pages print what `plane` shows. Replies with it. */
+export interface PrintPlaneRequest {
+    type: "printPlane";
+    plane: number;
+}
+
+/**
+ * Count the pages that print what `plane` shows — its
+ * {@link PrintPlaneRequest}'s, composed now where they aren't yet, a
+ * worksheet's being Page Layout view's paper whichever sheet layout mode it
+ * shows. The document shows as it did after. Replies with the count.
+ */
+export interface PrintPageCountRequest {
     type: "printPageCount";
     plane: number;
 }
 
 /**
- * Rasterize page `index` (0-based) of what the sheet on `plane` prints on —
- * see {@link PrintPageCountRequest} — at `scale` (1.0 == 72 DPI), ephemeral
- * content left out: a workbook's page to print. Replies with a
- * {@link ThumbnailResult} whose pixel buffer is transferred.
+ * Rasterize page `index` (0-based) of those that print what `plane` shows — see
+ * {@link PrintPageCountRequest} — at `scale` (1.0 == 72 DPI), ephemeral content
+ * left out. Replies with a {@link ThumbnailResult} whose pixel buffer is
+ * transferred.
  */
 export interface RenderPrintPageRequest {
     type: "renderPrintPage";
@@ -2808,15 +2819,15 @@ export interface RenderPrintPageRequest {
 
 /**
  * Rasterize page `index` (0-based) to a premultiplied-RGBA8 bitmap at `scale`
- * (output pixels per document point — 1.0 == 72 DPI), now: a one-off preview —
- * a slide layout's, a page to print. An off-viewport CPU raster, wholly
+ * (output pixels per document point — 1.0 == 72 DPI), now: a one-off preview,
+ * such as a slide layout's. An off-viewport CPU raster, wholly
  * separate from the painted frame: a pure read, no document state change and
  * no repaint. Replies with a {@link ThumbnailResult} whose pixel buffer is
  * transferred. The thumbnail strip queues its renders instead
  * ({@link QueueThumbnailRequest}), for the worker to run when the reader leaves
  * it a moment.
  */
-export interface RenderThumbnailRequest extends PrintSetupRequest {
+export interface RenderThumbnailRequest {
     type: "renderThumbnail";
     /** The layout plane to render — `0` is the slide plane; the New-Slide
      *  picker's layout previews are on the slide masters', after the notes
@@ -2824,9 +2835,6 @@ export interface RenderThumbnailRequest extends PrintSetupRequest {
     plane: number;
     index: number;
     scale: number;
-    /** Draw the ephemeral annotations — shown, never saved. Absent draws them;
-     *  a print sends `false`, leaving them out. */
-    ephemeral?: boolean;
 }
 
 /**
@@ -2939,6 +2947,8 @@ export type WorkerRequest =
     | GoToPlaneRequest
     | SetSheetLayoutModeRequest
     | RenderThumbnailRequest
+    | SetPrintSetupRequest
+    | PrintPlaneRequest
     | PrintPageCountRequest
     | RenderPrintPageRequest
     | QueueThumbnailRequest

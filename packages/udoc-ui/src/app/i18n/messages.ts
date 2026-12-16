@@ -1134,6 +1134,12 @@ export interface Messages {
     "print.qualityStandard": string;
     /** High (600 DPI) */
     "print.qualityHigh": string;
+    /** Print Layout — what of a deck prints: its slides or its notes pages */
+    "print.layout": string;
+    /** Full Page Slides — a deck printed one slide to a page */
+    "print.layoutSlides": string;
+    /** Notes Pages — a deck printed as each slide's notes page */
+    "print.layoutNotesPages": string;
     /** Paper Size — what a schedule prints on */
     "print.paperSize": string;
     /** Letter */

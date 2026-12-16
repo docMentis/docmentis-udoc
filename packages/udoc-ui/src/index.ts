@@ -30,7 +30,7 @@ export type { WebpageDocumentOptions } from "./app/webpage-document.js";
 export type { Annotation, AnnotationId, AnnotationKind } from "@docmentis/udoc-wasm";
 export type { AnnotationPatch } from "./app/annotation-patch.js";
 export type { LocalCollaborationServiceOptions } from "./worker/LocalCollaborationService.js";
-export type { PrintOptions, PrintPaper, PrintQuality, PrintSetup, PrintTimescale } from "./app/print.js";
+export type { PrintLayout, PrintOptions, PrintPaper, PrintQuality, PrintSetup, PrintTimescale } from "./app/print.js";
 export type { RemoteCheckpointResponse } from "./app/remote.js";
 export type {
     LeftPanelTab,

@@ -2,7 +2,7 @@
 // each created with `null` for its container, on one document of each kind.
 // A check that gets no answer fails rather than stalls: waiting on a person
 // who isn't there is the way a headless UI goes wrong.
-/* global document, KeyboardEvent, window */
+/* global createImageBitmap, document, KeyboardEvent, window */
 import { UDocEditor } from "@docmentis/udoc-editor";
 import { UDocViewer } from "@docmentis/udoc-viewer";
 
@@ -268,16 +268,56 @@ async function workbook(Class, label) {
     await check(`${label} workbook: exports as a PDF`, async () => {
         expect(startsWith(await ui.exportToBytes("pdf"), "%PDF"), "not a PDF");
     });
-    await check(`${label} workbook: renderPage rejects`, async () => {
-        let rendered = false;
-        await ui.renderPage(0).then(
-            () => (rendered = true),
-            () => {},
-        );
-        expect(!rendered, "renderPage resolved");
+    await check(`${label} workbook: renderPage draws the part of the sheet in use, as an export does`, async () => {
+        // The export waits for the sheet's fonts, so what renders after has them.
+        const png = await ui.exportPageToBytes(0, { png: { scale: 1 } });
+        const exported = await createImageBitmap(new Blob([png]));
+        const { width, height } = await ui.renderPage(0);
+        expect(width === exported.width && height === exported.height, `rendered ${width}x${height}`);
     });
     await check(`${label} workbook: search`, async () => {
         expect((await ui.search("a")).length > 0, "no matches");
+    });
+    ui.destroy();
+}
+
+/** What goes on paper is the document's, whichever view shows it. */
+async function paper(Class, label) {
+    const ui = await Class.create(null);
+    const print = async () => {
+        const printed = new Promise((resolve) => ui.on("document:printed", resolve));
+        await ui.print({ quality: "draft" });
+        return (await printed).pageCount;
+    };
+    const portrait = (page) => page.height > page.width;
+    /** The pages of the PDF the document exports as. */
+    const pdf = async () => {
+        const opened = await Class.create(null);
+        await opened.open(await ui.exportToBytes("pdf"), { filename: "printed.pdf" });
+        const exported = { pageCount: opened.pageCount, portrait: portrait(await opened.renderPage(0)) };
+        opened.destroy();
+        return exported;
+    };
+    await check(`${label} paper: a document shown pageless prints on its pages`, async () => {
+        await ui.open(await read(PAGED[1].path), { filename: "report.docx" });
+        await ui.setWordprocessingView("pageless");
+        const { pageCount } = await pdf();
+        const printed = await print();
+        expect(ui.pageCount === 1, `shown pageless, pageCount is ${ui.pageCount}`);
+        expect(pageCount > 1 && printed === pageCount, `printed ${printed} pages, of the PDF's ${pageCount}`);
+        expect(ui.wordprocessingView === "pageless", `the view is ${ui.wordprocessingView}`);
+    });
+    await check(`${label} paper: a deck prints what its print setup says, and renders what shows`, async () => {
+        await ui.open(await read(PAGED[2].path), { filename: "deck.pptx" });
+        expect(!(await pdf()).portrait, "the slides exported portrait");
+        await ui.setPrintSetup({ layout: "notesPages" });
+        const notes = await pdf();
+        expect(notes.portrait && notes.pageCount === ui.pageCount, `exported ${JSON.stringify(notes)}`);
+        expect(!portrait(await ui.renderPage(0)), "the slide shown rendered portrait");
+        await ui.setPresentationView("notesPage");
+        expect(portrait(await ui.renderPage(0)), "the notes page shown rendered landscape");
+        await rejectsWith(ui.setPrintSetup({ layout: "posters" }), "invalidRequest");
+        expect((await pdf()).portrait, "a value refused changed the setup");
     });
     ui.destroy();
 }
@@ -525,6 +565,7 @@ window.runHeadless = async () => {
     ]) {
         for (const sample of PAGED) await pagedDocument(Class, label, sample);
         await workbook(Class, label);
+        await paper(Class, label);
         await image(Class, label);
         await nobodyToAsk(Class, label);
         await nothingOnThePage(Class, label);

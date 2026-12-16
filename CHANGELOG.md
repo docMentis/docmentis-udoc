@@ -13,11 +13,10 @@ listed once, by package. Its major and minor version are those of the
 - A project schedule prints and exports on paper: landscape pages with its
   task table beside its Gantt chart, under the column titles and the
   timescale, its rows running on down the pages and its whole timescale fitted
-  to one page wide. The paper is US Letter, or with the `paper` option
-  Tabloid, A4 or A3. Each page ends in the schedule's name, the date and its
-  page number. A PDF of a schedule held two pages, the whole table and the
-  whole Gantt chart, each as tall as the schedule. An image of a page shows
-  one of the new pages, where it showed the whole table.
+  to one page wide. The paper is US Letter, Tabloid, A4 or A3. Each page ends
+  in the schedule's name, the date and its page number. A PDF of a schedule
+  held two pages, the whole table and the whole Gantt chart, each as tall as
+  the schedule.
 
 ### udoc-viewer and udoc-editor
 
@@ -27,29 +26,65 @@ listed once, by package. Its major and minor version are those of the
   picked, and without the rows collapsed. The print dialog asks for the Paper
   Size, opening on US Letter or A4 by the browser's language, and for the
   Timescale, which fits it to one page wide or, with As Shown, keeps the Gantt
-  chart's zoom and runs on across pages. `print()`, `renderPage()`,
-  `exportToBytes()` and `exportPageToBytes()` take both as `paper` and
-  `timescale`.
-- `printPageCount()` counts the pages a document prints on, which for a
-  schedule are those `renderPage()`, `exportPageToBytes()` and `print()` number.
-  `pageCount` is still the pages on screen.
+  chart's zoom and runs on across pages.
+- A deck can print its notes pages, each slide with its notes under it: the
+  print dialog's Print Layout picks them or the slides.
+- `setPrintSetup()` sets how the open document goes on paper: a deck's
+  `layout`, `"slides"` or `"notesPages"`, and a schedule's `paper` and
+  `timescale`. `print()` and a PDF of `exportToBytes()` both follow it. A pick in
+  the print dialog sets it too, and stays if the print is cancelled, so a PDF
+  exported next is laid out the same.
 
 #### Changed
 
+- `renderPage()` and `exportPageToBytes()` draw a page of the view on screen,
+  the pages `pageCount` and `currentPage` count. They drew the first view's: a
+  deck's slides in Notes Page and Slide Master views, a Word document's pages in
+  Pageless view, and a workbook's first sheet whichever was shown. To draw a page
+  of another view, show that view first. A Word document's Pageless view is one
+  page, which can be too tall for an image.
+- `renderPage()` draws a worksheet's grid, the part of it in use, as
+  `exportPageToBytes()` does. It rejected.
 - A copy, a checkpoint or a fill that udoc-server's host denies rejects with
   a `UDocError` whose code is `io`, as opening a document it denies does, its
   message giving the HTTP status. A host's own gate that answered
   `forbidden` or `unauthenticated` had that as the code, which is none of
   `UDocErrorCode`'s.
 
+#### Fixed
+
+- A Word document in Pageless view prints every page, and so does a Markdown,
+  HTML, text or email file, which opens in it. It printed one.
+- `print()` waits for the fonts the document names, as a PDF does, so the two
+  break pages alike and nothing prints in a stand-in font. A workbook's PDF waits
+  for those of every sheet, where it waited for the sheet on screen's.
+
 ### udoc-node, udoc-cli and udoc-server
+
+#### Added
+
+- A deck's notes pages, each slide with its notes under it, export, render and
+  count in place of its slides. Ask for them with the `layout` option of
+  `pageCount()`, `exportToBytes()` and `exportPageToBytes()`, `"notesPages"`, with
+  `--layout notes-pages` on the command line, or with `?layout=notesPages` in the
+  server's `layout` routes.
 
 #### Changed
 
-- A schedule's page count is how many pages it prints on, where it was 1. The
-  paper is the `paper` option of `pageCount()`, `exportToBytes()` and
+- A schedule's page count is how many pages it prints on, where it was 1, and an
+  image of a page shows one of them, where it showed the whole table. The paper
+  is the `paper` option of `pageCount()`, `exportToBytes()` and
   `exportPageToBytes()`, `--paper` on the command line, and `?paper=` in the
   server's `layout` routes.
+
+#### Fixed
+
+- A Markdown, HTML, text or email file's page count is the pages its PDF has,
+  where it was 1.
+- A workbook's page count is its first sheet's, as its page images are. It was
+  that of the sheet the workbook was saved on.
+- A workbook's PDF waits for the fonts of every sheet, where it waited for one
+  sheet's, so none is drawn in a stand-in.
 
 ### udoc-server
 

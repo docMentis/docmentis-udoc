@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 
 import { UDocError, isFileFormat } from "@docmentis/udoc-node";
-import { PAPERS } from "@docmentis/udoc-node/internal";
+import { PAPERS, PRINT_LAYOUTS } from "@docmentis/udoc-node/internal";
 import type {
     BindingData,
     FileFormat,
@@ -278,7 +278,7 @@ export function documentRoutes({
     }
 
     /**
-     * `{ pageCount }`, a schedule's the sheets of `?paper=` it prints on. Its own
+     * `{ pageCount }`, as the document prints by `?layout=` and `?paper=`. Its own
      * resource because it can be costly: the first ask composes the whole branch.
      */
     async function pageCount({ params, query }: RouteRequest): Promise<Reply> {
@@ -290,8 +290,8 @@ export function documentRoutes({
     /**
      * Composed page `index`, counting from 0, as a PNG or an SVG, as its
      * extension names. A PNG's `?scale=` is output pixels per point, `1` if
-     * absent; an SVG, sized in points, takes none. A schedule's pages are the
-     * sheets of `?paper=` it prints on.
+     * absent; an SVG, sized in points, takes none. It's one of the pages
+     * `page-count` counts by the same `?layout=` and `?paper=`.
      */
     async function page({ params, query }: RouteRequest): Promise<Reply> {
         const key = keyOf(params);
@@ -314,10 +314,11 @@ export function documentRoutes({
     }
 
     /**
-     * The branch exported as a PDF of its laid-out pages: a rendering, fixed and
-     * one-way, apart from the copy `file.pdf` saves of a PDF. A spreadsheet
-     * prints: every sheet goes in, a worksheet on paper as Excel's Page Layout
-     * view lays it out; and so does a schedule, on sheets of `?paper=`.
+     * The branch exported as a PDF of the pages it prints on: a rendering, fixed
+     * and one-way, apart from the copy `file.pdf` saves of a PDF. Every sheet of
+     * a workbook goes in, a worksheet on paper as Excel's Page Layout view lays
+     * it out; a deck's slides do, or its notes pages, by `?layout=`; and a
+     * schedule, on sheets of `?paper=`.
      */
     async function pages({ params, query }: RouteRequest): Promise<Reply> {
         const setup = printSetupOf(query);
@@ -847,19 +848,21 @@ function scaleOf(value: string | null): number {
     return scale;
 }
 
-/** The paper `query`'s `?paper=` has a schedule print on, the engine's default if absent. */
+/** How `query`'s `?layout=` has a deck print and its `?paper=` a schedule, each the engine's default if absent. */
 function printSetupOf(query: URLSearchParams): PrintSetup {
-    const value = query.get("paper");
-    if (value === null) return {};
-    const paper = PAPERS.find((known) => known === value);
-    if (paper === undefined) {
-        throw new HttpFailure(
-            400,
-            "invalidRequest",
-            `paper must be one of ${PAPERS.join(", ")}, got ${JSON.stringify(value)}`,
-        );
+    return { layout: oneOf(query, "layout", PRINT_LAYOUTS), paper: oneOf(query, "paper", PAPERS) };
+}
+
+/** Which of `known` `query`'s `name` is, `undefined` if absent; refuses any other, `400`. */
+function oneOf<T extends string>(query: URLSearchParams, name: string, known: readonly T[]): T | undefined {
+    const value = query.get(name);
+    if (value === null) return undefined;
+    const one = known.find((each) => each === value);
+    if (one === undefined) {
+        const message = `${name} must be one of ${known.join(", ")}, got ${JSON.stringify(value)}`;
+        throw new HttpFailure(400, "invalidRequest", message);
     }
-    return { paper };
+    return one;
 }
 
 /** The most a fill's data may take, in bytes: far more than any template's values. */

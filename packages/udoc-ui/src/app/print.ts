@@ -6,6 +6,9 @@
 /** How finely a printed page is rendered: 150, 300 or 600 DPI. */
 export type PrintQuality = "draft" | "standard" | "high";
 
+/** What of a deck goes on paper: its slides, one to a page, or each one's notes page. */
+export type PrintLayout = "slides" | "notesPages";
+
 /**
  * How a schedule's Gantt is spread over the paper: its whole timescale fitted
  * across one sheet, `"fitted"`, or at the zoom it shows at, carrying on over
@@ -17,26 +20,27 @@ export type PrintTimescale = "fitted" | "asShown";
 export type PrintPaper = "letter" | "tabloid" | "a4" | "a3";
 
 /**
- * How a schedule is laid out on paper. Every field is optional; each says its
- * default. Any other document ignores it.
+ * How the open document goes on paper, where that is the reader's pick and not
+ * in its file. Every field is one doc type's, and any other document ignores
+ * it; each says what a document opens with.
  */
 export interface PrintSetup {
-    /** The size of the paper, which it prints on on its side. Default `"letter"`. */
+    /** What of a deck prints. Opens at `"slides"`. */
+    layout?: PrintLayout;
+    /** The size of the paper a schedule prints on, on its side. Opens at
+     *  `"letter"` or `"a4"`, by the browser's language. */
     paper?: PrintPaper;
-    /** How its Gantt is spread over the paper. Default `"fitted"`. */
+    /** How a schedule's Gantt is spread over the paper. Opens at `"fitted"`. */
     timescale?: PrintTimescale;
 }
 
 /** Options for `print`. Every field is optional; each says its default. */
-export interface PrintOptions extends PrintSetup {
+export interface PrintOptions {
     /** The pages to print, as 0-based indices, in the order printed. Default every page. */
     pages?: readonly number[];
     /** How finely to render the pages. Default `"standard"`. */
     quality?: PrintQuality;
 }
-
-/** The engine's plane of the sheets of paper a schedule prints on. */
-export const SCHEDULE_PRINT_PLANE = 2;
 
 /** The countries whose paper is US Letter, as CLDR lists them. */
 const LETTER_COUNTRIES = ["BZ", "CA", "CL", "CO", "CR", "GT", "MX", "NI", "PA", "PH", "PR", "SV", "US", "VE"];
