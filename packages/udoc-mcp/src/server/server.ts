@@ -149,6 +149,8 @@ export function createServer(documents: Documents, views: Views, sources: ViewSo
         answer(async () => {
             const info = await opening;
             if (!showsApps(server, context)) return say(info, false);
+            // The client may have its view ask another copy of this server, which is to find the document here.
+            await sources.copies?.announce();
             return { content: say(info, true), _meta: shownAs(views.show(info.document, place)) };
         });
 

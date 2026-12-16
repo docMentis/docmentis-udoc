@@ -161,6 +161,12 @@ export class Views {
         }
     }
 
+    /** Whether what a view asks of is here: its `document`, or the bytes of the `id` it was given for the rest of them. */
+    knows({ document, id }: { document?: string; id?: string }): boolean {
+        if (document !== undefined) return this.#documents.state(document).status !== "gone";
+        return id !== undefined && this.#bytes.has(id);
+    }
+
     /** Whether the person can edit the document in a view that reaches it, rather than only watch. */
     edits(handle: string): boolean {
         const state = this.#documents.state(handle);

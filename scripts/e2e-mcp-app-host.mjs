@@ -8,11 +8,13 @@ const apps = [];
 
 /**
  * Show the app at `src` with the result of a call, as `context` has it, taking
- * it away when it asks where the client `lets` it; returns its number.
+ * it away when it asks where the client `lets` it, with the permissions it may
+ * ask the person for, `allow`; returns its number.
  */
-window.mount = async (src, { input, result, context, lets }) => {
+window.mount = async (src, { input, result, context, lets, allow }) => {
     const frame = document.createElement("iframe");
     frame.sandbox = "allow-scripts allow-same-origin";
+    frame.allow = allow;
     frame.style.cssText = `display: block; width: 100%; height: 0; border: 0`;
     document.body.append(frame);
     const bridge = new AppBridge(

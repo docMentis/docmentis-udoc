@@ -8,9 +8,12 @@ document the agent edits.
 Status: built, for the stdio server. `npm run e2e -- mcp-app` runs it in
 headless Chrome, in an iframe under the policy Claude gives an app and under
 the spec's default, with the SDK's `AppBridge`, a real MCP client and the real
-server. It was first tried in Claude Desktop on 2026-12-15 as a viewer, with no
-editing, and not yet in another client. The sandboxes of Claude Desktop, VS Code and ChatGPT were
-measured on 2026-12-10, with a probe kept outside the repo.
+server. It works in Claude Desktop and in ChatGPT's desktop app, tried on
+2026-12-16. ChatGPT took what's said below of
+[its permission](#reaching-a-local-server) and
+[its several copies of the server](#a-client-with-several-copies-of-the-server).
+The sandboxes of Claude Desktop, VS Code and ChatGPT were measured on
+2026-12-10, with a probe kept outside the repo.
 
 An MCP App is a `ui://` resource of HTML, `text/html;profile=mcp-app`, that a
 tool names in `_meta.ui.resourceUri`. The client shows it in a sandboxed iframe
@@ -123,11 +126,51 @@ Measured on 2026-12-15 with a test server on a port declared in
 | ----------------------------- | ------------------------------------------------------------- |
 | Claude Desktop, on Chrome 156 | all worked: HTTP, a preflight, a `blob:` worker, a WebSocket  |
 | Chrome 159                    | blocked: Local Network Access, unless the frame is allowed it |
-| VS Code, ChatGPT, claude.ai   | not measured                                                  |
+| ChatGPT's desktop app         | held until the person allows it, as below; then all worked    |
+| VS Code, claude.ai            | not measured                                                  |
 
 10 MB took 73 ms in Claude Desktop. A remote server isn't on the local network,
 so only `connectDomains` stands in its way, though that hasn't been tried
 against one.
+
+ChatGPT's desktop app lets a page reach this computer only where it asks to,
+with OpenAI's own `_meta["openai/ui"].permissions.loopbackNetwork`
+([OpenAI's extensions](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md)),
+which it has had since December 2026. So the page's resource asks, and names the
+address in `connectDomains` as well.
+
+That lets ChatGPT ask the person, not the page in. The browser holds the page's
+first request while the question is open, and closes the question when the
+request ends. On 2026-12-16 the app gave up after 5 seconds, so the question was
+gone before it was answered, and only pictures showed. Now the request stays
+open for as long as they take (`reach.ts`). After 3 seconds the app follows the
+agent in pictures, with a line that says what to allow, and the editor takes
+their place once it's allowed. Refused, it goes on as where the page can't reach
+udoc-server. A request held for a minute loses its connection, so the app makes
+it once more where the permission is there.
+
+### A client with several copies of the server
+
+ChatGPT's desktop app runs several from one entry in its configuration. On
+2026-12-16 its log showed one for the model's calls, one for the calls of the
+app's page, and one more for each time it read the page, ended at once. Only the
+first has the document, so the view was told it was `gone`. It also kept a page
+it had read before there was a document, so that page's policy named an address
+where nothing listened any more, and the editor was refused the right one. Both
+are answered in `copies.ts`:
+
+- **Notes.** A copy that shows a document leaves a note in the system's
+  temporary directory, in a directory only its user can read: where it listens,
+  and a secret. A call about a document that isn't here, or about bytes that
+  aren't, is made on the copy that has it, over loopback, as a
+  [link](tools-mcp-link.md)'s page makes its calls. The app knows nothing of it.
+  A copy takes its note back as it ends. One that was killed leaves it, and the
+  next to look deletes it.
+- **Ports known ahead.** A copy that shows a document listens at the first free
+  port of ten, 47831 to 47840, and the page names all ten in `connectDomains`,
+  whichever copy it was read from and whenever. With all ten taken, it listens at
+  any, which only a page read after that names. The port was never what kept
+  others out: the secret in the path is.
 
 ## What the person points at
 
@@ -189,8 +232,9 @@ One declaration works on all three clients measured:
 }
 ```
 
-The server on the person's computer adds its own address to `connectDomains`,
-over HTTP and as a WebSocket. jsDelivr serves the engine where that can't be
+The server on the person's computer adds the addresses
+[any copy of it may listen at](#a-client-with-several-copies-of-the-server) to
+`connectDomains`, over HTTP and as a WebSocket. jsDelivr serves the engine where that can't be
 reached, `www.docmentis.com` the permit. Google Fonts
 (`https://fonts.googleapis.com`, `https://fonts.gstatic.com`) go in both, as
 the viewer loads web fonts from there. `blob:` is for VS Code; Claude and
@@ -289,9 +333,5 @@ again the same way.
 ## Open questions
 
 - **The app's origins** in a paid license's domain list.
-- **A local server's port.** Each copy of the server has its own, and the page
-  has to declare it. A client that keeps the page after the server starts again
-  would hold the old one. Whether `http://127.0.0.1:*` is allowed in
-  `connectDomains` isn't measured.
 - **The wait on `view_changes`** holds a call open for 25 seconds at a time,
   which a remote server with many views may want to replace.

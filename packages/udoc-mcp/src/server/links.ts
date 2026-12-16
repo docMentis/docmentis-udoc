@@ -5,6 +5,9 @@
 // The address is a secret, and each document has another: whoever has it can
 // read that document, edit it and save it to its file. It's good for as long as
 // the document is open.
+//
+// The same calls are answered to another copy of this server, for a view that
+// its client has asking there (copies.ts), under a secret of their own.
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { randomBytes } from "node:crypto";
@@ -54,13 +57,17 @@ export interface LinksOptions {
     readonly page?: () => Promise<string>;
     /** How long a tab has to take a closed document's file, for a test to wait less. */
     readonly closedMs?: number;
+    /** The secret under which the other copies of this server ask, where there may be any. */
+    readonly copies?: string;
 }
 
 export class Links {
     readonly #documents: Pick<Documents, "state">;
+    readonly #views: Pick<Views, "knows">;
     readonly #server: Pick<DocumentServer, "listen" | "engine">;
     readonly #calls: ReadonlyMap<string, ViewCall>;
     readonly #page: () => Promise<string>;
+    readonly #copies: string | undefined;
     /** The secret of each document that has one, and the document each is of. */
     readonly #secrets = new Map<string, string>();
     readonly #handles = new Map<string, string>();
@@ -70,12 +77,14 @@ export class Links {
         documents: Pick<Documents, "state" | "onChange">,
         views: Views,
         server: Pick<DocumentServer, "listen" | "serve" | "engine">,
-        { page = appPage, closedMs = CLOSED_MS }: LinksOptions = {},
+        { page = appPage, closedMs = CLOSED_MS, copies }: LinksOptions = {},
     ) {
         this.#documents = documents;
+        this.#views = views;
         this.#server = server;
         this.#calls = new Map(viewCalls(views).map((call) => [call.name, call]));
         this.#page = page;
+        this.#copies = copies;
         server.serve((request, response) => this.#answer(request, response));
         documents.onChange((handle) => {
             const secret = this.#secrets.get(handle);
@@ -106,10 +115,13 @@ export class Links {
     #answer(request: IncomingMessage, response: ServerResponse): boolean {
         const [, secret, name] = PATH.exec((request.url ?? "/").split("?", 1)[0]!) ?? [];
         if (secret === undefined) return false;
+        const handle = this.#handles.get(secret);
+        // Which document a tab's call is about is its address's to say; a copy says it, and which view.
+        const of = secret === this.#copies ? {} : handle !== undefined ? { document: handle, view: TAB } : undefined;
         const answering =
             name === undefined
-                ? this.#answerPage(this.#handles.get(secret), request, response)
-                : this.#answerCall(this.#handles.get(secret), this.#calls.get(name), request, response);
+                ? this.#answerPage(handle, request, response)
+                : this.#answerCall(of, this.#calls.get(name), request, response);
         answering.catch((error: unknown) => {
             console.error("[udoc-mcp] a view in the browser:", error);
             if (response.headersSent) response.destroy();
@@ -133,7 +145,7 @@ export class Links {
     }
 
     async #answerCall(
-        handle: string | undefined,
+        of: { document: string; view: number } | Record<string, never> | undefined,
         call: ViewCall | undefined,
         request: IncomingMessage,
         response: ServerResponse,
@@ -142,7 +154,7 @@ export class Links {
             void response
                 .writeHead(status, { "content-type": "application/json", "cache-control": "no-store" })
                 .end(JSON.stringify(value));
-        if (handle === undefined || !call) return reply(404, { message: "This document isn't open any more." });
+        if (!of || !call) return reply(404, { message: "This document isn't open any more." });
         if (request.method !== "POST") return reply(405, { message: "POST it." });
         // A page of another origin can't send this without asking, and nothing here says it may.
         if (request.headers["content-type"] !== "application/json") return reply(415, { message: "Send JSON." });
@@ -150,9 +162,9 @@ export class Links {
         response.once("close", () => left.abort());
         try {
             const said = z.record(z.string(), z.unknown()).parse(await bodyOf(request));
-            // Which document it's about is the address's to say.
-            const of = "document" in call.input.shape ? { document: handle, view: TAB } : {};
-            const input = call.input.parse({ ...said, ...of });
+            const input = call.input.parse({ ...said, ...("document" in call.input.shape ? of : {}) });
+            // It may be another copy's yet.
+            if (!("document" in of) && !this.#views.knows(input)) return reply(404, { message: "It isn't here." });
             reply(200, await call.run(input as never, left.signal));
         } catch (error) {
             if (error instanceof z.ZodError || error instanceof SyntaxError) reply(400, { message: error.message });

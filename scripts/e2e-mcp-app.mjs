@@ -62,33 +62,40 @@ const asSpec = () =>
     "img-src 'self' data:; connect-src 'none'";
 
 const directory = await mkdtemp(join(tmpdir(), "udoc-e2e-mcp-app-"));
-const client = new Client(
-    { name: "udoc-e2e", title: "E2E Agent", version: "1.0.0" },
-    {
-        versionNegotiation: { mode: "auto" },
-        capabilities: { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: [MIME_TYPE] } } },
-    },
-);
-await client.connect(
-    new StdioClientTransport({
-        command: process.execPath,
-        args: [join(root, "packages/udoc-mcp/dist/server/main.js")],
-        // Free usage, as most people run it, so the app isn't kept to pictures.
-        env: { PATH: process.env["PATH"] ?? "", UDOC_DOMAIN: domain },
-        stderr: "inherit",
-    }),
-);
-/** Call tool `name`, which must work: its whole result, and its JSON. */
-const call = async (name, args) => {
+/** A client that shows MCP Apps, and the server it starts. */
+async function connect() {
+    const client = new Client(
+        { name: "udoc-e2e", title: "E2E Agent", version: "1.0.0" },
+        {
+            versionNegotiation: { mode: "auto" },
+            capabilities: { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: [MIME_TYPE] } } },
+        },
+    );
+    await client.connect(
+        new StdioClientTransport({
+            command: process.execPath,
+            args: [join(root, "packages/udoc-mcp/dist/server/main.js")],
+            // Free usage, as most people run it, so the app isn't kept to pictures.
+            env: { PATH: process.env["PATH"] ?? "", UDOC_DOMAIN: domain },
+            stderr: "inherit",
+        }),
+    );
+    return client;
+}
+const client = await connect();
+/** Calls through `client` of a tool by name, which must work: its whole result, and its JSON. */
+const calling = (client) => async (name, args) => {
     const result = await client.callTool({ name, arguments: args });
     const text = result.content.find(({ type }) => type === "text")?.text ?? "";
     if (result.isError) throw new Error(`${name}: ${text.slice(0, 400)}`);
     return { result, args, ...JSON.parse(text) };
 };
+const call = calling(client);
 const edit = (document, tool, input) => call("edit_document", { document, tool, input });
 
-const { contents } = await client.readResource({ uri: "ui://docmentis/document.html" });
-const [{ text: html, mimeType, _meta: meta }] = contents;
+/** The app's page, and what it declares, as `client` reads it. */
+const readApp = async (client) => (await client.readResource({ uri: "ui://docmentis/document.html" })).contents[0];
+const { text: html, mimeType, _meta: meta } = await readApp(client);
 check("the server serves the app as an MCP App", mimeType === MIME_TYPE && html.startsWith("<!doctype html>"));
 
 const bundled = await build({
@@ -115,9 +122,23 @@ let longest = 0;
  * from one to the other as it does in Claude, and the screen is of the plain
  * density, as Playwright draws such an app at half its size on a denser one.
  * Its apps reach the server on this computer, unless it's one that `reaches`
- * none.
+ * none, or one that `prompts`: the person is asked first, as in ChatGPT, which
+ * here is until `answer` is called, where the page declares that it needs to. It
+ * may have them ask another copy of the server than the agent's, `asks`, and say
+ * what the page `declares` as another read it.
  */
-async function openClient(policy, { width = 720, theme = "light", origin = HOST_ORIGIN, reaches = true } = {}) {
+async function openClient(
+    policy,
+    {
+        width = 720,
+        theme = "light",
+        origin = HOST_ORIGIN,
+        prompts = false,
+        reaches = !prompts,
+        asks = client,
+        declares = meta,
+    } = {},
+) {
     const deviceScaleFactor = origin === HOST_ORIGIN ? 2 : 1;
     const context = await (reaches ? desktop : browser).newContext({
         viewport: { width, height: 900 },
@@ -138,7 +159,7 @@ async function openClient(policy, { width = 720, theme = "light", origin = HOST_
     await context.route(`${APP_ORIGIN}/**`, (route) =>
         route.fulfill({
             contentType: "text/html",
-            headers: { "Content-Security-Policy": policy(meta.ui.csp) },
+            headers: { "Content-Security-Policy": policy(declares.ui.csp) },
             body: html,
         }),
     );
@@ -151,6 +172,18 @@ async function openClient(policy, { width = 720, theme = "light", origin = HOST_
             body: await readFile(join(ENGINE, path)),
         });
     });
+    let answer;
+    if (prompts) {
+        const answered = new Promise((resolve) => (answer = resolve));
+        let held = 0;
+        // With no window to ask in, Chrome refuses at once, so it's here that what the app asks for is held.
+        await context.route("http://127.0.0.1:*/**", async (route) => {
+            const first = held++ === 0;
+            const allowed = await answered;
+            // The first has been held for so long that the server has hung up on it.
+            await (allowed && !first ? route.continue() : route.abort("connectionclosed"));
+        });
+    }
     const page = await context.newPage();
     page.on("pageerror", (error) => problems.push(error.message));
     page.on("console", (message) => {
@@ -158,7 +191,7 @@ async function openClient(policy, { width = 720, theme = "light", origin = HOST_
             console.log(`    [page] ${message.type()}: ${message.text()}`);
     });
     await page.exposeFunction("callTool", async (params) => {
-        const result = await client.callTool(params);
+        const result = await asks.callTool(params);
         longest = Math.max(longest, JSON.stringify(result).length);
         return result;
     });
@@ -175,6 +208,7 @@ async function openClient(policy, { width = 720, theme = "light", origin = HOST_
                     input: args,
                     result,
                     lets,
+                    allow: prompts && declares["openai/ui"]?.permissions.loopbackNetwork ? "loopback-network" : "",
                     context: {
                         theme,
                         displayMode: mode,
@@ -253,7 +287,20 @@ async function openClient(policy, { width = 720, theme = "light", origin = HOST_
             },
         };
     };
-    return { page, show, selectWord, chat, problems, asked, close: () => context.close() };
+    /** Answer for the person whether the apps may reach this computer. */
+    const allow = async (allowed) => {
+        // Left open, as what it sets goes when it does.
+        const session = await browser.newBrowserCDPSession();
+        const { targetInfos } = await session.send("Target.getTargets");
+        const { browserContextId } = targetInfos.find(({ url }) => url === `${origin}/`);
+        const setting = allowed ? "granted" : "denied";
+        for (const of of [origin, APP_ORIGIN]) {
+            const permission = { name: "loopback-network" };
+            await session.send("Browser.setPermission", { permission, setting, origin: of, browserContextId });
+        }
+        answer(allowed);
+    };
+    return { page, show, selectWord, chat, problems, asked, allow, close: () => context.close() };
 }
 
 /** A PNG of `side` pixels square, all `[r, g, b]`. */
@@ -281,10 +328,58 @@ const file = (name) => join(directory, name);
 await writeFile(file("red.png"), square(40, RED));
 
 const CHANGED = "Its file has been changed by something else since it was opened.";
+const ALLOW = "To edit here, allow access to this device.";
 const NO_FILE = "It has no file yet. Ask in the chat to save it, and say where.";
 
 /** The suite's parts, each in a window of its own. */
 const PARTS = {
+    "a client that runs several copies": async () => {
+        // As ChatGPT's desktop app: its page is read from one that ends at once, before there's a document, and kept;
+        // the agent's calls go to another, and the app's to a third, which has no document.
+        const reader = await connect();
+        const { _meta: declares } = await readApp(reader);
+        await reader.close();
+        const [asks, agent] = [await connect(), await connect()];
+        const call = calling(agent);
+        const edit = (document, tool, input) => call("edit_document", { document, tool, input });
+        const deck = await call("create_document", { format: "pptx" });
+        const first = await edit(deck.document, "create_slide", { layout: "Title and Content" });
+        check("the page asks to reach this computer", Boolean(declares["openai/ui"]?.permissions.loopbackNetwork));
+
+        const ui = await openClient(asClaude, { asks, declares });
+        const app = await ui.show(deck);
+        check("the view opens the document, which its own copy hasn't", await app.live());
+        check("for the person to edit", await until(() => app.save.isVisible()));
+        check("with the server's engine", ui.asked.size === 0, [...ui.asked].join(", "));
+        const last = await edit(deck.document, "create_slide", { layout: "Blank" });
+        check("it goes to the agent's edit", await app.tells(new RegExp(`"id":"${last.id}","number":2`)));
+        await call("save_document", { document: deck.document, path: file("copies.pptx") });
+        await edit(deck.document, "delete_slides", { slides: [first.id] });
+        check("there's an edit to save", await until(() => app.save.isEnabled()));
+        await app.save.click();
+        check("the person saves it", await app.notes("Saved"));
+        const { documents } = await call("list_documents", {});
+        check(
+            "which the agent knows",
+            documents.find(({ document }) => document === deck.document)?.unsavedChanges === false,
+        );
+        await app.shot("copies");
+
+        // Where the client lets no page reach this computer, it follows through the tools all the same.
+        const apart = await openClient(asClaude, { asks, declares, reaches: false });
+        const watched = await apart.show(await call("show_document", { document: deck.document }));
+        check("one that can't reach it opens the document too", await watched.live());
+        check("to watch", !(await watched.save.isVisible()));
+        const added = await edit(deck.document, "create_slide", { layout: "Blank" });
+        check("and goes to the next edit", await watched.tells(new RegExp(`"id":"${added.id}","number":2`)));
+
+        await call("close_document", { document: deck.document, discard: true });
+        check("it's told the document is closed", await watched.notes("Closed"));
+        const problems = [...ui.problems, ...apart.problems];
+        check("nothing went wrong in the page", problems.length === 0, problems.join(" | "));
+        await Promise.all([ui.close(), apart.close(), asks.close(), agent.close()]);
+    },
+
     "a deck": async () => {
         const ui = await openClient(asClaude);
         const deck = await call("create_document", { format: "pptx" });
@@ -569,6 +664,58 @@ const PARTS = {
         check("as the agent does", await until(() => blank.save.isDisabled()));
         await call("close_document", { document: draft.document });
         await ui.close();
+    },
+
+    "a person who's asked first": async () => {
+        // As ChatGPT's desktop app asks, in a browser that holds the app to the answer.
+        const ui = await openClient(asClaude, { prompts: true });
+        const path = file("asked.docx");
+        await writeFile(path, await readFile(join(SAMPLES, "docx/nasa-artemis-status-report.docx")));
+        const { document, ...report } = await call("open_document", { path, briefing: false });
+        const app = await ui.show({ ...report, document });
+        const pictures = app.frame.locator("figure img[src]");
+        check("it says what to allow", await app.notes(ALLOW));
+        check("over pictures of the pages", (await pictures.count()) > 0);
+        const before = await pictures.first().getAttribute("src");
+        const input = { query: "Artemis", replacement: "Apollo" };
+        await edit(document, "find_and_replace_text", input);
+        check(
+            "which follow the agent",
+            await until(async () => (await pictures.first().getAttribute("src")) !== before),
+        );
+        // Longer than the app once waited for, before it settled for the pictures.
+        await sleep(8000);
+        check("it waits for the answer", await app.notes(ALLOW));
+        check("and takes no other engine meanwhile", ui.asked.size === 0, [...ui.asked].join(", "));
+        await app.shot("asked");
+        await ui.allow(true);
+        check("allowed, it opens the document", await app.live());
+        check("for the person to edit", await until(() => app.save.isVisible()));
+        check("with the server's engine", ui.asked.size === 0, [...ui.asked].join(", "));
+        check("and says no more of it", await app.notes(""));
+        await app.mode("Edit");
+        const heading = app.frame.locator("#stage");
+        await heading.click({ position: { x: 200, y: 180 } });
+        await sleep(300);
+        await ui.page.keyboard.type("Zebras", { delay: 40 });
+        const finds = async (query) =>
+            (await call("read_document", { document, tool: "find_text", input: { query } })).matches.length;
+        check("the agent reads what they type", await until(async () => (await finds("Zebras")) === 1));
+        await app.shot("asked-allowed");
+        const again = await ui.show(await call("show_document", { document }));
+        check("shown again, it opens at once", (await again.live()) && (await again.save.isVisible()));
+        check("nothing uncaught in the page", ui.problems.length === 0, ui.problems.slice(0, 4).join(" | "));
+        await ui.close();
+
+        const other = await openClient(asClaude, { prompts: true });
+        const refused = await other.show(await call("show_document", { document }));
+        check("another is asked too", await refused.notes(ALLOW));
+        await other.allow(false);
+        check("refused, it shows the document to watch", (await refused.live()) && !(await refused.save.isVisible()));
+        check("and says no more of it either", await refused.notes(""));
+        check("nothing uncaught in that page", other.problems.length === 0, other.problems.slice(0, 4).join(" | "));
+        await other.close();
+        await call("close_document", { document, discard: true });
     },
 
     "a page that can't reach this computer": async () => {

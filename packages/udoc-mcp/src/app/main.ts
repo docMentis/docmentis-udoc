@@ -4,23 +4,31 @@
 //
 // Its first page shows at once as a picture the server renders, while the
 // engine starts under it; then the document itself, in the docMentis editor,
-// for the person to edit and save beside the agent. Where the sandbox can't
-// reach the server that shares it, they only watch; and where it can't run the
-// engine, the pictures stay.
+// for the person to edit and save beside the agent. While their browser asks
+// them whether the app may reach the server that shares it, the pictures follow
+// the agent; where it may not, they watch the document itself; and where the
+// sandbox can't run the engine, the pictures stay.
 
 import type { ViewChanges, ViewEnd, ViewPlace, ViewRemote, ViewStamp } from "../protocol.ts";
 import { ClientHost } from "./client-host.ts";
 import type { Host } from "./host.ts";
 import { LiveView } from "./live-view.ts";
 import { PictureView } from "./picture-view.ts";
+import { reach } from "./reach.ts";
 import { ServerLink, fromBase64 } from "./server-link.ts";
 import { TabHost } from "./tab-host.ts";
 
 /** The longest the app waits before it asks again, where the client or the server didn't answer. */
 const RETRY_MS = 15_000;
 
+/** How long the server on this computer takes to answer, at the most: after that, the person is being asked. */
+const REACH_MS = 3000;
+
 /** How long the person is still for before the model is told what they're at. */
 const ATTENTION_MS = 400;
+
+/** What the person is told while they're asked whether the app may reach the server. */
+const ALLOW = "To edit here, allow access to this device.";
 
 /** What the person is told once the file holds all there is. */
 const SAVED = "Saved";
@@ -46,6 +54,8 @@ const host: Host = tab !== undefined ? new TabHost(tab) : new ClientHost();
 let engine = host.engine;
 /** What shows the document: the pictures, then the editor in their place. */
 let pictures: PictureView | undefined;
+/** Resolves once the first picture is there. */
+let pictured: Promise<void> | undefined;
 let live: LiveView | undefined;
 let name = "";
 let handle = "";
@@ -53,6 +63,8 @@ let handle = "";
 let following = true;
 let lastEdit: ViewPlace | undefined;
 let ended = false;
+/** The request that the person is being asked about, which ends as they answer. */
+let asking: Promise<void> | undefined;
 /** The server, once there's a document to ask it for. */
 let link: ServerLink | undefined;
 /** Whether the document has edits its file doesn't: as the server last said, and of the person's since the last save. */
@@ -129,18 +141,28 @@ async function show(link: ServerLink, packed = false): Promise<number | undefine
     }
     const { change, place, remote, package: copy } = opened;
     unsaved = opened.saved === undefined;
-    pictures ??= new PictureView(element("pictures"), link);
-    // A document with no page yet has no picture, which is no trouble.
-    const pictured = pictures.show(place).catch((error: unknown) => console.debug("[docMentis]", error));
+    if (!pictures) {
+        pictures = new PictureView(element("pictures"), link);
+        // A document with no page yet has no picture, which is no trouble.
+        pictured = pictures.show(place).catch((error: unknown) => console.debug("[docMentis]", error));
+    }
+    // Where the person has gone in the pictures meanwhile, or else where the agent is.
+    let at = place;
+    const here = () => (at = (following ? undefined : pictures?.place()) ?? place);
     if (remote) {
         try {
-            await openLive((live) => live.join(remote), remote);
+            if (!(await isReached(remote))) {
+                await pictured;
+                return change;
+            }
+            await openLive((live) => live.join(remote).then(here), remote);
             engine = remote.engine;
-            if (place) await goTo(place);
+            if (at) await goTo(at);
             return change;
         } catch (error) {
-            // The sandbox, or the browser, lets no page reach the person's own computer.
-            console.warn("[docMentis] following the agent, with no editing:", error);
+            // The sandbox, the browser or the person lets no page reach their own computer. Told as text, which is
+            // all a client's log has of it.
+            console.warn(`[docMentis] following the agent, with no editing: ${String(error)}`);
             live?.destroy();
             live = undefined;
             return show(link, true);
@@ -149,12 +171,12 @@ async function show(link: ServerLink, packed = false): Promise<number | undefine
     if (copy) {
         try {
             const bytes = await link.bytes(copy, showProgress);
-            await openLive((live) => live.open(bytes));
-            if (place) await goTo(place);
+            await openLive((live) => live.open(bytes).then(here));
+            if (at) await goTo(at);
             return change;
         } catch (error) {
             // The sandbox lets no engine run, or the network no engine in.
-            console.warn("[docMentis] showing pictures of the pages:", error);
+            console.warn(`[docMentis] showing pictures of the pages: ${String(error)}`);
             live?.destroy();
             live = undefined;
         }
@@ -163,8 +185,26 @@ async function show(link: ServerLink, packed = false): Promise<number | undefine
     return change;
 }
 
+/**
+ * Whether the server at `remote` has answered: not while the person is asked
+ * whether it may be reached, and `asking` ends as they answer. Rejects where it
+ * can't be.
+ */
+async function isReached(remote: ViewRemote): Promise<boolean> {
+    asking ??= reach(remote);
+    let answered = true;
+    try {
+        answered = await Promise.race([asking.then(() => true), wait(REACH_MS).then(() => false)]);
+    } finally {
+        if (answered) asking = undefined;
+        if (!answered) note.textContent = ALLOW;
+        else if (note.textContent === ALLOW) note.textContent = "";
+    }
+    return answered;
+}
+
 /** Have `open` open the document in the engine, for the person to edit where it's at `remote`, and put it in the pictures' place. */
-async function openLive(open: (live: LiveView) => Promise<void>, remote?: ViewRemote): Promise<void> {
+async function openLive(open: (live: LiveView) => Promise<unknown>, remote?: ViewRemote): Promise<void> {
     const { locale, theme, tab } = host;
     // One the person could edit in is no place to open a copy that nothing saves.
     if (live && live.shared !== (remote !== undefined)) {
@@ -199,14 +239,27 @@ async function follow(link: ServerLink, change: number | undefined): Promise<voi
     let failures = 0;
     while (change !== undefined && !ended) {
         await onScreen();
-        let changes: ViewChanges;
+        let changes: ViewChanges | undefined;
         try {
-            changes = await link.changes(change, await live?.held());
+            const answered = asking?.then(
+                () => undefined,
+                () => undefined,
+            );
+            const next = link.changes(change, await live?.held());
+            changes = await (answered ? Promise.race([next, answered]) : next);
             failures = 0;
         } catch (error) {
             // The client may stop the server and start it again.
             console.debug("[docMentis]", error);
             await wait(Math.min(1000 * 2 ** failures++, RETRY_MS));
+            continue;
+        }
+        if (!changes) {
+            // The person has answered, so the document opens as they'd have it.
+            progress.removeAttribute("value");
+            progress.hidden = false;
+            change = await show(link);
+            progress.hidden = true;
             continue;
         }
         if (changes.status !== "open") {

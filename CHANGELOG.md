@@ -219,9 +219,13 @@ listed once, by package. Its major and minor version are those of the
 - The person can edit the document there while the agent does, with each one's
   undo their own, and save it to its file. The agent is told they've edited it
   with what it reads next. This takes a client that lets the view reach the
-  server on the person's computer: elsewhere they watch. Where the client
-  doesn't let the engine run, or a license has usage reporting turned off, the
-  pages show as pictures.
+  server on the person's computer: elsewhere they watch. ChatGPT's desktop app
+  asks them first, and the pages show as pictures until they allow it. Where
+  the client doesn't let the engine run, or a license has usage reporting turned
+  off, the pages show as pictures.
+- A client may run several copies of the server from one entry, as ChatGPT's
+  desktop app does, one for the agent and another for the view. The view gets
+  the document from the copy that has it.
 - `show_document` shows the document again there, at a page, or a sheet and its
   cells. In a client that shows no MCP Apps, such as Claude Code, it gives a
   link instead, which opens the same view in the person's browser, to edit and

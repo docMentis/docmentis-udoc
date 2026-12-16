@@ -8,6 +8,7 @@ import type { CallToolResult, McpServer, ServerContext } from "@modelcontextprot
 
 import { APP_URI, VIEW_META } from "../protocol.ts";
 import type { ViewStamp } from "../protocol.ts";
+import type { Copies } from "./copies.ts";
 import { viewCalls } from "./view-calls.ts";
 import type { Views } from "./views.ts";
 
@@ -28,13 +29,13 @@ const APPS_EXTENSION = "io.modelcontextprotocol/ui";
 
 /**
  * What the app needs of its sandbox: the documents, and the engine, from the
- * server at `origin`, where there's one, or else the engine from jsDelivr; its
- * permit, from docMentis; and the fonts a document names, from Google. `blob:`
- * is for the engine's worker, which VS Code starts only where it's listed.
+ * server at one of `origins`, or else the engine from jsDelivr; its permit, from
+ * docMentis; and the fonts a document names, from Google. `blob:` is for the
+ * engine's worker, which VS Code starts only where it's listed.
  */
-const cspFor = (origin: string | undefined) => ({
+const cspFor = (origins: readonly string[]) => ({
     connectDomains: [
-        ...(origin !== undefined ? [origin, origin.replace(/^http/, "ws")] : []),
+        ...origins.flatMap((origin) => [origin, origin.replace(/^http/, "ws")]),
         "https://cdn.jsdelivr.net",
         "https://www.docmentis.com",
         "https://fonts.googleapis.com",
@@ -42,6 +43,12 @@ const cspFor = (origin: string | undefined) => ({
     ],
     resourceDomains: ["https://cdn.jsdelivr.net", "https://fonts.googleapis.com", "https://fonts.gstatic.com", "blob:"],
 });
+
+/**
+ * ChatGPT's own: its desktop app lets a page reach this computer, beside what
+ * its policy names, only where the page asks for that.
+ */
+const REACHES_LOOPBACK = { "openai/ui": { permissions: { loopbackNetwork: {} } } };
 
 /** What a tool that shows a document says in its `_meta`, for a client to show the app with its result. */
 export const SHOWS_APP = {
@@ -75,7 +82,9 @@ export interface AppSource {
     /** The page: the one the build leaves beside the server, unless a test gives its own. */
     readonly page?: () => Promise<string>;
     /** Where the documents are shared from, for the page to be let reach it. */
-    readonly origin?: () => Promise<string | undefined>;
+    readonly origins?: () => Promise<readonly string[]>;
+    /** The other copies of this server, one of which may have the document a view asks of. */
+    readonly copies?: Pick<Copies, "announce" | "ask">;
 }
 
 /** The app's page, as the build leaves it beside the server. */
@@ -88,27 +97,31 @@ export function registerApp(
     server: McpServer,
     registerTool: McpServer["registerTool"],
     views: Views,
-    { page = appPage, origin }: AppSource,
+    { page = appPage, origins: shared, copies }: AppSource,
 ): void {
     const { name, uri, ...listed } = APP_RESOURCE;
-    server.registerResource(name, uri, listed, async () => ({
-        contents: [
-            {
-                uri: APP_URI,
-                mimeType: APP_MIME_TYPE,
-                text: await page(),
-                _meta: {
-                    ui: {
-                        csp: cspFor(await origin?.()),
-                        // The app draws its own edge.
-                        prefersBorder: false,
-                        // Claude's own: beside the conversation, not in it, without a click.
-                        preferredDisplayMode: "fullscreen",
+    server.registerResource(name, uri, listed, async () => {
+        const origins = (await shared?.()) ?? [];
+        return {
+            contents: [
+                {
+                    uri: APP_URI,
+                    mimeType: APP_MIME_TYPE,
+                    text: await page(),
+                    _meta: {
+                        ui: {
+                            csp: cspFor(origins),
+                            // The app draws its own edge.
+                            prefersBorder: false,
+                            // Claude's own: beside the conversation, not in it, without a click.
+                            preferredDisplayMode: "fullscreen",
+                        },
+                        ...(origins.length > 0 ? REACHES_LOOPBACK : {}),
                     },
                 },
-            },
-        ],
-    }));
+            ],
+        };
+    });
 
     for (const { name, title, input, readOnly, run } of viewCalls(views)) {
         registerTool(
@@ -120,7 +133,10 @@ export function registerApp(
                 annotations: { readOnlyHint: readOnly, openWorldHint: false },
                 _meta: { ui: { visibility: ["app"] } },
             },
-            (async (given: never, { mcpReq }: ServerContext) => answer(await run(given, mcpReq.signal))) as never,
+            (async (given: object, { mcpReq: { signal } }: ServerContext) => {
+                const elsewhere = views.knows(given) ? undefined : await copies?.ask(name, given, signal);
+                return answer(elsewhere ?? (await run(given as never, signal)));
+            }) as never,
         );
     }
 }

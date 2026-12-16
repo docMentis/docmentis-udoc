@@ -25,9 +25,6 @@ export interface LiveViewOptions {
     readonly onEdit: () => void;
 }
 
-/** How long the server has to answer on this computer, or it can't be reached. */
-const REACH_MS = 5000;
-
 /** How long joining the document may take, once it's open. */
 const JOIN_MS = 15_000;
 
@@ -41,11 +38,9 @@ export class LiveView {
         this.shared = shared;
     }
 
-    /** Start the engine, in `container`. Rejects where the sandbox can't run it, or it can't be reached. */
+    /** Start the engine, in `container`. Rejects where the sandbox can't run it. */
     static async create(container: HTMLElement, options: LiveViewOptions): Promise<LiveView> {
         const { theme, locale, remote, engine, tab, onLink, onAttention, onEdit } = options;
-        // Before the engine starts, which takes seconds.
-        if (remote) await reach(remote);
         const editor = await UDocEditor.create(container, {
             theme,
             ...(locale !== undefined ? { locale } : {}),
@@ -200,10 +195,4 @@ export class LiveView {
     destroy(): void {
         this.#editor.destroy();
     }
-}
-
-/** Rejects where the page can't reach the server on the person's computer: its browser, or the client's policy, forbids it. */
-async function reach(remote: ViewRemote): Promise<void> {
-    const answer = await fetch(remote.package, { signal: AbortSignal.timeout(REACH_MS) });
-    if (!answer.ok) throw new Error(`the document's server answered ${answer.status}`);
 }

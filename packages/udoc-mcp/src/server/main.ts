@@ -13,6 +13,7 @@ import { UDocError } from "@docmentis/udoc-node";
 import type { UDocNode } from "@docmentis/udoc-node";
 import { createAs, engineOptionsFromEnvironment } from "@docmentis/udoc-node/internal";
 
+import { Copies } from "./copies.ts";
 import { DocumentServer } from "./document-server.ts";
 import { Documents } from "./documents.ts";
 import { Links } from "./links.ts";
@@ -65,22 +66,25 @@ function main(): void {
     // whose page no license names.
     const pictures = options.license !== undefined && options.disableTelemetry === true;
     const server = new DocumentServer(options);
-    process.once("exit", () => server.close());
+    const copies = new Copies(server);
+    process.once("exit", () => {
+        copies.close();
+        server.close();
+    });
     const documents = new Documents(
         server,
         () => (engine ??= createAs(options, { name: "udoc-mcp", version: WRAPPER_VERSION })),
     );
     const views = new Views(documents, { pictures });
-    const links = new Links(documents, views, server);
+    const links = new Links(documents, views, server, { copies: copies.secret });
     // A client ends the process so, which skips what is done as it exits.
     for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.once(signal, () => process.exit());
     // The transport listens for an error on stdout for each answer that waits
     // for the client to read: a long document is many of them.
     process.stdout.setMaxListeners(0);
-    // Listening once a client reads the app's page, which has to say where, or
-    // the person is given a link.
-    const origin = async () => (pictures ? undefined : server.listen());
-    serveStdio(() => createServer(documents, views, { origin, links }), {
+    // This listens once a document is shown, where the app's page is let reach.
+    const origins = async () => (pictures ? [] : copies.origins());
+    serveStdio(() => createServer(documents, views, { origins, links, copies }), {
         onerror: (error) => console.error(`[udoc-mcp] ${error.message}`),
     });
 }

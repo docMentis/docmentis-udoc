@@ -287,7 +287,7 @@ and making them public later breaks no one.
 
 - **Reached only for a view.** The udoc-server runs in the MCP server's process
   and keeps each document from when it's opened to when it's closed. It listens
-  only once a client reads the app's page, or the agent asks for a link.
+  only once a document is shown, or the agent asks for a link.
 - **Loopback, behind a secret.** It listens on `127.0.0.1` alone. Any page in
   the person's browser can reach that, so the URL begins with a secret made
   afresh each time. The path holds it because udoc-ui can add no header to its

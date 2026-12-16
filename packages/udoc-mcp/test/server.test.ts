@@ -45,7 +45,7 @@ async function connected(t: TestContext, mode: "legacy" | "auto" = "auto", { app
         () =>
             createServer(documents, views, {
                 page: async () => PAGE,
-                origin: async () => ORIGIN,
+                origins: async () => [ORIGIN],
                 links: { to: async (handle) => (links ? `${ORIGIN}/link-to-${handle}` : undefined) },
             }),
         { transport: theirs },
@@ -123,6 +123,8 @@ for (const [version, mode] of Object.entries(PROTOCOLS)) {
         assert.equal((contents[0] as { text: string }).text, PAGE);
         const { csp } = contents[0]!._meta!["ui"] as { csp: { connectDomains: string[] } };
         assert.deepEqual(csp.connectDomains.slice(0, 2), [ORIGIN, "ws://127.0.0.1:47831"]);
+        // ChatGPT lets a page reach this computer only where it asks to.
+        assert.deepEqual(contents[0]!._meta!["openai/ui"], { permissions: { loopbackNetwork: {} } });
         const opened = await client.callTool({ name: "open_document", arguments: { path } });
         assert.match((opened.content[1] as { text: string }).text, /The person sees it/u);
     });

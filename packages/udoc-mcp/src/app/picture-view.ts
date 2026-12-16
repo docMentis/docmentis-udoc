@@ -61,6 +61,15 @@ export class PictureView {
         else this.#load();
     }
 
+    /** Where the person is, for the editor to open there. */
+    place(): ViewPlace | undefined {
+        const { top } = this.#list.getBoundingClientRect();
+        const here = this.#pages.findIndex(({ figure }) => figure.getBoundingClientRect().bottom > top);
+        if (here < 0) return undefined;
+        const { name } = this.#pages[here]!;
+        return name !== undefined ? { sheet: name } : { page: here + 1 };
+    }
+
     shows(place: ViewPlace): boolean {
         const page = this.#at(place);
         if (!page) return false;

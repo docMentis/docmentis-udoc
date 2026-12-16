@@ -52,6 +52,9 @@ const ENGINE_FILE = /^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*$/;
  */
 const NEVER_CUT = 0xffff_ffff;
 
+/** This computer's own address, which no other reaches. */
+export const LOOPBACK = "127.0.0.1";
+
 export class DocumentServer {
     readonly #options: UDocNodeOptions;
     /** The path all of it is beneath. */
@@ -108,12 +111,12 @@ export class DocumentServer {
     }
 
     /**
-     * Listen for the person's editors, from the first call on, and give where,
-     * as a page's policy names it, `http://127.0.0.1:47831`: nothing where this
-     * can't.
+     * Listen for the person's editors, from the first call on, at the first of
+     * `ports` that's free, or else at any, and give where, as a page's policy
+     * names it, `http://127.0.0.1:47831`: nothing where this can't.
      */
-    listen(): Promise<string | undefined> {
-        return (this.#listening ??= this.#listen().catch((error: unknown) => {
+    listen(ports: readonly number[] = []): Promise<string | undefined> {
+        return (this.#listening ??= this.#listen([...ports, 0]).catch((error: unknown) => {
             // The views follow through their tools, then, for the person to watch.
             console.error("[udoc-mcp] the person can't edit, as nothing can listen here:", error);
             return undefined;
@@ -133,7 +136,7 @@ export class DocumentServer {
         if (this.#directory !== undefined) rmSync(this.#directory, { recursive: true, force: true });
     }
 
-    async #listen(): Promise<string> {
+    async #listen(ports: readonly number[]): Promise<string> {
         const http = createServer((request, response) => {
             if (!this.#beside?.(request, response)) void answer(this.#server, this.#base, request, response);
         });
@@ -142,13 +145,24 @@ export class DocumentServer {
         });
         // Neither it nor an editor joined to it keeps the process up: that's the client's to.
         http.on("connection", (socket) => socket.unref());
-        await new Promise<void>((resolve, reject) => {
-            http.once("error", reject);
-            http.listen(0, "127.0.0.1", resolve);
-        });
+        for (const port of ports) {
+            const listening = new Promise<boolean>((resolve, reject) => {
+                const failed = (error: NodeJS.ErrnoException) => {
+                    // Another program's, or another copy of this one's.
+                    if (port !== 0 && (error.code === "EADDRINUSE" || error.code === "EACCES")) resolve(false);
+                    else reject(error);
+                };
+                http.once("error", failed);
+                http.listen(port, LOOPBACK, () => {
+                    http.off("error", failed);
+                    resolve(true);
+                });
+            });
+            if (await listening) break;
+        }
         http.unref();
         this.#http = http;
-        return `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
+        return `http://${LOOPBACK}:${(http.address() as AddressInfo).port}`;
     }
 
     #kept(): Promise<UDocServer & InProcess> {
