@@ -81,13 +81,15 @@ export function editorStateOutput<const Types extends readonly [UDocType, ...UDo
  * agent is in; in shared mode, the session's own editor, with what `tell`
  * tells of it from its selection and the page in view; and each collaborator
  * by name, with what `tell` tells of them from their selection and their
- * pointer, either absent where they haven't shared it.
+ * pointer, either absent where they haven't shared it. `own` is whether the
+ * selection is the session's own, of which the engine reads what it reads of
+ * no one else's.
  */
 export function editorState<const Type extends UDocType, Told extends object>(
     session: WasmSession,
     types: readonly Type[],
     { fileName, mode }: ToolContext,
-    tell: (selection: UDocSelection | undefined, at: At | undefined) => Told,
+    tell: (selection: UDocSelection | undefined, at: At | undefined, own: boolean) => Told,
 ): {
     document: { type: Type; format?: string; fileName?: string };
     mode?: EditorMode;
@@ -110,10 +112,10 @@ export function editorState<const Type extends UDocType, Told extends object>(
         },
         ...(mode !== undefined ? { mode } : {}),
         // One selection and one view, the person's and the agent's both.
-        ...(mode === "shared" ? { editor: tell(session.selection(), inView(session)) } : {}),
+        ...(mode === "shared" ? { editor: tell(session.selection(), inView(session), true) } : {}),
         collaborators: session.peers().map((peer) => ({
             ...(peer.name !== null ? { name: peer.name } : {}),
-            ...tell(selections.get(peer.id), pointers.get(peer.id)),
+            ...tell(selections.get(peer.id), pointers.get(peer.id), false),
         })),
     };
 }

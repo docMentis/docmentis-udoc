@@ -180,6 +180,11 @@ listed once, by package. Its major and minor version are those of the
   `set_slide_background`'s is too.
 - `ToolContext` takes `readFile`, with which a host reads the files an agent
   names by path. Without it, a tool given a path says to give the bytes.
+- `get_editor_state` gives the text selected in a PDF, in an editor the agent
+  shares with the person. It gave only the pages the text is on. A
+  collaborator's is given too, from the first five pages it's on.
+- The `version` an answer carries no longer changes when someone only clicks in
+  a text or selects some of it, which had looked like an edit.
 
 #### Changed
 

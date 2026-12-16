@@ -2,9 +2,13 @@ import type { UDocSelection, Annotation, PortableSelection, WasmSession } from "
 import * as z from "zod";
 
 import { editorState, editorStateDescription, editorStateOutput } from "../../editor-state.ts";
-import { cut, excerpt, shapeSelection, tellShape } from "../../selection.ts";
+import { EXCERPT, cut, excerpt, shapeSelection, tellShape } from "../../selection.ts";
 import { defineTool } from "../../tool.ts";
+import { laidOut } from "./objects.ts";
 import { kindOf } from "./pages.ts";
+
+/** The most pages laid out to read what someone has selected: those of a scan have no text, however many. */
+const MOST_PAGES = 5;
 
 const page = z.int().min(1).describe("Its page's number, counting from 1.");
 
@@ -15,6 +19,14 @@ const kind = z
             "`strikeOut`, `link`, `ink`, `stamp` or `square`, say.",
     );
 
+const text = z
+    .string()
+    .optional()
+    .describe(
+        `What it says, ${excerpt}. Absent for a caret, with nothing selected at it, and where the page has no ` +
+            "text to read there.",
+    );
+
 /** What's selected, as get_editor_state tells it. */
 export const selected = z.union([
     z.object({ pages: z.array(z.int().min(1)).describe("Pages, whole, by number, in order.") }),
@@ -23,13 +35,12 @@ export const selected = z.union([
             .object({
                 from: z.int().min(1).describe("The number of the page it starts on."),
                 to: z.int().min(1).describe("The number of the page it ends on: `from`, for text on one."),
+                text,
             })
-            .describe("Text, on a page or running from one to a later one, which isn't told here."),
+            .describe("Text, on a page or running from one to a later one."),
     }),
     z.object({
-        objectText: z
-            .object({ page })
-            .describe("Text in one of a page's text objects, as an editor edits it, which isn't told here."),
+        objectText: z.object({ page, text }).describe("Text in one of a page's text objects, as an editor edits it."),
     }),
     z.object({
         annotations: z
@@ -73,9 +84,8 @@ export const portableGetEditorState = defineTool({
     name: "get_editor_state",
     description: editorStateDescription(
         "the page they're on and what they've selected: pages, text, annotations, or what's drawn on a page, " +
-            "each by its page's number, and annotations by what they are, with what they say. It doesn't say " +
-            "what text they've selected says: find_text finds it, where you can tell what to look for, and " +
-            'otherwise ask. What they\'ve selected is what they mean by "this" or "here".',
+            "each by its page's number, and text and annotations with what they say. What they've selected is " +
+            'what they mean by "this" or "here".',
     ),
     input: z.strictObject({}),
     output: editorStateOutput(TYPES, "`pdf`", {
@@ -92,8 +102,9 @@ export const portableGetEditorState = defineTool({
     readOnly: true,
     docTypes: TYPES,
     run: async (session, _input, context) =>
-        editorState(session, TYPES, context, (selection, at) => {
-            const told = selection !== undefined && "portable" in selection ? tell(session, selection.portable) : {};
+        editorState(session, TYPES, context, (selection, at, own) => {
+            const told =
+                selection !== undefined && "portable" in selection ? tell(session, selection.portable, own) : {};
             // A PDF has one plane, a page for each of its pages.
             const page = told.page ?? (at !== undefined ? at.page + 1 : told.first);
             return {
@@ -107,16 +118,24 @@ export const portableGetEditorState = defineTool({
  * A selection, told by page numbers, and annotations by what they are and
  * say: what's selected, the page it's on where it's on one, and the first page
  * it names otherwise. Nothing for a page deleted since; the page alone for
- * annotations gone from it.
+ * annotations gone from it. With `own`, it's the session's selection, whose
+ * pages are laid out, as those someone selects on are. Anyone else's text is
+ * on pages this session may not have laid out, so it lays them out to read it.
  */
 function tell(
     session: WasmSession,
     selection: PortableSelection,
+    own = false,
 ): { selected?: z.output<typeof selected>; page?: number; first?: number } {
     const { model } = session.portable;
     const numberOf = (id: string): number | undefined => {
         const index = model.root.pageIndexById(id);
         return index !== undefined ? index + 1 : undefined;
+    };
+    /** What the text selected on the pages from `from` to `to`, counting from 1, says. */
+    const saying = (from: number, to: number): { text?: string } => {
+        const text = cut(own ? session.selectedText() : textIn(session, selection, from, to));
+        return text ? { text } : {};
     };
     if (selection === "none") return {};
     if ("pages" in selection) {
@@ -129,7 +148,7 @@ function tell(
         const [a, b] = [numberOf(anchor.page), numberOf(focus.page)];
         if (a === undefined || b === undefined) return {};
         const [from, to] = [Math.min(a, b), Math.max(a, b)];
-        return { selected: { documentText: { from, to } }, first: from };
+        return { selected: { documentText: { from, to, ...saying(from, to) } }, first: from };
     }
     // The rest are on one page.
     const id =
@@ -142,7 +161,7 @@ function tell(
                 : selection.annotationShape.page;
     const page = numberOf(id);
     if (page === undefined) return {};
-    if ("objectText" in selection) return { page, selected: { objectText: { page } } };
+    if ("objectText" in selection) return { page, selected: { objectText: { page, ...saying(page, page) } } };
     if ("objects" in selection) {
         const count = selection.objects.ids.length;
         return count === 0 ? { page } : { page, selected: { objects: { page, count } } };
@@ -164,6 +183,21 @@ function tell(
     return found && told
         ? { page, selected: { annotationShape: { page, annotation: { kind: kindOf(found) }, selection: told } } }
         : { page };
+}
+
+/**
+ * The start of the text `selection` selects on the pages from `from` to `to`,
+ * as a copy of it reads, which skips a page that isn't laid out: so they are,
+ * one at a time, until there's as much as is told.
+ */
+function textIn(session: WasmSession, selection: PortableSelection, from: number, to: number): string {
+    let text = "";
+    for (let page = from; page <= Math.min(to, from + MOST_PAGES - 1) && text.length < EXCERPT; page++) {
+        laidOut(session, page - 1);
+        const fragment = session.copyOf({ portable: selection });
+        text = fragment ? session.plainText(fragment) : "";
+    }
+    return text;
 }
 
 /** What `selection` selects, told as get_editor_state tells it. Undefined for nothing, and what's gone. */

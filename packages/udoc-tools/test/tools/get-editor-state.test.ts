@@ -39,10 +39,25 @@ const ANNOTATIONS: Record<string, Partial<Annotation>> = {
     },
 };
 
-/** A stand-in session on a document of `docType` of three pages, opened from `format`, with `others` in it. */
-function documentWith(docType: UDocType, format: string | undefined, others: Someone[]): WasmSession {
+/**
+ * A stand-in session on a document of `docType` of three pages, opened from
+ * `format`, with `others` in it. A copy of a text in a PDF has what `texts`
+ * says of each page laid out, and nothing of one that isn't.
+ */
+function documentWith(
+    docType: UDocType,
+    format: string | undefined,
+    others: Someone[],
+    texts: string[] = [],
+): WasmSession {
     const peers: Peer[] = others.map(({ name }, index) => ({ id: `peer-${index}`, name: name ?? null }));
+    const laidOut = new Set<number>();
     return {
+        updateLayout: (_viewer: number, { pages }: { pages: { start: number; limit: number } }) => {
+            for (let page = pages.start; page <= pages.limit; page++) laidOut.add(page);
+        },
+        copyOf: () => texts.filter((_, page) => laidOut.has(page)).join("\n") || undefined,
+        plainText: (fragment: string) => fragment,
         docType: () => docType,
         frontier: () => VERSION,
         sourceFormat: () => format,
@@ -235,6 +250,54 @@ test("the mode is told as the host gives it, and in shared mode, the page the ed
     });
 });
 
+test("in a PDF, a collaborator's text is told, with only the pages it takes laid out", async () => {
+    const on = (selection: object): UDocSelection => ({ portable: selection }) as UDocSelection;
+    const text = (from: string, to: string) =>
+        on({ documentText: { anchor: { page: to, form: null, pos: {} }, focus: { page: from, form: null, pos: {} } } });
+    const told = async (selection: UDocSelection, texts: string[]) => {
+        const session = documentWith("portable", "pdf", [{ selection }], texts);
+        return (await callTool(session, "get_editor_state", {})).collaborators[0]!.selected;
+    };
+    assert.deepEqual(await told(text("p2", "p3"), ["No.", "Hubble", "orbits. "]), {
+        documentText: { from: 2, to: 3, text: "Hubble\norbits." },
+    });
+    assert.deepEqual(await told(text("p1", "p3"), ["orbits ".repeat(100), "", "Not laid out"]), {
+        documentText: { from: 1, to: 3, text: "orbits ".repeat(100).slice(0, 300) + "…" },
+    });
+    assert.deepEqual(await told(on({ objectText: { page: "p2", anchor: {}, focus: {} } }), ["No.", "Title", "No."]), {
+        objectText: { page: 2, text: "Title" },
+    });
+    // A caret, or a scan.
+    assert.deepEqual(await told(text("p2", "p2"), []), { documentText: { from: 2, to: 2 } });
+});
+
+test("in a PDF, the text selected in the editor shared is told", async () => {
+    const selection = {
+        portable: {
+            documentText: {
+                anchor: { page: "p2", form: null, pos: {} },
+                focus: { page: "p3", form: null, pos: {} },
+            },
+        },
+    } as unknown as UDocSelection;
+    const told = async (text: string) => {
+        const session = viewing(documentWith("portable", "pdf", [{ selection }]), { selection, page: 2 });
+        return callTool(
+            Object.assign(session, { selectedText: () => text }),
+            "get_editor_state",
+            {},
+            { mode: "shared" },
+        );
+    };
+    const { editor, collaborators } = await told("orbits ".repeat(100));
+    assert.deepEqual(editor, {
+        page: 3,
+        selected: { documentText: { from: 2, to: 3, text: "orbits ".repeat(100).slice(0, 300) + "…" } },
+    });
+    assert.deepEqual(collaborators, [{ page: 2, selected: { documentText: { from: 2, to: 3 } } }]);
+    assert.deepEqual((await told("")).editor?.selected, { documentText: { from: 2, to: 3 } }, "a caret has none");
+});
+
 test("live: a collaborator in a PDF is told by name, and the page they've selected by number", live, async () => {
     await withSample("pdf/nasa-hubble-fact-sheet-mission-operations.pdf", async (alice) => {
         await withSample("pdf/nasa-hubble-fact-sheet-mission-operations.pdf", async (agent) => {
@@ -252,6 +315,23 @@ test("live: a collaborator in a PDF is told by name, and the page they've select
             assert.deepEqual((await callTool(agent, "get_editor_state", {})).collaborators, [
                 { name: "Alice", page: 2, selected: { pages: [2] } },
             ]);
+
+            // Text, on a page the agent's session hasn't laid out.
+            const text = alice.portable.pageText(1)!;
+            const { start, end, at } = alice.portable.pageTextPieces(1)!.find((piece) => piece.end - piece.start > 5)!;
+            const to = { ...at, offset: at.offset + (end - start) };
+            alice.setSelection(0, {
+                portable: {
+                    documentText: {
+                        anchor: { page: second, form: null, pos: at },
+                        focus: { page: second, form: null, pos: to },
+                    },
+                },
+            });
+            agent.mergePresence(alice.presence());
+            const [told] = (await callTool(agent, "get_editor_state", {})).collaborators;
+            assert.ok(told?.selected && "documentText" in told.selected);
+            assert.equal(told.selected.documentText.text, text.slice(start, end).trim());
         });
     });
 });

@@ -75,8 +75,8 @@ Word           = | { sectionText: { section, selection: TextSelection } }
 Spreadsheet    = | { cells: { sheet, ranges: ["B2:D9"], active: "B3", typing? } }
                  | { drawings: { sheet, count } }
 PDF            = | { pages: [number] }
-                 | { documentText: { from: page, to: page } }
-                 | { objectText: { page } }
+                 | { documentText: { from: page, to: page, text? } }
+                 | { objectText: { page, text? } }
                  | { annotations: { page, annotations: [{ kind, contents? }] } }
                  | { annotationShape: { page, annotation: { kind }, selection: ShapeSelection } }
                  | { objects: { page, count } }
@@ -99,10 +99,8 @@ A header or footer is told by its id, as `get_structure` gives it and
 `read_text` takes it, with which pages it's on (`default`, `first`, `even`)
 and what's selected in it.
 
-Three variants say less than the engine holds, each for want of a read:
+Two variants say less than the engine holds, for want of a read:
 
-- A PDF's text is told by its pages, without the text: the engine reads only
-  the session's own selection's text, and only on pages laid out.
 - An image's shapes are counted: the session reads no image page's markup, so
   there are no names to tell, and no tool takes them.
 - A slide section is told by name with its slides, by id and number: no tool
@@ -153,9 +151,11 @@ can be both reported and edited. The address is step 2's design:
 `get_editor_state` stays quick. It reads only what the selection names: the
 slide's shape tree, the section's story, the table, the sheet, a PDF page's
 annotation. Page numbers come from page ids, with no layout. It waits for
-everything its answer depends on, and nothing else. A PDF's text would take its
-pages laid out first, and the engine to read it, laying out only the pages the
-300 characters cover.
+everything its answer depends on, and nothing else. The text someone selects in
+the editor they share with the agent is on pages laid out already. A
+collaborator's in a PDF has its pages laid out first, one at a time, until there
+are 300 characters, and five pages at most; `copyOf` and `plainText` then give
+the text.
 
 ## Plan
 
@@ -177,10 +177,6 @@ ids) are well understood.
 - **Cells have no staleness check.** Text has `quote`, found again where a
   collaborator's edit moved it; a cell's row number moves with an inserted row
   and nothing notices. A cell could take a quote of its own.
-- **A PDF's text needs an engine read.** `selectedText()` reads only the
-  session's own selection, and skips pages not laid out. A read of any
-  selection's text, a collaborator's too, up to a limit, laying out the pages it
-  reads, is an engine change.
 - **A long PDF selection** gives its first 300 characters; `read_pages` reads
   the pages it's on whole, not the selection itself.
 - **A workbook's text being typed** isn't in the cell until it is entered, and
