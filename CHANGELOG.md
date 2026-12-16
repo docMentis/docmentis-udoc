@@ -33,6 +33,7 @@ listed once, by package. Its major and minor version are those of the
   baseline picked have them. There the tab's Paper Size picks the paper, and its
   Timescale fits the Gantt chart to one page wide, as it opens, or shows it in
   hours to years across as many pages as it takes, for a print and a PDF too.
+  Pages that run on across sit side by side, as a worksheet's do.
   Normal goes back. `pageCount`, `goToPage()`, `renderPage()` and
   `exportPageToBytes()` go by the pages while they show. `projectView` is the
   view on screen, and `"projectView:changed"` fires when it changes.

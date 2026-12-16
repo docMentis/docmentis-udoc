@@ -86,6 +86,11 @@ Page Layout.
   vertical bar, which in Normal is the Gantt pane's. The view controls add the
   pages to go to and to fit, as they do for a worksheet's paper (`showsPaper`).
 
+The sheets stand as a worksheet's paper does, in the rows and columns they cut the
+schedule into. So the rows line up across them, and a bar that runs on carries on
+beside where it was cut. They're counted down and then across, the order they
+print in, and the next page after a column's last is the top of the one beside it.
+
 At first Page Layout is for looking: rows are selected and collapsed in Normal,
 and the arrow keys scroll. What's picked for the schedule (columns, formats,
 baseline, rows collapsed) shows on the sheets, and Columns, Format and Baseline

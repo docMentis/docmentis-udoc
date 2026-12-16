@@ -2294,13 +2294,14 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * sheets of paper it prints on, as {@link setPrintSetup} has them — as the
      * View tab's Normal and Page Layout do. The sheets are the pages
      * {@link pageCount} counts, {@link goToPage} goes to and
-     * {@link renderPage} draws; the table is one. They show the columns, the
-     * formats, the baseline and the collapsed rows the table and the Gantt do;
-     * rows are selected and collapsed in `"normal"`. Each schedule opens in
-     * `"normal"`, and the view starts over from its top. Not an edit: nothing to
-     * undo, and no `"document:edited"`. Resolves once the view has painted, or
-     * once the view has moved on without it: the other view chosen first or the
-     * document closed. Rejects with no schedule open.
+     * {@link renderPage} draws; the table is one. They sit in rows and columns,
+     * as they cut the schedule, counted down and then across. They show the
+     * columns, the formats, the baseline and the collapsed rows the table and the
+     * Gantt do; rows are selected and collapsed in `"normal"`. Each schedule
+     * opens in `"normal"`, and the view starts over from its top. Not an edit:
+     * nothing to undo, and no `"document:edited"`. Resolves once the view has
+     * painted, or once the view has moved on without it: the other view chosen
+     * first or the document closed. Rejects with no schedule open.
      */
     async setProjectView(view: ProjectView): Promise<void> {
         if (projectViewOf(this.shell.getState()) === null) {
