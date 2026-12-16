@@ -67,7 +67,6 @@ import type {
     SearchMatchLocation,
     SearchOptions,
     SessionConfig,
-    SheetLayoutMode,
     SlideMasterSummary,
     SlideShowInput,
     ProjectCostFormat,
@@ -398,7 +397,7 @@ export class WorkerClient {
     readonly #fontsRefreshedListeners = new Set<() => void>();
     /** Notified when a sheet loaded in the background, with its tab's colour. */
     readonly #planeLoadedListeners = new Set<
-        (plane: number, color: string | null, chartsheet: boolean, sheetLayoutMode: SheetLayoutMode | null) => void
+        (sheet: number, color: string | null, chartsheet: boolean, plane: number) => void
     >();
     readonly #planesListeners = new Set<(planes: PlaneInfo) => void>();
     /** Notified when the worker composed more of the document ahead of the reader. */
@@ -1195,17 +1194,6 @@ export class WorkerClient {
     }
 
     /**
-     * Show the worksheet on `plane` in `mode` — `"normal"`, its grid, or
-     * `"print"`, Page Layout view's paper: a view setting, never an edit. The
-     * sheet's view starts over from its top-left; resolves with the layout
-     * known before the frame composes it, as {@link goToPlane} does. A
-     * chartsheet, or the mode the sheet shows already, changes nothing.
-     */
-    async setSheetLayoutMode(plane: number, mode: SheetLayoutMode): Promise<DocumentLayout> {
-        return (await this.#send({ type: "setSheetLayoutMode", plane, mode })) as DocumentLayout;
-    }
-
-    /**
      * Undo the last edit — document-wide and doc-type-agnostic, so it lives on
      * the client root, not {@link portable}. Resolves with the document's new
      * layout (the undo may have changed the page count) so the caller can
@@ -1878,9 +1866,9 @@ export class WorkerClient {
     readonly spreadsheet = {
         /**
          * The id (hex key) of the sheet at tab position `index`, or `undefined`
-         * past the last sheet — a pure read. A plane is a sheet, in tab order,
-         * so the host maps its current plane to the id a spreadsheet command
-         * ({@link Command.resizeColumns} / {@link Command.resizeRows}) names.
+         * past the last sheet — a pure read. A spreadsheet command
+         * ({@link Command.resizeColumns} / {@link Command.resizeRows}) names
+         * its sheet by it.
          */
         sheetIdByIndex: (index: number): Promise<string | undefined> =>
             this.#send({ type: "sheetIdByIndex", index }) as Promise<string | undefined>,
@@ -2672,18 +2660,13 @@ export class WorkerClient {
     /**
      * Subscribe to sheet loads — fired as the worker loads a workbook's sheets
      * in the background after an open, one sheet at a time in tab order, with
-     * the plane, its tab's `#rrggbb` colour (`null` for none), whether it is
-     * a chartsheet, and the sheet layout mode it opens in (`null` for a
-     * chartsheet). The sheet shown at the open isn't among them:
-     * {@link planeInfo} reads it. Returns an unsubscribe function.
+     * the sheet, its tab's `#rrggbb` colour (`null` for none), whether it is
+     * a chartsheet, and the plane it opens on. The sheet shown at the open
+     * isn't among them: {@link planeInfo} reads it. Returns an unsubscribe
+     * function.
      */
     onPlaneLoaded(
-        listener: (
-            plane: number,
-            color: string | null,
-            chartsheet: boolean,
-            sheetLayoutMode: SheetLayoutMode | null,
-        ) => void,
+        listener: (sheet: number, color: string | null, chartsheet: boolean, plane: number) => void,
     ): () => void {
         this.#planeLoadedListeners.add(listener);
         return () => this.#planeLoadedListeners.delete(listener);
@@ -2850,7 +2833,7 @@ export class WorkerClient {
                     return;
                 case "planeLoaded":
                     for (const listener of this.#planeLoadedListeners) {
-                        listener(msg.plane, msg.color, msg.chartsheet, msg.sheetLayoutMode);
+                        listener(msg.sheet, msg.color, msg.chartsheet, msg.plane);
                     }
                     return;
                 case "planes": {

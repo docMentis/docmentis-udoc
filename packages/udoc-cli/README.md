@@ -177,7 +177,7 @@ pages=$(udoc page-count report.docx) || exit 1
 printf 'Pages: %s\n' "$pages"
 ```
 
-For a workbook or CSV, `page-count` and `render` cover the first sheet only: its whole grid as one page, or, if that sheet was saved in Page Layout view, the pages of paper it prints on. `export` prints every sheet, so its PDF can have more pages than `page-count` reports.
+For a workbook or CSV, `page-count` and `render` cover the first sheet only, as the pages of paper it prints on. `export` prints every sheet, so its PDF can have more pages than `page-count` reports.
 
 ### Password-protected documents
 

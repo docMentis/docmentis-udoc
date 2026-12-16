@@ -4,6 +4,7 @@ import * as z from "zod";
 import { ToolError } from "../../error.ts";
 import { png, pngOutput } from "../../image.ts";
 import { LIMIT, MOST_SCALE, SIZES, pagePicture, size } from "../../render.ts";
+import { VIEWER } from "../../search.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
 import { defineTool } from "../../tool.ts";
 import { areaOf, inUse, onSheet, rangeOf, sheetNamed } from "./a1.ts";
@@ -106,13 +107,15 @@ export const spreadsheetRenderRange = defineTool({
 });
 
 /**
- * `range`, A1 text naming its sheet, the sheet on `plane`, rendered as it
- * shows: the range measured, and a picture of each rect it stands in, at most
- * {@link LIMIT}, all at one scale, the longest side `size` pixels.
+ * `range`, A1 text naming its sheet, the one at tab position `sheet`, rendered
+ * as the sheet shows: the range measured, and a picture of each rect it stands
+ * in, at most {@link LIMIT}, all at one scale, the longest side `size` pixels.
  */
-function rangeRendered(session: WasmSession, plane: number, range: string, size: keyof typeof SIZES) {
-    const measured = session.spreadsheet.cellRects(range);
-    const paged = session.spreadsheet.sheetLayoutMode(plane) === "print";
+function rangeRendered(session: WasmSession, sheet: number, range: string, size: keyof typeof SIZES) {
+    const measured = session.spreadsheet.cellRects(VIEWER, range);
+    // Its grid's plane is its tab position; any other is its paper's.
+    const plane = session.spreadsheet.sheetPlane(VIEWER, sheet) ?? sheet;
+    const paged = plane !== sheet;
     // A rect of hidden rows or columns alone has no width or height to draw.
     const shown = measured.rects.filter(({ rect }) => rect.x1 > rect.x0 && rect.y1 > rect.y0);
     const drawn = shown.slice(0, LIMIT);

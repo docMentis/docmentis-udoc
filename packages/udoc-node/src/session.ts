@@ -311,8 +311,7 @@ export class UDocSession {
      * How many pages the document prints on, as `setup` has them: a deck's
      * slides, or its notes pages with `layout: "notesPages"`, and a project
      * schedule's sheets of paper. Of a workbook, how many its first sheet
-     * shows: one, its whole grid, or its pages of paper if it was saved in Page
-     * Layout view.
+     * prints on, as Excel's Page Layout view lays it out.
      *
      * A page is known only once it is composed, so this composes them all —
      * for a long flowing document, the cost of laying out all of it.
@@ -463,8 +462,7 @@ export class UDocSession {
      * Export page `index` (0-based) as `format`: `{ png: { scale } }`, where
      * `scale` is output pixels per document point (`1` is 72 DPI), or `"svg"`,
      * an SVG document sized in points. It's one of those {@link pageCount}
-     * counts by the same `setup`; a worksheet's whole grid exports the part of
-     * it in use.
+     * counts by the same `setup`.
      *
      * Composes the document through that page first — not past it. Rejects
      * `notFound` when the document turns out to have fewer pages; its message

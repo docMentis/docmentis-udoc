@@ -12,7 +12,8 @@ import {
     planeOfView,
     planeOfWordprocessingView,
     renderZoom,
-    sheetLayoutModeOf,
+    currentSheetOf,
+    sheetOfPlane,
     viewDpi,
     viewOfPlane,
 } from "./state.js";
@@ -221,6 +222,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 // so the previous workbook's sheets never show for this one.
                 planeCount: 0,
                 currentPlane: 0,
+                sheetPlanes: [],
                 planeNames: [],
                 projectBaselines: [],
                 projectColumns: [],
@@ -233,7 +235,6 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 planeChartsheets: [],
                 planeVisibility: [],
                 planeKinds: [],
-                planeSheetLayoutModes: [],
                 activeCell: null,
             };
         }
@@ -321,6 +322,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 firstUncomposedPage: 0,
                 planeCount: 0,
                 currentPlane: 0,
+                sheetPlanes: [],
                 planeNames: [],
                 projectBaselines: [],
                 projectColumns: [],
@@ -333,7 +335,6 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 planeChartsheets: [],
                 planeVisibility: [],
                 planeKinds: [],
-                planeSheetLayoutModes: [],
                 activeCell: null,
                 scrollSize: { width: 0, height: 0 },
                 canUndo: false,
@@ -406,32 +407,35 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 ...state,
                 planeCount: action.count,
                 currentPlane: shown < 0 ? action.current : shown,
+                sheetPlanes: action.sheetPlanes,
                 planeNames: action.names,
                 planeColors: action.colors,
                 planeChartsheets: action.chartsheets,
                 planeVisibility: action.visibility,
                 planeKinds: action.kinds,
-                planeSheetLayoutModes: action.sheetLayoutModes,
             };
         }
 
         case "PLANE_LOADED": {
             // A sheet that lands before the roster does is in the roster's own.
+            const { sheet, plane } = action;
             if (
-                action.plane >= state.planeCount ||
-                (state.planeColors[action.plane] === action.color &&
-                    state.planeChartsheets[action.plane] === action.chartsheet &&
-                    state.planeSheetLayoutModes[action.plane] === action.sheetLayoutMode)
+                sheet >= state.sheetPlanes.length ||
+                (state.planeColors[sheet] === action.color &&
+                    state.planeChartsheets[sheet] === action.chartsheet &&
+                    state.sheetPlanes[sheet] === plane)
             ) {
                 return state;
             }
             const planeColors = [...state.planeColors];
-            planeColors[action.plane] = action.color;
+            planeColors[sheet] = action.color;
             const planeChartsheets = [...state.planeChartsheets];
-            planeChartsheets[action.plane] = action.chartsheet;
-            const planeSheetLayoutModes = [...state.planeSheetLayoutModes];
-            planeSheetLayoutModes[action.plane] = action.sheetLayoutMode;
-            return { ...state, planeColors, planeChartsheets, planeSheetLayoutModes };
+            planeChartsheets[sheet] = action.chartsheet;
+            const sheetPlanes = [...state.sheetPlanes];
+            sheetPlanes[sheet] = plane;
+            // Shown before it loaded, the sheet shows now as its file left it.
+            const currentPlane = currentSheetOf(state) === sheet ? plane : state.currentPlane;
+            return { ...state, currentPlane, planeColors, planeChartsheets, sheetPlanes };
         }
 
         case "SET_CURRENT_PLANE": {
@@ -439,9 +443,12 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             // A move to a deck's other view — to a match on its slides — is a
             // move to that view, and stops a slide preview playing.
             const view = viewOfPlane(state.planeKinds, action.plane) ?? state.presentationView;
+            // A sheet shows next as it was shown last.
+            const sheet = sheetOfPlane(state, action.plane);
             return {
                 ...state,
                 currentPlane: action.plane,
+                sheetPlanes: state.sheetPlanes.map((plane, at) => (at === sheet ? action.plane : plane)),
                 presentationView: view,
                 // A move to a word document's other view is the view chosen.
                 wordprocessingView:
@@ -451,24 +458,6 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                             : "pages"
                         : state.wordprocessingView,
                 slidePreviewing: false,
-            };
-        }
-
-        case "SET_SHEET_LAYOUT_MODE": {
-            // The current worksheet's, at once; the shell asks the worker for
-            // it. A chartsheet, or a sheet not loaded yet, has none to set.
-            const shown = sheetLayoutModeOf(state);
-            if (shown === null || shown === action.mode) return state;
-            const planeSheetLayoutModes = [...state.planeSheetLayoutModes];
-            planeSheetLayoutModes[state.currentPlane] = action.mode;
-            return {
-                ...state,
-                planeSheetLayoutModes,
-                sheetLayoutModeRequest: {
-                    plane: state.currentPlane,
-                    mode: action.mode,
-                    seq: state.sheetLayoutModeRequest.seq + 1,
-                },
             };
         }
 
@@ -609,7 +598,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
         case "SET_RENAMING_SLIDE_SECTION":
             return { ...state, renamingSlideSection: action.id };
         case "SET_RENAMING_SHEET":
-            return { ...state, renamingSheet: action.plane };
+            return { ...state, renamingSheet: action.sheet };
 
         case "SYNC_VIEW":
             // The engine's authoritative values, adopted verbatim — no

@@ -11,7 +11,6 @@ import type {
     ProjectCell,
     RevisionDisplay,
     SearchMatch,
-    SheetLayoutMode,
     SheetState,
     SlideMasterSummary,
     StampIcon,
@@ -120,9 +119,9 @@ export type Action =
     // The cells of the row an open schedule's selection ends on, from the
     // selection's properties.
     | { type: "SET_FOCUS_ROW_CELLS"; cells: readonly ProjectCell[] }
-    // The document's plane roster (a spreadsheet's sheet tabs) — count, active
-    // plane, and each plane's name, tab colour, kind and whether it is very
-    // hidden. Pulled from the engine on open.
+    // The document's plane roster — count, active plane, and each sheet's name,
+    // tab colour, kind, visibility and the plane it shows on. Pulled from the
+    // engine on open.
     | {
           type: "SET_PLANES";
           count: number;
@@ -132,19 +131,19 @@ export type Action =
           chartsheets: readonly (boolean | undefined)[];
           visibility: readonly SheetState[];
           kinds: readonly (PresentationPlaneKind | null)[];
-          sheetLayoutModes: readonly (SheetLayoutMode | null)[];
+          sheetPlanes: readonly number[];
       }
-    // One plane's tab colour, whether it is a chartsheet, and the sheet layout
-    // mode it opens in — a sheet the worker loaded in the background, after
-    // the open.
+    // One sheet's tab colour, whether it is a chartsheet, and the plane it opens
+    // on — a sheet the worker loaded in the background, after the open.
     | {
           type: "PLANE_LOADED";
-          plane: number;
+          sheet: number;
           color: string | null;
           chartsheet: boolean;
-          sheetLayoutMode: SheetLayoutMode | null;
+          plane: number;
       }
-    // Switch the active plane — a sheet-tab click. Optimistically sets
+    // Switch the active plane — a sheet-tab click, or a sheet's, a deck's or a
+    // schedule's other view. Optimistically sets
     // `currentPlane`; the shell watches it and tells the worker to switch,
     // reconciling the new plane's pages via a follow-up DOC_RELAYOUT.
     | { type: "SET_CURRENT_PLANE"; plane: number }
@@ -193,8 +192,8 @@ export type Action =
     | { type: "SET_SLIDE_SECTIONS_COLLAPSED"; ids: readonly string[]; collapsed: boolean }
     // Edit the name of section `id` in its header, or stop editing (`null`).
     | { type: "SET_RENAMING_SLIDE_SECTION"; id: string | null }
-    // Edit the name of the sheet on `plane` in its tab, or stop editing (`null`).
-    | { type: "SET_RENAMING_SHEET"; plane: number | null }
+    // Edit the name of sheet `sheet` in its tab, or stop editing (`null`).
+    | { type: "SET_RENAMING_SHEET"; sheet: number | null }
     // The current selection's resolved character format (font / bold / italic),
     // projected from the engine's selection properties — the Text tab mirrors it.
     // Pushed on the same cadence as the capabilities.
@@ -304,9 +303,6 @@ export type Action =
           fill: SlideShowFill;
           audienceScreen: string | null;
       }
-    // Show the current worksheet as its grid or as Page Layout view's paper —
-    // the View tab's Normal and Page Layout
-    | { type: "SET_SHEET_LAYOUT_MODE"; mode: SheetLayoutMode }
     // A deck's notes pane: open (at its default height) or closed to its edge,
     // and open at the height its splitter left
     | { type: "SET_NOTES_OPEN"; open: boolean }

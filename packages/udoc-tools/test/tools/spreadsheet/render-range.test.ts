@@ -12,7 +12,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Rect, SheetLayoutMode, WasmSession } from "@docmentis/udoc-wasm";
+import type { Rect, WasmSession } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
@@ -27,11 +27,11 @@ type Measure = (range: string) => { range: string; rects: { page: number; rect: 
 /**
  * A stand-in workbook of a worksheet, `Sales`, used from A1 to `used`, and a
  * chartsheet, `Chart`, a page 720 by 540 points. `measure` says where a range
- * of `Sales` stands, shown in `mode`.
+ * of `Sales` stands, on its grid or, `paged`, on its paper, plane 2.
  */
 function workbook(
     measure: Measure,
-    { used = "A1:D5", mode = "normal" }: { used?: string | null; mode?: SheetLayoutMode } = {},
+    { used = "A1:D5", paged = false }: { used?: string | null; paged?: boolean } = {},
 ): { session: WasmSession; log: Logged[] } {
     const log: Logged[] = [];
     const session = {
@@ -65,8 +65,8 @@ function workbook(
                     usedRange: () => used ?? undefined,
                 }),
             },
-            sheetLayoutMode: () => mode,
-            cellRects: (range: string) => {
+            sheetPlane: (_viewer: number, sheet: number) => (paged ? 2 + sheet : sheet),
+            cellRects: (_viewer: number, range: string) => {
                 log.push(["measured", range]);
                 return measure(range);
             },
@@ -136,7 +136,7 @@ test("in Page Layout view, a picture for each printed page the range reaches, at
         rect: { x0: 50, y0: 50, x1: page === 0 ? 562 : 300, y1: 400 },
     }));
     rects.splice(1, 0, { page: 1, rect: { x0: 50, y0: 50, x1: 300, y1: 50 } });
-    const { session, log } = workbook((range) => ({ range, rects }), { mode: "print" });
+    const { session, log } = workbook((range) => ({ range, rects }), { paged: true });
     const output = await callTool(session, "render_range", { sheet: "Sales", range: "A1:Z500" });
     assert.deepEqual(output, {
         sheet: "Sales",
@@ -147,7 +147,7 @@ test("in Page Layout view, a picture for each printed page the range reaches, at
     });
     assert.deepEqual(
         log.filter(([what]) => what === "rendered").map(([, plane, page, scale]) => [plane, page, scale]),
-        Array.from({ length: 10 }, (_, page) => [0, page, 2]),
+        Array.from({ length: 10 }, (_, page) => [2, page, 2]),
     );
 });
 
@@ -211,7 +211,9 @@ test("live: a sheet that isn't shown renders, in Normal and in Page Layout view,
         assert.equal(normal.range, "B2:T20");
         assert.equal(normal.pictures.length, 1);
         assert.equal(normal.pictures[0]!.page, undefined);
-        session.spreadsheet.setSheetLayoutMode(3, "print");
+        // Its paper, then the first sheet again.
+        session.goToPlane(0, session.printPlane(3));
+        session.goToPlane(0, 0);
         const paged = await callTool(session, "render_range", { sheet: "dashes" });
         assert.deepEqual(
             paged.pictures.map(({ page }) => page),

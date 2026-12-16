@@ -320,6 +320,29 @@ async function paper(Class, label) {
         await rejectsWith(ui.setPrintSetup({ layout: "posters" }), "invalidRequest");
         expect((await pdf()).portrait, "a value refused changed the setup");
     });
+    await check(`${label} paper: a worksheet's Page Layout view shows the pages it prints on`, async () => {
+        const changes = [];
+        ui.on("sheetView:changed", ({ view }) => changes.push(view));
+        await ui.open(await read(WORKBOOK), { filename: "schedule.xlsx" });
+        await ui.goToSheet(0);
+        await ui.setSheetView("normal");
+        expect(ui.pageCount === 1, `the grid has ${ui.pageCount} pages`);
+        const printed = await print();
+        expect(ui.sheetView === "normal" && ui.pageCount === 1, "printing the grid showed its paper");
+        await ui.setSheetView("pageLayout");
+        expect(ui.pageCount === printed, `shows ${ui.pageCount} pages, where ${printed} printed`);
+        expect((await print()) === printed, "printed other pages than the ones shown");
+        const { pageCount } = await pdf();
+        expect(pageCount >= printed, `the PDF has ${pageCount} pages, of the sheet's ${printed}`);
+        const page = await ui.renderPage(0);
+        expect(page.width < 2000 && page.height < 2000, `a page rendered ${page.width}x${page.height}`);
+        const [{ rect }] = (await ui.getCellRects("B3")).rects;
+        expect(rect.x1 > rect.x0 && rect.y1 > rect.y0, `${JSON.stringify(rect)}`);
+        expect(ui.currentSheet === 0, `the sheet shown is ${ui.currentSheet}`);
+        await ui.setSheetView("normal");
+        expect(ui.pageCount === 1 && ui.currentPage === 0, `page ${ui.currentPage} of ${ui.pageCount}`);
+        expect(changes.slice(-3).join() === "normal,pageLayout,normal", `changed to ${changes}`);
+    });
     await check(`${label} paper: a schedule's Page Layout view shows the pages it prints on`, async () => {
         const changes = [];
         ui.on("projectView:changed", ({ view }) => changes.push(view));
@@ -475,6 +498,28 @@ async function editing() {
         await ui.open(await read(SHORT_PDF), { filename: "short.pdf" });
         await ui.insertImage(await read(IMAGE), "image/png");
         expect((await ui.selection())?.portable?.objects?.ids.length === 1, "the picture isn't selected");
+    });
+    await check("editor: each sheet keeps its view as sheets come and go before it", async () => {
+        await ui.open(await read(WORKBOOK), { filename: "schedule.xlsx" });
+        await ui.setSheetView("pageLayout");
+        const pages = ui.pageCount;
+        const shows = (sheet, view) =>
+            expect(
+                ui.currentSheet === sheet && ui.sheetView === view && ui.pageCount === (view === "normal" ? 1 : pages),
+                `sheet ${ui.currentSheet} shows in ${ui.sheetView}, ${ui.pageCount} pages of ${pages}`,
+            );
+        await ui.execute({
+            spreadsheet: { editWorkbook: { command: { createWorksheet: { index: 0, name: "Added" } } } },
+        });
+        shows(1, "pageLayout");
+        await ui.goToSheet(0);
+        shows(0, "normal");
+        await ui.goToSheet(1);
+        shows(1, "pageLayout");
+        await ui.undo();
+        shows(0, "pageLayout");
+        await ui.setSheetView("normal");
+        shows(0, "normal");
     });
     ui.destroy();
 }

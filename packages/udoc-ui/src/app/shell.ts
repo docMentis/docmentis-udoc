@@ -35,7 +35,6 @@ import type {
     ScrollAlignment,
     RevisionGroup,
     RevisionDisplay,
-    SheetLayoutMode,
     SlideMasterSummary,
     TextHyperlink,
     Watermark,
@@ -118,15 +117,17 @@ import {
     RIGHT_PANEL_TABS,
     VIEW_MODE,
     commentable,
+    currentSheetOf,
     initialState,
     marksShownIn,
+    planeOfSheet,
+    planeOfSheetView,
     planeOfView,
     planeOfWordprocessingView,
     PROJECT_PAPER_PLANE,
     projectViewOf,
     renderZoom,
     revisionDisplayOf,
-    sheetLayoutModeOfView,
     showsPageless,
     showsPaper,
     showsSlides,
@@ -392,8 +393,8 @@ export interface UIShell {
     goToDestination: (destination: Destination, scrollAlignment?: ScrollAlignment) => Promise<void>;
     /** Bring `rect` on page `page` (0-based) into view by `scrollAlignment`, keeping the zoom; resolves once it has landed, to whether the page was there to land on. */
     goToRect: (page: number, rect: PageRect, scrollAlignment: ScrollAlignment) => Promise<boolean>;
-    /** Show plane `plane` — a sheet of the open workbook, 0-based — as its tab does; resolves once a frame showing it has painted, or the view has moved on without it. */
-    goToPlane: (plane: number) => Promise<void>;
+    /** Show sheet `sheet` of the open workbook, 0-based, as its tab does, in the view it was shown in last; resolves once a frame showing it has painted, or the view has moved on without it. */
+    goToSheet: (sheet: number) => Promise<void>;
     /** The selection naming `match`'s text — the separate step from a match to a selection — or null when nothing there can be selected. */
     searchMatchSelection: (match: SearchMatch) => Promise<UDocSelection | null>;
     /** Ask the server the open document was opened from to checkpoint it. */
@@ -1338,10 +1339,14 @@ export function mountUIShell(
      *  shows it, its top-left where it is larger than the view. A schedule's
      *  focus row scrolls into view only down, as its panes scroll across
      *  apart. */
-    function followCellBlock(box: { rect: { x0: number; y0: number; x1: number; y1: number } } | undefined): void {
+    function followCellBlock(box: { page: number; rect: PageRect } | undefined): void {
         if (!followCell || !box) return;
         followCell = false;
         const state = store.getState();
+        if (showsPaper(state)) {
+            client.goToRect(box.page, box.rect, "nearest");
+            return;
+        }
         const perPt = renderZoom(state) * cssPxPerPt(viewDpi(state));
         const width = visibleSpan(state, "x") / perPt;
         const height = visibleSpan(state, "y") / perPt;
@@ -1699,14 +1704,14 @@ export function mountUIShell(
     // mode it edits the workbook's sheets.
     const sheetTabs = createSheetTabs(i18n, {
         insert: () => void insertSheet(false),
-        contextMenu: (plane, x, y) => {
+        contextMenu: (sheet, x, y) => {
             // A right-click makes its sheet current, as Excel's does, and the
             // menu acts on it.
-            store.dispatch({ type: "SET_CURRENT_PLANE", plane });
+            store.dispatch({ type: "SET_CURRENT_PLANE", plane: planeOfSheet(store.getState(), sheet) });
             contextMenu.open(x, y, sheetTabMenu(store.getState()));
         },
-        rename: (plane, name) => renameSheet(plane, name),
-        move: (plane, before) => void moveSheet(plane, before),
+        rename: (sheet, name) => renameSheet(sheet, name),
+        move: (sheet, before) => void moveSheet(sheet, before),
     });
     sheetTabs.mount(statusBar.sheetTabsSlot, store);
 
@@ -1828,19 +1833,6 @@ export function mountUIShell(
         (s) => s.navRequest,
         (req) => {
             if (store.getState().status === "ready") client.goToPage(req.pageIndex);
-        },
-    );
-
-    // Show a worksheet as its grid or as Page Layout view's paper: the View
-    // tab's Normal and Page Layout set the store's mode at once and raise a
-    // request, watched here by its seq — a sheet switch changes the mode shown
-    // too, with nothing to tell the worker.
-    let sheetLayoutModeSwitched: Promise<void> = Promise.resolve();
-    const unsubSheetLayoutMode = subscribeSelector(
-        store,
-        (s) => s.sheetLayoutModeRequest,
-        ({ plane, mode }) => {
-            sheetLayoutModeSwitched = switchSheetLayoutMode(plane, mode);
         },
     );
 
@@ -1975,6 +1967,14 @@ export function mountUIShell(
         await planePainted(plane);
     }
 
+    async function goToSheet(sheet: number): Promise<void> {
+        await goToPlane(planeOfSheet(store.getState(), sheet));
+        // A sheet that loads only now moves to its paper where its file left it
+        // there.
+        const state = store.getState();
+        if (currentSheetOf(state) === sheet) await planePainted(state.currentPlane);
+    }
+
     async function setPresentationView(view: PresentationView): Promise<void> {
         store.dispatch({ type: "SET_PRESENTATION_VIEW", view });
         const plane = planeOfView(store.getState().planeKinds, view);
@@ -2010,15 +2010,7 @@ export function mountUIShell(
         // over, as before another sheet shows. Refused, the entry stays open,
         // and the sheet in its view.
         if (store.getState().activeCell?.entry != null && !(await saveCellEntry(false, null))) return;
-        const { seq } = store.getState().sheetLayoutModeRequest;
-        store.dispatch({ type: "SET_SHEET_LAYOUT_MODE", mode: sheetLayoutModeOfView(view) });
-        const state = store.getState();
-        if (state.sheetLayoutModeRequest.seq === seq) return;
-        // The switch is asked for as the store notifies, in the microtask it
-        // queues; the frame after its reply is the first to show the view.
-        await Promise.resolve();
-        await sheetLayoutModeSwitched;
-        await planePainted(state.sheetLayoutModeRequest.plane);
+        await goToPlane(planeOfSheetView(store.getState(), view));
     }
 
     // Performance counter: the toggle both enables the worker's counter and
@@ -2581,7 +2573,7 @@ export function mountUIShell(
                     chartsheets: planes.chartsheets,
                     visibility: planes.visibility,
                     kinds: planes.kinds,
-                    sheetLayoutModes: planes.sheetLayoutModes,
+                    sheetPlanes: planes.sheetPlanes,
                 });
                 // A view chosen can be the plane the store already stands on,
                 // where the document opened on another — a text file, its pages
@@ -2965,13 +2957,12 @@ export function mountUIShell(
     // people button lists them.
     const unsubPeers = client.onPeers((peers) => store.dispatch({ type: "SET_PEERS", peers }));
 
-    // A sheet's tab colour, whether it is a chartsheet and the sheet layout
-    // mode it opens in, pushed by the worker as it loads a workbook's sheets in
-    // the background after an open. Drives the sheet tabs' fills, the header
-    // bands a chartsheet and paper go without, and the View tab's Normal and
-    // Page Layout.
-    const unsubPlaneLoaded = client.onPlaneLoaded((plane, color, chartsheet, sheetLayoutMode) => {
-        store.dispatch({ type: "PLANE_LOADED", plane, color, chartsheet, sheetLayoutMode });
+    // A sheet's tab colour, whether it is a chartsheet and the plane it opens
+    // on, pushed by the worker as it loads a workbook's sheets in the background
+    // after an open. Drives the sheet tabs' fills, the header bands a chartsheet
+    // and paper go without, and the View tab's Normal and Page Layout.
+    const unsubPlaneLoaded = client.onPlaneLoaded((sheet, color, chartsheet, plane) => {
+        store.dispatch({ type: "PLANE_LOADED", sheet, color, chartsheet, plane });
     });
 
     // A workbook's sheet tabs as an edit, an undo or a peer's left them, and
@@ -3052,11 +3043,11 @@ export function mountUIShell(
         return 0;
     }
 
-    // Switch the active plane (a sheet-tab click, a deck's other view): tell
-    // the worker, and adopt the layout it replies with — the new sheet's
-    // extent the frame that paints it reports, and the worker composes ahead
-    // on it from there. Not a document edit (no `onEdit` cue) — it's a view
-    // change, like a page nav; the worker resets the camera to the new sheet's
+    // Switch the active plane (a sheet-tab click, a sheet's or a deck's other
+    // view): tell the worker, and adopt the layout it replies with — the new
+    // plane's extent the frame that paints it reports, and the worker composes
+    // ahead on it from there. Not a document edit (no `onEdit` cue) — it's a view
+    // change, like a page nav; the worker resets the camera to the new plane's
     // top and repaints.
     async function switchPlane(plane: number): Promise<void> {
         const state = store.getState();
@@ -3093,24 +3084,6 @@ export function mountUIShell(
         // document didn't open on (a text file opens pageless) never took it,
         // so the plane switched to takes it now.
         applySpacing();
-        store.dispatch({
-            type: "DOC_RELAYOUT",
-            pageCount: layout.pageCount ?? null,
-            firstUncomposedPage: layout.firstUncomposedPage,
-            scrollSize: layout.scrollSize,
-        });
-    }
-
-    // Show the worksheet on `plane` in `mode`, and adopt the layout the worker
-    // replies with, as a sheet switch does: the engine starts the sheet's view
-    // over from its top-left, and the frame that paints it reports its extent.
-    // A view change, not a document edit.
-    async function switchSheetLayoutMode(plane: number, mode: SheetLayoutMode): Promise<void> {
-        if (store.getState().status !== "ready") return;
-        const layout = await client.setSheetLayoutMode(plane, mode);
-        // What has painted of the sheet so far shows its other mode.
-        paintedPlane = -1;
-        markCommentGeometryStale();
         store.dispatch({
             type: "DOC_RELAYOUT",
             pageCount: layout.pageCount ?? null,
@@ -3172,72 +3145,72 @@ export function mountUIShell(
     // A spreadsheet header-boundary drag (canvas → hook): resize column / row
     // `index` on the active sheet to `points` document points. Unlike the object
     // drags above (selection-relative `executeOnSelection`), a resize is addressed —
-    // it names the sheet — so it resolves the active plane's sheet id (a plane is
-    // a sheet, in tab order) and issues a `ResizeColumns` / `ResizeRows` through
-    // the generic `execute` seam. Same committing-edit path (relayout,
-    // compose-ahead, the `onEdit` sync cue). A no-op when the plane has no sheet
-    // id (not a spreadsheet).
+    // it names the sheet — so it resolves the active sheet's id and issues a
+    // `ResizeColumns` / `ResizeRows` through the generic `execute` seam. Same
+    // committing-edit path (relayout, compose-ahead, the `onEdit` sync cue). A
+    // no-op with no sheet shown (not a spreadsheet).
     async function resizeColumn(index: number, points: number): Promise<void> {
-        const sheet = await client.spreadsheet.sheetIdByIndex(store.getState().currentPlane);
+        const sheet = await client.spreadsheet.sheetIdByIndex(currentSheetOf(store.getState()));
         if (sheet === undefined) return;
         await commit(() => client.execute(Command.resizeColumns(sheet, index, index, points)));
     }
 
     async function resizeRow(index: number, points: number): Promise<void> {
-        const sheet = await client.spreadsheet.sheetIdByIndex(store.getState().currentPlane);
+        const sheet = await client.spreadsheet.sheetIdByIndex(currentSheetOf(store.getState()));
         if (sheet === undefined) return;
         await commit(() => client.execute(Command.resizeRows(sheet, index, index, points)));
     }
 
     // A workbook's sheet edits — the sheet tabs' and their menu's. Each names
-    // its sheet by id, read off its plane, and commits as any edit does; the
-    // tabs then follow from the worker's report of them.
+    // its sheet by id, read off its tab's position, and commits as any edit
+    // does; the tabs then follow from the worker's report of them.
 
     /** Insert a worksheet beside the sheet shown, which the selection is on —
      *  `before` it, as Excel's Insert Sheet does, else after it, as its New
      *  Sheet does — and show it, its first cell selected. */
     async function insertSheet(before: boolean): Promise<void> {
-        const plane = store.getState().currentPlane;
+        const sheet = currentSheetOf(store.getState());
         await commit(() => client.executeOnSelection({ kind: "createWorksheet", before }));
-        store.dispatch({ type: "SET_CURRENT_PLANE", plane: before ? plane : plane + 1 });
+        // On its grid, whose plane is its index.
+        store.dispatch({ type: "SET_CURRENT_PLANE", plane: before ? sheet : sheet + 1 });
     }
 
-    /** Run the sheet command `command` builds for the sheet on `plane`. */
-    async function editSheet(plane: number, command: (id: string) => UDocCommand): Promise<void> {
-        const id = await client.spreadsheet.sheetIdByIndex(plane);
+    /** Run the sheet command `command` builds for sheet `sheet`. */
+    async function editSheet(sheet: number, command: (id: string) => UDocCommand): Promise<void> {
+        const id = await client.spreadsheet.sheetIdByIndex(sheet);
         if (id !== undefined) await commit(() => client.execute(command(id)));
     }
 
-    /** Name the sheet on `plane` `name`; resolves with why the engine refused
-     *  it, or `null` once it is renamed. */
-    async function renameSheet(plane: number, name: string): Promise<string | null> {
+    /** Name sheet `sheet` `name`; resolves with why the engine refused it, or
+     *  `null` once it is renamed. */
+    async function renameSheet(sheet: number, name: string): Promise<string | null> {
         try {
-            await editSheet(plane, (id) => Command.renameSheet(id, name));
+            await editSheet(sheet, (id) => Command.renameSheet(id, name));
             return null;
         } catch (error) {
             return error instanceof Error ? error.message : String(error);
         }
     }
 
-    /** Move the sheet on `plane` to stand before the sheet on `before`, or
-     *  last with `null` — a drop beside it moving nothing. */
-    async function moveSheet(plane: number, before: number | null): Promise<void> {
-        const to = reorderTo([plane], before ?? store.getState().planeCount);
-        if (to !== null) await editSheet(plane, (id) => Command.reorderSheets([id], to));
+    /** Move sheet `sheet` to stand before sheet `before`, or last with `null` —
+     *  a drop beside it moving nothing. */
+    async function moveSheet(sheet: number, before: number | null): Promise<void> {
+        const to = reorderTo([sheet], before ?? store.getState().sheetPlanes.length);
+        if (to !== null) await editSheet(sheet, (id) => Command.reorderSheets([id], to));
     }
 
-    /** Colour the tab of the sheet on `plane` `color` (`#rrggbb`), or with
-     *  `null` take its colour away. */
-    async function colorSheetTab(plane: number, color: string | null): Promise<void> {
+    /** Colour the tab of sheet `sheet` `color` (`#rrggbb`), or with `null` take
+     *  its colour away. */
+    async function colorSheetTab(sheet: number, color: string | null): Promise<void> {
         const rgb =
             color === null ? null : { value: { rgb: 0xff000000 + Number.parseInt(color.slice(1), 16) }, tint: 0 };
-        await editSheet(plane, (id) => Command.setSheetTabColor([id], rgb));
+        await editSheet(sheet, (id) => Command.setSheetTabColor([id], rgb));
     }
 
-    /** Show the hidden sheet on `plane`, and go to it, as Excel's Unhide does. */
-    async function unhideSheet(plane: number): Promise<void> {
-        await editSheet(plane, (id) => Command.setSheetState([id], "visible"));
-        store.dispatch({ type: "SET_CURRENT_PLANE", plane });
+    /** Show hidden sheet `sheet`, and go to it, as Excel's Unhide does. */
+    async function unhideSheet(sheet: number): Promise<void> {
+        await editSheet(sheet, (id) => Command.setSheetState([id], "visible"));
+        store.dispatch({ type: "SET_CURRENT_PLANE", plane: planeOfSheet(store.getState(), sheet) });
     }
 
     // Execute an arbitrary UDocCommand — the generic write seam a host drives
@@ -3640,17 +3613,23 @@ export function mountUIShell(
     async function goToOfficeComment(id: string, at: { plane: number; page: number }): Promise<void> {
         const geometry = (await client.commentGeometry(at.plane, at.page)).find((m) => geometryComment(m) === id);
         const rect = geometry && geometryRect(geometry);
-        const state = store.getState();
-        if (!rect || state.status !== "ready") return;
-        const alignment = "nearest";
-        if (at.plane === state.currentPlane) {
-            client.goToRect(at.page, rect, alignment);
+        if (!rect || store.getState().status !== "ready") return;
+        landOn(at.plane, at.page, rect, "nearest");
+    }
+
+    // Go to `rect` on page `page` of `plane`, which is shown first. The store
+    // asks for the switch in the microtask the dispatch queues, and sends the
+    // pane's size under the headings the plane shows or hides in the one after;
+    // the landing queues behind both, to place the rect in the view as it will
+    // be.
+    function landOn(plane: number, page: number, rect: PageRect, alignment: ScrollAlignment): void {
+        const land = (): void => client.goToRect(page, rect, alignment);
+        if (plane === store.getState().currentPlane) {
+            land();
             return;
         }
-        // The sheet switch posts its request as the store notifies, in the
-        // microtask the dispatch queues; the landing queues behind it.
-        store.dispatch({ type: "SET_CURRENT_PLANE", plane: at.plane });
-        queueMicrotask(() => client.goToRect(at.page, rect, alignment));
+        store.dispatch({ type: "SET_CURRENT_PLANE", plane });
+        queueMicrotask(() => queueMicrotask(land));
     }
 
     // A search runs batch by batch: each request asks the engine for the batch
@@ -3918,16 +3897,8 @@ export function mountUIShell(
             const match = state.searchMatches[state.searchActiveIndex];
             const quad = match?.quads[0];
             if (!match || !quad) return;
-            const rect = quadBounds(quad);
             const alignment = state.searchNavAlignment ?? state.searchScrollAlignment;
-            if (match.plane === state.currentPlane) {
-                client.goToRect(quad.page, rect, alignment);
-                return;
-            }
-            // The sheet switch posts its request as the store notifies, in the
-            // microtask the dispatch queues; the landing queues behind it.
-            store.dispatch({ type: "SET_CURRENT_PLANE", plane: match.plane });
-            queueMicrotask(() => client.goToRect(quad.page, rect, alignment));
+            landOn(match.plane, quad.page, quadBounds(quad), alignment);
         },
     );
 
@@ -4666,8 +4637,7 @@ export function mountUIShell(
         if (state.docType === "presentation") {
             return viewOfPlane(state.planeKinds, shown) === "slideMaster" ? slideBeforeMasters : state.pageIndex;
         }
-        const paper = state.docType === "spreadsheet" ? showsPaper(state) : (await client.printPlane(shown)) === shown;
-        return paper ? state.pageIndex : null;
+        return (await client.printPlane(shown)) === shown ? state.pageIndex : null;
     }
 
     async function print(options?: PrintOptions): Promise<void> {
@@ -5196,19 +5166,19 @@ export function mountUIShell(
                 void insertSheet(true);
                 break;
             case "deleteSheet":
-                void editSheet(store.getState().currentPlane, (id) => Command.deleteSheets([id]));
+                void editSheet(currentSheetOf(store.getState()), (id) => Command.deleteSheets([id]));
                 break;
             case "renameSheet":
-                store.dispatch({ type: "SET_RENAMING_SHEET", plane: store.getState().currentPlane });
+                store.dispatch({ type: "SET_RENAMING_SHEET", sheet: currentSheetOf(store.getState()) });
                 break;
             case "setSheetTabColor":
-                void colorSheetTab(store.getState().currentPlane, action.color);
+                void colorSheetTab(currentSheetOf(store.getState()), action.color);
                 break;
             case "hideSheet":
-                void editSheet(store.getState().currentPlane, (id) => Command.setSheetState([id], "hidden"));
+                void editSheet(currentSheetOf(store.getState()), (id) => Command.setSheetState([id], "hidden"));
                 break;
             case "unhideSheet":
-                void unhideSheet(action.plane);
+                void unhideSheet(action.sheet);
                 break;
         }
     }
@@ -5336,7 +5306,6 @@ export function mountUIShell(
         unsubPeers();
         unsubPointerSharing();
         unsubPlaneLoaded();
-        unsubSheetLayoutMode();
         unsubPlanes();
         unsubPlacement();
         unsubViewControlsComposition();
@@ -5455,7 +5424,7 @@ export function mountUIShell(
         goToDestination: (destination, scrollAlignment) =>
             follow(client, store, { action: null, destination }, openUrl, scrollAlignment),
         goToRect: (page, rect, scrollAlignment) => client.goToRectAndWait(page, rect, scrollAlignment),
-        goToPlane,
+        goToSheet,
         searchMatchSelection: (match) => client.searchMatchSelection(match.location),
         requestRemoteCheckpoint,
         versionVector,

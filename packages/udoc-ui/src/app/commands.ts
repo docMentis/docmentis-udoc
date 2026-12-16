@@ -8,7 +8,6 @@ import type {
     ProjectCostFormat,
     RevisionDisplay,
     RevisionDisplayMode,
-    SheetLayoutMode,
     StampIcon,
     TaskDurationUnit,
     TimescaleUnit,
@@ -26,7 +25,9 @@ import {
     projectViewOf,
     panelOpenable,
     revisionDisplayOf,
-    sheetLayoutModeOf,
+    currentSheetOf,
+    planeOfSheetView,
+    sheetViewOf,
 } from "./state.js";
 import type {
     AnnotationTool,
@@ -194,10 +195,9 @@ export interface CommandContext {
     /** What a word document's tracked changes show — the Review tab's menus mark
      *  it. `null` with none open. */
     revisionDisplay: RevisionDisplay | null;
-    /** The sheet layout mode the current sheet of a workbook shows — what its
-     *  View tab's Normal and Page Layout read pressed by — or null for a
-     *  chartsheet, which shows neither, and any other doc type. */
-    sheetLayoutMode: SheetLayoutMode | null;
+    /** Whether the open document is a workbook showing a worksheet, which its
+     *  View tab's Normal and Page Layout show — a chartsheet has neither. */
+    sheetViews: boolean;
     /** Whether a cell is being typed into — Excel's Edit mode, which greys a
      *  workbook's views until what's typed is entered or dropped. */
     cellEntry: boolean;
@@ -259,7 +259,7 @@ export function commandContext(state: UIState): CommandContext {
         sheets: {
             visible: state.planeVisibility.filter((state) => state === "visible").length,
             hidden: state.planeVisibility.filter((state) => state === "hidden").length,
-            color: state.planeColors[state.currentPlane] ?? null,
+            color: state.planeColors[currentSheetOf(state)] ?? null,
         },
         extension: state.extension,
         standIn: state.standIn,
@@ -269,7 +269,7 @@ export function commandContext(state: UIState): CommandContext {
         layoutMode: state.layoutMode,
         pageless: state.docType === "wordprocessing" && state.currentPlane === PAGELESS_PLANE,
         revisionDisplay: revisionDisplayOf(state),
-        sheetLayoutMode: sheetLayoutModeOf(state),
+        sheetViews: sheetViewOf(state) !== null,
         cellEntry: state.activeCell?.entry != null,
         layersPanel: state.hasLayers && panelOpenable(state, "layers"),
         revisionsPanel: state.docType === "wordprocessing" && panelOpenable(state, "revisions"),
@@ -302,7 +302,7 @@ const whenPaged: EnabledWhen = (c) => c.ready && !c.pageless;
 
 /** Enabled while a workbook shows a worksheet and no cell is typed into, for
  *  its View tab's Normal and Page Layout. */
-const whenSheetViews: EnabledWhen = (c) => c.ready && c.sheetLayoutMode !== null && !c.cellEntry;
+const whenSheetViews: EnabledWhen = (c) => c.ready && c.sheetViews && !c.cellEntry;
 
 /**
  * What activating a menu item does — the intent the shell turns into an edit
@@ -319,7 +319,7 @@ const whenSheetViews: EnabledWhen = (c) => c.ready && c.sheetLayoutMode !== null
  * the current sheet: `insertSheet` inserts a worksheet before it,
  * `deleteSheet` deletes it, `renameSheet` edits its name in its tab,
  * `setSheetTabColor` colours its tab `#rrggbb` or takes its colour away,
- * `hideSheet` hides it, and `unhideSheet` shows the hidden sheet on `plane`.
+ * `hideSheet` hides it, and `unhideSheet` shows hidden sheet `sheet`.
  * `setLayoutMode` groups the pages into spreads as `mode` does.
  * `setRevisionDisplayMode` shows a word document's tracked changes in `mode`, and
  * `toggleRevisionFilter` turns one kind of them on or off.
@@ -342,7 +342,7 @@ export type MenuAction =
     | { kind: "renameSheet" }
     | { kind: "setSheetTabColor"; color: string | null }
     | { kind: "hideSheet" }
-    | { kind: "unhideSheet"; plane: number }
+    | { kind: "unhideSheet"; sheet: number }
     | { kind: "setLayoutMode"; mode: LayoutMode }
     | { kind: "setRevisionDisplayMode"; mode: RevisionDisplayMode }
     | { kind: "setProjectBaseline"; project: string; shown: ProjectBaselineSource | null }
@@ -581,8 +581,8 @@ function swatchIcon(hex: string): string {
  * with none.
  */
 export function sheetTabMenu(state: UIState): readonly MenuItem[] {
-    const hidden = state.planeVisibility.flatMap((visibility, plane) =>
-        visibility === "hidden" ? [{ plane, name: state.planeNames[plane] ?? "" }] : [],
+    const hidden = state.planeVisibility.flatMap((visibility, sheet) =>
+        visibility === "hidden" ? [{ sheet, name: state.planeNames[sheet] ?? "" }] : [],
     );
     const color = (hex: string | null, label: MessageKey): MenuItem => ({
         action: { kind: "setSheetTabColor", color: hex },
@@ -615,8 +615,8 @@ export function sheetTabMenu(state: UIState): readonly MenuItem[] {
             separatorBefore: true,
         },
         {
-            submenu: hidden.map(({ plane, name }) => ({
-                action: { kind: "unhideSheet", plane },
+            submenu: hidden.map(({ sheet, name }) => ({
+                action: { kind: "unhideSheet", sheet },
                 label: ["sheet.hiddenName", { name }],
                 enabledWhen: whenReady,
             })),
@@ -1487,8 +1487,9 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         run: {
             kind: "toggle",
             cluster: "segment",
-            pressed: (state) => sheetLayoutModeOf(state) === "normal",
-            press: (store) => store.dispatch({ type: "SET_SHEET_LAYOUT_MODE", mode: "normal" }),
+            pressed: (state) => sheetViewOf(state) === "normal",
+            press: (store) =>
+                store.dispatch({ type: "SET_CURRENT_PLANE", plane: planeOfSheetView(store.getState(), "normal") }),
         },
         enabledWhen: whenSheetViews,
     },
@@ -1501,8 +1502,9 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         run: {
             kind: "toggle",
             cluster: "segment",
-            pressed: (state) => sheetLayoutModeOf(state) === "print",
-            press: (store) => store.dispatch({ type: "SET_SHEET_LAYOUT_MODE", mode: "print" }),
+            pressed: (state) => sheetViewOf(state) === "pageLayout",
+            press: (store) =>
+                store.dispatch({ type: "SET_CURRENT_PLANE", plane: planeOfSheetView(store.getState(), "pageLayout") }),
         },
         enabledWhen: whenSheetViews,
     },

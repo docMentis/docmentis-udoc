@@ -390,8 +390,8 @@ export const PRESENTATION_PROFILE: DocProfile = {
 };
 
 /**
- * The spreadsheet (XLSX) document type. A workbook is the multi-plane document —
- * one plane per sheet — so it's the only profile that turns on the bottom
+ * The spreadsheet (XLSX) document type. A workbook is the document of sheets,
+ * each on planes of its own, so it's the only profile that turns on the bottom
  * sheet-tab bar. Keeps the standard authoring tabs; no page-control overlay
  * (a sheet is a scrolling grid, not a page stack). A grid has no page stack or
  * paged/continuous view, so its view controls are zoom-only, docked by default

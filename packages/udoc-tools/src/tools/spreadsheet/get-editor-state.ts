@@ -66,7 +66,7 @@ export const spreadsheetGetEditorState = defineTool({
                 selection !== undefined && "spreadsheet" in selection
                     ? tell(session, selection.spreadsheet, names)
                     : {};
-            // A plane is a sheet, in tab order.
+            // A plane shows a sheet, as its grid or its paper.
             const sheet = told.sheet ?? (at !== undefined ? session.planeName(at.plane) : undefined);
             return {
                 ...(sheet !== undefined ? { sheet } : {}),
@@ -79,11 +79,7 @@ export const spreadsheetGetEditorState = defineTool({
 /** Each sheet's name, by its id. */
 function sheetNames(session: WasmSession): Map<string, string> {
     const names = new Map<string, string>();
-    for (let plane = 0; plane < session.planeCount(); plane++) {
-        const id = session.spreadsheet.model.root.sheetIdByIndex(plane);
-        const name = session.planeName(plane);
-        if (id !== undefined && name !== undefined) names.set(id, name);
-    }
+    for (const { id, name } of session.spreadsheet.model.root.sheetList().sheets) names.set(id, name);
     return names;
 }
 

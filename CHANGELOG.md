@@ -70,6 +70,12 @@ listed once, by package. Its major and minor version are those of the
   for those of every sheet, where it waited for the sheet on screen's.
 - A worksheet fitted to the pane in Page Layout goes back to its own zoom in
   Normal. It kept the fit's zoom until the first scroll, then jumped.
+- Going to a search match from a worksheet's Page Layout shows it on its cell, in
+  Normal. It was marked off its cell, on the first page.
+- In a worksheet's Page Layout, the arrow keys and `selectCells()` bring the cell
+  selected into view on any page. They did on the first page alone.
+- `pageCount` is right once `goToSheet()` or `setSheetView()` resolves. It could
+  still read `0`, and stayed so on an empty sheet.
 
 ### udoc-node, udoc-cli and udoc-server
 
@@ -88,13 +94,15 @@ listed once, by package. Its major and minor version are those of the
   is the `paper` option of `pageCount()`, `exportToBytes()` and
   `exportPageToBytes()`, `--paper` on the command line, and `?paper=` in the
   server's `layout` routes.
+- A workbook's pages are those its first sheet prints on, in the page count and
+  in an image of a page. They were the sheet's whole grid as one page, unless the
+  workbook was saved in Page Layout view, and the page count was that of the sheet
+  it was saved on.
 
 #### Fixed
 
 - A Markdown, HTML, text or email file's page count is the pages its PDF has,
   where it was 1.
-- A workbook's page count is its first sheet's, as its page images are. It was
-  that of the sheet the workbook was saved on.
 - A workbook's PDF waits for the fonts of every sheet, where it waited for one
   sheet's, so none is drawn in a stand-in.
 
@@ -168,6 +176,8 @@ listed once, by package. Its major and minor version are those of the
 - The agent is told that its client may show the tools under longer names,
   such as `mcp__docMentis__read_document`, and that a document's handle is for
   the tools alone, not a name or a number to give the person.
+- `export_document` writes a page of a workbook as its first sheet prints it. It
+  wrote the sheet's whole grid as page 1.
 
 ### udoc-demo
 

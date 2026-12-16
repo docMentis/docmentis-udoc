@@ -9,6 +9,7 @@ import type { UIShell } from "./app/shell.js";
 import type { RemoteCheckpointResponse } from "./app/remote.js";
 import type { AnnotationPatch } from "./app/annotation-patch.js";
 import {
+    currentSheetOf,
     pageStep,
     renderZoom,
     revisionDisplayOf,
@@ -694,18 +695,13 @@ function viewportOf(frame: PageViewsFrame, dpi: number): Viewport {
     };
 }
 
-/** How many sheets the open document has: its planes, for a workbook; `0` for anything else. */
+/** How many sheets the open document has; `0` for anything but a workbook. */
 function sheetCountOf(state: UIState): number {
-    return state.status === "ready" && profileFor(state.docType).sheetTabs ? state.planeCount : 0;
+    return state.status === "ready" ? state.sheetPlanes.length : 0;
 }
 
 /** What {@link UDocBase.sheets} lists for a document without sheets. */
 const NO_SHEETS: readonly SheetInfo[] = [];
-
-/** The sheet the open document shows, or `-1` for one without sheets. */
-function currentSheetOf(state: UIState): number {
-    return sheetCountOf(state) > 0 ? state.currentPlane : -1;
-}
 
 function sameViewport(a: Viewport, b: Viewport): boolean {
     return (
@@ -1439,7 +1435,7 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
                 `goToSheet: the sheet at index ${index} is ${visibility === "hidden" ? "hidden" : "very hidden"}`,
             );
         }
-        await this.shell.goToPlane(index);
+        await this.shell.goToSheet(index);
     }
 
     /**
@@ -2281,8 +2277,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
         if (sheetCountOf(state) === 0) throw new Error("setSheetView: the open document has no sheets");
         if (sheetViewOf(state) === null) {
             throw new Error(
-                `setSheetView: the sheet at index ${state.currentPlane} is ${
-                    state.planeChartsheets[state.currentPlane] ? "a chartsheet" : "not loaded yet"
+                `setSheetView: the sheet at index ${currentSheetOf(state)} is ${
+                    state.planeChartsheets[currentSheetOf(state)] ? "a chartsheet" : "not loaded yet"
                 }`,
             );
         }

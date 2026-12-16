@@ -26,7 +26,6 @@ import type {
     ProjectCell,
     RevisionDisplay,
     SearchMatch,
-    SheetLayoutMode,
     SheetState,
     SlideMasterSummary,
     StampIcon,
@@ -303,16 +302,25 @@ export function wordprocessingViewOf(state: {
     return state.wordprocessingView ?? (showsPageless(state) ? "pageless" : "pages");
 }
 
-/** The sheet layout mode the current sheet of a workbook shows — `"normal"`,
- *  its grid, or `"print"`, Page Layout view's paper — or null for a
- *  chartsheet, a sheet not loaded yet, or any other doc type. */
-export function sheetLayoutModeOf(state: {
-    docType: UDocType | null;
-    currentPlane: number;
-    planeSheetLayoutModes: readonly (SheetLayoutMode | null)[];
-}): SheetLayoutMode | null {
-    if (state.docType !== "spreadsheet") return null;
-    return state.planeSheetLayoutModes[state.currentPlane] ?? null;
+/**
+ * The sheet of the open workbook plane `plane` shows — its grid, or the paper
+ * it prints on — or `-1` for any other document. The planes are the sheets'
+ * grids, in tab order, then their paper in the same order, so a sheet's index
+ * is its grid's plane.
+ */
+export function sheetOfPlane(state: { sheetPlanes: readonly number[] }, plane: number): number {
+    const count = state.sheetPlanes.length;
+    return count > 0 ? plane % count : -1;
+}
+
+/** The sheet the open workbook shows, or `-1` for any other document. */
+export function currentSheetOf(state: { currentPlane: number; sheetPlanes: readonly number[] }): number {
+    return sheetOfPlane(state, state.currentPlane);
+}
+
+/** The plane the open workbook shows sheet `sheet` on. */
+export function planeOfSheet(state: { sheetPlanes: readonly number[] }, sheet: number): number {
+    return state.sheetPlanes[sheet] ?? sheet;
 }
 
 /**
@@ -321,17 +329,21 @@ export function sheetLayoutModeOf(state: {
  */
 export type SheetView = "normal" | "pageLayout";
 
-/** The sheet layout mode that shows `view`. */
-export function sheetLayoutModeOfView(view: SheetView): SheetLayoutMode {
-    return view === "pageLayout" ? "print" : "normal";
+/** The plane that shows the current sheet of the open workbook as `view`. */
+export function planeOfSheetView(state: Parameters<typeof currentSheetOf>[0], view: SheetView): number {
+    return currentSheetOf(state) + (view === "pageLayout" ? state.sheetPlanes.length : 0);
 }
 
 /** The view of the current sheet of a workbook, or null for a chartsheet, a
  *  sheet not loaded yet, or any other doc type. */
-export function sheetViewOf(state: Parameters<typeof sheetLayoutModeOf>[0]): SheetView | null {
-    const mode = sheetLayoutModeOf(state);
-    if (mode === null) return null;
-    return mode === "print" ? "pageLayout" : "normal";
+export function sheetViewOf(state: {
+    currentPlane: number;
+    sheetPlanes: readonly number[];
+    planeChartsheets: readonly (boolean | undefined)[];
+}): SheetView | null {
+    const sheet = currentSheetOf(state);
+    if (state.planeChartsheets[sheet] !== false) return null;
+    return state.currentPlane === sheet ? "normal" : "pageLayout";
 }
 
 /** The plane of a schedule that shows the sheets of paper it prints on. Its
@@ -352,8 +364,8 @@ export function projectViewOf(state: { docType: UDocType | null; currentPlane: n
 
 /** Whether `state` shows a worksheet or a schedule as Page Layout view's
  *  paper. */
-export function showsPaper(state: Parameters<typeof sheetLayoutModeOf>[0]): boolean {
-    return sheetLayoutModeOf(state) === "print" || projectViewOf(state) === "pageLayout";
+export function showsPaper(state: Parameters<typeof sheetViewOf>[0] & Parameters<typeof projectViewOf>[0]): boolean {
+    return sheetViewOf(state) === "pageLayout" || projectViewOf(state) === "pageLayout";
 }
 
 /** Canonical render order for the left-panel tab strip. */
@@ -707,15 +719,21 @@ export interface UIState {
     firstUncomposedPage: number;
 
     /**
-     * Number of planes (a spreadsheet's sheets) — the sheet-tab count. `1` for
-     * a single-plane doc type, `0` with no document open. Pulled on open.
+     * Number of planes — two for each sheet of a spreadsheet, its grid and the
+     * paper it prints on. `1` for a single-plane doc type, `0` with no document
+     * open. Pulled on open.
      */
     planeCount: number;
-    /** The active plane (0-based) — the current sheet. Drives the sheet tabs'
-     *  selected state; a tab click sets it (and the shell tells the engine). */
+    /** The active plane (0-based) — the current sheet's, which
+     *  {@link currentSheetOf} reads. Drives the sheet tabs' selected state; a tab
+     *  click sets it (and the shell tells the engine). */
     currentPlane: number;
-    /** Each plane's display name, indexed by plane — the sheet-tab labels. Empty
-     *  with no document open; `""` for an unnamed plane. */
+    /** The plane each sheet of a workbook shows on, indexed by sheet: its grid's,
+     *  or its paper's, as it was last shown or its file left it. A sheet the
+     *  worker hasn't loaded yet has its grid's. Empty for any other document. */
+    sheetPlanes: readonly number[];
+    /** Each sheet's name, indexed by sheet — the sheet-tab labels. Empty for any
+     *  document but a workbook; `""` for an unnamed sheet. */
     planeNames: readonly string[];
     /** What each project of an open schedule offers its Gantt to compare its
      *  bars against, and which the Gantt draws — the View tab's Baseline.
@@ -747,33 +765,22 @@ export interface UIState {
     /** How the open document prints, which the print dialog opens on and a
      *  schedule's Paper Size and Timescale mark in Page Layout view. */
     printSetup: Required<PrintSetup>;
-    /** Each plane's tab colour as `#rrggbb`, indexed by plane — the sheet-tab
-     *  colours. Empty with no document open; `null` for a tab in no colour, and
-     *  `undefined` for one whose sheet the worker hasn't loaded yet. */
+    /** Each sheet's tab colour as `#rrggbb`, indexed by sheet. Empty for any
+     *  document but a workbook; `null` for a tab in no colour, and `undefined`
+     *  for one whose sheet the worker hasn't loaded yet. */
     planeColors: readonly (string | null | undefined)[];
-    /** Whether each plane is a chartsheet, indexed by plane — a sheet with no
-     *  grid, so no header bands. Empty with no document open; `false` for a
-     *  worksheet, and `undefined` for one whose sheet the worker hasn't loaded
+    /** Whether each sheet is a chartsheet, indexed by sheet — a sheet with no
+     *  grid, so no header bands. Empty for any document but a workbook; `false`
+     *  for a worksheet, and `undefined` for a sheet the worker hasn't loaded
      *  yet. */
     planeChartsheets: readonly (boolean | undefined)[];
-    /** Each plane's sheet visibility, indexed by plane — a hidden or very
-     *  hidden sheet has no tab. Empty with no document open. */
+    /** Each sheet's visibility, indexed by sheet — a hidden or very hidden
+     *  sheet has no tab. Empty for any document but a workbook. */
     planeVisibility: readonly SheetState[];
     /** Which view of a deck each plane is, indexed by plane — its slides, their
      *  notes pages or notes text, its slide masters — `null` for any other doc
      *  type's. Empty with no document open. */
     planeKinds: readonly (PresentationPlaneKind | null)[];
-    /** The sheet layout mode each plane shows, indexed by plane — a
-     *  worksheet's grid, `"normal"`, or Page Layout view's paper, `"print"` —
-     *  `null` for a chartsheet, a sheet the worker hasn't loaded yet, and any
-     *  other doc type's plane. Empty with no document open. */
-    planeSheetLayoutModes: readonly (SheetLayoutMode | null)[];
-    /**
-     * A switch of a worksheet's sheet layout mode, as an event carried in
-     * state: the plane and the mode the View tab asked for, `seq` bumping on
-     * every switch. The shell watches `seq` and asks the worker for it.
-     */
-    sheetLayoutModeRequest: { plane: number; mode: SheetLayoutMode; seq: number };
     /** Full scrollable document size; drives scroll clamping. Also dynamic. */
     scrollSize: Size;
     /** Used content size the scrollbar is drawn from. Equals `scrollSize` for
@@ -897,7 +904,7 @@ export interface UIState {
     /** The section whose name the thumbnails are editing, by id, or `null`. */
     renamingSlideSection: string | null;
 
-    /** The sheet whose name its tab is editing, by plane, or `null`. */
+    /** The sheet whose name its tab is editing, 0-based, or `null`. */
     renamingSheet: number | null;
 
     /**
@@ -1356,6 +1363,7 @@ export const initialState: UIState = {
     firstUncomposedPage: 0,
     planeCount: 0,
     currentPlane: 0,
+    sheetPlanes: [],
     planeNames: [],
     projectBaselines: [],
     projectColumns: [],
@@ -1369,8 +1377,6 @@ export const initialState: UIState = {
     planeChartsheets: [],
     planeVisibility: [],
     planeKinds: [],
-    planeSheetLayoutModes: [],
-    sheetLayoutModeRequest: { plane: 0, mode: "normal", seq: 0 },
     scrollSize: { width: 0, height: 0 },
     scrollUsedSize: { width: 0, height: 0 },
     scrollbars: { x: false, y: false },

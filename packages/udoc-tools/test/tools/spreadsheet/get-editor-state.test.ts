@@ -53,11 +53,10 @@ function workbook(others: Someone[]): WasmSession {
                     ? [{ peer: peers[index], pointer: { plane: pointer, page: 0, point: { x: 0, y: 0 } } }]
                     : [],
             ),
-        planeCount: () => SHEETS.length,
         planeName: (plane: number) => SHEETS[plane]?.[1],
         spreadsheet: {
             model: {
-                root: { sheetIdByIndex: (index: number) => SHEETS[index]?.[0] },
+                root: { sheetList: () => ({ sheets: SHEETS.map(([id, name]) => ({ id, name })) }) },
                 sheet: () => ({ cellAddress: address }),
             },
         },

@@ -117,10 +117,11 @@ pageless flow (`PAGELESS_PLANE`). The store's `wordprocessingView` names the
 view chosen, by the host or the View tab, and each word document after opens on
 its plane. It is `null` until one is chosen, and each then opens on the plane
 the engine opens it on, the view it was saved in; `wordprocessingViewOf` reads
-either as the view shown. A worksheet's Normal and Page Layout aren't planes but
-a mode of its plane, each sheet's its own (`planeSheetLayoutModes`, from the
-engine). So the store keeps no sheet view for the next workbook, and
-`setSheetView` acts on the sheet shown.
+either as the view shown. A worksheet's Normal and Page Layout are two planes of
+its own, its grid's and its paper's, and the store keeps the one each sheet shows
+on (`sheetPlanes`, from the engine). So it keeps no sheet view for the next
+workbook, and `setSheetView` acts on the sheet shown
+([UI Pages and Printing](ui-pages-and-printing.md)).
 
 The dirty-rect core is the Rust `WasmSession` (in `docmentis-udoc-facade-wasm`).
 It stacks pages into one document-space coordinate system and, on scroll, **blits

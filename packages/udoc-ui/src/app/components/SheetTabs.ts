@@ -3,7 +3,7 @@ import type { SheetState, UDocType } from "@docmentis/udoc-wasm";
 import type { MenuController, Store } from "../../framework/index.js";
 import type { Action } from "../actions.js";
 import type { UIState } from "../state.js";
-import { VIEW_MODE } from "../state.js";
+import { VIEW_MODE, currentSheetOf, planeOfSheet } from "../state.js";
 import { profileFor } from "../profiles.js";
 import { setupRovingTabindex } from "../a11y.js";
 import { ICON_CHEVRON_LEFT, ICON_CHEVRON_RIGHT, ICON_MENU, ICON_SHEET_ADD } from "../icons.js";
@@ -15,24 +15,24 @@ import type { I18n } from "../i18n/index.js";
 export interface SheetTabsHooks {
     /** Insert a worksheet after the current sheet, and show it — the ⊕. */
     insert: () => void;
-    /** Open the sheet tab menu at viewport `(x, y)` on the sheet on `plane`. */
-    contextMenu: (plane: number, x: number, y: number) => void;
-    /** Name the sheet on `plane` `name`; resolves with why the engine refused
+    /** Open the sheet tab menu at viewport `(x, y)` on sheet `sheet`. */
+    contextMenu: (sheet: number, x: number, y: number) => void;
+    /** Name sheet `sheet` `name`; resolves with why the engine refused
      *  it, or `null` once it is renamed. */
-    rename: (plane: number, name: string) => Promise<string | null>;
-    /** Move the sheet on `plane` to stand before the sheet on `before`, or
+    rename: (sheet: number, name: string) => Promise<string | null>;
+    /** Move sheet `sheet` to stand before sheet `before`, or
      *  last with `null`. */
-    move: (plane: number, before: number | null) => void;
+    move: (sheet: number, before: number | null) => void;
 }
 
 /** How far (px) a press on a tab travels before it drags the tab. */
 const DRAG_SLOP = 4;
 
 /**
- * The bottom sheet-tab bar — one tab per layout plane (a workbook's sheets),
- * switching the viewer's current plane; a hidden or very hidden sheet has
- * none, as in Excel. Shown only for doc types whose profile sets `sheetTabs`
- * (spreadsheets); every single-plane doc type leaves it empty.
+ * The bottom sheet-tab bar — one tab per sheet of a workbook, switching the
+ * viewer's current plane to the one that sheet shows on; a hidden or very
+ * hidden sheet has none, as in Excel. Shown only for doc types whose profile
+ * sets `sheetTabs` (spreadsheets); every other doc type leaves it empty.
  *
  * A tab click dispatches `SET_CURRENT_PLANE`, which optimistically flips the
  * active tab; the shell watches `currentPlane` and tells the worker to switch
@@ -52,21 +52,20 @@ const DRAG_SLOP = 4;
  */
 interface SheetTabsSlice {
     docType: UDocType | null;
-    planeCount: number;
-    currentPlane: number;
+    /** The sheet shown. */
+    current: number;
     planeNames: readonly string[];
     planeVisibility: readonly SheetState[];
     /** Whether the mode edits the sheets. */
     editable: boolean;
-    /** The sheet whose name its tab is editing, by plane. */
+    /** The sheet whose name its tab is editing. */
     renaming: number | null;
 }
 
 function selectSlice(s: UIState): SheetTabsSlice {
     return {
         docType: s.docType,
-        planeCount: s.planeCount,
-        currentPlane: s.currentPlane,
+        current: currentSheetOf(s),
         planeNames: s.planeNames,
         planeVisibility: s.planeVisibility,
         editable: s.mode !== VIEW_MODE,
@@ -77,8 +76,7 @@ function selectSlice(s: UIState): SheetTabsSlice {
 function sliceEqual(a: SheetTabsSlice, b: SheetTabsSlice): boolean {
     return (
         a.docType === b.docType &&
-        a.planeCount === b.planeCount &&
-        a.currentPlane === b.currentPlane &&
+        a.current === b.current &&
         a.planeNames === b.planeNames &&
         a.planeVisibility === b.planeVisibility &&
         a.editable === b.editable &&
@@ -90,7 +88,7 @@ function sliceEqual(a: SheetTabsSlice, b: SheetTabsSlice): boolean {
  *  shows whole only when that much room is left after it. */
 const FOLD = 7;
 
-/** The label a tab shows for plane `index`: the sheet's name, or a `Sheet N`
+/** The label a tab shows for sheet `index`: the sheet's name, or a `Sheet N`
  *  fallback when the workbook left it unnamed. */
 function planeLabel(names: readonly string[], index: number, i18n: I18n): string {
     const name = names[index];
@@ -112,8 +110,8 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
     el.setAttribute("role", "tablist");
     el.setAttribute("aria-label", i18n.t("sheet.tabs"));
 
-    // The sheets' tabs, in plane order — a very hidden sheet left out, so a
-    // tab's index here need not be its plane (`data-plane` holds that).
+    // The sheets' tabs, in order — a very hidden sheet left out, so a
+    // tab's index here need not be its sheet's (`data-sheet` holds that).
     const tabs: HTMLButtonElement[] = [];
 
     // Excel's sheet navigation, before the strip and shown with it: the arrows
@@ -205,9 +203,9 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
         fit(null);
     });
 
-    /** The tab of the sheet on `plane`, if it shows one. */
-    const tabOf = (plane: number): HTMLButtonElement | undefined =>
-        tabs.find((tab) => Number(tab.dataset.plane) === plane);
+    /** The tab of sheet `sheet`, if it shows one. */
+    const tabOf = (sheet: number): HTMLButtonElement | undefined =>
+        tabs.find((tab) => Number(tab.dataset.sheet) === sheet);
 
     function mount(container: HTMLElement, store: Store<UIState, Action>): void {
         container.append(nav, el, refusal);
@@ -217,7 +215,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
 
         // The field editing a sheet's name, in place of its tab, while it is
         // renamed.
-        let field: { plane: number; input: HTMLInputElement; tab: HTMLButtonElement } | null = null;
+        let field: { sheet: number; input: HTMLInputElement; tab: HTMLButtonElement } | null = null;
 
         /** Put the name field away, its tab back in its place. */
         const closeField = (): void => {
@@ -230,19 +228,19 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
             if (refocus) tab.focus({ preventScroll: true });
         };
 
-        /** Show the field editing the name of the sheet on `plane` in place of
+        /** Show the field editing the name of sheet `sheet` in place of
          *  its tab — focused, the name selected — or put it away. */
-        const editName = (plane: number | null): void => {
-            if (field && field.plane !== plane) closeField();
-            if (plane === null || field) return;
-            const tab = tabOf(plane);
+        const editName = (sheet: number | null): void => {
+            if (field && field.sheet !== sheet) closeField();
+            if (sheet === null || field) return;
+            const tab = tabOf(sheet);
             if (!tab) {
-                store.dispatch({ type: "SET_RENAMING_SHEET", plane: null });
+                store.dispatch({ type: "SET_RENAMING_SHEET", sheet: null });
                 return;
             }
             const input = document.createElement("input");
             input.className = "udoc-sheet-tab__input";
-            input.value = store.getState().planeNames[plane] ?? "";
+            input.value = store.getState().planeNames[sheet] ?? "";
             input.size = Math.max(4, input.value.length + 1);
             input.spellcheck = false;
             input.setAttribute("aria-label", i18n.t("sheet.nameInput"));
@@ -250,15 +248,15 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
             const finish = async (rename: boolean): Promise<void> => {
                 if (saving || field?.input !== input) return;
                 const name = input.value;
-                if (!rename || name === (store.getState().planeNames[plane] ?? "")) {
-                    store.dispatch({ type: "SET_RENAMING_SHEET", plane: null });
+                if (!rename || name === (store.getState().planeNames[sheet] ?? "")) {
+                    store.dispatch({ type: "SET_RENAMING_SHEET", sheet: null });
                     return;
                 }
                 saving = true;
-                const refused = await hooks.rename(plane, name);
+                const refused = await hooks.rename(sheet, name);
                 saving = false;
                 if (refused === null || document.activeElement !== input) {
-                    store.dispatch({ type: "SET_RENAMING_SHEET", plane: null });
+                    store.dispatch({ type: "SET_RENAMING_SHEET", sheet: null });
                     return;
                 }
                 // Refused: say why above the field, and go on editing.
@@ -277,7 +275,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
                     void finish(true);
                 } else if (e.key === "Escape") {
                     e.preventDefault();
-                    store.dispatch({ type: "SET_RENAMING_SHEET", plane: null });
+                    store.dispatch({ type: "SET_RENAMING_SHEET", sheet: null });
                 }
             });
             input.addEventListener("input", () => {
@@ -287,13 +285,19 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
             // Leaving it renames the sheet, or drops a name refused.
             input.addEventListener("blur", () => {
                 if (refusal.hidden) void finish(true);
-                else store.dispatch({ type: "SET_RENAMING_SHEET", plane: null });
+                else store.dispatch({ type: "SET_RENAMING_SHEET", sheet: null });
             });
             tab.replaceWith(input);
-            field = { plane, input, tab };
+            field = { sheet, input, tab };
             input.focus({ preventScroll: true });
             input.select();
         };
+
+        const showSheetOf = (tab: HTMLButtonElement): void =>
+            store.dispatch({
+                type: "SET_CURRENT_PLANE",
+                plane: planeOfSheet(store.getState(), Number(tab.dataset.sheet)),
+            });
 
         menu = createMenuController(allBtn, allMenu, {
             onOpen: () => {
@@ -305,7 +309,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
                     item.setAttribute("aria-checked", String(on));
                     item.addEventListener("click", () => {
                         menu?.close();
-                        store.dispatch({ type: "SET_CURRENT_PLANE", plane: Number(tab.dataset.plane) });
+                        showSheetOf(tab);
                     });
                     allList.appendChild(item);
                 }
@@ -325,13 +329,13 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
             el.replaceChildren(drop);
             tabs.length = 0;
             first = 0;
-            for (let i = 0; i < slice.planeCount; i++) {
+            for (let i = 0; i < slice.planeNames.length; i++) {
                 if (slice.planeVisibility[i] !== "visible") continue;
                 const btn = document.createElement("button");
                 btn.type = "button";
                 btn.className = "udoc-sheet-tab";
                 btn.setAttribute("role", "tab");
-                btn.dataset.plane = String(i);
+                btn.dataset.sheet = String(i);
                 btn.textContent = planeLabel(slice.planeNames, i, i18n);
                 el.appendChild(btn);
                 tabs.push(btn);
@@ -340,7 +344,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
 
         const applyActive = (current: number): void => {
             for (const btn of tabs) {
-                const active = Number(btn.dataset.plane) === current;
+                const active = Number(btn.dataset.sheet) === current;
                 btn.classList.toggle("udoc-sheet-tab--selected", active);
                 btn.setAttribute("aria-selected", String(active));
             }
@@ -349,7 +353,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
         // Each tab in its sheet's colour, as the colours land — no rebuild.
         const applyColors = (colors: readonly (string | null | undefined)[]): void => {
             for (const btn of tabs) {
-                const color = colors[Number(btn.dataset.plane)] ?? null;
+                const color = colors[Number(btn.dataset.sheet)] ?? null;
                 btn.classList.toggle("udoc-sheet-tab--colored", color !== null);
                 if (color === null) {
                     btn.style.removeProperty("--sheet-tab-color");
@@ -362,7 +366,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
         };
 
         const applyState = (slice: SheetTabsSlice): void => {
-            const show = profileFor(slice.docType).sheetTabs && slice.planeCount > 0;
+            const show = profileFor(slice.docType).sheetTabs && slice.planeNames.length > 0;
             el.style.display = show ? "" : "none";
             nav.style.display = show ? "" : "none";
             add.style.display = slice.editable ? "" : "none";
@@ -372,22 +376,22 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
                 builtKey = "";
                 return;
             }
-            const key = `${slice.docType}:${slice.planeCount}:${slice.planeNames.join("\u0000")}:${slice.planeVisibility.join()}`;
+            const key = `${slice.docType}:${slice.planeNames.length}:${slice.planeNames.join("\u0000")}:${slice.planeVisibility.join()}`;
             if (key !== builtKey) {
                 builtKey = key;
                 build(slice);
                 applyColors(store.getState().planeColors);
             }
-            applyActive(slice.currentPlane);
+            applyActive(slice.current);
             // The current sheet's tab scrolls into view.
-            fit(tabs.findIndex((tab) => Number(tab.dataset.plane) === slice.currentPlane));
+            fit(tabs.findIndex((tab) => Number(tab.dataset.sheet) === slice.current));
             editName(slice.editable ? slice.renaming : null);
         };
 
         // A press on a tab that travels drags it: the sheet moves to where the
         // marker stands when it lets go, and the click it ends in switches
         // nothing.
-        let press: { plane: number; x: number; pointer: number; dragging: boolean } | null = null;
+        let press: { sheet: number; x: number; pointer: number; dragging: boolean } | null = null;
         let dragged = false;
         /** Where a tab dropped at viewport `x` lands: before the first shown
          *  tab whose middle is past `x`, else after the last; and the marker's
@@ -398,7 +402,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
             for (const tab of shown) {
                 const box = tab.getBoundingClientRect();
                 if (x < box.left + box.width / 2)
-                    return { before: Number(tab.dataset.plane), left: box.left - strip.left };
+                    return { before: Number(tab.dataset.sheet), left: box.left - strip.left };
             }
             const last = shown[shown.length - 1]?.getBoundingClientRect();
             return { before: null, left: (last?.right ?? strip.left) - strip.left };
@@ -407,7 +411,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
             const tab = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>(".udoc-sheet-tab");
             dragged = false;
             if (!tab || e.button !== 0 || !editable()) return;
-            press = { plane: Number(tab.dataset.plane), x: e.clientX, pointer: e.pointerId, dragging: false };
+            press = { sheet: Number(tab.dataset.sheet), x: e.clientX, pointer: e.pointerId, dragging: false };
         });
         el.addEventListener("pointermove", (e) => {
             if (!press || e.pointerId !== press.pointer) return;
@@ -422,18 +426,18 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
         });
         const endPress = (e: PointerEvent, moved: boolean): void => {
             if (!press || e.pointerId !== press.pointer) return;
-            const { plane, dragging } = press;
+            const { sheet, dragging } = press;
             press = null;
             drop.hidden = true;
             el.classList.remove("udoc-sheet-tabs--dragging");
             if (!dragging) return;
             dragged = true;
-            if (moved) hooks.move(plane, dropAt(e.clientX).before);
+            if (moved) hooks.move(sheet, dropAt(e.clientX).before);
         };
         el.addEventListener("pointerup", (e) => endPress(e, true));
         el.addEventListener("pointercancel", (e) => endPress(e, false));
 
-        // A tab click switches the active plane. Delegated so it survives rebuilds.
+        // A tab click shows its sheet. Delegated so it survives rebuilds.
         el.addEventListener("click", (e) => {
             if (dragged) {
                 dragged = false;
@@ -441,18 +445,18 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
             }
             const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>(".udoc-sheet-tab");
             if (!btn) return;
-            store.dispatch({ type: "SET_CURRENT_PLANE", plane: Number(btn.dataset.plane) });
+            showSheetOf(btn);
         });
         el.addEventListener("dblclick", (e) => {
             const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>(".udoc-sheet-tab");
             if (!btn || !editable()) return;
-            store.dispatch({ type: "SET_RENAMING_SHEET", plane: Number(btn.dataset.plane) });
+            store.dispatch({ type: "SET_RENAMING_SHEET", sheet: Number(btn.dataset.sheet) });
         });
         el.addEventListener("contextmenu", (e) => {
             const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>(".udoc-sheet-tab");
             if (!btn || !editable()) return;
             e.preventDefault();
-            hooks.contextMenu(Number(btn.dataset.plane), e.clientX, e.clientY);
+            hooks.contextMenu(Number(btn.dataset.sheet), e.clientX, e.clientY);
         });
         // A tab the keyboard reaches past the strip's end scrolls into view.
         el.addEventListener("focusin", (e) => {

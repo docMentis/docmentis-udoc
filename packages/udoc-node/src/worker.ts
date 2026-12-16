@@ -480,8 +480,8 @@ function settleFontFile(answer: FontFileAnswer): void {
 
 /**
  * Run `job`, a request's, with the viewer on the pages the open document prints
- * on by `setup`, a workbook's being its first sheet's, and back on what it
- * showed after, which the agent's tools take as what it shows.
+ * on by `setup`, a workbook's being its first sheet's paper, and back on what
+ * it showed after, which the agent's tools take as what it shows.
  */
 async function onPages<T>(
     { layout = "slides", paper = "letter" }: PrintSetup = {},
@@ -493,10 +493,14 @@ async function onPages<T>(
     else if (docType === "project") s.project.setPrintSetup({ paper, timescale: "fitted" });
     const shown = s.currentPlane(VIEWER);
     const pages = s.printPlane(0);
+    // How a workbook's first sheet shows, whichever sheet is shown: the viewer
+    // keeps each sheet's.
+    const first = docType === "spreadsheet" ? s.spreadsheet.sheetPlane(VIEWER, 0) : undefined;
     if (pages !== shown) s.goToPlane(VIEWER, pages);
     try {
         return await job(s);
     } finally {
+        if (first !== undefined) s.goToPlane(VIEWER, first);
         if (pages !== shown) s.goToPlane(VIEWER, shown);
     }
 }

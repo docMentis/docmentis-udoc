@@ -19,7 +19,6 @@ import type {
     PresentationPlaneKind,
     SectionSelectionEditType,
     ShapeSelectionEditType,
-    SheetLayoutMode,
     SheetState,
     SlideSectionSelectionEditType,
     SlideSelectionEditType,
@@ -236,38 +235,34 @@ export interface DocumentLayout {
 /**
  * The document's plane roster — the source of a spreadsheet's sheet tabs. A
  * plane is one scrollable surface; most doc types have exactly one, a workbook
- * has one per sheet. Read on open (planes are workbook structure, stable until
+ * has two per sheet. Read on open (planes are workbook structure, stable until
  * an edit), never per frame.
  */
 export interface PlaneInfo {
-    /** Number of planes — the sheet count for a spreadsheet, `1` otherwise. */
+    /** Number of planes — two a sheet for a spreadsheet: the sheets' grids, in
+     *  tab order, then the paper they print on, in the same order. */
     count: number;
-    /** The active plane (0-based) — the current sheet. */
+    /** The active plane (0-based). */
     current: number;
-    /**
-     * Each plane's display name, indexed by plane. A spreadsheet's sheet-tab
-     * labels; `""` for a plane with no name (every single-plane doc type).
-     */
+    /** Each sheet's name, indexed by sheet — a spreadsheet's sheet-tab labels.
+     *  Empty for any other doc type, as each list of the sheets is. */
     names: string[];
     /**
-     * Each plane's tab colour as `#rrggbb`, indexed by plane — a spreadsheet's
-     * sheet-tab colours. `null` for a tab in no colour (every single-plane doc
-     * type), and `undefined` for a sheet not loaded yet: the worker loads the
-     * sheets one by one, and posts each one's colour as it lands.
+     * Each sheet's tab colour as `#rrggbb`, indexed by sheet. `null` for a tab
+     * in no colour, and `undefined` for a sheet not loaded yet: the worker loads
+     * the sheets one by one, and posts each one's colour as it lands.
      */
     colors: (string | null | undefined)[];
     /**
-     * Whether each plane is a chartsheet — a chart, with no grid and so no row
-     * and column headers — indexed by plane. `false` for a worksheet and every
-     * single-plane doc type; `undefined` for a sheet not loaded yet, posted as
-     * it lands, as its colour is.
+     * Whether each sheet is a chartsheet — a chart, with no grid and so no row
+     * and column headers — indexed by sheet. `undefined` for a sheet not loaded
+     * yet, posted as it lands, as its colour is.
      */
     chartsheets: (boolean | undefined)[];
     /**
-     * Each plane's sheet visibility, its `state`, indexed by plane: `"hidden"`
-     * for a sheet Excel shows no tab for until the user unhides it,
-     * `"veryHidden"` for one it offers no way to unhide, and `"visible"` for
-     * every other sheet and every single-plane doc type.
+     * Each sheet's visibility, its `state`, indexed by sheet: `"hidden"` for a
+     * sheet Excel shows no tab for until the user unhides it, `"veryHidden"`
+     * for one it offers no way to unhide, and `"visible"` for every other.
      */
     visibility: SheetState[];
     /**
@@ -277,12 +272,11 @@ export interface PlaneInfo {
      */
     kinds: (PresentationPlaneKind | null)[];
     /**
-     * The sheet layout mode each plane shows, indexed by plane: `"normal"`, a
-     * worksheet's grid, or `"print"`, its Page Layout view's paper. `null` for
-     * a chartsheet, a sheet not loaded yet, and every single-plane doc type's
-     * plane — posted as a sheet lands, as its colour is.
+     * The plane each sheet shows on, indexed by sheet: its grid's, or its
+     * paper's, as it was last shown or its file left it. Its grid's for a sheet
+     * not loaded yet, posted as it lands, as its colour is.
      */
-    sheetLayoutModes: (SheetLayoutMode | null)[];
+    sheetPlanes: number[];
 }
 
 /**

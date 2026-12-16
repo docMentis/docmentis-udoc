@@ -1,8 +1,8 @@
 # UI Pages and Printing
 
-**Steps 1 and 2 are built: the rule for every doc type, `setPrintSetup`, a deck's
-notes pages on paper, and project's Page Layout view. A worksheet's paper in Node
-and handouts are designed.**
+**Steps 1 to 3 are built: the rule for every doc type, `setPrintSetup`, a deck's
+notes pages on paper, project's Page Layout view, and a worksheet's paper as a
+plane of its own. Handouts are designed.**
 
 Which pages each call of the viewer, the editor and the Node hosts means, and
 which pages go on paper.
@@ -49,8 +49,8 @@ switches it too.
 
 So to draw a page of another view, a host shows that view first, and the page
 calls follow. They take no `view`, `plane` or `sheet` of their own: no call that
-reads a page does today, and plane numbers change, as a worksheet's paper is to
-get a plane of its own.
+reads a page does, and plane numbers change, as a worksheet's paper got a plane
+of its own.
 
 [The print setup](#the-print-setup) never switches the current plane. It picks
 what prints, not what shows.
@@ -70,6 +70,23 @@ what prints, not what shows.
 - **A page subset** names slides, and their notes pages with them. So
   `renderPage` doesn't check it against Slide Master view's pages, and handouts
   hold only the slides it names.
+
+## A worksheet's two planes
+
+A workbook of `n` sheets has `2n` planes: each sheet's grid, in tab order, then
+each sheet's paper in the same order. So a sheet's index is its grid's plane. A
+chartsheet's two planes are both its chart's page.
+
+- **The current plane says both the sheet and its view.** `setSheetView` goes to
+  the sheet's other plane, and `currentSheetOf` and `sheetViewOf` (`state.ts`)
+  read them back.
+- **Each sheet comes back as it was last shown**, so the store keeps the plane
+  each shows on (`sheetPlanes`). A sheet saved in Page Layout opens there, which
+  is known once it loads. Going to a sheet that hasn't loaded shows its grid's
+  plane until then, with no view picked.
+- **A cell is edited on either plane.** Both draw the one sheet, so an edit on one
+  shows on the other.
+- **`print` prints the paper's plane** without showing it, from either view.
 
 ## Project's Page Layout view
 
@@ -161,8 +178,8 @@ and `--paper` and the server `?layout=` and `?paper=`. `slidesPerPage` joins the
 with handouts. Requests to a server share one session, so
 each has to carry its own, and its pages are those of the plane its setup prints.
 
-A workbook stays on its first sheet's grid until a worksheet's paper has a plane.
-After that, `udoc` and the server draw its pages as paper, not its used area.
+A workbook's page calls are its first sheet's paper, so `udoc` and the server draw
+the pages that sheet prints on, not its used area. Its PDF has every sheet's.
 
 ## What a host notices
 
@@ -171,22 +188,21 @@ After that, `udoc` and the server draw its pages as paper, not its used area.
   rejects there: show its Pages, or export a PDF.
 - In Notes Page and Slide Master views, the page calls draw those pages, not the
   slides.
-- In a workbook, they draw the current sheet, not the first.
+- In a workbook, they draw the current sheet, not the first. In Node they draw the
+  first sheet's paper, not its grid as one page.
 - Printing from Pageless view, or a Markdown file as it opens, prints every page.
 
 ## Steps
 
 1. **Built: the rule**, for every doc type, and `setPrintSetup`, with no option on
-   a call in the browser. A deck prints its slides or its notes pages. Excel goes
-   on switching a sheet to paper and back to print it.
+   a call in the browser. A deck prints its slides or its notes pages.
 2. **Built: project's Page Layout view.**
-3. **A worksheet's paper plane**, and Node's workbooks on paper.
+3. **Built: a worksheet's paper plane**, and Node's workbooks on paper.
 4. **Handouts.**
-
-Steps 3 and 4 don't depend on each other.
 
 ## Open
 
-- **Search in project's Page Layout.** Matches are placed on the table, and going
-  to one switches to the plane it's on, so it would show Normal. Staying in Page
-  Layout needs the engine to place them on the sheets.
+- **Search in Page Layout**, a schedule's and a worksheet's. Matches are placed on
+  the table or the grid, and going to one switches to the plane it's on, so it
+  shows Normal, as going to a worksheet's comment does. Staying in Page Layout
+  needs the engine to place them on the sheets of paper.

@@ -56,7 +56,6 @@ import type {
     SlideBindingLevel,
     ShapeGeometry,
     ShapeNodeId,
-    SheetLayoutMode,
     SlideShowInput,
     StrokingStyle,
     TableCellBorderEdge,
@@ -783,19 +782,6 @@ export interface PlaneInfoRequest {
 export interface GoToPlaneRequest extends ViewerScoped {
     type: "goToPlane";
     plane: number;
-}
-
-/**
- * Show the worksheet on `plane` in `mode` — `"normal"`, its grid, or
- * `"print"`, Page Layout view's paper: a view setting, never an edit. The
- * engine starts the sheet's view over from its top-left; replies with the
- * layout known before the frame composes it, as `goToPlane` does. A
- * chartsheet, or the mode the sheet shows already, changes nothing.
- */
-export interface SetSheetLayoutModeRequest {
-    type: "setSheetLayoutMode";
-    plane: number;
-    mode: SheetLayoutMode;
 }
 
 /**
@@ -1938,9 +1924,8 @@ export interface MediaFile {
 
 /**
  * Read the id (hex key) of the spreadsheet sheet at tab position `index` — a
- * pure read. A plane is a sheet, in tab order, so the host passes its current
- * plane. Replies with the id, or `undefined` past the last sheet or with no open
- * spreadsheet.
+ * pure read. Replies with the id, or `undefined` past the last sheet or with no
+ * open spreadsheet.
  */
 export interface SheetIdByIndexRequest {
     type: "sheetIdByIndex";
@@ -2945,7 +2930,6 @@ export type WorkerRequest =
     | EnsureFontRequest
     | PlaneInfoRequest
     | GoToPlaneRequest
-    | SetSheetLayoutModeRequest
     | RenderThumbnailRequest
     | SetPrintSetupRequest
     | PrintPlaneRequest
@@ -3378,16 +3362,16 @@ export interface FontsRefreshedReport {
  * Unsolicited sheet load: the worker loaded a workbook's sheet in the
  * background, before it was shown, and this is the colour its tab takes —
  * `#rrggbb`, or `null` for a tab in no colour — whether it is a chartsheet,
- * and the sheet layout mode it opens in (`null` for a chartsheet). Posted once
- * per sheet, in tab order, after an open; the sheet shown at the open is read
- * by `planeInfo` instead.
+ * and the plane it opens on, its grid's or its paper's. Posted once per sheet,
+ * in tab order, after an open; the sheet shown at the open is read by
+ * `planeInfo` instead.
  */
 export interface PlaneLoadedReport {
     type: "planeLoaded";
-    plane: number;
+    sheet: number;
     color: string | null;
     chartsheet: boolean;
-    sheetLayoutMode: SheetLayoutMode | null;
+    plane: number;
 }
 
 /**

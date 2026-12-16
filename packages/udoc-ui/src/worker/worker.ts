@@ -72,7 +72,6 @@ import type {
     SlideBindingRange,
     PresentationPlaneKind,
     RevisionDisplay,
-    SheetLayoutMode,
     SheetState,
     SlideMasterSummary,
     SlideShowInput,
@@ -631,6 +630,11 @@ function renderViewerFrame(s: WasmSession, v: number): void {
         return;
     }
     followView(s, v, viewBefore);
+    // Before its views, which a host waiting for the plane to show waits for.
+    if (v === VIEWER && painted && layoutAfterPaint) {
+        layoutAfterPaint = false;
+        scope.postMessage({ type: "composed", layout: layoutOf(s) });
+    }
     if (painted || host.viewportSeq !== host.emittedSeq) emitPageViews(s, v, true);
     if (v === VIEWER && painted && backgroundAfterPaint) {
         backgroundAfterPaint = false;
@@ -1367,29 +1371,45 @@ let backgroundAfterPaint = false;
 let selectionAfterPaint = false;
 
 /**
- * The open workbook's sheets loaded so far, by {@link planeKey}: those whose
- * tab colour the engine can read, and the host has been told. Keyed by sheet,
- * not by plane, so a sheet inserted, deleted or moved ahead of another leaves
- * it loaded.
+ * Whether the host was last told the layout of the plane just switched to
+ * before a frame composed it: the main viewer's next painted frame reports the
+ * pages it has.
  */
-const loadedSheets = new Set<string>();
+let layoutAfterPaint = false;
 
 /**
- * What {@link loadedSheets} knows plane `plane` of `s` by: its sheet's id in a
- * workbook, its index in any other document.
+ * The open workbook's sheets loaded so far, by id: those whose tab colour the
+ * engine can read, and the host has been told.
  */
-function planeKey(s: WasmSession, plane: number): string {
-    return safeRead(() => s.spreadsheet.model.root.sheetIdByIndex(plane), String(plane));
+const loadedSheets = new Set<string | undefined>();
+
+/**
+ * How many sheets the open workbook has, or `0` for any other document. Its
+ * planes are their grids, in tab order, then their paper in the same order, so
+ * a plane's sheet is `plane % sheetCount(s)`.
+ */
+function sheetCount(s: WasmSession): number {
+    return s.docType() === "spreadsheet" ? s.planeCount() / 2 : 0;
 }
 
-/** The plane of the sheet `s`'s selection is on — `null` for none, or a selection that isn't a workbook's. */
+/** The id of the sheet at tab position `sheet` of the open workbook. */
+function sheetIdOf(s: WasmSession, sheet: number): string | undefined {
+    return s.spreadsheet.model.root.sheetIdByIndex(sheet);
+}
+
+/** Load sheet `sheet` of the open workbook and tell the host of it, unless it has been. */
+function loadSheetOnce(s: WasmSession, sheet: number): void {
+    if (!loadedSheets.has(sheetIdOf(s, sheet))) loadSheet(s, sheet);
+}
+
+/** The plane that shows the sheet `s`'s selection is on — `null` for none, or a selection that isn't a workbook's. */
 function selectedPlane(s: WasmSession): number | null {
     const selection = s.selection();
     if (!selection || !("spreadsheet" in selection) || typeof selection.spreadsheet === "string") return null;
     const on = selection.spreadsheet;
     const sheet = "cells" in on ? on.cells.sheet : on.drawingAnchors.sheet;
-    for (let plane = 0; plane < s.planeCount(); plane++) {
-        if (planeKey(s, plane) === sheet) return plane;
+    for (let at = 0; at < sheetCount(s); at++) {
+        if (sheetIdOf(s, at) === sheet) return s.spreadsheet.sheetPlane(VIEWER, at) ?? null;
     }
     return null;
 }
@@ -1409,7 +1429,8 @@ function opened(s: WasmSession): void {
     selectionAfterPaint = true;
     rosterKey = null;
     // The open loaded the sheet it shows, and no other yet.
-    loadedSheets.add(planeKey(s, s.currentPlane(VIEWER)));
+    const sheets = sheetCount(s);
+    if (sheets > 0) loadedSheets.add(sheetIdOf(s, s.currentPlane(VIEWER) % sheets));
 }
 
 /** Start the background work `s`'s document leaves: composing ahead, and loading a workbook's other sheets. */
@@ -1470,9 +1491,8 @@ function scheduleLaidOutAgain(s: WasmSession): void {
 
 /** Whether `s` shows a worksheet's grid, which composes by rows, rather than pages: a chartsheet, and a worksheet shown as Page Layout view's paper, compose by pages. */
 function composesByRows(s: WasmSession): boolean {
-    if (s.docType() !== "spreadsheet") return false;
     const plane = s.currentPlane(VIEWER);
-    return !s.planeIsChartsheet(plane) && s.spreadsheet.sheetLayoutMode(plane) !== "print";
+    return plane < sheetCount(s) && !s.planeIsChartsheet(plane);
 }
 
 /**
@@ -1587,15 +1607,15 @@ function composeThrough(s: WasmSession, start: number, pageLimit: number): Docum
  * host knows each chartsheet, before its sheet is first shown.
  */
 function walkSheet(): void {
-    let plane = walkFrom;
+    let sheet = walkFrom;
     // Off before the step, as compose-ahead's is.
     walkFrom = null;
-    if (!session || plane === null) return;
-    const count = session.planeCount();
-    while (plane < count && loadedSheets.has(planeKey(session, plane))) plane++;
-    if (plane >= count) return;
-    loadSheet(session, plane);
-    if (plane + 1 < count) walkFrom = plane + 1;
+    if (!session || sheet === null) return;
+    const count = sheetCount(session);
+    while (sheet < count && loadedSheets.has(sheetIdOf(session, sheet))) sheet++;
+    if (sheet >= count) return;
+    loadSheet(session, sheet);
+    if (sheet + 1 < count) walkFrom = sheet + 1;
 }
 
 /**
@@ -1609,18 +1629,18 @@ function bindFormulas(): void {
     bindLeft = !session.spreadsheet.bindFormulas(BIND_BATCH);
 }
 
-/** Load sheet `plane` of the open workbook, and post its tab colour, its kind and the sheet layout mode it opens in. */
-function loadSheet(s: WasmSession, plane: number): void {
-    s.spreadsheet.loadSheet(plane);
-    loadedSheets.add(planeKey(s, plane));
+/** Load sheet `sheet` of the open workbook, and post its tab colour, its kind and the plane it opens on. */
+function loadSheet(s: WasmSession, sheet: number): void {
+    s.spreadsheet.loadSheet(sheet);
+    loadedSheets.add(sheetIdOf(s, sheet));
     // A sheet loaded brings its formulas to bind.
     if (bindsFormulas) bindLeft = true;
     scope.postMessage({
         type: "planeLoaded",
-        plane,
-        color: tabColorHex(s, plane),
-        chartsheet: s.planeIsChartsheet(plane),
-        sheetLayoutMode: s.spreadsheet.sheetLayoutMode(plane) ?? null,
+        sheet,
+        color: tabColorHex(s, sheet),
+        chartsheet: s.planeIsChartsheet(sheet),
+        plane: s.spreadsheet.sheetPlane(VIEWER, sheet) ?? sheet,
     });
 }
 
@@ -1676,7 +1696,7 @@ function cellRectsOf(
     range: string,
     anySheet: boolean,
 ): ReturnType<WasmSession["spreadsheet"]["cellRects"]> {
-    const measured = s.spreadsheet.cellRects(onShownSheet(s, range));
+    const measured = s.spreadsheet.cellRects(VIEWER, onShownSheet(s, range));
     const shown = s.planeName(s.currentPlane(VIEWER)) ?? "";
     return anySheet || sheetOf(measured.range) === shown ? measured : { range: measured.range, rects: [] };
 }
@@ -1699,10 +1719,10 @@ function sheetOf(range: string): string {
 }
 
 /**
- * The plane roster of `s` (the sheet tabs): count + active + each plane's name,
- * tab colour, kind, visibility and sheet layout mode — the colour, kind and
- * mode of the sheets loaded so far, the rest following from the sheet walk. A
- * pure read — no compose, no repaint.
+ * The plane roster of `s`: count + active + each sheet's name, tab colour,
+ * kind, visibility and the plane it shows on — the colour, kind and plane of
+ * the sheets loaded so far, the rest following from the sheet walk. A pure
+ * read — no compose, no repaint.
  */
 function planesOf(s: WasmSession): PlaneInfo {
     const count = s.planeCount();
@@ -1711,30 +1731,23 @@ function planesOf(s: WasmSession): PlaneInfo {
     const chartsheets: (boolean | undefined)[] = [];
     const visibility: SheetState[] = [];
     const kinds: (PresentationPlaneKind | null)[] = [];
-    const sheetLayoutModes: (SheetLayoutMode | null)[] = [];
-    const workbook = s.docType() === "spreadsheet";
-    for (let i = 0; i < count; i++) {
+    const sheetPlanes: number[] = [];
+    for (let i = 0; i < count; i++) kinds.push(s.planeKind(i) ?? null);
+    for (let i = 0; i < sheetCount(s); i++) {
         names.push(s.planeName(i) ?? "");
         // A sheet's colour and kind are known once it has loaded.
-        const loaded = loadedSheets.has(planeKey(s, i));
+        const loaded = loadedSheets.has(sheetIdOf(s, i));
         colors.push(loaded ? tabColorHex(s, i) : undefined);
         chartsheets.push(loaded ? s.planeIsChartsheet(i) : undefined);
         visibility.push(s.planeSheetState(i) ?? "visible");
-        kinds.push(s.planeKind(i) ?? null);
-        sheetLayoutModes.push((workbook && s.spreadsheet.sheetLayoutMode(i)) || null);
+        sheetPlanes.push(s.spreadsheet.sheetPlane(VIEWER, i) ?? i);
     }
-    return { count, current: s.currentPlane(VIEWER), names, colors, chartsheets, visibility, kinds, sheetLayoutModes };
+    return { count, current: s.currentPlane(VIEWER), names, colors, chartsheets, visibility, kinds, sheetPlanes };
 }
 
-/** What tells one roster from another: its tabs, not which one is current. */
+/** What tells one roster from another: its tabs, not which one is current, nor how each shows, which the host knows. */
 function planesKey(planes: PlaneInfo): string {
-    return JSON.stringify([
-        planes.names,
-        planes.colors,
-        planes.chartsheets,
-        planes.visibility,
-        planes.sheetLayoutModes,
-    ]);
+    return JSON.stringify([planes.names, planes.colors, planes.chartsheets, planes.visibility]);
 }
 
 /**
@@ -2355,36 +2368,26 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 // top; refresh the selection (a new plane has its own), and
                 // repaint. The frame composes the sheet, as after an open, so
                 // the layout replied is the one known before it — the frame
-                // reports the sheet's extent once it has painted.
-                session.goToPlane(VIEWER, msg.plane);
-                // A sheet shown before the walk reached it loads now, and the
-                // host learns its tab's colour at once.
-                if (session.docType() === "spreadsheet" && !loadedSheets.has(planeKey(session, msg.plane))) {
-                    loadSheet(session, msg.plane);
+                // reports the sheet's pages and extent once it has painted.
+                let plane = msg.plane;
+                const sheets = sheetCount(session);
+                if (sheets > 0 && !loadedSheets.has(sheetIdOf(session, plane % sheets))) {
+                    // A sheet shown before the walk reached it loads now, the
+                    // host learning its tab's colour at once, and shows on the
+                    // plane its file left it on, which the host follows it to.
+                    const sheet = plane % sheets;
+                    loadSheet(session, sheet);
+                    plane = session.spreadsheet.sheetPlane(VIEWER, sheet) ?? plane;
                 }
+                session.goToPlane(VIEWER, plane);
                 const layout = layoutOf(session);
+                layoutAfterPaint = true;
                 emitSelection(false);
                 selectionAfterPaint = true;
                 // The peers' pointers on the plane now shown.
                 emitPeerPointers();
                 scheduleFrame();
                 // After the frame that paints it, the rest of the sheet.
-                startComposeAhead(session);
-                reply(id, layout);
-                break;
-            }
-            case "setSheetLayoutMode": {
-                if (!session) throw new Error("engine worker: setSheetLayoutMode before open");
-                // The sheet's view starts over from its top-left, its grid or
-                // its paper composed by the frame, as after a sheet switch:
-                // the layout replied is the one known before it, and the
-                // selection is projected onto what the frame shows.
-                session.spreadsheet.setSheetLayoutMode(msg.plane, msg.mode);
-                const layout = layoutOf(session);
-                emitSelection(false);
-                selectionAfterPaint = true;
-                scheduleFrame();
-                // Then the rest: a grid's rows, or the paper's pages.
                 startComposeAhead(session);
                 reply(id, layout);
                 break;
@@ -2839,6 +2842,9 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                     msg.scope ?? undefined,
                     msg.from ?? undefined,
                 );
+                // The sheets searched have loaded: a match's shows where the
+                // match is, not as its file left it.
+                for (const { plane } of batch.matches) if (plane < sheetCount(session)) loadSheetOnce(session, plane);
                 reply(id, { batch, layout: layoutOf(session) });
                 break;
             }
@@ -4040,12 +4046,15 @@ function officeComments(s: WasmSession): OfficeComment[] {
         }
         case "spreadsheet": {
             const comments: OfficeComment[] = [];
-            for (let plane = 0; plane < s.planeCount(); plane++) {
-                const sheetId = safeRead(() => s.spreadsheet.model.root.sheetIdByIndex(plane), undefined);
+            for (let plane = 0; plane < sheetCount(s); plane++) {
+                const sheetId = sheetIdOf(s, plane);
                 if (sheetId === undefined) continue;
                 const sheet = s.spreadsheet.model.sheet(sheetId);
                 const list = safeRead(() => sheet.comments.dump(), undefined);
                 if (!list) continue;
+                // Read, so loaded: one gone to shows where its comment is, not as
+                // its file left it.
+                loadSheetOnce(s, plane);
                 const name = s.planeName(plane) ?? "";
                 for (const at of list.comments ?? []) {
                     const cell = safeRead(() => sheet.cellAddress(at.anchor), undefined) ?? "";

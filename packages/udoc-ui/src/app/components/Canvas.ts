@@ -35,9 +35,11 @@ import {
     NO_FIT,
     VIEW_MODE,
     copyAllowed,
+    currentSheetOf,
     pageStep,
     projectViewOf,
     renderZoom,
+    sheetOfPlane,
     showsPageless,
     showsPaper,
     textSelectable,
@@ -912,7 +914,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     function bandKind(state: UIState): BandKind {
         if (
             profileFor(state.docType).guide === "header" &&
-            !state.planeChartsheets[state.currentPlane] &&
+            !state.planeChartsheets[currentSheetOf(state)] &&
             !showsPaper(state)
         ) {
             return "header";
@@ -2225,7 +2227,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         const offViews = client.onPageViews((frame) => {
             lastScale = frame.scale;
             lastViews = frame.views;
-            lastSheet = profileFor(s.getState().docType).sheetTabs ? frame.plane : -1;
+            lastSheet = sheetOfPlane(s.getState(), frame.plane);
             // Selection first: the page-insert overlay reads the selection's
             // keep-out rect (via `selectionKeepOut`) as it renders, so its chrome
             // must be projected against this frame before the overlay runs.
