@@ -1,7 +1,7 @@
 # UI Pages and Printing
 
-**Step 1 is built: the rule for every doc type, `setPrintSetup`, and a deck's
-notes pages on paper. Project's Page Layout view, a worksheet's paper in Node
+**Steps 1 and 2 are built: the rule for every doc type, `setPrintSetup`, a deck's
+notes pages on paper, and project's Page Layout view. A worksheet's paper in Node
 and handouts are designed.**
 
 Which pages each call of the viewer, the editor and the Node hosts means, and
@@ -80,14 +80,22 @@ Page Layout.
 
 - **Normal** is the table beside the Gantt. Its current plane is the table's, so
   `pageCount` is 1 and `renderPage(0)` draws the table.
-- **Page Layout** is the sheets it prints on, in the canvas alone. The Gantt pane
-  and the divider hide, and so does the band of column titles, as each sheet
-  draws its own. The canvas shows its own vertical bar, which in Normal is the
-  Gantt pane's.
+- **Page Layout** is the sheets it prints on, in the canvas alone
+  (`PROJECT_PAPER_PLANE`). The Gantt pane and the divider hide, and so does the
+  band of column titles, as each sheet draws its own. The canvas shows its own
+  vertical bar, which in Normal is the Gantt pane's. The view controls add the
+  pages to go to and to fit, as they do for a worksheet's paper (`showsPaper`).
 
-At first Page Layout is for looking: rows are selected and collapsed in Normal.
-What's picked there (columns, formats, baseline, rows collapsed) shows on the
-sheets.
+At first Page Layout is for looking: rows are selected and collapsed in Normal,
+and the arrow keys scroll. What's picked for the schedule (columns, formats,
+baseline, rows collapsed) shows on the sheets, and Columns, Format and Baseline
+work in either view. Timescale greys, as it zooms the Gantt pane. A pick that
+lays the sheets out again, the print setup's too, has the worker compose ahead
+afterwards (`scheduleLaidOutAgain`), which is how the host learns the new page
+count.
+
+The zoom is one for both views, but a fit is for pages: Normal goes back to the
+zoom under it, and Page Layout fits again. A worksheet does the same.
 
 ## The print setup
 
@@ -153,11 +161,11 @@ After that, `udoc` and the server draw its pages as paper, not its used area.
 1. **Built: the rule**, for every doc type, and `setPrintSetup`, with no option on
    a call in the browser. A deck prints its slides or its notes pages. Excel goes
    on switching a sheet to paper and back to print it.
-2. **Project's Page Layout view.**
+2. **Built: project's Page Layout view.**
 3. **A worksheet's paper plane**, and Node's workbooks on paper.
 4. **Handouts.**
 
-Steps 2 to 4 don't depend on each other.
+Steps 3 and 4 don't depend on each other.
 
 ## Open
 

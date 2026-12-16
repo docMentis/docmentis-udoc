@@ -1457,6 +1457,17 @@ function composeAgain(s: WasmSession): void {
     lanes.wake();
 }
 
+/**
+ * A view setting laid the schedule `s` out again — its columns, their formats,
+ * its baseline or its paper: paint it, and compose ahead after, which tells the
+ * host how many sheets of paper Page Layout view now shows. One not painted yet
+ * composes ahead once it has.
+ */
+function scheduleLaidOutAgain(s: WasmSession): void {
+    scheduleFrame();
+    if (!backgroundAfterPaint) composeAgain(s);
+}
+
 /** Whether `s` shows a worksheet's grid, which composes by rows, rather than pages: a chartsheet, and a worksheet shown as Page Layout view's paper, compose by pages. */
 function composesByRows(s: WasmSession): boolean {
     if (s.docType() !== "spreadsheet") return false;
@@ -2453,7 +2464,10 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 };
                 const docType = session.docType();
                 if (docType === "presentation") session.presentation.setPrintSetup(setup);
-                else if (docType === "project") session.project.setPrintSetup(setup);
+                else if (docType === "project") {
+                    session.project.setPrintSetup(setup);
+                    scheduleLaidOutAgain(session);
+                }
                 // Kept once the engine has taken it: it refuses a value it doesn't know.
                 printSetup = setup;
                 reply(id, setup);
@@ -3146,7 +3160,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             case "setProjectColumnShown": {
                 // A schedule's table alone, which lays out again.
                 if (session?.docType() === "project" && session.project.setColumnShown(msg.field, msg.shown)) {
-                    scheduleFrame();
+                    scheduleLaidOutAgain(session);
                 }
                 break;
             }
@@ -3156,7 +3170,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 // first frame has.
                 if (session?.docType() === "project" && session.project.setDateFormat(msg.pattern)) {
                     selectionAfterPaint = true;
-                    scheduleFrame();
+                    scheduleLaidOutAgain(session);
                 }
                 break;
             }
@@ -3165,7 +3179,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 // Details panel's cells are posted again after it.
                 if (session?.docType() === "project" && session.project.setDurationUnit(msg.unit ?? undefined)) {
                     selectionAfterPaint = true;
-                    scheduleFrame();
+                    scheduleLaidOutAgain(session);
                 }
                 break;
             }
@@ -3174,7 +3188,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 // Details panel's cells are posted again after it.
                 if (session?.docType() === "project" && session.project.setCostFormat(msg.costs)) {
                     selectionAfterPaint = true;
-                    scheduleFrame();
+                    scheduleLaidOutAgain(session);
                 }
                 break;
             }
@@ -3231,7 +3245,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 // Both panes lay out again: the Gantt's bars and the table's
                 // Baseline columns.
                 if (session?.docType() === "project" && session.project.setBaseline(msg.project, msg.shown)) {
-                    scheduleFrame();
+                    scheduleLaidOutAgain(session);
                 }
                 break;
             }

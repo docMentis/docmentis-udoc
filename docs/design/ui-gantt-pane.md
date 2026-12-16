@@ -10,8 +10,10 @@ heights, is in the engine's Project Layout doc.
 - **The panes** are a flex row in the viewport slot (`.udoc-ui__panes`): the
   canvas's grid, which shows the table on viewer 0, then the divider, then
   the Gantt pane's grid (`createGanttPane`). The divider and the Gantt pane
-  show only while a schedule is open. For any other document they are
-  hidden, and the canvas fills the row.
+  show only while a schedule is open in Normal view. For any other document,
+  and for the sheets of paper of [Page Layout view](#printing), they are
+  hidden, and the canvas fills the row. They come back as they were: the
+  divider where it stood, the Gantt at its scroll and its timescale.
 - **The Gantt pane** is a second viewer, from `client.addViewer`, with no
   page border, spacing or scrollbar gutter. Each open puts it on plane 1, the
   Gantt, with `goToPlane`.
@@ -191,18 +193,21 @@ aren't kept once the schedule closes.
 A schedule's panes are one page each, as tall as its rows, so none of them is
 printed. `print` and a PDF take the sheets the engine lays out for paper
 instead, the table's columns beside the Gantt on each, with the reader's picks
-above kept. They're the schedule's print plane, and no viewer goes to it yet
-([UI Pages and Printing](ui-pages-and-printing.md)). How the engine lays them out
-is in its Project Printing doc.
+above kept. They're the schedule's print plane, and the View tab's Page Layout
+shows them in the canvas, in place of the two panes
+([UI Pages and Printing](ui-pages-and-printing.md#projects-page-layout-view)). How
+the engine lays them out is in its Project Printing doc.
 
 - **`setPrintSetup` says how**: the size of the paper, which opens on US Letter
   or A4 by the country of the browser's language (`paperOf`), and whether the
   Gantt is fitted to one page wide, as it opens, or at its own zoom.
-- **The page calls stay with the screen.** `pageCount` is 1, as it is the
-  thumbnails' too, and `renderPage` and `exportPageToBytes` draw the table.
+- **The page calls stay with the screen.** In Normal, `pageCount` is 1, and
+  `renderPage` and `exportPageToBytes` draw the table. In Page Layout they count
+  and draw the sheets.
 - **The print dialog** asks first for the Paper Size and the Timescale: Fit to
   One Page Wide, or As Shown. A pick counts the sheets again, with Print greyed
-  until they're counted. Current Page isn't offered, as no sheet is on screen.
+  until they're counted. Current Page is offered in Page Layout, which has a sheet
+  on screen.
 
 ## Search
 
@@ -230,11 +235,11 @@ mode alike.
 
 ## Profile
 
-`PROJECT_PROFILE`'s one tab is View, with Baseline, Columns, Format,
-Timescale and Details. It has no sheet tabs, left panels, text editing or paged view
-controls, and its right panels are Search and Details. Its view controls,
-zoom alone, sit in the top toolbar, where they cover neither pane; an
-embedder's placement still wins.
+`PROJECT_PROFILE`'s one tab is View, with Normal and Page Layout, then Baseline,
+Columns, Format, Timescale and Details. It has no sheet tabs, left panels or text
+editing, and its right panels are Search and Details. Its view controls sit in
+the top toolbar, where they cover neither pane: zoom alone in Normal, with the
+paged controls in Page Layout; an embedder's placement still wins.
 The editor opens a schedule view only too, as the engine's project editor
 runs no commands, its strip the same View tab.
 

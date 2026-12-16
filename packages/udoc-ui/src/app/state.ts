@@ -333,9 +333,26 @@ export function sheetViewOf(state: Parameters<typeof sheetLayoutModeOf>[0]): She
     return mode === "print" ? "pageLayout" : "normal";
 }
 
-/** Whether `state` shows a worksheet as Page Layout view's paper. */
+/** The plane of a schedule that shows the sheets of paper it prints on. Its
+ *  table is plane 0, and its Gantt plane 1, which the Gantt pane shows. */
+export const PROJECT_PAPER_PLANE = 2;
+
+/**
+ * How a schedule shows: `"normal"`, its table beside its Gantt; `"pageLayout"`,
+ * the sheets of paper it prints on, as Page Layout view shows a worksheet's.
+ */
+export type ProjectView = "normal" | "pageLayout";
+
+/** The view of the open schedule, or null for any other doc type. */
+export function projectViewOf(state: { docType: UDocType | null; currentPlane: number }): ProjectView | null {
+    if (state.docType !== "project") return null;
+    return state.currentPlane === PROJECT_PAPER_PLANE ? "pageLayout" : "normal";
+}
+
+/** Whether `state` shows a worksheet or a schedule as Page Layout view's
+ *  paper. */
 export function showsPaper(state: Parameters<typeof sheetLayoutModeOf>[0]): boolean {
-    return sheetLayoutModeOf(state) === "print";
+    return sheetLayoutModeOf(state) === "print" || projectViewOf(state) === "pageLayout";
 }
 
 /** Canonical render order for the left-panel tab strip. */
@@ -482,6 +499,8 @@ export type CommandId =
     | "nextRevisionGroup"
     | "sheetNormalView"
     | "sheetPageLayoutView"
+    | "projectNormalView"
+    | "projectPageLayoutView"
     | "singleScroll"
     | "continuousScroll"
     | "pageLayout"

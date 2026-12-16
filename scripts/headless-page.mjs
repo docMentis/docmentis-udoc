@@ -35,6 +35,7 @@ const PAGED = [
 ];
 const SHORT_PDF = "/pdf/nasa-hubble-fact-sheet-mission-operations.pdf";
 const WORKBOOK = "/xlsx/nasa_asp_schedule_2026_01.xlsx";
+const SCHEDULE = "/project/office-tower-construction.xml";
 const IMAGE = "/image/stephans-quintet.png";
 
 /** A sticky note, for `addPageAnnotation`, its name and appearance left for the insert to make. */
@@ -318,6 +319,31 @@ async function paper(Class, label) {
         expect(portrait(await ui.renderPage(0)), "the notes page shown rendered landscape");
         await rejectsWith(ui.setPrintSetup({ layout: "posters" }), "invalidRequest");
         expect((await pdf()).portrait, "a value refused changed the setup");
+    });
+    await check(`${label} paper: a schedule's Page Layout view shows the pages it prints on`, async () => {
+        const changes = [];
+        ui.on("projectView:changed", ({ view }) => changes.push(view));
+        const refused = await ui.setProjectView("pageLayout").then(
+            () => false,
+            () => true,
+        );
+        expect(refused, "a deck took a schedule's view");
+        await ui.open(await read(SCHEDULE), { filename: "schedule.xml" });
+        expect(ui.projectView === "normal" && ui.pageCount === 1, `${ui.projectView}, ${ui.pageCount} pages`);
+        await ui.setProjectView("pageLayout");
+        const letter = { pageCount: ui.pageCount, width: (await ui.renderPage(0)).width };
+        expect((await pdf()).pageCount === letter.pageCount, `shows ${letter.pageCount} pages, not the PDF's`);
+        await ui.setPrintSetup({ paper: "a3" });
+        const a3 = { pageCount: ui.pageCount, width: (await ui.renderPage(0)).width };
+        expect(
+            a3.pageCount < letter.pageCount && a3.width > letter.width,
+            `on A3 ${JSON.stringify(a3)}, on US Letter ${JSON.stringify(letter)}`,
+        );
+        expect((await print()) === a3.pageCount, "printed other pages than the ones shown");
+        ui.goToPage(1);
+        await ui.setProjectView("normal");
+        expect(ui.pageCount === 1 && ui.currentPage === 0, `page ${ui.currentPage} of ${ui.pageCount}`);
+        expect(changes.join() === "normal,pageLayout,normal", `changed to ${changes}`);
     });
     ui.destroy();
 }

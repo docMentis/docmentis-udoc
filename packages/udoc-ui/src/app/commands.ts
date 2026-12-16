@@ -22,6 +22,8 @@ import {
     DEFAULT_DATE_FORMAT,
     marksShownIn,
     PAGELESS_PLANE,
+    PROJECT_PAPER_PLANE,
+    projectViewOf,
     panelOpenable,
     revisionDisplayOf,
     sheetLayoutModeOf,
@@ -208,8 +210,8 @@ export interface CommandContext {
     /** Whether the open schedule's table has columns to show or hide — the
      *  View tab's Columns is live for it. */
     projectColumns: boolean;
-    /** Whether the open schedule's Gantt has drawn its timescale — the View
-     *  tab's Timescale is live for it. */
+    /** Whether the open schedule's Gantt shows, and has drawn its timescale —
+     *  the View tab's Timescale is live for it. */
     ganttTimescale: boolean;
     /** Whether the open schedule's Details panel can be opened — the View
      *  tab's Details shows for it. */
@@ -267,7 +269,7 @@ export function commandContext(state: UIState): CommandContext {
         revisionsPanel: state.docType === "wordprocessing" && panelOpenable(state, "revisions"),
         projectBaselines: state.projectBaselines.length > 0,
         projectColumns: state.projectColumns.length > 0,
-        ganttTimescale: state.ganttTimescale !== null,
+        ganttTimescale: state.ganttTimescale !== null && projectViewOf(state) === "normal",
         detailsPanel: state.docType === "project" && panelOpenable(state, "details"),
         dataPanel: automates(state.docType) && panelOpenable(state, "data"),
         automation: state.automation,
@@ -1470,6 +1472,37 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
             press: (store) => store.dispatch({ type: "SET_SHEET_LAYOUT_MODE", mode: "print" }),
         },
         enabledWhen: whenSheetViews,
+    },
+
+    // View tab — a schedule's views, one segment button as a workbook's are:
+    // its table beside its Gantt, or the sheets of paper it prints on.
+    projectNormalView: {
+        id: "projectNormalView",
+        label: "command.normalView",
+        icon: ICON_SHEET_NORMAL_VIEW,
+        group: "views",
+        labeled: true,
+        run: {
+            kind: "toggle",
+            cluster: "segment",
+            pressed: (state) => projectViewOf(state) === "normal",
+            press: (store) => store.dispatch({ type: "SET_CURRENT_PLANE", plane: 0 }),
+        },
+        enabledWhen: whenReady,
+    },
+    projectPageLayoutView: {
+        id: "projectPageLayoutView",
+        label: "command.pageLayoutView",
+        icon: ICON_PAGES_VIEW,
+        group: "views",
+        labeled: true,
+        run: {
+            kind: "toggle",
+            cluster: "segment",
+            pressed: (state) => projectViewOf(state) === "pageLayout",
+            press: (store) => store.dispatch({ type: "SET_CURRENT_PLANE", plane: PROJECT_PAPER_PLANE }),
+        },
+        enabledWhen: whenReady,
     },
 
     // View tab — how the pages scroll, one segment button: a single page at a

@@ -41,8 +41,8 @@ the packages here call through — is documented with the engine, not here.
   call means: the page calls the plane on screen, `print` and a PDF the print
   plane, with no option for a plane or a view; the one print setup a document has,
   which picks a schedule's paper and whether a deck prints slides or notes pages;
-  the pages Node hosts take, and what a host notices (**built**); and project's
-  Page Layout view and a deck's handouts (**designed**).
+  the pages Node hosts take, project's Page Layout view, and what a host notices
+  (**built**); and a deck's handouts (**designed**).
 - [UI Background Work](ui-background-work.md) — how the engine worker fits
   compose-ahead, thumbnails, a workbook's other sheets and web fonts around the
   reader: a lane of requests ahead of prioritized background tasks, each handing

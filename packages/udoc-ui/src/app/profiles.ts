@@ -90,7 +90,7 @@ const VIEW_COMMANDS: Readonly<Record<UDocType, { pages: readonly CommandId[]; sh
     image: { pages: [...SCROLL, "gapless"], shows: [] },
     spreadsheet: { pages: ["sheetNormalView", "sheetPageLayoutView"], shows: ["formulaBar", "hideCommentMarkup"] },
     project: {
-        pages: [],
+        pages: ["projectNormalView", "projectPageLayoutView"],
         shows: ["ganttBaseline", "tableColumns", "projectFormat", "ganttTimescale", "taskDetails"],
     },
 };
@@ -104,10 +104,10 @@ const EDIT_VIEWS: ReadonlySet<string> = new Set<CommandId>(["slideMasterView"]);
  * the last tab of view mode and of edit mode, `edit`'s. Its groups, each where
  * the doc type has one: its own views (a deck's Normal, Notes Page and, in
  * edit mode, Slide Master, a word document's Pages and Pageless, a workbook's
- * Normal and Page Layout of its current sheet), how the pages scroll, how they
- * pair up, the turn they're shown at, the gaps between them, `edit`'s `guides`
- * (an extension's, edit mode's ruler), then what shows beside the document —
- * a PDF's layers, a deck's notes, a deck's or a word document's formatting
+ * Normal and Page Layout of its current sheet, and a schedule's), how the
+ * pages scroll, how they pair up, the turn they're shown at, the gaps between
+ * them, `edit`'s `guides` (an extension's, edit mode's ruler), then what shows
+ * beside the document — a PDF's layers, a deck's notes, a deck's or a word document's formatting
  * marks, a workbook's formula bar, and Hide Comment Markup for an Office
  * document.
  */
@@ -458,12 +458,13 @@ export const WORDPROCESSING_PROFILE: DocProfile = {
 /**
  * The project document type: a schedule from MS Project or P6, shown as its
  * table on the canvas, under its column titles, beside a Gantt pane of its
- * bars on a timescale (`GanttPane`). Viewed, not edited: its View tab picks
- * the baseline the Gantt draws, and its side panels are Search and Details,
- * which shows the selected row — a schedule has no pages to thumbnail, and
- * nothing yet to comment on — and its view
- * controls are zoom alone, in the top toolbar, where they cover neither
- * pane, over a scrolling grid like a sheet's, its bars floating over it.
+ * bars on a timescale (`GanttPane`), or in Page Layout view as the sheets of
+ * paper it prints on. Viewed, not edited: its View tab picks the view and the
+ * baseline the Gantt draws, and its side panels are Search and Details, which
+ * shows the selected row — a schedule has nothing yet to comment on. Its view
+ * controls are in the top toolbar, where they cover neither pane: zoom alone
+ * over the table, a scrolling grid like a sheet's, its bars floating over it,
+ * and the pages to go to and to fit over the sheets.
  */
 export const PROJECT_PROFILE: DocProfile = {
     viewTabs: [viewTab("project")],

@@ -14,7 +14,7 @@ import type { WorkerClient } from "../../worker/WorkerClient.js";
 import type { ViewerClient } from "../../worker/ViewerClient.js";
 import type { Action } from "../actions.js";
 import type { UIState } from "../state.js";
-import { renderZoom, viewDpi } from "../state.js";
+import { projectViewOf, renderZoom, viewDpi } from "../state.js";
 import type { I18n } from "../i18n/index.js";
 import { DRAG_THRESHOLD, createBrandingLink, placeBrandingLink } from "./Canvas.js";
 import { GuideBands, scheduleText } from "./GuideBands.js";
@@ -70,7 +70,9 @@ const WHEEL_LINE_PX = 16;
  * timescale about the pointer. A press selects rows as a press on the table
  * does: the table shows them, and the Gantt frames their bars and marks their
  * arrows. A divider between the two, a column of its own, sets how wide the
- * table is.
+ * table is. Page Layout view, which shows the sheets of paper the schedule
+ * prints on, hides the pane and the divider, and Normal brings them back as
+ * they were.
  */
 export function createGanttPane(i18n: I18n, client: WorkerClient) {
     const el = document.createElement("div");
@@ -171,9 +173,9 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     // One in the table, or a key, scrolls the focus row's bar into view.
     let pressedHere = false;
 
-    /** Whether the pane shows in `state`: a schedule open. */
+    /** Whether the pane shows in `state`: a schedule open in Normal view. */
     function showsIn(state: UIState): boolean {
-        return state.status === "ready" && state.docType === "project";
+        return state.status === "ready" && projectViewOf(state) === "normal";
     }
 
     /** CSS px per document point at the view's zoom. */
@@ -325,9 +327,10 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     }
 
     /** Run `change`, which lays the Gantt out again and may move its
-     *  timescale's start, keeping the dates the pane shows where they are. */
+     *  timescale's start, keeping the dates the pane shows where they are —
+     *  hidden, those it showed before the first change made since. */
     function keepDates(change: () => void): void {
-        if (opened) shifting = client.project.ganttOpening();
+        if (opened && (shown || shifting === null)) shifting = client.project.ganttOpening();
         change();
     }
 
@@ -529,7 +532,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         cleanups.push(
             subscribeSelector(
                 s,
-                (state) => (showsIn(state) ? state.docGeneration : null),
+                (state) => (state.status === "ready" && state.docType === "project" ? state.docGeneration : null),
                 (generation) => {
                     if (generation === null) return;
                     scrollX = 0;
@@ -547,17 +550,14 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
                 },
             ),
         );
-        // The table's width, once its first frame says it.
+        // The table's width, once its first frame says it: the sheets' frames
+        // say their own.
         cleanups.push(
-            subscribeSelector(
-                s,
-                (state) => (showsIn(state) && state.viewSettled ? state.scrollSize.width * scale(state) : null),
-                (tablePx) => {
-                    if (tablePx === null || tableWidth !== null) return;
-                    const panes = el.parentElement?.clientWidth ?? 0;
-                    setTableWidth(Math.min(Math.ceil(tablePx), panes * TABLE_SHARE));
-                },
-            ),
+            client.onPageViews((next) => {
+                if (tableWidth !== null || next.plane !== 0 || !showsIn(s.getState())) return;
+                const panes = el.parentElement?.clientWidth ?? 0;
+                setTableWidth(Math.min(Math.ceil(next.scrollSize.width * next.scale), panes * TABLE_SHARE));
+            }),
         );
 
         cleanups.push(

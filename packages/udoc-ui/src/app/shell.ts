@@ -122,6 +122,8 @@ import {
     marksShownIn,
     planeOfView,
     planeOfWordprocessingView,
+    PROJECT_PAPER_PLANE,
+    projectViewOf,
     renderZoom,
     revisionDisplayOf,
     sheetLayoutModeOfView,
@@ -141,6 +143,7 @@ import type {
     MarkupTool,
     PanelTab,
     PresentationView,
+    ProjectView,
     RibbonTabStyle,
     SheetView,
     SlideShowFill,
@@ -528,6 +531,8 @@ export interface UIShell {
     setWordprocessingView: (view: WordprocessingView) => Promise<void>;
     /** Show the current worksheet as `view`, resolving once a frame shows it. */
     setSheetView: (view: SheetView) => Promise<void>;
+    /** Show the open schedule as `view`, resolving once a frame shows it. */
+    setProjectView: (view: ProjectView) => Promise<void>;
     /** Dock the view-state controls in the top toolbar, the floating bar, or
      *  the status bar; `null` docks each doc type's where its profile does. */
     setViewControlsPlacement: (placement: ViewControlsPlacement | null) => void;
@@ -1204,7 +1209,9 @@ export function mountUIShell(
      *  extending the run from its anchor; Left collapsing the selected rows,
      *  and Right expanding them. */
     function rowKey(ev: KeyboardEvent): boolean {
-        if (store.getState().status !== "ready" || ev.altKey) return false;
+        const state = store.getState();
+        // The sheets of paper it prints on scroll: rows are picked in Normal.
+        if (state.status !== "ready" || showsPaper(state) || ev.altKey) return false;
         if ((ev.key === "ArrowLeft" || ev.key === "ArrowRight") && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey) {
             client.project.collapseSelectedRows(ev.key === "ArrowLeft");
             rerunSearch();
@@ -1668,8 +1675,9 @@ export function mountUIShell(
     // canvas host's right and bottom edges. Whether they lie over the document
     // or in a strip the engine keeps clear for them is the doc type's call (the
     // profile's `scrollbarGutters`; see the canvas's `applyScrollbarMode`).
-    // A schedule's vertical bar is its Gantt pane's, at the far right.
-    const vScrollbar = createScrollbar("y", (s) => s.docType !== "project" && scrollbarShown(s, "y"));
+    // A schedule's vertical bar is its Gantt pane's, at the far right, where
+    // that shows.
+    const vScrollbar = createScrollbar("y", (s) => projectViewOf(s) !== "normal" && scrollbarShown(s, "y"));
     vScrollbar.mount(canvas.el, store);
     const hScrollbar = createScrollbar("x");
     hScrollbar.mount(canvas.el, store);
@@ -1783,8 +1791,9 @@ export function mountUIShell(
     // the bare zoom control. Keyed on the profile flag so it tracks the loaded
     // doc type (unknown until the first document loads). A word document shown
     // pageless strips them too: its one page flows to the pane, with no other
-    // to go to, no arrangement, and no fit but 100%. A worksheet shown as Page
-    // Layout view's paper takes them back: its pages to go to and to fit.
+    // to go to, no arrangement, and no fit but 100%. A worksheet or a schedule
+    // shown as Page Layout view's paper takes them back: its pages to go to and
+    // to fit.
     const pagedViewControls = (s: UIState) =>
         (profileFor(s.docType).pagedViewControls && !showsPageless(s)) || showsPaper(s);
     viewControls.setPagedSections(pagedViewControls(store.getState()));
@@ -1976,6 +1985,24 @@ export function mountUIShell(
         store.dispatch({ type: "SET_WORDPROCESSING_VIEW", view });
         const plane = planeOfWordprocessingView(store.getState(), view);
         if (plane >= 0) await goToPlane(plane);
+    }
+
+    async function setProjectView(view: ProjectView): Promise<void> {
+        await goToPlane(view === "pageLayout" ? PROJECT_PAPER_PLANE : 0);
+        await countProjectPaper();
+    }
+
+    /** Count the sheets of paper a schedule shows, where it shows them, as
+     *  they were just laid out: for the page call that comes next. */
+    async function countProjectPaper(): Promise<void> {
+        if (projectViewOf(store.getState()) !== "pageLayout") return;
+        const layout = await client.updateLayout(0);
+        store.dispatch({
+            type: "DOC_RELAYOUT",
+            pageCount: layout.pageCount ?? null,
+            firstUncomposedPage: layout.firstUncomposedPage,
+            scrollSize: layout.scrollSize,
+        });
     }
 
     async function setSheetView(view: SheetView): Promise<void> {
@@ -4595,6 +4622,7 @@ export function mountUIShell(
     async function setPrintSetup(setup: PrintSetup): Promise<void> {
         if (store.getState().status !== "ready") throw new Error("setPrintSetup: there is no open document to print");
         await client.setPrintSetup(setup);
+        await countProjectPaper();
     }
 
     const printListeners = new Set<(pageCount: number) => void>();
@@ -4623,9 +4651,9 @@ export function mountUIShell(
     /**
      * The page on screen among those a print of `shown`, the current plane,
      * goes on, or null where they aren't the ones on screen: a sheet's grid, a
-     * word document's pageless view or a schedule. A deck prints a page a
-     * slide, so in any view it's the slide shown: in its Slide Master view, the
-     * one that was entered from.
+     * word document's pageless view or a schedule's table. A deck prints a page
+     * a slide, so in any view it's the slide shown: in its Slide Master view,
+     * the one that was entered from.
      */
     async function currentPrinted(shown: number): Promise<number | null> {
         const state = store.getState();
@@ -5483,6 +5511,7 @@ export function mountUIShell(
         setPresentationView,
         setWordprocessingView,
         setSheetView,
+        setProjectView,
         setViewControlsPlacement: (placement) => store.dispatch({ type: "SET_VIEW_CONTROLS_PLACEMENT", placement }),
         setRibbonTabStyle: (style) => store.dispatch({ type: "SET_RIBBON_TAB_STYLE", style }),
         close,

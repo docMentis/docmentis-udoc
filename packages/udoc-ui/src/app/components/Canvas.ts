@@ -36,6 +36,7 @@ import {
     VIEW_MODE,
     copyAllowed,
     pageStep,
+    projectViewOf,
     renderZoom,
     showsPageless,
     showsPaper,
@@ -833,7 +834,7 @@ function room(s: UIState, axis: "x" | "y", size: number): number {
  */
 function centredOn(s: UIState, axis: "x" | "y", size: number): boolean {
     const z = renderZoom(s);
-    if (z <= 0 || showsPageless(s) || s.docType === "project") return false;
+    if (z <= 0 || showsPageless(s) || projectViewOf(s) === "normal") return false;
     const extent = axis === "y" ? s.scrollSize.height : s.scrollSize.width;
     return extent <= visibleSpan(s, axis, size) / (z * cssPxPerPt(viewDpi(s))) + PAGE_EDGE_EPSILON;
 }
@@ -901,12 +902,12 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     /**
      * The guide band the host reserves for `state` — a spreadsheet's headers,
      * but for a chartsheet, which has no grid, and a worksheet shown as Page
-     * Layout view's paper; a schedule table's column titles; the band the
-     * shell's extension draws (edit mode's
-     * ruler); or none. Host-static: derived from the doc profile and view
-     * state with no dependence on a painted frame, so the band strips can be
-     * reserved before the first paint and the content pane measured once (see
-     * {@link GuideBands.layout}).
+     * Layout view's paper; a schedule table's column titles, but for the paper
+     * it prints on, whose sheets print their own; the band the shell's
+     * extension draws (edit mode's ruler); or none. Host-static: derived from
+     * the doc profile and view state with no dependence on a painted frame, so
+     * the band strips can be reserved before the first paint and the content
+     * pane measured once (see {@link GuideBands.layout}).
      */
     function bandKind(state: UIState): BandKind {
         if (
@@ -917,7 +918,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             return "header";
         }
         // A schedule's table, under its column titles.
-        if (profileFor(state.docType).guide === "columns") return "columns";
+        if (profileFor(state.docType).guide === "columns" && !showsPaper(state)) return "columns";
         return hooks.guideBand?.(state) ?? null;
     }
 

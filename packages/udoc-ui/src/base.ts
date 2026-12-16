@@ -12,6 +12,7 @@ import {
     pageStep,
     renderZoom,
     revisionDisplayOf,
+    projectViewOf,
     sheetViewOf,
     viewDpi,
     viewOfPlane,
@@ -22,6 +23,7 @@ import type {
     PanelTab,
     PresentationView,
     RibbonTabStyle,
+    ProjectView,
     SheetView,
     SlideShowFill,
     ThemeMode,
@@ -580,6 +582,8 @@ export interface UDocEvents {
     "revisionView:changed": { view: RevisionDisplay | null; previousView: RevisionDisplay | null };
     /** Fires when {@link UDocBase.sheetView} changes — by the host, the View tab, a move to a sheet in another view, or a workbook opening or closing. */
     "sheetView:changed": { view: SheetView | null; previousView: SheetView | null };
+    /** Fires when {@link UDocBase.projectView} changes — by the host, the View tab, a search match going back to the table, or a schedule opening or closing. */
+    "projectView:changed": { view: ProjectView | null; previousView: ProjectView | null };
     /** Fires when a deck's or a PDF's slide show starts or ends — by the host, the Present tab, Escape, or a step past its last slide or page. */
     "slideShow:changed": { playing: boolean };
     /**
@@ -834,6 +838,9 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
             }),
             subscribeSelector(shell.store, sheetViewOf, (view, previousView) =>
                 this.#emit("sheetView:changed", { view, previousView }),
+            ),
+            subscribeSelector(shell.store, projectViewOf, (view, previousView) =>
+                this.#emit("projectView:changed", { view, previousView }),
             ),
             subscribeSelector(
                 shell.store,
@@ -1617,9 +1624,10 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      *
      * {@link print} and a PDF of {@link exportToBytes} read it, and so does the
      * print dialog, where a pick sets it as this does, though the print is
-     * cancelled. Nothing on screen changes, and nothing is saved with the
-     * document: each opens with {@link PrintSetup}'s defaults. Rejects with no
-     * document open, or for a value the doc type doesn't know.
+     * cancelled. On screen only a schedule's Page Layout view
+     * ({@link setProjectView}) changes, which shows its paper. Nothing is saved
+     * with the document: each opens with {@link PrintSetup}'s defaults. Rejects
+     * with no document open, or for a value the doc type doesn't know.
      */
     setPrintSetup(setup: PrintSetup): Promise<void> {
         return this.shell.setPrintSetup(setup);
@@ -1634,7 +1642,7 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * The page is one of those on screen, which {@link pageCount} counts: in a
      * deck's Notes Page or Slide Master view, that view's; of a workbook, the
      * current sheet's, whose grid draws the part of it in use; of a schedule, its
-     * table. A Word document's Pageless view is one page as tall as its text,
+     * table, or in its Page Layout view, its sheets of paper. A Word document's Pageless view is one page as tall as its text,
      * which can be too tall for an image, of 65,535 pixels at the most: show its
      * pages first ({@link setWordprocessingView}). Rejects with no document open,
      * one without pages, or a page past its last.
@@ -2281,6 +2289,26 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
+     * Show the open schedule as `view` — its table beside its Gantt, or the
+     * sheets of paper it prints on, as {@link setPrintSetup} has them — as the
+     * View tab's Normal and Page Layout do. The sheets are the pages
+     * {@link pageCount} counts, {@link goToPage} goes to and
+     * {@link renderPage} draws; the table is one. They show the columns, the
+     * formats, the baseline and the collapsed rows the table and the Gantt do;
+     * rows are selected and collapsed in `"normal"`. Each schedule opens in
+     * `"normal"`, and the view starts over from its top. Not an edit: nothing to
+     * undo, and no `"document:edited"`. Resolves once the view has painted, or
+     * once the view has moved on without it: the other view chosen first or the
+     * document closed. Rejects with no schedule open.
+     */
+    async setProjectView(view: ProjectView): Promise<void> {
+        if (projectViewOf(this.shell.getState()) === null) {
+            throw new Error("setProjectView: the open document is not a schedule");
+        }
+        await this.shell.setProjectView(view);
+    }
+
+    /**
      * Play the open deck as a slide show, as the Present tab's From
      * Beginning and From Current Slide do: a slide at a time, each slide's
      * transition and animations playing, stepped on by a click or a key and
@@ -2556,6 +2584,15 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      */
     get sheetView(): SheetView | null {
         return sheetViewOf(this.shell.getState());
+    }
+
+    /**
+     * How the open schedule shows, as {@link setProjectView} or the View tab
+     * left it; `null` with no schedule open. `"projectView:changed"` fires when
+     * it changes.
+     */
+    get projectView(): ProjectView | null {
+        return projectViewOf(this.shell.getState());
     }
 
     /** Whether a slide show plays, by {@link startSlideShow} or the Present tab; `"slideShow:changed"` fires when it starts or ends. */
