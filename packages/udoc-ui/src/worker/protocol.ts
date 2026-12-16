@@ -2614,11 +2614,12 @@ export interface ExportToBytesRequest {
 }
 
 /**
- * Export page `index` (0-based) of the primary plane as `format`, the page
- * composed already. Replies with the bytes (an `ArrayBuffer`).
+ * Export page `index` (0-based) on `plane` as `format`, the page composed
+ * already. Replies with the bytes (an `ArrayBuffer`).
  */
 export interface ExportPageToBytesRequest {
     type: "exportPageToBytes";
+    plane: number;
     index: number;
     format: PageExportFormat;
 }
@@ -2774,8 +2775,9 @@ export interface MergeOpaquePartsRequest {
 /**
  * Count the pages the sheet on `plane` prints on: a worksheet's Page Layout
  * view's paper, laid out now whichever sheet layout mode it shows, or a
- * chartsheet's one page. The sheet shows as it did after. Replies with the
- * count — what a print offers to choose from.
+ * chartsheet's one page. The sheet shows as it did after. In a schedule,
+ * `plane` is one of the sheets of paper it prints on, which are its pages.
+ * Replies with the count — what a print offers to choose from.
  */
 export interface PrintPageCountRequest {
     type: "printPageCount";

@@ -183,7 +183,7 @@ Merging document edits is distinct from approving their business meaning: a merg
 | GET    | `/documents/:id/versions/:version/file.docx` | Save a copy of one version                         |
 | DELETE | `/documents/:id`                             | Delete the document, its versions and its branches |
 
-Page indexes in the HTTP rendering routes are zero-based. A PNG's `?scale=` is output pixels per point (`1` is 72 DPI); an SVG is sized in points and takes none. For a workbook, the page count and page images cover its first sheet, while `pages.pdf` prints every sheet.
+Page indexes in the HTTP rendering routes are zero-based. A PNG's `?scale=` is output pixels per point (`1` is 72 DPI); an SVG is sized in points and takes none. For a workbook, the page count and page images cover its first sheet, while `pages.pdf` prints every sheet. For a project schedule, all three use the pages it prints on: its task table beside its Gantt chart, on landscape US Letter.
 
 Choose the native output format appropriate to the source document; the native save route is not an arbitrary format converter. `file.:format` saves in a format of the document's own type: a Word document as `.docx`, `.md`, `.html` or another Word format, a deck in a PowerPoint format, a workbook as `.xlsx` or `.csv`, a PDF as `.pdf`, and a schedule as its own file, by its format's name (`file.mpp`, `file.mspdi`, `file.xer` or `file.pmxml`). `file.pdf` of a Word document is refused with `400`; `layout/pages.pdf` exports it instead. `?strategy=rewrite`, `delta` or `incremental` chooses how much of the original file the copy keeps, by default as much as it can, and `file.udoc` gives the internal package.
 

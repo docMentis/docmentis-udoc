@@ -50,8 +50,12 @@ draws each pixel a point across, and `2` suits a logo made for high-density scre
 - `target: { pages: { plane: 0, indices: [0, 3] } }` draws on those pages, counted
   from 0. A page the document doesn't have is passed over.
 
-`plane` is `0`, except in a workbook, where each sheet is a plane: `plane: 2` is the
-third sheet.
+`plane` is `0`, except in two kinds of document:
+
+- In a workbook, each sheet is a plane: `plane: 2` is the third sheet.
+- In a project schedule, `0` is the table and `1` the Gantt chart on screen. `2` is
+  the pages it prints and exports on, and `3` the pages it prints on with the
+  timescale as shown.
 
 ## Where it lands
 

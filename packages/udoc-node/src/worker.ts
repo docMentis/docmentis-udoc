@@ -190,9 +190,7 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                         `page index ${request.index} is not composed: the document composed ${count} page(s)`,
                     );
                 }
-                // Plane 0 — the document's primary plane (the deck for a
-                // presentation).
-                return { id, ok: true, result: s.exportPageToBytes(0, request.index, request.format) };
+                return { id, ok: true, result: s.exportPageToBytes(pagePlane(s), request.index, request.format) };
             }
             case "snapshot":
                 return { id, ok: true, result: opened().snapshot() };
@@ -469,9 +467,20 @@ function settleFontFile(answer: FontFileAnswer): void {
     else pending.reject(new Error(answer.message));
 }
 
+/**
+ * The plane whose pages `s`'s document is counted and exported by: the primary
+ * one, the deck for a presentation; or the sheets of paper a schedule prints
+ * on, its Gantt fitted across one, as its table and Gantt have no pages.
+ */
+function pagePlane(s: WasmSession): number {
+    return s.docType() === "project" ? 2 : 0;
+}
+
 /** What `s`, just opened, opened as. */
 function openedAs(s: WasmSession): Opened {
     const docType = s.docType();
+    // So the layout passes compose a schedule's sheets.
+    if (docType === "project") s.goToPlane(VIEWER, pagePlane(s));
     const needsPassword = s.needsPassword();
     if (docType === undefined && !needsPassword) {
         throw new UDocError("internal", "the document opened, but its doc type is unknown");

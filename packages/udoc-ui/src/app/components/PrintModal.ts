@@ -1,6 +1,7 @@
 // The print dialog, opened from the toolbar menu's Print: which pages to print —
-// all, the current one, a from–to run, or a custom list like `1,3,5-8` — and
-// how finely to render them. Ported from the udoc-viewer's print dialog.
+// all, the current one, a from–to run, or a custom list like `1,3,5-8` — how
+// finely to render them, and for a schedule, how its timescale is spread over
+// them. Ported from the udoc-viewer's print dialog.
 //
 // Storeless and imperative, like the other dialogs (PageSettingsModal,
 // NewSlideModal): mounted once by the shell and reused. `open(ctx)` seeds it
@@ -12,7 +13,7 @@ import { on } from "../../framework/index.js";
 import { trapFocus } from "../a11y.js";
 import { showsPage } from "../page-subset.js";
 import { ICON_CLEAR } from "../icons.js";
-import type { PrintOptions, PrintQuality } from "../print.js";
+import type { PrintOptions, PrintQuality, PrintTimescale } from "../print.js";
 import type { DocProfile } from "../profiles.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 
@@ -28,8 +29,12 @@ export interface PrintModalContext {
     /** What a page is called — "Slide" in a deck — which the dialog's words
      *  carry. */
     pageNoun: DocProfile["pageNoun"];
-    /** Print as chosen. */
-    onPrint: (options: PrintOptions) => void;
+    /** Count a schedule's pages at `timescale`, which the dialog then offers
+     *  to choose — `pageCount` being how many it has fitted — or null for any
+     *  other document. */
+    countAt: ((timescale: PrintTimescale) => Promise<number>) | null;
+    /** Print as chosen, of the document's `pageCount` pages. */
+    onPrint: (options: PrintOptions, pageCount: number) => void;
 }
 
 /** Which pages the radios choose. */
@@ -40,6 +45,12 @@ const QUALITIES: ReadonlyArray<{ value: PrintQuality; label: MessageKey }> = [
     { value: "draft", label: "print.qualityDraft" },
     { value: "standard", label: "print.qualityStandard" },
     { value: "high", label: "print.qualityHigh" },
+];
+
+/** The timescale choices, as the select lists them. */
+const TIMESCALES: ReadonlyArray<{ value: PrintTimescale; label: MessageKey }> = [
+    { value: "fitted", label: "print.timescaleFitted" },
+    { value: "asShown", label: "print.timescaleAsShown" },
 ];
 
 /** The pages section's words, for each word a page goes by. */
@@ -188,9 +199,10 @@ export function createPrintModal(i18n: I18n) {
     const radioGroup = document.createElement("div");
     radioGroup.className = "udoc-print-modal__radios";
     radioGroup.setAttribute("role", "radiogroup");
+    const currentRow = radioRow("current", "");
     radioGroup.append(
         radioRow("all", ""),
-        radioRow("current", ""),
+        currentRow,
         radioRow("fromTo", "", fromInput, toLabel, toInput),
         radioRow("custom", i18n.t("print.custom"), customInput),
     );
@@ -209,19 +221,28 @@ export function createPrintModal(i18n: I18n) {
         customInput.setAttribute("aria-label", i18n.t(words.custom));
     }
 
-    // --- quality section ---
-    const qualityLabel = document.createElement("div");
-    qualityLabel.className = "udoc-print-modal__section-label";
-    qualityLabel.textContent = i18n.t("print.quality");
-    const qualitySelect = document.createElement("select");
-    qualitySelect.className = "udoc-print-modal__select";
-    qualitySelect.setAttribute("aria-label", i18n.t("print.quality"));
-    for (const { value, label } of QUALITIES) {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = i18n.t(label);
-        qualitySelect.append(option);
+    // --- timescale and quality sections ---
+    /** A section of one select: its label, and the select listing `options`. */
+    function selectSection(
+        title: MessageKey,
+        options: ReadonlyArray<{ value: string; label: MessageKey }>,
+    ): [HTMLDivElement, HTMLSelectElement] {
+        const label = document.createElement("div");
+        label.className = "udoc-print-modal__section-label";
+        label.textContent = i18n.t(title);
+        const select = document.createElement("select");
+        select.className = "udoc-print-modal__select";
+        select.setAttribute("aria-label", i18n.t(title));
+        for (const { value, label } of options) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = i18n.t(label);
+            select.append(option);
+        }
+        return [label, select];
     }
+    const [timescaleLabel, timescaleSelect] = selectSection("print.timescale", TIMESCALES);
+    const [qualityLabel, qualitySelect] = selectSection("print.quality", QUALITIES);
 
     const error = document.createElement("p");
     error.className = "udoc-print-modal__error";
@@ -240,12 +261,14 @@ export function createPrintModal(i18n: I18n) {
     printBtn.textContent = i18n.t("print.print");
     footer.append(cancelBtn, printBtn);
 
-    body.append(pagesLabel, radioGroup, qualityLabel, qualitySelect, error);
+    body.append(timescaleLabel, timescaleSelect, pagesLabel, radioGroup, qualityLabel, qualitySelect, error);
     dialog.append(header, body, footer);
     el.append(backdrop, dialog);
 
     // --- state ---
     let ctx: PrintModalContext | null = null;
+    /** How many pages there are to choose from, at the timescale chosen. */
+    let pageCount = 0;
     let releaseFocus: (() => void) | null = null;
     let returnFocus: HTMLElement | null = null;
     const unsubEvents: Array<() => void> = [];
@@ -291,7 +314,7 @@ export function createPrintModal(i18n: I18n) {
     /** The page indices the choice names, or null after saying what is wrong
      *  with them; `undefined` for every page. */
     function namedPages(context: PrintModalContext): readonly number[] | undefined | null {
-        const { pageCount, currentPage } = context;
+        const { currentPage } = context;
         const words = PAGE_WORDS[context.pageNoun];
         switch (selected()) {
             case "all":
@@ -321,15 +344,40 @@ export function createPrintModal(i18n: I18n) {
     }
 
     function print(): void {
-        if (!ctx) return;
+        if (!ctx || printBtn.disabled) return;
         const pages = chosenPages(ctx);
         if (pages === null) return;
-        const onPrint = ctx.onPrint;
-        const quality = qualitySelect.value as PrintQuality;
+        const { onPrint, countAt } = ctx;
+        const options: PrintOptions = { quality: qualitySelect.value as PrintQuality };
+        if (pages !== undefined) options.pages = pages;
+        if (countAt !== null) options.timescale = timescaleSelect.value as PrintTimescale;
         close();
-        onPrint(pages === undefined ? { quality } : { pages, quality });
+        onPrint(options, pageCount);
     }
 
+    /** Offer `count` pages, the from–to run reaching the last. */
+    function setPageCount(count: number): void {
+        pageCount = count;
+        fromInput.max = String(count);
+        toInput.max = String(count);
+        toInput.value = String(count);
+    }
+
+    /** Offer the pages the timescale chosen prints on, once they're counted. */
+    async function recount(): Promise<void> {
+        const context = ctx;
+        if (!context?.countAt) return;
+        const timescale = timescaleSelect.value as PrintTimescale;
+        printBtn.disabled = true;
+        const count = await context.countAt(timescale);
+        // Closed since, or another chosen, whose count is on its way.
+        if (ctx !== context || timescaleSelect.value !== timescale) return;
+        setPageCount(count);
+        render();
+        printBtn.disabled = false;
+    }
+
+    on(timescaleSelect, "change", () => void recount());
     on(printBtn, "click", print);
     on(cancelBtn, "click", () => close());
     on(closeBtn, "click", () => close());
@@ -346,12 +394,18 @@ export function createPrintModal(i18n: I18n) {
     function open(context: PrintModalContext): void {
         ctx = context;
         namePages(context.pageNoun, context.currentPage);
-        fromInput.max = String(context.pageCount);
-        toInput.max = String(context.pageCount);
+        setPageCount(context.pageCount);
         // The run of the pages shown, from the first to the last.
         const shown = context.pageSubset;
         fromInput.value = String(shown ? shown[0]! + 1 : 1);
-        toInput.value = String(shown ? shown[shown.length - 1]! + 1 : context.pageCount);
+        if (shown) toInput.value = String(shown[shown.length - 1]! + 1);
+        const scaled = context.countAt !== null;
+        timescaleLabel.style.display = scaled ? "" : "none";
+        timescaleSelect.style.display = scaled ? "" : "none";
+        // A schedule's view is none of the pages it prints on.
+        currentRow.style.display = scaled ? "none" : "";
+        timescaleSelect.value = "fitted";
+        printBtn.disabled = false;
         customInput.value = "";
         qualitySelect.value = "standard";
         choose("all");

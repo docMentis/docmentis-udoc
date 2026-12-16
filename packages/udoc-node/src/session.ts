@@ -307,7 +307,8 @@ export class UDocSession {
     }
 
     /**
-     * How many pages the document's primary plane has.
+     * How many pages the document's primary plane has: a workbook's first
+     * sheet, and for a project schedule, the pages it prints on.
      *
      * A page is known only once it is composed, so this composes the whole
      * plane — for a long flowing document, the cost of laying out all of it.
@@ -446,7 +447,8 @@ export class UDocSession {
     /**
      * Export the whole document as `format`, `"pdf"` — a rendering of its
      * laid-out pages, fixed and one-way. A spreadsheet prints: every sheet
-     * goes in, a worksheet on paper as Excel's Page Layout view lays it out.
+     * goes in, a worksheet on paper as Excel's Page Layout view lays it out;
+     * and so does a schedule, its table beside its Gantt on sheets of paper.
      */
     exportToBytes(format: ExportFormat): Promise<Uint8Array> {
         return this.#call((id) => ({ id, type: "exportToBytes", format }));
@@ -456,7 +458,7 @@ export class UDocSession {
      * Export page `index` (0-based) of the document's primary plane as
      * `format`: `{ png: { scale } }`, where `scale` is output pixels per
      * document point (`1` is 72 DPI), or `"svg"`, an SVG document sized in
-     * points.
+     * points. A schedule's pages are the sheets of paper it prints on.
      *
      * Composes the document through that page first — not past it. Rejects
      * `notFound` when the document turns out to have fewer pages; its message

@@ -186,6 +186,25 @@ panel reads its row's new text. A column keeps its width, so a longer text
 clips at its left until a double-click fits it. Like a column's, the picks
 aren't kept once the schedule closes.
 
+## Printing
+
+A schedule's panes are one page each, as tall as its rows, so none of them is
+printed. `print`, `renderPage`, `exportPageToBytes` and a PDF take the sheets
+the engine lays out for paper instead, the table's columns beside the Gantt on
+each, with the reader's picks above kept. They're two planes of their own, and
+no viewer goes to them: `SCHEDULE_PRINT_PLANES` names the one with the whole
+span fitted across a sheet, which every call but `print` reads, and the one at
+the Gantt's own zoom. How the engine lays them out is in its Project Printing
+doc.
+
+- **`pageCount` stays what the screen has**, 1, as it is the current page's
+  and the thumbnails' too. `printPageCount` counts the sheets, and those are
+  the pages `renderPage`, `exportPageToBytes` and `print`'s `pages` number.
+- **The print dialog** asks first for the Timescale: Fit to One Page Wide, or
+  As Shown (`PrintOptions.timescale`). A pick counts that plane's sheets
+  again, with Print greyed until they're counted. Current Page isn't offered,
+  as no sheet is on screen.
+
 ## Search
 
 The Search panel finds the table's text through the engine's search, as it

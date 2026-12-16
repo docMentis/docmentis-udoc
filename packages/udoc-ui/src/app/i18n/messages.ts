@@ -1134,6 +1134,13 @@ export interface Messages {
     "print.qualityStandard": string;
     /** High (600 DPI) */
     "print.qualityHigh": string;
+    /** Timescale — how a schedule's is spread over the pages it prints on:
+     *  its whole span fitted across one, or at the zoom it shows at */
+    "print.timescale": string;
+    /** Fit to One Page Wide */
+    "print.timescaleFitted": string;
+    /** As Shown */
+    "print.timescaleAsShown": string;
     /** Enter pages from 1 to {count}. */
     "print.pagesFromToInvalid": string;
     /** Enter slides from 1 to {count}. */

@@ -6,13 +6,25 @@
 /** How finely a printed page is rendered: 150, 300 or 600 DPI. */
 export type PrintQuality = "draft" | "standard" | "high";
 
+/**
+ * How a schedule's Gantt is spread over the paper: its whole timescale fitted
+ * across one sheet, `"fitted"`, or at the zoom it shows at, carrying on over
+ * as many sheets as it takes, `"asShown"`.
+ */
+export type PrintTimescale = "fitted" | "asShown";
+
 /** Options for `print`. Every field is optional; each says its default. */
 export interface PrintOptions {
     /** The pages to print, as 0-based indices, in the order printed. Default every page. */
     pages?: readonly number[];
     /** How finely to render the pages. Default `"standard"`. */
     quality?: PrintQuality;
+    /** How a schedule's Gantt is spread over the paper. Default `"fitted"`. Any other document ignores it. */
+    timescale?: PrintTimescale;
 }
+
+/** The engine's planes of the sheets of paper a schedule prints on. */
+export const SCHEDULE_PRINT_PLANES: Record<PrintTimescale, number> = { fitted: 2, asShown: 3 };
 
 /** Dots per inch each quality renders a page at. */
 export const PRINT_DPI: Record<PrintQuality, number> = { draft: 150, standard: 300, high: 600 };

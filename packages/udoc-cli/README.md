@@ -101,6 +101,8 @@ udoc export data.csv --out data.pdf
 
 A workbook or CSV prints every worksheet on paper, as Excel's Page Layout view lays it out: its print area, page breaks, and scaling. `udoc export` has printed workbooks and CSV files since v0.8.10.
 
+A project schedule (MPP, XER, or Microsoft Project or Primavera P6 XML) prints its task table beside its Gantt chart on landscape US Letter pages, with the whole timescale fitted to one page wide. `page-count` and `render` use the same pages.
+
 ## Render pages as images
 
 Generate thumbnails, visual previews, slide images, or assets for a visual regression test. The CLI uses **1-based page numbers**; the corresponding Node.js page API uses zero-based indices.

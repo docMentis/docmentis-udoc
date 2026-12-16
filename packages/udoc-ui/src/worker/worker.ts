@@ -2445,6 +2445,10 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "printPageCount": {
                 if (!session) throw new Error("engine worker: printPageCount before open");
+                if (session.docType() === "project") {
+                    reply(id, session.project.printPageCount(msg.plane));
+                    break;
+                }
                 // Paper shown may have been cut again: the engine repaints it
                 // whole, so a frame paints it.
                 reply(id, session.spreadsheet.printPageCount(msg.plane));
@@ -3487,9 +3491,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "exportPageToBytes": {
                 if (!session) throw new Error("engine worker: exportPageToBytes before open");
-                // Plane 0 — the document's primary plane (the deck for a
-                // presentation).
-                const buffer = session.exportPageToBytes(0, msg.index, msg.format).slice().buffer;
+                const buffer = session.exportPageToBytes(msg.plane, msg.index, msg.format).slice().buffer;
                 reply(id, buffer, undefined, [buffer]);
                 break;
             }

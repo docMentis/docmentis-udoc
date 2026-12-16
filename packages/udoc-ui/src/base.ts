@@ -60,7 +60,7 @@ import type {
 } from "@docmentis/udoc-wasm";
 import type { OverlayOptions, OverlaySource } from "./app/components/OverlayManager.js";
 import type { ExtensionDocument } from "./app/extension-documents.js";
-import type { PrintOptions } from "./app/print.js";
+import type { PrintOptions, PrintTimescale } from "./app/print.js";
 import type { Messages } from "./app/i18n/index.js";
 import { subscribeSelector } from "./framework/index.js";
 
@@ -1579,7 +1579,11 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      *
      * A workbook prints its current sheet, as Excel prints the active sheet:
      * on the pages its Page Layout view shows, whichever view it is shown in,
-     * so `options.pages` counts those pages.
+     * so `options.pages` counts those pages. A schedule prints its table
+     * beside its Gantt on sheets of paper, with the columns, rows, formats and
+     * baseline it shows, each sheet with its titles and timescale:
+     * `options.timescale` spreads the Gantt over them. {@link printPageCount}
+     * counts the pages.
      *
      * Every page of a PDF at `"standard"` quality prints as the PDF itself,
      * saved as {@link download} saves it, through the browser's own viewer —
@@ -1595,11 +1599,24 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
+     * How many pages {@link print} prints of the open document, as it now
+     * shows: what `options.pages` counts. Those of a workbook's current sheet,
+     * a schedule's sheets of paper, at `timescale` (`"fitted"` unless given),
+     * or else the document's pages, each of them composed to count them.
+     * Rejects with no document open.
+     */
+    printPageCount(timescale?: PrintTimescale): Promise<number> {
+        return this.shell.printPageCount(timescale);
+    }
+
+    /**
      * Render page `page` — a 0-based index, as {@link goToPage} takes it — to an
      * image, as the document now stands, at {@link RenderPageOptions}'
      * `scale`. It renders off the viewport, so nothing on screen changes; a
-     * page not yet composed is composed first. Rejects with no document open,
-     * one without pages (a spreadsheet), or a page past its last.
+     * page not yet composed is composed first. A schedule's pages are the
+     * sheets of paper it prints on, its Gantt fitted across one, as many as
+     * {@link printPageCount} says. Rejects with no document open, one without
+     * pages (a spreadsheet), or a page past its last.
      */
     renderPage(page: number, options: RenderPageOptions = {}): Promise<ImageBitmap> {
         const left = this.#leftOut("renderPage", page);
@@ -1613,7 +1630,9 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * {@link saveToBytes}, whose bytes reopen as the same document. Every page
      * is composed first, and the fonts it names fetched, so none is drawn in a
      * stand-in. A spreadsheet prints: every sheet goes in, a worksheet on paper
-     * as Excel's Page Layout view lays it out. Rejects with no document open.
+     * as Excel's Page Layout view lays it out; and so does a schedule, its
+     * table beside its Gantt, fitted across one sheet of paper. Rejects with no
+     * document open.
      */
     exportToBytes(format: ExportFormat): Promise<Uint8Array> {
         return this.shell.exportToBytes(format);
@@ -1625,7 +1644,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * a PNG at `scale` image pixels per point (`1` is 72 DPI), or `"svg"`, an
      * SVG document sized in points. Like {@link renderPage}, it renders off the
      * viewport, and composes a page not yet composed first; unlike it, it
-     * fetches the fonts the page names first, so none is drawn in a stand-in.
+     * fetches the fonts the page names first, so none is drawn in a stand-in. A
+     * schedule's pages are those {@link renderPage} renders.
      * Rejects with no document open, a page past its last, or a `scale` that
      * isn't a positive number.
      */
@@ -2309,7 +2329,9 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * The open document's page count: its total where the engine knows it up
      * front (a PDF, a presentation), else the pages composed so far — not the
      * document's total until composing finishes, so it grows as pages compose
-     * ahead. `0` with no document open, or for a doc type without pages.
+     * ahead. `0` with no document open, or for a doc type without pages. A
+     * schedule shows as one; {@link printPageCount} counts the sheets of paper
+     * it prints on.
      */
     get pageCount(): number {
         return this.shell.getState().pageCount;

@@ -6,7 +6,29 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Changed
+
+- A project schedule prints and exports on paper: landscape US Letter pages
+  with its task table beside its Gantt chart, under the column titles and the
+  timescale, its rows running on down the pages and its whole timescale fitted
+  to one page wide. Each page ends in the schedule's name, the date and its
+  page number. A PDF of a schedule held two pages, the whole table and the
+  whole Gantt chart, each as tall as the schedule. An image of a page shows
+  one of the new pages, where it showed the whole table.
+
 ### udoc-viewer and udoc-editor
+
+#### Added
+
+- A schedule prints as it's shown: with the columns, baseline and formats
+  picked, and without the rows collapsed. The print dialog's Timescale fits it
+  to one page wide or, with As Shown, keeps the Gantt chart's zoom and runs on
+  across pages, as `timescale` does in `print()`'s options.
+- `printPageCount()` counts the pages a document prints on, which for a
+  schedule are those `renderPage()`, `exportPageToBytes()` and `print()` number.
+  `pageCount` is still the pages on screen.
 
 #### Changed
 
@@ -15,6 +37,12 @@ listed once, by package. Its major and minor version are those of the
   message giving the HTTP status. A host's own gate that answered
   `forbidden` or `unauthenticated` had that as the code, which is none of
   `UDocErrorCode`'s.
+
+### udoc-node, udoc-cli and udoc-server
+
+#### Changed
+
+- A schedule's page count is how many pages it prints on, where it was 1.
 
 ### udoc-server
 

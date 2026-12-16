@@ -2339,9 +2339,9 @@ export class WorkerClient {
         return new Uint8Array(buffer);
     }
 
-    /** Export page `page` (0-based) of the primary plane as `format`, the page composed already. */
-    async exportPageToBytes(page: number, format: PageExportFormat): Promise<Uint8Array> {
-        const buffer = (await this.#send({ type: "exportPageToBytes", index: page, format })) as ArrayBuffer;
+    /** Export page `page` (0-based) on `plane` as `format`, the page composed already. */
+    async exportPageToBytes(plane: number, page: number, format: PageExportFormat): Promise<Uint8Array> {
+        const buffer = (await this.#send({ type: "exportPageToBytes", plane, index: page, format })) as ArrayBuffer;
         return new Uint8Array(buffer);
     }
 
@@ -2569,7 +2569,9 @@ export class WorkerClient {
     /**
      * How many pages the workbook's sheet on `plane` prints on: a worksheet's
      * Page Layout view's paper, whichever view it shows, or a chartsheet's one
-     * page. The sheet shows as it did.
+     * page. The sheet shows as it did. Or how many sheets of paper a schedule
+     * prints on, those of `plane`, which {@link renderPagePreview} and
+     * {@link exportPageToBytes} render as its pages.
      */
     async printPageCount(plane: number): Promise<number> {
         return (await this.#send({ type: "printPageCount", plane })) as number;
