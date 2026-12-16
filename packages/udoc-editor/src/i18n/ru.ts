@@ -49,11 +49,7 @@ export const ru: EditMessages = {
     "pageSettings.applySize": "Применить размер",
 
     // Page sizes
-    "pageSize.letter": "Letter",
     "pageSize.legal": "Legal",
-    "pageSize.tabloid": "Tabloid",
-    "pageSize.a3": "A3",
-    "pageSize.a4": "A4",
     "pageSize.a5": "A5",
     "pageSize.custom": "Произвольный",
 

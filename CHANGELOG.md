@@ -10,10 +10,11 @@ listed once, by package. Its major and minor version are those of the
 
 #### Changed
 
-- A project schedule prints and exports on paper: landscape US Letter pages
-  with its task table beside its Gantt chart, under the column titles and the
+- A project schedule prints and exports on paper: landscape pages with its
+  task table beside its Gantt chart, under the column titles and the
   timescale, its rows running on down the pages and its whole timescale fitted
-  to one page wide. Each page ends in the schedule's name, the date and its
+  to one page wide. The paper is US Letter, or with the `paper` option
+  Tabloid, A4 or A3. Each page ends in the schedule's name, the date and its
   page number. A PDF of a schedule held two pages, the whole table and the
   whole Gantt chart, each as tall as the schedule. An image of a page shows
   one of the new pages, where it showed the whole table.
@@ -23,9 +24,12 @@ listed once, by package. Its major and minor version are those of the
 #### Added
 
 - A schedule prints as it's shown: with the columns, baseline and formats
-  picked, and without the rows collapsed. The print dialog's Timescale fits it
-  to one page wide or, with As Shown, keeps the Gantt chart's zoom and runs on
-  across pages, as `timescale` does in `print()`'s options.
+  picked, and without the rows collapsed. The print dialog asks for the Paper
+  Size, opening on US Letter or A4 by the browser's language, and for the
+  Timescale, which fits it to one page wide or, with As Shown, keeps the Gantt
+  chart's zoom and runs on across pages. `print()`, `renderPage()`,
+  `exportToBytes()` and `exportPageToBytes()` take both as `paper` and
+  `timescale`.
 - `printPageCount()` counts the pages a document prints on, which for a
   schedule are those `renderPage()`, `exportPageToBytes()` and `print()` number.
   `pageCount` is still the pages on screen.
@@ -42,7 +46,10 @@ listed once, by package. Its major and minor version are those of the
 
 #### Changed
 
-- A schedule's page count is how many pages it prints on, where it was 1.
+- A schedule's page count is how many pages it prints on, where it was 1. The
+  paper is the `paper` option of `pageCount()`, `exportToBytes()` and
+  `exportPageToBytes()`, `--paper` on the command line, and `?paper=` in the
+  server's `layout` routes.
 
 ### udoc-server
 

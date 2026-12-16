@@ -49,11 +49,7 @@ export const ptBR: EditMessages = {
     "pageSettings.applySize": "Aplicar Tamanho",
 
     // Page sizes
-    "pageSize.letter": "Carta",
     "pageSize.legal": "Ofício",
-    "pageSize.tabloid": "Tabloide",
-    "pageSize.a3": "A3",
-    "pageSize.a4": "A4",
     "pageSize.a5": "A5",
     "pageSize.custom": "Personalizado",
 

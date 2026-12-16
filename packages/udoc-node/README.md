@@ -131,7 +131,7 @@ await writeFile("report.pdf", await session.exportToBytes("pdf"));
 await writeFile("revised.docx", await session.saveToBytes());
 ```
 
-PDF export produces a fixed-layout rendering of the document's pages, and every supported document type exports. A workbook prints each worksheet on paper, as Excel's Page Layout view lays it out. A project schedule prints its task table beside its Gantt chart on landscape US Letter pages, with the whole timescale fitted to one page wide; `pageCount` and `exportPageToBytes` use the same pages. Native saving retains the editable document structure.
+PDF export produces a fixed-layout rendering of the document's pages, and every supported document type exports. A workbook prints each worksheet on paper, as Excel's Page Layout view lays it out. A project schedule prints its task table beside its Gantt chart on landscape pages, with the whole timescale fitted to one page wide. The paper is US Letter unless the call names another, as `exportToBytes("pdf", { paper: "a4" })` does; `pageCount` and `exportPageToBytes` use the same pages, and take the same option. Native saving retains the editable document structure.
 
 Use `saveToBytes` with a [SaveOptions](https://www.docmentis.com/docs/api/udoc-node/interfaces/SaveOptions) object to explicitly select a compatible output format or saving strategy:
 

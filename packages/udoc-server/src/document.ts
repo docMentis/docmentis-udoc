@@ -10,7 +10,15 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 
 import { UDocError, isFileFormat } from "@docmentis/udoc-node";
-import type { BindingData, FileFormat, PageExportFormat, SaveStrategy, UDocSession } from "@docmentis/udoc-node";
+import { PAPERS } from "@docmentis/udoc-node/internal";
+import type {
+    BindingData,
+    FileFormat,
+    PageExportFormat,
+    PrintSetup,
+    SaveStrategy,
+    UDocSession,
+} from "@docmentis/udoc-node";
 
 import { BRANCH_ID, MINTED_ID, branchKey } from "./branch.ts";
 import type { VersionNumbers } from "./branch.ts";
@@ -269,16 +277,21 @@ export function documentRoutes({
         return noContent();
     }
 
-    /** `{ pageCount }`. Its own resource because it can be costly: the first ask composes the whole branch. */
-    async function pageCount({ params }: RouteRequest): Promise<Reply> {
-        const pageCount = await sessions.use(keyOf(params), (session) => session.pageCount());
+    /**
+     * `{ pageCount }`, a schedule's the sheets of `?paper=` it prints on. Its own
+     * resource because it can be costly: the first ask composes the whole branch.
+     */
+    async function pageCount({ params, query }: RouteRequest): Promise<Reply> {
+        const setup = printSetupOf(query);
+        const pageCount = await sessions.use(keyOf(params), (session) => session.pageCount(setup));
         return json(200, { pageCount });
     }
 
     /**
      * Composed page `index`, counting from 0, as a PNG or an SVG, as its
      * extension names. A PNG's `?scale=` is output pixels per point, `1` if
-     * absent; an SVG, sized in points, takes none.
+     * absent; an SVG, sized in points, takes none. A schedule's pages are the
+     * sheets of `?paper=` it prints on.
      */
     async function page({ params, query }: RouteRequest): Promise<Reply> {
         const key = keyOf(params);
@@ -286,8 +299,9 @@ export function documentRoutes({
         const svg = params.format === "svg";
         if (svg && query.has("scale")) throw new HttpFailure(400, "invalidRequest", "scale is for a PNG");
         const format: PageExportFormat = svg ? "svg" : { png: { scale: scaleOf(query.get("scale")) } };
+        const setup = printSetupOf(query);
         const exported = await sessions.use(key, (session) =>
-            session.exportPageToBytes(index, format).catch((error: unknown) => {
+            session.exportPageToBytes(index, format, setup).catch((error: unknown) => {
                 // The path only matches digits and the scale is checked above,
                 // so `notFound` here means there is no such page — whose
                 // address is ours to word.
@@ -303,10 +317,11 @@ export function documentRoutes({
      * The branch exported as a PDF of its laid-out pages: a rendering, fixed and
      * one-way, apart from the copy `file.pdf` saves of a PDF. A spreadsheet
      * prints: every sheet goes in, a worksheet on paper as Excel's Page Layout
-     * view lays it out.
+     * view lays it out; and so does a schedule, on sheets of `?paper=`.
      */
-    async function pages({ params }: RouteRequest): Promise<Reply> {
-        const pdf = await sessions.use(keyOf(params), (session) => session.exportToBytes("pdf"));
+    async function pages({ params, query }: RouteRequest): Promise<Reply> {
+        const setup = printSetupOf(query);
+        const pdf = await sessions.use(keyOf(params), (session) => session.exportToBytes("pdf", setup));
         return bytes(pdf, "application/pdf");
     }
 
@@ -830,6 +845,21 @@ function scaleOf(value: string | null): number {
         throw new HttpFailure(400, "invalidRequest", `scale must be a positive number, got ${JSON.stringify(value)}`);
     }
     return scale;
+}
+
+/** The paper `query`'s `?paper=` has a schedule print on, the engine's default if absent. */
+function printSetupOf(query: URLSearchParams): PrintSetup {
+    const value = query.get("paper");
+    if (value === null) return {};
+    const paper = PAPERS.find((known) => known === value);
+    if (paper === undefined) {
+        throw new HttpFailure(
+            400,
+            "invalidRequest",
+            `paper must be one of ${PAPERS.join(", ")}, got ${JSON.stringify(value)}`,
+        );
+    }
+    return { paper };
 }
 
 /** The most a fill's data may take, in bytes: far more than any template's values. */

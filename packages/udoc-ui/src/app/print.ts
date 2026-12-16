@@ -13,18 +13,39 @@ export type PrintQuality = "draft" | "standard" | "high";
  */
 export type PrintTimescale = "fitted" | "asShown";
 
+/** A size of paper a schedule prints on, on its side. */
+export type PrintPaper = "letter" | "tabloid" | "a4" | "a3";
+
+/**
+ * How a schedule is laid out on paper. Every field is optional; each says its
+ * default. Any other document ignores it.
+ */
+export interface PrintSetup {
+    /** The size of the paper, which it prints on on its side. Default `"letter"`. */
+    paper?: PrintPaper;
+    /** How its Gantt is spread over the paper. Default `"fitted"`. */
+    timescale?: PrintTimescale;
+}
+
 /** Options for `print`. Every field is optional; each says its default. */
-export interface PrintOptions {
+export interface PrintOptions extends PrintSetup {
     /** The pages to print, as 0-based indices, in the order printed. Default every page. */
     pages?: readonly number[];
     /** How finely to render the pages. Default `"standard"`. */
     quality?: PrintQuality;
-    /** How a schedule's Gantt is spread over the paper. Default `"fitted"`. Any other document ignores it. */
-    timescale?: PrintTimescale;
 }
 
-/** The engine's planes of the sheets of paper a schedule prints on. */
-export const SCHEDULE_PRINT_PLANES: Record<PrintTimescale, number> = { fitted: 2, asShown: 3 };
+/** The engine's plane of the sheets of paper a schedule prints on. */
+export const SCHEDULE_PRINT_PLANE = 2;
+
+/** The countries whose paper is US Letter, as CLDR lists them. */
+const LETTER_COUNTRIES = ["BZ", "CA", "CL", "CO", "CR", "GT", "MX", "NI", "PA", "PH", "PR", "SV", "US", "VE"];
+
+/** The paper a printer holds where `locale`, a tag `Intl` takes, is read: US Letter or A4. */
+export function paperOf(locale: string): PrintPaper {
+    const { region } = new Intl.Locale(locale).maximize();
+    return region !== undefined && LETTER_COUNTRIES.includes(region) ? "letter" : "a4";
+}
 
 /** Dots per inch each quality renders a page at. */
 export const PRINT_DPI: Record<PrintQuality, number> = { draft: 150, standard: 300, high: 600 };

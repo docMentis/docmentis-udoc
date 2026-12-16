@@ -49,11 +49,7 @@ export const ja: EditMessages = {
     "pageSettings.applySize": "サイズを適用",
 
     // Page sizes
-    "pageSize.letter": "レター",
     "pageSize.legal": "リーガル",
-    "pageSize.tabloid": "タブロイド",
-    "pageSize.a3": "A3",
-    "pageSize.a4": "A4",
     "pageSize.a5": "A5",
     "pageSize.custom": "ユーザー設定",
 

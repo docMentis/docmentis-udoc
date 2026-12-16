@@ -49,11 +49,7 @@ export const zhCN: EditMessages = {
     "pageSettings.applySize": "应用大小",
 
     // Page sizes
-    "pageSize.letter": "信纸",
     "pageSize.legal": "法律专用纸",
-    "pageSize.tabloid": "小报",
-    "pageSize.a3": "A3",
-    "pageSize.a4": "A4",
     "pageSize.a5": "A5",
     "pageSize.custom": "自定义",
 

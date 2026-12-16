@@ -49,11 +49,7 @@ export const ko: EditMessages = {
     "pageSettings.applySize": "크기 적용",
 
     // Page sizes
-    "pageSize.letter": "레터",
     "pageSize.legal": "리갈",
-    "pageSize.tabloid": "타블로이드",
-    "pageSize.a3": "A3",
-    "pageSize.a4": "A4",
     "pageSize.a5": "A5",
     "pageSize.custom": "사용자 지정",
 

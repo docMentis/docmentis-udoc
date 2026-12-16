@@ -70,6 +70,7 @@ import type {
     PageImage,
     SlideBindingRange,
     PresentationPlaneKind,
+    ProjectPrintSetup,
     RevisionDisplay,
     SheetLayoutMode,
     SheetState,
@@ -1341,6 +1342,11 @@ async function fetchGeography(url: string): Promise<Uint8Array> {
     return new Uint8Array();
 }
 
+/** Have the sheets of paper `s`'s schedule prints on stand as `setup` lays them out, for the request carrying it. */
+function layPrintOut(s: WasmSession, setup: ProjectPrintSetup | undefined): void {
+    if (setup) s.project.setPrintSetup(setup);
+}
+
 /** Run `job` on the session and resolve with what it returned. */
 function onSession<T>(job: (live: WasmSession) => T): Promise<T | undefined> {
     return new Promise((resolve) => {
@@ -2437,6 +2443,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             case "renderThumbnail": {
                 if (!session) throw new Error("engine worker: renderThumbnail before open");
                 // A one-off preview, now — a slide layout's, a page to print.
+                layPrintOut(session, msg.print);
                 const raster = straightened(
                     rasterPage(session, msg.plane, msg.index, msg.scale, msg.ephemeral ?? true),
                 );
@@ -2446,7 +2453,8 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             case "printPageCount": {
                 if (!session) throw new Error("engine worker: printPageCount before open");
                 if (session.docType() === "project") {
-                    reply(id, session.project.printPageCount(msg.plane));
+                    layPrintOut(session, msg.print);
+                    reply(id, session.project.printPageCount());
                     break;
                 }
                 // Paper shown may have been cut again: the engine repaints it
@@ -3485,12 +3493,14 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "exportToBytes": {
                 if (!session) throw new Error("engine worker: exportToBytes before open");
+                layPrintOut(session, msg.print);
                 const buffer = session.exportToBytes(msg.format).slice().buffer;
                 reply(id, buffer, undefined, [buffer]);
                 break;
             }
             case "exportPageToBytes": {
                 if (!session) throw new Error("engine worker: exportPageToBytes before open");
+                layPrintOut(session, msg.print);
                 const buffer = session.exportPageToBytes(msg.plane, msg.index, msg.format).slice().buffer;
                 reply(id, buffer, undefined, [buffer]);
                 break;

@@ -49,11 +49,7 @@ export const ar: EditMessages = {
     "pageSettings.applySize": "تطبيق الحجم",
 
     // Page sizes
-    "pageSize.letter": "رسالة",
     "pageSize.legal": "قانوني",
-    "pageSize.tabloid": "تابلويد",
-    "pageSize.a3": "A3",
-    "pageSize.a4": "A4",
     "pageSize.a5": "A5",
     "pageSize.custom": "مخصص",
 

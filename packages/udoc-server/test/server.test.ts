@@ -35,6 +35,7 @@ import type {
     ExportFormat,
     FileFormat,
     PageExportFormat,
+    PrintSetup,
     SaveStrategy,
     UDocSession,
     UDocType,
@@ -89,6 +90,7 @@ class FakeSession {
     readonly fromPackage: boolean;
     readonly package: Uint8Array;
     readonly renders: { index: number; scale: number }[] = [];
+    readonly papers: (string | undefined)[] = [];
     /** The page of every export as an SVG. */
     readonly svgs: number[] = [];
     /** The format of every export of the whole document. */
@@ -129,17 +131,20 @@ class FakeSession {
         this.locked = undefined;
         return true;
     }
-    async pageCount(): Promise<number> {
+    async pageCount(setup?: PrintSetup): Promise<number> {
+        this.papers.push(setup?.paper);
         return 3;
     }
-    async exportPageToBytes(index: number, format: PageExportFormat): Promise<Uint8Array> {
+    async exportPageToBytes(index: number, format: PageExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
+        this.papers.push(setup?.paper);
         if (format === "svg") this.svgs.push(index);
         else this.renders.push({ index, scale: format.png.scale });
         await this.hold;
         if (index >= 3) throw new UDocError("notFound", "the document has 3 page(s)");
         return format === "svg" ? bytesOf(`<svg>${index}</svg>`) : new Uint8Array([index]);
     }
-    async exportToBytes(format: ExportFormat): Promise<Uint8Array> {
+    async exportToBytes(format: ExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
+        this.papers.push(setup?.paper);
         this.exports.push(format);
         return bytesOf("%PDF");
     }
@@ -531,6 +536,23 @@ test("a page exports as an SVG, and the document as a PDF of its pages", async (
     ]);
     assert.deepEqual(await errorOf(await request("GET", `/documents/${id}/layout/pages/3.svg`)), [404, "notFound"]);
     assert.equal((await request("GET", `/documents/${id}/layout/pages/1.jpg`)).status, HOST_STATUS);
+});
+
+test("the layout routes take the paper a schedule prints on", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const { udoc, request } = await serve(t, directory);
+    const { id } = (await (await request("POST", "/documents", "pdf")).json()) as { id: string };
+
+    const layout = `/documents/${id}/layout`;
+    for (const path of ["page-count?paper=a4", "pages/0.png?paper=a3", "pages/0.svg?paper=tabloid", "pages.pdf"]) {
+        assert.equal((await request("GET", `${layout}/${path}`)).status, 200, path);
+    }
+    const { session } = udoc.opened.find(({ bytes }) => bytes === keptUrl(id))!;
+    assert.deepEqual(session.papers, ["a4", "a3", "tabloid", undefined]);
+    for (const path of ["page-count", "pages/0.png", "pages.pdf"]) {
+        const refused = await request("GET", `${layout}/${path}?paper=b5`);
+        assert.deepEqual(await errorOf(refused), [400, "invalidRequest"], path);
+    }
 });
 
 test("an encrypted upload opens with the password its header sends, and nothing is kept without it", async (t) => {

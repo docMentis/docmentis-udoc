@@ -1134,6 +1134,16 @@ export interface Messages {
     "print.qualityStandard": string;
     /** High (600 DPI) */
     "print.qualityHigh": string;
+    /** Paper Size — what a schedule prints on */
+    "print.paperSize": string;
+    /** Letter */
+    "pageSize.letter": string;
+    /** Tabloid */
+    "pageSize.tabloid": string;
+    /** A3 */
+    "pageSize.a3": string;
+    /** A4 */
+    "pageSize.a4": string;
     /** Timescale — how a schedule's is spread over the pages it prints on:
      *  its whole span fitted across one, or at the zoom it shows at */
     "print.timescale": string;

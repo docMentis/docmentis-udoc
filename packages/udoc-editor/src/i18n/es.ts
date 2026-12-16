@@ -49,11 +49,7 @@ export const es: EditMessages = {
     "pageSettings.applySize": "Aplicar tamaño",
 
     // Page sizes
-    "pageSize.letter": "Carta",
     "pageSize.legal": "Legal",
-    "pageSize.tabloid": "Tabloide",
-    "pageSize.a3": "A3",
-    "pageSize.a4": "A4",
     "pageSize.a5": "A5",
     "pageSize.custom": "Personalizado",
 

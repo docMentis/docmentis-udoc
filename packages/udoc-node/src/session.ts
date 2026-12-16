@@ -30,6 +30,7 @@ import type { ToolContext, ToolDefinition, ToolInput, ToolListOptions, ToolOutpu
 import { ToolError } from "@docmentis/udoc-tools/error";
 
 import type { FontCache } from "./font-cache.js";
+import type { PrintSetup } from "./paper.js";
 import type {
     CallContext,
     FetchAnswer,
@@ -308,7 +309,8 @@ export class UDocSession {
 
     /**
      * How many pages the document's primary plane has: a workbook's first
-     * sheet, and for a project schedule, the pages it prints on.
+     * sheet, and for a project schedule, the pages it prints on, as `setup`
+     * lays them out.
      *
      * A page is known only once it is composed, so this composes the whole
      * plane — for a long flowing document, the cost of laying out all of it.
@@ -316,8 +318,8 @@ export class UDocSession {
      * after, reuses the composed pages. Rejects when a page fails to compose,
      * since the count is then unknown.
      */
-    pageCount(): Promise<number> {
-        return this.#call((id) => ({ id, type: "pageCount" }));
+    pageCount(setup?: PrintSetup): Promise<number> {
+        return this.#call((id) => ({ id, type: "pageCount", print: setup }));
     }
 
     /**
@@ -448,23 +450,25 @@ export class UDocSession {
      * Export the whole document as `format`, `"pdf"` — a rendering of its
      * laid-out pages, fixed and one-way. A spreadsheet prints: every sheet
      * goes in, a worksheet on paper as Excel's Page Layout view lays it out;
-     * and so does a schedule, its table beside its Gantt on sheets of paper.
+     * and so does a schedule, its table beside its Gantt on sheets of paper, as
+     * `setup` lays them out.
      */
-    exportToBytes(format: ExportFormat): Promise<Uint8Array> {
-        return this.#call((id) => ({ id, type: "exportToBytes", format }));
+    exportToBytes(format: ExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
+        return this.#call((id) => ({ id, type: "exportToBytes", format, print: setup }));
     }
 
     /**
      * Export page `index` (0-based) of the document's primary plane as
      * `format`: `{ png: { scale } }`, where `scale` is output pixels per
      * document point (`1` is 72 DPI), or `"svg"`, an SVG document sized in
-     * points. A schedule's pages are the sheets of paper it prints on.
+     * points. A schedule's pages are the sheets of paper it prints on, as
+     * `setup` lays them out.
      *
      * Composes the document through that page first — not past it. Rejects
      * `notFound` when the document turns out to have fewer pages; its message
      * is the page count.
      */
-    exportPageToBytes(index: number, format: PageExportFormat): Promise<Uint8Array> {
+    exportPageToBytes(index: number, format: PageExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
         if (!Number.isInteger(index) || index < 0 || index > MAX_PAGE_INDEX) {
             return Promise.reject(
                 new UDocError(
@@ -478,7 +482,7 @@ export class UDocSession {
                 new UDocError("invalidRequest", `scale must be a positive number, got ${format.png.scale}`),
             );
         }
-        return this.#call((id) => ({ id, type: "exportPageToBytes", index, format }));
+        return this.#call((id) => ({ id, type: "exportPageToBytes", index, format, print: setup }));
     }
 
     /**

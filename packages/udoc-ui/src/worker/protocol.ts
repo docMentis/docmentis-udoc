@@ -68,6 +68,7 @@ import type {
     TextParagraphProperties,
     TextParagraphPropertyKey,
     ProjectCostFormat,
+    ProjectPrintSetup,
     TaskDurationUnit,
     UDocCommand,
     UDocError,
@@ -2608,16 +2609,24 @@ export interface SaveToPackageRequest {
  * Export the open document as `format` — a rendering of its laid-out pages,
  * fixed and one-way. Replies with the bytes (an `ArrayBuffer`).
  */
-export interface ExportToBytesRequest {
+export interface ExportToBytesRequest extends PrintSetupRequest {
     type: "exportToBytes";
     format: ExportFormat;
+}
+
+/**
+ * What a request that reads the sheets of paper a schedule prints on carries:
+ * how they're laid out, for it alone. Absent for any other document.
+ */
+export interface PrintSetupRequest {
+    print?: ProjectPrintSetup | undefined;
 }
 
 /**
  * Export page `index` (0-based) on `plane` as `format`, the page composed
  * already. Replies with the bytes (an `ArrayBuffer`).
  */
-export interface ExportPageToBytesRequest {
+export interface ExportPageToBytesRequest extends PrintSetupRequest {
     type: "exportPageToBytes";
     plane: number;
     index: number;
@@ -2775,11 +2784,11 @@ export interface MergeOpaquePartsRequest {
 /**
  * Count the pages the sheet on `plane` prints on: a worksheet's Page Layout
  * view's paper, laid out now whichever sheet layout mode it shows, or a
- * chartsheet's one page. The sheet shows as it did after. In a schedule,
- * `plane` is one of the sheets of paper it prints on, which are its pages.
- * Replies with the count — what a print offers to choose from.
+ * chartsheet's one page. The sheet shows as it did after. Or count the sheets
+ * of paper a schedule prints on. Replies with the count — what a print offers
+ * to choose from.
  */
-export interface PrintPageCountRequest {
+export interface PrintPageCountRequest extends PrintSetupRequest {
     type: "printPageCount";
     plane: number;
 }
@@ -2807,7 +2816,7 @@ export interface RenderPrintPageRequest {
  * ({@link QueueThumbnailRequest}), for the worker to run when the reader leaves
  * it a moment.
  */
-export interface RenderThumbnailRequest {
+export interface RenderThumbnailRequest extends PrintSetupRequest {
     type: "renderThumbnail";
     /** The layout plane to render — `0` is the slide plane; the New-Slide
      *  picker's layout previews are on the slide masters', after the notes

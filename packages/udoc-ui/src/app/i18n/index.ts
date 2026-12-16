@@ -117,7 +117,7 @@ function packFor<M>(packs: Readonly<Record<string, M>>, locale: string): [string
 }
 
 /** `locale` as `Intl` writes it, or `en` when `Intl` doesn't take it. */
-function canonicalLocale(locale: string): string {
+export function canonicalLocale(locale: string): string {
     try {
         return Intl.getCanonicalLocales(locale)[0] ?? "en";
     } catch {

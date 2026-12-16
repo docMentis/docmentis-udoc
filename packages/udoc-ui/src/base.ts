@@ -60,7 +60,7 @@ import type {
 } from "@docmentis/udoc-wasm";
 import type { OverlayOptions, OverlaySource } from "./app/components/OverlayManager.js";
 import type { ExtensionDocument } from "./app/extension-documents.js";
-import type { PrintOptions, PrintTimescale } from "./app/print.js";
+import type { PrintOptions, PrintSetup } from "./app/print.js";
 import type { Messages } from "./app/i18n/index.js";
 import { subscribeSelector } from "./framework/index.js";
 
@@ -351,8 +351,9 @@ export interface UDocOptions {
     extensionDocuments?: readonly ExtensionDocument[];
 }
 
-/** Options for {@link UDocBase.renderPage}. Every field is optional; each says its default. */
-export interface RenderPageOptions {
+/** Options for {@link UDocBase.renderPage}, with how a schedule is laid out on
+ *  paper. Every field is optional; each says its default. */
+export interface RenderPageOptions extends PrintSetup {
     /** Image pixels per document point: `1` renders at 72 DPI, `2` at 144.
      *  Default `1`. */
     scale?: number;
@@ -1582,8 +1583,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * so `options.pages` counts those pages. A schedule prints its table
      * beside its Gantt on sheets of paper, with the columns, rows, formats and
      * baseline it shows, each sheet with its titles and timescale:
-     * `options.timescale` spreads the Gantt over them. {@link printPageCount}
-     * counts the pages.
+     * `options.paper` sizes them, the dialog opening on US Letter or A4 by the
+     * browser's language, and `options.timescale` spreads the Gantt over them. {@link printPageCount} counts the pages.
      *
      * Every page of a PDF at `"standard"` quality prints as the PDF itself,
      * saved as {@link download} saves it, through the browser's own viewer —
@@ -1601,12 +1602,12 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     /**
      * How many pages {@link print} prints of the open document, as it now
      * shows: what `options.pages` counts. Those of a workbook's current sheet,
-     * a schedule's sheets of paper, at `timescale` (`"fitted"` unless given),
-     * or else the document's pages, each of them composed to count them.
-     * Rejects with no document open.
+     * a schedule's sheets of paper, as `setup` lays them out, or else the
+     * document's pages, each of them composed to count them. Rejects with no
+     * document open.
      */
-    printPageCount(timescale?: PrintTimescale): Promise<number> {
-        return this.shell.printPageCount(timescale);
+    printPageCount(setup?: PrintSetup): Promise<number> {
+        return this.shell.printPageCount(setup);
     }
 
     /**
@@ -1614,14 +1615,14 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * image, as the document now stands, at {@link RenderPageOptions}'
      * `scale`. It renders off the viewport, so nothing on screen changes; a
      * page not yet composed is composed first. A schedule's pages are the
-     * sheets of paper it prints on, its Gantt fitted across one, as many as
-     * {@link printPageCount} says. Rejects with no document open, one without
+     * sheets of paper it prints on, as the options lay them out, and as many as
+     * {@link printPageCount} says of the same. Rejects with no document open, one without
      * pages (a spreadsheet), or a page past its last.
      */
     renderPage(page: number, options: RenderPageOptions = {}): Promise<ImageBitmap> {
         const left = this.#leftOut("renderPage", page);
         if (left) return Promise.reject(left);
-        return this.shell.renderPage(page, options.scale ?? 1);
+        return this.shell.renderPage(page, options.scale ?? 1, options);
     }
 
     /**
@@ -1631,11 +1632,11 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * is composed first, and the fonts it names fetched, so none is drawn in a
      * stand-in. A spreadsheet prints: every sheet goes in, a worksheet on paper
      * as Excel's Page Layout view lays it out; and so does a schedule, its
-     * table beside its Gantt, fitted across one sheet of paper. Rejects with no
-     * document open.
+     * table beside its Gantt on sheets of paper, as `setup` lays them out.
+     * Rejects with no document open.
      */
-    exportToBytes(format: ExportFormat): Promise<Uint8Array> {
-        return this.shell.exportToBytes(format);
+    exportToBytes(format: ExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
+        return this.shell.exportToBytes(format, setup);
     }
 
     /**
@@ -1645,14 +1646,14 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * SVG document sized in points. Like {@link renderPage}, it renders off the
      * viewport, and composes a page not yet composed first; unlike it, it
      * fetches the fonts the page names first, so none is drawn in a stand-in. A
-     * schedule's pages are those {@link renderPage} renders.
+     * schedule's pages are those {@link renderPage} renders, laid out by `setup`.
      * Rejects with no document open, a page past its last, or a `scale` that
      * isn't a positive number.
      */
-    exportPageToBytes(page: number, format: PageExportFormat): Promise<Uint8Array> {
+    exportPageToBytes(page: number, format: PageExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
         const left = this.#leftOut("exportPageToBytes", page);
         if (left) return Promise.reject(left);
-        return this.shell.exportPageToBytes(page, format);
+        return this.shell.exportPageToBytes(page, format, setup);
     }
 
     /**

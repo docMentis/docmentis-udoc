@@ -31,6 +31,7 @@ import type {
     CommentGeometry,
     CommentCommand,
     GridCellSelectionMove,
+    ProjectPrintSetup,
     ProjectRowMove,
     ScrollAlignment,
     RevisionGroup,
@@ -107,9 +108,9 @@ import { fetchCutLogs, joinCollaboration, webSocketChannel } from "./collaborati
 import type { Collaboration, CollaborationEvent, OpenChannel } from "./collaboration.js";
 import { isCheckpointPackage, remoteCheckpoint, remoteCopy } from "./remote.js";
 import type { RemoteCheckpointResponse } from "./remote.js";
-import { PRINT_DPI, SCHEDULE_PRINT_PLANES, printImages, printPageOf, printPdf } from "./print.js";
+import { PRINT_DPI, SCHEDULE_PRINT_PLANE, paperOf, printImages, printPageOf, printPdf } from "./print.js";
 import { pageSubsetOf, nextShownPage, previousShownPage, showsPage } from "./page-subset.js";
-import type { PrintOptions, PrintPage, PrintTimescale } from "./print.js";
+import type { PrintOptions, PrintPage, PrintSetup } from "./print.js";
 import { createEffects } from "./effects.js";
 import { createReducer } from "./reducer.js";
 import { isTextSelection } from "./text-selection.js";
@@ -194,7 +195,7 @@ import type {
 import type { DownloadOptions, OpenOptions, SaveOptions, SavePackageOptions } from "../base.js";
 import { uiStyles } from "./styles.js";
 import { createPageAnnotations } from "./page-annotations.js";
-import { createI18n, MESSAGE_PACKS } from "./i18n/index.js";
+import { canonicalLocale, createI18n, MESSAGE_PACKS } from "./i18n/index.js";
 import type { Messages } from "./i18n/index.js";
 import type { PageAnnotationListener, PageAnnotations } from "./page-annotations.js";
 
@@ -349,16 +350,16 @@ export interface UIShell {
     onDownload: (listener: (filename: string) => void) => () => void;
     /** Print the pages `options` names, or open the print dialog to choose them without `options`. */
     print: (options?: PrintOptions) => Promise<void>;
-    /** How many pages {@link print} prints with every page chosen, a schedule's at `timescale`, composing what it must to count them. */
-    printPageCount: (timescale?: PrintTimescale) => Promise<number>;
+    /** How many pages {@link print} prints with every page chosen, a schedule's as `setup` lays them out, composing what it must to count them. */
+    printPageCount: (setup?: PrintSetup) => Promise<number>;
     /** Subscribe to the prints {@link print} hands the browser's print dialog — the toolbar's too — with each one's page count; returns the unsubscribe. */
     onPrint: (listener: (pageCount: number) => void) => () => void;
-    /** Render page index `page` (0-based) at `scale` image pixels per point, composing it first if it isn't yet. */
-    renderPage: (page: number, scale: number) => Promise<ImageBitmap>;
-    /** Export the open document as `format` — a rendering of its laid-out pages, fixed and one-way — composing every page first. */
-    exportToBytes: (format: ExportFormat) => Promise<Uint8Array>;
-    /** Export page index `page` (0-based) as `format`, a PNG at a scale or an SVG, composing it first if it isn't yet. */
-    exportPageToBytes: (page: number, format: PageExportFormat) => Promise<Uint8Array>;
+    /** Render page index `page` (0-based), a schedule's as `setup` lays them out, at `scale` image pixels per point, composing it first if it isn't yet. */
+    renderPage: (page: number, scale: number, setup?: PrintSetup) => Promise<ImageBitmap>;
+    /** Export the open document as `format` — a rendering of its laid-out pages, a schedule's as `setup` lays them out, fixed and one-way — composing every page first. */
+    exportToBytes: (format: ExportFormat, setup?: PrintSetup) => Promise<Uint8Array>;
+    /** Export page index `page` (0-based), a schedule's as `setup` lays them out, as `format`, a PNG at a scale or an SVG, composing it first if it isn't yet. */
+    exportPageToBytes: (page: number, format: PageExportFormat, setup?: PrintSetup) => Promise<Uint8Array>;
     /** The host's page annotations: legacy's calls, over the model (page-annotations.ts). */
     pageAnnotations: PageAnnotations;
     /** Subscribe to the annotation events, with legacy's payloads; returns the unsubscribe. */
@@ -4543,25 +4544,31 @@ export function mountUIShell(
         }
     }
 
+    /** How the sheets of paper a schedule prints on are laid out by `setup`, each field it leaves out at its default: `undefined` for any other document, which has none. */
+    function printSetupOf({ paper = "letter", timescale = "fitted" }: PrintSetup = {}): ProjectPrintSetup | undefined {
+        return store.getState().docType === "project" ? { paper, timescale } : undefined;
+    }
+
     /**
      * The plane page `page` of what `method` renders stands on, once it's
      * checked to be there: the primary one, the deck for a presentation; or a
-     * schedule's sheets of paper, as its table and Gantt on screen have no
-     * pages.
+     * schedule's sheets of paper, as `print` lays them out, as its table and
+     * Gantt on screen have no pages.
      */
-    async function planeOfPage(method: string, page: number): Promise<number> {
-        if (store.getState().docType !== "project") {
+    async function planeOfPage(method: string, page: number, print: ProjectPrintSetup | undefined): Promise<number> {
+        if (!print) {
             await composeThrough(method, page);
             return 0;
         }
-        checkPage(method, page, await client.printPageCount(SCHEDULE_PRINT_PLANES.fitted));
-        return SCHEDULE_PRINT_PLANES.fitted;
+        checkPage(method, page, await client.printPageCount(SCHEDULE_PRINT_PLANE, print));
+        return SCHEDULE_PRINT_PLANE;
     }
 
-    async function renderPage(page: number, scale: number): Promise<ImageBitmap> {
+    async function renderPage(page: number, scale: number, setup?: PrintSetup): Promise<ImageBitmap> {
         if (store.getState().status !== "ready") throw new Error("renderPage: there is no open document to render");
         if (!(scale > 0)) throw new Error(`renderPage: scale ${scale} is not a positive number`);
-        return client.renderPagePreview(await planeOfPage("renderPage", page), page, scale);
+        const print = printSetupOf(setup);
+        return client.renderPagePreview(await planeOfPage("renderPage", page, print), page, scale, true, print);
     }
 
     /**
@@ -4575,28 +4582,29 @@ export function mountUIShell(
         while (await client.settleFonts());
     }
 
-    async function exportToBytes(format: ExportFormat): Promise<Uint8Array> {
+    async function exportToBytes(format: ExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
         if (store.getState().status !== "ready") throw new Error("exportToBytes: there is no open document to export");
         // Every page goes in: compose them first, as a print does, so the
         // reader's page count is the one exported.
         await composeSettled(composeAll);
-        return client.exportToBytes(format);
+        return client.exportToBytes(format, printSetupOf(setup));
     }
 
-    async function exportPageToBytes(page: number, format: PageExportFormat): Promise<Uint8Array> {
+    async function exportPageToBytes(page: number, format: PageExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
         if (store.getState().status !== "ready") {
             throw new Error("exportPageToBytes: there is no open document to export");
         }
         if (format !== "svg" && !(format.png.scale > 0)) {
             throw new Error(`exportPageToBytes: scale ${format.png.scale} is not a positive number`);
         }
+        const print = printSetupOf(setup);
         let plane = 0;
         await composeSettled(async () => {
             // A schedule's sheets draw what its table does, in the same fonts.
-            if (store.getState().docType === "project") await composeAll();
-            plane = await planeOfPage("exportPageToBytes", page);
+            if (print) await composeAll();
+            plane = await planeOfPage("exportPageToBytes", page, print);
         });
-        return client.exportPageToBytes(plane, page, format);
+        return client.exportPageToBytes(plane, page, format, print);
     }
 
     const printListeners = new Set<(pageCount: number) => void>();
@@ -4608,32 +4616,34 @@ export function mountUIShell(
     /**
      * The plane whose pages a print prints: a workbook's current sheet, printed
      * on the paper it prints on whichever view it shows, as Excel prints the
-     * active sheet; a schedule's sheets of paper, its Gantt spread over them by
-     * `timescale`; and any other document's primary one, which is a deck's
-     * slides, even from its Slide Master view, as PowerPoint prints them.
+     * active sheet; a schedule's sheets of paper; and any other document's
+     * primary one, which is a deck's slides, even from its Slide Master view, as
+     * PowerPoint prints them.
      */
-    function printedPlane(timescale: PrintTimescale = "fitted"): number {
+    function printedPlane(): number {
         const { docType, currentPlane } = store.getState();
-        if (docType === "project") return SCHEDULE_PRINT_PLANES[timescale];
+        if (docType === "project") return SCHEDULE_PRINT_PLANE;
         return docType === "spreadsheet" ? currentPlane : 0;
     }
 
     /**
-     * How many pages {@link printedPlane} `plane` has. A document's pages are
-     * known only once composed, so every page must be to count them, or to
-     * print them all.
+     * How many pages {@link printedPlane} has, a schedule's as `setup` lays
+     * them out. A document's pages are known only once composed, so every page
+     * must be to count them, or to print them all.
      */
-    async function countPrinted(plane: number): Promise<number> {
+    async function countPrinted(setup?: PrintSetup): Promise<number> {
         const { docType, planeKinds, currentPlane } = store.getState();
-        if (docType === "spreadsheet" || docType === "project") return client.printPageCount(plane);
+        if (docType === "spreadsheet" || docType === "project") {
+            return client.printPageCount(printedPlane(), printSetupOf(setup));
+        }
         if (viewOfPlane(planeKinds, currentPlane) === "slideMaster") return client.presentation.slideCount();
         await composeAll();
         return store.getState().pageCount;
     }
 
-    async function printPageCount(timescale?: PrintTimescale): Promise<number> {
+    async function printPageCount(setup?: PrintSetup): Promise<number> {
         if (store.getState().status !== "ready") throw new Error("printPageCount: there is no open document to print");
-        return countPrinted(printedPlane(timescale));
+        return countPrinted(setup);
     }
 
     async function print(options?: PrintOptions): Promise<void> {
@@ -4641,12 +4651,15 @@ export function mountUIShell(
         if (state.status !== "ready") throw new Error("print: there is no open document to print");
         const { docType } = state;
         const masters = viewOfPlane(state.planeKinds, state.currentPlane) === "slideMaster";
-        const plane = printedPlane(options?.timescale);
-        const counting = countPrinted(plane);
+        const plane = printedPlane();
+        // The dialog opens on the paper the reader's printer likely holds.
+        const paper = paperOf(canonicalLocale(navigator.language));
+        const asks = options === undefined && !headless;
+        const counting = countPrinted(asks ? { paper } : options);
         if (!(await busyModal.hold(i18n.t("busy.preparingPrint"), counting))) return;
         const pageCount = await counting;
         if (pageCount === 0) throw new Error("print: the open document has no pages to print");
-        if (options === undefined && !headless) {
+        if (asks) {
             // The page shown is current where the pages printed are the ones
             // shown — not a sheet shown as its grid, nor a schedule; from a
             // deck's Slide Master view, the slide it was entered from.
@@ -4657,9 +4670,9 @@ export function mountUIShell(
                 pageSubset: store.getState().pageSubset,
                 currentPage: Math.min(current, pageCount - 1),
                 pageNoun: profileFor(store.getState().docType).pageNoun,
-                countAt: docType === "project" ? (timescale) => countPrinted(printedPlane(timescale)) : null,
+                paper: docType === "project" ? { opensOn: paper, countAt: countPrinted } : null,
                 onPrint: (chosen, count) =>
-                    void printPages(chosen, count, printedPlane(chosen.timescale)).catch((error: unknown) =>
+                    void printPages(chosen, count, plane).catch((error: unknown) =>
                         console.error("udoc: printing failed", error),
                     ),
             });
@@ -4669,7 +4682,7 @@ export function mountUIShell(
     }
 
     /** Print the pages `options` names, of the `pageCount` that
-     *  {@link printedPlane} `plane` has. */
+     *  {@link printedPlane} `plane` has as they lay it out. */
     async function printPages(options: PrintOptions, pageCount: number, plane: number): Promise<void> {
         // A workbook shows every page, so the pages shown are a document's.
         const { sourceFormat, pageSubset } = store.getState();
@@ -4704,16 +4717,18 @@ export function mountUIShell(
                 return;
             }
         }
-        await printRendered(pages, PRINT_DPI[quality], title, plane);
+        await printRendered(pages, PRINT_DPI[quality], title, plane, printSetupOf(options));
     }
 
-    /** Render `pages` (0-based indices) of {@link printedPlane} `plane` at
-     *  `dpi`, one at a time under the busy hold, and print them. */
+    /** Render `pages` (0-based indices) of {@link printedPlane} `plane`, as
+     *  `print` lays it out, at `dpi`, one at a time under the busy hold, and
+     *  print them. */
     async function printRendered(
         pages: readonly number[],
         dpi: number,
         title: string | undefined,
         plane: number,
+        print: ProjectPrintSetup | undefined,
     ): Promise<void> {
         const printed: PrintPage[] = [];
         let cancelled = false;
@@ -4727,7 +4742,7 @@ export function mountUIShell(
                 const bitmap =
                     store.getState().docType === "spreadsheet"
                         ? await client.renderPrintPage(plane, page, dpi / 72)
-                        : await client.renderPagePreview(plane, page, dpi / 72, false);
+                        : await client.renderPagePreview(plane, page, dpi / 72, false, print);
                 printed.push(await printPageOf(bitmap, dpi));
             }
         })();

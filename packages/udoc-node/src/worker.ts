@@ -25,6 +25,7 @@ import { addFormatWasmFor, formatWasmUrl } from "@docmentis/udoc-wasm/format-was
 import { bundledFontUrls, bundledFormatWasmUrls, bundledGeographyUrl } from "@docmentis/udoc-wasm/meta-url";
 
 import { blockingFetch } from "./blocking-fetch.js";
+import type { PrintSetup } from "./paper.js";
 import type {
     FileAnswer,
     FileRequest,
@@ -131,6 +132,7 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 return { id, ok: true, result: session.authenticate(request.password) ? openedAs(session) : null };
             case "pageCount": {
                 const s = opened();
+                layPrintOut(s, request.print);
                 // Nothing is known about a page until it is composed, so the
                 // count is known only once every page is: compose the whole
                 // primary plane. A pass that falls short had a page fail, and
@@ -161,6 +163,7 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 return { id, ok: true, result: opened().saveToPackage({ version: request.version ?? null }) };
             case "exportToBytes": {
                 const s = opened();
+                layPrintOut(s, request.print);
                 // Every page goes in: compose them all, their fonts filled, so
                 // none is drawn in the stand-in a font still on order is.
                 await updateLayoutSettled(s, WHOLE_DOCUMENT);
@@ -172,6 +175,7 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 return { id, ok: true, result: undefined };
             case "exportPageToBytes": {
                 const s = opened();
+                layPrintOut(s, request.print);
                 // A page is known only once composed, so compose through the
                 // one asked for — not the whole document. If the pass finishes
                 // the document short of it, the page doesn't exist.
@@ -474,6 +478,11 @@ function settleFontFile(answer: FontFileAnswer): void {
  */
 function pagePlane(s: WasmSession): number {
     return s.docType() === "project" ? 2 : 0;
+}
+
+/** Lay the sheets of paper `s`'s schedule prints on out by `setup`, for the request carrying it. */
+function layPrintOut(s: WasmSession, { paper = "letter" }: PrintSetup = {}): void {
+    if (s.docType() === "project") s.project.setPrintSetup({ paper, timescale: "fitted" });
 }
 
 /** What `s`, just opened, opened as. */

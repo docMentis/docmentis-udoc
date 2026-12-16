@@ -90,17 +90,9 @@ export interface Messages extends UIMessages {
     /** Apply Size */
     "pageSettings.applySize": string;
 
-    // Page sizes
-    /** Letter */
-    "pageSize.letter": string;
+    // Page sizes, beside those udoc-ui's print dialog names too
     /** Legal */
     "pageSize.legal": string;
-    /** Tabloid */
-    "pageSize.tabloid": string;
-    /** A3 */
-    "pageSize.a3": string;
-    /** A4 */
-    "pageSize.a4": string;
     /** A5 */
     "pageSize.a5": string;
     /** Custom */

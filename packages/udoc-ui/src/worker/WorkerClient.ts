@@ -71,6 +71,7 @@ import type {
     SlideMasterSummary,
     SlideShowInput,
     ProjectCostFormat,
+    ProjectPrintSetup,
     TaskDurationUnit,
     UDocCommand,
     UDocFragment,
@@ -2333,15 +2334,28 @@ export class WorkerClient {
         return new Uint8Array(buffer);
     }
 
-    /** Export the open document as `format` — a rendering of its laid-out pages, fixed and one-way. */
-    async exportToBytes(format: ExportFormat): Promise<Uint8Array> {
-        const buffer = (await this.#send({ type: "exportToBytes", format })) as ArrayBuffer;
+    /**
+     * Export the open document as `format` — a rendering of its laid-out pages,
+     * fixed and one-way: a schedule's are the sheets it prints on as `print`
+     * lays them out.
+     */
+    async exportToBytes(format: ExportFormat, print?: ProjectPrintSetup): Promise<Uint8Array> {
+        const buffer = (await this.#send({ type: "exportToBytes", format, print })) as ArrayBuffer;
         return new Uint8Array(buffer);
     }
 
-    /** Export page `page` (0-based) on `plane` as `format`, the page composed already. */
-    async exportPageToBytes(plane: number, page: number, format: PageExportFormat): Promise<Uint8Array> {
-        const buffer = (await this.#send({ type: "exportPageToBytes", plane, index: page, format })) as ArrayBuffer;
+    /**
+     * Export page `page` (0-based) on `plane` as `format`, the page composed
+     * already: one of the sheets a schedule prints on as `print` lays them out.
+     */
+    async exportPageToBytes(
+        plane: number,
+        page: number,
+        format: PageExportFormat,
+        print?: ProjectPrintSetup,
+    ): Promise<Uint8Array> {
+        const request = { type: "exportPageToBytes", plane, index: page, format, print } as const;
+        const buffer = (await this.#send(request)) as ArrayBuffer;
         return new Uint8Array(buffer);
     }
 
@@ -2552,15 +2566,23 @@ export class WorkerClient {
      * {@link requestThumbnail} this bypasses the strip's queue and cache, and
      * runs as a request rather than as background work: the picker renders a
      * small fixed set on open, off the strip's scheduling. The caller owns the returned bitmap.
-     * `ephemeral` draws the ephemeral annotations, which a print leaves out.
+     * `ephemeral` draws the ephemeral annotations, which a print leaves out,
+     * and `print` lays out the sheets a schedule prints on, for one of them.
      */
-    async renderPagePreview(plane: number, page: number, scale: number, ephemeral = true): Promise<ImageBitmap> {
+    async renderPagePreview(
+        plane: number,
+        page: number,
+        scale: number,
+        ephemeral = true,
+        print?: ProjectPrintSetup,
+    ): Promise<ImageBitmap> {
         const result = (await this.#send({
             type: "renderThumbnail",
             index: page,
             scale,
             plane,
             ephemeral,
+            print,
         })) as ThumbnailResult;
         const image = new ImageData(new Uint8ClampedArray(result.rgba), result.width, result.height);
         return createImageBitmap(image);
@@ -2570,11 +2592,11 @@ export class WorkerClient {
      * How many pages the workbook's sheet on `plane` prints on: a worksheet's
      * Page Layout view's paper, whichever view it shows, or a chartsheet's one
      * page. The sheet shows as it did. Or how many sheets of paper a schedule
-     * prints on, those of `plane`, which {@link renderPagePreview} and
-     * {@link exportPageToBytes} render as its pages.
+     * prints on as `print` lays them out, which {@link renderPagePreview} and
+     * {@link exportPageToBytes} render as the pages of `plane`.
      */
-    async printPageCount(plane: number): Promise<number> {
-        return (await this.#send({ type: "printPageCount", plane })) as number;
+    async printPageCount(plane: number, print?: ProjectPrintSetup): Promise<number> {
+        return (await this.#send({ type: "printPageCount", plane, print })) as number;
     }
 
     /**

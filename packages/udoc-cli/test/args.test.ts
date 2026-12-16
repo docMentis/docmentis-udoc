@@ -77,6 +77,13 @@ test("page-count takes the one document it counts", () => {
     assert.deepEqual(parseInvocation(["page-count", "a.pdf"]), { command: "page-count", input: "a.pdf" });
 });
 
+test("--paper names what a schedule's pages are laid out on", () => {
+    const paperOf = (argv: string[]) => (parseInvocation(argv) as { paper?: string }).paper;
+    assert.equal(paperOf(["export", "a.mpp", "-o", "a.pdf", "--paper", "a4"]), "a4");
+    assert.equal(paperOf(["render", "a.mpp", "--paper", "A3"]), "a3");
+    assert.equal(paperOf(["page-count", "a.mpp", "--paper", "tabloid"]), "tabloid");
+});
+
 test("what can't be run is a usage error", () => {
     for (const argv of [
         [],
@@ -105,6 +112,8 @@ test("what can't be run is a usage error", () => {
         ["save", "a.pdf", "-o", "a.rtf"],
         ["save", "a.pdf", "-o", "a"],
         ["save", "a.pdf", "-o", "b.pdf", "--page", "2"],
+        ["save", "a.mpp", "-o", "b.mpp", "--paper", "a4"],
+        ["export", "a.mpp", "-o", "a.pdf", "--paper", "b5"],
     ]) {
         assert.throws(() => parseInvocation(argv), UsageError, JSON.stringify(argv));
     }

@@ -5,8 +5,8 @@
 import { basename, extname } from "node:path";
 import { parseArgs } from "node:util";
 
-import { savedFormat } from "@docmentis/udoc-node/internal";
-import type { ExportFormat, FileFormat } from "@docmentis/udoc-node";
+import { PAPERS, savedFormat } from "@docmentis/udoc-node/internal";
+import type { ExportFormat, FileFormat, ProjectPaper } from "@docmentis/udoc-node";
 
 export const USAGE = `Usage: udoc render <input> [--page <n>] [--scale <s>] [--out <file.png|file.svg>]
        udoc export <input> --out <file.pdf>
@@ -37,6 +37,12 @@ Options (export):
 
 Options (save):
   -o, --out <file>  where to write it; its extension names the format
+
+Options (render, export, page-count):
+      --paper <size>
+                    the paper a project schedule prints on, on its side:
+                    letter, tabloid, a4 or a3 (default letter); any other
+                    document ignores it
 
 Options:
       --password <p>
@@ -77,7 +83,13 @@ interface OpenInvocation {
     delimiter?: string;
 }
 
-export interface PageCountInvocation extends OpenInvocation {
+/** What every command that lays a document out on pages takes. */
+interface PagesInvocation extends OpenInvocation {
+    /** The paper a schedule prints on. */
+    paper?: ProjectPaper;
+}
+
+export interface PageCountInvocation extends PagesInvocation {
     command: "page-count";
 }
 
@@ -90,7 +102,7 @@ export interface SaveInvocation extends OpenInvocation {
     outDelimiter?: string;
 }
 
-export interface RenderInvocation extends OpenInvocation {
+export interface RenderInvocation extends PagesInvocation {
     command: "render";
     /** Counting from 1, as the user wrote it. */
     page: number;
@@ -101,7 +113,7 @@ export interface RenderInvocation extends OpenInvocation {
     format: "png" | "svg";
 }
 
-export interface ExportInvocation extends OpenInvocation {
+export interface ExportInvocation extends PagesInvocation {
     command: "export";
     out: string;
     /** The format `out`'s extension names. */
@@ -126,6 +138,7 @@ export function parseInvocation(argv: readonly string[]): Invocation {
                 page: { type: "string", short: "p" },
                 scale: { type: "string", short: "s" },
                 out: { type: "string", short: "o" },
+                paper: { type: "string" },
                 password: { type: "string" },
                 delimiter: { type: "string" },
                 help: { type: "boolean", short: "h" },
@@ -141,6 +154,7 @@ export function parseInvocation(argv: readonly string[]): Invocation {
 
     const [command, ...operands] = positionals;
     const password = values.password !== undefined ? { password: values.password } : {};
+    const paper = values.paper !== undefined ? { paper: paperOf(values.paper) } : {};
     const { delimiter } = values;
     /** `--delimiter` for `input`, which takes one only as a CSV. */
     const inputDelimiter = (input: string) => {
@@ -166,6 +180,7 @@ export function parseInvocation(argv: readonly string[]): Invocation {
                 scale,
                 out,
                 format,
+                ...paper,
                 ...password,
                 ...inputDelimiter(input),
             };
@@ -185,6 +200,7 @@ export function parseInvocation(argv: readonly string[]): Invocation {
                 input,
                 out: values.out,
                 format: "pdf",
+                ...paper,
                 ...password,
                 ...inputDelimiter(input),
             };
@@ -194,6 +210,7 @@ export function parseInvocation(argv: readonly string[]): Invocation {
             if (values.page !== undefined || values.scale !== undefined) {
                 throw new UsageError("--page and --scale are for render");
             }
+            if (values.paper !== undefined) throw new UsageError("--paper is for render, export and page-count");
             if (values.out === undefined) throw new UsageError("save needs --out, whose extension names the format");
             const input = operands[0]!;
             const format = saveFormatOf(values.out);
@@ -217,7 +234,8 @@ export function parseInvocation(argv: readonly string[]): Invocation {
             if (values.page !== undefined || values.scale !== undefined || values.out !== undefined) {
                 throw new UsageError("--page, --scale and --out are for render");
             }
-            return { command: "page-count", input: operands[0]!, ...password, ...inputDelimiter(operands[0]!) };
+            const input = operands[0]!;
+            return { command: "page-count", input, ...paper, ...password, ...inputDelimiter(input) };
         }
         default:
             throw new UsageError(`unknown command ${JSON.stringify(command)}`);
@@ -244,6 +262,14 @@ function scaleOf(value: string | undefined): number {
         throw new UsageError(`--scale takes a positive number, got ${JSON.stringify(value)}`);
     }
     return scale;
+}
+
+function paperOf(value: string): ProjectPaper {
+    const paper = PAPERS.find((known) => known === value.toLowerCase());
+    if (paper === undefined) {
+        throw new UsageError(`--paper takes one of ${PAPERS.join(", ")}, got ${JSON.stringify(value)}`);
+    }
+    return paper;
 }
 
 function saveFormatOf(out: string): FileFormat | "udoc" {

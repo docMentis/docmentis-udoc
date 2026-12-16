@@ -2,6 +2,7 @@
 
 import type { MessagePort } from "node:worker_threads";
 
+import type { PrintSetup } from "./paper.js";
 import type { ToolContext, ToolDefinition, ToolListOptions } from "@docmentis/udoc-tools";
 import type {
     Automation,
@@ -99,11 +100,17 @@ export type WorkerRequest =
           fontFiles: MessagePort;
       }
     | { id: number; type: "authenticate"; password: string }
-    | { id: number; type: "pageCount" }
+    | { id: number; type: "pageCount"; print?: PrintSetup | undefined }
     | { id: number; type: "saveToBytes"; format: FileFormat; strategy?: SaveStrategy; delimiter?: string }
     | { id: number; type: "saveToPackage"; version?: number }
-    | { id: number; type: "exportToBytes"; format: ExportFormat }
-    | { id: number; type: "exportPageToBytes"; index: number; format: PageExportFormat }
+    | { id: number; type: "exportToBytes"; format: ExportFormat; print?: PrintSetup | undefined }
+    | {
+          id: number;
+          type: "exportPageToBytes";
+          index: number;
+          format: PageExportFormat;
+          print?: PrintSetup | undefined;
+      }
     | { id: number; type: "setWatermarks"; watermarks: Watermark[] }
     | { id: number; type: "snapshot" }
     | { id: number; type: "cutLog"; version: number; minSavedBytes: number }
