@@ -736,6 +736,22 @@ export class UDocSession {
     }
 
     /**
+     * The content of every opaque part this session holds — an inserted
+     * picture's image, which an edit names but doesn't carry — whose write a
+     * peer, named by its {@link versionVector}, lacks. Send it ahead of the
+     * {@link patchSince} patch that names them, to the peer's
+     * {@link mergeOpaqueParts}. Empty when there is nothing to send.
+     */
+    opaquePartsSince(peer: Uint8Array): Promise<Uint8Array> {
+        return this.#call((id) => ({ id, type: "opaquePartsSince", peer }));
+    }
+
+    /** Hold the content a peer's {@link opaquePartsSince} gives. */
+    mergeOpaqueParts(parts: Uint8Array): Promise<void> {
+        return this.#call((id) => ({ id, type: "mergeOpaqueParts", parts }));
+    }
+
+    /**
      * Every peer's presence this session knows of — each one's selection and
      * name — for a peer's {@link mergePresence}. Transient: no history, never
      * part of a save.
@@ -747,6 +763,16 @@ export class UDocSession {
     /** Take in a peer's {@link UDocSession.presence}, each peer's latest winning. */
     mergePresence(presence: Uint8Array): Promise<void> {
         return this.#call((id) => ({ id, type: "mergePresence", presence }));
+    }
+
+    /**
+     * Keep this session present, and forget each peer whose presence is more
+     * than 30 seconds old. Until then a peer that vanished is still listed, and
+     * after it a peer forgets this session. A session that collaborates calls it
+     * about every 10 seconds, and sends its {@link UDocSession.presence} on.
+     */
+    refreshPresence(): Promise<void> {
+        return this.#call((id) => ({ id, type: "refreshPresence" }));
     }
 
     /** Release the document and its thread. Calls still in flight reject. */

@@ -253,3 +253,44 @@ test(
         }
     },
 );
+
+test(
+    "live: a copy of a document keeps up with it, a picture put in since included",
+    { skip: !process.env["UDOC_LIVE_ENGINE"] && "set UDOC_LIVE_ENGINE=1 to start a real session" },
+    async () => {
+        const license = process.env["UDOC_LICENSE"];
+        const domain = process.env["UDOC_DOMAIN"];
+        const udoc = await UDocNode.create({
+            ...(license ? { license } : {}),
+            ...(domain ? { domain } : {}),
+        });
+        const session = await udoc.open(onePagePdf());
+        const copy = await udoc.open(await session.saveToPackage());
+        const picture = async (of: typeof session) => Buffer.from(await of.exportPageToBytes(0, { png: { scale: 1 } }));
+        try {
+            const held = await copy.versionVector();
+            const before = await picture(copy);
+            assert.equal((await session.opaquePartsSince(held)).length, 0, "nothing to send yet");
+            await session.callTool(
+                "insert_objects",
+                { page: 1, objects: [{ kind: "image", picture: { path: "logo.png" } }] },
+                { readFile: async () => new Uint8Array(Buffer.from(PNG, "base64")) },
+            );
+            const parts = await session.opaquePartsSince(held);
+            assert.ok(parts.length > 0);
+            await copy.mergeOpaqueParts(parts);
+            await copy.merge(await session.patchSince(held));
+            const after = await picture(copy);
+            assert.ok(!after.equals(before), "the picture shows");
+            assert.ok(after.equals(await picture(session)), "both look the same");
+            assert.equal(
+                (await session.opaquePartsSince(await copy.versionVector())).length,
+                0,
+                "nothing left to send",
+            );
+        } finally {
+            await copy.close();
+            await session.close();
+        }
+    },
+);

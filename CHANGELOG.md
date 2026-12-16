@@ -197,6 +197,11 @@ listed once, by package. Its major and minor version are those of the
   `exportPageToBytes()` then go by: `goToSheet()`, `setSheetView()`,
   `setPresentationView()`, `setWordprocessingView()`, `setProjectView()` and
   `setProjectLayout()`.
+- `UDocSession` has `opaquePartsSince` and `mergeOpaqueParts`, as the viewer
+  and the editor do: the content of the pictures an edit put in, which its
+  patch names but doesn't carry, for a copy that keeps up by patches.
+- `UDocSession` has `refreshPresence`, which keeps the session present to its
+  peers, and forgets each one that went quiet more than 30 seconds ago.
 
 ### udoc-mcp
 

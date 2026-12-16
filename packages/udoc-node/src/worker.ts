@@ -241,10 +241,18 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
             case "merge":
                 opened().mergePatch(request.patch);
                 return { id, ok: true, result: undefined };
+            case "opaquePartsSince":
+                return { id, ok: true, result: opened().opaquePartsSince(request.peer) };
+            case "mergeOpaqueParts":
+                opened().mergeOpaqueParts(request.parts);
+                return { id, ok: true, result: undefined };
             case "presence":
                 return { id, ok: true, result: opened().presence() };
             case "mergePresence":
                 opened().mergePresence(request.presence);
+                return { id, ok: true, result: undefined };
+            case "refreshPresence":
+                opened().refreshPresence();
                 return { id, ok: true, result: undefined };
             case "execute":
                 return { id, ok: true, result: opened().execute(request.command) };

@@ -116,8 +116,11 @@ export type WorkerRequest =
     | { id: number; type: "versionVector" }
     | { id: number; type: "patchSince"; peer: Uint8Array }
     | { id: number; type: "merge"; patch: Uint8Array }
+    | { id: number; type: "opaquePartsSince"; peer: Uint8Array }
+    | { id: number; type: "mergeOpaqueParts"; parts: Uint8Array }
     | { id: number; type: "presence" }
     | { id: number; type: "mergePresence"; presence: Uint8Array }
+    | { id: number; type: "refreshPresence" }
     | { id: number; type: "execute"; command: UDocCommand }
     | { id: number; type: "listTools"; options: ToolListOptions }
     | { id: number; type: "callTool"; name: string; input: unknown; context: CallContext; files?: MessagePort }
@@ -164,8 +167,11 @@ export interface WorkerResult {
     versionVector: Uint8Array;
     patchSince: Uint8Array;
     merge: undefined;
+    opaquePartsSince: Uint8Array;
+    mergeOpaqueParts: undefined;
     presence: Uint8Array;
     mergePresence: undefined;
+    refreshPresence: undefined;
     execute: UDocOutcome | undefined;
     listTools: ToolDefinition[];
     /**
