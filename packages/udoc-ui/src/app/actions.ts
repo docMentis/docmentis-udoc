@@ -31,6 +31,7 @@ import type {
     SlideSectionRun,
 } from "../worker/protocol.js";
 import type { AnnotationStyle } from "./annotations.js";
+import type { PrintSetup } from "./print.js";
 import type { Peer, Scrollbars, SelectionCapabilities, Size } from "../geometry.js";
 import type {
     ActiveCell,
@@ -113,6 +114,8 @@ export type Action =
     // How an open schedule's table writes its amounts of money, which the
     // shell has told the engine.
     | { type: "SET_PROJECT_COST_FORMAT"; costs: ProjectCostFormat }
+    // How the open document prints, as the engine has it.
+    | { type: "SET_PRINT_SETUP"; setup: Required<PrintSetup> }
     | { type: "SET_PROJECT_COLUMN_SHOWN"; field: string; shown: boolean }
     // The cells of the row an open schedule's selection ends on, from the
     // selection's properties.

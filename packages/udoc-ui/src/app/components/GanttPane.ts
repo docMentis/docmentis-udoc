@@ -153,10 +153,11 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     let tableWidth: number | null = null;
     // Whether the schedule's Gantt has been sent where it opens.
     let opened = false;
-    /** Where the work opened before a change that may move the timescale's
-     *  start — a baseline's dates widen it — until the Gantt lays out again
-     *  after it, when the pane shifts by as much to keep its dates. */
-    let shifting: Promise<number | null> | null = null;
+    /** Where the work opened, the x at the pane's middle and the zoom before a
+     *  change that may move the timescale's start — a baseline's dates widen
+     *  it — or zoom it while the pane is hidden, until the Gantt lays out
+     *  again after it, when the pane goes back to the dates it showed. */
+    let held: { opening: Promise<number | null>; middle: number; dayWidth: number } | null = null;
     // A press selecting rows: where it fell (CSS px in the pane), whether
     // Shift extends the run, and the point a drag last streamed. A finger's
     // selects on a tap alone.
@@ -323,26 +324,38 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     /** Zoom the timescale to the View tab's setting for `unit`, keeping the
      *  date at the pane's middle where it is. */
     function setTimescale(unit: TimescaleUnit): void {
-        zoomTimescale(TIMESCALE_ZOOMS[unit] / dayWidth, width / 2);
+        const zoom = () => zoomTimescale(TIMESCALE_ZOOMS[unit] / dayWidth, width / 2);
+        if (shown) return zoom();
+        keepDates(zoom);
+        // Hidden, it paints no timescale to say its unit.
+        store?.dispatch({ type: "SET_GANTT_TIMESCALE", unit });
+    }
+
+    /** The x at the pane's middle past its scroll, document points. */
+    function halfAcross(): number {
+        return frame ? width / frame.scale / 2 : 0;
     }
 
     /** Run `change`, which lays the Gantt out again and may move its
      *  timescale's start, keeping the dates the pane shows where they are —
      *  hidden, those it showed before the first change made since. */
     function keepDates(change: () => void): void {
-        if (opened && (shown || shifting === null)) shifting = client.project.ganttOpening();
+        if (opened && (shown || held === null)) {
+            held = { opening: client.project.ganttOpening(), middle: scrollX + halfAcross(), dayWidth };
+        }
         change();
     }
 
-    /** Scroll by as far as where the work opens moved from `before`, once the
-     *  Gantt has laid out again; a frame before that leaves it to the next. */
-    function shiftFrom(before: Promise<number | null>): void {
+    /** Scroll back to the dates `before` was showing, as far from where the
+     *  work opens, once the Gantt has laid out again; a frame before that
+     *  leaves it to the next. */
+    function restoreDates(before: NonNullable<typeof held>): void {
         const generation = store?.getState().docGeneration;
-        void Promise.all([before, client.project.ganttOpening()]).then(([from, to]) => {
-            if (to === null || shifting !== before) return;
-            shifting = null;
+        void Promise.all([before.opening, client.project.ganttOpening()]).then(([from, to]) => {
+            if (to === null || held !== before) return;
+            held = null;
             if (from === null || store?.getState().docGeneration !== generation) return;
-            scrollTo(scrollX + to - from);
+            scrollTo(to + (before.middle - from) * (dayWidth / before.dayWidth) - halfAcross());
         });
     }
 
@@ -504,9 +517,8 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         cleanups.push(subscribeSelector(s, showsIn, () => applyShown(s.getState())));
 
         const measure = () => {
-            const rect = host.getBoundingClientRect();
-            width = rect.width;
-            height = rect.height;
+            // Hidden, it keeps the size it comes back at.
+            if (shown) ({ width, height } = host.getBoundingClientRect());
             if (width > 0 && height > 0 && canvas.style.width === "") commitCanvasSize(width, height);
             sendViewport();
             renderScrollbar();
@@ -540,7 +552,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
                     dayWidth = DEFAULT_DAY_WIDTH;
                     tableWidth = null;
                     opened = false;
-                    shifting = null;
+                    held = null;
                     applyTableWidth();
                     void viewer.goToPlane(GANTT_PLANE);
                     // The brand decal goes in the Gantt's corner, clear of the
@@ -574,7 +586,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
                 selection.render({ views: next.views, scale: next.scale });
                 renderScrollbar();
                 if (!opened && next.plane === GANTT_PLANE) openGantt();
-                if (shifting && next.plane === GANTT_PLANE) shiftFrom(shifting);
+                if (held && next.plane === GANTT_PLANE) restoreDates(held);
             }),
         );
         cleanups.push(viewer.onBrandingRect((rect) => placeBrandingLink(brandingLink, rect)));

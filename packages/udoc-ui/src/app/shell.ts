@@ -2550,7 +2550,7 @@ export function mountUIShell(
             }
             // The paper the reader's printer likely holds.
             const paper = paperOf(canonicalLocale(navigator.language));
-            void client.setPrintSetup({ layout: "slides", paper, timescale: "fitted" });
+            void applyPrintSetup({ ...initialState.printSetup, paper });
             store.dispatch({
                 type: "OPEN_SUCCESS",
                 pageCount: layout.pageCount ?? null,
@@ -4621,8 +4621,14 @@ export function mountUIShell(
 
     async function setPrintSetup(setup: PrintSetup): Promise<void> {
         if (store.getState().status !== "ready") throw new Error("setPrintSetup: there is no open document to print");
-        await client.setPrintSetup(setup);
+        await applyPrintSetup(setup);
         await countProjectPaper();
+    }
+
+    /** Set the fields `setup` gives of how the document prints, resolving
+     *  once the store has them all. */
+    async function applyPrintSetup(setup: PrintSetup): Promise<void> {
+        store.dispatch({ type: "SET_PRINT_SETUP", setup: await client.setPrintSetup(setup) });
     }
 
     const printListeners = new Set<(pageCount: number) => void>();
@@ -4675,9 +4681,9 @@ export function mountUIShell(
             await printPages(options ?? {}, pageCount, shown);
             return;
         }
-        const { docType, pageSubset } = store.getState();
         const current = await currentPrinted(shown);
-        const { layout, paper, timescale } = await client.setPrintSetup({});
+        const { docType, pageSubset, printSetup } = store.getState();
+        const { layout, paper, timescale } = printSetup;
         printModal.open({
             pageCount,
             pageSubset,
@@ -4685,7 +4691,7 @@ export function mountUIShell(
             pageNoun: profileFor(docType).pageNoun,
             setup: docType === "presentation" ? { layout } : docType === "project" ? { paper, timescale } : {},
             onSetup: async (setup) => {
-                await client.setPrintSetup(setup);
+                await applyPrintSetup(setup);
                 return countPrinted(shown);
             },
             onPrint: (chosen, count) =>
@@ -5118,6 +5124,8 @@ export function mountUIShell(
                 break;
             case "setGanttTimescale":
                 ganttPane.setTimescale(action.unit);
+                // Its pages take the zoom, in place of fitting a page's width.
+                if (projectViewOf(store.getState()) === "pageLayout") void setPrintSetup({ timescale: "asShown" });
                 break;
             case "setProjectColumnShown":
                 client.project.setColumnShown(action.field, action.shown);
@@ -5134,6 +5142,9 @@ export function mountUIShell(
             case "setProjectCostFormat":
                 client.project.setCostFormat(action.costs);
                 store.dispatch({ type: "SET_PROJECT_COST_FORMAT", costs: action.costs });
+                break;
+            case "setPrintSetup":
+                void setPrintSetup(action.setup);
                 break;
             case "copy":
                 clipboard.copy();

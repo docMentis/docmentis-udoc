@@ -89,10 +89,23 @@ Page Layout.
 At first Page Layout is for looking: rows are selected and collapsed in Normal,
 and the arrow keys scroll. What's picked for the schedule (columns, formats,
 baseline, rows collapsed) shows on the sheets, and Columns, Format and Baseline
-work in either view. Timescale greys, as it zooms the Gantt pane. A pick that
-lays the sheets out again, the print setup's too, has the worker compose ahead
-afterwards (`scheduleLaidOutAgain`), which is how the host learns the new page
-count.
+work in either view. A pick that lays the sheets out again, the print setup's
+too, has the worker compose ahead afterwards (`scheduleLaidOutAgain`), which is
+how the host learns the new page count.
+
+The View tab sets the print setup in this view, so a pick there and one in the
+print dialog are the same pick:
+
+- **Paper Size** shows in this view alone, next to the views, and sets `paper`.
+- **Timescale** lists Fit to One Page Wide first, marked as the schedule opens,
+  then Normal's Hours to Years. Fit sets `timescale` to `"fitted"`. A unit zooms
+  the Gantt to show it, as in Normal, and sets `"asShown"`, so the sheets run on
+  across at that scale. The dialog's As Shown isn't listed, as what's on screen
+  here is the paper. The zoom is the one Normal shows, which goes back to the
+  dates it was on ([UI Gantt Pane](ui-gantt-pane.md)).
+
+The store keeps the setup (`printSetup`) for the menus to mark and the dialog to
+open on, taken from each reply that sets it (`applyPrintSetup`).
 
 The zoom is one for both views, but a fit is for pages: Normal goes back to the
 zoom under it, and Page Layout fits again. A worksheet does the same.

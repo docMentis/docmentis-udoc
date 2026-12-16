@@ -12,6 +12,7 @@ import type {
 import type { AnnotationStyles } from "./annotations.js";
 import { nextShownPage, previousShownPage } from "./page-subset.js";
 import type { MessageKey } from "./i18n/index.js";
+import type { PrintSetup } from "./print.js";
 import type {
     Automation,
     BindingData,
@@ -501,6 +502,7 @@ export type CommandId =
     | "sheetPageLayoutView"
     | "projectNormalView"
     | "projectPageLayoutView"
+    | "projectPaper"
     | "singleScroll"
     | "continuousScroll"
     | "pageLayout"
@@ -742,6 +744,9 @@ export interface UIState {
      *  View tab's Format marks: `"asSaved"`, to its currency's digits, as it
      *  opens. */
     projectCostFormat: ProjectCostFormat;
+    /** How the open document prints, which the print dialog opens on and a
+     *  schedule's Paper Size and Timescale mark in Page Layout view. */
+    printSetup: Required<PrintSetup>;
     /** Each plane's tab colour as `#rrggbb`, indexed by plane — the sheet-tab
      *  colours. Empty with no document open; `null` for a tab in no colour, and
      *  `undefined` for one whose sheet the worker hasn't loaded yet. */
@@ -1359,6 +1364,7 @@ export const initialState: UIState = {
     projectDateFormat: DEFAULT_DATE_FORMAT,
     projectDurationUnit: null,
     projectCostFormat: "asSaved",
+    printSetup: { layout: "slides", paper: "letter", timescale: "fitted" },
     planeColors: [],
     planeChartsheets: [],
     planeVisibility: [],

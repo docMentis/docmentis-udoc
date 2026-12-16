@@ -30,10 +30,12 @@ listed once, by package. Its major and minor version are those of the
 - A schedule can show the pages it prints on. The View tab's Page Layout, or
   `setProjectView("pageLayout")`, shows them in place of the table and the Gantt
   chart, with page navigation and fits, as the paper, columns, formats and
-  baseline picked have them. Normal goes back. `pageCount`, `goToPage()`,
-  `renderPage()` and `exportPageToBytes()` go by the pages while they show.
-  `projectView` is the view on screen, and `"projectView:changed"` fires when it
-  changes.
+  baseline picked have them. There the tab's Paper Size picks the paper, and its
+  Timescale fits the Gantt chart to one page wide, as it opens, or shows it in
+  hours to years across as many pages as it takes, for a print and a PDF too.
+  Normal goes back. `pageCount`, `goToPage()`, `renderPage()` and
+  `exportPageToBytes()` go by the pages while they show. `projectView` is the
+  view on screen, and `"projectView:changed"` fires when it changes.
 - A deck can print its notes pages, each slide with its notes under it: the
   print dialog's Print Layout picks them or the slides.
 - `setPrintSetup()` sets how the open document goes on paper: a deck's

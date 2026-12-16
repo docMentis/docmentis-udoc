@@ -1140,7 +1140,8 @@ export interface Messages {
     "print.layoutSlides": string;
     /** Notes Pages — a deck printed as each slide's notes page */
     "print.layoutNotesPages": string;
-    /** Paper Size — what a schedule prints on */
+    /** Paper Size — what a schedule prints on, in the print dialog and the
+     *  View tab */
     "print.paperSize": string;
     /** Letter */
     "pageSize.letter": string;
@@ -1153,7 +1154,8 @@ export interface Messages {
     /** Timescale — how a schedule's is spread over the pages it prints on:
      *  its whole span fitted across one, or at the zoom it shows at */
     "print.timescale": string;
-    /** Fit to One Page Wide */
+    /** Fit to One Page Wide — in the print dialog, and first in the View tab's
+     *  Timescale in Page Layout view, over Hours to Years */
     "print.timescaleFitted": string;
     /** As Shown */
     "print.timescaleAsShown": string;

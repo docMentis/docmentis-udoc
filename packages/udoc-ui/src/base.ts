@@ -1622,12 +1622,13 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * its Gantt is spread over it. A field left out stays as it is, and one of
      * another doc type does nothing.
      *
-     * {@link print} and a PDF of {@link exportToBytes} read it, and so does the
-     * print dialog, where a pick sets it as this does, though the print is
-     * cancelled. On screen only a schedule's Page Layout view
-     * ({@link setProjectView}) changes, which shows its paper. Nothing is saved
-     * with the document: each opens with {@link PrintSetup}'s defaults. Rejects
-     * with no document open, or for a value the doc type doesn't know.
+     * {@link print} and a PDF of {@link exportToBytes} read it. A pick in the
+     * print dialog sets it as this does, though the print is cancelled, and so
+     * does one in the View tab's Paper Size or Timescale while a schedule shows
+     * in Page Layout view ({@link setProjectView}), the only view this changes,
+     * as it shows the paper. Nothing is saved with the document: each opens with
+     * {@link PrintSetup}'s defaults. Rejects with no document open, or for a
+     * value the doc type doesn't know.
      */
     setPrintSetup(setup: PrintSetup): Promise<void> {
         return this.shell.setPrintSetup(setup);

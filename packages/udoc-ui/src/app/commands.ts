@@ -43,11 +43,13 @@ import type { Action } from "./actions.js";
 import type { Shortcut } from "./components/controls.js";
 import { COLUMN_TITLES } from "./components/GuideBands.js";
 import { TIMESCALE_ZOOMS } from "./components/GanttPane.js";
+import { PAPERS } from "./components/PrintModal.js";
 import { annotationFormat, OFFICE_COMMENT_DOC_TYPES } from "./annotations.js";
 import { automates } from "./data-bindings.js";
 import { profileFor } from "./profiles.js";
 import type { AnnotationFormat } from "./annotations.js";
 import type { Message, MessageKey } from "./i18n/index.js";
+import type { PrintPaper, PrintSetup } from "./print.js";
 import { STANDARD_COLORS } from "./components/PaintPanel.js";
 import {
     ICON_COPY,
@@ -96,6 +98,7 @@ import {
     ICON_TABLE_COLUMNS,
     ICON_TABLE_FORMAT,
     ICON_TASK_DETAILS,
+    ICON_PAPER_SIZE,
     ICON_TIMESCALE,
     ICON_MARKUP_OPTIONS,
     ICON_REVISIONS,
@@ -210,9 +213,12 @@ export interface CommandContext {
     /** Whether the open schedule's table has columns to show or hide — the
      *  View tab's Columns is live for it. */
     projectColumns: boolean;
-    /** Whether the open schedule's Gantt shows, and has drawn its timescale —
-     *  the View tab's Timescale is live for it. */
+    /** Whether the open schedule's Gantt has drawn its timescale — the View
+     *  tab's Timescale is live for it. */
     ganttTimescale: boolean;
+    /** Whether the open schedule shows in Page Layout view — the View tab's
+     *  Paper Size shows for it. */
+    projectPageLayout: boolean;
     /** Whether the open schedule's Details panel can be opened — the View
      *  tab's Details shows for it. */
     detailsPanel: boolean;
@@ -269,7 +275,8 @@ export function commandContext(state: UIState): CommandContext {
         revisionsPanel: state.docType === "wordprocessing" && panelOpenable(state, "revisions"),
         projectBaselines: state.projectBaselines.length > 0,
         projectColumns: state.projectColumns.length > 0,
-        ganttTimescale: state.ganttTimescale !== null && projectViewOf(state) === "normal",
+        ganttTimescale: state.ganttTimescale !== null,
+        projectPageLayout: projectViewOf(state) === "pageLayout",
         detailsPanel: state.docType === "project" && panelOpenable(state, "details"),
         dataPanel: automates(state.docType) && panelOpenable(state, "data"),
         automation: state.automation,
@@ -343,6 +350,7 @@ export type MenuAction =
     | { kind: "setProjectDateFormat"; pattern: string }
     | { kind: "setProjectDurationUnit"; unit: TaskDurationUnit | null }
     | { kind: "setProjectCostFormat"; costs: ProjectCostFormat }
+    | { kind: "setPrintSetup"; setup: PrintSetup }
     | { kind: "setGanttTimescale"; unit: TimescaleUnit }
     | { kind: "toggleRevisionFilter"; filter: RevisionFilter }
     | { kind: "startSlideShow"; fromCurrent: boolean }
@@ -719,14 +727,28 @@ const TIMESCALE_LABELS: Readonly<Record<TimescaleUnit, MessageKey>> = {
 
 /** The View tab's Timescale: each unit a schedule's timescale can count in
  *  below, finest first, the one it counts in marked, and a pick zooming to
- *  it — Ctrl+wheel over the Gantt zooms between them. */
-function timescaleMenu(shown: TimescaleUnit | null): readonly MenuItem[] {
-    return (Object.keys(TIMESCALE_ZOOMS) as TimescaleUnit[]).map((unit) => ({
-        action: { kind: "setGanttTimescale", unit },
-        label: TIMESCALE_LABELS[unit],
+ *  it — Ctrl+wheel over the Gantt zooms between them. Page Layout view lists
+ *  first the timescale fitted to a page's width, as its pages open. */
+function timescaleMenu(state: UIState): readonly MenuItem[] {
+    const paged = projectViewOf(state) === "pageLayout";
+    const fitted = paged && state.printSetup.timescale === "fitted";
+    const units = (Object.keys(TIMESCALE_ZOOMS) as TimescaleUnit[]).map(
+        (unit, index): MenuItem => ({
+            action: { kind: "setGanttTimescale", unit },
+            label: TIMESCALE_LABELS[unit],
+            enabledWhen: whenReady,
+            activeWhen: () => !fitted && state.ganttTimescale === unit,
+            separatorBefore: paged && index === 0,
+        }),
+    );
+    if (!paged) return units;
+    const fit: MenuItem = {
+        action: { kind: "setPrintSetup", setup: { timescale: "fitted" } },
+        label: "print.timescaleFitted",
         enabledWhen: whenReady,
-        activeWhen: () => shown === unit,
-    }));
+        activeWhen: () => fitted,
+    };
+    return [fit, ...units];
 }
 
 /** The patterns the View tab's Format offers for dates, each with the date
@@ -802,6 +824,17 @@ function formatMenu(dates: string, durations: TaskDurationUnit | null, costs: Pr
         { label: "schedule.formatDurations", submenu: durationsMenu, enabledWhen: whenReady },
         { label: "schedule.formatCosts", submenu: costsMenu, enabledWhen: whenReady },
     ];
+}
+
+/** The View tab's Paper Size: the papers a schedule prints on, `paper`
+ *  marked. */
+function paperMenu(paper: PrintPaper): readonly MenuItem[] {
+    return PAPERS.map(({ value, label }) => ({
+        action: { kind: "setPrintSetup", setup: { paper: value } },
+        label,
+        enabledWhen: whenReady,
+        activeWhen: () => paper === value,
+    }));
 }
 
 /** The View tab's Columns' submenus, each with the fields of the table's own
@@ -1617,15 +1650,28 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         enabledWhen: whenReady,
     },
     // What a schedule's timescale counts in below, hours to years: a pick
-    // zooms the Gantt to show it, a view setting that isn't saved.
+    // zooms the Gantt to show it, on the pages of Page Layout too, a view
+    // setting that isn't saved.
     ganttTimescale: {
         id: "ganttTimescale",
         label: "command.ganttTimescale",
         icon: ICON_TIMESCALE,
         group: "show",
         labeled: true,
-        run: { kind: "menu", menu: (state) => timescaleMenu(state.ganttTimescale) },
-        enabledWhen: (c) => c.ready && c.ganttTimescale,
+        run: { kind: "menu", menu: timescaleMenu },
+        enabledWhen: (c) => c.ready && (c.ganttTimescale || c.projectPageLayout),
+    },
+    // The paper a schedule prints on, while Page Layout shows it: the print
+    // setup's, as the print dialog sets it too.
+    projectPaper: {
+        id: "projectPaper",
+        label: "print.paperSize",
+        icon: ICON_PAPER_SIZE,
+        group: "show",
+        labeled: true,
+        run: { kind: "menu", menu: (state) => paperMenu(state.printSetup.paper) },
+        shownWhen: (c) => c.projectPageLayout,
+        enabledWhen: whenReady,
     },
     // Which baseline a schedule's Gantt draws under its bars: none, its
     // tasks' planned dates (P6's) or one of its baselines, for each project

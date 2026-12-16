@@ -373,6 +373,8 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             return { ...state, projectDurationUnit: action.unit };
         case "SET_PROJECT_COST_FORMAT":
             return { ...state, projectCostFormat: action.costs };
+        case "SET_PRINT_SETUP":
+            return { ...state, printSetup: action.setup };
 
         case "SET_GANTT_TIMESCALE":
             return { ...state, ganttTimescale: action.unit };

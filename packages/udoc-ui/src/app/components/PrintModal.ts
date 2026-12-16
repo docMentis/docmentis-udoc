@@ -59,8 +59,8 @@ const LAYOUTS: ReadonlyArray<{ value: PrintLayout; label: MessageKey }> = [
     { value: "notesPages", label: "print.layoutNotesPages" },
 ];
 
-/** The paper choices, as the select lists them. */
-const PAPERS: ReadonlyArray<{ value: PrintPaper; label: MessageKey }> = [
+/** The paper choices, as the select and the View tab's Paper Size list them. */
+export const PAPERS: ReadonlyArray<{ value: PrintPaper; label: MessageKey }> = [
     { value: "letter", label: "pageSize.letter" },
     { value: "tabloid", label: "pageSize.tabloid" },
     { value: "a4", label: "pageSize.a4" },
