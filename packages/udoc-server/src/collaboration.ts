@@ -9,7 +9,7 @@ import type { UDocSession } from "@docmentis/udoc-node";
 import { WebSocketServer } from "ws";
 import type { RawData, WebSocket } from "ws";
 
-import { branchKey } from "./branch.ts";
+import { Lines, branchKey } from "./branch.ts";
 import { HttpFailure, LICENSE_CODES, failureOf, messageOf } from "./http.ts";
 import type { Upgrade } from "./http.ts";
 import type { SessionPool } from "./session-pool.ts";
@@ -43,6 +43,9 @@ const CLOSE_BEHIND_CUT = 4003;
 /** The host's denials. */
 const CLOSE_UNAUTHENTICATED = 4004;
 const CLOSE_FORBIDDEN = 4005;
+
+/** How long the engine keeps a peer that has gone quiet; a joined client refreshes its presence well inside it. */
+const PRESENCE_TIMEOUT_MS = 30_000;
 
 /** The collaboration on each branch being edited now, and the clients arriving at them. */
 export class Collaborations {
@@ -106,6 +109,26 @@ export class Collaborations {
         const arrival = collaboration.arrive();
         try {
             await collaboration.mergePatch(patchOf);
+        } finally {
+            arrival.leave();
+        }
+    }
+
+    /**
+     * Bring `session`, an embedder's own on branch `branch` of document `id`,
+     * level with the collaboration, both ways, as a client's join and its
+     * messages do (docs/design/tools-mcp.md). The collaboration is held for the
+     * whole of it, and not after: between two of these the session is as far
+     * behind as a client that has paused. Without `receive` it only sends the
+     * session's edits on; with it, the session also learns who is there, and
+     * forgets who has gone. Resolves with whether it took in others' edits.
+     */
+    async sync(id: string, branch: string, session: UDocSession, receive: boolean): Promise<boolean> {
+        if (this.#closing) throw new HttpFailure(503, "serverClosing", "the server is closing");
+        const collaboration = this.#collaborationOf(id, branch);
+        const arrival = collaboration.arrive();
+        try {
+            return await collaboration.sync(session, receive);
         } finally {
             arrival.leave();
         }
@@ -324,6 +347,7 @@ class Collaboration {
                     return;
                 case PRESENCE:
                     await session.mergePresence(payload);
+                    Heard.by(session).add(payload);
                     this.#sendOn(client, PRESENCE, payload);
                     return;
                 default:
@@ -346,6 +370,58 @@ class Collaboration {
         this.#sendOn(undefined, PATCH, patch);
         this.#keepLog();
         await this.#logKept();
+    }
+
+    /** Bring `session` level (see {@link Collaborations.sync}). */
+    async sync(session: UDocSession, receive: boolean): Promise<boolean> {
+        const own = await this.session;
+        let received = false;
+        let held = await session.versionVector();
+        let missing: Uint8Array;
+        try {
+            missing = await own.patchSince(held);
+        } catch (error) {
+            if (failureOf(error).code !== "behindCut") throw error;
+            // Its edits can't be sent on from behind a cut either.
+            await this.#catchUp(session, own);
+            received = true;
+            held = await session.versionVector();
+            missing = await own.patchSince(held);
+        }
+        if (receive) {
+            if (!same(held, await own.versionVector())) {
+                await session.merge(missing);
+                received ||= !same(held, await session.versionVector());
+            }
+            // What the clients sent, as each of them is sent the others', and
+            // not `own`'s presence, which holds its own selection too.
+            await Promise.all(
+                Heard.by(own)
+                    .next(session)
+                    .map((presence) => session.mergePresence(presence)),
+            );
+            await session.refreshPresence();
+        }
+
+        const reached = await own.versionVector();
+        if (same(reached, await session.versionVector())) return received;
+        // Kept before the patch that names them, as a client's are.
+        const parts = await session.opaquePartsSince(reached);
+        if (parts.byteLength > 0) await this.#store.putOpaqueParts(this.#id, parts);
+        await this.mergePatch(() => session.patchSince(reached));
+        return received;
+    }
+
+    /**
+     * Bring `session` back from behind a cut of the branch's log: through the
+     * log each cut since the version it opened at dropped, and then the current
+     * one, as an editor's catches up.
+     */
+    async #catchUp(session: UDocSession, own: UDocSession): Promise<void> {
+        const lines = new Lines(await this.#store.getVersions(this.#id), await this.#store.getBranches(this.#id));
+        const cuts = lines.cutsSince(this.#branch, (await session.baselineVersion()) ?? 0);
+        const logs = await Promise.all(cuts.map((cut) => this.#store.getVersionLog(this.#id, cut)));
+        await session.catchUp([...logs.map((log) => log!), await own.snapshot()], cuts.at(-1)!);
     }
 
     /** Settles once every merge so far is in the kept log. */
@@ -396,6 +472,55 @@ class Collaboration {
     async #logKept(): Promise<void> {
         while (this.#logWriting) await this.#logWriting;
     }
+}
+
+/**
+ * The presences a branch's clients sent within the engine's timeout, for the
+ * sessions brought level with it between messages ({@link Collaborations.sync}).
+ * Every client still there has sent its whole presence within that time. They
+ * are kept by the branch's pooled session, which outlasts a collaboration, so a
+ * last client's leaving is heard too.
+ */
+class Heard {
+    static readonly #bySession = new WeakMap<UDocSession, Heard>();
+
+    /** What `session`'s clients sent. */
+    static by(session: UDocSession): Heard {
+        let heard = Heard.#bySession.get(session);
+        if (!heard) Heard.#bySession.set(session, (heard = new Heard()));
+        return heard;
+    }
+
+    /** The presences still kept, oldest first. */
+    #kept: { at: number; presence: Uint8Array }[] = [];
+    /** How many were heard before the first one kept. */
+    #dropped = 0;
+    /** How many had been heard when each session last took them. */
+    readonly #taken = new WeakMap<UDocSession, number>();
+
+    add(presence: Uint8Array): void {
+        const now = Date.now();
+        const live = this.#kept.findIndex(({ at }) => now - at <= PRESENCE_TIMEOUT_MS);
+        const outdated = live < 0 ? this.#kept.length : live;
+        this.#kept.splice(0, outdated);
+        this.#dropped += outdated;
+        this.#kept.push({ at: now, presence });
+    }
+
+    /** The presences `session` hasn't taken yet, oldest first. */
+    next(session: UDocSession): Uint8Array[] {
+        const from = Math.max((this.#taken.get(session) ?? 0) - this.#dropped, 0);
+        this.#taken.set(session, this.#dropped + this.#kept.length);
+        return this.#kept.slice(from).map(({ presence }) => presence);
+    }
+}
+
+/**
+ * Whether two version vectors are the same bytes. The same edits may be written
+ * in another order, so `false` says only that they may differ.
+ */
+function same(one: Uint8Array, other: Uint8Array): boolean {
+    return Buffer.compare(one, other) === 0;
 }
 
 /** Send `payload` to `client` as a message of `kind`. */

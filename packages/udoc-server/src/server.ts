@@ -42,6 +42,8 @@ import { documentRoutes } from "./document.ts";
 import { serverEngine } from "./engine.ts";
 import type { Engine } from "./engine.ts";
 import { HttpFailure, LICENSE_CODES, noDocument, notFound } from "./http.ts";
+import { inProcess } from "./in-process.ts";
+import type { InProcess } from "./in-process.ts";
 import { logCutter } from "./log-cut.ts";
 import { readPackage } from "./package.ts";
 import { answerRequest, answerUpgrade, has, targetOf } from "./route.ts";
@@ -81,6 +83,7 @@ export interface UDocServerOptions extends UDocNodeOptions {
     basePath?: string;
 }
 
+/** The server: what answers its host's requests and WebSocket upgrades. */
 export interface UDocServer {
     /**
      * Answer `request` if a route has its path, for any method, and return
@@ -124,14 +127,17 @@ const KEPT_ORIGIN = "udoc-server://kept";
  * {@link DocumentStore}).
  */
 export function createUDocServer(options: UDocServerOptions): UDocServer {
-    return serverOn(serverEngine(options), options);
+    // Without the calls for its own process, which are internal.
+    const { handleRequest, handleUpgrade, close } = serverOn(serverEngine(options), options);
+    return { handleRequest, handleUpgrade, close };
 }
 
 /**
- * The server {@link createUDocServer} builds, opening each document on `udoc`:
- * the server's own engine, or a test's fake. Not exported from the package.
+ * The server {@link createUDocServer} builds, with the calls made on it in its
+ * own process, opening each document on `udoc`: the server's own engine, or a
+ * test's fake. Not exported from the package.
  */
-export function serverOn(udoc: Engine, options: UDocServerOptions): UDocServer {
+export function serverOn(udoc: Engine, options: UDocServerOptions): UDocServer & InProcess {
     const { store, authorize, basePath = "" } = options;
     const maxUploadBytes = options.maxUploadBytes ?? DEFAULT_MAX_UPLOAD_BYTES;
     const numbers = new VersionNumbers(store);
@@ -161,6 +167,7 @@ export function serverOn(udoc: Engine, options: UDocServerOptions): UDocServer {
     const upgradeRoutes = routes.filter((route) => route.upgrade !== undefined);
 
     return {
+        ...inProcess({ udoc, store, sessions, collaborations, openKept: (id, at) => reopen(udoc, store, id, at) }),
         handleRequest(request, response) {
             const target = targetOf(request, basePath);
             if (!target || !has(routes, target.path)) return false;

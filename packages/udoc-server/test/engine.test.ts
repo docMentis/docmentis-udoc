@@ -40,6 +40,16 @@ test("the server's engine is built once, as udoc-server, under the options it is
     assert.deepEqual(built, [
         { options: { license: "KEY", domain: "example.com" }, wrapper: { name: "udoc-server", version } },
     ]);
+
+    // A docMentis package built on this one names itself.
+    const wrapper = { name: "udoc-mcp", version: "1.2.3" };
+    const named: unknown[] = [];
+    serverEngine(
+        {},
+        async (_, as) => (named.push(as), { open: async () => session, openRemote: async () => session }),
+        wrapper,
+    );
+    assert.deepEqual(named, [wrapper]);
 });
 
 test("an engine that fails to build fails each open, and nothing else", async () => {

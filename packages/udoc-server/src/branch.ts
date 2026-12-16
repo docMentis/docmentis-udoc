@@ -1,9 +1,10 @@
 // One branch of one document across the server's pieces
 // (docs/design/node-branches.md): the id it goes by in a path, the key its pooled
-// session and its collaboration go by, and the version numbers its checkpoints
-// and cuts take — the document's, one at a time, whichever branch takes one.
+// session and its collaboration go by, the version numbers its checkpoints
+// and cuts take — the document's, one at a time, whichever branch takes one —
+// and the line of versions it stands at the end of.
 
-import type { DocumentStore } from "./store.ts";
+import type { DocumentStore, KeptVersion } from "./store.ts";
 
 /** The ids this server mints for a document or a branch — `randomUUID`'s. */
 export const MINTED_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/;
@@ -51,5 +52,45 @@ export class VersionNumbers {
         };
         keeping.then(forget, forget);
         return keeping;
+    }
+}
+
+/** A document's lines of versions: each branch's head, and each version's ancestry back to `v0`. */
+export class Lines {
+    readonly #versions: Map<number, KeptVersion>;
+    readonly #heads = new Map<string, number>();
+
+    constructor(versions: KeptVersion[], branches: { branch: string; base?: number }[]) {
+        this.#versions = new Map(versions.map((version) => [version.version, version]));
+        for (const { branch, base } of branches) if (base !== undefined) this.#heads.set(branch, base);
+        for (const { version, branch } of versions) this.#heads.set(branch, version);
+    }
+
+    /** Branch `branch`'s head and its ancestry, newest first. */
+    line(branch: string): number[] {
+        const line: number[] = [];
+        for (
+            let version = this.#heads.get(branch);
+            version !== undefined;
+            version = this.#versions.get(version)?.parent
+        ) {
+            line.push(version);
+        }
+        return line;
+    }
+
+    /** The latest version both branches' lines hold: where both start from. */
+    mergeBase(source: string, target: string): number {
+        const inTarget = new Set(this.line(target));
+        return this.line(source).find((version) => inTarget.has(version)) ?? 0;
+    }
+
+    /** The cuts in branch `branch`'s line after version `base`, oldest first. */
+    cutsSince(branch: string, base: number): number[] {
+        const line = this.line(branch);
+        return line
+            .slice(0, line.indexOf(base) < 0 ? line.length : line.indexOf(base))
+            .filter((version) => this.#versions.get(version)?.cut)
+            .reverse();
     }
 }

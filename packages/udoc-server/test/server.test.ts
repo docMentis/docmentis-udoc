@@ -44,7 +44,7 @@ import type {
 import type { Access, Authorization } from "../src/authorize.ts";
 import type { Engine } from "../src/engine.ts";
 import { ownOriginWrites } from "../src/own-origin.ts";
-import { serverOn } from "../src/server.ts";
+import { createUDocServer, serverOn } from "../src/server.ts";
 import type { UDocServerOptions } from "../src/server.ts";
 import { DirectoryDocumentStore } from "../src/store.ts";
 import { IMAGE_BLOB, PEER, checkpointEntries, packageZip } from "./package-zip.ts";
@@ -219,8 +219,18 @@ class FakeSession {
         this.catchUps.push({ logs: logs.map(text), version });
         for (const log of logs) await this.merge(log);
     }
+    /** The version it opened at, or last caught up to. */
+    baseline: number | undefined;
+    async baselineVersion(): Promise<number | undefined> {
+        return this.baseline;
+    }
     async versionVector(): Promise<Uint8Array> {
         return this.snapshot();
+    }
+    /** The opaque parts its own edits brought, for a peer lacking any edit. */
+    brought: Uint8Array = new Uint8Array();
+    async opaquePartsSince(): Promise<Uint8Array> {
+        return this.brought;
     }
     async patchSince(peer: Uint8Array): Promise<Uint8Array> {
         if (text(peer).includes("behind")) throw new UDocError("behindCut", "this peer is behind the log's cut");
@@ -240,6 +250,13 @@ class FakeSession {
     }
     async mergePresence(presence: Uint8Array): Promise<void> {
         Object.assign(this.peers, JSON.parse(text(presence)));
+        this.presencesMerged++;
+    }
+    presencesMerged = 0;
+    /** How many times it dropped the peers gone quiet. */
+    refreshes = 0;
+    async refreshPresence(): Promise<void> {
+        this.refreshes++;
     }
     async close(): Promise<void> {
         this.isClosed = true;
@@ -369,7 +386,7 @@ async function serve(
         fetch(base + path, { method, ...(body !== undefined ? { body } : {}), ...(headers ? { headers } : {}) });
     const upload = async (body = "pdf") =>
         ((await (await request("POST", "/documents", body)).json()) as { id: string }).id;
-    return { udoc, origin, base, request, upload, close };
+    return { server, udoc, origin, base, request, upload, close };
 }
 
 /** A collaboration message's kinds (docs/design/node-collaboration.md, docs/design/core-editor-opaque-part.md). */
@@ -1259,6 +1276,149 @@ test("a client behind the log's cut is closed to catch up", async (t) => {
     const behind = await collaborator(t, base, id);
     behind.send(JOIN, '["behind"]');
     assert.deepEqual(await behind.closed, { code: 4003, reason: "this peer is behind the log's cut" });
+});
+
+test("in its own process, a file is imported, and a session over the package is synced with its clients both ways", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const { server, udoc, base, request } = await serve(t, directory, {}, new FakeUDoc());
+    const id = await server.import(bytesOf("pdf"));
+    assert.equal(udoc.opened[0]!.session.isClosed, true, "the file is opened once, to import it");
+    assert.equal(await (await request("GET", `/documents/${id}/original`)).text(), "pdf");
+
+    const agent = await server.open(id);
+    const own = agent as unknown as FakeSession;
+    assert.deepEqual(
+        udoc.opened.map((open) => open.bytes),
+        ["pdf", keptUrl(id)],
+        "its own session opens the package",
+    );
+    own.edits.add("agent 1");
+    const alex = await collaborator(t, base, id);
+    alex.send(JOIN, "[]");
+    await until(() => alex.received.length === 2);
+    alex.send(PRESENCE, '{"alex":"page 1"}');
+    alex.send(PATCH, '["alex 1"]');
+    await until(async () => (await kept(directory, id))[LOG] === '["alex 1"]');
+
+    // Only sending, it stays where it was read.
+    assert.equal(await server.sync(agent, id, { receive: false }), false);
+    assert.deepEqual([...own.edits], ["agent 1"]);
+    assert.equal(await server.sync(agent, id), true);
+    assert.deepEqual([...own.edits].sort(), ["agent 1", "alex 1"]);
+    assert.equal(await server.sync(agent, id), false);
+    assert.deepEqual(own.peers, { alex: "page 1" });
+    // Sent on, and in the log by the time it resolves.
+    assert.equal((await kept(directory, id))[LOG], '["alex 1","agent 1"]');
+    await until(() => alex.received.length >= 3);
+    assert.deepEqual(alex.received[2], [PATCH, '["agent 1"]']);
+
+    // Its opaque parts are kept before the patch that names them.
+    own.brought = await packageZip({ "parts/image_0-3b.json": "the agent's", "opaque_parts.json": "[]" });
+    own.edits.add("agent inserts a picture");
+    await server.sync(agent, id);
+    const image = await request("GET", `/documents/${id}/package/images/0-3b`);
+    assert.equal(text(inflateRawSync(new Uint8Array(await image.arrayBuffer()))), "the agent's");
+
+    const other = await server.open(id);
+    assert.deepEqual([...(other as unknown as FakeSession).edits], ["alex 1", "agent 1", "agent inserts a picture"]);
+
+    await server.delete(id);
+    assert.equal((await alex.closed).code, 4000);
+    await assert.rejects(server.sync(agent, id), { code: "notFound" });
+    await assert.rejects(server.open(id), { code: "notFound" });
+    await assert.rejects(server.delete(id), { code: "notFound" });
+});
+
+test("a session in the server's process hears the clients' presence as a client does, and never the server's own", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const { server, udoc, base } = await serve(t, directory, {}, new FakeUDoc());
+    const id = await server.import(bytesOf("pdf"));
+    const agent = await server.open(id);
+    const own = agent as unknown as FakeSession;
+    const alex = await collaborator(t, base, id);
+    alex.send(JOIN, "[]");
+    await until(() => alex.received.length === 2);
+    // The engine gives every session a selection of its own.
+    const pooled = udoc.opened.at(-1)!.session;
+    assert.notEqual(pooled, own);
+    pooled.peers["the server"] = "A1";
+
+    alex.send(PRESENCE, '{"alex":"page 1"}');
+    alex.send(PRESENCE, '{"alex":"page 2"}');
+    await until(() => pooled.presencesMerged === 2);
+    await server.sync(agent, id, { receive: false });
+    assert.deepEqual([own.peers, own.refreshes], [{}, 0]);
+    await server.sync(agent, id);
+    assert.deepEqual(own.peers, { alex: "page 2" });
+    // Each is taken once, and who went quiet is dropped every time.
+    await server.sync(agent, id);
+    assert.deepEqual([own.presencesMerged, own.refreshes], [2, 2]);
+
+    // The last client's leaving is heard once its collaboration is over.
+    alex.send(PRESENCE, '{"alex":null}');
+    await until(() => pooled.presencesMerged === 3);
+    alex.socket.close();
+    await alex.closed;
+    await server.sync(agent, id);
+    assert.deepEqual(own.peers, { alex: null });
+
+    // What is older than the engine keeps a peer for is let go.
+    const late = (await server.open(id)) as unknown as FakeSession;
+    t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 31_000 });
+    const robin = await collaborator(t, base, id);
+    robin.send(JOIN, "[]");
+    robin.send(PRESENCE, '{"robin":"page 3"}');
+    await until(() => pooled.presencesMerged === 4);
+    await server.sync(late as unknown as typeof agent, id);
+    assert.deepEqual([late.peers, late.presencesMerged], [{ robin: "page 3" }, 1]);
+});
+
+test("an import in its own process refuses as the engine does, and keeps nothing", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const { server, udoc } = await serve(t, directory);
+    await assert.rejects(server.import(bytesOf("locked")), { code: "passwordRequired" });
+    await assert.rejects(server.import(bytesOf("locked"), { password: "sesame" }), { code: "passwordRequired" });
+    await assert.rejects(server.import(bytesOf("PK")), { code: "invalidRequest" });
+    await assert.rejects(server.import(bytesOf("nothing")), { code: "unsupported" });
+    await assert.rejects(server.import(bytesOf("refuse")), { code: "permitRefused" });
+    assert.deepEqual(await readdir(directory), []);
+    assert.ok(udoc.opened.every(({ session }) => session.isClosed));
+
+    const id = await server.import(bytesOf("locked"), { password: PASSWORD });
+    assert.equal(text((await new DirectoryDocumentStore(directory).getOriginal(id))!.bytes), "locked");
+    await server.import(bytesOf("nothing"), { format: "pdf" });
+    assert.equal(udoc.opened.at(-1)!.format, "pdf");
+});
+
+test("a session synced in its own process catches up from behind the log's cut", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const { server, udoc } = await serve(t, directory, { sessionTimeoutMs: 20, cutMinSavedBytes: 100 });
+    const id = await server.import(bytesOf("pdf"));
+    const agent = await server.open(id);
+    const own = agent as unknown as FakeSession;
+    own.edits.add("agent 1");
+    await server.sync(agent, id);
+    const pooled = udoc.opened.at(-1)!.session;
+    pooled.logCutSaves = 1000;
+    await until(() => pooled.isClosed);
+    assert.deepEqual(await cutsOf(directory, id), [1]);
+
+    own.edits.add("behind");
+    const catchUp = own.catchUp.bind(own);
+    own.catchUp = async (logs, version) => {
+        own.edits.delete("behind");
+        own.edits.add("agent 2");
+        await catchUp(logs, version);
+    };
+    await server.sync(agent, id);
+    assert.deepEqual(own.catchUps, [{ logs: ['["agent 1","cut 1"]', '["cut 1"]'], version: 1 }]);
+    assert.ok((await kept(directory, id))[LOG]!.includes("agent 2"));
+});
+
+test("an embedder's server has no calls but those that answer its host", async (t) => {
+    const server = createUDocServer({ store: new DirectoryDocumentStore(await temporaryDirectory(t)) });
+    t.after(() => server.close());
+    assert.deepEqual(Object.keys(server).sort(), ["close", "handleRequest", "handleUpgrade"]);
 });
 
 /** An id this server could have minted, for a document it doesn't keep. */

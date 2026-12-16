@@ -20,18 +20,20 @@ import type {
     UDocSession,
 } from "@docmentis/udoc-node";
 
-import { BRANCH_ID, MINTED_ID, branchKey } from "./branch.ts";
+import { BRANCH_ID, Lines, MINTED_ID, branchKey } from "./branch.ts";
 import type { VersionNumbers } from "./branch.ts";
 import type { Collaborations } from "./collaboration.ts";
 import type { Engine } from "./engine.ts";
 import { HttpFailure, bytes, failureOf, json, noContent, noDocument, notFound } from "./http.ts";
 import type { Reply, Upgrade } from "./http.ts";
+import { importDocument } from "./import.ts";
+import { forget } from "./in-process.ts";
 import { readPackage } from "./package.ts";
 import { route } from "./route.ts";
 import type { Asks, Handler, Params, RouteOptions, RouteRequest, ServedRoute, UpgradeHandler } from "./route.ts";
 import type { SessionPool } from "./session-pool.ts";
 import { MAIN_BRANCH } from "./store.ts";
-import type { At, DocumentStore, KeptDocument, KeptVersion } from "./store.ts";
+import type { At, DocumentStore, KeptVersion } from "./store.ts";
 
 export interface DocumentRoutesOptions {
     /** Opens each upload. */
@@ -106,7 +108,7 @@ export function documentRoutes({
     const merging = new Map<string, Promise<void>>();
 
     return [
-        served("POST", "/documents", createsDocument, importDocument),
+        served("POST", "/documents", createsDocument, upload),
         served("DELETE", "/documents/:id", deletesDocument, deleteDocument),
         served("GET", "/documents/:id/original", readsDocument, original),
         served("GET", "/documents/:id/branches", readsDocument, branchList),
@@ -196,36 +198,25 @@ export function documentRoutes({
      * owner password. It is asked for here alone: the package the document is
      * kept as reopens without it, and the password itself is not kept.
      */
-    async function importDocument({ query, incoming }: RouteRequest): Promise<Reply> {
+    async function upload({ query, incoming }: RouteRequest): Promise<Reply> {
         const format = openFormatOf(query.get("format"));
         const delimiter = query.get("delimiter") ?? undefined;
         const password = passwordOf(incoming);
         const uploaded = await readBody(incoming, maxUploadBytes);
-        const session = await openUpload(uploaded, format, delimiter, password);
-        const created = randomUUID();
-        try {
-            await store.put(created, await keptDocumentOf(session, uploaded));
-        } finally {
-            // Opened from the upload's bytes, it could load no opaque part an
-            // edit adds to the document, so a session over what is kept is
-            // opened when a request needs one (docs/design/core-editor-opaque-part.md).
-            await session.close();
-        }
+        const created = await importDocument({ udoc, store }, uploaded, {
+            ...(format !== undefined && { format }),
+            ...(delimiter !== undefined && { delimiter }),
+            ...(password !== undefined && { password }),
+        }).catch((error: unknown) => {
+            if (!(error instanceof HttpFailure) || error.code !== "passwordRequired") throw error;
+            throw new HttpFailure(error.status, error.code, `${error.message}: send it in ${PASSWORD_HEADER}`);
+        });
         return json(201, { id: created });
     }
 
     /** Close every branch of the document and forget it; `204`. */
     async function deleteDocument({ params }: RouteRequest): Promise<Reply> {
-        const id = documentId(params);
-        const branches = await store.getBranches(id);
-        // Forgotten before its sessions close, so no request in between
-        // can reopen what is being deleted.
-        const kept = await store.delete(id);
-        for (const { branch } of branches) {
-            collaborations.end(id, branch, "the document was deleted");
-            await sessions.close(branchKey(id, branch));
-        }
-        if (!kept) throw noDocument(id);
+        await forget(documentId(params), { store, sessions, collaborations });
         return noContent();
     }
 
@@ -485,14 +476,7 @@ export function documentRoutes({
         } finally {
             await filled.close();
         }
-        const session = await openUpload(saved.bytes, saved.format, undefined, undefined);
-        const created = randomUUID();
-        try {
-            await store.put(created, await keptDocumentOf(session, saved.bytes));
-        } finally {
-            await session.close();
-        }
-        return json(201, { id: created });
+        return json(201, { id: await importDocument({ udoc, store }, saved.bytes, { format: saved.format }) });
     }
 
     /**
@@ -629,36 +613,6 @@ export function documentRoutes({
     function keyOf(params: Params): string {
         return branchKey(documentId(params), params.branch ?? MAIN_BRANCH);
     }
-
-    /**
-     * Open an upload — the one open that mints the document's ids — a CSV split
-     * by `delimiter` if one is given, unlocked with `password` if it needs one.
-     */
-    async function openUpload(
-        uploaded: Uint8Array,
-        format: FileFormat | undefined,
-        delimiter: string | undefined,
-        password: string | undefined,
-    ): Promise<UDocSession> {
-        const session = await udoc.open(uploaded, {
-            ...(format !== undefined && { format }),
-            ...(delimiter !== undefined && { delimiter }),
-        });
-        // A package's ids were minted by whatever imported it, and it has no
-        // original to keep: it is a document already imported, not one to import.
-        if (session.fromPackage) {
-            await session.close();
-            throw new HttpFailure(422, "cannotImportPackage", "a udoc package is not a document to import");
-        }
-        if (session.needsPassword) {
-            const refusal = await unlock(session, password);
-            if (refusal) {
-                await session.close();
-                throw refusal;
-            }
-        }
-        return session;
-    }
 }
 
 interface ServedRouteOptions extends RouteOptions {
@@ -699,69 +653,6 @@ function mergeSource({ query }: RouteRequest): string {
         throw new HttpFailure(400, "invalidRequest", "name the branch to merge from in ?from=");
     }
     return source;
-}
-
-/**
- * What is kept of `session`'s document, just imported from `uploaded`: the
- * upload itself, and its first checkpoint, `v0`, a flat baseline.
- */
-async function keptDocumentOf(session: UDocSession, uploaded: Uint8Array): Promise<KeptDocument> {
-    // Imported from a file, not opened from a package, so the format is known.
-    const original = { bytes: uploaded, format: session.sourceFormat! };
-    return { original, checkpoint: await session.saveToPackage() };
-}
-
-/** A document's lines of versions: each branch's head, and each version's ancestry back to `v0`. */
-class Lines {
-    readonly #versions: Map<number, KeptVersion>;
-    readonly #heads = new Map<string, number>();
-
-    constructor(versions: KeptVersion[], branches: { branch: string; base?: number }[]) {
-        this.#versions = new Map(versions.map((version) => [version.version, version]));
-        for (const { branch, base } of branches) if (base !== undefined) this.#heads.set(branch, base);
-        for (const { version, branch } of versions) this.#heads.set(branch, version);
-    }
-
-    /** Branch `branch`'s head and its ancestry, newest first. */
-    line(branch: string): number[] {
-        const line: number[] = [];
-        for (
-            let version = this.#heads.get(branch);
-            version !== undefined;
-            version = this.#versions.get(version)?.parent
-        ) {
-            line.push(version);
-        }
-        return line;
-    }
-
-    /** The latest version both branches' lines hold: where both start from. */
-    mergeBase(source: string, target: string): number {
-        const inTarget = new Set(this.line(target));
-        return this.line(source).find((version) => inTarget.has(version)) ?? 0;
-    }
-
-    /** The cuts in branch `branch`'s line after version `base`, oldest first. */
-    cutsSince(branch: string, base: number): number[] {
-        const line = this.line(branch);
-        return line
-            .slice(0, line.indexOf(base) < 0 ? line.length : line.indexOf(base))
-            .filter((version) => this.#versions.get(version)?.cut)
-            .reverse();
-    }
-}
-
-/** Why `session`, an upload that needs a password, doesn't open with `password`; null once it does. */
-async function unlock(session: UDocSession, password: string | undefined): Promise<HttpFailure | null> {
-    if (password === undefined) {
-        return new HttpFailure(422, "passwordRequired", `the document needs a password: send it in ${PASSWORD_HEADER}`);
-    }
-    try {
-        if (await session.authenticate(password)) return null;
-        return new HttpFailure(422, "incorrectPassword", "the password sent doesn't open the document");
-    } catch (error) {
-        return failureOf(error);
-    }
 }
 
 /** The strategy a copy as `format` saves by: the one `value` names, else none, for the engine's; none for a udoc copy. */
