@@ -4629,6 +4629,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         settleFrame = null;
         resizeCover.destroy();
         guideBands.destroy();
+        textInput.destroy();
         for (const off of cleanups) off();
         cleanups.length = 0;
         overlay.clear();

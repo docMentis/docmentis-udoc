@@ -100,6 +100,12 @@ listed once, by package. Its major and minor version are those of the
   view there isn't. `setSheetView()` took it as `"normal"`, and the others kept
   it, so `presentationView` and `wordprocessingView` then read a view that
   doesn't exist.
+- In an iframe, the viewer and the editor no longer take the keyboard from the
+  page around them. With text or a cell selected, or in edit mode, a click
+  into a field of that page went nowhere, as the document took the keyboard
+  back at once. The same went for an iframe beside the viewer, such as a
+  support chat's. An editor opened in an iframe now has the keyboard once
+  it's clicked, or the page focuses the iframe.
 
 ### udoc-node, udoc-cli and udoc-server
 

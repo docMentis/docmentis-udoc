@@ -170,9 +170,16 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
 
     /** Whether this field may (re)take the keyboard: it holds it already, or
      *  nothing else editable does — never steal from a real text control, from
-     *  a list a form field's items are picked from, or from a list whose arrow
-     *  keys pick its items, as the thumbnails' do. */
+     *  a list a form field's items are picked from, from a list whose arrow
+     *  keys pick its items, as the thumbnails' do, or from another frame: one
+     *  in this page, or in a page that embeds this one, the page around it. A
+     *  press on the document brings the keyboard into this frame, and that page
+     *  may hand it over ({@link onWindowFocus}). */
     function mayTakeKeyboard(): boolean {
+        // Focusing a field takes the keyboard out of whichever frame has it, so
+        // this comes before the field being this document's active element,
+        // which it stays while the keyboard is elsewhere.
+        if (window.parent !== window && !document.hasFocus()) return false;
         const active = document.activeElement;
         if (active === el) return true;
         if (!(active instanceof HTMLElement)) return true;
@@ -180,6 +187,7 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
             active.tagName === "INPUT" ||
             active.tagName === "TEXTAREA" ||
             active.tagName === "SELECT" ||
+            active.tagName === "IFRAME" ||
             active.isContentEditable ||
             active.getAttribute("role") === "listbox";
         return !editable;
@@ -191,6 +199,20 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
     function reclaim(): void {
         if (mayTakeKeyboard()) el.focus({ preventScroll: true });
     }
+
+    /** The keyboard came into this window. Where it was wanted while another
+     *  frame had it, the field never became the one the window gives it to, so it
+     *  takes it now, unless a control has it: a page that embeds this one hands
+     *  it over by focusing the frame. */
+    function onWindowFocus(): void {
+        requestAnimationFrame(() => {
+            const active = document.activeElement;
+            const unclaimed =
+                active === null || active === document.body || el.parentElement?.contains(active) === true;
+            if (focused && unclaimed) reclaim();
+        });
+    }
+    window.addEventListener("focus", onWindowFocus);
 
     /**
      * Take or release the keyboard for the whole of edit mode. While focused,
@@ -248,5 +270,10 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
         el.style.height = `${Math.max(1, rect.height)}px`;
     }
 
-    return { el, setFocused, setEditingText, setTypingBegins, focus: reclaim, holdsKeyboard, setPosition };
+    function destroy(): void {
+        focused = false;
+        window.removeEventListener("focus", onWindowFocus);
+    }
+
+    return { el, setFocused, setEditingText, setTypingBegins, focus: reclaim, holdsKeyboard, setPosition, destroy };
 }
