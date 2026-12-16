@@ -1,0 +1,297 @@
+# Tools MCP App
+
+The document an agent works on, shown to the person in the chat: an
+[MCP App](https://github.com/modelcontextprotocol/ext-apps) that
+[`@docmentis/udoc-mcp`](tools-mcp.md) serves. It is udoc-editor, joined to the
+document the agent edits.
+
+Status: built, for the stdio server. `npm run e2e -- mcp-app` runs it in
+headless Chrome, in an iframe under the policy Claude gives an app and under
+the spec's default, with the SDK's `AppBridge`, a real MCP client and the real
+server. It was first tried in Claude Desktop on 2026-12-15 as a viewer, with no
+editing, and not yet in another client. The sandboxes of Claude Desktop, VS Code and ChatGPT were
+measured on 2026-12-10, with a probe kept outside the repo.
+
+An MCP App is a `ui://` resource of HTML, `text/html;profile=mcp-app`, that a
+tool names in `_meta.ui.resourceUri`. The client shows it in a sandboxed iframe
+beside the tool's result, and it talks to the client and the server over
+`postMessage`.
+
+## One view of a document
+
+`open_document`, `create_document` and `show_document` name the app.
+`edit_document` doesn't: Claude mounts the app again for each call of a tool
+that names it, so a deck made in forty edits would be forty viewers. The view
+that opened with the document follows the edits instead.
+
+`show_document` brings the view back once the conversation has moved on from
+it, at a page, or a sheet and its cells, where the agent wants the person to
+look. That mounts the app again too, so a document's view is its latest: the
+server numbers the views, gives each its number in the result's
+`_meta["docmentis/view"]`, which no model reads, and tells an older one it's
+`superseded`. That one puts its viewer away, says "Shown again below." and asks
+the client to take it down (`ui/notifications/request-teardown`). A client may
+ignore that, and Claude's documentation doesn't say what it does.
+
+An agent that isn't told the person sees the document shows it twice. Asked to
+open one again, Claude called `open_document`, which says little of a document
+already open, then `show_document`, and the person had two views. So the result
+of each call that shows a document says that it does, and not to show it again
+for the same request.
+
+Claude opens the panel beside the conversation by itself only until the person
+closes it. After that a view stays in the conversation, where its call is,
+until they open one with its button for more room, or reload
+([display modes](https://claude.com/docs/connectors/building/mcp-apps/display-modes)).
+The result tells the agent that too, for it to say where to look.
+
+A client that doesn't show apps is listed neither the app's own tools nor the
+resource, and its `show_document` gives [a link](tools-mcp-link.md) instead. It
+says whether it does with the extension `io.modelcontextprotocol/ui`, in each
+request since 2026-07-28 and once, in `initialize`, before. So the list answers
+the request, as the protocol asks, never what was called before.
+
+## Following the agent
+
+The app calls five tools that only an app is given (`visibility: ["app"]`),
+which answer in `structuredContent`; `src/protocol.ts` is their types.
+
+- `view_document` says where to join the document, for [the editor](#the-editor).
+  `packed`, for a view that can't, it gives the document's udoc package, a
+  checkpoint. Not its file: a patch only goes on a copy that shares the
+  document's history. Nor a flat package, which doesn't say which edits it
+  holds, so the view would ask for those again and show them twice. The app
+  opens it under no name, as one named `.csv` or `.txt` is read as that.
+- `view_changes` waits until something has changed since the state the view has,
+  or 25 seconds, and gives the edits its version vector lacks as a patch, the
+  content of the pictures they put in, the document's name, where the last edit
+  was, and which edits the file holds. An editor that's joined gets the same
+  edits over its own connection, and merges the patch all the same: it's how the
+  app knows they're in before it goes to them.
+- `view_save` saves the document to its file.
+- `view_page` gives a page as a picture.
+- `view_bytes` gives the rest of what one answer couldn't carry.
+
+Claude limits an app's call to 45 seconds, hence the 25, and to 100,000
+characters, so bytes go 72,000 to a call. Four calls at once bring a 172-page
+PDF in about three seconds.
+
+The view goes to each edit. An edit moves no one's selection, so where it was
+comes from the tool's own input and answer (`place.ts`): a slide by the id in
+its path, cells by their sheet and range, a page by the number the answer gives
+after the edit. Once the person scrolls, clicks or types in it, the view stays
+where they are, and offers "Go to the last edit".
+
+Once the document is closed, the view keeps showing it, and says so. One that
+missed the last edits, or opens late, shows the file as it was saved. A handle
+from before the server started again, or of a document whose engine crashed, is
+`gone`: the view says to ask for the document again.
+
+## The editor
+
+The app is udoc-editor, joined to the document's collaboration at
+[the server's udoc-server](tools-mcp.md#on-udoc-server). It's meant to be the
+same for a server on the person's computer and a remote one.
+
+- **Opening.** `view_document` gives the document's URLs at udoc-server. The app
+  opens it with `openRemote`, then calls `joinRemoteCollaboration`. Edits go
+  both ways over that WebSocket.
+- **Modes.** It opens in view mode and goes to each of the agent's edits. The
+  person switches to edit or review. Once they've clicked or typed, it stays
+  where they are and offers the last edit.
+- **Saving.** A button, and Cmd+S or Ctrl+S. It takes in what's still being typed
+  into a cell. A new document has no file, so the app tells the person to ask in
+  the chat to have it saved. Where the file has changed since it was opened, it
+  says so, and the button becomes "Replace the file".
+- **Closing.** The view then opens the file as it was saved, to read.
+- **Slides go by id.** The person may have put in slides the agent hasn't read
+  of, so the number it would go to is looked up in the editor's own copy.
+
+Where the page can't reach udoc-server, the app follows the agent on a copy
+(`view_document` with `packed`), for the person to watch and not edit; and where
+it can't run the engine, it shows the pictures. Editing isn't carried over the
+app's tools, which would be a second way to collaborate, to build and to keep
+right.
+
+### Reaching a local server
+
+The page needs HTTP and a WebSocket to `127.0.0.1`, from the client's origin.
+Measured on 2026-12-15 with a test server on a port declared in
+`connectDomains`:
+
+| Client                        | Result                                                        |
+| ----------------------------- | ------------------------------------------------------------- |
+| Claude Desktop, on Chrome 156 | all worked: HTTP, a preflight, a `blob:` worker, a WebSocket  |
+| Chrome 159                    | blocked: Local Network Access, unless the frame is allowed it |
+| VS Code, ChatGPT, claude.ai   | not measured                                                  |
+
+10 MB took 73 ms in Claude Desktop. A remote server isn't on the local network,
+so only `connectDomains` stands in its way, though that hasn't been tried
+against one.
+
+## What the person points at
+
+Where they are and what they've selected go to the model through
+`ui/update-model-context`, 0.4 seconds after they're still: what
+`get_editor_state` says of the editor it shares, read in the app's viewer. So
+"make this shorter" reaches the agent with the ids and the offsets its tools
+take ([Tools Selection](tools-selection.md)).
+
+They say that in the chat's own text box, so the view gives up the keyboard when
+they click there, and takes it neither for an edit nor for a document that
+opens as they type. Focusing a field in an iframe takes the keyboard from the
+page around it, so udoc-ui's hidden text field, which holds it while something
+is selected, focuses itself only while its own frame has it.
+
+## The first picture, and the fallback
+
+Starting the engine takes a few seconds, so the server renders the first page
+and the app shows it at once. The editor takes its place.
+
+Where the engine can't start, the pictures stay: each page as a PNG, rendered
+as it scrolls into view and again after an edit, and a workbook as a picture of
+each sheet. They go in as `data:` URLs, the one kind the spec's default policy
+allows.
+
+That policy allows no engine, and no client follows it, but none documents what
+it does instead. The spec's fixes are stuck: WebAssembly in
+[#605](https://github.com/modelcontextprotocol/ext-apps/issues/605) and
+[PR #667](https://github.com/modelcontextprotocol/ext-apps/pull/667), waiting
+for review since May; workers in
+[#566](https://github.com/modelcontextprotocol/ext-apps/issues/566), a
+`workerDomains` field no one has answered since March; and
+[#669](https://github.com/modelcontextprotocol/ext-apps/issues/669) holds CSP
+changes until there's a process for breaking ones. VS Code's `blob:` holds only
+while it doesn't check `resourceDomains`.
+
+## The page
+
+`scripts/build-app.mjs` bundles `src/app/` with esbuild into one
+`dist/app.html`, 3.5 MB: the editor and its worker's code, without the media
+player, and without the service that editors in one page collaborate through.
+The notices of the other packages in it go in `dist/THIRD-PARTY-NOTICES.md`.
+The engine, 43 MB, loads from the server on the person's computer, or where
+that can't be reached, from jsDelivr. A view keeps to the one it began with: the
+two may be different builds.
+
+It asks to be shown `fullscreen`, which in Claude is the panel beside the
+conversation. In the conversation it's 560 pixels tall, with a button for more
+room. It takes the client's theme, colors and fonts.
+
+## The declaration
+
+One declaration works on all three clients measured:
+
+```json
+"csp": {
+  "connectDomains": ["https://cdn.jsdelivr.net", "https://www.docmentis.com"],
+  "resourceDomains": ["https://cdn.jsdelivr.net", "blob:"]
+}
+```
+
+The server on the person's computer adds its own address to `connectDomains`,
+over HTTP and as a WebSocket. jsDelivr serves the engine where that can't be
+reached, `www.docmentis.com` the permit. Google Fonts
+(`https://fonts.googleapis.com`, `https://fonts.gstatic.com`) go in both, as
+the viewer loads web fonts from there. `blob:` is for VS Code; Claude and
+ChatGPT allow it already.
+
+## The clients' sandboxes
+
+The engine asks two things of the iframe's Content Security Policy that a
+server can't: compiling WebAssembly (`'wasm-unsafe-eval'` or `'unsafe-eval'`
+in `script-src`) and starting its `blob:` render worker (`worker-src`, which
+falls back to `script-src`). `_meta.ui.csp` lists only domains
+(`connectDomains`, `resourceDomains`, `frameDomains`, `baseUriDomains`), and
+the spec's default policy, `script-src 'self' 'unsafe-inline'` with no
+network, allows neither.
+
+The clients are looser than the spec. Measured with the published 0.9.0 viewer
+opening a one-page PDF:
+
+| Client         | WebAssembly | `blob:` worker    | Viewer                                   | App's origin                                                 |
+| -------------- | ----------- | ----------------- | ---------------------------------------- | ------------------------------------------------------------ |
+| Claude Desktop | yes         | yes               | opened in 1–3 s                          | `https://{hash}.claudemcpcontent.com`                        |
+| VS Code 1.149  | yes         | if `blob:` listed | opened in 4 s with `blob:`, hung without | `vscode-webview://{id}`                                      |
+| ChatGPT web    | yes         | yes               | opened in 0.7–1.5 s                      | `https://mcp-endpoint-{hash}.web-sandbox.oaiusercontent.com` |
+| spec default   | no          | no                | blocked                                  |                                                              |
+
+- **Claude** put `'unsafe-eval'`, `blob:` and `data:` in `script-src`, set
+  `worker-src 'self' blob:`, and added the declared domains. The app loads
+  from a URL marked `stable-origin=true`, and every app in a conversation got
+  the same origin. Claude's docs give a fixed `_meta.ui.domain` to remote
+  servers only.
+- **VS Code** applied `script-src 'self' 'unsafe-inline' 'unsafe-eval'` with
+  `resourceDomains` copied in unchecked, and no `worker-src`. A worker falls
+  back to `script-src`, so `blob:` in `resourceDomains` is what starts it.
+- **ChatGPT** put `'wasm-unsafe-eval'`, `'unsafe-eval'` and `blob:` in
+  `script-src`, set `worker-src blob:`, and allowed no network beyond what was
+  declared. The standard bridge connected, so ChatGPT's own `window.openai`
+  isn't needed. A custom MCP server is added on chatgpt.com, not in the
+  desktop app.
+- With nothing declared, each client blocked the network, and `create` rejected
+  with "Failed to fetch". `localStorage` and IndexedDB worked on all three.
+
+Not measured: claude.ai, Cursor, and Claude Desktop in a second conversation,
+which would show whether a local server's origin stays the same.
+
+## Licensing
+
+The browser engine checks a license against the page's hostname, and the app
+runs on the client's sandbox origin: a different one on each client, with a
+hash neither ours to choose nor to predict, except through Claude's
+`_meta.ui.domain` for a remote server. So the app's editor runs as free usage,
+which worked on all three, and opening a document there is authorized and
+reported as any free use is.
+
+A license that has usage reporting turned off covers the server, not the app.
+There the app starts no engine and shows the server's pictures, so nothing is
+reported that the person was told wouldn't be.
+
+A paid license needs a domain list that covers origins like these, which is a
+licensing decision.
+
+Following the agent, and editing beside it, take the license's `collaboration`
+feature on the server. Without it the view is pictures.
+
+## Fixes in udoc-ui
+
+The probe found two faults, which mattered outside MCP too, and both are
+fixed:
+
+- **An empty license domain in a `srcdoc` frame.** The domain was
+  `location.hostname`, which is `""` in a `srcdoc` iframe, so `open` failed
+  with "permit issued for '127.0.0.1', not ''". None of the three clients loads
+  an app that way, but a page that embeds the viewer can. It falls back now
+  to the host of the origin the frame shares with its parent. A sandbox
+  without `allow-same-origin` has no domain at all, and still can't open.
+- **`create` never settled when the policy blocked its worker**, seen locally
+  and in VS Code without `blob:`: the worker's error rejected the first wasm
+  candidate, and the next went to a worker that would never answer. A worker
+  that never starts now rejects every request, and `create` rejects as
+  `unsupported` in a few seconds, saying the policy must allow `blob:`
+  workers.
+
+## How it was measured
+
+A probe server had three tools showing one app under three declarations:
+none, the domains above, and the domains with `blob:`. The app tried each
+thing in turn: WebAssembly on the main thread; `blob:` classic and module
+workers compiling WebAssembly with an OffscreenCanvas; a `data:` worker;
+storage; fetches to jsDelivr and docmentis.com; `import()` from jsDelivr;
+`UDocViewer.create`; and opening a one-page PDF. It took the policy the client
+applied from `securitypolicyviolation` events' `originalPolicy`, and reported
+to an app-only tool that wrote the results to disk. Locally, the SDK's
+`AppBridge` in headless Chrome stood in for a client, under the spec's
+policy and looser ones. A new client, or a client's new release, is measured
+again the same way.
+
+## Open questions
+
+- **The app's origins** in a paid license's domain list.
+- **A local server's port.** Each copy of the server has its own, and the page
+  has to declare it. A client that keeps the page after the server starts again
+  would hold the old one. Whether `http://127.0.0.1:*` is allowed in
+  `connectDomains` isn't measured.
+- **The wait on `view_changes`** holds a call open for 25 seconds at a time,
+  which a remote server with many views may want to replace.

@@ -1,27 +1,28 @@
 # Tools MCP
 
 How an agent outside docMentis reaches udoc-tools: an MCP server that opens a
-document and offers its tools, and an MCP App that shows the document in the
-chat as the agent works on it. What the tools give is in
+document and offers its tools. The app it shows the document to the person in
+is [Tools MCP App](tools-mcp-app.md), and the link it gives them where a client
+shows no apps, [Tools MCP Link](tools-mcp-link.md). What the tools give is in
 [Tools Inspection](tools-inspection.md), and how they answer on a live
 document in [Tools Live Document](tools-live-document.md).
 
-Status: the stdio server is built, step 1 of the [order](#order), and
-[udoc-ui's two fixes](#fixes-in-udoc-ui). The app and the remote handler are
-proposed. The MCP App's sandbox was measured in Claude Desktop, VS Code and
-ChatGPT on 2026-12-10, with a probe kept outside the repo;
-[The hosts' sandboxes](#the-hosts-sandboxes) gives what it found.
+Status: the stdio server, its app and its link are built, on a udoc-server of
+their own, so the person edits beside the agent: steps 1 to 5 of the
+[order](#order). The
+[remote](#remote) handler is proposed.
 
 ## The package
 
 `@docmentis/udoc-mcp` holds the server and its app:
 
-- `src/server/` builds with tsc for Node, on udoc-node and the MCP TypeScript
-  SDK v2 (`@modelcontextprotocol/server`, on zod 4 as udoc-tools is). It
-  imports udoc-node, never the app.
-- `src/app/` builds with Vite into one `dist/app.html`, on udoc-viewer and
-  `@modelcontextprotocol/ext-apps`. It imports udoc-viewer, never udoc-node.
+- `src/server/` builds with tsc for Node, on udoc-node, udoc-server and the MCP
+  TypeScript SDK v2 (`@modelcontextprotocol/server`, on zod 4 as udoc-tools is).
+  It never imports the app.
+- `src/app/` builds with esbuild into one `dist/app.html`, on udoc-editor and
+  `@modelcontextprotocol/ext-apps`. It never imports a Node package.
   `eslint.config.mjs` holds both lines, as it holds udoc-ui's.
+- `src/protocol.ts` is what the two say to each other.
 - A `udoc-mcp` bin serves stdio, for Claude Code, Claude Desktop, Cursor and
   VS Code. The SDK's fetch-style handler is to be exported for an HTTP host to
   mount.
@@ -36,7 +37,8 @@ only if something else comes to need the app.
 
 `UDocSession.listTools` and `callTool` run udoc-tools in Node, in dedicated
 mode. The server holds the open documents (`documents.ts`) and gives them to
-MCP (`server.ts`). The engine needs nothing new.
+MCP (`server.ts`). Each is kept in [a udoc-server](#on-udoc-server) of its own
+(`document-server.ts`).
 
 It speaks both protocols clients do: 2025-11-25, which connects with
 `initialize`, and 2026-07-28, which has no handshake and no session. The SDK
@@ -66,8 +68,11 @@ Nor can the list hold every type's tools. On 2026-12-15 that was:
 VS Code takes 128 tools in a request, and only some clients search a long list
 rather than load it.
 
-So the list is ten tools, 8 KB, the same always, and the document's tools are
-reached through three of them:
+So the list is eleven tools, 10 KB, the same whatever has been called, and the
+document's tools are reached through three of them. A client that shows MCP
+Apps is listed the app's own tools besides, and gets a view from
+`show_document` where another gets a link
+([Tools MCP App](tools-mcp-app.md#one-view-of-a-document)).
 
 - `open_document` gives a `document` handle and the names of the document's
   tools, those that read apart from those that edit.
@@ -90,8 +95,8 @@ rather than another document.
 ### Host tools
 
 What udoc-tools leaves to its host: `open_document`, `create_document`,
-`list_documents`, `save_document`, `export_document`, `close_document`, and
-`read_guide`, for the guides `listGuides` names. A tool, not MCP resources, as most clients
+`list_documents`, `show_document`, `save_document`, `export_document`,
+`close_document`, and `read_guide`, for the guides `listGuides` names. A tool, not MCP resources, as most clients
 don't let a model read a resource on its own.
 
 `save_document` is Save and Save As: given a `path`, the document's file is
@@ -183,165 +188,169 @@ alone, and to name a document to the person by its file or its title.
 - The license comes from `UDOC_LICENSE` and `UDOC_DOMAIN` in the `env` of the
   client's MCP config, read as the CLI reads them
   ([Node Hosts](node-hosts.md#licensing-from-node)).
-- The engine is compiled at the first open: a client starts every server it
-  has, and most conversations open no document.
+- The engine is compiled at the first open, and udoc-server made then: a client
+  starts every server it has, and most conversations open no document. Usage is
+  reported as `udoc-mcp`'s, which it tells udoc-server through
+  `@docmentis/udoc-server/internal`.
+
+## On udoc-server
+
+Every document is kept by a udoc-server as its udoc package, and whoever works
+on it opens that package, never the file: the agent in a udoc-node session, the
+person in udoc-editor. Both open it with `openRemote`, which loads each part as
+it's needed ([Node Streaming](node-streaming.md)), and both join one
+collaboration ([Node Collaboration](node-collaboration.md)). The same holds on
+the person's computer, which is built, and on a host's server, which isn't:
+
+```
+agent ─── MCP tools ───▶ MCP server: the agent's own udoc-node session
+                                │  the package's parts, and edits both ways, in-process
+                                ▼
+file ──── import ─────▶ udoc-server ───▶ store: the package, the edit log, the file
+                                ▲
+                                │  the same, over HTTP and a WebSocket
+person ── udoc-editor, in the chat or in their browser
+```
+
+One history is why it's the package. An import mints the document's ids, and an
+edit names what it changes by them, so two copies can only merge edits if both
+come from the one import. An opened file is an import of its own. And a session
+over the store loads by itself what another's edit brought, such as a picture.
+
+|                  | On the person's computer                      | Remote                                |
+| ---------------- | --------------------------------------------- | ------------------------------------- |
+| Documents        | their files, opened and saved by path         | the host's, by id                     |
+| udoc-server      | the MCP server's own, on loopback             | the host's                            |
+| Store            | a temporary directory, deleted as it ends     | the host's                            |
+| Who may reach it | whoever has the URL, which holds a secret     | the host's `authorize`                |
+| Saving           | to the file, asked for by the agent or person | none: every edit is kept as it's made |
+
+### The agent is a collaborator
+
+The MCP server runs no editor: udoc-editor is a browser's UI. The agent works
+in a udoc-node session of its own, and that session is kept level with the
+collaboration:
+
+- **Before a read**, it takes in what people have edited. The answer says, once,
+  that they have. So does a save, a list, an export or a close.
+- **Before an edit, it doesn't.** An edit names places by what the agent last
+  read, such as a paragraph and offsets in it. With the person's edits taken in
+  first, the same offsets could be other words. So it's made on the document as
+  the agent read it, and the two merge, as any two editors' do.
+- **After an edit**, it sends its own on.
+
+A save from the view takes the person's edits in with no read to say so. The
+agent's next edit is then refused once, with `person_edited`, for it to read
+again.
+
+It could have worked in the session udoc-server keeps for the document
+instead, with one copy fewer. It doesn't, because:
+
+- Undo would be shared. Every agent on the document would undo the others'
+  edits, and udoc-server closes a session left idle, its undo with it.
+- People would wait on the agent. A session does one thing at a time, and the
+  first `find_text` took 6.4 s on a 172-page PDF, in which no edit would be
+  passed on.
+
+The session is udoc-server's own business only once someone else joins: until a
+view asks for the document, the agent's session sends nothing on.
+
+What it costs, against opening the file itself:
+
+- An import and then an open, where there was one open: half a second more for
+  most files, and 2 s for an 11 MB PDF. In free use, each is authorized.
+- A document being viewed has three copies open, 30 to 150 MB each in the files
+  measured: the agent's, udoc-server's and the view's.
+- What reads the whole document loads it a part at a time. The `find_text`
+  above took 1.4 s on the file.
+
+### In udoc-server's own process
+
+It has calls for its own process (`in-process.ts`), each the same as a route or
+an editor's connection. They're internal, on the server `createUDocServerAs`
+builds and not the one `createUDocServer` does: only udoc-mcp needs them so far,
+and making them public later breaks no one.
+
+- `import(bytes, { format, delimiter, password })` imports a file, and answers
+  the document's id.
+- `open(id, branch)` opens a session on its package, with the parts read
+  straight from the store.
+- `sync(session, id, { branch, receive })` brings that session level with the
+  collaboration, in both directions: edits, and who has what selected. That is
+  what each client sent, never the server's own session's, as the server is no
+  peer; and who went quiet is dropped. With `receive: false` it only sends the
+  session's edits on. It answers whether others' edits came in. What it's given is sent on and logged, as the edits of
+  `fill` are.
+- `delete(id)` forgets a document, ending its collaboration.
+
+### On the person's computer
+
+- **Reached only for a view.** The udoc-server runs in the MCP server's process
+  and keeps each document from when it's opened to when it's closed. It listens
+  only once a client reads the app's page, or the agent asks for a link.
+- **Loopback, behind a secret.** It listens on `127.0.0.1` alone. Any page in
+  the person's browser can reach that, so the URL begins with a secret made
+  afresh each time. The path holds it because udoc-ui can add no header to its
+  requests. The app's page comes from the client's origin, so this server
+  answers CORS, which udoc-server doesn't do itself.
+- **The engine too.** It serves the installed `@docmentis/udoc-wasm`, so the view
+  downloads nothing, and runs the engine the server does. A view that can't
+  reach it loads the engine from jsDelivr.
+- **Only what has tools to edit it.** Any other document is one to look at.
+
+### Saving and unsaved changes
+
+The agent's session is what's saved, brought level first, under the refusals
+in [A person's files](#a-persons-files). A save from the view answers with which
+edits it saved, as a version vector. The view saves again while it holds edits
+past those, still on their way.
+
+Whether there are unsaved edits counts the person's: it comes from the
+document's version after a sync. An editor copies a part into the collaboration
+before it's edited, and a text where someone clicks in it. That's no edit, and
+the engine leaves it out of the version. A view is told which edits the file
+holds each time that changes, so its Save button is right whoever saved.
+
+**A file with a password** is saved another way. Its package holds the document
+without the password, and a session over it can't write to the original. So the
+server keeps the file's bytes and its password while it's open, and saves by
+opening those again, merging in every edit since the import, and saving that.
+The ids an import mints are the same each time, so the edits fit. Word,
+PowerPoint, Excel and OpenDocument files keep their password. The engine can't
+save over a PDF that needs one.
+
+**A udoc package** can't be imported, as udoc-server takes it for a document
+already imported. So a `.udoc` file is saved as its own format in a session of
+its own, and that is imported.
+
+A crash of the agent's engine loses what isn't saved, the person's edits too,
+though udoc-server still holds them. Opening the agent's session again from
+there isn't built.
 
 ### Remote
 
 udoc-server has no authentication of its own, and the connectors of claude.ai
-and ChatGPT expect OAuth. So an embedder mounts the handler behind its own
-gate, as shockwave mounts udoc-server behind its tenant's; there's no open
-`/mcp` route. Remotely the agent's edits go into the document's edit log, and
-anyone with the editor open watches them land. There a handle is a name, not a
-permission: each call checks that its caller may use the document it names.
+and ChatGPT expect OAuth. So an embedder mounts the MCP handler behind its own
+gate, beside its udoc-server; there's no open `/mcp` route.
 
-## The app
-
-An [MCP App](https://github.com/modelcontextprotocol/ext-apps) is a `ui://`
-resource of HTML, `text/html;profile=mcp-app`, that a tool names in
-`_meta.ui.resourceUri`. The host shows it in a sandboxed iframe beside the
-tool's result, and it talks to the host and the server over `postMessage`.
-A client without MCP Apps ignores `_meta.ui`.
-
-The app is udoc-viewer, showing the document the agent works on:
-
-- `open_document`, `create_document` and `edit_document` name it, so the person
-  sees what changed.
-- What the person selects goes to the model through
-  `ui/update-model-context`: the "this" that `get_editor_state` gives.
-- Locally, the document reaches the app through app-only tools
-  (`visibility: ["app"]`), and each edit as a patch since the app's version,
-  so the app follows the agent as it follows a collaborator. Claude limits
-  an app's tool call to 45 seconds and 100,000 characters, so a large
-  document takes many calls.
-- Remotely, the app streams the document from udoc-server and joins its
-  collaboration ([Node Streaming](node-streaming.md),
-  [Node Collaboration](node-collaboration.md)).
-- The app is 3.7 MB of HTML, the viewer and its worker's code. The engine,
-  43 MB, loads from jsDelivr.
-
-### The hosts' sandboxes
-
-The engine asks two things of the iframe's Content Security Policy that a
-server can't: compiling WebAssembly (`'wasm-unsafe-eval'` or `'unsafe-eval'`
-in `script-src`) and starting its `blob:` render worker (`worker-src`, which
-falls back to `script-src`). `_meta.ui.csp` lists only domains
-(`connectDomains`, `resourceDomains`, `frameDomains`, `baseUriDomains`), and
-the spec's default policy, `script-src 'self' 'unsafe-inline'` with no
-network, allows neither.
-
-The hosts are looser than the spec. Measured with the published 0.9.0 viewer
-opening a one-page PDF:
-
-| Host           | WebAssembly | `blob:` worker    | Viewer                                   | App's origin                                                 |
-| -------------- | ----------- | ----------------- | ---------------------------------------- | ------------------------------------------------------------ |
-| Claude Desktop | yes         | yes               | opened in 1–3 s                          | `https://{hash}.claudemcpcontent.com`                        |
-| VS Code 1.149  | yes         | if `blob:` listed | opened in 4 s with `blob:`, hung without | `vscode-webview://{id}`                                      |
-| ChatGPT web    | yes         | yes               | opened in 0.7–1.5 s                      | `https://mcp-endpoint-{hash}.web-sandbox.oaiusercontent.com` |
-| spec default   | no          | no                | blocked                                  |                                                              |
-
-- **Claude** put `'unsafe-eval'`, `blob:` and `data:` in `script-src`, set
-  `worker-src 'self' blob:`, and added the declared domains. The app loads from a URL marked `stable-origin=true`, and every app in a
-  conversation got the same host. Claude's docs give a fixed `_meta.ui.domain`
-  to remote servers only.
-- **VS Code** applied `script-src 'self' 'unsafe-inline' 'unsafe-eval'` with
-  `resourceDomains` copied in unchecked, and no `worker-src`. A worker falls
-  back to `script-src`, so `blob:` in `resourceDomains` is what starts it.
-- **ChatGPT** put `'wasm-unsafe-eval'`, `'unsafe-eval'` and `blob:` in
-  `script-src`, set `worker-src blob:`, and allowed no network beyond what was
-  declared. The standard bridge connected, so ChatGPT's own `window.openai`
-  isn't needed. A custom MCP server is added on chatgpt.com, not in the
-  desktop app.
-- With nothing declared, each host blocked the network, and `create` rejected
-  with "Failed to fetch". `localStorage` and IndexedDB worked on all three.
-
-Not measured: claude.ai, Cursor, and Claude Desktop in a second conversation,
-which would show whether a local server's host stays the same.
-
-### The declaration
-
-One declaration works on all three:
-
-```json
-"csp": {
-  "connectDomains": ["https://cdn.jsdelivr.net", "https://www.docmentis.com"],
-  "resourceDomains": ["https://cdn.jsdelivr.net", "blob:"]
-}
-```
-
-jsDelivr serves the engine, `www.docmentis.com` the permit. Google Fonts
-(`https://fonts.googleapis.com`, `https://fonts.gstatic.com`) go in both while
-the viewer loads web fonts from there. `blob:` is for VS Code; Claude and
-ChatGPT allow it already.
-
-### The fallback
-
-It works because no host follows the spec's default, and none documents what
-it does instead. The spec's fixes are stuck: WebAssembly in
-[#605](https://github.com/modelcontextprotocol/ext-apps/issues/605) and
-[PR #667](https://github.com/modelcontextprotocol/ext-apps/pull/667), waiting
-for review since May; workers in
-[#566](https://github.com/modelcontextprotocol/ext-apps/issues/566), a
-`workerDomains` field no one has answered since March; and
-[#669](https://github.com/modelcontextprotocol/ext-apps/issues/669) holds CSP
-changes until there's a process for breaking ones. VS Code's `blob:` holds
-only while it doesn't check `resourceDomains`.
-
-So where the engine can't start, the app shows pages the server renders,
-PNGs through an app-only tool, which the spec's default allows: pictures,
-but of the document the agent works on. That needs `create` to fail fast,
-which it doesn't yet.
-
-## Licensing the app
-
-The browser engine checks a license against the page's hostname, and the app
-runs on the host's sandbox origin: a different one on each host, with a hash
-neither ours to choose nor to predict, except through Claude's
-`_meta.ui.domain` for a remote server. Free usage worked on all three. A paid
-license needs a domain list that covers origins like these, which is a
-licensing decision. The server's own sessions license as any Node host's.
-
-## Fixes in udoc-ui
-
-The probe found two faults, which mattered outside MCP too, and both are
-fixed:
-
-- **An empty license domain in a `srcdoc` frame.** The domain was
-  `location.hostname`, which is `""` in a `srcdoc` iframe, so `open` failed
-  with "permit issued for '127.0.0.1', not ''". None of the three hosts loads
-  an app that way, but a page that embeds the viewer can. It falls back now
-  to the host of the origin the frame shares with its parent. A sandbox
-  without `allow-same-origin` has no domain at all, and still can't open.
-- **`create` never settled when the policy blocked its worker**, seen locally
-  and in VS Code without `blob:`: the worker's error rejected the first wasm
-  candidate, and the next went to a worker that would never answer. A worker
-  that never starts now rejects every request, and `create` rejects as
-  `unsupported` in a few seconds, saying the policy must allow `blob:`
-  workers.
-
-## How it was measured
-
-A probe server had three tools showing one app under three declarations:
-none, the domains above, and the domains with `blob:`. The app tried each
-thing in turn: WebAssembly on the main thread; `blob:` classic and module
-workers compiling WebAssembly with an OffscreenCanvas; a `data:` worker;
-storage; fetches to jsDelivr and docmentis.com; `import()` from jsDelivr;
-`UDocViewer.create`; and opening a one-page PDF. It took the policy the host
-applied from `securitypolicyviolation` events' `originalPolicy`, and reported
-to an app-only tool that wrote the results to disk. Locally, the SDK's
-`AppBridge` in headless Chrome stood in for a host, under the spec's policy
-and looser ones. A new host, or a host's new release, is measured again the
-same way.
+The host says which documents a caller has, and `open_document` takes one's id.
+There are no paths: no `save_document`, and no picture read from a file. A
+handle is a name, not a permission, so each call checks that its caller may use
+the document. The view's URL carries a token for that one document, good for a
+short time, which the host's `authorize` checks
+([Node Authorization](node-authorization.md)).
 
 ## Order
 
 1. Built: the stdio server, with an e2e suite (`npm run e2e -- mcp`) on a real
    MCP client and the real engine, in both protocols.
-2. The app: the viewer, and the pages as pictures behind it.
-3. The remote handler, dogfooded in shockwave.
+2. Built: the app, the viewer and the pages as pictures behind it, with a suite
+   of its own (`npm run e2e -- mcp-app`).
+3. Built: the calls in udoc-server's own process.
+4. Built: the stdio server on them, with the
+   [editor](tools-mcp-app.md#the-editor) as its app.
+5. Built: [the link](tools-mcp-link.md), for a client that shows no apps, with a
+   suite of its own (`npm run e2e -- mcp-link`).
+6. The remote handler.
 
 Later: a `.mcpb` bundle for Claude Desktop, and an entry in the MCP Registry.
-
-## Open questions
-
-- **The app's origins** in a paid license's domain list.

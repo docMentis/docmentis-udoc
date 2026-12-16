@@ -8,6 +8,7 @@
 
 An [MCP](https://modelcontextprotocol.io) server with which an AI agent opens, reads, sees, edits, creates, and saves documents on your computer: Word, PowerPoint, Excel, PDF, images, and more. It runs the same document engine as the docMentis Viewer and Editor, so the agent edits the file itself, as an editor does, and what it doesn't touch stays as it was.
 
+- **You work on it too.** In a client that shows [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), such as Claude Desktop, the document opens beside the conversation in the docMentis Editor. Watch the agent's edits as it makes them, and make your own. In any other client, such as Claude Code, ask to see the document, and you get a link that opens it in your browser.
 - **It sees what it makes.** The agent renders pages, slides, and cells as pictures, and checks how its work looks before it saves.
 - **Real edits, not rewrites.** Text, tables, shapes, slides, cells and formulas, comments, tracked changes, PDF annotations and form fields, each edit a step it can undo.
 - **Nothing else to install.** No Office, no LibreOffice, no Python: the engine is WebAssembly, in the package.
@@ -74,10 +75,25 @@ Then ask for what you want done: "Tighten the summary in ~/Documents/report.docx
 | `save_document`   | Saves a document to its file, or to another                                                             |
 | `export_document` | Writes a document as a PDF, or the sheets or the view of it named, or a page of it as a PNG or an SVG   |
 | `close_document`  | Closes a document                                                                                       |
+| `show_document`   | Shows you a document again, at a page or cells, or gives a link to it for your browser                  |
 
 Each type of document has tools of its own, over a hundred for a Word document or a presentation. They aren't in the server's own list, which would fill an agent's context before it opened anything: the agent gets their names as it opens a document, and looks up the ones it needs.
 
-`open_document`, `list_documents`, `describe_tools`, `read_document`, and `read_guide` change nothing, and say so to your client (`readOnlyHint`), so you can let the agent call them without asking you each time.
+`open_document`, `list_documents`, `describe_tools`, `read_document`, and `read_guide` change nothing, and say so to your client (`readOnlyHint`), so you can let the agent call them without asking you each time. So does `show_document`.
+
+## The view
+
+A client that shows MCP Apps shows you the document in the docMentis Editor as the agent opens or creates it. The view goes to each edit. Scroll or click in it and it stays where you are, with a button that takes you to the last edit. What you select there is told to the agent, so you can ask it to "make this shorter".
+
+To edit the document yourself, switch the view from View to Edit, or to Review to have your changes tracked. You and the agent can both edit at once, each of you undoes only your own edits, and the agent is told that you've made some. **Save**, Ctrl+S, or Cmd+S on a Mac writes the document to its file, your edits and the agent's. A new document has no file yet, so ask the agent to save it first.
+
+For you to edit in the client, the view has to reach the server on your computer, which Claude Desktop lets it do. Where your client or its browser doesn't, as Chrome doesn't by default, the view follows the agent's edits for you to watch. Where it can't run the engine either, you see the pages as pictures.
+
+### In your browser
+
+A client that doesn't show MCP Apps, such as Claude Code in a terminal, gives you a link instead. Ask to see the document, and open the link in your browser: it's the same view, there to edit and save in too. Ask to see another page, and the tab you have open goes there.
+
+The link works on the computer the server runs on, and until the document is closed. Whoever has it there can read that document, edit it, and save it to its file.
 
 ## Your files
 
@@ -89,7 +105,7 @@ The server reads and writes files as you, anywhere you can. It's careful with th
 - It doesn't close a document with unsaved edits unless the agent says to discard them.
 - A save that fails halfway leaves the file as it was.
 
-Documents are opened on your computer and never uploaded to docMentis. What the agent reads of one, its text and its pictures, goes to the model your client uses, as anything in the conversation does.
+Documents are opened on your computer and never uploaded to docMentis. While one is open, the server keeps a copy of it in a temporary folder only you can read, which it deletes as it ends. A document opened with a password is there without it. [The view](#the-view), in your client or your browser, gets the document from an address only your computer can reach, with a secret in it that's new each time. What the agent reads of one, its text and its pictures, goes to the model your client uses, as anything in the conversation does. So does what you select in the view, and which page you're on. The agent knows you there by the user name you're signed in to your computer with.
 
 ## Licensing
 
@@ -110,6 +126,10 @@ A [commercial license](https://www.docmentis.com/licensing) works offline. Set i
 ```
 
 `UDOC_DISABLE_TELEMETRY`, which stops usage reporting, is optional, and honored only with a valid license.
+
+A license covers the server. [The view](#the-view) runs in your client, on a domain of the client's, or in your browser, so it opens documents as free use does. With `UDOC_DISABLE_TELEMETRY` honored, it shows the pages as pictures instead, which the server renders, and reports nothing.
+
+The view bundles other open-source software, whose notices are in `dist/THIRD-PARTY-NOTICES.md`.
 
 A document that uses a font it doesn't embed and udoc doesn't include has it fetched from Google Fonts. Without it, udoc draws a substitute.
 

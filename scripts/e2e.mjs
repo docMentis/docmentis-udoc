@@ -11,6 +11,8 @@
 //   scripts/e2e-branches.mjs        branches: comments made in one, merged back past the document's edits
 //   scripts/e2e-browser.mjs         the log cuts with the real editor, and Download, in headless Chrome
 //   scripts/e2e-mcp.mjs             udoc-mcp, started and called by a real MCP client
+//   scripts/e2e-mcp-app.mjs         its app, in a client's sandbox in headless Chrome
+//   scripts/e2e-mcp-link.mjs        its link to a document, opened in headless Chrome
 //
 // usage: npm run e2e -- [suite] [document type], after a build. It runs on the
 // packages as `npm run build` left them, and on the engine they link or pin, with
@@ -21,7 +23,7 @@ import { join } from "node:path";
 import { describe } from "./e2e-identity.mjs";
 import { root } from "./packages.mjs";
 
-const SUITES = ["collaboration", "log-cut", "copies", "branches", "browser", "mcp"];
+const SUITES = ["collaboration", "log-cut", "copies", "branches", "browser", "mcp", "mcp-app", "mcp-link"];
 
 /** A suite with no result by then has stalled, which its own waits should rule out long before. */
 const TIMEOUT_MS = 20 * 60_000;

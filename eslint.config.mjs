@@ -103,6 +103,48 @@ export default tseslint.config(
         },
     },
 
+    // udoc-mcp's server runs in Node and its app in a browser's sandbox, so
+    // neither reaches into the other, nor into the other's packages: what they
+    // share is src/protocol.ts.
+    {
+        files: ["packages/udoc-mcp/src/server/**/*.ts"],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            group: ["**/app/*", "@docmentis/udoc-editor", "@modelcontextprotocol/ext-apps"],
+                            message: "The app is built into a page of its own, which the server only reads.",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        files: ["packages/udoc-mcp/src/app/**/*.ts"],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            group: [
+                                "**/server/*",
+                                "@docmentis/udoc-node",
+                                "@docmentis/udoc-node/*",
+                                "@docmentis/udoc-server",
+                                "node:*",
+                            ],
+                            message: "The app runs in a browser; it asks the server through its tools.",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+
     // Worker/Node config files, the tests, and the Node packages run outside
     // the browser.
     {

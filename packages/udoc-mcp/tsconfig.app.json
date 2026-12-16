@@ -1,0 +1,10 @@
+{
+    // The app, which runs in a client's sandbox: a browser's program, which
+    // scripts/build-app.mjs bundles with the viewer into dist/app.html.
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "noEmit": true,
+        "allowImportingTsExtensions": true
+    },
+    "include": ["src/app", "src/protocol.ts"]
+}

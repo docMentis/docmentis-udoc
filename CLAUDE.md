@@ -50,7 +50,9 @@ udoc-ui's generated engine version and the CDN URLs the docs write out.
   fonts, the workers, a new bare import) runs it before it lands.
 - `scripts/e2e*` are the end-to-end suites: the real `udoc-server`, the real
   engine, and editors joined over its WebSocket, in Node and in headless Chrome;
-  and the real `udoc-mcp`, called by a real MCP client (`npm run e2e -- mcp`).
+  and the real `udoc-mcp`, called by a real MCP client (`npm run e2e -- mcp`),
+  its app, in a client's sandbox in headless Chrome (`-- mcp-app`), and its link
+  to a document (`-- mcp-link`).
   The packages' own tests run the server on a fake session, so a change to
   collaboration, the edit log or a package's contents runs `npm run e2e` before
   it lands; the E2E workflow runs it on a change to the packages.

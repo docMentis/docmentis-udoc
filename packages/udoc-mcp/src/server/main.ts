@@ -13,9 +13,12 @@ import { UDocError } from "@docmentis/udoc-node";
 import type { UDocNode } from "@docmentis/udoc-node";
 import { createAs, engineOptionsFromEnvironment } from "@docmentis/udoc-node/internal";
 
+import { DocumentServer } from "./document-server.ts";
 import { Documents } from "./documents.ts";
+import { Links } from "./links.ts";
 import { createServer } from "./server.ts";
 import { WRAPPER_VERSION } from "./version.ts";
+import { Views } from "./views.ts";
 
 const USAGE = `Usage: udoc-mcp
 
@@ -56,13 +59,30 @@ function main(): void {
         return;
     }
     const options = engineOptionsFromEnvironment(process.env);
-    // Compiled at the first open: a client starts every server it has, and
-    // most conversations open no document.
+    // Built for the first file that needs it, as few do: the document server has an engine of its own.
     let engine: Promise<UDocNode> | undefined;
+    // A license that has usage unreported covers this end, not the app's engine,
+    // whose page no license names.
+    const pictures = options.license !== undefined && options.disableTelemetry === true;
+    const server = new DocumentServer(options);
+    process.once("exit", () => server.close());
     const documents = new Documents(
+        server,
         () => (engine ??= createAs(options, { name: "udoc-mcp", version: WRAPPER_VERSION })),
     );
-    serveStdio(() => createServer(documents), { onerror: (error) => console.error(`[udoc-mcp] ${error.message}`) });
+    const views = new Views(documents, { pictures });
+    const links = new Links(documents, views, server);
+    // A client ends the process so, which skips what is done as it exits.
+    for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.once(signal, () => process.exit());
+    // The transport listens for an error on stdout for each answer that waits
+    // for the client to read: a long document is many of them.
+    process.stdout.setMaxListeners(0);
+    // Listening once a client reads the app's page, which has to say where, or
+    // the person is given a link.
+    const origin = async () => (pictures ? undefined : server.listen());
+    serveStdio(() => createServer(documents, views, { origin, links }), {
+        onerror: (error) => console.error(`[udoc-mcp] ${error.message}`),
+    });
 }
 
 try {

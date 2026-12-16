@@ -92,6 +92,54 @@ Say which file, and what you want done with it:
 
 Comments and tracked changes the agent makes are signed with its client's name.
 
+## Work on it together
+
+In a client that shows MCP Apps, such as Claude Desktop, the document opens
+beside the conversation as soon as the agent opens or creates it. You don't have
+to set anything up.
+
+- **Follow the edits.** The view goes to each change as the agent makes it. If
+  you scroll or click in the view, it stays where you are. To catch up, click
+  **Go to the last edit**.
+- **Point at things.** Select text, cells or a shape in the view, and the agent
+  knows what you mean by "this": "Make this shorter", for example.
+- **Bring the view back.** In a long conversation, ask the agent to show you the
+  document again. You can name a page, a slide or a sheet. If you've closed the
+  panel beside the conversation, Claude Desktop puts the view in the
+  conversation instead. Use the button at the top of it to open it larger.
+
+You can edit the document there too, while the agent works on it:
+
+1. In the view's toolbar, switch from **View** to **Edit**, or to **Review** to
+   have your changes tracked.
+2. Make your changes. The agent is told that you've edited the document, and
+   works on it with your changes in it. Undo takes back only your own edits.
+3. Click **Save**, or press Ctrl+S, or Cmd+S on a Mac. The file then has your
+   edits and the agent's. A new document has no file yet, so ask the agent to
+   save it, and say where.
+
+If something else has changed the file since it was opened, **Save** doesn't
+write over it until you click **Replace the file**.
+
+To let you edit, the view has to reach the server on your computer. Claude
+Desktop allows that. In a client that doesn't, such as one in a Chrome tab, the
+view follows the agent's edits and you can't make your own there.
+
+If your client doesn't allow the document engine to run, the view shows each
+page as a picture.
+
+### In your browser
+
+Claude Code in a terminal, and other clients that don't show MCP Apps, can't put
+the document beside the conversation. Ask to see it there, and the agent gives
+you a link. Open the link in your browser to follow the edits, make your own and
+save them, as above. What you select there, the agent can look up when you say
+"this". Ask to see another page, and the tab you have open goes to it.
+
+The link works only on the computer the server runs on, and only until the
+document is closed. Whoever opens it there can read, edit and save that
+document.
+
 ## What the agent can do
 
 | Document   | It can                                                                                                                                     | It can't yet                                                                     |
@@ -126,13 +174,14 @@ things unless the agent says to:
 
 ::: tip Approve reading once, and edits each time
 The tools that only read tell your client so: `open_document`, `list_documents`,
-`describe_tools`, `read_document` and `read_guide`. If your client asks before
-each tool call, you can allow those and still be asked about `edit_document`,
-`save_document` and the rest.
+`describe_tools`, `read_document`, `read_guide` and `show_document`. If your
+client asks before each tool call, you can allow those and still be asked about
+`edit_document`, `save_document` and the rest.
 :::
 
 Documents are never uploaded to docMentis. What the agent reads of one, its text
-and its pictures, goes to the AI model your client uses.
+and its pictures, goes to the AI model your client uses. So do the page you're on
+in the view and what you select there.
 
 ## License key
 
@@ -169,6 +218,11 @@ claude mcp add --scope user \
 
 To stop usage reporting too, which only a commercial license allows, set
 `UDOC_DISABLE_TELEMETRY` to `1`.
+
+The license covers the server. The view runs in your client, where it opens
+documents as free usage, so it needs to reach `https://www.docmentis.com` too.
+With usage reporting stopped, the view shows pictures the server makes instead,
+and reports nothing.
 
 ## In your own app
 

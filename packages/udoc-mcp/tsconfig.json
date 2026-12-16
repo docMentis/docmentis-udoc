@@ -12,5 +12,7 @@
         // `node --test` loads as it is; the build rewrites each to `.js`.
         "rewriteRelativeImportExtensions": true
     },
-    "include": ["src"]
+    "include": ["src"],
+    // The app runs in a browser, bundled by scripts/build-app.mjs and checked by tsconfig.app.json.
+    "exclude": ["src/app"]
 }

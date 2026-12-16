@@ -1,0 +1,212 @@
+/* The client's own variables where it gives them, and neutral ones where it doesn't. */
+:root {
+    color-scheme: light;
+    --surface: var(--color-background-primary, #ffffff);
+    --backdrop: var(--color-background-secondary, #f5f5f5);
+    --text: var(--color-text-primary, #1f1f1f);
+    --muted: var(--color-text-secondary, #6b6b6b);
+    --edge: var(--color-border-primary, rgb(0 0 0 / 15%));
+    --focus: var(--color-ring-primary, #2f6fed);
+    --inset-top: 0px;
+    --inset-right: 0px;
+    --inset-bottom: 0px;
+    --inset-left: 0px;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface: var(--color-background-primary, #1f1f1f);
+    --backdrop: var(--color-background-secondary, #161616);
+    --text: var(--color-text-primary, #f0f0f0);
+    --muted: var(--color-text-secondary, #a6a6a6);
+    --edge: var(--color-border-primary, rgb(255 255 255 / 18%));
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* The page's own clipping would leave the body's corners square. */
+html {
+    height: 100%;
+    overflow: hidden;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--surface);
+    color: var(--text);
+    font: 14px/20px var(--font-sans, system-ui, sans-serif);
+}
+
+body[data-mode="inline"] {
+    border: 1px solid var(--edge);
+    border-radius: var(--border-radius-lg, 10px);
+}
+
+body[data-mode="fullscreen"] {
+    padding: var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left);
+}
+
+#bar {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 4px 8px 4px 12px;
+}
+
+#name {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#note {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+button {
+    flex: none;
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--edge);
+    border-radius: var(--border-radius-md, 8px);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+button:hover:enabled {
+    background: var(--backdrop);
+}
+
+button:disabled {
+    color: var(--muted);
+    cursor: default;
+}
+
+button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+
+#expand {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    padding: 0;
+    border-color: transparent;
+}
+
+#progress {
+    position: absolute;
+    inset: auto 0 0;
+    width: 100%;
+    height: 2px;
+    border: 0;
+    appearance: none;
+    background: transparent;
+    accent-color: var(--focus);
+}
+
+#progress::-webkit-progress-bar {
+    background: transparent;
+}
+
+#progress::-webkit-progress-value {
+    background: var(--focus);
+}
+
+#progress:indeterminate {
+    background: linear-gradient(90deg, transparent, var(--focus), transparent) 0 0 / 40% 100% no-repeat;
+    animation: sweep 1.4s linear infinite;
+}
+
+@keyframes sweep {
+    from {
+        background-position: -70% 0;
+    }
+
+    to {
+        background-position: 170% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #progress:indeterminate {
+        animation: none;
+        background-position: 50% 0;
+    }
+}
+
+#stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    border-top: 1px solid var(--edge);
+    background: var(--backdrop);
+}
+
+#stage > div {
+    position: absolute;
+    inset: 0;
+}
+
+/* Laid out, so the editor opens at its size, and not seen until it has the document. */
+#viewer:not([data-ready]) {
+    visibility: hidden;
+}
+
+.pages {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    height: 100%;
+    padding: 12px;
+    overflow: auto;
+}
+
+figure {
+    flex: none;
+    width: min(100%, 816px);
+    margin: 0;
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 20%);
+}
+
+figure[data-name]::before {
+    display: block;
+    padding: 4px 8px;
+    background: var(--surface);
+    color: var(--muted);
+    content: attr(data-name);
+}
+
+img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+img:not([src]) {
+    aspect-ratio: var(--ratio, 17 / 22);
+}

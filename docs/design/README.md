@@ -163,14 +163,25 @@ the packages here call through — is documented with the engine, not here.
   `what_changed` and `basedOn` deferred.
 - [Tools MCP](tools-mcp.md) — the tools to an agent outside docMentis:
   `@docmentis/udoc-mcp`, a stdio server and a mountable handler on udoc-node,
-  with its MCP App in the same package; a fixed list of ten tools, as MCP's
+  with its MCP App in the same package; a fixed list of eleven tools, as MCP's
   2026-07-28 revision asks, through which a document's own are named, described
   and run by its handle; the host tools and what they refuse to do to a
-  person's files, the briefing and the results; the app running the real
-  viewer, the sandboxes Claude
+  person's files, the briefing and the results; the udoc-server it imports
+  each document to, whose package the agent and the person both open and edit
+  together, and when each takes in the other's edits; proposed, the same
+  remotely.
+- [Tools MCP App](tools-mcp-app.md) — the document shown in the chat as the
+  agent works on it: the editor, joined to the document for the person to edit
+  and save too, one view of a document at a time; the app-only tools it asks, a
+  chunk at a time; what the person points at, told to the model; the pages as
+  pictures first, and where the engine can't start; the sandboxes Claude
   Desktop, VS Code and ChatGPT were measured to give it, the one CSP
-  declaration that works on all three and the page pictures it falls back to;
-  the app's origins and licensing, and udoc-ui's two fixes the probe found.
+  declaration that works on all three, and which clients let a page reach a
+  local server; its licensing, and udoc-ui's two fixes the probe found.
+- [Tools MCP Link](tools-mcp-link.md) — the document in the person's browser,
+  for a client that shows no apps: `show_document`'s link to the app's own page,
+  served on loopback; what the agent does with it and how it learns what they
+  point at; who can use the address, and for how long.
 
 ### Examples
 

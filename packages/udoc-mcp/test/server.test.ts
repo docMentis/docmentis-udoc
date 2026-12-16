@@ -17,20 +17,42 @@ import { serveStdio } from "@modelcontextprotocol/server/stdio";
 
 import { Documents } from "../src/server/documents.ts";
 import { createServer } from "../src/server/server.ts";
-import { standInEngine } from "./stand-in.ts";
+import { Views } from "../src/server/views.ts";
+import { APP_URI, VIEW_META } from "../src/protocol.ts";
+import type { ViewOpened, ViewStamp } from "../src/protocol.ts";
+import { standInServer } from "./stand-in.ts";
 
 /** The versions a client can be made to speak, by how it negotiates. */
 const PROTOCOLS = { "2025-11-25": "legacy", "2026-07-28": "auto" } as const;
 
-/** A client connected to a server of stand-ins, and a file for it to open. */
-async function connected(t: TestContext, mode: "legacy" | "auto" = "auto") {
-    const { engine, sessions } = standInEngine();
-    const documents = new Documents(engine);
+/** What a client that shows MCP Apps declares. */
+const SHOWS_APPS = { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } };
+
+/** The app's page, for a server that isn't built. */
+const PAGE = "<!doctype html><title>The app</title>";
+
+/** Where the app is to reach the documents. */
+const ORIGIN = "http://127.0.0.1:47831";
+
+/** A client connected to a server of stand-ins, one that shows MCP Apps with `apps`, and a file for it to open. */
+async function connected(t: TestContext, mode: "legacy" | "auto" = "auto", { apps = false, links = true } = {}) {
+    const person = standInServer();
+    const { sessions } = person;
+    const documents = new Documents(person.server, person.engine);
+    const views = new Views(documents);
     const [ours, theirs] = InMemoryTransport.createLinkedPair();
-    const server = serveStdio(() => createServer(documents), { transport: theirs });
+    const server = serveStdio(
+        () =>
+            createServer(documents, views, {
+                page: async () => PAGE,
+                origin: async () => ORIGIN,
+                links: { to: async (handle) => (links ? `${ORIGIN}/link-to-${handle}` : undefined) },
+            }),
+        { transport: theirs },
+    );
     const client = new Client(
         { name: "test-client", title: "Test Client", version: "1.0.0" },
-        { versionNegotiation: { mode } },
+        { versionNegotiation: { mode }, ...(apps ? { capabilities: SHOWS_APPS } : {}) },
     );
     await client.connect(ours);
     const directory = await mkdtemp(join(tmpdir(), "udoc-mcp-"));
@@ -49,7 +71,7 @@ async function connected(t: TestContext, mode: "legacy" | "auto" = "auto") {
         const { content } = await call("open_document", { path });
         return JSON.parse(content[0]!.text!) as { document: string; reads: string[]; edits: string[] };
     };
-    return { client, sessions, path, call, open };
+    return { client, sessions, person, path, call, open };
 }
 
 for (const [version, mode] of Object.entries(PROTOCOLS)) {
@@ -60,6 +82,49 @@ for (const [version, mode] of Object.entries(PROTOCOLS)) {
         await open();
         assert.deepEqual((await client.listTools()).tools, before.tools);
         assert.ok(JSON.stringify(before.tools).length < 12_000, "the list is small enough for every client to load");
+    });
+
+    test(`${version}: the app is listed to a client that shows MCP Apps, and to no other`, async (t) => {
+        const plain = await connected(t, mode);
+        const without = (await plain.client.listTools()).tools;
+        const listed = without.map(({ name }) => name);
+        assert.equal(listed.length, 11);
+        assert.ok(!listed.some((name) => name.startsWith("view_")));
+        const link = without.find(({ name }) => name === "show_document")!;
+        assert.match(link.description!, /^Gives a link/u);
+        assert.equal(link._meta, undefined);
+        assert.deepEqual((await plain.client.listResources()).resources, []);
+        const { content } = await plain.call("open_document", { path: plain.path });
+        assert.doesNotMatch(content[1]!.text!, /The person sees it/u);
+        assert.match(content[1]!.text!, /show_document gives a link/u);
+
+        const { client, path } = await connected(t, mode, { apps: true });
+        const { tools } = await client.listTools();
+        const added = tools.filter(({ name }) => !listed.includes(name));
+        assert.deepEqual(
+            added.map(({ name }) => name),
+            ["view_document", "view_save", "view_changes", "view_page", "view_bytes"],
+        );
+        for (const { name, _meta } of added) {
+            assert.deepEqual(_meta, { ui: { visibility: ["app"] } }, `${name} is the app's alone`);
+        }
+        // A client mounts the app afresh for each call of a tool that names it, so an edit's doesn't.
+        const showing = tools.filter(({ _meta }) => (_meta?.["ui"] as { resourceUri?: string })?.resourceUri);
+        assert.deepEqual(
+            showing.map(({ name }) => name),
+            ["open_document", "create_document", "show_document"],
+        );
+        const { resources } = await client.listResources();
+        assert.deepEqual(
+            resources.map(({ uri }) => uri),
+            [APP_URI],
+        );
+        const { contents } = await client.readResource({ uri: APP_URI });
+        assert.equal((contents[0] as { text: string }).text, PAGE);
+        const { csp } = contents[0]!._meta!["ui"] as { csp: { connectDomains: string[] } };
+        assert.deepEqual(csp.connectDomains.slice(0, 2), [ORIGIN, "ws://127.0.0.1:47831"]);
+        const opened = await client.callTool({ name: "open_document", arguments: { path } });
+        assert.match((opened.content[1] as { text: string }).text, /The person sees it/u);
     });
 
     test(`${version}: the server goes by both names a person may ask for it by`, async (t) => {
@@ -105,7 +170,14 @@ test("only what reads says it does, for a client that lets an agent read without
     const { client } = await connected(t);
     const { tools } = await client.listTools();
     const reading = tools.filter(({ annotations }) => annotations?.readOnlyHint).map(({ name }) => name);
-    assert.deepEqual(reading, ["open_document", "list_documents", "describe_tools", "read_document", "read_guide"]);
+    assert.deepEqual(reading, [
+        "open_document",
+        "list_documents",
+        "describe_tools",
+        "read_document",
+        "read_guide",
+        "show_document",
+    ]);
     const destroying = tools.filter(({ annotations }) => annotations?.destructiveHint).map(({ name }) => name);
     assert.deepEqual(destroying, ["save_document", "export_document", "close_document"]);
 });
@@ -200,4 +272,79 @@ test("a new document whose handle is lost is found again, with the edits it hold
         (await list()).map(({ document }: { document: string }) => document),
         [opened.document],
     );
+});
+
+test("a document shown gives the app its stamp, and the model nothing of it", async (t) => {
+    const { client, path } = await connected(t, "auto", { apps: true });
+    const opened = await client.callTool({ name: "open_document", arguments: { path, briefing: false } });
+    const stamp = opened._meta?.[VIEW_META] as ViewStamp;
+    const { document } = JSON.parse((opened.content[0] as { text: string }).text) as { document: string };
+    assert.equal(stamp.document, document);
+    assert.doesNotMatch(JSON.stringify(opened.content), /"view"/u);
+    // Or the agent shows it again at once, in a second view.
+    assert.match((opened.content[1] as { text: string }).text, /^This call shows the document to the person/u);
+
+    const view = async ({ document, view }: ViewStamp) => {
+        const { structuredContent } = await client.callTool({ name: "view_document", arguments: { document, view } });
+        return structuredContent as unknown as ViewOpened;
+    };
+    assert.equal((await view(stamp)).status, "open");
+    const again = await client.callTool({ name: "show_document", arguments: { document, page: 3 } });
+    assert.deepEqual(JSON.parse((again.content[0] as { text: string }).text), { shown: document });
+    assert.match((again.content[1] as { text: string }).text, /^This call shows the document to the person/u);
+    assert.deepEqual(await view(stamp), { status: "superseded" });
+    const shown = await view(again._meta?.[VIEW_META] as ViewStamp);
+    assert.ok(shown.status === "open");
+    assert.deepEqual(shown.place, { page: 3 });
+});
+
+test("the agent is told the person has edited the document, with what it reads next", async (t) => {
+    const { client, sessions, person, path } = await connected(t, "auto", { apps: true });
+    const call = async (name: string, args: Record<string, unknown>) => {
+        const { content, isError, _meta } = await client.callTool({ name, arguments: args });
+        return { texts: content.map((block) => (block as { text: string }).text), isError: isError === true, _meta };
+    };
+    const opened = await call("open_document", { path, briefing: false });
+    const { document, view } = opened._meta?.[VIEW_META] as ViewStamp;
+    const { structuredContent } = await client.callTool({ name: "view_document", arguments: { document, view } });
+    const shown = structuredContent as unknown as ViewOpened;
+    assert.ok(shown.status === "open" && shown.remote, "the person can edit it");
+
+    const read = () => call("read_document", { document, tool: "read_text" });
+    assert.equal((await read()).texts.length, 1);
+    person.edit(sessions[0]!, " Theirs.");
+    const { texts } = await read();
+    assert.equal(JSON.parse(texts[0]!).text, "Report. Theirs.");
+    assert.match(texts[1]!, /^The person has edited this document/u);
+    assert.equal((await read()).texts.length, 1, "once is enough");
+
+    person.edit(sessions[0]!, " More.");
+    const listed = JSON.parse((await call("list_documents", {})).texts[0]!);
+    assert.equal(listed.documents[0].personEdited, true);
+    assert.equal(listed.documents[0].unsavedChanges, true);
+});
+
+test("show_document gives a link where the client shows no apps, and what to do with it", async (t) => {
+    const { call, open } = await connected(t);
+    const { document } = await open();
+    const { content, isError } = await call("show_document", { document, page: 2 });
+    assert.equal(isError, false);
+    assert.deepEqual(JSON.parse(content[0]!.text!), { url: `${ORIGIN}/link-to-${document}` });
+    assert.match(content[1]!.text!, /^Give the person `url`/u);
+    assert.match(content[1]!.text!, /they're the collaborator `.+` in get_editor_state/u);
+
+    const missing = await call("show_document", { document: "doc_0" });
+    assert.equal(missing.isError, true);
+});
+
+test("show_document says so where there's nowhere to show one, or no document", async (t) => {
+    const plain = await connected(t, "auto", { links: false });
+    const { document } = await plain.open();
+    const nowhere = await plain.call("show_document", { document });
+    assert.equal(nowhere.isError, true);
+    assert.match(nowhere.content[0]!.text!, /no view/u);
+    const { call } = await connected(t, "auto", { apps: true });
+    const unknown = await call("show_document", { document: "doc_0" });
+    assert.equal(unknown.isError, true);
+    assert.match(unknown.content[0]!.text!, /No document `doc_0` is open/u);
 });

@@ -56,20 +56,25 @@
     },
     "scripts": {
         "dev": "tsc -p tsconfig.json --watch",
-        "build": "npm run clean && node scripts/check-version.mjs && tsc -p tsconfig.json && chmod +x dist/server/main.js",
+        "build": "npm run clean && node scripts/check-version.mjs && tsc -p tsconfig.json && chmod +x dist/server/main.js && node scripts/build-app.mjs",
         "blank-files": "node scripts/blank-files.mjs",
-        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.app.json && tsc -p tsconfig.test.json",
         "test": "node --test",
         "clean": "rm -rf dist"
     },
     "dependencies": {
         "@docmentis/udoc-node": "0.9.4",
+        "@docmentis/udoc-server": "0.9.4",
+        "@docmentis/udoc-wasm": "0.9.4",
         "@modelcontextprotocol/server": "^2.5.0",
         "zod": "^4.6.7"
     },
     "devDependencies": {
+        "@docmentis/udoc-editor": "*",
         "@modelcontextprotocol/client": "^2.5.0",
+        "@modelcontextprotocol/ext-apps": "^2.0.4",
         "@types/yazl": "^3.3.1",
+        "esbuild": "^0.25.12",
         "yazl": "^3.3.1"
     }
 }

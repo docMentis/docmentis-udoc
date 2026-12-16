@@ -212,6 +212,21 @@ listed once, by package. Its major and minor version are those of the
 
 #### Added
 
+- In a client that shows MCP Apps, such as Claude Desktop, the person sees the
+  document beside the conversation, in the docMentis Editor. It goes to each
+  edit as the agent makes it, until they scroll or click in it, and then offers
+  to. What they select there, the agent knows as "this".
+- The person can edit the document there while the agent does, with each one's
+  undo their own, and save it to its file. The agent is told they've edited it
+  with what it reads next. This takes a client that lets the view reach the
+  server on the person's computer: elsewhere they watch. Where the client
+  doesn't let the engine run, or a license has usage reporting turned off, the
+  pages show as pictures.
+- `show_document` shows the document again there, at a page, or a sheet and its
+  cells. In a client that shows no MCP Apps, such as Claude Code, it gives a
+  link instead, which opens the same view in the person's browser, to edit and
+  save in too. The link works on the computer the server runs on, until the
+  document is closed.
 - An agent can put a picture in a deck, a Word document or a PDF by its
   file's path.
 - `export_document` takes what a PDF holds: some of a workbook's sheets, `sheets`,

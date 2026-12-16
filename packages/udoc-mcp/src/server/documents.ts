@@ -1,6 +1,9 @@
 // The documents an agent has open, each a session of its own on a thread of
 // its own, named by a handle.
 //
+// A file opened is imported to the udoc-server here, and the session opens the
+// package it keeps, as the person's editor does (document-server.ts).
+//
 // MCP has no session a server may keep a "current document" in: since its
 // 2026-07-28 revision, what spans calls is named by a handle the client
 // passes in each. So opening a document gives one, and everything else takes
@@ -17,8 +20,12 @@ import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 
 import { ToolError, UDocError } from "@docmentis/udoc-node";
-import type { ExportOptions, UDocNode, UDocSession, UDocType } from "@docmentis/udoc-node";
+import type { ExportOptions, FileFormat, UDocNode, UDocSession, UDocType } from "@docmentis/udoc-node";
 import { savedFormat, signaturelessFormat } from "@docmentis/udoc-node/internal";
+
+import type { DocumentAddress, DocumentServer } from "./document-server.ts";
+import { placeOf } from "./place.ts";
+import type { Place } from "./place.ts";
 
 /** A tool of a document's, as its session lists it. */
 export type DocumentTool = Awaited<ReturnType<UDocSession["listTools"]>>[number];
@@ -32,6 +39,8 @@ export interface DocumentInfo {
     readonly docType: UDocType;
     /** Whether it has edits its file doesn't. */
     readonly unsavedChanges: boolean;
+    /** The person has edited it since the agent last read it. */
+    readonly personEdited?: true;
 }
 
 /** What {@link Documents.open} gives. */
@@ -56,8 +65,22 @@ interface DocumentFile {
     readonly stamp: string;
 }
 
+/** What {@link Documents.call} gives: the tool's output, and whether the person has edited since the agent last read. */
+export interface Called {
+    readonly output: unknown;
+    readonly personEdited: boolean;
+}
+
+/** A file that needs a password, and the one that opens it. */
+interface ProtectedFile {
+    readonly bytes: Uint8Array;
+    readonly password: string;
+}
+
 interface OpenDocument {
     readonly handle: string;
+    /** What the document server knows it by. */
+    readonly id: string;
     readonly session: UDocSession;
     readonly docType: UDocType;
     readonly tools: ReadonlyMap<string, DocumentTool>;
@@ -66,68 +89,116 @@ interface OpenDocument {
     version?: string;
     /** The state its file holds. */
     savedVersion?: string;
+    /** The file it was opened from, where that needs a password, which its saves keep. */
+    readonly protectedFile?: ProtectedFile;
+    /** Where the person's editor joins it, once a view has asked for that. */
+    shared?: Promise<DocumentAddress | undefined>;
+    /** Whether the session has taken in edits of the person's that the agent hasn't been told of. */
+    personEdited: boolean;
+    /** How many times it has been edited, or its file become another: what a view of it follows. */
+    change: number;
+    /** Where the last edit of it was made, where the edit says, or where the agent has since pointed the person. */
+    place?: Place;
+    /** The {@link change} at which the agent pointed there, until it edits elsewhere. */
+    pointed?: number;
 }
 
-/** The extension a document of each doc type saves under, where its own format doesn't save. */
-const USUAL_EXTENSION: Readonly<Partial<Record<UDocType, string>>> = {
-    presentation: ".pptx",
-    wordprocessing: ".docx",
-    spreadsheet: ".xlsx",
-    portable: ".pdf",
+/** A document, as a view of it finds it. */
+export type DocumentState =
+    | {
+          status: "open";
+          session: UDocSession;
+          docType: UDocType;
+          name: string;
+          change: number;
+          place?: Place;
+          pointed?: number;
+      }
+    /** Closed, its last file there to be read yet, where it had one. */
+    | { status: "closed"; path?: string; name: string; change: number }
+    /** Crashed, or never known here. */
+    | { status: "gone" };
+
+/** The format a document of each doc type saves in, where its own doesn't save. */
+const USUAL_FORMAT: Readonly<Partial<Record<UDocType, FileFormat>>> = {
+    presentation: "pptx",
+    wordprocessing: "docx",
+    spreadsheet: "xlsx",
+    portable: "pdf",
+};
+
+/** What a document with no file yet is called, by its doc type. */
+const NEW_NAME: Readonly<Partial<Record<UDocType, string>>> = {
+    presentation: "New presentation",
+    spreadsheet: "New workbook",
 };
 
 export class Documents {
+    readonly #server: Pick<DocumentServer, "import" | "open" | "sync" | "delete" | "address">;
     readonly #engine: () => Promise<Pick<UDocNode, "open">>;
     readonly #open = new Map<string, OpenDocument>();
     /** The documents whose engine crashed, by handle, for the next call on one to say so. */
     readonly #crashed = new Map<string, string>();
+    /** The documents closed, by handle, for a view that still shows one. */
+    readonly #closed = new Map<string, Extract<DocumentState, { status: "closed" }>>();
+    readonly #listeners = new Set<(handle: string) => void>();
 
-    /** `engine` gives the engine the documents open on, asked at each open. */
-    constructor(engine: () => Promise<Pick<UDocNode, "open">>) {
+    /**
+     * `server` keeps the documents, and opens them. `engine` opens the files it
+     * has no session on: one that needs a password, to save over, and a udoc
+     * package.
+     */
+    constructor(
+        server: Pick<DocumentServer, "import" | "open" | "sync" | "delete" | "address">,
+        engine: () => Promise<Pick<UDocNode, "open">>,
+    ) {
+        this.#server = server;
         this.#engine = engine;
     }
 
     /** Open the file at `path`: the document already open from it, if there is one. */
-    async open(path: string, options: { password?: string; delimiter?: string } = {}): Promise<Opened> {
+    async open(path: string, { password, delimiter }: { password?: string; delimiter?: string } = {}): Promise<Opened> {
         const absolute = absolutePath(path);
         const file = await fileAt(absolute);
         if (!file) throw new ToolError("no_file", `There is no file at ${absolute}.`);
         const existing = [...this.#open.values()].find((document) => document.file?.real === file.real);
         if (existing) {
+            await this.#receive(existing);
             const changed = existing.file!.stamp !== file.stamp;
             if (!changed || hasUnsavedChanges(existing)) {
-                return { ...infoOf(existing), alreadyOpen: true, ...(changed ? { fileChangedSince: true } : {}) };
+                return { ...this.#told(existing), alreadyOpen: true, ...(changed ? { fileChangedSince: true } : {}) };
             }
             // Nothing of its own to lose, and out of date: open it afresh.
             await this.#end(existing);
         }
-        const bytes = await fileIo(readFile(file.real));
-        const format = signaturelessFormat(absolute);
-        const session = await (
-            await this.#engine()
-        ).open(bytes, {
-            ...(format !== undefined ? { format } : {}),
-            ...(options.delimiter !== undefined ? { delimiter: options.delimiter } : {}),
-        });
-        try {
-            if (session.needsPassword) await unlock(session, options.password);
-            return infoOf(await this.#add(session, file));
-        } catch (error) {
-            await session.close();
-            throw error;
-        }
+        const read = await fileIo(readFile(file.real));
+        const packaged = extname(absolute).toLowerCase() === ".udoc";
+        const { bytes, format } = packaged
+            ? await this.#unpacked(read)
+            : { bytes: read, format: signaturelessFormat(absolute) };
+        const id = await this.#server
+            .import(bytes, {
+                ...(format !== undefined ? { format } : {}),
+                ...(delimiter !== undefined ? { delimiter } : {}),
+                ...(password !== undefined ? { password } : {}),
+            })
+            .catch((error: unknown) => {
+                if (!(error instanceof UDocError && error.code === "passwordRequired")) throw error;
+                throw new ToolError(
+                    "password",
+                    password === undefined
+                        ? "This document needs a password: ask the person for it, and give `password`."
+                        : "That password doesn't open this document.",
+                );
+            });
+        const protectedFile = password !== undefined ? { bytes, password } : undefined;
+        return infoOf(await this.#add(id, { file, ...(protectedFile ? { protectedFile } : {}) }));
     }
 
     /** Open a new, blank document, which has no file until it's saved to one. */
     async create(format: BlankFormat): Promise<DocumentInfo> {
         const bytes = await readFile(new URL(`../../assets/blank.${format}`, import.meta.url));
-        const session = await (await this.#engine()).open(bytes);
-        try {
-            return infoOf(await this.#add(session));
-        } catch (error) {
-            await session.close();
-            throw error;
-        }
+        return infoOf(await this.#add(await this.#server.import(bytes)));
     }
 
     /**
@@ -135,8 +206,67 @@ export class Documents {
      * new document whose handle the agent has lost: one with a file, it can
      * open again.
      */
-    list(): DocumentInfo[] {
-        return [...this.#open.values()].map(infoOf);
+    async list(): Promise<DocumentInfo[]> {
+        const documents = [...this.#open.values()];
+        await Promise.all(documents.map((document) => this.#receive(document)));
+        return documents.map((document) => this.#told(document));
+    }
+
+    /** The document `handle` names, as the agent is told of it. */
+    async info(handle: string): Promise<DocumentInfo> {
+        const document = this.#get(handle);
+        await this.#receive(document);
+        return this.#told(document);
+    }
+
+    /**
+     * Where the person's editor can join the document `handle` names, with
+     * every edit of the agent's so far in it: nothing where it can't be shared.
+     */
+    async share(handle: string): Promise<DocumentAddress | undefined> {
+        const document = this.#open.get(handle);
+        // One of a type with no tools to edit it, such as a picture, is one to look at.
+        if (!document?.tools.has("get_editor_state")) return undefined;
+        if (!document.shared) return (document.shared = this.#shared(document));
+        const address = await document.shared;
+        if (address) await this.#server.sync(document.session, document.id, { receive: false });
+        return address;
+    }
+
+    /** Whether the document `handle` names has edits its file doesn't, as far as the agent's session holds them. */
+    unsaved(handle: string): boolean {
+        const document = this.#open.get(handle);
+        return document !== undefined && hasUnsavedChanges(document);
+    }
+
+    /** The document `handle` names, for a view of it. */
+    state(handle: string): DocumentState {
+        const document = this.#open.get(handle);
+        if (!document) return this.#closed.get(handle) ?? { status: "gone" };
+        const { session, docType, change, place, pointed } = document;
+        return {
+            status: "open",
+            session,
+            docType,
+            name: nameOf(document),
+            change,
+            ...(place ? { place } : {}),
+            ...(pointed !== undefined ? { pointed } : {}),
+        };
+    }
+
+    /** Have the views of the document `handle` names go to `place`, wherever the person is in them. */
+    point(handle: string, place: Place): void {
+        const document = this.#get(handle);
+        document.place = place;
+        document.pointed = document.change + 1;
+        this.#change(document);
+    }
+
+    /** Hear of each document edited, saved as another file, closed or lost, by its handle; returns the end of it. */
+    onChange(listener: (handle: string) => void): () => void {
+        this.#listeners.add(listener);
+        return () => this.#listeners.delete(listener);
     }
 
     /** The tools of the document `handle` names. */
@@ -147,17 +277,31 @@ export class Documents {
     /**
      * Run the document's tool `name` with `input`, for an agent called
      * `agentName`. With `reading`, only a tool that only reads runs.
+     *
+     * The person's edits are taken in before a read, and never before an edit:
+     * an edit is made on the document as the agent last read it, where the
+     * positions it was given still stand, and the two merge.
      */
     async call(
         handle: string,
         name: string,
         input: unknown,
         { agentName, reading }: { agentName?: string; reading: boolean },
-    ): Promise<unknown> {
+    ): Promise<Called> {
         const document = this.#get(handle);
         const tool = this.tool(handle, name);
         if (reading && !tool.readOnly) {
             throw new ToolError("edits", `\`${name}\` edits the document: call it with edit_document.`);
+        }
+        if (tool.readOnly) await this.#receive(document);
+        else if (document.personEdited) {
+            // Taken in as it was saved, say, so what the agent read has moved.
+            document.personEdited = false;
+            throw new ToolError(
+                "person_edited",
+                "Nothing was changed: the person has edited this document since you last read it, so what you read " +
+                    "may have moved or gone. Read the part you mean to edit again, then call this.",
+            );
         }
         let output: unknown;
         try {
@@ -168,6 +312,9 @@ export class Documents {
                 readFile: async (path) => readFile(absolutePath(path)),
             });
         } catch (error) {
+            // An edit made whose answer then failed, its layout not settled in
+            // time, say, is there for a view to show.
+            if (!tool.readOnly && (await this.#refresh(document).catch(() => false))) await this.#send(document);
             // Input the tool's schema rejects: the agent guessed at it. The
             // schema goes with the refusal, so the next call can be right.
             if (error instanceof UDocError && error.code === "invalidRequest") {
@@ -180,7 +327,17 @@ export class Documents {
         }
         const version = versionOf(output);
         if (version !== undefined) document.version = version;
-        return output;
+        if (!tool.readOnly) {
+            const place = placeOf(document.docType, input, output);
+            if (place) {
+                document.place = place;
+                delete document.pointed;
+            }
+            await this.#send(document);
+        }
+        const { personEdited } = document;
+        document.personEdited = false;
+        return { output, personEdited };
     }
 
     /** The tool `name` of the document `handle` names. */
@@ -199,19 +356,34 @@ export class Documents {
      * that has changed since it was read.
      */
     async save(handle: string, path?: string, overwrite = false): Promise<DocumentInfo> {
+        const document = await this.#save(handle, path, overwrite);
+        return this.#told(document);
+    }
+
+    /**
+     * Save the document to its file for the person, who sees it, and answer
+     * with which edits that saved, as a version vector.
+     */
+    async saveShown(handle: string, overwrite = false): Promise<Uint8Array> {
+        const { session } = await this.#save(handle, undefined, overwrite);
+        return session.versionVector();
+    }
+
+    async #save(handle: string, path: string | undefined, overwrite: boolean): Promise<OpenDocument> {
         const document = this.#get(handle);
-        const { session, docType } = document;
+        await this.#receive(document);
+        const { docType } = document;
         const absolute = path === undefined ? document.file?.path : absolutePath(path);
         if (absolute === undefined) {
             throw new ToolError("no_path", "This document is new and has no file yet: give `path`, where to save it.");
         }
         const format = savedFormat(absolute);
         if (format === undefined || format === "udoc") {
-            const usual = USUAL_EXTENSION[docType];
+            const usual = USUAL_FORMAT[docType];
             throw new ToolError(
                 "unsaveable_format",
                 `A document can't be saved as ${extname(absolute) || "a file with no extension"}. Give a \`path\`` +
-                    `${usual ? ` ending in ${usual}` : " ending in the format to save it in"}.`,
+                    `${usual ? ` ending in .${usual}` : " ending in the format to save it in"}.`,
             );
         }
         if (format === "pdf" && docType !== "portable") {
@@ -229,17 +401,42 @@ export class Documents {
                 );
             }
         }
-        const bytes = await session.saveToBytes({
-            format,
-            // Only the format it came from saves over the original; any other is rewritten.
-            ...(format === session.sourceFormat ? {} : { strategy: "rewrite" as const }),
-        });
-        // The session answers in order, so this is the state just saved, whatever edits follow.
-        const { version } = document;
+        const { bytes, version } = await this.#savedAs(document, format);
         await write(absolute, bytes);
         document.file = (await fileAt(absolute))!;
         if (version !== undefined) document.savedVersion = version;
-        return infoOf(document);
+        this.#change(document);
+        return document;
+    }
+
+    /** The document as a file of `format`, and the state of it that holds. */
+    async #savedAs(
+        document: OpenDocument,
+        format: FileFormat,
+    ): Promise<{ bytes: Uint8Array; version: string | undefined }> {
+        const { session, protectedFile } = document;
+        // Only the format it came from saves over the original; any other is rewritten.
+        const options = { format, ...(format === session.sourceFormat ? {} : { strategy: "rewrite" as const }) };
+        if (!protectedFile) {
+            const bytes = await session.saveToBytes(options);
+            // The session answers in order, so this is the state just saved, whatever edits follow.
+            return { bytes, version: document.version };
+        }
+        // The package holds the document without its password. So it's the file, which has it, that's saved, with
+        // every edit since: the ids an import mints are the same each time, so the edits are to the same document.
+        const saved = await (await this.#engine()).open(protectedFile.bytes);
+        try {
+            if (saved.needsPassword) await saved.authenticate(protectedFile.password);
+            const held = await saved.versionVector();
+            const patch = await session.patchSince(held);
+            const { version } = document;
+            // Read after the patch, so they hold every one it names.
+            await saved.mergeOpaqueParts(await session.opaquePartsSince(held));
+            await saved.merge(patch);
+            return { bytes: await saved.saveToBytes(options), version };
+        } finally {
+            await saved.close();
+        }
     }
 
     /**
@@ -260,7 +457,9 @@ export class Documents {
             paper,
         }: { page?: number; scale?: number; overwrite?: boolean } & ExportOptions = {},
     ): Promise<{ path: string; bytes: number }> {
-        const { session, file } = this.#get(handle);
+        const document = this.#get(handle);
+        await this.#receive(document);
+        const { session, file } = document;
         const absolute = absolutePath(path);
         const extension = extname(absolute).toLowerCase();
         if (extension !== ".pdf" && extension !== ".png" && extension !== ".svg") {
@@ -302,11 +501,12 @@ export class Documents {
     /** Close the document. Refuses one with edits its file doesn't have, unless told to `discard` them. */
     async close(handle: string, discard = false): Promise<void> {
         const document = this.#get(handle);
+        await this.#receive(document);
         if (!discard && hasUnsavedChanges(document)) {
             throw new ToolError(
                 "unsaved_changes",
-                "This document has edits that aren't saved: save it with save_document, or close it with `discard` to " +
-                    "lose them.",
+                `This document has edits that aren't saved${document.personEdited ? ", the person's among them" : ""}: ` +
+                    "save it with save_document, or close it with `discard` to lose them.",
             );
         }
         await this.#end(document);
@@ -325,7 +525,86 @@ export class Documents {
         );
     }
 
-    async #add(session: UDocSession, file?: DocumentFile): Promise<OpenDocument> {
+    /** Take in what the person has edited, and send on what the agent has, where the document is shared. */
+    async #receive(document: OpenDocument): Promise<void> {
+        if (!(await document.shared) || !(await this.#server.sync(document.session, document.id))) return;
+        if (await this.#refresh(document)) document.personEdited = true;
+    }
+
+    /** Send the agent's edit on to the person's editor, and tell the views of it. */
+    async #send(document: OpenDocument): Promise<void> {
+        try {
+            if (await document.shared) await this.#server.sync(document.session, document.id, { receive: false });
+        } catch (error) {
+            // The edit is made, which a failure would deny: it goes with the next.
+            console.error("[udoc-mcp] an edit hasn't reached the person's view:", error);
+        }
+        this.#change(document);
+    }
+
+    /** Ask the document for its state, for what moved it on with no answer that says so; answers whether it did move. */
+    async #refresh(document: OpenDocument): Promise<boolean> {
+        if (!document.tools.has("get_editor_state")) return true;
+        const version = versionOf(await document.session.callTool("get_editor_state", {}));
+        const moved = version !== document.version;
+        if (version !== undefined) document.version = version;
+        return moved;
+    }
+
+    /** The document as the agent is told of it, which tells it of the person's edits. */
+    #told(document: OpenDocument): DocumentInfo {
+        const { personEdited } = document;
+        document.personEdited = false;
+        return { ...infoOf(document), ...(personEdited ? { personEdited } : {}) };
+    }
+
+    async #shared({ id, session }: OpenDocument): Promise<DocumentAddress | undefined> {
+        try {
+            const address = await this.#server.address(id);
+            if (address) await this.#server.sync(session, id, { receive: false });
+            return address;
+        } catch (error) {
+            // The person watches, then, and can't edit.
+            console.error("[udoc-mcp] a document can't be shared:", error);
+            return undefined;
+        }
+    }
+
+    /**
+     * The document of the udoc package `bytes`, as a file of its own format,
+     * which is what the server imports.
+     */
+    async #unpacked(bytes: Uint8Array): Promise<{ bytes: Uint8Array; format: FileFormat }> {
+        const session = await (await this.#engine()).open(bytes);
+        try {
+            const own = session.sourceFormat;
+            const saves = own !== undefined && savedFormat(`document.${own}`) === own;
+            const format = saves ? own : USUAL_FORMAT[session.docType!];
+            if (!format) throw new UDocError("unsupported", "this udoc package holds no document that saves as a file");
+            return { bytes: await session.saveToBytes({ format, strategy: "rewrite" }), format };
+        } finally {
+            await session.close();
+        }
+    }
+
+    /** Open the document the server keeps as `id`, whose file is `file`, where it has one. */
+    async #add(id: string, from: { file?: DocumentFile; protectedFile?: ProtectedFile } = {}): Promise<OpenDocument> {
+        let session: UDocSession | undefined;
+        try {
+            session = await this.#server.open(id);
+            return await this.#opened(id, session, from);
+        } catch (error) {
+            await session?.close();
+            await this.#forget(id);
+            throw error;
+        }
+    }
+
+    async #opened(
+        id: string,
+        session: UDocSession,
+        from: { file?: DocumentFile; protectedFile?: ProtectedFile },
+    ): Promise<OpenDocument> {
         const docType = session.docType!;
         const tools = new Map((await session.listTools()).map((tool) => [tool.name, tool]));
         // What it opened as, which any edit moves on from.
@@ -334,24 +613,58 @@ export class Documents {
             : undefined;
         const document: OpenDocument = {
             handle: `doc_${randomBytes(5).toString("hex")}`,
+            id,
             session,
             docType,
             tools,
-            ...(file ? { file } : {}),
+            change: 0,
+            personEdited: false,
+            ...from,
             ...(version !== undefined ? { version, savedVersion: version } : {}),
         };
         this.#open.set(document.handle, document);
         void session.closed.then((reason) => {
             // Closed here, it's gone already: otherwise its engine went on its own.
-            if (this.#open.delete(document.handle)) this.#crashed.set(document.handle, reason.message);
+            if (!this.#open.delete(document.handle)) return;
+            this.#crashed.set(document.handle, reason.message);
+            this.#tell(document.handle);
+            void this.#forget(id);
         });
         return document;
     }
 
+    /** Have the server keep the document `id` no more, which ends the person's editor's connection to it. */
+    async #forget(id: string): Promise<void> {
+        await this.#server.delete(id).catch((error: unknown) => console.error("[udoc-mcp]", error));
+    }
+
     async #end(document: OpenDocument): Promise<void> {
-        this.#open.delete(document.handle);
+        const { handle, file, change } = document;
+        this.#open.delete(handle);
+        this.#closed.set(handle, {
+            status: "closed",
+            ...(file ? { path: file.path } : {}),
+            name: nameOf(document),
+            change,
+        });
+        this.#tell(handle);
+        await this.#forget(document.id);
         await document.session.close();
     }
+
+    #change(document: OpenDocument): void {
+        document.change++;
+        this.#tell(document.handle);
+    }
+
+    #tell(handle: string): void {
+        for (const listener of [...this.#listeners]) listener(handle);
+    }
+}
+
+/** What the person knows the document by: its file's name, or that it's new. */
+function nameOf({ file, docType }: OpenDocument): string {
+    return file ? basename(file.path) : (NEW_NAME[docType] ?? "New document");
 }
 
 function infoOf(document: OpenDocument): DocumentInfo {
@@ -371,15 +684,6 @@ function hasUnsavedChanges({ version, savedVersion }: OpenDocument): boolean {
 function versionOf(output: unknown): string | undefined {
     const { version } = output as { version?: unknown };
     return typeof version === "string" ? version : undefined;
-}
-
-async function unlock(session: UDocSession, password: string | undefined): Promise<void> {
-    if (password === undefined) {
-        throw new ToolError("password", "This document needs a password: ask the person for it, and give `password`.");
-    }
-    if (!(await session.authenticate(password))) {
-        throw new ToolError("password", "That password doesn't open this document.");
-    }
 }
 
 /** `path` from the server's working directory, `~` the person's home. */
