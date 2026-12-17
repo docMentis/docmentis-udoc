@@ -169,6 +169,9 @@ listed once, by package. Its major and minor version are those of the
 
 - A client whose connection was reset as it joined a collaboration, before it
   was let in, ended the server's process.
+- A copy of a Word, Excel or PowerPoint document that was uploaded with its
+  password, as an editor's Download asks for, failed. It's now a new file,
+  which opens with no password, as a PDF's was already.
 
 ### udoc-tools
 

@@ -675,9 +675,8 @@ function copyAsked(params: Params, query: URLSearchParams): (session: UDocSessio
             });
         } catch (error) {
             // Asked for no strategy, the engine takes the one keeping the most of
-            // the original, which it can't always write over: a PDF that needs a
-            // password. A rewrite keeps nothing of it, and is still a copy.
-            if (strategy !== undefined || failureOf(error).code !== "unsupported") throw error;
+            // the original. A rewrite keeps nothing of it, and is still a copy.
+            if (strategy !== undefined || !isOriginalLocked(error)) throw error;
             return session.saveToBytes({
                 format,
                 strategy: "rewrite",
@@ -811,9 +810,19 @@ async function saveFaithfully(session: UDocSession, format: FileFormat): Promise
     try {
         return await session.saveToBytes({ format });
     } catch (error) {
-        if (failureOf(error).code !== "unsupported") throw error;
+        if (!isOriginalLocked(error)) throw error;
         return session.saveToBytes({ format, strategy: "rewrite" });
     }
+}
+
+/**
+ * Whether a save failed with `error` as the engine can't write over the
+ * original, which needs a password: a PDF is `unsupported`, and an Office file,
+ * encrypted whole, is none it can read, so `malformed`.
+ */
+function isOriginalLocked(error: unknown): boolean {
+    const { code } = failureOf(error);
+    return code === "unsupported" || code === "malformed";
 }
 
 async function readBody(request: IncomingMessage, limit: number): Promise<Uint8Array> {

@@ -146,15 +146,15 @@ class FakeSession {
         this.exports.push(format);
         return bytesOf("%PDF");
     }
-    /** Whether the engine can't write over the original, as a PDF that needs a password. */
-    originalLocked = false;
+    /** How the engine fails to write over an original that needs a password: a PDF's, or an Office file's. */
+    originalLocked: "unsupported" | "malformed" | undefined;
     async saveToBytes({ format, strategy }: { format: FileFormat; strategy?: SaveStrategy }): Promise<Uint8Array> {
         this.saves.push(strategy);
         if (this.docType !== "portable" || format !== "pdf") {
             throw new UDocError("invalidRequest", `can't be saved as ${format}`);
         }
         if (this.originalLocked && strategy !== "rewrite") {
-            throw new UDocError("unsupported", "the original needs a password");
+            throw new UDocError(this.originalLocked, "the original needs a password");
         }
         // Absent, it is the engine's for a PDF: incremental, over the original
         // a session opened with one holds.
@@ -966,15 +966,17 @@ test("a copy naming no strategy rewrites where the engine can't write over the o
     const id = await upload();
     assert.equal((await request("GET", `/documents/${id}/file.pdf?strategy=rewrite`)).status, 200);
     const { session } = udoc.opened.at(-1)!;
-    session.originalLocked = true;
-    session.saves.length = 0;
+    for (const locked of ["unsupported", "malformed"] as const) {
+        session.originalLocked = locked;
+        session.saves.length = 0;
 
-    const copy = await request("GET", `/documents/${id}/file.pdf`);
-    assert.equal(text(new Uint8Array(await copy.arrayBuffer())), "%PDF");
-    assert.deepEqual(session.saves, [undefined, "rewrite"]);
+        const copy = await request("GET", `/documents/${id}/file.pdf`);
+        assert.equal(text(new Uint8Array(await copy.arrayBuffer())), "%PDF");
+        assert.deepEqual(session.saves, [undefined, "rewrite"]);
 
-    assert.equal((await request("GET", `/documents/${id}/file.pdf?strategy=incremental`)).ok, false);
-    assert.deepEqual(session.saves, [undefined, "rewrite", "incremental"]);
+        assert.equal((await request("GET", `/documents/${id}/file.pdf?strategy=incremental`)).ok, false);
+        assert.deepEqual(session.saves, [undefined, "rewrite", "incremental"]);
+    }
 });
 
 test("the format hint reaches the import, and a name that isn't a format is refused", async (t) => {
