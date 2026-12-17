@@ -1,0 +1,9 @@
+{
+    "mcpServers": {
+        "docMentis": {
+            "command": "npx",
+            "args": ["-y", "@docmentis/udoc-mcp"],
+            "env_vars": ["UDOC_LICENSE", "UDOC_DOMAIN", "UDOC_DISABLE_TELEMETRY"]
+        }
+    }
+}

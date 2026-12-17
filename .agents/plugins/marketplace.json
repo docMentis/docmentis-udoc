@@ -1,0 +1,12 @@
+{
+    "name": "docmentis",
+    "interface": { "displayName": "docMentis" },
+    "plugins": [
+        {
+            "name": "docmentis",
+            "source": { "source": "local", "path": "./plugins/docmentis" },
+            "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+            "category": "Productivity"
+        }
+    ]
+}

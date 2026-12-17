@@ -1,0 +1,23 @@
+{
+    "name": "docmentis",
+    "version": "0.1.0",
+    "description": "Opens, reads, edits, and creates Word, PowerPoint, Excel, and PDF files on your computer, in an editor beside the chat.",
+    "author": { "name": "docMentis", "url": "https://www.docmentis.com" },
+    "homepage": "https://www.docmentis.com/docs/guide/connect-an-ai-agent",
+    "repository": "https://github.com/docMentis/docmentis-udoc",
+    "license": "MIT OR Apache-2.0",
+    "keywords": ["documents", "docx", "pptx", "xlsx", "pdf", "editor"],
+    "mcpServers": "./.mcp.json",
+    "interface": {
+        "displayName": "docMentis",
+        "shortDescription": "Edit Word, PowerPoint, Excel, and PDF files",
+        "longDescription": "ChatGPT opens, edits, and creates documents on your computer with docMentis, and you work on them too, in an editor beside the chat. It opens Word, PowerPoint, Excel, OpenDocument, and PDF files. It needs Node.js 22.18 or later.",
+        "developerName": "docMentis",
+        "category": "Productivity",
+        "capabilities": ["Interactive", "Read", "Write"],
+        "websiteURL": "https://www.docmentis.com",
+        "defaultPrompt": ["Make a five-slide deck from these notes with docMentis."],
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/icon.svg"
+    }
+}
