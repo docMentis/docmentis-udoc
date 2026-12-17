@@ -605,6 +605,7 @@ export const ru: Messages = {
     "print.layout": "Макет печати",
     "print.layoutSlides": "Слайды размером во всю страницу",
     "print.layoutNotesPages": "Страницы заметок",
+    "print.view": "Представление",
     "print.paperSize": "Размер бумаги",
     "pageSize.letter": "Letter",
     "pageSize.tabloid": "Tabloid",

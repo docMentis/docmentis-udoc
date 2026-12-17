@@ -593,6 +593,7 @@ export const ja: Messages = {
     "print.layout": "印刷レイアウト",
     "print.layoutSlides": "フル ページ サイズのスライド",
     "print.layoutNotesPages": "ノート ページ",
+    "print.view": "ビュー",
     "print.paperSize": "用紙サイズ",
     "pageSize.letter": "レター",
     "pageSize.tabloid": "タブロイド",

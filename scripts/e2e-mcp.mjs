@@ -111,6 +111,13 @@ for (const [version, mode] of [
             (await readFile(file("deck.pdf"))).subarray(0, 5).toString() === "%PDF-" &&
                 isPng(await readFile(file("slide.png"))),
         );
+        await call("export_document", { document: deck.document, path: file("notes.pdf"), view: "notesPage" });
+        const wrong = await call("export_document", { document: deck.document, path: file("no.pdf"), view: "task" });
+        check(
+            `${version}: a PDF of it holds its notes pages, and no view it hasn't`,
+            !(await readFile(file("notes.pdf"))).equals(await readFile(file("deck.pdf"))) && wrong.error !== undefined,
+            wrong.error,
+        );
         await call("close_document", { document: deck.document });
         const reopened = await call("open_document", { path: file("deck.pptx"), briefing: false });
         const found = await on(reopened.document)("find_text", { query: "Churn fell" }, "read_document");

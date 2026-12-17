@@ -449,6 +449,11 @@ What the new viewer offers that the legacy one has no row for.
 | event `wordprocessingView:changed`                 | as above                                                            |
 | `setSheetView(view)`, `sheetView`                  | the sheet shown as its grid or the paper it prints on               |
 | event `sheetView:changed`                          | as above                                                            |
+| `setProjectView(view)`, `projectView`              | a schedule's tasks or its resources                                 |
+| event `projectView:changed`                        | as above                                                            |
+| `setProjectLayout(layout)`, `projectLayout`        | a schedule's view as its table or the paper it prints on            |
+| event `projectLayout:changed`                      | as above                                                            |
+| `setPrintSetup(setup)`                             | the paper a schedule prints on, and how its timescale fits it       |
 | `removeOverlay(id)`                                | drop an overlay, the built-ins included                             |
 | event `document:edited`                            |                                                                     |
 | event `selection:changed`                          |                                                                     |

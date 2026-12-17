@@ -17,7 +17,7 @@ import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 
 import { ToolError, UDocError } from "@docmentis/udoc-node";
-import type { UDocNode, UDocSession, UDocType } from "@docmentis/udoc-node";
+import type { ExportOptions, UDocNode, UDocSession, UDocType } from "@docmentis/udoc-node";
 import { savedFormat, signaturelessFormat } from "@docmentis/udoc-node/internal";
 
 /** A tool of a document's, as its session lists it. */
@@ -244,13 +244,21 @@ export class Documents {
 
     /**
      * Write the document to `path` as it's laid out: all of it as a `.pdf`, or
-     * one `page`, from 1, as a `.png`, at `scale` pixels to the point, or an
-     * `.svg`. Refuses a file that's there already, unless told to `overwrite`.
+     * what `sheets`, from 1, `view` and `paper` have an export print, or one
+     * `page`, from 1, as a `.png`, at `scale` pixels to the point, or an `.svg`.
+     * Refuses a file that's there already, unless told to `overwrite`.
      */
     async export(
         handle: string,
         path: string,
-        { page, scale, overwrite = false }: { page?: number; scale?: number; overwrite?: boolean } = {},
+        {
+            page,
+            scale,
+            overwrite = false,
+            sheets,
+            view,
+            paper,
+        }: { page?: number; scale?: number; overwrite?: boolean } & ExportOptions = {},
     ): Promise<{ path: string; bytes: number }> {
         const { session, file } = this.#get(handle);
         const absolute = absolutePath(path);
@@ -266,6 +274,12 @@ export class Documents {
                     : `A ${extension} holds one page: give \`page\`.`,
             );
         }
+        if (extension !== ".pdf" && (sheets ?? view ?? paper) !== undefined) {
+            throw new ToolError(
+                "print_options",
+                `\`sheets\`, \`view\` and \`paper\` are for a .pdf: a ${extension} holds a page as the document opens.`,
+            );
+        }
         const there = await fileAt(absolute);
         if (there && there.real === file?.real) {
             throw new ToolError("own_file", `${absolute} is the document's own file: export it to another.`);
@@ -273,7 +287,7 @@ export class Documents {
         if (there && !overwrite) throw fileExists(absolute);
         const bytes =
             page === undefined
-                ? await session.exportToBytes("pdf")
+                ? await session.exportToBytes("pdf", { sheets: sheets?.map((sheet) => sheet - 1), view, paper })
                 : await session
                       .exportPageToBytes(page - 1, extension === ".svg" ? "svg" : { png: { scale: scale ?? 2 } })
                       .catch((error: unknown) => {

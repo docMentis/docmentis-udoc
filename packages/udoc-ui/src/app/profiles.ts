@@ -90,7 +90,7 @@ const VIEW_COMMANDS: Readonly<Record<UDocType, { pages: readonly CommandId[]; sh
     image: { pages: [...SCROLL, "gapless"], shows: [] },
     spreadsheet: { pages: ["sheetNormalView", "sheetPageLayoutView"], shows: ["formulaBar", "hideCommentMarkup"] },
     project: {
-        pages: ["projectTaskView", "projectResourceView", "projectNormalLayout", "projectPrintLayout"],
+        pages: ["projectTaskView", "projectResourceView", "projectNormalLayout", "projectPageLayout"],
         shows: ["projectPaper", "ganttBaseline", "tableColumns", "projectFormat", "ganttTimescale", "taskDetails"],
     },
 };
@@ -459,7 +459,7 @@ export const WORDPROCESSING_PROFILE: DocProfile = {
 /**
  * The project document type: a schedule from MS Project or P6, shown as its
  * table on the canvas, under its column titles, beside a Gantt pane of its
- * bars on a timescale (`GanttPane`), or in its print layout as the sheets of
+ * bars on a timescale (`GanttPane`), or in Page Layout as the sheets of
  * paper it prints on. Viewed, not edited: its View tab picks the layout and the
  * baseline the Gantt draws, and its side panels are Search and Details, which
  * shows the selected row — a schedule has nothing yet to comment on. Its view

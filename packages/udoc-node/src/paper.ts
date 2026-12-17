@@ -21,8 +21,7 @@ export interface ExportOptions {
      *  go in. Default every sheet, the hidden ones too. */
     sheets?: readonly number[] | undefined;
     /** The view of a deck or a project schedule to print, whichever it shows in.
-     *  Default a deck's slides, `"normal"`, and the view a schedule shows in,
-     *  `"task"` as it opens. */
+     *  Default a deck's slides, `"normal"`, and a schedule's tasks, `"task"`. */
     view?: PrintView | undefined;
     /** The size of the paper a project schedule prints on, on its side. Default `"letter"`. */
     paper?: ProjectPaper | undefined;

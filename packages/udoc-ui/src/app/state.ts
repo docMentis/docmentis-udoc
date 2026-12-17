@@ -349,16 +349,16 @@ export function sheetViewOf(state: {
 
 /**
  * How a schedule's view is laid out: `"normal"`, its table, beside a Gantt for
- * its tasks; `"print"`, the sheets of paper it prints on, as Page Layout view
- * shows a worksheet's.
+ * its tasks; `"pageLayout"`, the sheets of paper it prints on, as Page Layout
+ * view shows a worksheet's.
  */
-export type ProjectLayout = "normal" | "print";
+export type ProjectLayout = "normal" | "pageLayout";
 
 /** The plane of a schedule that shows each of its views in each layout. The
  *  Gantt beside the task view's table is plane 1, which its pane shows. */
 const PROJECT_PLANES: Readonly<Record<ProjectView, Readonly<Record<ProjectLayout, number>>>> = {
-    task: { normal: 0, print: 2 },
-    resource: { normal: 3, print: 4 },
+    task: { normal: 0, pageLayout: 2 },
+    resource: { normal: 3, pageLayout: 4 },
 };
 
 /** The plane of a schedule that shows its `view` laid out as `layout`. */
@@ -371,6 +371,11 @@ export function isProjectView(view: string): view is ProjectView {
     return Object.hasOwn(PROJECT_PLANES, view);
 }
 
+/** Whether a schedule's views have a layout `layout`, as a host names one. */
+export function isProjectLayout(layout: string): layout is ProjectLayout {
+    return Object.hasOwn(PROJECT_PLANES.task, layout);
+}
+
 /** The view of the open schedule, or null for any other doc type. */
 export function projectViewOf(state: { docType: UDocType | null; currentPlane: number }): ProjectView | null {
     if (state.docType !== "project") return null;
@@ -380,7 +385,7 @@ export function projectViewOf(state: { docType: UDocType | null; currentPlane: n
 /** The layout of the open schedule's view, or null for any other doc type. */
 export function projectLayoutOf(state: Parameters<typeof projectViewOf>[0]): ProjectLayout | null {
     const view = projectViewOf(state);
-    return view && (state.currentPlane === PROJECT_PLANES[view].print ? "print" : "normal");
+    return view && (state.currentPlane === PROJECT_PLANES[view].pageLayout ? "pageLayout" : "normal");
 }
 
 /** Whether `state` shows a schedule's tasks beside their Gantt, not the paper
@@ -390,10 +395,10 @@ export function showsGantt(state: Parameters<typeof projectViewOf>[0]): boolean 
     return projectViewOf(state) === "task" && projectLayoutOf(state) === "normal";
 }
 
-/** Whether `state` shows a worksheet's or a schedule's paper: the one in Page
- *  Layout view, the other in its print layout. */
+/** Whether `state` shows a worksheet or a schedule in Page Layout, as the paper
+ *  it prints on. */
 export function showsPaper(state: Parameters<typeof sheetViewOf>[0] & Parameters<typeof projectLayoutOf>[0]): boolean {
-    return sheetViewOf(state) === "pageLayout" || projectLayoutOf(state) === "print";
+    return sheetViewOf(state) === "pageLayout" || projectLayoutOf(state) === "pageLayout";
 }
 
 /** Canonical render order for the left-panel tab strip. */
@@ -543,7 +548,7 @@ export type CommandId =
     | "projectTaskView"
     | "projectResourceView"
     | "projectNormalLayout"
-    | "projectPrintLayout"
+    | "projectPageLayout"
     | "projectPaper"
     | "singleScroll"
     | "continuousScroll"
@@ -794,7 +799,7 @@ export interface UIState {
      *  opens. */
     projectCostFormat: ProjectCostFormat;
     /** How the open document prints, which the print dialog opens on and a
-     *  schedule's Paper Size and Timescale mark in its print layout. */
+     *  schedule's Paper Size and Timescale mark in Page Layout. */
     printSetup: Required<PrintSetup>;
     /** Each sheet's tab colour as `#rrggbb`, indexed by sheet. Empty for any
      *  document but a workbook; `null` for a tab in no colour, and `undefined`

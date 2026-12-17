@@ -188,10 +188,8 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                     s.presentation.setPrintSetup({ layout: deckLayoutOf(view ?? "normal") });
                 } else if (docType === "project") {
                     s.project.setPrintSetup({ paper, timescale: "fitted" });
-                    if (view) {
-                        plane = tablePlaneOf(view);
-                        options.view = view as ProjectView;
-                    }
+                    plane = tablePlaneOf(view ?? "task");
+                    options.view = (view ?? "task") as ProjectView;
                 }
                 // The pages it prints on compose first, their fonts filled, so
                 // none is drawn in the stand-in a font still on order is. The
@@ -548,8 +546,16 @@ function planeOfView(s: WasmSession, asked: ViewAsked): number {
             const shown = s.currentPlane(VIEWER);
             const paper = s.printPlane(shown);
             const { view = PROJECT_VIEWS.find((known) => s.printPlane(tablePlaneOf(known)) === paper)! } = asked;
-            const { layout = shown === paper ? "print" : "normal" } = asked;
-            return layout === "print" ? s.printPlane(tablePlaneOf(view)) : tablePlaneOf(view);
+            const { layout = shown === paper ? "pageLayout" : "normal" } = asked;
+            const table = tablePlaneOf(view);
+            switch (layout) {
+                case "normal":
+                    return table;
+                case "pageLayout":
+                    return s.printPlane(table);
+                default:
+                    throw new UDocError("invalidRequest", `a schedule has no layout ${JSON.stringify(layout)}`);
+            }
         }
     }
 }

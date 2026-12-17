@@ -611,6 +611,7 @@ export const ar: Messages = {
     "print.layout": "تخطيط الطباعة",
     "print.layoutSlides": "شرائح بحجم صفحة كاملة",
     "print.layoutNotesPages": "صفحات الملاحظات",
+    "print.view": "طريقة العرض",
     "print.paperSize": "حجم الورق",
     "pageSize.letter": "رسالة",
     "pageSize.tabloid": "تابلويد",

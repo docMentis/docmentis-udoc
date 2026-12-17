@@ -1176,6 +1176,8 @@ export interface Messages {
     "print.layoutSlides": string;
     /** Notes Pages — a deck printed as each slide's notes page */
     "print.layoutNotesPages": string;
+    /** View — which view of a schedule prints: its tasks or its resources */
+    "print.view": string;
     /** Paper Size — what a schedule prints on, in the print dialog and the
      *  View tab */
     "print.paperSize": string;

@@ -593,6 +593,7 @@ export const ko: Messages = {
     "print.layout": "인쇄 모양",
     "print.layoutSlides": "전체 페이지 슬라이드",
     "print.layoutNotesPages": "노트 페이지",
+    "print.view": "보기",
     "print.paperSize": "용지 크기",
     "pageSize.letter": "레터",
     "pageSize.tabloid": "타블로이드",

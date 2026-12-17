@@ -13,6 +13,7 @@ import {
     pageStep,
     renderZoom,
     revisionDisplayOf,
+    isProjectLayout,
     isProjectView,
     projectLayoutOf,
     projectViewOf,
@@ -1599,15 +1600,16 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * and every page means every page shown.
      *
      * It prints the pages the document goes on paper as, and `options.pages`
-     * counts those: a Word document's pages, a deck's slides, the sheets of paper
-     * of the view a schedule shows, its tasks' beside their Gantt, with the
-     * columns, rows, formats and baseline they show, and for a workbook, the
-     * pages each sheet's Page Layout view shows. `options.sheets` names its
-     * sheets, every one by default, whichever is on screen:
-     * `print({ sheets: [viewer.currentSheet] })` prints the one that is, as the
-     * dialog opens on. `options.view` names the view of a deck or a schedule to
-     * print, whichever is on screen: `print({ view: "notesPage" })` prints a
-     * deck's notes pages. The paper a schedule prints on is as
+     * counts those: a Word document's pages, a deck's slides, a schedule's tasks
+     * beside their Gantt on sheets of paper, with the columns, rows, formats and
+     * baseline they show, and for a workbook, the pages each sheet's Page Layout
+     * view shows. Which of them print is for `options` to say, and never goes by
+     * what's on screen. `options.sheets` names a workbook's sheets, every one by
+     * default, and `options.view` the view of a deck or a schedule:
+     * `print({ view: "notesPage" })` prints a deck's notes pages, and
+     * `print({ view: "resource" })` a schedule's resources. The dialog opens on
+     * the sheet or the view of a schedule that shows, which {@link currentSheet}
+     * and {@link projectView} name. The paper a schedule prints on is as
      * {@link setPrintSetup} set it, but for what `options` picks for this print
      * alone. The fonts the document names are fetched first, so none is drawn in
      * a stand-in.
@@ -1634,7 +1636,7 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * {@link print} and a PDF of {@link exportToBytes} go by it, but for what
      * their own options pick. A pick in the print dialog sets it as this does,
      * though the print is cancelled, and so does one in the View tab's Paper Size
-     * or Timescale while a schedule shows in its print layout
+     * or Timescale while a schedule shows in Page Layout
      * ({@link setProjectLayout}), the only thing on screen this changes, as it
      * shows the paper. Nothing is saved with the document: each opens with
      * {@link PrintSetup}'s defaults. Rejects with no document open, or for a value
@@ -1653,10 +1655,11 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * The page is one of those on screen, which {@link pageCount} counts: in a
      * deck's Notes Page or Slide Master view, that view's; of a workbook, the
      * current sheet's, whose grid draws the part of it in use; of a schedule, the
-     * table of its view shown, or in its print layout, its sheets of paper. A Word document's Pageless view is one page as tall
-     * as its text, which can be too tall for an image, of 65,535 pixels at the
-     * most: show its pages first ({@link setWordprocessingView}). Rejects with no document open,
-     * one without pages, or a page past its last.
+     * table of its view shown, or in Page Layout, its sheets of paper. A Word
+     * document's Pageless view is one page as tall as its text, which can be too
+     * tall for an image, of 65,535 pixels at the most: show its pages first
+     * ({@link setWordprocessingView}). Rejects with no document open, one without
+     * pages, or a page past its last.
      */
     renderPage(page: number, options: RenderPageOptions = {}): Promise<ImageBitmap> {
         const left = this.#leftOut("renderPage", page);
@@ -1671,10 +1674,10 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * prints, on the paper {@link setPrintSetup} set, but for what `options`
      * picks for this export alone: of a workbook, those of the sheets
      * `options.sheets` names, every one by default; and those of the view
-     * `options.view` names, by default a deck's slides and a schedule's view on
-     * screen. Every page is composed first, and the fonts it names
-     * fetched, so none is drawn in a stand-in. Rejects with no document open, a
-     * sheet there isn't, or a view or another value its doc type doesn't know.
+     * `options.view` names, by default a deck's slides and a schedule's tasks.
+     * Every page is composed first, and the fonts it names fetched, so none is
+     * drawn in a stand-in. Rejects with no document open, a sheet there isn't, or
+     * a view or another value its doc type doesn't know.
      */
     exportToBytes(format: ExportFormat, options?: ExportOptions): Promise<Uint8Array> {
         return this.shell.exportToBytes(format, options);
@@ -2310,9 +2313,9 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      *
      * Each view has columns and collapsed rows of its own, and a search finds
      * what the shown one's table holds; they share their formats and print
-     * setup. {@link print}, a PDF of {@link exportToBytes} and
-     * {@link renderPage} take the view shown. Not an edit: nothing to undo, and
-     * no `"document:edited"`. Resolves once the view has painted, or once it has
+     * setup. {@link renderPage} draws the view shown, while {@link print} and a
+     * PDF of {@link exportToBytes} take the one their `view` names. Not an edit:
+     * nothing to undo, and no `"document:edited"`. Resolves once the view has painted, or once it has
      * moved on without it: the other view chosen first or the document closed.
      * Rejects with no schedule open, or for a view there isn't.
      */
@@ -2333,14 +2336,18 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * and columns, as they cut the schedule, counted down and then across. They
      * show the columns, the formats, the baseline and the collapsed rows the
      * table and the Gantt do; rows are selected and collapsed in `"normal"`.
-     * Each schedule opens in `"normal"`, and a layout starts over from its top. Not an edit:
-     * nothing to undo, and no `"document:edited"`. Resolves once the layout has
-     * painted, or once the view has moved on without it: the other layout chosen
-     * first or the document closed. Rejects with no schedule open.
+     * Each schedule opens in `"normal"`, and a layout starts over from its top.
+     * Not an edit: nothing to undo, and no `"document:edited"`. Resolves once the
+     * layout has painted, or once the view has moved on without it: the other
+     * layout chosen first or the document closed. Rejects with no schedule open,
+     * or for a layout there isn't.
      */
     async setProjectLayout(layout: ProjectLayout): Promise<void> {
         if (projectLayoutOf(this.shell.getState()) === null) {
             throw new Error("setProjectLayout: the open document is not a schedule");
+        }
+        if (!isProjectLayout(layout)) {
+            throw new Error(`setProjectLayout: a schedule has no layout "${String(layout)}"`);
         }
         await this.shell.setProjectLayout(layout);
     }

@@ -15,9 +15,9 @@ export type PresentationView = "normal" | "notesPage" | "slideMaster";
  *  prints on. */
 export type SheetView = "normal" | "pageLayout";
 
-/** How a schedule's view is laid out: `"normal"`, its table; `"print"`, the paper it
- *  prints on. */
-export type ProjectLayout = "normal" | "print";
+/** How a schedule's view is laid out: `"normal"`, its table; `"pageLayout"`, the
+ *  paper it prints on. */
+export type ProjectLayout = "normal" | "pageLayout";
 
 /** A view of one doc type's, as a session asks its worker to show it: a
  *  schedule's view or its layout, the other staying as it shows. */

@@ -70,7 +70,7 @@ const WHEEL_LINE_PX = 16;
  * timescale about the pointer. A press selects rows as a press on the table
  * does: the table shows them, and the Gantt frames their bars and marks their
  * arrows. A divider between the two, a column of its own, sets how wide the
- * table is. The print layout, which shows the sheets of paper the schedule
+ * table is. Page Layout, which shows the sheets of paper the schedule
  * prints on, and the resource view hide the pane and the divider, and the task
  * view's Normal brings them back as they were.
  */

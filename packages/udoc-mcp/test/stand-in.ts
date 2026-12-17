@@ -20,6 +20,8 @@ export interface StandIn {
     }[];
     /** The options of each save. */
     readonly saves: unknown[];
+    /** The options of each PDF. */
+    readonly exports: unknown[];
     /** Ends the session as a crash of its engine does. */
     crash(message: string): void;
 }
@@ -44,6 +46,7 @@ export function standInEngine(docType: UDocType = "wordprocessing") {
         const standIn: StandIn = {
             contexts: [],
             saves: [],
+            exports: [],
             crash: (message) => end(new UDocError("crashed", message)),
         };
         sessions.push(standIn);
@@ -85,7 +88,10 @@ export function standInEngine(docType: UDocType = "wordprocessing") {
                 standIn.saves.push(options);
                 return new TextEncoder().encode(text);
             },
-            exportToBytes: async () => new TextEncoder().encode(`pdf of ${text}`),
+            exportToBytes: async (_format: string, options: unknown) => {
+                standIn.exports.push(options);
+                return new TextEncoder().encode(`pdf of ${text}`);
+            },
             exportPageToBytes: async (index: number) => {
                 if (index > 0) throw new UDocError("notFound", "the document has 1 page(s)");
                 return new TextEncoder().encode(`page of ${text}`);

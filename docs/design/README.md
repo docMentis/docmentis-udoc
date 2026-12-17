@@ -42,7 +42,7 @@ the packages here call through — is documented with the engine, not here.
   plane; the view of a deck or a schedule a print names; the one print setup a
   document has, which picks a schedule's paper;
   a worksheet's two planes, its grid and its paper; the pages Node hosts take,
-  project's print layout and its two views, its tasks and its resources, and what
+  project's Page Layout and its two views, its tasks and its resources, and what
   a host notices (**built**); and a deck's handouts and project's other views
   (**designed**).
 - [UI Background Work](ui-background-work.md) — how the engine worker fits

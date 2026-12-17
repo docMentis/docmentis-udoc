@@ -2021,7 +2021,7 @@ export function mountUIShell(
     /** Count the sheets of paper a schedule shows, where it shows them, as
      *  they were just laid out: for the page call that comes next. */
     async function countProjectPaper(): Promise<void> {
-        if (projectLayoutOf(store.getState()) !== "print") return;
+        if (projectLayoutOf(store.getState()) !== "pageLayout") return;
         const layout = await client.updateLayout(0);
         store.dispatch({
             type: "DOC_RELAYOUT",
@@ -4634,18 +4634,20 @@ export function mountUIShell(
 
     /**
      * `options`, `call`'s, as the engine takes them: a deck prints the view named
-     * by its print layout, and a schedule's is named as it is. Throws for a view
-     * the open document has no print of.
+     * by its print layout, and a schedule's is named as it is. With none named, a
+     * deck prints its slides and a schedule its tasks, whichever view shows.
+     * Throws for a view the open document has no print of.
      */
     function printedBy(
         call: string,
         { view, ...options }: ExportOptions = {},
     ): NonNullable<Parameters<typeof client.exportToBytes>[1]> {
         const { docType } = store.getState();
-        if (view === undefined || (docType !== "presentation" && docType !== "project")) return options;
-        if (docType === "project" && isProjectView(view)) return { ...options, view };
-        if (docType === "presentation" && view === "normal") return { ...options, layout: "slides" };
-        if (docType === "presentation" && view === "notesPage") return { ...options, layout: "notesPages" };
+        if (docType !== "presentation" && docType !== "project") return options;
+        const named = view ?? (docType === "project" ? "task" : "normal");
+        if (docType === "project" && isProjectView(named)) return { ...options, view: named };
+        if (docType === "presentation" && named === "normal") return { ...options, layout: "slides" };
+        if (docType === "presentation" && named === "notesPage") return { ...options, layout: "notesPages" };
         throw new UDocError("invalidRequest", `${call}: the open document doesn't print a view "${String(view)}"`);
     }
 
@@ -4671,7 +4673,10 @@ export function mountUIShell(
         const planes = docType === "spreadsheet" ? new Set(options.sheets ?? sheetPlanes.keys()) : [viewed];
         for (const sheet of docType === "spreadsheet" ? planes : []) {
             if (!(sheet in sheetPlanes)) {
-                throw new Error(`print: there is no sheet at index ${sheet}, of ${sheetPlanes.length}`);
+                throw new UDocError(
+                    "invalidRequest",
+                    `print: there is no sheet at index ${sheet}, of ${sheetPlanes.length}`,
+                );
             }
         }
         const onScreen = (await client.printPlane(viewed, by)) === shown;
@@ -4700,9 +4705,11 @@ export function mountUIShell(
         const { status, docType, pageSubset, printSetup, planeVisibility } = state;
         if (status !== "ready") throw new Error("print: there is no open document to print");
         const chosen = options ?? (headless ? {} : undefined);
-        // The dialog opens on the current sheet, as Excel's print does.
+        // The dialog opens on the current sheet, as Excel's print does, on the
+        // view of a schedule shown, as MS Project's does, and on a deck's slides.
         const current = { sheets: [currentSheetOf(state)] };
-        const finding = printPaper(chosen ?? current);
+        const view = docType === "presentation" ? "normal" : projectViewOf(state);
+        const finding = printPaper(chosen ?? (view === null ? current : { view }));
         if (!(await busyModal.hold(i18n.t("busy.preparingPrint"), finding))) return;
         const paper = await finding;
         if (paper.pages.length === 0) throw new Error("print: the open document has no pages to print");
@@ -4711,18 +4718,14 @@ export function mountUIShell(
             return;
         }
         const { paper: size, timescale } = printSetup;
-        const projectView = projectViewOf(state);
         printModal.open({
             paper,
             pageSubset,
             pageNoun: profileFor(docType).pageNoun,
-            // Only a schedule's tasks print beside a Gantt.
-            setup: projectView === "task" ? { paper: size, timescale } : projectView !== null ? { paper: size } : {},
-            onSetup: async (setup) => {
-                await applyPrintSetup(setup);
-                return printPaper();
-            },
-            onView: docType === "presentation" ? (view) => printPaper({ view }) : null,
+            setup: docType === "project" ? { paper: size, timescale } : {},
+            onSetup: applyPrintSetup,
+            view,
+            onView: (view) => printPaper({ view }),
             onSheets:
                 docType === "spreadsheet"
                     ? // All of them are those with a tab.
@@ -5170,7 +5173,7 @@ export function mountUIShell(
             case "setGanttTimescale":
                 ganttPane.setTimescale(action.unit);
                 // Its pages take the zoom, in place of fitting a page's width.
-                if (projectLayoutOf(store.getState()) === "print") void setPrintSetup({ timescale: "asShown" });
+                if (projectLayoutOf(store.getState()) === "pageLayout") void setPrintSetup({ timescale: "asShown" });
                 break;
             case "setProjectColumnShown": {
                 const view = projectViewOf(store.getState());

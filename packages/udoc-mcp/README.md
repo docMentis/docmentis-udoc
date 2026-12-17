@@ -72,7 +72,7 @@ Then ask for what you want done: "Tighten the summary in ~/Documents/report.docx
 | `edit_document`   | Runs one of a document's tools that edit it, or undoes an edit                                          |
 | `read_guide`      | Gives a guide to a kind of task, such as designing slides                                               |
 | `save_document`   | Saves a document to its file, or to another                                                             |
-| `export_document` | Writes a document as a PDF, or a page of it as a PNG or an SVG                                          |
+| `export_document` | Writes a document as a PDF, or the sheets or the view of it named, or a page of it as a PNG or an SVG   |
 | `close_document`  | Closes a document                                                                                       |
 
 Each type of document has tools of its own, over a hundred for a Word document or a presentation. They aren't in the server's own list, which would fill an agent's context before it opened anything: the agent gets their names as it opens a document, and looks up the ones it needs.

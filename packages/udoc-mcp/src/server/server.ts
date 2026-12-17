@@ -12,6 +12,7 @@
 import { CLIENT_INFO_META_KEY, McpServer } from "@modelcontextprotocol/server";
 import type { CallToolResult, Implementation, ServerContext } from "@modelcontextprotocol/server";
 import { ToolError, UDocError, agentBriefing, listGuides, readGuide, toolContent } from "@docmentis/udoc-node";
+import { PAPERS, PRINT_VIEWS } from "@docmentis/udoc-node/internal";
 import * as z from "zod";
 
 import { BLANK_FORMATS } from "./documents.ts";
@@ -239,8 +240,9 @@ export function createServer(documents: Documents): McpServer {
             title: "Export document",
             description:
                 "Writes an open document to a file as its pages look: the whole of it as a .pdf, or one page or " +
-                "slide as a .png or an .svg. The open document stays as it is. To see a page yourself, render it " +
-                "with read_document instead.",
+                "slide as a .png or an .svg. A .pdf of a workbook has every sheet, of a presentation its slides and " +
+                "of a project schedule its tasks, unless `sheets` or `view` says otherwise. The open document stays " +
+                "as it is. To see a page yourself, render it with read_document instead.",
             inputSchema: z.strictObject({
                 document,
                 path: z.string().min(1).describe("Where to write it: a .pdf, a .png or an .svg."),
@@ -251,16 +253,38 @@ export function createServer(documents: Documents): McpServer {
                     .max(10)
                     .optional()
                     .describe("A .png's pixels to the point, 2 by default: 1 is 72 DPI."),
+                sheets: z
+                    .array(z.int().min(1))
+                    .min(1)
+                    .optional()
+                    .describe(
+                        "For a workbook's .pdf, the sheets in it, from 1 in the workbook's order, hidden ones counted.",
+                    ),
+                view: z
+                    .enum(PRINT_VIEWS)
+                    .optional()
+                    .describe(
+                        "For a .pdf, what it shows: of a presentation, `normal`, its slides, or `notesPage`, each " +
+                            "slide with its notes under it; of a project schedule, `task`, its tasks beside their " +
+                            "Gantt chart, or `resource`, its resources.",
+                    ),
+                paper: z
+                    .enum(PAPERS)
+                    .optional()
+                    .describe("For a project schedule's .pdf, its paper, on its side: `letter` by default."),
                 overwrite,
             }),
             annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
         },
-        ({ document, path, page, scale, overwrite }) =>
+        ({ document, path, page, scale, sheets, view, paper, overwrite }) =>
             answer(async () => [
                 text(
                     await documents.export(document, path, {
                         ...(page !== undefined ? { page } : {}),
                         ...(scale !== undefined ? { scale } : {}),
+                        sheets,
+                        view,
+                        paper,
                         overwrite,
                     }),
                 ),

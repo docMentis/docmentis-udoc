@@ -28,7 +28,7 @@ listed once, by package. Its major and minor version are those of the
   Timescale, which fits it to one page wide or, with As Shown, keeps the Gantt
   chart's zoom and runs on across pages.
 - A schedule can show the pages it prints on. The View tab's Page Layout, or
-  `setProjectLayout("print")`, shows them in place of the table and the Gantt
+  `setProjectLayout("pageLayout")`, shows them in place of the table and the Gantt
   chart, with page navigation and fits, as the paper, columns, formats and
   baseline picked have them. There the tab's Paper Size picks the paper, and its
   Timescale fits the Gantt chart to one page wide, as it opens, or shows it in
@@ -41,16 +41,17 @@ listed once, by package. Its major and minor version are those of the
   `setProjectView("resource")`, shows them in a table in place of the tasks and
   their Gantt chart: each one's type, units, rates, calendar, work and cost, and
   with the Columns menu its group, role, code, notes and custom fields. Page
-  Layout, a print and a PDF take the view shown, and so do search and the
-  Details panel. Tasks, or `"task"`, goes back. Each view keeps its own columns
-  and collapsed rows. `projectView` is the view on screen, and
-  `"projectView:changed"` fires when it changes.
+  Layout takes the view shown, and so do search and the Details panel. Tasks, or
+  `"task"`, goes back. Each view keeps its own columns and collapsed rows.
+  `projectView` is the view on screen, and `"projectView:changed"` fires when it
+  changes. The print dialog's View picks which of the two prints, opening on the
+  one shown.
 - A deck can print its notes pages, each slide with its notes under it: the
   print dialog's Print Layout picks them or the slides.
 - `print()` and a PDF of `exportToBytes()` take the `view` to print, whichever is
   on screen: a deck's slides, `"normal"`, or its notes pages, `"notesPage"`, and a
   schedule's tasks, `"task"`, or its resources, `"resource"`. Without one, a deck
-  prints its slides and a schedule the view on screen.
+  prints its slides and a schedule its tasks.
 - `print()` and a PDF of `exportToBytes()` take the sheets of a workbook to
   print, `sheets`, by index: one, several, or every sheet when it's left out. The
   print dialog's Sheets picks the current sheet, as it opens, or all of them.
@@ -193,6 +194,9 @@ listed once, by package. Its major and minor version are those of the
 
 - An agent can put a picture in a deck, a Word document or a PDF by its
   file's path.
+- `export_document` takes what a PDF holds: some of a workbook's sheets, `sheets`,
+  from 1; a deck's notes pages or a schedule's resources, by `view`; and a
+  schedule's `paper`.
 
 #### Changed
 

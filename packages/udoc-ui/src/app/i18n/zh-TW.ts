@@ -591,6 +591,7 @@ export const zhTW: Messages = {
     "print.layout": "列印版面配置",
     "print.layoutSlides": "全頁投影片",
     "print.layoutNotesPages": "備忘稿頁",
+    "print.view": "檢視",
     "print.paperSize": "紙張大小",
     "pageSize.letter": "Letter",
     "pageSize.tabloid": "Tabloid",

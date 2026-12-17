@@ -184,6 +184,22 @@ test("an export is of all of it, or a page of it, and never over its own file", 
     await assert.rejects(over, refused("own_file"));
 });
 
+test("a PDF is of the sheets, the view and the paper named, which a page takes none of", async (t) => {
+    const { directory, report } = await folder(t);
+    const { engine, sessions } = standInEngine();
+    const documents = new Documents(engine);
+    const { document } = await documents.open(report);
+    const pdf = join(directory, "report.pdf");
+    await documents.export(document, pdf, { sheets: [3, 1] });
+    await documents.export(document, pdf, { view: "resource", paper: "a3", overwrite: true });
+    assert.deepEqual(sessions[0]!.exports, [
+        { sheets: [2, 0], view: undefined, paper: undefined },
+        { sheets: undefined, view: "resource", paper: "a3" },
+    ]);
+    const page = documents.export(document, join(directory, "1.png"), { page: 1, view: "notesPage" });
+    await assert.rejects(page, refused("print_options"));
+});
+
 test("a locked file asks for its password, then for another", async (t) => {
     const { directory } = await folder(t);
     const path = join(directory, "locked.docx");

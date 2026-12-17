@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { UDocError, UDocNode } from "../dist/index.js";
-import type { ExportOptions, FileFormat, ProjectView, UDocSession } from "../dist/index.js";
+import type { ExportOptions, FileFormat, ProjectLayout, ProjectView, UDocSession } from "../dist/index.js";
 
 /** A valid one-page PDF, 200 × 100 pt, with nothing drawn on it. */
 function onePagePdf(): Uint8Array {
@@ -188,16 +188,17 @@ test(
             const paper = await printed(schedule, { view: "resource" });
             assert.ok(paper > 1, `100 resources print on ${paper} pages`);
             assert.equal(await printed(schedule), 1, "the tasks still show");
-            await schedule.setProjectLayout("print");
+            await schedule.setProjectLayout("pageLayout");
             assert.equal(await schedule.pageCount(), 1);
             await schedule.setProjectView("resource");
             assert.equal(await schedule.pageCount(), paper, "still on paper");
-            assert.equal(await printed(schedule), paper, "what shows prints");
-            assert.equal(await printed(schedule, { view: "task" }), 1);
+            assert.equal(await printed(schedule), 1, "the tasks print, whatever shows");
+            assert.equal(await printed(schedule, { view: "resource" }), paper);
             await schedule.setProjectLayout("normal");
             assert.equal(await schedule.pageCount(), 1, "the resources' table");
             const calendar: string = "calendar";
             await refused(schedule.setProjectView(calendar as ProjectView));
+            await refused(schedule.setProjectLayout(calendar as ProjectLayout));
             await refused(schedule.exportToBytes("pdf", { view: calendar as ProjectView }));
             await refused(schedule.exportToBytes("pdf", { view: "notesPage" }));
         } finally {

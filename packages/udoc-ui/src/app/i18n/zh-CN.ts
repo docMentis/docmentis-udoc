@@ -591,6 +591,7 @@ export const zhCN: Messages = {
     "print.layout": "打印版式",
     "print.layoutSlides": "整页幻灯片",
     "print.layoutNotesPages": "备注页",
+    "print.view": "视图",
     "print.paperSize": "纸张大小",
     "pageSize.letter": "信纸",
     "pageSize.tabloid": "小报",

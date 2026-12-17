@@ -599,6 +599,7 @@ export const es: Messages = {
     "print.layout": "Diseño de impresión",
     "print.layoutSlides": "Diapositivas de página completa",
     "print.layoutNotesPages": "Páginas de notas",
+    "print.view": "Vista",
     "print.paperSize": "Tamaño del papel",
     "pageSize.letter": "Carta",
     "pageSize.tabloid": "Tabloide",

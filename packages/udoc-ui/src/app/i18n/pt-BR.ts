@@ -599,6 +599,7 @@ export const ptBR: Messages = {
     "print.layout": "Layout de impressão",
     "print.layoutSlides": "Slides em página inteira",
     "print.layoutNotesPages": "Páginas de anotações",
+    "print.view": "Modo de exibição",
     "print.paperSize": "Tamanho do papel",
     "pageSize.letter": "Carta",
     "pageSize.tabloid": "Tabloide",

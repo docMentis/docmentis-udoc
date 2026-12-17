@@ -597,6 +597,7 @@ export const de: Messages = {
     "print.layout": "Drucklayout",
     "print.layoutSlides": "Ganzseitige Folien",
     "print.layoutNotesPages": "Notizenseiten",
+    "print.view": "Ansicht",
     "print.paperSize": "Papierformat",
     "pageSize.letter": "Letter",
     "pageSize.tabloid": "Tabloid",

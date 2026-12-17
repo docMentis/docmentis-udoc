@@ -2,8 +2,9 @@
 // all, the current one, a from–to run, or a custom list like `1,3,5-8` — how
 // finely to render them, for a workbook whether its current sheet prints or all
 // of them, for a deck whether its slides or its notes pages do, and for a
-// schedule the print setup: the size of the paper and how its timescale is
-// spread over it. A pick of the setup is the document's at once, and Cancel
+// schedule whether its tasks or its resources do, with the print setup: the
+// size of the paper and how the tasks' timescale is spread over it. A pick of
+// the setup is the document's at once, and Cancel
 // keeps it, as Excel's print settings do. Ported from the udoc-viewer's print
 // dialog.
 //
@@ -37,12 +38,13 @@ export interface PrintModalContext {
     /** How the document prints now: the fields its doc type has, which the
      *  dialog offers to choose. */
     setup: PrintSetup;
-    /** Have the document print as a field chosen says; resolves with the paper
-     *  it prints on then. */
-    onSetup: (setup: PrintSetup) => Promise<Paper>;
-    /** The paper the view chosen prints on, or null for any document but a
-     *  deck, whose slides or notes pages the dialog offers to choose. */
-    onView: ((view: PrintView) => Promise<Paper>) | null;
+    /** Have the document print as a field chosen says. */
+    onSetup: (setup: PrintSetup) => Promise<void>;
+    /** The view it prints as the dialog opens, or null for any document but a
+     *  deck or a schedule, whose views the dialog offers to choose. */
+    view: PrintView | null;
+    /** The paper the view chosen prints on. */
+    onView: (view: PrintView) => Promise<Paper>;
     /** The paper the sheets chosen print on, or null for any document but a
      *  workbook, whose sheets the dialog offers to choose. */
     onSheets: ((sheets: PrintedSheets) => Promise<Paper>) | null;
@@ -70,6 +72,12 @@ const SHEETS: ReadonlyArray<{ value: PrintedSheets; label: MessageKey }> = [
 const DECK_VIEWS: ReadonlyArray<{ value: PrintView; label: MessageKey }> = [
     { value: "normal", label: "print.layoutSlides" },
     { value: "notesPage", label: "print.layoutNotesPages" },
+];
+
+/** The views of a schedule, as the select lists them, named as the View tab names them. */
+const SCHEDULE_VIEWS: ReadonlyArray<{ value: PrintView; label: MessageKey }> = [
+    { value: "task", label: "command.projectTaskView" },
+    { value: "resource", label: "command.projectResourceView" },
 ];
 
 /** The paper choices, as the select and the View tab's Paper Size list them. */
@@ -283,7 +291,8 @@ export function createPrintModal(i18n: I18n) {
         ["timescale", ...selectSection("print.timescale", TIMESCALES)],
     ];
     const [sheetsLabel, sheetsSelect] = selectSection("print.sheets", SHEETS);
-    const [viewLabel, viewSelect] = selectSection("print.layout", DECK_VIEWS);
+    /** The section choosing the view, for each doc type that prints more than one. */
+    const viewSections = [selectSection("print.layout", DECK_VIEWS), selectSection("print.view", SCHEDULE_VIEWS)];
     const [qualityLabel, qualitySelect] = selectSection("print.quality", QUALITIES);
 
     const error = document.createElement("p");
@@ -303,7 +312,7 @@ export function createPrintModal(i18n: I18n) {
     printBtn.textContent = i18n.t("print.print");
     footer.append(cancelBtn, printBtn);
 
-    body.append(sheetsLabel, sheetsSelect, viewLabel, viewSelect);
+    body.append(sheetsLabel, sheetsSelect, ...viewSections.flat());
     body.append(...setupSections.flatMap(([, label, select]) => [label, select]));
     body.append(pagesLabel, radioGroup, qualityLabel, qualitySelect, error);
     dialog.append(header, body, footer);
@@ -313,6 +322,8 @@ export function createPrintModal(i18n: I18n) {
     let ctx: PrintModalContext | null = null;
     /** The paper to choose pages from, as the document prints now. */
     let paper: Paper = { pages: [], current: null };
+    /** The view chosen, or null where there's none to choose. */
+    let view: PrintView | null = null;
     /** How many times the paper has been asked for again. */
     let turns = 0;
     let releaseFocus: (() => void) | null = null;
@@ -396,7 +407,7 @@ export function createPrintModal(i18n: I18n) {
         const { onPrint } = ctx;
         const options: PrintOptions = { quality: qualitySelect.value as PrintQuality };
         if (pages !== undefined) options.pages = pages;
-        if (ctx.onView) options.view = viewSelect.value as PrintView;
+        if (view !== null) options.view = view;
         close();
         onPrint(options, paper);
     }
@@ -427,14 +438,27 @@ export function createPrintModal(i18n: I18n) {
     }
 
     for (const [field, , select] of setupSections) {
-        on(select, "change", () => void offerAgain((context) => context.onSetup({ [field]: select.value })));
+        on(
+            select,
+            "change",
+            () =>
+                void offerAgain(async (context) => {
+                    await context.onSetup({ [field]: select.value });
+                    return context.onView(view!);
+                }),
+        );
     }
     on(
         sheetsSelect,
         "change",
         () => void offerAgain((context) => context.onSheets!(sheetsSelect.value as PrintedSheets)),
     );
-    on(viewSelect, "change", () => void offerAgain((context) => context.onView!(viewSelect.value as PrintView)));
+    for (const [, select] of viewSections) {
+        on(select, "change", () => {
+            chooseView(select.value as PrintView);
+            void offerAgain((context) => context.onView(view!));
+        });
+    }
     on(printBtn, "click", print);
     on(cancelBtn, "click", () => close());
     on(closeBtn, "click", () => close());
@@ -448,6 +472,16 @@ export function createPrintModal(i18n: I18n) {
         });
     }
 
+    /** Offer the print setup of `chosen`, the view that prints: only a
+     *  schedule's tasks have a timescale. */
+    function chooseView(chosen: PrintView | null): void {
+        view = chosen;
+        for (const [field, label, select] of setupSections) {
+            const offered = ctx?.setup[field] !== undefined && !(field === "timescale" && view !== "task");
+            label.style.display = select.style.display = offered ? "" : "none";
+        }
+    }
+
     function open(context: PrintModalContext): void {
         ctx = context;
         offer(context.paper, context.pageNoun);
@@ -455,15 +489,15 @@ export function createPrintModal(i18n: I18n) {
         const shown = context.pageSubset;
         fromInput.value = String(shown ? shown[0]! + 1 : 1);
         if (shown) toInput.value = String(shown[shown.length - 1]! + 1);
-        for (const [field, label, select] of setupSections) {
-            const value = context.setup[field];
-            label.style.display = select.style.display = value === undefined ? "none" : "";
-            if (value !== undefined) select.value = value;
+        for (const [field, , select] of setupSections) select.value = context.setup[field] ?? "";
+        for (const [label, select] of viewSections) {
+            const offered = [...select.options].some(({ value }) => value === context.view);
+            label.style.display = select.style.display = offered ? "" : "none";
+            if (offered) select.value = context.view!;
         }
+        chooseView(context.view);
         sheetsLabel.style.display = sheetsSelect.style.display = context.onSheets ? "" : "none";
         sheetsSelect.value = "current";
-        viewLabel.style.display = viewSelect.style.display = context.onView ? "" : "none";
-        viewSelect.value = "normal";
         printBtn.disabled = false;
         customInput.value = "";
         qualitySelect.value = "standard";

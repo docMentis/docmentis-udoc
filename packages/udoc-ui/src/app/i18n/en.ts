@@ -598,6 +598,7 @@ export const en: Messages = {
     "print.layout": "Print Layout",
     "print.layoutSlides": "Full Page Slides",
     "print.layoutNotesPages": "Notes Pages",
+    "print.view": "View",
     "print.paperSize": "Paper Size",
     "pageSize.letter": "Letter",
     "pageSize.tabloid": "Tabloid",

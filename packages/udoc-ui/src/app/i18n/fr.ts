@@ -599,6 +599,7 @@ export const fr: Messages = {
     "print.layout": "Disposition d'impression",
     "print.layoutSlides": "Diapositives en mode Page entière",
     "print.layoutNotesPages": "Pages de notes",
+    "print.view": "Affichage",
     "print.paperSize": "Format du papier",
     "pageSize.letter": "Lettre US",
     "pageSize.tabloid": "Tabloïd",

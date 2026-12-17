@@ -51,7 +51,7 @@ export interface ExportOptions extends PrintSetup {
      *  ignores it. */
     sheets?: readonly number[];
     /** The view of a deck or a schedule to print, whichever is on screen. Default
-     *  a deck's slides, `"normal"`, and a schedule's view on screen. Any other
+     *  a deck's slides, `"normal"`, and a schedule's tasks, `"task"`. Any other
      *  document ignores it. */
     view?: PrintView;
 }
