@@ -16,9 +16,9 @@ import { WRAPPER_VERSION } from "./version.js";
  * through the same {@link UDocNode} carries it.
  */
 export interface UDocNodeOptions {
-    /** Commercial license key. Absent is free usage, which requires online
-     *  authorization and anonymous usage reporting: every {@link UDocNode.open}
-     *  is then authorized by the docMentis service. */
+    /** Commercial license key, verified locally. Absent is free mode, which
+     *  requires automatic engine activation each time a document opens and
+     *  usage reporting: every {@link UDocNode.open} then contacts docMentis. */
     license?: string;
     /** The domain the license is issued for. A browser host has a page to read
      *  it from and a Node host does not, so here it is declared. Defaults to

@@ -84,12 +84,13 @@ Chrome and Edge 91, Firefox 105, and Safari 16.4 (iOS 16.4) or later. The engine
 draws in a worker, on an `OffscreenCanvas`; in a browser without one, `create`
 rejects with a `UDocError` whose `code` is `"unsupported"`.
 
-## License key
+## Engine activation {#license-key}
 
-Free usage requires online authorization and anonymous usage reporting. No
-license key is required, but the engine has to be able to reach
-`https://www.docmentis.com`. With a commercial license, pass its key when you
-create the viewer:
+Free mode needs no license key. The engine must be able to reach
+`https://www.docmentis.com` for automatic activation each time a document opens
+and for usage reporting. With a commercial license, pass your key in the
+`license` option when creating the Viewer or Editor. The engine verifies the key
+locally.
 
 <<< @/snippets/quick-start/license.ts
 

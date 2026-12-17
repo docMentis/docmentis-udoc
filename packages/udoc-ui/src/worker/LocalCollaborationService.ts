@@ -15,8 +15,9 @@ import type { WasmCandidate, WasmLocateOptions } from "./wasm-loader.js";
  * and the name of the document's file.
  */
 export interface LocalCollaborationServiceOptions {
-    /** Commercial license key. Default none: free usage, which requires online
-     *  authorization and anonymous usage reporting. */
+    /** Commercial license key, verified locally. Default none: free mode, which
+     *  requires automatic engine activation each time a document opens and
+     *  usage reporting. */
     license?: string;
     /** Ask for the "Powered by docMentis" decal not to be painted. Honored only
      *  with a license. Default `false`. */

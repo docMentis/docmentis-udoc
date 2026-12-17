@@ -82,8 +82,9 @@ import { subscribeSelector } from "./framework/index.js";
 
 /** Options for creating a {@link UDocBase}. Every field is optional; each says its default. */
 export interface UDocOptions {
-    /** Commercial license key. Default none: free usage, which requires online
-     *  authorization and anonymous usage reporting. */
+    /** Commercial license key, verified locally. Default none: free mode, which
+     *  requires automatic engine activation each time a document opens and
+     *  usage reporting. */
     license?: string;
     /** Ask for no docMentis mark to be shown: no "Powered by docMentis" decal
      *  or link to docmentis.com in the corner, and no wordmark on the loading

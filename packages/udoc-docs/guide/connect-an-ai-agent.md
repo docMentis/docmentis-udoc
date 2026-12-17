@@ -207,12 +207,12 @@ Documents are never uploaded to docMentis. What the agent reads of one, its text
 and its pictures, goes to the AI model your client uses. So do the page you're on
 in the view and what you select there.
 
-## License key
+## Engine activation {#license-key}
 
-You don't need a license key. Free usage requires online authorization and
-anonymous usage reporting, so the server has to be able to reach
-`https://www.docmentis.com`. With a commercial license, give the server its key
-and the domain it was issued for as environment variables:
+Free mode needs no license key. The MCP server must be able to reach
+`https://www.docmentis.com` for automatic engine activation each time a document
+opens and for usage reporting. With a commercial license, set the license key and
+its licensed domain using the environment variables below.
 
 ::: code-group
 
