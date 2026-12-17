@@ -13,13 +13,13 @@ export type PresentationView = "normal" | "notesPage" | "slideMaster";
  *  prints on. */
 export type SheetView = "normal" | "pageLayout";
 
-/** How a schedule shows: `"normal"`, its table; `"pageLayout"`, the paper it
+/** How a schedule is laid out: `"normal"`, its table; `"print"`, the paper it
  *  prints on. */
-export type ProjectView = "normal" | "pageLayout";
+export type ProjectLayout = "normal" | "print";
 
 /** A view of one doc type's, as a session asks its worker to show it. */
 export type ViewAsked =
     | { docType: "wordprocessing"; view: WordprocessingView }
     | { docType: "presentation"; view: PresentationView }
     | { docType: "spreadsheet"; view: SheetView }
-    | { docType: "project"; view: ProjectView };
+    | { docType: "project"; view: ProjectLayout };

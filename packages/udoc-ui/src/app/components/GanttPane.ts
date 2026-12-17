@@ -14,7 +14,7 @@ import type { WorkerClient } from "../../worker/WorkerClient.js";
 import type { ViewerClient } from "../../worker/ViewerClient.js";
 import type { Action } from "../actions.js";
 import type { UIState } from "../state.js";
-import { projectViewOf, renderZoom, viewDpi } from "../state.js";
+import { projectLayoutOf, renderZoom, viewDpi } from "../state.js";
 import type { I18n } from "../i18n/index.js";
 import { DRAG_THRESHOLD, createBrandingLink, placeBrandingLink } from "./Canvas.js";
 import { GuideBands, scheduleText } from "./GuideBands.js";
@@ -70,7 +70,7 @@ const WHEEL_LINE_PX = 16;
  * timescale about the pointer. A press selects rows as a press on the table
  * does: the table shows them, and the Gantt frames their bars and marks their
  * arrows. A divider between the two, a column of its own, sets how wide the
- * table is. Page Layout view, which shows the sheets of paper the schedule
+ * table is. The print layout, which shows the sheets of paper the schedule
  * prints on, hides the pane and the divider, and Normal brings them back as
  * they were.
  */
@@ -174,9 +174,9 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     // One in the table, or a key, scrolls the focus row's bar into view.
     let pressedHere = false;
 
-    /** Whether the pane shows in `state`: a schedule open in Normal view. */
+    /** Whether the pane shows in `state`: a schedule open in its normal layout. */
     function showsIn(state: UIState): boolean {
-        return state.status === "ready" && projectViewOf(state) === "normal";
+        return state.status === "ready" && projectLayoutOf(state) === "normal";
     }
 
     /** CSS px per document point at the view's zoom. */

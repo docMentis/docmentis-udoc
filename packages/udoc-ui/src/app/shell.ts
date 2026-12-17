@@ -125,7 +125,7 @@ import {
     planeOfView,
     planeOfWordprocessingView,
     PROJECT_PAPER_PLANE,
-    projectViewOf,
+    projectLayoutOf,
     renderZoom,
     revisionDisplayOf,
     showsPageless,
@@ -144,7 +144,7 @@ import type {
     MarkupTool,
     PanelTab,
     PresentationView,
-    ProjectView,
+    ProjectLayout,
     RibbonTabStyle,
     SheetView,
     SlideShowFill,
@@ -532,8 +532,8 @@ export interface UIShell {
     setWordprocessingView: (view: WordprocessingView) => Promise<void>;
     /** Show the current worksheet as `view`, resolving once a frame shows it. */
     setSheetView: (view: SheetView) => Promise<void>;
-    /** Show the open schedule as `view`, resolving once a frame shows it. */
-    setProjectView: (view: ProjectView) => Promise<void>;
+    /** Lay the open schedule out as `layout`, resolving once a frame shows it. */
+    setProjectLayout: (layout: ProjectLayout) => Promise<void>;
     /** Dock the view-state controls in the top toolbar, the floating bar, or
      *  the status bar; `null` docks each doc type's where its profile does. */
     setViewControlsPlacement: (placement: ViewControlsPlacement | null) => void;
@@ -1682,7 +1682,7 @@ export function mountUIShell(
     // profile's `scrollbarGutters`; see the canvas's `applyScrollbarMode`).
     // A schedule's vertical bar is its Gantt pane's, at the far right, where
     // that shows.
-    const vScrollbar = createScrollbar("y", (s) => projectViewOf(s) !== "normal" && scrollbarShown(s, "y"));
+    const vScrollbar = createScrollbar("y", (s) => projectLayoutOf(s) !== "normal" && scrollbarShown(s, "y"));
     vScrollbar.mount(canvas.el, store);
     const hScrollbar = createScrollbar("x");
     hScrollbar.mount(canvas.el, store);
@@ -1987,15 +1987,15 @@ export function mountUIShell(
         if (plane >= 0) await goToPlane(plane);
     }
 
-    async function setProjectView(view: ProjectView): Promise<void> {
-        await goToPlane(view === "pageLayout" ? PROJECT_PAPER_PLANE : 0);
+    async function setProjectLayout(layout: ProjectLayout): Promise<void> {
+        await goToPlane(layout === "print" ? PROJECT_PAPER_PLANE : 0);
         await countProjectPaper();
     }
 
     /** Count the sheets of paper a schedule shows, where it shows them, as
      *  they were just laid out: for the page call that comes next. */
     async function countProjectPaper(): Promise<void> {
-        if (projectViewOf(store.getState()) !== "pageLayout") return;
+        if (projectLayoutOf(store.getState()) !== "print") return;
         const layout = await client.updateLayout(0);
         store.dispatch({
             type: "DOC_RELAYOUT",
@@ -5118,7 +5118,7 @@ export function mountUIShell(
             case "setGanttTimescale":
                 ganttPane.setTimescale(action.unit);
                 // Its pages take the zoom, in place of fitting a page's width.
-                if (projectViewOf(store.getState()) === "pageLayout") void setPrintSetup({ timescale: "asShown" });
+                if (projectLayoutOf(store.getState()) === "print") void setPrintSetup({ timescale: "asShown" });
                 break;
             case "setProjectColumnShown":
                 client.project.setColumnShown(action.field, action.shown);
@@ -5514,7 +5514,7 @@ export function mountUIShell(
         setPresentationView,
         setWordprocessingView,
         setSheetView,
-        setProjectView,
+        setProjectLayout,
         setViewControlsPlacement: (placement) => store.dispatch({ type: "SET_VIEW_CONTROLS_PLACEMENT", placement }),
         setRibbonTabStyle: (style) => store.dispatch({ type: "SET_RIBBON_TAB_STYLE", style }),
         close,

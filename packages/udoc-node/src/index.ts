@@ -24,7 +24,7 @@ export type { ExportFormat, FileFormat, PageExportFormat, SaveStrategy, UDocType
 export type { ExportOptions } from "./paper.js";
 export type { ProjectPaper } from "@docmentis/udoc-wasm";
 // The views a session shows a document in.
-export type { PresentationView, ProjectView, SheetView, WordprocessingView } from "./view.js";
+export type { PresentationView, ProjectLayout, SheetView, WordprocessingView } from "./view.js";
 // A watermark, for `UDocSession.setWatermarks`.
 export type {
     Watermark,

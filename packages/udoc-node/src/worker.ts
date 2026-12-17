@@ -528,7 +528,7 @@ function planeOfView(s: WasmSession, asked: ViewAsked): number {
             return (s.currentPlane(VIEWER) % count) + (asked.view === "pageLayout" ? count : 0);
         }
         case "project":
-            return asked.view === "pageLayout" ? s.printPlane(0) : 0;
+            return asked.view === "print" ? s.printPlane(0) : 0;
     }
 }
 

@@ -37,7 +37,7 @@ import {
     copyAllowed,
     currentSheetOf,
     pageStep,
-    projectViewOf,
+    projectLayoutOf,
     renderZoom,
     sheetOfPlane,
     showsPageless,
@@ -836,7 +836,7 @@ function room(s: UIState, axis: "x" | "y", size: number): number {
  */
 function centredOn(s: UIState, axis: "x" | "y", size: number): boolean {
     const z = renderZoom(s);
-    if (z <= 0 || showsPageless(s) || projectViewOf(s) === "normal") return false;
+    if (z <= 0 || showsPageless(s) || projectLayoutOf(s) === "normal") return false;
     const extent = axis === "y" ? s.scrollSize.height : s.scrollSize.width;
     return extent <= visibleSpan(s, axis, size) / (z * cssPxPerPt(viewDpi(s))) + PAGE_EDGE_EPSILON;
 }

@@ -22,7 +22,7 @@ import {
     marksShownIn,
     PAGELESS_PLANE,
     PROJECT_PAPER_PLANE,
-    projectViewOf,
+    projectLayoutOf,
     panelOpenable,
     revisionDisplayOf,
     currentSheetOf,
@@ -37,6 +37,7 @@ import type {
     MarkupTool,
     PlaceTool,
     PresentationView,
+    ProjectLayout,
     ScrollMode,
 } from "./state.js";
 import type { Store } from "../framework/index.js";
@@ -216,9 +217,9 @@ export interface CommandContext {
     /** Whether the open schedule's Gantt has drawn its timescale — the View
      *  tab's Timescale is live for it. */
     ganttTimescale: boolean;
-    /** Whether the open schedule shows in Page Layout view — the View tab's
-     *  Paper Size shows for it. */
-    projectPageLayout: boolean;
+    /** How the open schedule is laid out, or null for any other doc type —
+     *  the View tab's Paper Size shows for its print layout. */
+    projectLayout: ProjectLayout | null;
     /** Whether the open schedule's Details panel can be opened — the View
      *  tab's Details shows for it. */
     detailsPanel: boolean;
@@ -276,7 +277,7 @@ export function commandContext(state: UIState): CommandContext {
         projectBaselines: state.projectBaselines.length > 0,
         projectColumns: state.projectColumns.length > 0,
         ganttTimescale: state.ganttTimescale !== null,
-        projectPageLayout: projectViewOf(state) === "pageLayout",
+        projectLayout: projectLayoutOf(state),
         detailsPanel: state.docType === "project" && panelOpenable(state, "details"),
         dataPanel: automates(state.docType) && panelOpenable(state, "data"),
         automation: state.automation,
@@ -727,10 +728,10 @@ const TIMESCALE_LABELS: Readonly<Record<TimescaleUnit, MessageKey>> = {
 
 /** The View tab's Timescale: each unit a schedule's timescale can count in
  *  below, finest first, the one it counts in marked, and a pick zooming to
- *  it — Ctrl+wheel over the Gantt zooms between them. Page Layout view lists
+ *  it — Ctrl+wheel over the Gantt zooms between them. The print layout lists
  *  first the timescale fitted to a page's width, as its pages open. */
 function timescaleMenu(state: UIState): readonly MenuItem[] {
-    const paged = projectViewOf(state) === "pageLayout";
+    const paged = projectLayoutOf(state) === "print";
     const fitted = paged && state.printSetup.timescale === "fitted";
     const units = (Object.keys(TIMESCALE_ZOOMS) as TimescaleUnit[]).map(
         (unit, index): MenuItem => ({
@@ -1509,10 +1510,11 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         enabledWhen: whenSheetViews,
     },
 
-    // View tab — a schedule's views, one segment button as a workbook's are:
-    // its table beside its Gantt, or the sheets of paper it prints on.
-    projectNormalView: {
-        id: "projectNormalView",
+    // View tab — a schedule's layouts, one segment button as a workbook's
+    // views are: its table beside its Gantt, or the sheets of paper it prints
+    // on.
+    projectNormalLayout: {
+        id: "projectNormalLayout",
         label: "command.normalView",
         icon: ICON_SHEET_NORMAL_VIEW,
         group: "views",
@@ -1520,13 +1522,13 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         run: {
             kind: "toggle",
             cluster: "segment",
-            pressed: (state) => projectViewOf(state) === "normal",
+            pressed: (state) => projectLayoutOf(state) === "normal",
             press: (store) => store.dispatch({ type: "SET_CURRENT_PLANE", plane: 0 }),
         },
         enabledWhen: whenReady,
     },
-    projectPageLayoutView: {
-        id: "projectPageLayoutView",
+    projectPrintLayout: {
+        id: "projectPrintLayout",
         label: "command.pageLayoutView",
         icon: ICON_PAGES_VIEW,
         group: "views",
@@ -1534,7 +1536,7 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         run: {
             kind: "toggle",
             cluster: "segment",
-            pressed: (state) => projectViewOf(state) === "pageLayout",
+            pressed: (state) => projectLayoutOf(state) === "print",
             press: (store) => store.dispatch({ type: "SET_CURRENT_PLANE", plane: PROJECT_PAPER_PLANE }),
         },
         enabledWhen: whenReady,
@@ -1652,7 +1654,7 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         enabledWhen: whenReady,
     },
     // What a schedule's timescale counts in below, hours to years: a pick
-    // zooms the Gantt to show it, on the pages of Page Layout too, a view
+    // zooms the Gantt to show it, on the pages of the print layout too, a view
     // setting that isn't saved.
     ganttTimescale: {
         id: "ganttTimescale",
@@ -1661,9 +1663,9 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         group: "show",
         labeled: true,
         run: { kind: "menu", menu: timescaleMenu },
-        enabledWhen: (c) => c.ready && (c.ganttTimescale || c.projectPageLayout),
+        enabledWhen: (c) => c.ready && (c.ganttTimescale || c.projectLayout === "print"),
     },
-    // The paper a schedule prints on, while Page Layout shows it: the print
+    // The paper a schedule prints on, while its print layout shows it: the print
     // setup's, as the print dialog sets it too.
     projectPaper: {
         id: "projectPaper",
@@ -1672,7 +1674,7 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         group: "show",
         labeled: true,
         run: { kind: "menu", menu: (state) => paperMenu(state.printSetup.paper) },
-        shownWhen: (c) => c.projectPageLayout,
+        shownWhen: (c) => c.projectLayout === "print",
         enabledWhen: whenReady,
     },
     // Which baseline a schedule's Gantt draws under its bars: none, its

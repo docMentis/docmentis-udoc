@@ -13,6 +13,7 @@ import {
     pageStep,
     renderZoom,
     revisionDisplayOf,
+    projectLayoutOf,
     projectViewOf,
     sheetViewOf,
     viewDpi,
@@ -24,6 +25,7 @@ import type {
     PanelTab,
     PresentationView,
     RibbonTabStyle,
+    ProjectLayout,
     ProjectView,
     SheetView,
     SlideShowFill,
@@ -583,8 +585,10 @@ export interface UDocEvents {
     "revisionView:changed": { view: RevisionDisplay | null; previousView: RevisionDisplay | null };
     /** Fires when {@link UDocBase.sheetView} changes — by the host, the View tab, a move to a sheet in another view, or a workbook opening or closing. */
     "sheetView:changed": { view: SheetView | null; previousView: SheetView | null };
-    /** Fires when {@link UDocBase.projectView} changes — by the host, the View tab, a search match going back to the table, or a schedule opening or closing. */
+    /** Fires when {@link UDocBase.projectView} changes — by the host, or a schedule opening or closing. */
     "projectView:changed": { view: ProjectView | null; previousView: ProjectView | null };
+    /** Fires when {@link UDocBase.projectLayout} changes — by the host, the View tab, a search match going back to the table, or a schedule opening or closing. */
+    "projectLayout:changed": { layout: ProjectLayout | null; previousLayout: ProjectLayout | null };
     /** Fires when a deck's or a PDF's slide show starts or ends — by the host, the Present tab, Escape, or a step past its last slide or page. */
     "slideShow:changed": { playing: boolean };
     /**
@@ -837,6 +841,9 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
             ),
             subscribeSelector(shell.store, projectViewOf, (view, previousView) =>
                 this.#emit("projectView:changed", { view, previousView }),
+            ),
+            subscribeSelector(shell.store, projectLayoutOf, (layout, previousLayout) =>
+                this.#emit("projectLayout:changed", { layout, previousLayout }),
             ),
             subscribeSelector(
                 shell.store,
@@ -1625,11 +1632,11 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * {@link print} and a PDF of {@link exportToBytes} go by it, but for what
      * their own options pick. A pick in the print dialog sets it as this does,
      * though the print is cancelled, and so does one in the View tab's Paper Size
-     * or Timescale while a schedule shows in Page Layout view
-     * ({@link setProjectView}), the only view this changes, as it shows the paper.
-     * Nothing is saved with the document: each opens with {@link PrintSetup}'s
-     * defaults. Rejects with no document open, or for a value the doc type doesn't
-     * know.
+     * or Timescale while a schedule shows in its print layout
+     * ({@link setProjectLayout}), the only thing on screen this changes, as it
+     * shows the paper. Nothing is saved with the document: each opens with
+     * {@link PrintSetup}'s defaults. Rejects with no document open, or for a value
+     * the doc type doesn't know.
      */
     setPrintSetup(setup: PrintSetup): Promise<void> {
         return this.shell.setPrintSetup(setup);
@@ -1644,7 +1651,7 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * The page is one of those on screen, which {@link pageCount} counts: in a
      * deck's Notes Page or Slide Master view, that view's; of a workbook, the
      * current sheet's, whose grid draws the part of it in use; of a schedule, its
-     * table, or in its Page Layout view, its sheets of paper. A Word document's Pageless view is one page as tall as its text,
+     * table, or in its print layout, its sheets of paper. A Word document's Pageless view is one page as tall as its text,
      * which can be too tall for an image, of 65,535 pixels at the most: show its
      * pages first ({@link setWordprocessingView}). Rejects with no document open,
      * one without pages, or a page past its last.
@@ -2293,24 +2300,36 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
-     * Show the open schedule as `view` — its table beside its Gantt, or the
-     * sheets of paper it prints on, as {@link setPrintSetup} has them — as the
-     * View tab's Normal and Page Layout do. The sheets are the pages
+     * Show `view` of the open schedule: `"task"`, its tasks in a table beside
+     * their bars on a timescale, the one view there is and the one each schedule
+     * opens in. {@link setProjectLayout} says whether it shows on paper. Rejects
+     * with no schedule open, or for a view there isn't.
+     */
+    async setProjectView(view: ProjectView): Promise<void> {
+        const shown = projectViewOf(this.shell.getState());
+        if (shown === null) throw new Error("setProjectView: the open document is not a schedule");
+        if (view !== shown) throw new Error(`setProjectView: a schedule has no view "${String(view)}"`);
+    }
+
+    /**
+     * Lay the open schedule out as `layout` — its table beside its Gantt, or
+     * the sheets of paper it prints on, as {@link setPrintSetup} has them — as
+     * the View tab's Normal and Page Layout do. The sheets are the pages
      * {@link pageCount} counts, {@link goToPage} goes to and
      * {@link renderPage} draws; the table is one. They sit in rows and columns,
      * as they cut the schedule, counted down and then across. They show the
      * columns, the formats, the baseline and the collapsed rows the table and the
      * Gantt do; rows are selected and collapsed in `"normal"`. Each schedule
-     * opens in `"normal"`, and the view starts over from its top. Not an edit:
-     * nothing to undo, and no `"document:edited"`. Resolves once the view has
-     * painted, or once the view has moved on without it: the other view chosen
+     * opens in `"normal"`, and a layout starts over from its top. Not an edit:
+     * nothing to undo, and no `"document:edited"`. Resolves once the layout has
+     * painted, or once the view has moved on without it: the other layout chosen
      * first or the document closed. Rejects with no schedule open.
      */
-    async setProjectView(view: ProjectView): Promise<void> {
-        if (projectViewOf(this.shell.getState()) === null) {
-            throw new Error("setProjectView: the open document is not a schedule");
+    async setProjectLayout(layout: ProjectLayout): Promise<void> {
+        if (projectLayoutOf(this.shell.getState()) === null) {
+            throw new Error("setProjectLayout: the open document is not a schedule");
         }
-        await this.shell.setProjectView(view);
+        await this.shell.setProjectLayout(layout);
     }
 
     /**
@@ -2592,12 +2611,21 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
-     * How the open schedule shows, as {@link setProjectView} or the View tab
-     * left it; `null` with no schedule open. `"projectView:changed"` fires when
-     * it changes.
+     * The view of the open schedule that shows, as {@link setProjectView} left
+     * it; `null` with no schedule open. `"projectView:changed"` fires when it
+     * changes.
      */
     get projectView(): ProjectView | null {
         return projectViewOf(this.shell.getState());
+    }
+
+    /**
+     * How the open schedule is laid out, as {@link setProjectLayout} or the View tab
+     * left it; `null` with no schedule open. `"projectLayout:changed"` fires when
+     * it changes.
+     */
+    get projectLayout(): ProjectLayout | null {
+        return projectLayoutOf(this.shell.getState());
     }
 
     /** Whether a slide show plays, by {@link startSlideShow} or the Present tab; `"slideShow:changed"` fires when it starts or ends. */

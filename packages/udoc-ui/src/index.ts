@@ -44,6 +44,7 @@ export type {
     LeftPanelTab,
     PanelTab,
     PresentationView,
+    ProjectLayout,
     ProjectView,
     RightPanelTab,
     SheetView,

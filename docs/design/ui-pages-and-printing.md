@@ -1,8 +1,9 @@
 # UI Pages and Printing
 
 **Steps 1 to 3 are built: the rule for every doc type, `setPrintSetup`, a deck's
-notes pages on paper, project's Page Layout view, a worksheet's paper as a plane
-of its own, and the sheets to print. Handouts are designed.**
+notes pages on paper, project's print layout, a worksheet's paper as a plane of
+its own, and the sheets to print. Handouts and project's views past the first are
+designed.**
 
 Which pages each call of the viewer, the editor and the Node hosts means, and
 which pages go on paper.
@@ -17,9 +18,10 @@ Layout doc). A call uses one of two:
   `exportPageToBytes`, so `renderPage(currentPage)` draws the page the reader is
   looking at. A layout for paper is one more plane, which its view shows.
 - **The print plane**, the one whose pages print what a plane shows. `print` and
-  `exportToBytes("pdf")` use each plane's, whatever is on screen. The engine names
-  it for each doc type (its Core Print Plane doc). Where a doc type can print more
-  than one, as a deck can, [the print setup](#the-print-setup) picks.
+  `exportToBytes("pdf")` use the current plane's, or each sheet's of a workbook.
+  The engine names it for each plane (its Core Print Plane doc). Where a doc type
+  can print more than one, as a deck can, [the print setup](#the-print-setup)
+  picks.
 
 | Doc type   | On screen                                  | On paper                                |
 | ---------- | ------------------------------------------ | --------------------------------------- |
@@ -27,25 +29,26 @@ Layout doc). A call uses one of two:
 | Word       | Pages, Pageless                            | Pages                                   |
 | PowerPoint | Normal (slides), Notes Page, Slide Master  | The slides, the notes pages or handouts |
 | Excel      | Normal (grid), Page Layout, for each sheet | Each sheet's Page Layout                |
-| Project    | Normal (table and Gantt), Page Layout      | Page Layout                             |
+| Project    | Normal (table and Gantt), print layout     | The print layout                        |
 
 A workbook has a print plane for each sheet, so `print` and a PDF take **which
 sheets to print**: `{ sheets: [0, 2] }`, by index, in the order printed, and every
 sheet, the hidden ones too, when it's left out. Neither goes by the sheet on
-screen.
+screen. Of a schedule with [more than one view](#projects-views), both take the one
+on screen.
 
 ## Switching the current plane
 
 Only the view's own settings switch it, from the API or the View tab and the
 sheet tabs, and no call names a plane:
 
-| Doc type   | Switched by                                                   |
-| ---------- | ------------------------------------------------------------- |
-| PDF, image | Nothing: there is one plane                                   |
-| Word       | `setWordprocessingView("pages" or "pageless")`                |
-| PowerPoint | `setPresentationView("normal", "notesPage" or "slideMaster")` |
-| Excel      | `goToSheet`, and `setSheetView("normal" or "pageLayout")`     |
-| Project    | `setProjectView("normal" or "pageLayout")`                    |
+| Doc type   | Switched by                                                       |
+| ---------- | ----------------------------------------------------------------- |
+| PDF, image | Nothing: there is one plane                                       |
+| Word       | `setWordprocessingView("pages" or "pageless")`                    |
+| PowerPoint | `setPresentationView("normal", "notesPage" or "slideMaster")`     |
+| Excel      | `goToSheet`, and `setSheetView("normal" or "pageLayout")`         |
+| Project    | `setProjectView("task")`, `setProjectLayout("normal" or "print")` |
 
 Going to a search match or a comment on another sheet shows that sheet, which
 switches it too.
@@ -95,16 +98,16 @@ chartsheet's two planes are both its chart's page.
   shows on the other.
 - **`print` prints the papers' planes** without showing them, from either view.
 
-## Project's Page Layout view
+## Project's print layout
 
-`setProjectView("normal" | "pageLayout")`, with `projectView` and
-`"projectView:changed"`, works as `setSheetView` does: it rejects with no
-schedule open, and each schedule opens in Normal. The View tab has Normal and
-Page Layout.
+`setProjectLayout("normal" | "print")`, with `projectLayout` and
+`"projectLayout:changed"`, works as `setSheetView` does: it rejects with no
+schedule open, and each schedule opens in `"normal"`. The View tab has Normal and
+Page Layout, named as a worksheet's are.
 
 - **Normal** is the table beside the Gantt. Its current plane is the table's, so
   `pageCount` is 1 and `renderPage(0)` draws the table.
-- **Page Layout** is the sheets it prints on, in the canvas alone
+- **Print** is the sheets it prints on, in the canvas alone
   (`PROJECT_PAPER_PLANE`). The Gantt pane and the divider hide, and so does the
   band of column titles, as each sheet draws its own. The canvas shows its own
   vertical bar, which in Normal is the Gantt pane's. The view controls add the
@@ -115,17 +118,17 @@ schedule into. So the rows line up across them, and a bar that runs on carries o
 beside where it was cut. They're counted down and then across, the order they
 print in, and the next page after a column's last is the top of the one beside it.
 
-At first Page Layout is for looking: rows are selected and collapsed in Normal,
+At first the print layout is for looking: rows are selected and collapsed in Normal,
 and the arrow keys scroll. What's picked for the schedule (columns, formats,
 baseline, rows collapsed) shows on the sheets, and Columns, Format and Baseline
-work in either view. A pick that lays the sheets out again, the print setup's
+work in either layout. A pick that lays the sheets out again, the print setup's
 too, has the worker compose ahead afterwards (`scheduleLaidOutAgain`), which is
 how the host learns the new page count.
 
-The View tab sets the print setup in this view, so a pick there and one in the
+The View tab sets the print setup in this layout, so a pick there and one in the
 print dialog are the same pick:
 
-- **Paper Size** shows in this view alone, next to the views, and sets `paper`.
+- **Paper Size** shows in this layout alone, next to the layouts, and sets `paper`.
 - **Timescale** lists Fit to One Page Wide first, marked as the schedule opens,
   then Normal's Hours to Years. Fit sets `timescale` to `"fitted"`. A unit zooms
   the Gantt to show it, as in Normal, and sets `"asShown"`, so the sheets run on
@@ -136,13 +139,41 @@ print dialog are the same pick:
 The store keeps the setup (`printSetup`) for the menus to mark and the dialog to
 open on, taken from each reply that sets it (`applyPrintSetup`).
 
-The zoom is one for both views, but a fit is for pages: Normal goes back to the
-zoom under it, and Page Layout fits again. A worksheet does the same.
+The zoom is one for both layouts, but a fit is for pages: Normal goes back to the
+zoom under it, and the print layout fits again. A worksheet does the same.
+
+## Project's views
+
+Which view of a schedule shows is a choice of its own, apart from the layout, as
+which sheet shows is apart from a sheet's view. `setProjectView` picks it, with
+`projectView` and `"projectView:changed"`. It rejects with no schedule open, or
+for a view there isn't.
+
+**Built: the call, with the one view there is**, `"task"`, the table beside the
+Gantt, which each schedule opens on. A view is named for its rows, as "Gantt" is
+the pane beside the table. **Designed: more views**, `"resource"` first,
+then the resources' usage, a network diagram and others. With them:
+
+- **The layout holds** as the view switches: from the tasks' paper to the
+  resources'.
+- **`print` and a PDF** take the view on screen, as MS Project's do. Its views show
+  one schedule, where a workbook's sheets each hold their own part, so a PDF of
+  them all isn't what a reader asks for.
+- **One print setup** serves them all. `timescale` does nothing to a view without
+  one.
+- **Node's session** switches the view with `setProjectView` too, and its PDF takes
+  one as an option, the view shown if absent, the CLI as `--view` and the server as
+  `?view=`, as they do `paper`.
+
+Each view has planes of its own, its paper too, so the host is to ask the engine
+which plane is which, as it does for a deck (`planeKinds`), in place of
+`PROJECT_PAPER_PLANE`. How each goes on paper is in the engine's Project Printing
+doc.
 
 ## The print setup
 
 Some of how a document prints isn't in its file but is the reader's pick. The open
-document has one setup for that, which `print`, a PDF and project's Page Layout
+document has one setup for that, which `print`, a PDF and project's print layout
 all read. `setPrintSetup` sets the fields it's given, `print` and `exportToBytes`
 take the same fields for one call, and a field of another doc type is ignored:
 
@@ -160,7 +191,7 @@ take the same fields for one call, and a field of another doc type is ignored:
   workbook's `sheets`: `print({ layout: "notesPages" })`. One left out is as the
   setup has it. The worker prints by it for each of the call's requests and goes
   back to the setup before it paints (`printingBy` in `worker.ts`), so a schedule
-  shown in Page Layout doesn't move. The dialog passes none, as its picks set the
+  shown in its print layout doesn't move. The dialog passes none, as its picks set the
   setup.
 - **`renderPage` and `exportPageToBytes` take none**: they draw what shows.
 
@@ -186,8 +217,8 @@ the view its file was saved in, or a Markdown file's one tall page. So
 opens, and not the printed ones.
 
 - **udoc-node's session switches it** with `goToSheet`, `setSheetView`,
-  `setPresentationView`, `setWordprocessingView` and `setProjectView`, named as the
-  browser's are. To draw a deck's notes page, show Notes Page first.
+  `setPresentationView`, `setWordprocessingView` and `setProjectLayout`, named as
+  the browser's are. To draw a deck's notes page, show Notes Page first.
 - **`exportToBytes` takes what to print and how**, as one request of a server's
   says it: `sheets`, a deck's `layout` and a schedule's `paper`, as the CLI does
   `--sheets` (from 1), `--layout` and `--paper` and the server's `pages.pdf`
@@ -227,14 +258,15 @@ They're the agent's eyes, so they draw the view shown, in a browser and in Node:
 
 1. **Built: the rule**, for every doc type, and the print setup, the document's
    and one call's. A deck prints its slides or its notes pages.
-2. **Built: project's Page Layout view.**
+2. **Built: project's print layout.**
 3. **Built: a worksheet's paper plane**, the sheets to print, and Node on the view
    a document opens in.
 4. **Handouts.**
+5. **Project's views.** The call is built, with `"task"` alone.
 
 ## Open
 
-- **Search in Page Layout**, a schedule's and a worksheet's. Matches are placed on
-  the table or the grid, and going to one switches to the plane it's on, so it
-  shows Normal, as going to a worksheet's comment does. Staying in Page Layout
-  needs the engine to place them on the sheets of paper.
+- **Search on paper**, a schedule's and a worksheet's. Matches are placed on the
+  table or the grid, and going to one switches to the plane it's on, so it shows
+  Normal, as going to a worksheet's comment does. Staying on paper needs the
+  engine to place them on the sheets of paper.

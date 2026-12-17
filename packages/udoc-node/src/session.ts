@@ -45,7 +45,7 @@ import type {
     WorkerRequest,
     WorkerResult,
 } from "./protocol.js";
-import type { PresentationView, ProjectView, SheetView, WordprocessingView } from "./view.js";
+import type { PresentationView, ProjectLayout, SheetView, WordprocessingView } from "./view.js";
 
 /** The largest page index the engine takes: it indexes with a wasm32 `usize`,
  *  and a larger number would wrap on the way in. */
@@ -352,12 +352,12 @@ export class UDocSession {
     }
 
     /**
-     * Show a project schedule as `view`: its table, one page, as it opens, or the
+     * Lay a project schedule out as `layout`: its table, one page, as it opens, or the
      * paper it prints on, its table beside its Gantt chart: US Letter, or the size
      * {@link exportToBytes} last printed it on. Rejects for any other document.
      */
-    setProjectView(view: ProjectView): Promise<void> {
-        return this.#call((id) => ({ id, type: "setView", asked: { docType: "project", view } }));
+    setProjectLayout(layout: ProjectLayout): Promise<void> {
+        return this.#call((id) => ({ id, type: "setView", asked: { docType: "project", view: layout } }));
     }
 
     /**

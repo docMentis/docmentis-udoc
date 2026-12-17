@@ -350,22 +350,31 @@ export function sheetViewOf(state: {
  *  table is plane 0, and its Gantt plane 1, which the Gantt pane shows. */
 export const PROJECT_PAPER_PLANE = 2;
 
-/**
- * How a schedule shows: `"normal"`, its table beside its Gantt; `"pageLayout"`,
- * the sheets of paper it prints on, as Page Layout view shows a worksheet's.
- */
-export type ProjectView = "normal" | "pageLayout";
+/** Which view of a schedule shows: `"task"`, its tasks in a table beside their
+ *  bars on a timescale. */
+export type ProjectView = "task";
 
 /** The view of the open schedule, or null for any other doc type. */
-export function projectViewOf(state: { docType: UDocType | null; currentPlane: number }): ProjectView | null {
-    if (state.docType !== "project") return null;
-    return state.currentPlane === PROJECT_PAPER_PLANE ? "pageLayout" : "normal";
+export function projectViewOf(state: { docType: UDocType | null }): ProjectView | null {
+    return state.docType === "project" ? "task" : null;
 }
 
-/** Whether `state` shows a worksheet or a schedule as Page Layout view's
- *  paper. */
-export function showsPaper(state: Parameters<typeof sheetViewOf>[0] & Parameters<typeof projectViewOf>[0]): boolean {
-    return sheetViewOf(state) === "pageLayout" || projectViewOf(state) === "pageLayout";
+/**
+ * How a schedule is laid out: `"normal"`, its table beside its Gantt; `"print"`,
+ * the sheets of paper it prints on, as Page Layout view shows a worksheet's.
+ */
+export type ProjectLayout = "normal" | "print";
+
+/** The layout of the open schedule, or null for any other doc type. */
+export function projectLayoutOf(state: { docType: UDocType | null; currentPlane: number }): ProjectLayout | null {
+    if (state.docType !== "project") return null;
+    return state.currentPlane === PROJECT_PAPER_PLANE ? "print" : "normal";
+}
+
+/** Whether `state` shows a worksheet's or a schedule's paper: the one in Page
+ *  Layout view, the other in its print layout. */
+export function showsPaper(state: Parameters<typeof sheetViewOf>[0] & Parameters<typeof projectLayoutOf>[0]): boolean {
+    return sheetViewOf(state) === "pageLayout" || projectLayoutOf(state) === "print";
 }
 
 /** Canonical render order for the left-panel tab strip. */
@@ -512,8 +521,8 @@ export type CommandId =
     | "nextRevisionGroup"
     | "sheetNormalView"
     | "sheetPageLayoutView"
-    | "projectNormalView"
-    | "projectPageLayoutView"
+    | "projectNormalLayout"
+    | "projectPrintLayout"
     | "projectPaper"
     | "singleScroll"
     | "continuousScroll"
@@ -763,7 +772,7 @@ export interface UIState {
      *  opens. */
     projectCostFormat: ProjectCostFormat;
     /** How the open document prints, which the print dialog opens on and a
-     *  schedule's Paper Size and Timescale mark in Page Layout view. */
+     *  schedule's Paper Size and Timescale mark in its print layout. */
     printSetup: Required<PrintSetup>;
     /** Each sheet's tab colour as `#rrggbb`, indexed by sheet. Empty for any
      *  document but a workbook; `null` for a tab in no colour, and `undefined`

@@ -126,7 +126,7 @@ await session.goToSheet(1); // the second sheet of a workbook
 await session.setSheetView("pageLayout"); // the pages that sheet prints on
 ```
 
-`setPresentationView("notesPage")`, `setWordprocessingView("pages")` and `setProjectView("pageLayout")` do the same for the other document types. None of them changes what a PDF export holds.
+`setPresentationView("notesPage")`, `setWordprocessingView("pages")` and `setProjectLayout("print")` do the same for the other document types. None of them changes what a PDF export holds.
 
 ## Export to PDF or save in the original format
 

@@ -371,17 +371,21 @@ async function paper(Class, label) {
             expect(refused, "a sheet there isn't was taken");
         }
     });
-    await check(`${label} paper: a schedule's Page Layout view shows the pages it prints on`, async () => {
+    await check(`${label} paper: a schedule's print layout shows the pages it prints on`, async () => {
         const changes = [];
-        ui.on("projectView:changed", ({ view }) => changes.push(view));
-        const refused = await ui.setProjectView("pageLayout").then(
+        ui.on("projectLayout:changed", ({ layout }) => changes.push(layout));
+        const refused = await ui.setProjectLayout("print").then(
             () => false,
             () => true,
         );
-        expect(refused, "a deck took a schedule's view");
+        expect(refused, "a deck took a schedule's layout");
+        expect(ui.projectView === null, `a deck shows the view ${ui.projectView}`);
         await ui.open(await read(SCHEDULE), { filename: "schedule.xml" });
-        expect(ui.projectView === "normal" && ui.pageCount === 1, `${ui.projectView}, ${ui.pageCount} pages`);
-        await ui.setProjectView("pageLayout");
+        expect(ui.projectLayout === "normal" && ui.pageCount === 1, `${ui.projectLayout}, ${ui.pageCount} pages`);
+        await ui.setProjectView("task");
+        await rejectsWith(ui.setProjectView("calendar"), undefined);
+        await ui.setProjectLayout("print");
+        expect(ui.projectView === "task", `on paper the view is ${ui.projectView}`);
         const letter = { pageCount: ui.pageCount, width: (await ui.renderPage(0)).width };
         expect((await pdf()).pageCount === letter.pageCount, `shows ${letter.pageCount} pages, not the PDF's`);
         await ui.setPrintSetup({ paper: "a3" });
@@ -402,9 +406,9 @@ async function paper(Class, label) {
         const spread = await print({ timescale: "asShown" });
         expect(spread > a3.pageCount, `as shown it printed ${spread} pages, and fitted ${a3.pageCount}`);
         expect((await print()) === a3.pageCount, "one print's timescale changed the setup");
-        await ui.setProjectView("normal");
+        await ui.setProjectLayout("normal");
         expect(ui.pageCount === 1 && ui.currentPage === 0, `page ${ui.currentPage} of ${ui.pageCount}`);
-        expect(changes.join() === "normal,pageLayout,normal", `changed to ${changes}`);
+        expect(changes.join() === "normal,print,normal", `changed to ${changes}`);
     });
     ui.destroy();
 }
