@@ -35,15 +35,16 @@ the packages here call through — is documented with the engine, not here.
   canvas beside its Gantt, a second viewer on the Gantt's plane: the splitter,
   one vertical scroll shared through the store while each pane scrolls
   sideways on its own, Ctrl+wheel zooming the timescale about the pointer,
-  where the Gantt opens, the column and timescale bands, and the View tab's
-  Baseline, which keeps the dates in view as a baseline widens the timescale.
+  where the Gantt opens, the column and timescale bands, its resources in a table
+  that has the canvas to itself, and the View tab's Baseline, which keeps the dates in view as a baseline widens the timescale.
 - [UI Pages and Printing](ui-pages-and-printing.md) — which pages each
   call means: the page calls the plane on screen, `print` and a PDF the print
   plane, with no option for a plane or a view; the one print setup a document has,
   which picks a schedule's paper and whether a deck prints slides or notes pages;
   a worksheet's two planes, its grid and its paper; the pages Node hosts take,
-  project's print layout, and what a host notices (**built**); and a deck's
-  handouts and project's other views (**designed**).
+  project's print layout and its two views, its tasks and its resources, and what
+  a host notices (**built**); and a deck's handouts and project's other views
+  (**designed**).
 - [UI Background Work](ui-background-work.md) — how the engine worker fits
   compose-ahead, thumbnails, a workbook's other sheets and web fonts around the
   reader: a lane of requests ahead of prioritized background tasks, each handing

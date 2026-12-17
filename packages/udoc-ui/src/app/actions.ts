@@ -100,8 +100,9 @@ export type Action =
     // one project's, which the shell has told the engine.
     | { type: "SET_PROJECT_BASELINES"; baselines: readonly ProjectBaselineChoice[] }
     | { type: "SET_PROJECT_BASELINE"; project: string; shown: ProjectBaselineSource | null }
-    // The columns an open schedule's table can show, read as it opens; and
-    // the reader's showing or hiding one, which the shell has told the engine.
+    // The columns the table of an open schedule's view can show, read once it
+    // has painted; and the reader's showing or hiding one, which the shell has
+    // told the engine.
     | { type: "SET_PROJECT_COLUMNS"; columns: readonly ProjectColumnChoice[] }
     | { type: "SET_GANTT_TIMESCALE"; unit: TimescaleUnit | null }
     // The pattern an open schedule's table writes its dates by, which the

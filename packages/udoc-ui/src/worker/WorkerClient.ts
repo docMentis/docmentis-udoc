@@ -57,6 +57,7 @@ import type {
     ProjectRowId,
     ProjectBaselineChoice,
     ProjectColumnChoice,
+    ProjectView,
     ProjectBaselineSource,
     ProjectRowMove,
     SlideBindingRange,
@@ -1891,54 +1892,54 @@ export class WorkerClient {
         },
 
         /**
-         * Set the width of the table's column showing `field` — the field its
-         * `columns` guide names — to `width` points, 8 at the least: a view
-         * setting, never saved. The table lays out again; the Gantt doesn't.
-         * Fire-and-forget.
+         * Set the width of the column showing `field` — the field its
+         * `columns` guide names — in `view`'s table to `width` points, 8 at the
+         * least: a view setting, never saved. The table lays out again; the
+         * Gantt doesn't. Fire-and-forget.
          */
-        setColumnWidth: (field: string, width: number): void => {
-            this.#post({ type: "setProjectColumnWidth", field, width });
+        setColumnWidth: (view: ProjectView, field: string, width: number): void => {
+            this.#post({ type: "setProjectColumnWidth", view, field, width });
         },
 
         /**
-         * Fit the table's column showing `field` to its widest text, as a
-         * double-click on its title's edge does, `atLeast` points wide: its
-         * title's width, which the host draws. A view setting, never saved.
+         * Fit the column showing `field` in `view`'s table to its widest text,
+         * as a double-click on its title's edge does, `atLeast` points wide:
+         * its title's width, which the host draws. A view setting, never saved.
          * Fire-and-forget.
          */
-        fitColumn: (field: string, atLeast: number): void => {
-            this.#post({ type: "fitProjectColumn", field, atLeast });
+        fitColumn: (view: ProjectView, field: string, atLeast: number): void => {
+            this.#post({ type: "fitProjectColumn", view, field, atLeast });
         },
 
         /**
-         * The columns the table can show, left to right, and whether each
+         * The columns `view`'s table can show, left to right, and whether each
          * does: a view setting, never saved. Empty for any other document. A
          * read.
          */
-        columns: (): Promise<ProjectColumnChoice[]> =>
-            this.#send({ type: "projectColumns" }) as Promise<ProjectColumnChoice[]>,
+        columns: (view: ProjectView): Promise<ProjectColumnChoice[]> =>
+            this.#send({ type: "projectColumns", view }) as Promise<ProjectColumnChoice[]>,
 
         /**
-         * Show the table's column showing `field`, or hide it: a view setting,
-         * never saved. The table lays out again; Name always shows.
+         * Show the column showing `field` in `view`'s table, or hide it: a view
+         * setting, never saved. The table lays out again; Name always shows.
          * Fire-and-forget.
          */
-        setColumnShown: (field: string, shown: boolean): void => {
-            this.#post({ type: "setProjectColumnShown", field, shown });
+        setColumnShown: (view: ProjectView, field: string, shown: boolean): void => {
+            this.#post({ type: "setProjectColumnShown", view, field, shown });
         },
 
         /**
-         * Write the table's dates by `pattern`: each run of `y`, `M`, `d`,
+         * Write the tables' dates by `pattern`: each run of `y`, `M`, `d`,
          * `H`, `h`, `m` or `t` a part of the date (`yyyy-MM-dd`,
          * `ddd d MMM`), anything else as it stands. A view setting, never
-         * saved; the table opens with `dd-MMM-yy`. Fire-and-forget.
+         * saved; they open with `dd-MMM-yy`. Fire-and-forget.
          */
         setDateFormat: (pattern: string): void => {
             this.#post({ type: "setProjectDateFormat", pattern });
         },
 
         /**
-         * Show the table's durations in `unit`, or with `null` each in the
+         * Show the tables' durations in `unit`, or with `null` each in the
          * unit it was entered in; work keeps hours. A view setting, never
          * saved. Fire-and-forget.
          */
@@ -1947,7 +1948,7 @@ export class WorkerClient {
         },
 
         /**
-         * Write the table's amounts of money as saved, to the currency's
+         * Write the tables' amounts of money as saved, to the currency's
          * digits, whole, or compact (`$1.2K`). A view setting, never saved.
          * Fire-and-forget.
          */

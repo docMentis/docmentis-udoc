@@ -11,6 +11,7 @@ import {
     panelOpenable,
     planeOfView,
     planeOfWordprocessingView,
+    projectViewOf,
     renderZoom,
     currentSheetOf,
     sheetOfPlane,
@@ -449,6 +450,12 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 ...state,
                 currentPlane: action.plane,
                 sheetPlanes: state.sheetPlanes.map((plane, at) => (at === sheet ? action.plane : plane)),
+                // Each view of a schedule has columns of its own, read once it
+                // has painted.
+                projectColumns:
+                    projectViewOf(state) === projectViewOf({ ...state, currentPlane: action.plane })
+                        ? state.projectColumns
+                        : [],
                 presentationView: view,
                 // A move to a word document's other view is the view chosen.
                 wordprocessingView:

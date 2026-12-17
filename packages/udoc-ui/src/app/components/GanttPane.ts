@@ -14,7 +14,7 @@ import type { WorkerClient } from "../../worker/WorkerClient.js";
 import type { ViewerClient } from "../../worker/ViewerClient.js";
 import type { Action } from "../actions.js";
 import type { UIState } from "../state.js";
-import { projectLayoutOf, renderZoom, viewDpi } from "../state.js";
+import { renderZoom, showsGantt, viewDpi } from "../state.js";
 import type { I18n } from "../i18n/index.js";
 import { DRAG_THRESHOLD, createBrandingLink, placeBrandingLink } from "./Canvas.js";
 import { GuideBands, scheduleText } from "./GuideBands.js";
@@ -71,8 +71,8 @@ const WHEEL_LINE_PX = 16;
  * does: the table shows them, and the Gantt frames their bars and marks their
  * arrows. A divider between the two, a column of its own, sets how wide the
  * table is. The print layout, which shows the sheets of paper the schedule
- * prints on, hides the pane and the divider, and Normal brings them back as
- * they were.
+ * prints on, and the resource view hide the pane and the divider, and the task
+ * view's Normal brings them back as they were.
  */
 export function createGanttPane(i18n: I18n, client: WorkerClient) {
     const el = document.createElement("div");
@@ -174,9 +174,10 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     // One in the table, or a key, scrolls the focus row's bar into view.
     let pressedHere = false;
 
-    /** Whether the pane shows in `state`: a schedule open in its normal layout. */
+    /** Whether the pane shows in `state`: a schedule open on its tasks, in
+     *  their normal layout. */
     function showsIn(state: UIState): boolean {
-        return state.status === "ready" && projectLayoutOf(state) === "normal";
+        return state.status === "ready" && showsGantt(state);
     }
 
     /** CSS px per document point at the view's zoom. */
@@ -302,8 +303,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     /** Scroll the Gantt, laid out at last, to where it opens: its work, from
      *  the Monday of the week before its first bar, past any status date its
      *  timescale reaches back to — unless the reader scrolled it first. And
-     *  read what its projects offer to compare against, loaded with it, and
-     *  the columns its table can show. */
+     *  read what its projects offer to compare against, loaded with it. */
     function openGantt(): void {
         opened = true;
         const generation = store?.getState().docGeneration;
@@ -314,10 +314,6 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         void client.project.baselines().then((baselines) => {
             if (!store || store.getState().docGeneration !== generation) return;
             store.dispatch({ type: "SET_PROJECT_BASELINES", baselines });
-        });
-        void client.project.columns().then((columns) => {
-            if (!store || store.getState().docGeneration !== generation) return;
-            store.dispatch({ type: "SET_PROJECT_COLUMNS", columns });
         });
     }
 

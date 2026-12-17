@@ -78,13 +78,14 @@ test("page-count takes the one document it counts", () => {
     assert.deepEqual(parseInvocation(["page-count", "a.pdf"]), { command: "page-count", input: "a.pdf" });
 });
 
-test("export takes the sheets to print, what of a deck prints and a schedule's paper", () => {
+test("export takes the sheets to print, what of a deck prints, and a schedule's paper and view", () => {
     const optionsOf = (...argv: string[]) =>
         (parseInvocation(["export", "a.xlsx", "-o", "a.pdf", ...argv]) as { options: object }).options;
     assert.deepEqual(optionsOf(), {});
     assert.deepEqual(optionsOf("--sheets", "3,1"), { sheets: [2, 0] });
     assert.deepEqual(optionsOf("--layout", "notes-pages"), { layout: "notesPages" });
     assert.deepEqual(optionsOf("--paper", "A4"), { paper: "a4" });
+    assert.deepEqual(optionsOf("--view", "Resource"), { view: "resource" });
 });
 
 test("what can't be run is a usage error", () => {
@@ -118,6 +119,8 @@ test("what can't be run is a usage error", () => {
         ["save", "a.mpp", "-o", "b.mpp", "--paper", "a4"],
         ["render", "a.xlsx", "--sheets", "1"],
         ["page-count", "a.pptx", "--layout", "notes-pages"],
+        ["render", "a.mpp", "--view", "resource"],
+        ["export", "a.mpp", "-o", "a.pdf", "--view", "calendar"],
         ["export", "a.xlsx", "-o", "a.pdf", "--sheets", "0"],
         ["export", "a.xlsx", "-o", "a.pdf", "--sheets", "1-3"],
         ["export", "a.mpp", "-o", "a.pdf", "--paper", "b5"],

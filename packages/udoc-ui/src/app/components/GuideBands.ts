@@ -148,6 +148,17 @@ export const COLUMN_TITLES: Readonly<Record<string, MessageKey>> = {
     deadline: "schedule.columnDeadline",
     calendar: "schedule.columnCalendar",
     notes: "schedule.columnNotes",
+    type: "schedule.columnType",
+    unitOfMeasure: "schedule.columnUnitOfMeasure",
+    initials: "schedule.columnInitials",
+    group: "schedule.columnGroup",
+    primaryRole: "schedule.columnPrimaryRole",
+    maxUnits: "schedule.columnMaxUnits",
+    standardRate: "schedule.columnStandardRate",
+    overtimeRate: "schedule.columnOvertimeRate",
+    costPerUse: "schedule.columnCostPerUse",
+    accrual: "schedule.columnAccrual",
+    code: "schedule.columnCode",
 };
 
 /** A schedule's band text in `i18n`'s language. A column of a field it has

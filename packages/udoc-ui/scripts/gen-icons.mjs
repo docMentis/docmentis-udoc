@@ -125,10 +125,12 @@ const ICONS = {
     ICON_REVISION_DISPLAY: "difference",
     // A schedule's View tab: its timescale, its table's columns and how its
     // dates and durations are written, and the Details panel's selected row
+    ICON_PAPER_SIZE: "aspect_ratio",
     ICON_TIMESCALE: "date_range",
     ICON_TABLE_COLUMNS: "view_column",
     ICON_TABLE_FORMAT: "calendar_today",
     ICON_TASK_DETAILS: "info",
+    ICON_PROJECT_TASKS: "view_timeline",
     ICON_MARKUP_OPTIONS: "tune",
     ICON_REVISIONS: "list_alt",
     ICON_PREVIOUS_REVISION_GROUP: "arrow_upward",

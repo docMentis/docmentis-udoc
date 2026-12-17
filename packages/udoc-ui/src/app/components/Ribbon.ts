@@ -191,6 +191,11 @@ interface RibbonSlice {
     openedRevisionDisplay: RevisionDisplay | null;
     formulaBarVisible: boolean;
     layersPanel: boolean;
+    /** Whether the open schedule's Baseline, Columns and Timescale have
+     *  anything to pick: they're read once its view has drawn. */
+    projectBaselines: boolean;
+    projectColumns: boolean;
+    ganttTimescale: boolean;
     /** What a deck's Preview shows — Stop while a preview plays — and is
      *  live by, with whether the slide shown plays anything. */
     slidePreviewing: boolean;
@@ -237,6 +242,9 @@ function sliceEqual(a: RibbonSlice, b: RibbonSlice): boolean {
         a.openedRevisionDisplay === b.openedRevisionDisplay &&
         a.formulaBarVisible === b.formulaBarVisible &&
         a.layersPanel === b.layersPanel &&
+        a.projectBaselines === b.projectBaselines &&
+        a.projectColumns === b.projectColumns &&
+        a.ganttTimescale === b.ganttTimescale &&
         a.slidePreviewing === b.slidePreviewing &&
         a.currentSlidePlays === b.currentSlidePlays &&
         a.automation === b.automation
@@ -272,6 +280,9 @@ function selectSlice(s: UIState): RibbonSlice {
         openedRevisionDisplay: s.openedRevisionDisplay,
         formulaBarVisible: s.formulaBarVisible,
         layersPanel: s.hasLayers && panelOpenable(s, "layers"),
+        projectBaselines: s.projectBaselines.length > 0,
+        projectColumns: s.projectColumns.length > 0,
+        ganttTimescale: s.ganttTimescale !== null,
         slidePreviewing: s.slidePreviewing,
         currentSlidePlays: s.currentSlidePlays,
         automation: s.automation,

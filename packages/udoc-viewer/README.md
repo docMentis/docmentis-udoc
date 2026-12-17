@@ -80,7 +80,7 @@ No commercial license key is needed to get started. Free use requires online aut
 | OpenDocument             | `.odt`, `.ods`, `.odp`, `.odg`, their templates and flat XML files                   | Text documents, spreadsheets, presentations and drawings, laid out as Office lays them out |
 | Text and email           | `.txt`, `.md`, `.html`, `.eml`                                                       | Text documents, rich content and email previews                                            |
 | Delimited data           | `.csv`, `.tsv`, `.psv`                                                               | Spreadsheet-style viewing                                                                  |
-| Project schedules        | `.mpp`, `.xer`, `.xml`                                                               | A task table beside a Gantt chart, with baselines and critical paths                       |
+| Project schedules        | `.mpp`, `.xer`, `.xml`                                                               | A task table beside a Gantt chart, with baselines and critical paths, and a resource table |
 | Images and graphics      | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF                                       | Raster and vector graphics                                                                 |
 | Media and web extensions | Audio, video, HLS and DASH streams, YouTube, Vimeo, Google Docs, Canva and web pages | Integrated media and embedded web experiences                                              |
 

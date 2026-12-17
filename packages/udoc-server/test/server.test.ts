@@ -536,24 +536,24 @@ test("a page exports as an SVG, and the document as a PDF of its pages", async (
     assert.equal((await request("GET", `/documents/${id}/layout/pages/1.jpg`)).status, HOST_STATUS);
 });
 
-test("pages.pdf takes the sheets to print, what of a deck prints and a schedule's paper", async (t) => {
+test("pages.pdf takes the sheets to print, what of a deck prints, and a schedule's paper and view", async (t) => {
     const directory = await temporaryDirectory(t);
     const { udoc, request } = await serve(t, directory);
     const { id } = (await (await request("POST", "/documents", "pdf")).json()) as { id: string };
 
     const pdf = `/documents/${id}/layout/pages.pdf`;
-    for (const query of ["", "?sheets=2,0", "?layout=notesPages", "?paper=a4"]) {
+    for (const query of ["", "?sheets=2,0", "?layout=notesPages", "?paper=a4&view=resource"]) {
         assert.equal((await request("GET", `${pdf}${query}`)).status, 200, query);
     }
     const { session } = udoc.opened.find(({ bytes }) => bytes === keptUrl(id))!;
-    const none = { sheets: undefined, layout: undefined, paper: undefined };
+    const none = { sheets: undefined, layout: undefined, paper: undefined, view: undefined };
     assert.deepEqual(session.exportOptions, [
         none,
         { ...none, sheets: [2, 0] },
         { ...none, layout: "notesPages" },
-        { ...none, paper: "a4" },
+        { ...none, paper: "a4", view: "resource" },
     ]);
-    for (const query of ["sheets=", "sheets=1,", "sheets=-1", "paper=b5", "layout=handouts"]) {
+    for (const query of ["sheets=", "sheets=1,", "sheets=-1", "paper=b5", "layout=handouts", "view=calendar"]) {
         const refused = await request("GET", `${pdf}?${query}`);
         assert.deepEqual(await errorOf(refused), [400, "invalidRequest"], query);
     }

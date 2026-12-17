@@ -5,7 +5,7 @@
 import { basename, extname } from "node:path";
 import { parseArgs } from "node:util";
 
-import { PAPERS, PRINT_LAYOUTS, savedFormat } from "@docmentis/udoc-node/internal";
+import { PAPERS, PRINT_LAYOUTS, VIEWS, savedFormat } from "@docmentis/udoc-node/internal";
 import type { ExportFormat, ExportOptions, FileFormat } from "@docmentis/udoc-node";
 
 export const USAGE = `Usage: udoc render <input> [--page <n>] [--scale <s>] [--out <file.png|file.svg>]
@@ -45,6 +45,10 @@ Options (export):
                     the paper a project schedule prints on, on its side:
                     letter, tabloid, a4 or a3 (default letter); any other
                     document ignores it
+      --view <view>
+                    what of a project schedule prints: task, its tasks beside
+                    their Gantt chart, or resource, its resources (default
+                    task); any other document ignores it
 
 Options (save):
   -o, --out <file>  where to write it; its extension names the format
@@ -142,6 +146,7 @@ export function parseInvocation(argv: readonly string[]): Invocation {
                 sheets: { type: "string" },
                 layout: { type: "string" },
                 paper: { type: "string" },
+                view: { type: "string" },
                 password: { type: "string" },
                 delimiter: { type: "string" },
                 help: { type: "boolean", short: "h" },
@@ -157,8 +162,8 @@ export function parseInvocation(argv: readonly string[]): Invocation {
 
     const [command, ...operands] = positionals;
     const password = values.password !== undefined ? { password: values.password } : {};
-    if (command !== "export" && (values.sheets ?? values.layout ?? values.paper) !== undefined) {
-        throw new UsageError("--sheets, --layout and --paper are for export");
+    if (command !== "export" && (values.sheets ?? values.layout ?? values.paper ?? values.view) !== undefined) {
+        throw new UsageError("--sheets, --layout, --paper and --view are for export");
     }
     const { delimiter } = values;
     /** `--delimiter` for `input`, which takes one only as a CSV. */
@@ -208,6 +213,7 @@ export function parseInvocation(argv: readonly string[]): Invocation {
                     ...(values.sheets !== undefined ? { sheets: sheetsOf(values.sheets) } : {}),
                     ...(values.layout !== undefined ? { layout: layoutOf(values.layout) } : {}),
                     ...(values.paper !== undefined ? { paper: paperOf(values.paper) } : {}),
+                    ...(values.view !== undefined ? { view: viewOf(values.view) } : {}),
                 },
                 ...password,
                 ...inputDelimiter(input),
@@ -297,6 +303,14 @@ function paperOf(value: string): NonNullable<ExportOptions["paper"]> {
         throw new UsageError(`--paper takes one of ${PAPERS.join(", ")}, got ${JSON.stringify(value)}`);
     }
     return paper;
+}
+
+function viewOf(value: string): NonNullable<ExportOptions["view"]> {
+    const view = VIEWS.find((known) => known === value.toLowerCase());
+    if (view === undefined) {
+        throw new UsageError(`--view takes one of ${VIEWS.join(", ")}, got ${JSON.stringify(value)}`);
+    }
+    return view;
 }
 
 function saveFormatOf(out: string): FileFormat | "udoc" {

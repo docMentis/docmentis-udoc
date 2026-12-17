@@ -10,8 +10,9 @@ heights, is in the engine's Project Layout doc.
 - **The panes** are a flex row in the viewport slot (`.udoc-ui__panes`): the
   canvas's grid, which shows the table on viewer 0, then the divider, then
   the Gantt pane's grid (`createGanttPane`). The divider and the Gantt pane
-  show only while a schedule is open in its normal layout. For any other document,
-  and for the sheets of paper of its [print layout](#printing), they are
+  show only while a schedule is open on its tasks in their normal layout
+  (`showsGantt`). For any other document, for the sheets of paper of its
+  [print layout](#printing) and for its [resources](#the-resource-view), they are
   hidden, and the canvas fills the row. They come back as they were: the
   divider where it stood, the Gantt at its scroll and its timescale.
 - **The Gantt pane** is a second viewer, from `client.addViewer`, with no
@@ -32,13 +33,24 @@ heights, is in the engine's Project Layout doc.
   the pane lays the attribution link. A Gantt too narrow for it hands it
   back to the table's canvas.
 
+## The resource view
+
+The View tab's Tasks and Resources pick the view, as `setProjectView` does
+([UI Pages and Printing](ui-pages-and-printing.md#projects-views)). The resource
+view is a table and nothing beside it: the canvas shows it on viewer 0 across the
+whole row, with the vertical bar that the Gantt pane shows for the tasks. The
+canvas treats it as the task table in everything else: its band of titles, its
+rows' toggles, selection and arrows, its columns' edges.
+
+Baseline and Timescale set the Gantt, so they show for the tasks alone.
+
 ## Scrolling and zoom
 
 - **Up and down, the panes move together.** There is one vertical position,
   the store's `scrollY`, which the canvas's viewer reads as for any document.
   The Gantt pane sends the same y and the same zoom in its own viewport, so a
   wheel over either pane, or the one vertical bar, moves both. That bar is the
-  Gantt pane's, at the far right. The canvas hides its own for a schedule.
+  Gantt pane's, at the far right. The canvas hides its own beside it.
 - **Sideways, each pane scrolls on its own.** The table scrolls across its
   columns from the store, as any document does. The Gantt keeps its own x and
   has its own bar. Shift turns the wheel sideways over it.
@@ -157,23 +169,27 @@ way, the distance scaled by the zoom.
 
 ## Columns
 
-The View tab's Columns lists every column the table can show but Name, the
-shown ones checked, and a pick shows or hides one through
-`client.project.setColumnShown`. ID, Duration, Start, Finish, Resource
-Names, Calendar and Notes are listed first, then the others in submenus
+The View tab's Columns lists every column the table of the view shown can show
+but Name, the shown ones checked, and a pick shows or hides one through
+`client.project.setColumnShown`. For the tasks, ID, Duration, Start, Finish,
+Resource Names, Calendar and Notes are listed first, then the others in submenus
 (`COLUMN_GROUPS`): Progress, Links, Work & Cost, Float, Baseline and
 Constraints. The
 file's custom fields, the columns the engine titles, follow in a Custom
 Fields submenu, by their names (`schedule.columnNamed`), which shows only
-where the file has some. The list is read with
-`client.project.columns()` when the Gantt first lays out, beside the
-baselines, and kept in `UIState.projectColumns`. Like a width, the choice
-isn't kept once the schedule closes.
+where the file has some. The resources' columns are listed alike, theirs of
+work and cost in the same submenu.
+
+Each view has columns of its own, so the calls that read or set one name the
+view. The list is read with `client.project.columns(view)` once the view has
+painted, which loads the custom fields, and kept in `UIState.projectColumns`,
+which a switch of view empties. Like a width, the choice isn't kept once the
+schedule closes.
 
 ## Format
 
-The View tab's Format picks how the table writes its values, in three
-submenus. Dates picks the pattern every date is written by, a date
+The View tab's Format picks how the tables write their values, the tasks' and
+the resources' alike, in three submenus. Dates picks the pattern every date is written by, a date
 column's, a constraint's and a custom field's alike, through
 `client.project.setDateFormat`. It lists the patterns of `DATE_FORMATS`,
 each labelled by a date the engine writes by it (`28-Jan-25`, `2025-01-28`,
@@ -197,8 +213,8 @@ aren't kept once the schedule closes.
 
 A schedule's panes are one page each, as tall as its rows, so none of them is
 printed. `print` and a PDF take the sheets the engine lays out for paper
-instead, the table's columns beside the Gantt on each, with the reader's picks
-above kept. They're the schedule's print plane, and the View tab's Page Layout
+instead, the task table's columns beside the Gantt on each, or the resource
+table's alone, with the reader's picks above kept. They're the view's print plane, and the View tab's Page Layout
 shows them in the canvas, in place of the two panes
 ([UI Pages and Printing](ui-pages-and-printing.md#projects-print-layout)). How
 the engine lays them out is in its Project Printing doc.
@@ -211,7 +227,8 @@ the engine lays them out is in its Project Printing doc.
   count and draw the sheets.
 - **The print dialog** asks first for the Paper Size and the Timescale: Fit to
   One Page Wide, or As Shown. A pick counts the sheets again, with Print greyed
-  until they're counted. Current Page is offered in the print layout, which has a
+  until they're counted. The resources have no Gantt, so for them it asks for
+  Paper Size alone. Current Page is offered in the print layout, which has a
   sheet on screen.
 
 ## Search
@@ -221,7 +238,8 @@ finds a document's. Each match is a cell, highlighted on the table's canvas
 and gone to there, the Gantt pane following its scroll. The results aren't
 grouped under a page, as a schedule's are all in its one table. A collapse
 or an expand, by a toggle or an arrow key, runs the search again
-(`rerunSearch`), as an edit does, since the rows below it move.
+(`rerunSearch`), as an edit does, since the rows below it move. So does a switch
+of view, as a search finds the text of the view shown.
 
 ## Details
 
@@ -240,8 +258,9 @@ mode alike.
 
 ## Profile
 
-`PROJECT_PROFILE`'s one tab is View, with Normal and Page Layout, in the print
-layout Paper Size, then Baseline, Columns, Format, Timescale and Details. It has no
+`PROJECT_PROFILE`'s one tab is View, with Tasks and Resources, Normal and Page
+Layout, in the print layout Paper Size, then Baseline, Columns, Format, Timescale
+and Details. It has no
 sheet tabs, left panels or text editing, and its right panels are Search and
 Details. Its view controls sit in the top toolbar, where they cover neither
 pane: zoom alone in Normal, with the paged controls in the print layout; an

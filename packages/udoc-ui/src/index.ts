@@ -45,7 +45,6 @@ export type {
     PanelTab,
     PresentationView,
     ProjectLayout,
-    ProjectView,
     RightPanelTab,
     SheetView,
     SlideShowFill,
@@ -100,6 +99,10 @@ export type { RevisionBalloons, RevisionDisplay, RevisionDisplayMode } from "@do
 export type RevisionView = RevisionDisplay;
 /** @deprecated Renamed `RevisionDisplayMode`. */
 export type RevisionViewMode = RevisionDisplayMode;
+
+// A view of a schedule (generated from the Rust serde): `UDocBase.projectView`
+// and `setProjectView`.
+export type { ProjectView } from "@docmentis/udoc-wasm";
 
 // A watermark, for `UDocBase.setWatermarks` (generated from the Rust serde).
 export type {

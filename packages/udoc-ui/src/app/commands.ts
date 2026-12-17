@@ -6,6 +6,7 @@ import type {
     ProjectBaselineSource,
     ProjectColumnChoice,
     ProjectCostFormat,
+    ProjectView,
     RevisionDisplay,
     RevisionDisplayMode,
     StampIcon,
@@ -21,8 +22,9 @@ import {
     DEFAULT_DATE_FORMAT,
     marksShownIn,
     PAGELESS_PLANE,
-    PROJECT_PAPER_PLANE,
+    planeOfProjectView,
     projectLayoutOf,
+    projectViewOf,
     panelOpenable,
     revisionDisplayOf,
     currentSheetOf,
@@ -99,6 +101,8 @@ import {
     ICON_REVISION_DISPLAY,
     ICON_TABLE_COLUMNS,
     ICON_TABLE_FORMAT,
+    ICON_PEOPLE,
+    ICON_PROJECT_TASKS,
     ICON_TASK_DETAILS,
     ICON_PAPER_SIZE,
     ICON_TIMESCALE,
@@ -217,6 +221,10 @@ export interface CommandContext {
     /** Whether the open schedule's Gantt has drawn its timescale — the View
      *  tab's Timescale is live for it. */
     ganttTimescale: boolean;
+    /** The view of the open schedule, or null for any other doc type — the
+     *  View tab's Baseline and Timescale show for its tasks', whose Gantt they
+     *  set. */
+    projectView: ProjectView | null;
     /** How the open schedule is laid out, or null for any other doc type —
      *  the View tab's Paper Size shows for its print layout. */
     projectLayout: ProjectLayout | null;
@@ -277,6 +285,7 @@ export function commandContext(state: UIState): CommandContext {
         projectBaselines: state.projectBaselines.length > 0,
         projectColumns: state.projectColumns.length > 0,
         ganttTimescale: state.ganttTimescale !== null,
+        projectView: projectViewOf(state),
         projectLayout: projectLayoutOf(state),
         detailsPanel: state.docType === "project" && panelOpenable(state, "details"),
         dataPanel: automates(state.docType) && panelOpenable(state, "data"),
@@ -1116,6 +1125,34 @@ export interface CommandDef<K extends string = MessageKey> {
     enabledWhen: EnabledWhen;
 }
 
+/** The View tab's command `id` showing a schedule's `view`, in the layout
+ *  shown. */
+function projectViewCommand(id: CommandId, view: ProjectView, label: MessageKey, icon: string): CommandDef {
+    return {
+        id,
+        label,
+        icon,
+        group: "projectViews",
+        labeled: true,
+        run: {
+            kind: "toggle",
+            cluster: "segment",
+            pressed: (state) => projectViewOf(state) === view,
+            press: (store) => {
+                const layout = projectLayoutOf(store.getState()) ?? "normal";
+                store.dispatch({ type: "SET_CURRENT_PLANE", plane: planeOfProjectView(view, layout) });
+            },
+        },
+        enabledWhen: whenReady,
+    };
+}
+
+/** Lay the schedule's view shown out as `layout`. */
+function showProjectLayout(store: Store<UIState, Action>, layout: ProjectLayout): void {
+    const view = projectViewOf(store.getState()) ?? "task";
+    store.dispatch({ type: "SET_CURRENT_PLANE", plane: planeOfProjectView(view, layout) });
+}
+
 /**
  * The full command catalog. `MODE_TABS` (in state.ts) selects which of these
  * each mode's tabs surface; `disabledCommands` (host override) hides individual
@@ -1510,9 +1547,18 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         enabledWhen: whenSheetViews,
     },
 
-    // View tab — a schedule's layouts, one segment button as a workbook's
-    // views are: its table beside its Gantt, or the sheets of paper it prints
-    // on.
+    // View tab — a schedule's views, one segment button: its tasks or its
+    // resources, each in the layout shown.
+    projectTaskView: projectViewCommand("projectTaskView", "task", "command.projectTaskView", ICON_PROJECT_TASKS),
+    projectResourceView: projectViewCommand(
+        "projectResourceView",
+        "resource",
+        "command.projectResourceView",
+        ICON_PEOPLE,
+    ),
+
+    // Then the view's layouts, as a workbook's views are: its table, the
+    // tasks' beside their Gantt, or the sheets of paper it prints on.
     projectNormalLayout: {
         id: "projectNormalLayout",
         label: "command.normalView",
@@ -1523,7 +1569,7 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
             kind: "toggle",
             cluster: "segment",
             pressed: (state) => projectLayoutOf(state) === "normal",
-            press: (store) => store.dispatch({ type: "SET_CURRENT_PLANE", plane: 0 }),
+            press: (store) => showProjectLayout(store, "normal"),
         },
         enabledWhen: whenReady,
     },
@@ -1537,7 +1583,7 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
             kind: "toggle",
             cluster: "segment",
             pressed: (state) => projectLayoutOf(state) === "print",
-            press: (store) => store.dispatch({ type: "SET_CURRENT_PLANE", plane: PROJECT_PAPER_PLANE }),
+            press: (store) => showProjectLayout(store, "print"),
         },
         enabledWhen: whenReady,
     },
@@ -1663,6 +1709,7 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         group: "show",
         labeled: true,
         run: { kind: "menu", menu: timescaleMenu },
+        shownWhen: (c) => c.projectView === "task",
         enabledWhen: (c) => c.ready && (c.ganttTimescale || c.projectLayout === "print"),
     },
     // The paper a schedule prints on, while its print layout shows it: the print
@@ -1687,6 +1734,7 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         group: "show",
         labeled: true,
         run: { kind: "menu", menu: (state) => baselineMenu(state.projectBaselines) },
+        shownWhen: (c) => c.projectView === "task",
         enabledWhen: (c) => c.ready && c.projectBaselines,
     },
     // Which columns a schedule's table shows: a check for each, which shows

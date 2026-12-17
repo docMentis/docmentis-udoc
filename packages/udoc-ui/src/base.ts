@@ -13,6 +13,7 @@ import {
     pageStep,
     renderZoom,
     revisionDisplayOf,
+    isProjectView,
     projectLayoutOf,
     projectViewOf,
     sheetViewOf,
@@ -26,7 +27,6 @@ import type {
     PresentationView,
     RibbonTabStyle,
     ProjectLayout,
-    ProjectView,
     SheetView,
     SlideShowFill,
     ThemeMode,
@@ -61,6 +61,7 @@ import type {
     FileFormat,
     GoogleFontFamily,
     PageExportFormat,
+    ProjectView,
     SaveStrategy,
     SearchMatch,
     SearchOptions,
@@ -585,7 +586,7 @@ export interface UDocEvents {
     "revisionView:changed": { view: RevisionDisplay | null; previousView: RevisionDisplay | null };
     /** Fires when {@link UDocBase.sheetView} changes — by the host, the View tab, a move to a sheet in another view, or a workbook opening or closing. */
     "sheetView:changed": { view: SheetView | null; previousView: SheetView | null };
-    /** Fires when {@link UDocBase.projectView} changes — by the host, or a schedule opening or closing. */
+    /** Fires when {@link UDocBase.projectView} changes — by the host, the View tab, or a schedule opening or closing. */
     "projectView:changed": { view: ProjectView | null; previousView: ProjectView | null };
     /** Fires when {@link UDocBase.projectLayout} changes — by the host, the View tab, a search match going back to the table, or a schedule opening or closing. */
     "projectLayout:changed": { layout: ProjectLayout | null; previousLayout: ProjectLayout | null };
@@ -1599,15 +1600,16 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      *
      * It prints the pages the document goes on paper as, whichever view shows
      * it, and `options.pages` counts those: a Word document's pages, a deck's
-     * slides or its notes pages, a schedule's sheets of paper, its table beside
-     * its Gantt, with the columns, rows, formats and baseline it shows, and for a
-     * workbook, the pages each sheet's Page Layout view shows. `options.sheets`
-     * names its sheets, every one by default, whichever is on screen:
-     * `print({ sheets: [viewer.currentSheet] })` prints the one that is, as the
-     * dialog opens on. What isn't in the file, such as whether a deck's slides or
-     * its notes pages print, `options` picks for this print alone, over what
-     * {@link setPrintSetup} set: `print({ layout: "notesPages" })`. The fonts the
-     * document names are fetched first, so none is drawn in a stand-in.
+     * slides or its notes pages, a schedule's sheets of paper, of the view it
+     * shows, its tasks' beside their Gantt, with the columns, rows, formats and
+     * baseline they show, and for a workbook, the pages each sheet's Page Layout
+     * view shows. `options.sheets` names its sheets, every one by default,
+     * whichever is on screen: `print({ sheets: [viewer.currentSheet] })` prints
+     * the one that is, as the dialog opens on. What isn't in the file, such as
+     * whether a deck's slides or its notes pages print, `options` picks for this
+     * print alone, over what {@link setPrintSetup} set:
+     * `print({ layout: "notesPages" })`. The fonts the document names are fetched
+     * first, so none is drawn in a stand-in.
      *
      * Every page of a PDF at `"standard"` quality prints as the PDF itself,
      * saved as {@link download} saves it, through the browser's own viewer —
@@ -1650,10 +1652,10 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      *
      * The page is one of those on screen, which {@link pageCount} counts: in a
      * deck's Notes Page or Slide Master view, that view's; of a workbook, the
-     * current sheet's, whose grid draws the part of it in use; of a schedule, its
-     * table, or in its print layout, its sheets of paper. A Word document's Pageless view is one page as tall as its text,
-     * which can be too tall for an image, of 65,535 pixels at the most: show its
-     * pages first ({@link setWordprocessingView}). Rejects with no document open,
+     * current sheet's, whose grid draws the part of it in use; of a schedule, the
+     * table of its view shown, or in its print layout, its sheets of paper. A Word document's Pageless view is one page as tall
+     * as its text, which can be too tall for an image, of 65,535 pixels at the
+     * most: show its pages first ({@link setWordprocessingView}). Rejects with no document open,
      * one without pages, or a page past its last.
      */
     renderPage(page: number, options: RenderPageOptions = {}): Promise<ImageBitmap> {
@@ -1666,12 +1668,12 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * Export the open document as `format`, `"pdf"` — a rendering of it as the
      * document now stands, fixed and one-way, unlike {@link saveToBytes}, whose
      * bytes reopen as the same document. Its pages are those {@link print}
-     * prints, whichever view shows it, as `options` picks them for this export
-     * alone, over what {@link setPrintSetup} set: of a workbook, those of the
-     * sheets `options.sheets` names, every one by default. Every page is composed
-     * first, and the fonts it names fetched, so none is drawn in a stand-in.
-     * Rejects with no document open, a sheet there isn't, or a value its doc type
-     * doesn't know.
+     * prints, as `options` picks them for this export alone, over what
+     * {@link setPrintSetup} set: of a workbook, those of the sheets
+     * `options.sheets` names, every one by default, and of a schedule, those of
+     * the view it shows. Every page is composed first, and the fonts it names
+     * fetched, so none is drawn in a stand-in. Rejects with no document open, a
+     * sheet there isn't, or a value its doc type doesn't know.
      */
     exportToBytes(format: ExportFormat, options?: ExportOptions): Promise<Uint8Array> {
         return this.shell.exportToBytes(format, options);
@@ -2300,27 +2302,37 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
-     * Show `view` of the open schedule: `"task"`, its tasks in a table beside
-     * their bars on a timescale, the one view there is and the one each schedule
-     * opens in. {@link setProjectLayout} says whether it shows on paper. Rejects
-     * with no schedule open, or for a view there isn't.
+     * Show `view` of the open schedule, as the View tab's Tasks and Resources
+     * do: `"task"`, its tasks in a table beside their bars on a timescale, which
+     * each schedule opens in, or `"resource"`, its resources in a table. The
+     * view shows in the layout {@link setProjectLayout} left, from its top.
+     *
+     * Each view has columns and collapsed rows of its own, and a search finds
+     * what the shown one's table holds; they share their formats and print
+     * setup. {@link print}, a PDF of {@link exportToBytes} and
+     * {@link renderPage} take the view shown. Not an edit: nothing to undo, and
+     * no `"document:edited"`. Resolves once the view has painted, or once it has
+     * moved on without it: the other view chosen first or the document closed.
+     * Rejects with no schedule open, or for a view there isn't.
      */
     async setProjectView(view: ProjectView): Promise<void> {
-        const shown = projectViewOf(this.shell.getState());
-        if (shown === null) throw new Error("setProjectView: the open document is not a schedule");
-        if (view !== shown) throw new Error(`setProjectView: a schedule has no view "${String(view)}"`);
+        if (projectViewOf(this.shell.getState()) === null) {
+            throw new Error("setProjectView: the open document is not a schedule");
+        }
+        if (!isProjectView(view)) throw new Error(`setProjectView: a schedule has no view "${String(view)}"`);
+        await this.shell.setProjectView(view);
     }
 
     /**
-     * Lay the open schedule out as `layout` — its table beside its Gantt, or
-     * the sheets of paper it prints on, as {@link setPrintSetup} has them — as
-     * the View tab's Normal and Page Layout do. The sheets are the pages
-     * {@link pageCount} counts, {@link goToPage} goes to and
-     * {@link renderPage} draws; the table is one. They sit in rows and columns,
-     * as they cut the schedule, counted down and then across. They show the
-     * columns, the formats, the baseline and the collapsed rows the table and the
-     * Gantt do; rows are selected and collapsed in `"normal"`. Each schedule
-     * opens in `"normal"`, and a layout starts over from its top. Not an edit:
+     * Lay the view the open schedule shows out as `layout` — its table, the
+     * tasks' beside their Gantt, or the sheets of paper it prints on, as
+     * {@link setPrintSetup} has them — as the View tab's Normal and Page Layout
+     * do. The sheets are the pages {@link pageCount} counts, {@link goToPage}
+     * goes to and {@link renderPage} draws; the table is one. They sit in rows
+     * and columns, as they cut the schedule, counted down and then across. They
+     * show the columns, the formats, the baseline and the collapsed rows the
+     * table and the Gantt do; rows are selected and collapsed in `"normal"`.
+     * Each schedule opens in `"normal"`, and a layout starts over from its top. Not an edit:
      * nothing to undo, and no `"document:edited"`. Resolves once the layout has
      * painted, or once the view has moved on without it: the other layout chosen
      * first or the document closed. Rejects with no schedule open.
@@ -2611,8 +2623,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
-     * The view of the open schedule that shows, as {@link setProjectView} left
-     * it; `null` with no schedule open. `"projectView:changed"` fires when it
+     * The view of the open schedule that shows, as {@link setProjectView} or
+     * the View tab left it; `null` with no schedule open. `"projectView:changed"` fires when it
      * changes.
      */
     get projectView(): ProjectView | null {

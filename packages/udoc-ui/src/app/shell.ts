@@ -32,6 +32,7 @@ import type {
     CommentCommand,
     GridCellSelectionMove,
     ProjectRowMove,
+    ProjectView,
     ScrollAlignment,
     RevisionGroup,
     RevisionDisplay,
@@ -124,8 +125,10 @@ import {
     planeOfSheetView,
     planeOfView,
     planeOfWordprocessingView,
-    PROJECT_PAPER_PLANE,
+    planeOfProjectView,
     projectLayoutOf,
+    projectViewOf,
+    showsGantt,
     renderZoom,
     revisionDisplayOf,
     showsPageless,
@@ -533,6 +536,7 @@ export interface UIShell {
     /** Show the current worksheet as `view`, resolving once a frame shows it. */
     setSheetView: (view: SheetView) => Promise<void>;
     /** Lay the open schedule out as `layout`, resolving once a frame shows it. */
+    setProjectView: (view: ProjectView) => Promise<void>;
     setProjectLayout: (layout: ProjectLayout) => Promise<void>;
     /** Dock the view-state controls in the top toolbar, the floating bar, or
      *  the status bar; `null` docks each doc type's where its profile does. */
@@ -1682,7 +1686,7 @@ export function mountUIShell(
     // profile's `scrollbarGutters`; see the canvas's `applyScrollbarMode`).
     // A schedule's vertical bar is its Gantt pane's, at the far right, where
     // that shows.
-    const vScrollbar = createScrollbar("y", (s) => projectLayoutOf(s) !== "normal" && scrollbarShown(s, "y"));
+    const vScrollbar = createScrollbar("y", (s) => !showsGantt(s) && scrollbarShown(s, "y"));
     vScrollbar.mount(canvas.el, store);
     const hScrollbar = createScrollbar("x");
     hScrollbar.mount(canvas.el, store);
@@ -1936,6 +1940,18 @@ export function mountUIShell(
         paintedPlane = frame.plane;
         settlePlaneWaiters();
     });
+    // The columns the table of a schedule's view can show, read once the view
+    // has painted: that loads the projects, whose custom fields are among them.
+    const unsubProjectColumns = client.onPageViews((frame) => {
+        const { status, docGeneration, currentPlane, projectColumns } = store.getState();
+        const view = projectViewOf(store.getState());
+        if (status !== "ready" || view === null || projectColumns.length > 0 || frame.plane !== currentPlane) return;
+        void client.project.columns(view).then((columns) => {
+            const state = store.getState();
+            if (state.docGeneration !== docGeneration || projectViewOf(state) !== view) return;
+            store.dispatch({ type: "SET_PROJECT_COLUMNS", columns });
+        });
+    });
     const unsubPlaneStatus = subscribeSelector(
         store,
         (s) => s.status,
@@ -1987,8 +2003,17 @@ export function mountUIShell(
         if (plane >= 0) await goToPlane(plane);
     }
 
+    async function setProjectView(view: ProjectView): Promise<void> {
+        await showProject(view, projectLayoutOf(store.getState()) ?? "normal");
+    }
+
     async function setProjectLayout(layout: ProjectLayout): Promise<void> {
-        await goToPlane(layout === "print" ? PROJECT_PAPER_PLANE : 0);
+        await showProject(projectViewOf(store.getState()) ?? "task", layout);
+    }
+
+    /** Show a schedule's `view` laid out as `layout`. */
+    async function showProject(view: ProjectView, layout: ProjectLayout): Promise<void> {
+        await goToPlane(planeOfProjectView(view, layout));
         await countProjectPaper();
     }
 
@@ -3662,7 +3687,14 @@ export function mountUIShell(
     // The search's latest run, which a replace waits for.
     let searchRun: Promise<readonly SearchMatch[]> = Promise.resolve([]);
 
+    // The frame a run of the search in force waits for.
+    let searchRerun: number | null = null;
+
+    // A run waiting for the next frame is dropped: this one finds what it
+    // would, and would be retired by it.
     function runSearch(): Promise<readonly SearchMatch[]> {
+        if (searchRerun !== null) cancelAnimationFrame(searchRerun);
+        searchRerun = null;
         searchRun = findSearchMatches();
         return searchRun;
     }
@@ -3748,11 +3780,7 @@ export function mountUIShell(
     // says.
     async function settleSearch(): Promise<void> {
         for (;;) {
-            if (searchRerun !== null) {
-                cancelAnimationFrame(searchRerun);
-                searchRerun = null;
-                runSearch().catch(() => undefined);
-            }
+            if (searchRerun !== null) runSearch().catch(() => undefined);
             const run = searchRun;
             await run.catch(() => undefined);
             if (run === searchRun && searchRerun === null) return;
@@ -3866,11 +3894,9 @@ export function mountUIShell(
     }
 
     // Run the search in force again, once a frame however many changes land.
-    let searchRerun: number | null = null;
     function rerunSearch(): void {
         if (store.getState().searchQuery === "" || searchRerun !== null) return;
         searchRerun = requestAnimationFrame(() => {
-            searchRerun = null;
             // A pattern the engine refuses shows in the panel; nobody waits
             // on a run again.
             runSearch().catch(() => undefined);
@@ -3885,6 +3911,8 @@ export function mountUIShell(
             if (generation >= 0) rerunSearch();
         },
     );
+    // A schedule's search finds what the table of the view shown holds.
+    const unsubSearchProjectView = subscribeSelector(store, projectViewOf, rerunSearch);
 
     // Each time a match is made current, go to it: its first quad at the
     // viewport's top-left, as a chosen comment lands — on its own sheet, which
@@ -4662,11 +4690,20 @@ export function mountUIShell(
             return;
         }
         const { layout, paper: size, timescale } = printSetup;
+        const projectView = projectViewOf(state);
         printModal.open({
             paper,
             pageSubset,
             pageNoun: profileFor(docType).pageNoun,
-            setup: docType === "presentation" ? { layout } : docType === "project" ? { paper: size, timescale } : {},
+            // Only a schedule's tasks print beside a Gantt.
+            setup:
+                docType === "presentation"
+                    ? { layout }
+                    : projectView === "task"
+                      ? { paper: size, timescale }
+                      : projectView !== null
+                        ? { paper: size }
+                        : {},
             onSetup: async (setup) => {
                 await applyPrintSetup(setup);
                 return printPaper();
@@ -5120,10 +5157,13 @@ export function mountUIShell(
                 // Its pages take the zoom, in place of fitting a page's width.
                 if (projectLayoutOf(store.getState()) === "print") void setPrintSetup({ timescale: "asShown" });
                 break;
-            case "setProjectColumnShown":
-                client.project.setColumnShown(action.field, action.shown);
+            case "setProjectColumnShown": {
+                const view = projectViewOf(store.getState());
+                if (view === null) break;
+                client.project.setColumnShown(view, action.field, action.shown);
                 store.dispatch({ type: "SET_PROJECT_COLUMN_SHOWN", field: action.field, shown: action.shown });
                 break;
+            }
             case "setProjectDateFormat":
                 client.project.setDateFormat(action.pattern);
                 store.dispatch({ type: "SET_PROJECT_DATE_FORMAT", pattern: action.pattern });
@@ -5323,6 +5363,7 @@ export function mountUIShell(
         unsubCurrentSlidePlaysShown();
         unsubSearchFonts();
         unsubSearchOpened();
+        unsubSearchProjectView();
         unsubSearchNav();
         if (searchRerun !== null) cancelAnimationFrame(searchRerun);
         unsubHistory();
@@ -5349,6 +5390,7 @@ export function mountUIShell(
         unsubDpi();
         unsubPlane();
         unsubPaintedPlane();
+        unsubProjectColumns();
         unsubPlaneStatus();
         unsubPageBorder();
         unsubPagelessBackdrop();
@@ -5514,6 +5556,7 @@ export function mountUIShell(
         setPresentationView,
         setWordprocessingView,
         setSheetView,
+        setProjectView,
         setProjectLayout,
         setViewControlsPlacement: (placement) => store.dispatch({ type: "SET_VIEW_CONTROLS_PLACEMENT", placement }),
         setRibbonTabStyle: (style) => store.dispatch({ type: "SET_RIBBON_TAB_STYLE", style }),

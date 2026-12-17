@@ -68,6 +68,7 @@ import type {
     TextParagraphPropertyKey,
     PresentationPrintSetup,
     ProjectCostFormat,
+    ProjectView,
     ProjectPrintSetup,
     TaskDurationUnit,
     UDocCommand,
@@ -1705,49 +1706,53 @@ export interface SetDayWidthRequest {
 }
 
 /**
- * Set the width of a schedule's table column showing `field` — the field its
- * `columns` guide names — to `width` points, laying the table out again: the
- * reader's view setting, never saved. Nothing for any other document.
- * Fire-and-forget.
+ * Set the width of the column showing `field` — the field its `columns` guide
+ * names — in the table of a schedule's `view` to `width` points, laying the
+ * table out again: the reader's view setting, never saved. Nothing for any
+ * other document. Fire-and-forget.
  */
 export interface SetProjectColumnWidthRequest {
     type: "setProjectColumnWidth";
+    view: ProjectView;
     field: string;
     width: number;
 }
 
 /**
- * Fit a schedule's table column showing `field` to its widest text,
- * `atLeast` points wide: its title's width. Fire-and-forget.
+ * Fit the column showing `field` in the table of a schedule's `view` to its
+ * widest text, `atLeast` points wide: its title's width. Fire-and-forget.
  */
 export interface FitProjectColumnRequest {
     type: "fitProjectColumn";
+    view: ProjectView;
     field: string;
     atLeast: number;
 }
 
 /**
- * Read the columns a schedule's table can show, left to right, and whether
- * each does. Replies with the list, empty for any other document.
+ * Read the columns the table of a schedule's `view` can show, left to right,
+ * and whether each does. Replies with the list, empty for any other document.
  */
 export interface ProjectColumnsRequest {
     type: "projectColumns";
+    view: ProjectView;
 }
 
 /**
- * Show the schedule table's column showing `field`, or hide it: the reader's
- * view setting, never saved. The table lays out again; Name always shows.
- * Fire-and-forget.
+ * Show the column showing `field` in the table of a schedule's `view`, or hide
+ * it: the reader's view setting, never saved. The table lays out again; Name
+ * always shows. Fire-and-forget.
  */
 export interface SetProjectColumnShownRequest {
     type: "setProjectColumnShown";
+    view: ProjectView;
     field: string;
     shown: boolean;
 }
 
 /**
- * Write the schedule table's dates by `pattern` (`dd-MMM-yy`, `yyyy-MM-dd`):
- * the reader's view setting, never saved. The table lays out again.
+ * Write the dates in a schedule's tables by `pattern` (`dd-MMM-yy`,
+ * `yyyy-MM-dd`): the reader's view setting, never saved. They lay out again.
  * Fire-and-forget.
  */
 export interface SetProjectDateFormatRequest {
@@ -1756,9 +1761,9 @@ export interface SetProjectDateFormatRequest {
 }
 
 /**
- * Show the schedule table's durations in `unit`, or with `null` each in the
- * unit it was entered in; work keeps hours. The reader's view setting, never
- * saved. The table lays out again. Fire-and-forget.
+ * Show the durations in a schedule's tables in `unit`, or with `null` each in
+ * the unit it was entered in; work keeps hours. The reader's view setting,
+ * never saved. They lay out again. Fire-and-forget.
  */
 export interface SetProjectDurationUnitRequest {
     type: "setProjectDurationUnit";
@@ -1766,9 +1771,9 @@ export interface SetProjectDurationUnitRequest {
 }
 
 /**
- * Write the schedule table's amounts of money as saved, whole or compact
+ * Write the amounts of money in a schedule's tables as saved, whole or compact
  * (`$1.2K`), in the file's currency. The reader's view setting, never saved.
- * The table lays out again. Fire-and-forget.
+ * They lay out again. Fire-and-forget.
  */
 export interface SetProjectCostFormatRequest {
     type: "setProjectCostFormat";

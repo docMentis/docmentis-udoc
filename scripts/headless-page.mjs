@@ -170,6 +170,15 @@ async function pagedDocument(Class, label, { path, docType }) {
         const matches = await ui.search("the");
         expect(matches.length > 0, "no matches");
     });
+    if (docType !== "wordprocessing") {
+        await check(`${name}: a search right after the pages shown change finds what they hold`, async () => {
+            const all = await ui.search("the");
+            await ui.setPageSubset([0, 1]);
+            await ui.setPageSubset(null);
+            const again = await ui.search("the");
+            expect(again.length === all.length, `${again.length} matches, where there were ${all.length}`);
+        });
+    }
     await check(`${name}: goToPage moves currentPage`, async () => {
         const moved = new Promise((resolve) => ui.on("currentPage:changed", resolve));
         ui.goToPage(1);
@@ -409,6 +418,26 @@ async function paper(Class, label) {
         await ui.setProjectLayout("normal");
         expect(ui.pageCount === 1 && ui.currentPage === 0, `page ${ui.currentPage} of ${ui.pageCount}`);
         expect(changes.join() === "normal,print,normal", `changed to ${changes}`);
+    });
+    await check(`${label} paper: a schedule shows, searches and prints the view it is set to`, async () => {
+        const changes = [];
+        ui.on("projectView:changed", ({ view }) => changes.push(view));
+        const tasks = { pageCount: (await pdf()).pageCount, found: (await ui.search("$145.00/h")).length };
+        await ui.setProjectView("resource");
+        expect(ui.projectView === "resource" && ui.projectLayout === "normal", `${ui.projectView}`);
+        expect(ui.pageCount === 1, `the resources are ${ui.pageCount} pages`);
+        const found = (await ui.search("$145.00/h")).length;
+        expect(found === 1 && tasks.found === 0, `found ${found} among resources, ${tasks.found} among tasks`);
+        const resources = (await pdf()).pageCount;
+        expect(resources < tasks.pageCount, `${resources} pages of resources, ${tasks.pageCount} of tasks`);
+        await ui.setProjectLayout("print");
+        expect(ui.projectView === "resource", `on paper the view is ${ui.projectView}`);
+        expect(ui.pageCount === resources, `shows ${ui.pageCount} pages, where the PDF has ${resources}`);
+        expect((await print()) === resources, "printed other pages than the ones shown");
+        await ui.setProjectView("task");
+        expect(ui.projectLayout === "print", `back on the tasks the layout is ${ui.projectLayout}`);
+        expect(ui.pageCount === tasks.pageCount, `shows ${ui.pageCount} pages, where the PDF has ${tasks.pageCount}`);
+        expect(changes.join() === "resource,task", `changed to ${changes}`);
     });
     ui.destroy();
 }

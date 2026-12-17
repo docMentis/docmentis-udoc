@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 
 import { UDocError, isFileFormat } from "@docmentis/udoc-node";
-import { PAPERS, PRINT_LAYOUTS } from "@docmentis/udoc-node/internal";
+import { PAPERS, PRINT_LAYOUTS, VIEWS } from "@docmentis/udoc-node/internal";
 import type {
     BindingData,
     ExportOptions,
@@ -316,8 +316,8 @@ export function documentRoutes({
      * and one-way, apart from the copy `file.pdf` saves of a PDF. The sheets of
      * a workbook `?sheets=` names go in, counting from 0, `0,2`, or every one if
      * absent, a worksheet on paper as Excel's Page Layout view lays it out; a
-     * deck's slides do, or its notes pages, by `?layout=`; and a schedule, on
-     * sheets of `?paper=`.
+     * deck's slides do, or its notes pages, by `?layout=`; and a schedule's tasks,
+     * or by `?view=` its resources, on sheets of `?paper=`.
      */
     async function pages({ params, query }: RouteRequest): Promise<Reply> {
         const options = exportOptionsOf(query);
@@ -848,7 +848,7 @@ function scaleOf(value: string | null): number {
 }
 
 /** Which of a workbook's sheets `query`'s `?sheets=` has a PDF print, and how its `?layout=` has a deck
- *  print and its `?paper=` a schedule, each the engine's default if absent. */
+ *  print and its `?paper=` and `?view=` a schedule, each udoc-node's default if absent. */
 function exportOptionsOf(query: URLSearchParams): ExportOptions {
     const sheets = query.get("sheets");
     if (sheets !== null && !/^\d+(,\d+)*$/.test(sheets)) {
@@ -859,6 +859,7 @@ function exportOptionsOf(query: URLSearchParams): ExportOptions {
         sheets: sheets?.split(",").map(Number),
         layout: oneOf(query, "layout", PRINT_LAYOUTS),
         paper: oneOf(query, "paper", PAPERS),
+        view: oneOf(query, "view", VIEWS),
     };
 }
 

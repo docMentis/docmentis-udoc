@@ -24,6 +24,7 @@ import type {
     ProjectBaselineChoice,
     ProjectColumnChoice,
     ProjectCell,
+    ProjectView,
     RevisionDisplay,
     SearchMatch,
     SheetState,
@@ -346,29 +347,47 @@ export function sheetViewOf(state: {
     return state.currentPlane === sheet ? "normal" : "pageLayout";
 }
 
-/** The plane of a schedule that shows the sheets of paper it prints on. Its
- *  table is plane 0, and its Gantt plane 1, which the Gantt pane shows. */
-export const PROJECT_PAPER_PLANE = 2;
-
-/** Which view of a schedule shows: `"task"`, its tasks in a table beside their
- *  bars on a timescale. */
-export type ProjectView = "task";
-
-/** The view of the open schedule, or null for any other doc type. */
-export function projectViewOf(state: { docType: UDocType | null }): ProjectView | null {
-    return state.docType === "project" ? "task" : null;
-}
-
 /**
- * How a schedule is laid out: `"normal"`, its table beside its Gantt; `"print"`,
- * the sheets of paper it prints on, as Page Layout view shows a worksheet's.
+ * How a schedule's view is laid out: `"normal"`, its table, beside a Gantt for
+ * its tasks; `"print"`, the sheets of paper it prints on, as Page Layout view
+ * shows a worksheet's.
  */
 export type ProjectLayout = "normal" | "print";
 
-/** The layout of the open schedule, or null for any other doc type. */
-export function projectLayoutOf(state: { docType: UDocType | null; currentPlane: number }): ProjectLayout | null {
+/** The plane of a schedule that shows each of its views in each layout. The
+ *  Gantt beside the task view's table is plane 1, which its pane shows. */
+const PROJECT_PLANES: Readonly<Record<ProjectView, Readonly<Record<ProjectLayout, number>>>> = {
+    task: { normal: 0, print: 2 },
+    resource: { normal: 3, print: 4 },
+};
+
+/** The plane of a schedule that shows its `view` laid out as `layout`. */
+export function planeOfProjectView(view: ProjectView, layout: ProjectLayout): number {
+    return PROJECT_PLANES[view][layout];
+}
+
+/** Whether a schedule has a view `view`, as a host names one. */
+export function isProjectView(view: string): view is ProjectView {
+    return Object.hasOwn(PROJECT_PLANES, view);
+}
+
+/** The view of the open schedule, or null for any other doc type. */
+export function projectViewOf(state: { docType: UDocType | null; currentPlane: number }): ProjectView | null {
     if (state.docType !== "project") return null;
-    return state.currentPlane === PROJECT_PAPER_PLANE ? "print" : "normal";
+    return Object.values(PROJECT_PLANES.resource).includes(state.currentPlane) ? "resource" : "task";
+}
+
+/** The layout of the open schedule's view, or null for any other doc type. */
+export function projectLayoutOf(state: Parameters<typeof projectViewOf>[0]): ProjectLayout | null {
+    const view = projectViewOf(state);
+    return view && (state.currentPlane === PROJECT_PLANES[view].print ? "print" : "normal");
+}
+
+/** Whether `state` shows a schedule's tasks beside their Gantt, not the paper
+ *  they print on, nor another view, whose table has the document's whole
+ *  width. */
+export function showsGantt(state: Parameters<typeof projectViewOf>[0]): boolean {
+    return projectViewOf(state) === "task" && projectLayoutOf(state) === "normal";
 }
 
 /** Whether `state` shows a worksheet's or a schedule's paper: the one in Page
@@ -521,6 +540,8 @@ export type CommandId =
     | "nextRevisionGroup"
     | "sheetNormalView"
     | "sheetPageLayoutView"
+    | "projectTaskView"
+    | "projectResourceView"
     | "projectNormalLayout"
     | "projectPrintLayout"
     | "projectPaper"
@@ -749,8 +770,9 @@ export interface UIState {
      *  Read once the Gantt is laid out; empty until then, and for any other
      *  document. */
     projectBaselines: readonly ProjectBaselineChoice[];
-    /** The columns an open schedule's table can show, and whether each does —
-     *  the View tab's Columns. Empty for any other document. */
+    /** The columns the table of an open schedule's view can show, and whether
+     *  each does — the View tab's Columns. Empty until the view has painted,
+     *  and for any other document. */
     projectColumns: readonly ProjectColumnChoice[];
     /** The cells of the row an open schedule's selection ends on, which
      *  Shift moves, in every column its table can show — the Details

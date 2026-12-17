@@ -80,6 +80,7 @@ Each command reads one document and writes at most one file.
 | `--sheets <n,…>`     | A workbook, with `export`         | The sheets to print, counting from 1, as `1,3`. Default every sheet.                                                                                                       |
 | `--layout <pages>`   | A presentation, with `export`     | What prints: `slides`, or `notes-pages`, each slide with its notes under it. Default `slides`.                                                                             |
 | `--paper <size>`     | A project schedule, with `export` | The paper it prints on: `letter`, `tabloid`, `a4` or `a3`. Default `letter`.                                                                                               |
+| `--view <view>`      | A project schedule, with `export` | What prints: `task`, its tasks beside their Gantt chart, or `resource`, its resources. Default `task`.                                                                     |
 | `--password <p>`     | Every command                     | The password of a protected Word, PowerPoint, Excel or OpenDocument file, or a protected PDF's user or owner password.                                                     |
 | `--delimiter <c>`    | A `.csv`, in or out               | The character a CSV's fields are split by: the input's, which is otherwise detected, and for `save` to a `.csv`, the one written.                                          |
 | `-h`, `--help`       |                                   | Print the command and option reference.                                                                                                                                    |
@@ -114,7 +115,7 @@ A presentation exports its slides, or with `--layout notes-pages` a page for eac
 udoc export slides.pptx --layout notes-pages --out notes.pdf
 ```
 
-A project schedule (MPP, XER, or Microsoft Project or Primavera P6 XML) prints its task table beside its Gantt chart on landscape pages, with the whole timescale fitted to one page wide. The paper is US Letter, or what `--paper` names: `letter`, `tabloid`, `a4` or `a3`.
+A project schedule (MPP, XER, or Microsoft Project or Primavera P6 XML) prints its task table beside its Gantt chart on landscape pages, with the whole timescale fitted to one page wide. The paper is US Letter, or what `--paper` names: `letter`, `tabloid`, `a4` or `a3`. With `--view resource`, it prints the schedule's resources instead.
 
 ```sh
 udoc export schedule.mpp --paper a4 --out schedule.pdf

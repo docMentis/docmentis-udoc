@@ -174,6 +174,10 @@ export interface Messages {
     "command.pagelessView": string;
     /** Page Layout — a workbook's view of a sheet as the paper it prints on */
     "command.pageLayoutView": string;
+    /** Tasks — a schedule's view of its tasks, a table beside a Gantt */
+    "command.projectTaskView": string;
+    /** Resources — a schedule's view of its resources, a table */
+    "command.projectResourceView": string;
     /** Notes */
     "command.notes": string;
     /** Present — the Present tab's dropdown of the ways to start the show:
@@ -579,6 +583,32 @@ export interface Messages {
     "schedule.columnActualCost": string;
     /** Remaining Cost — the column of the cost left */
     "schedule.columnRemainingCost": string;
+    /** Type — the column of what a resource is: people, equipment, a material
+     *  or a cost */
+    "schedule.columnType": string;
+    /** Unit of Measure — the column of the unit a material is counted in (MS
+     *  Project's Material Label) */
+    "schedule.columnUnitOfMeasure": string;
+    /** Initials — the column of a resource's initials */
+    "schedule.columnInitials": string;
+    /** Group — the column of the group a resource is in */
+    "schedule.columnGroup": string;
+    /** Primary Role — the column of the role a resource plays first */
+    "schedule.columnPrimaryRole": string;
+    /** Max Units — the column of how much of a resource there is, a percentage */
+    "schedule.columnMaxUnits": string;
+    /** Standard Rate — the column of what an hour of a resource costs, or a unit
+     *  of a material */
+    "schedule.columnStandardRate": string;
+    /** Overtime Rate — the column of what an hour of a resource's overtime costs */
+    "schedule.columnOvertimeRate": string;
+    /** Cost Per Use — the column of what each use of a resource costs */
+    "schedule.columnCostPerUse": string;
+    /** Accrue At — the column of when a resource's cost falls due: at the start,
+     *  at the end or as the work is done */
+    "schedule.columnAccrual": string;
+    /** Code — the column of a resource's code */
+    "schedule.columnCode": string;
     /** {name} — a column the schedule's file defines, a custom field, in the
      *  View tab's Columns: `{name}` the field's name, as the file writes it */
     "schedule.columnNamed": string;

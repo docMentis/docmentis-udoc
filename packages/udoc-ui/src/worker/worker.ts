@@ -3171,14 +3171,17 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "setProjectColumnWidth": {
                 // A schedule's table alone, which lays out again.
-                if (session?.docType() === "project" && session.project.setColumnWidth(msg.field, msg.width)) {
+                if (
+                    session?.docType() === "project" &&
+                    session.project.setColumnWidth(msg.view, msg.field, msg.width)
+                ) {
                     scheduleFrame();
                 }
                 break;
             }
             case "fitProjectColumn": {
                 // A schedule's table alone, which lays out again.
-                if (session?.docType() === "project" && session.project.fitColumn(msg.field, msg.atLeast)) {
+                if (session?.docType() === "project" && session.project.fitColumn(msg.view, msg.field, msg.atLeast)) {
                     scheduleFrame();
                 }
                 break;
@@ -3186,12 +3189,15 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             case "projectColumns": {
                 // A read of the table's columns; none for what else is open.
                 const open = session;
-                reply(id, open?.docType() === "project" ? open.project.columns() : []);
+                reply(id, open?.docType() === "project" ? open.project.columns(msg.view) : []);
                 break;
             }
             case "setProjectColumnShown": {
                 // A schedule's table alone, which lays out again.
-                if (session?.docType() === "project" && session.project.setColumnShown(msg.field, msg.shown)) {
+                if (
+                    session?.docType() === "project" &&
+                    session.project.setColumnShown(msg.view, msg.field, msg.shown)
+                ) {
                     scheduleLaidOutAgain(session);
                 }
                 break;
@@ -3258,7 +3264,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                     const changed =
                         msg.type === "toggleProjectRow"
                             ? session.project.toggleRow(msg.row)
-                            : session.project.collapseSelectedRows(msg.collapsed);
+                            : session.project.collapseSelectedRows(VIEWER, msg.collapsed);
                     if (changed) {
                         selectionAfterPaint = true;
                         scheduleFrame();

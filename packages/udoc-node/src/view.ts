@@ -1,5 +1,7 @@
 // The views a session shows its document in, each a plane of the engine's.
 
+import type { ProjectView } from "@docmentis/udoc-wasm";
+
 /** How a Word document shows: `"pages"`, its pages; `"pageless"`, its body on
  *  one page as tall as its text. */
 export type WordprocessingView = "pages" | "pageless";
@@ -13,13 +15,14 @@ export type PresentationView = "normal" | "notesPage" | "slideMaster";
  *  prints on. */
 export type SheetView = "normal" | "pageLayout";
 
-/** How a schedule is laid out: `"normal"`, its table; `"print"`, the paper it
+/** How a schedule's view is laid out: `"normal"`, its table; `"print"`, the paper it
  *  prints on. */
 export type ProjectLayout = "normal" | "print";
 
-/** A view of one doc type's, as a session asks its worker to show it. */
+/** A view of one doc type's, as a session asks its worker to show it: a
+ *  schedule's view or its layout, the other staying as it shows. */
 export type ViewAsked =
     | { docType: "wordprocessing"; view: WordprocessingView }
     | { docType: "presentation"; view: PresentationView }
     | { docType: "spreadsheet"; view: SheetView }
-    | { docType: "project"; view: ProjectLayout };
+    | { docType: "project"; view?: ProjectView; layout?: ProjectLayout };

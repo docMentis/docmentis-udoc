@@ -17,6 +17,7 @@ import type {
     LogCut,
     PageExportFormat,
     PresentationBindingEntry,
+    ProjectView,
     WordprocessingBindingEntry,
     SaveStrategy,
     UDocCommand,
@@ -352,12 +353,23 @@ export class UDocSession {
     }
 
     /**
-     * Lay a project schedule out as `layout`: its table, one page, as it opens, or the
-     * paper it prints on, its table beside its Gantt chart: US Letter, or the size
-     * {@link exportToBytes} last printed it on. Rejects for any other document.
+     * Show `view` of a project schedule: its tasks, as it opens, or its
+     * resources, in the layout shown. {@link exportToBytes} prints the one shown
+     * unless it's told another. Rejects for a view there isn't, or any other
+     * document.
+     */
+    setProjectView(view: ProjectView): Promise<void> {
+        return this.#call((id) => ({ id, type: "setView", asked: { docType: "project", view } }));
+    }
+
+    /**
+     * Lay the view shown of a project schedule out as `layout`: its table, one
+     * page, as it opens, or the paper it prints on, the tasks' table beside their
+     * Gantt chart: US Letter, or the size {@link exportToBytes} last printed it
+     * on. Rejects for any other document.
      */
     setProjectLayout(layout: ProjectLayout): Promise<void> {
-        return this.#call((id) => ({ id, type: "setView", asked: { docType: "project", view: layout } }));
+        return this.#call((id) => ({ id, type: "setView", asked: { docType: "project", layout } }));
     }
 
     /**
@@ -502,11 +514,12 @@ export class UDocSession {
 
     /**
      * Export the document as `format`, `"pdf"` — a rendering of the pages it
-     * prints on, whichever view it shows in, fixed and one-way: a deck's slides,
-     * or its notes pages with `layout: "notesPages"`; the sheets of a workbook
-     * that `sheets` names, every one by default, a worksheet on paper as Excel's
-     * Page Layout view lays it out; and a schedule's table beside its Gantt, on
-     * the `paper` named. Rejects for a sheet there isn't.
+     * prints on, fixed and one-way: a deck's slides, or its notes pages with
+     * `layout: "notesPages"`; the sheets of a workbook that `sheets` names, every
+     * one by default, a worksheet on paper as Excel's Page Layout view lays it
+     * out; and a schedule's tasks beside their Gantt, or its resources, on the
+     * `paper` named. Of these, the view shown picks only which of a schedule's
+     * prints, unless `view` names it. Rejects for a sheet or a view there isn't.
      */
     exportToBytes(format: ExportFormat, options?: ExportOptions): Promise<Uint8Array> {
         return this.#call((id) => ({ id, type: "exportToBytes", format, options }));

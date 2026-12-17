@@ -37,9 +37,14 @@ listed once, by package. Its major and minor version are those of the
   Normal goes back. `pageCount`, `goToPage()`, `renderPage()` and
   `exportPageToBytes()` go by the pages while they show. `projectLayout` is
   the layout on screen, and `"projectLayout:changed"` fires when it changes.
-- `setProjectView()` picks the view of a schedule that shows, `projectView` is
-  the one that does, and `"projectView:changed"` fires when it changes. Its one
-  view so far is `"task"`, the table and the Gantt chart.
+- A schedule shows its resources. The View tab's Resources, or
+  `setProjectView("resource")`, shows them in a table in place of the tasks and
+  their Gantt chart: each one's type, units, rates, calendar, work and cost, and
+  with the Columns menu its group, role, code, notes and custom fields. Page
+  Layout, a print and a PDF take the view shown, and so do search and the
+  Details panel. Tasks, or `"task"`, goes back. Each view keeps its own columns
+  and collapsed rows. `projectView` is the view on screen, and
+  `"projectView:changed"` fires when it changes.
 - A deck can print its notes pages, each slide with its notes under it: the
   print dialog's Print Layout picks them or the slides.
 - `print()` and a PDF of `exportToBytes()` take the sheets of a workbook to
@@ -85,6 +90,8 @@ listed once, by package. Its major and minor version are those of the
   selected into view on any page. They did on the first page alone.
 - `pageCount` is right once `goToSheet()` or `setSheetView()` resolves. It could
   still read `0`, and stayed so on an empty sheet.
+- `search()` called right after `setPageSubset()` or an edit resolves with its
+  matches. It could resolve with none.
 
 ### udoc-node, udoc-cli and udoc-server
 
@@ -97,7 +104,9 @@ listed once, by package. Its major and minor version are those of the
 - A PDF of a deck can hold its notes pages, each slide with its notes under it, in
   place of its slides: `layout: "notesPages"`, `--layout notes-pages` or
   `?layout=notesPages`.
-- A PDF of a schedule takes its paper: `paper`, `--paper` or `?paper=`.
+- A PDF of a schedule takes its paper: `paper`, `--paper` or `?paper=`. It can
+  hold the schedule's resources in place of its tasks: `view: "resource"`,
+  `--view resource` or `?view=resource`.
 
 #### Changed
 
@@ -172,7 +181,8 @@ listed once, by package. Its major and minor version are those of the
 - `callTool`'s context takes `readFile`, as udoc-tools' does.
 - A session shows another sheet or view, whose pages `pageCount()` and
   `exportPageToBytes()` then go by: `goToSheet()`, `setSheetView()`,
-  `setPresentationView()`, `setWordprocessingView()` and `setProjectLayout()`.
+  `setPresentationView()`, `setWordprocessingView()`, `setProjectView()` and
+  `setProjectLayout()`.
 
 ### udoc-mcp
 

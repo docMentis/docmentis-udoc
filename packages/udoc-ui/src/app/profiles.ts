@@ -90,7 +90,7 @@ const VIEW_COMMANDS: Readonly<Record<UDocType, { pages: readonly CommandId[]; sh
     image: { pages: [...SCROLL, "gapless"], shows: [] },
     spreadsheet: { pages: ["sheetNormalView", "sheetPageLayoutView"], shows: ["formulaBar", "hideCommentMarkup"] },
     project: {
-        pages: ["projectNormalLayout", "projectPrintLayout"],
+        pages: ["projectTaskView", "projectResourceView", "projectNormalLayout", "projectPrintLayout"],
         shows: ["projectPaper", "ganttBaseline", "tableColumns", "projectFormat", "ganttTimescale", "taskDetails"],
     },
 };
@@ -104,7 +104,8 @@ const EDIT_VIEWS: ReadonlySet<string> = new Set<CommandId>(["slideMasterView"]);
  * the last tab of view mode and of edit mode, `edit`'s. Its groups, each where
  * the doc type has one: its own views (a deck's Normal, Notes Page and, in
  * edit mode, Slide Master, a word document's Pages and Pageless, a workbook's
- * Normal and Page Layout of its current sheet, and a schedule's layouts), how the
+ * Normal and Page Layout of its current sheet, and a schedule's views and their
+ * layouts), how the
  * pages scroll, how they pair up, the turn they're shown at, the gaps between
  * them, `edit`'s `guides` (an extension's, edit mode's ruler), then what shows
  * beside the document — a PDF's layers, a deck's notes, a deck's or a word document's formatting

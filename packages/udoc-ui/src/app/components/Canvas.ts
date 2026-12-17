@@ -38,6 +38,7 @@ import {
     currentSheetOf,
     pageStep,
     projectLayoutOf,
+    projectViewOf,
     renderZoom,
     sheetOfPlane,
     showsPageless,
@@ -1922,7 +1923,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 const raw = g.axis === "column" ? p.x : p.y;
                 const pos = Math.max(raw, g.start + RESIZE_MIN_TRACK);
                 const points = (pos - g.start) / lastScale;
-                if (g.field !== undefined) client.project.setColumnWidth(g.field, points);
+                const view = projectViewOf(s.getState());
+                if (view !== null && g.field !== undefined) client.project.setColumnWidth(view, g.field, points);
                 else if (g.axis === "column") hooks.resizeColumn?.(g.index, points);
                 else hooks.resizeRow?.(g.index, points);
             }
@@ -1995,10 +1997,11 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             if (bandKind(s.getState()) !== "columns") return;
             const boundary = boundaryUnder("column", bandPoint(ev));
             const field = boundary?.field;
-            if (field === undefined) return;
+            const view = projectViewOf(s.getState());
+            if (field === undefined || view === null) return;
             ev.preventDefault();
             const least = guideBands.columnTitleWidth({ field, title: boundary?.title });
-            client.project.fitColumn(field, least / lastScale);
+            client.project.fitColumn(view, field, least / lastScale);
         };
         bandTop.addEventListener("dblclick", onBandTopDoubleClick);
         cleanups.push(() => bandTop.removeEventListener("dblclick", onBandTopDoubleClick));

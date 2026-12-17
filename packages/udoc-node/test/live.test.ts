@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { UDocError, UDocNode } from "../dist/index.js";
-import type { ExportOptions, FileFormat } from "../dist/index.js";
+import type { ExportOptions, FileFormat, ProjectView, UDocSession } from "../dist/index.js";
 
 /** A valid one-page PDF, 200 × 100 pt, with nothing drawn on it. */
 function onePagePdf(): Uint8Array {
@@ -121,19 +121,20 @@ test(
         const open = (lines: string[], format: FileFormat) => udoc.open(encode(lines), { format });
         const refused = (call: Promise<unknown>) =>
             assert.rejects(call, (error: Error) => error instanceof UDocError && error.code === "invalidRequest");
-
-        const workbook = await open(
-            Array.from({ length: 200 }, (_, row) => `${row},a`),
-            "csv",
-        );
-        const printed = async (options?: ExportOptions) => {
-            const pdf = await udoc.open(await workbook.exportToBytes("pdf", options));
+        /** How many pages a PDF of `session` has. */
+        const printed = async (session: UDocSession, options?: ExportOptions) => {
+            const pdf = await udoc.open(await session.exportToBytes("pdf", options));
             try {
                 return await pdf.pageCount();
             } finally {
                 await pdf.close();
             }
         };
+
+        const workbook = await open(
+            Array.from({ length: 200 }, (_, row) => `${row},a`),
+            "csv",
+        );
         try {
             await workbook.execute({
                 spreadsheet: { editWorkbook: { command: { createWorksheet: { index: 1, name: "Blank" } } } },
@@ -144,9 +145,9 @@ test(
             assert.ok(paper > 1, `200 rows print on ${paper} pages`);
             await workbook.goToSheet(1);
             assert.equal(await workbook.pageCount(), 1, "the blank sheet");
-            assert.equal(await printed(), paper + 1, "every sheet");
-            assert.equal(await printed({ sheets: [0] }), paper);
-            assert.equal(await printed({ sheets: [1] }), 1);
+            assert.equal(await printed(workbook), paper + 1, "every sheet");
+            assert.equal(await printed(workbook, { sheets: [0] }), paper);
+            assert.equal(await printed(workbook, { sheets: [1] }), 1);
             await workbook.goToSheet(0);
             assert.equal(await workbook.pageCount(), paper, "still on its paper");
             await refused(workbook.goToSheet(2));
@@ -166,6 +167,40 @@ test(
             assert.ok((await markdown.pageCount()) > 1);
         } finally {
             await markdown.close();
+        }
+
+        // One task, and more resources than go on one page.
+        const schedule = await open(
+            [
+                `<Project xmlns="http://schemas.microsoft.com/project"><Tasks><Task><UID>1</UID><ID>1</ID><Name>Dig</Name>`,
+                `<OutlineLevel>1</OutlineLevel><Type>0</Type><Start>2026-03-02T08:00:00</Start><Finish>2026-03-06T17:00:00</Finish></Task></Tasks><Resources>`,
+                ...Array.from(
+                    { length: 100 },
+                    (_, n) => `<Resource><UID>${n + 1}</UID><Name>Crew ${n}</Name><Type>1</Type></Resource>`,
+                ),
+                `</Resources></Project>`,
+            ],
+            "mspdi",
+        );
+        try {
+            assert.equal(await schedule.pageCount(), 1, "a table is one page");
+            assert.equal(await printed(schedule), 1, "the one task");
+            const paper = await printed(schedule, { view: "resource" });
+            assert.ok(paper > 1, `100 resources print on ${paper} pages`);
+            assert.equal(await printed(schedule), 1, "the tasks still show");
+            await schedule.setProjectLayout("print");
+            assert.equal(await schedule.pageCount(), 1);
+            await schedule.setProjectView("resource");
+            assert.equal(await schedule.pageCount(), paper, "still on paper");
+            assert.equal(await printed(schedule), paper, "what shows prints");
+            assert.equal(await printed(schedule, { view: "task" }), 1);
+            await schedule.setProjectLayout("normal");
+            assert.equal(await schedule.pageCount(), 1, "the resources' table");
+            const calendar: string = "calendar";
+            await refused(schedule.setProjectView(calendar as ProjectView));
+            await refused(schedule.exportToBytes("pdf", { view: calendar as ProjectView }));
+        } finally {
+            await schedule.close();
         }
     },
 );
