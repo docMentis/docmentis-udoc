@@ -123,7 +123,7 @@ Two kinds of unsaved edits aren't there later. A file opened with a password is 
 
 ## Licensing
 
-The server is open source under your choice of MIT or Apache-2.0. It uses [`@docmentis/udoc-wasm`](https://www.npmjs.com/package/@docmentis/udoc-wasm), a separately distributed proprietary document engine, which is free to use, commercially too. Free use needs network access to `www.docmentis.com`, which authorizes each document as it opens, and reports usage: the document's type and size range, never its content or file name.
+The server is open source under your choice of MIT or Apache-2.0. It uses [`@docmentis/udoc-wasm`](https://www.npmjs.com/package/@docmentis/udoc-wasm), a separately distributed proprietary document engine, which is free to use, commercially too. Free mode needs an internet connection. Each time a document opens, the engine activates automatically with a free permit from docMentis and reports usage. No document content is sent. Usage reporting covers details such as the document's type and size range, never its content or file name.
 
 A [commercial license](https://www.docmentis.com/licensing) works offline. Set it in the server's `env` in your client's configuration:
 
@@ -141,7 +141,7 @@ A [commercial license](https://www.docmentis.com/licensing) works offline. Set i
 
 `UDOC_DISABLE_TELEMETRY`, which stops usage reporting, is optional, and honored only with a valid license.
 
-A license covers the server. [The view](#the-view) runs in your client, on a domain of the client's, or in your browser, so it opens documents as free use does. With `UDOC_DISABLE_TELEMETRY` honored, it shows the pages as pictures instead, which the server renders, and reports nothing.
+A license covers the server. [The view](#the-view) runs in your client, on a domain of the client's, or in your browser, so it opens documents in free mode. With `UDOC_DISABLE_TELEMETRY` honored, it shows the pages as pictures instead, which the server renders, and reports nothing.
 
 The view bundles other open-source software, whose notices are in `dist/THIRD-PARTY-NOTICES.md`.
 

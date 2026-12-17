@@ -86,11 +86,12 @@ rejects with a `UDocError` whose `code` is `"unsupported"`.
 
 ## Engine activation {#license-key}
 
-Free mode needs no license key. The engine must be able to reach
-`https://www.docmentis.com` for automatic activation each time a document opens
-and for usage reporting. With a commercial license, pass your key in the
-`license` option when creating the Viewer or Editor. The engine verifies the key
-locally.
+Free mode needs no license key, but it does need an internet connection. Each
+time a document opens, the engine activates automatically with a free permit
+from `https://www.docmentis.com` and reports usage. No document content is sent.
+
+With a commercial license, pass your key in the `license` option when creating
+the Viewer or Editor. The engine verifies the key locally.
 
 <<< @/snippets/quick-start/license.ts
 

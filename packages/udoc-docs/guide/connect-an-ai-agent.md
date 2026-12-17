@@ -209,10 +209,13 @@ in the view and what you select there.
 
 ## Engine activation {#license-key}
 
-Free mode needs no license key. The MCP server must be able to reach
-`https://www.docmentis.com` for automatic engine activation each time a document
-opens and for usage reporting. With a commercial license, set the license key and
-its licensed domain using the environment variables below.
+Free mode needs no license key, but it does need an internet connection. Each
+time the MCP server opens a document, the engine activates automatically with a
+free permit from `https://www.docmentis.com` and reports usage. No document
+content is sent.
+
+With a commercial license, set the license key and its licensed domain using the
+environment variables below.
 
 ::: code-group
 
@@ -244,7 +247,7 @@ To stop usage reporting too, which only a commercial license allows, set
 `UDOC_DISABLE_TELEMETRY` to `1`.
 
 The license covers the server. The view runs in your client, where it opens
-documents as free usage, so it needs to reach `https://www.docmentis.com` too.
+documents in free mode, so it needs to reach `https://www.docmentis.com` too.
 With usage reporting stopped, the view shows pictures the server makes instead,
 and reports nothing.
 

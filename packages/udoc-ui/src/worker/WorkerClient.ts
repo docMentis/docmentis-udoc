@@ -174,8 +174,9 @@ interface ThumbnailRequest {
  * embedder's to declare.
  */
 export interface LicenseOptions {
-    /** Commercial license key. Absent is free usage, which requires online
-     *  authorization and anonymous usage reporting. */
+    /** Commercial license key, verified locally. Absent is free mode, where
+     *  each time a document opens, the engine activates with a free permit from
+     *  docMentis and reports usage. */
     license?: string;
     /** Ask for no docMentis mark to be shown: the engine then paints no decal
      *  and reports no rect for its link, and the UI drops the loading

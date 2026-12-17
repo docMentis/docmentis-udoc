@@ -77,7 +77,7 @@ This is a local development example, not a secured production deployment. Do not
 ## Requirements
 
 - Node.js 22.18 or later. There are no native add-ons: the engine is WebAssembly, and each open document runs on a worker thread of its own.
-- For free use, network access to `www.docmentis.com`. Each engine session the server opens is authorized online, such as for an import, a document reopened after its session closed, a merge, a template instance, or a copy of a past version.
+- In free mode, network access to `www.docmentis.com`. The engine activates online for each session the server opens, such as for an import, a document reopened after its session closed, a merge, a template instance, or a copy of a past version.
 - Network access to Google Fonts for a font a document uses but doesn't embed, unless an embedded server turns it off (see [Licensing](#licensing)).
 
 ## Stream documents to the browser
@@ -352,14 +352,14 @@ Browser-only video, audio, web and custom viewer extensions are not server-side 
 
 The Server package is open source under your choice of MIT or Apache-2.0. It uses [`@docmentis/udoc-wasm`](https://www.npmjs.com/package/@docmentis/udoc-wasm), a proprietary, free-to-use document engine.
 
-Every available engine capability can be used for free in production and commercial applications, subject to the free-use terms. Free use requires online authorization and usage reporting. The Server itself has no visual attribution requirement.
+Every available engine capability can be used for free in production and commercial applications, subject to the free-use terms. Free mode needs an internet connection. Each time a document opens, the engine activates automatically with a free permit from docMentis and reports usage. No document content is sent. The Server itself has no docMentis branding requirement.
 
-|                      | Free use                                    | Commercial engine license        |
-| -------------------- | ------------------------------------------- | -------------------------------- |
-| Engine capabilities  | Every feature                               | Based on selected tier           |
-| Online authorization | Required, for each session the Server opens | Not required                     |
-| Usage reporting      | Required                                    | On by default; can be turned off |
-| License scope        | Free-use terms                              | Agreed deployment scope          |
+|                     | Free mode                                 | Commercial engine license        |
+| ------------------- | ----------------------------------------- | -------------------------------- |
+| Engine capabilities | Every feature                             | Based on selected tier           |
+| Engine activation   | Online, for each session the Server opens | Offline, with a license key      |
+| Usage reporting     | Required                                  | On by default; can be turned off |
+| License scope       | Free-use terms                            | Agreed deployment scope          |
 
 Commercial licensing applies to capabilities, not individual packages. The Complete tier includes real-time collaboration, versioning, branching, merging, and document automation. A single commercial engine license can cover multiple docMentis products within its agreed scope.
 
@@ -386,7 +386,7 @@ const udoc = createUDocServer({
 });
 ```
 
-Usage reporting is enabled by default, including with a commercial license. It stops only when configured to: `UDOC_DISABLE_TELEMETRY=1` (or `true`) for the standalone service, `disableTelemetry: true` when embedding. Either is honored only with a valid license, and ignored in free use.
+Usage reporting is enabled by default, including with a commercial license. It stops only when configured to: `UDOC_DISABLE_TELEMETRY=1` (or `true`) for the standalone service, `disableTelemetry: true` when embedding. Either is honored only with a valid license, and ignored in free mode.
 
 Offline license validation does not remove networking needed for remote collaboration, font retrieval, or other application services. With a license, the Server needs no connection to docMentis: a usage report that can't be sent doesn't fail a request. A font a document uses but doesn't embed is fetched from Google Fonts, and drawn in a substitute without network access. An embedded server can turn that off with `enableGoogleFonts: false` and supply its own fonts with `fonts`; the standalone service has no such setting. Browsers still reach your Server for streaming and collaboration, as for any web service.
 

@@ -50,14 +50,14 @@ try {
 node convert.mjs
 ```
 
-That's it. The engine detects the source format from the supplied bytes. Plain text, Markdown, CSV, TSV, PSV and email files have no signature to detect, so name their format: `udoc.open(bytes, { format: "csv" })`. Free use requires an internet connection for document authorization.
+That's it. The engine detects the source format from the supplied bytes. Plain text, Markdown, CSV, TSV, PSV and email files have no signature to detect, so name their format: `udoc.open(bytes, { format: "csv" })`. Free mode needs an internet connection. Each time a document opens, the engine activates automatically with a free permit from docMentis and reports usage. No document content is sent.
 
 ## Requirements
 
 - Node.js 22.18 or later.
 - An ES module: load it with `import`, or with `await import()` from CommonJS.
 - No native add-ons, browser or office suite: the engine is WebAssembly, in the `@docmentis/udoc-wasm` dependency, and each session runs on a `worker_threads` worker.
-- Network access to docMentis for free-use authorization, and to Google Fonts unless you turn it off. With a commercial license and local fonts, processing runs offline.
+- In free mode, network access to `www.docmentis.com` each time a document opens. Network access to Google Fonts, unless you turn it off. With a commercial license and local fonts, processing runs offline.
 
 ## What can you build?
 
@@ -261,7 +261,7 @@ Create a `UDocNode` instance for your application's host identity and reuse it a
 
 Each session's engine runs on its own thread. If the engine fails on one document, only that session closes, rejecting with a `crashed` error.
 
-Node is a library, not a hosted conversion API. Your application supplies bytes, decides where results are stored, and controls how jobs are scheduled. No separate docMentis document server is required for local processing. Documents are processed in your process and are not uploaded to docMentis: the authorization request and usage report carry no document content or file names.
+Node is a library, not a hosted conversion API. Your application supplies bytes, decides where results are stored, and controls how jobs are scheduled. No separate docMentis document server is required for local processing. Documents are processed in your process and are not uploaded to docMentis: the activation request and usage report carry no document content or file names.
 
 ## Work with udoc-server and collaborative documents
 
@@ -290,14 +290,14 @@ Keep native source files as your durable document records. The internal `.udoc` 
 
 The Node package is available under your choice of MIT or Apache-2.0. It uses the proprietary docMentis document engine, whose free-use offering includes commercial applications subject to its runtime terms.
 
-|                      | Free use                        | Commercial engine license |
-| -------------------- | ------------------------------- | ------------------------- |
-| Online authorization | Required when opening documents | Not required              |
-| Usage reporting      | Required                        | Can be disabled           |
-| Engine capabilities  | Every feature                   | Based on licensed tier    |
-| Open-source package  | Yes                             | Yes                       |
+|                     | Free mode                     | Commercial engine license   |
+| ------------------- | ----------------------------- | --------------------------- |
+| Engine activation   | Online, at each document open | Offline, with a license key |
+| Usage reporting     | Required                      | Can be disabled             |
+| Engine capabilities | Every feature                 | Based on licensed tier      |
+| Open-source package | Yes                           | Yes                         |
 
-There is no visual docMentis attribution requirement for the Node package. Commercial engine licensing is based on capabilities, not the package you install, and can cover multiple docMentis products within the agreed deployment scope.
+The Node package has no docMentis branding requirement. Commercial engine licensing is based on capabilities, not the package you install, and can cover multiple docMentis products within the agreed deployment scope.
 
 | Commercial tier | Relevant capabilities                                      |
 | --------------- | ---------------------------------------------------------- |
@@ -306,7 +306,7 @@ There is no visual docMentis attribution requirement for the Node package. Comme
 | Edit & Review   | Adds native document editing and review                    |
 | Complete        | Adds collaboration and document automation                 |
 
-Configure a valid commercial license for processing without the online permit service:
+Configure a valid commercial license for the engine to activate offline:
 
 ```js
 const udoc = await UDocNode.create({
@@ -317,7 +317,7 @@ const udoc = await UDocNode.create({
 });
 ```
 
-Set `UDOC_LICENSE` in your application's environment to a valid key and replace the example domain with your licensed domain. **Usage reporting is enabled by default, even with a commercial license.** The `disableTelemetry` option must be set explicitly and is honored only with a valid license. A license removes the online permit dependency; your application's own network requests, remote documents and font fetching are separate concerns. Supply required fonts locally for disconnected processing.
+Set `UDOC_LICENSE` in your application's environment to a valid key and replace the example domain with your licensed domain. **Usage reporting is enabled by default, even with a commercial license.** The `disableTelemetry` option must be set explicitly and is honored only with a valid license. With a license, the engine verifies the key locally; your application's own network requests, remote documents and font fetching are separate concerns. Supply required fonts locally for disconnected processing.
 
 See [Licensing](https://www.docmentis.com/licensing) for commercial license details and pricing inquiries.
 

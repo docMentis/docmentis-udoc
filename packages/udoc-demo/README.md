@@ -13,6 +13,6 @@ See [`@docmentis/udoc-viewer`](https://www.npmjs.com/package/@docmentis/udoc-vie
 
 ## Licensing
 
-The demo's source code is open source under **MIT OR Apache-2.0**. It runs on the proprietary, separately licensed [`@docmentis/udoc-wasm`](https://www.npmjs.com/package/@docmentis/udoc-wasm) engine. Free runtime use requires online authorization; commercial licensing is available for offline use.
+The demo's source code is open source under **MIT OR Apache-2.0**. It runs on the proprietary, separately licensed [`@docmentis/udoc-wasm`](https://www.npmjs.com/package/@docmentis/udoc-wasm) engine. In free mode, the engine activates online each time a document opens; commercial licensing is available for offline use.
 
 [Source and documentation](https://github.com/docMentis/docmentis-udoc) · [docMentis](https://www.docmentis.com/)

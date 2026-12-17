@@ -36,6 +36,8 @@ listed once, by package. Its major and minor version are those of the
 
 - The View tab picks a schedule's view in one dropdown, named for the view on
   screen, where Tasks and Resources were a button each.
+- The notice shown when free mode can't start reads "Free Mode Unavailable" or
+  "Cannot Activate Free Mode" in English, where it said "Free Usage".
 
 ### udoc-node, udoc-cli, udoc-server and udoc-mcp
 

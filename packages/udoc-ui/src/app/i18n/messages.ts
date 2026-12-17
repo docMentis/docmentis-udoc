@@ -1298,9 +1298,9 @@ export interface Messages {
     // License notice
     /** Invalid License */
     "license.invalidLicense": string;
-    /** Free Usage Unavailable */
+    /** Free Mode Unavailable */
     "license.permitRefused": string;
-    /** Cannot Verify Free Usage */
+    /** Cannot Activate Free Mode */
     "license.cannotVerify": string;
     /** Please contact the site owner. */
     "license.contactOwner": string;

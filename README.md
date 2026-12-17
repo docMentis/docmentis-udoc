@@ -26,7 +26,7 @@ Embed a ready-to-use document viewer or editor that runs directly in the browser
 - **More than a viewer.** Give users rich document interaction, including search, precise text selection, comments, PDF annotations, form filling, and full PowerPoint presentation capabilities.
 - **Native-format revision.** Edit supported documents and save changes in their original formats while preserving untouched content, rather than rebuilding the entire document.
 - **Collaboration built in.** Co-edit in real time, work offline, and merge changes on reconnection. Connect peers directly or use your own document server.
-- **Client-side by default.** Rendering and editing run in the browser. Your application controls document storage and sharing. Add server infrastructure only when your workflow needs it.
+- **Client-side document processing.** Rendering and editing run in the browser. Your application controls document storage and sharing. Add server infrastructure only when your workflow needs it.
 - **Built for integration.** Use customizable JavaScript and TypeScript components with any framework, or work directly through headless APIs. The same engine also powers Node.js and CLI workflows.
 - **Ready for AI agents.** An agent reads, edits, and checks documents with tools built for it, in your own application or through an MCP server in clients such as Claude and VS Code.
 
@@ -243,16 +243,16 @@ The `.udoc` package format and the Server's version history built on it are curr
 
 The source code in this repository is available under your choice of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). The packages use the separately distributed proprietary document engine, governed by the docMentis WASM Runtime License. The open-source package licenses do not change the engine's license.
 
-Every engine capability is available in free mode, subject to the runtime license terms. Free use requires online authorization, usage reporting, and docMentis attribution in the Viewer and Editor UI. No license key is required for free use.
+Every engine capability is available in free mode, subject to the runtime license terms. Free mode needs an internet connection. Each time a document opens, the engine activates automatically with a free permit from docMentis and reports usage. No document content is sent. No license key is required. The Viewer and Editor display docMentis branding.
 
 Commercial engine licenses are available for customers who need offline operation, branding removal, or the ability to disable usage reporting. Licensing is based on engine capabilities rather than individual packages, within the agreed deployment scope.
 
-|                                    | Free use      | Commercial engine license         |
-| ---------------------------------- | ------------- | --------------------------------- |
-| Engine capabilities                | Every feature | Based on selected tier            |
-| Online authorization               | Required      | Not required with a valid license |
-| UI attribution (Viewer and Editor) | Required      | Can be removed                    |
-| Usage reporting                    | Required      | Can be disabled                   |
+|                              | Free mode                     | Commercial engine license   |
+| ---------------------------- | ----------------------------- | --------------------------- |
+| Engine capabilities          | Every feature                 | Based on selected tier      |
+| Engine activation            | Online, at each document open | Offline, with a license key |
+| Branding (Viewer and Editor) | Required                      | Can be removed              |
+| Usage reporting              | Required                      | Can be disabled             |
 
 Usage reporting is enabled by default, including with a commercial license. It must be explicitly disabled through configuration, and that option is effective only with a valid commercial license.
 

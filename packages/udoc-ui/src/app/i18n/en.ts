@@ -656,8 +656,8 @@ export const en: Messages = {
 
     // License notice
     "license.invalidLicense": "Invalid License",
-    "license.permitRefused": "Free Usage Unavailable",
-    "license.cannotVerify": "Cannot Verify Free Usage",
+    "license.permitRefused": "Free Mode Unavailable",
+    "license.cannotVerify": "Cannot Activate Free Mode",
     "license.contactOwner": "Please contact the site owner.",
 
     // The docMentis decal's link

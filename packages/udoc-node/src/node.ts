@@ -16,9 +16,9 @@ import { WRAPPER_VERSION } from "./version.js";
  * through the same {@link UDocNode} carries it.
  */
 export interface UDocNodeOptions {
-    /** Commercial license key, verified locally. Absent is free mode, which
-     *  requires automatic engine activation each time a document opens and
-     *  usage reporting: every {@link UDocNode.open} then contacts docMentis. */
+    /** Commercial license key, verified locally. Absent is free mode, where on
+     *  every {@link UDocNode.open} the engine activates with a free permit from
+     *  docMentis and reports usage. */
     license?: string;
     /** The domain the license is issued for. A browser host has a page to read
      *  it from and a Node host does not, so here it is declared. Defaults to
@@ -27,8 +27,9 @@ export interface UDocNodeOptions {
     /** Ask for usage not to be reported. Honored only with a license;
      *  otherwise ignored. */
     disableTelemetry?: boolean;
-    /** Anonymous per-user id, so usage attributes to one user across sessions.
-     *  Without one, usage attributes to the domain. */
+    /** An id for each user, so usage attributes to one user across sessions:
+     *  a random one, never a name or an email address. Without one, usage
+     *  attributes to the domain. */
     distinctId?: string;
 
     /** Fonts of the host's own, offered to every document — each a font

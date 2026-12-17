@@ -46,12 +46,12 @@ const USAGE = `Usage: udoc-server [--config <path>] [--port <n>] [--host <addres
                               finish (default 32)
 
 Environment:
-  UDOC_LICENSE                commercial license key; without one, free usage,
-                              which requires online authorization and anonymous
-                              usage reporting
+  UDOC_LICENSE                commercial license key; without one, free mode,
+                              where the engine activates online each time a
+                              document opens and reports usage
   UDOC_DOMAIN                 the domain that license is issued for
   UDOC_DISABLE_TELEMETRY      1 or true to stop reporting usage; honored only
-                              with a license, and ignored in free usage
+                              with a license, and ignored in free mode
 `;
 
 async function main(): Promise<void> {

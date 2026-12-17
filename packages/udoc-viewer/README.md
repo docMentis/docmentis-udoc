@@ -28,7 +28,7 @@ The Viewer runs directly in the browser, powered by the docMentis Rust/WebAssemb
 - **High-fidelity rendering.** A purpose-built document model, layout and rendering engine handles PDF, Office formats old and new, and OpenDocument without wrapping PDF.js, PDFium, or LibreOffice.
 - **Rich interaction out of the box.** Give users a complete reading, annotation, commenting, form-filling, and presentation experience, rather than building document UI from scratch.
 - **PowerPoint presentation, not just slide previews.** Play slide transitions and animations, including Morph, and use a separate presenter view.
-- **Client-side by default.** Document processing runs in the browser in a web worker. Your application decides where files are stored and shared.
+- **Client-side document processing.** Document processing runs in the browser in a web worker. Your application decides where files are stored and shared.
 - **Built to fit your application.** Framework-independent, customizable UI, typed APIs, events, overlays, and a headless mode for processing without a visual component.
 
 ## Quick start
@@ -64,7 +64,7 @@ When removing the viewer from your application, release its resources:
 viewer.destroy();
 ```
 
-No commercial license key is needed to get started. Free use requires online authorization and usage reporting, with docMentis attribution in the UI.
+No commercial license key is needed to get started. Free mode needs an internet connection. Each time a document opens, the engine activates automatically with a free permit from docMentis and reports usage. No document content is sent. The Viewer displays docMentis branding.
 
 **Upgrading from 0.7?** Version 0.8 introduces a new engine architecture and API. See the [migration guide](https://www.docmentis.com/docs/guide/migrate-from-0-7) before upgrading an existing integration.
 
@@ -210,7 +210,7 @@ const viewer = await UDocViewer.create(document.getElementById("viewer"), {
 
 Register required fonts for environments that cannot access external font services. If you use a Content Security Policy, account for the worker's `blob:` URL (`worker-src blob:`) and WebAssembly execution requirements. See the [quick-start deployment guidance](https://www.docmentis.com/docs/guide/quick-start) and [migration guide](https://www.docmentis.com/docs/guide/migrate-from-0-7).
 
-Self-hosting the engine assets does not remove the free-use authorization or usage reporting requirements. For disconnected operation, use a valid commercial license and make all required assets and document inputs available locally.
+Self-hosting the engine assets does not remove free mode's engine activation or usage reporting. For disconnected operation, use a valid commercial license and make all required assets and document inputs available locally.
 
 ## Licensing
 
@@ -218,12 +218,12 @@ Self-hosting the engine assets does not remove the free-use authorization or usa
 
 The Viewer package is open source under MIT or Apache-2.0. Its underlying docMentis document engine is proprietary and separately licensed.
 
-|                       | Free use | Commercial engine license |
-| --------------------- | -------- | ------------------------- |
-| Viewer capabilities   | All      | Based on licensed tier    |
-| Online authorization  | Required | Not required              |
-| docMentis attribution | Required | Can be removed            |
-| Usage reporting       | Required | Can be disabled           |
+|                     | Free mode                     | Commercial engine license   |
+| ------------------- | ----------------------------- | --------------------------- |
+| Viewer capabilities | All                           | Based on licensed tier      |
+| Engine activation   | Online, at each document open | Offline, with a license key |
+| docMentis branding  | Required                      | Can be removed              |
+| Usage reporting     | Required                      | Can be disabled             |
 
 Commercial licenses are based on engine capabilities and deployment scope, not individual packages. Choose **View** for viewing, rendering and presentation, or **Interact** for annotation, commenting and form filling. Higher cumulative tiers support editing, review, collaboration and automation through other docMentis products.
 
@@ -237,7 +237,7 @@ const viewer = await UDocViewer.create(document.getElementById("viewer"), {
 });
 ```
 
-Both attribution and telemetry are enabled by default. The `hideAttribution` and `disableTelemetry` options must be set explicitly and are honored only with a valid commercial license. Installing a license alone does not disable usage reporting.
+Both branding and usage reporting are enabled by default. The `hideAttribution` and `disableTelemetry` options must be set explicitly and are honored only with a valid commercial license. Installing a license alone does not disable usage reporting.
 
 See [Licensing](https://www.docmentis.com/licensing) for terms and the full commercial capability comparison, or contact [licensing@docmentis.com](mailto:licensing@docmentis.com) for pricing.
 

@@ -230,7 +230,7 @@ const editor = await UDocEditor.create(document.getElementById("editor")!, {
 });
 ```
 
-Client-side editing does not require uploading document content to docMentis. Your application controls document storage and sharing. Self-hosting engine assets is separate from licensing: free use still requires online authorization and usage reporting.
+Client-side editing does not require uploading document content to docMentis. Your application controls document storage and sharing. Self-hosting engine assets is separate from licensing: in free mode, the engine still activates online each time a document opens, with a free permit from docMentis, and reports usage.
 
 ## Licensing
 
@@ -238,12 +238,12 @@ Client-side editing does not require uploading document content to docMentis. Yo
 
 The Editor package is available under your choice of MIT or Apache-2.0. It is powered by the proprietary docMentis document engine, which is free to use with every capability, including in commercial applications, subject to the free-use terms.
 
-|                       | Free use | Commercial engine license |
-| --------------------- | -------- | ------------------------- |
-| Engine capabilities   | All      | Based on license tier     |
-| Online authorization  | Required | Not required              |
-| docMentis attribution | Required | Can be removed            |
-| Usage reporting       | Required | Can be disabled           |
+|                     | Free mode                     | Commercial engine license   |
+| ------------------- | ----------------------------- | --------------------------- |
+| Engine capabilities | All                           | Based on license tier       |
+| Engine activation   | Online, at each document open | Offline, with a license key |
+| docMentis branding  | Required                      | Can be removed              |
+| Usage reporting     | Required                      | Can be disabled             |
 
 Choose a commercial **Edit & Review** license for editing and tracked changes, or **Complete** to add collaboration and document automation. Commercial licensing applies to the shared engine, not individual product packages, within your agreed deployment scope.
 
@@ -257,7 +257,7 @@ const editor = await UDocEditor.create(document.getElementById("editor")!, {
 });
 ```
 
-Attribution and usage reporting remain enabled by default. Both options must be explicitly configured and are honored only with a valid commercial license. Installing a license alone does not disable usage reporting. A commercial license removes the online authorization requirement; features that use the network, such as Google Fonts and remote collaboration, still need a connection.
+Branding and usage reporting remain enabled by default. Both options must be explicitly configured and are honored only with a valid commercial license. Installing a license alone does not disable usage reporting. With a commercial license, the engine activates offline; features that use the network, such as Google Fonts and remote collaboration, still need a connection.
 
 [Compare licenses and request a quote](https://www.docmentis.com/licensing).
 

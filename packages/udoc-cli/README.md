@@ -50,7 +50,7 @@ udoc --help
 
 - Node.js 22.18 or later.
 - Nothing else to install. The engine is WebAssembly, in the `@docmentis/udoc-wasm` dependency: no native binaries, browser, or office suite.
-- Network access to `www.docmentis.com` for free use, which authorizes each document as it opens. A commercial license is checked offline; see [Licensing](#licensing).
+- In free mode, network access to `www.docmentis.com` each time a document opens. A commercial license key is verified locally; see [Licensing](#licensing).
 - Network access to Google Fonts for a document that uses a font it doesn't embed and udoc doesn't include. Without it, udoc draws a substitute font, so the output can differ.
 
 ## Why udoc-cli?
@@ -59,7 +59,7 @@ udoc --help
 - **High-fidelity output.** Use the same document layout and rendering engine that powers the interactive docMentis products.
 - **Easy to automate.** Compose commands with ordinary shell scripts, scheduled jobs, build pipelines, and existing automation tools.
 - **Flexible output.** Generate PDF documents, raster previews, vector images, and supported native or related document formats.
-- **Run on your own infrastructure.** Documents are read and written on your machine, never uploaded to a hosted conversion service. A commercial license also removes the online authorization step.
+- **Run on your own infrastructure.** Documents are read and written on your machine, never uploaded to a hosted conversion service. With a commercial license, the engine also activates offline.
 
 ## Commands at a glance
 
@@ -235,7 +235,7 @@ while [ "$page" -le "$pages" ]; do
 done
 ```
 
-Each command opens and lays out the document afresh, and in free use each is an online authorization, so this script opens the document once per page and once to count them. For a workbook, it renders only the sheet it was saved on.
+Each command opens and lays out the document afresh, and in free mode each activates the engine online, so this script opens the document once per page and once to count them. For a workbook, it renders only the sheet it was saved on.
 
 ### Use in CI pipelines
 
@@ -248,7 +248,7 @@ npx udoc export fixtures/report.docx --out report.pdf
 
 `npx udoc` runs the copy your project installed. Without one, it may fetch an unrelated npm package named `udoc`, so for a one-off run, name the package: `npx @docmentis/udoc-cli export report.docx --out report.pdf`.
 
-Use your normal `npm ci` workflow for reproducible installs. Store commercial license credentials in your CI secret store, not in version control. Free use requires network access for authorization.
+Use your normal `npm ci` workflow for reproducible installs. Store commercial license credentials in your CI secret store, not in version control. Free mode needs network access each time a document opens.
 
 These examples use shell syntax; adapt the scripts for PowerShell or your preferred automation environment.
 
@@ -281,14 +281,14 @@ The CLI package is open source under your choice of MIT or Apache-2.0. It uses [
 
 Use all available CLI capabilities for free, including in production and commercial workflows, subject to the free-use terms.
 
-|                        | Free use                         | Commercial engine license        |
-| ---------------------- | -------------------------------- | -------------------------------- |
-| Online authorization   | Required, as each document opens | Not required                     |
-| Usage reporting        | Required                         | On by default; can be turned off |
-| Engine capabilities    | All available CLI capabilities   | Based on license tier            |
-| CLI visual attribution | Not applicable                   | Not applicable                   |
+|                     | Free mode                      | Commercial engine license        |
+| ------------------- | ------------------------------ | -------------------------------- |
+| Engine activation   | Online, at each document open  | Offline, with a license key      |
+| Usage reporting     | Required                       | On by default; can be turned off |
+| Engine capabilities | All available CLI capabilities | Based on license tier            |
+| docMentis branding  | Not applicable                 | Not applicable                   |
 
-Free use includes required usage reporting: one event per document opened, such as its type and size range, never its content or file name. A commercial license removes the online permit requirement. Usage reporting stays on with a license until you turn it off with `UDOC_DISABLE_TELEMETRY`, which only a valid license honors. Installing a license alone does not disable telemetry.
+Free mode needs an internet connection. Each time a document opens, the engine activates automatically with a free permit from docMentis and reports usage. No document content is sent. Usage reporting is one event per document opened, such as its type and size range, never its content or file name. With a commercial license, the engine verifies your key locally. Usage reporting stays on with a license until you turn it off with `UDOC_DISABLE_TELEMETRY`, which only a valid license honors. Installing a license alone does not disable usage reporting.
 
 ### Configure a commercial license
 
@@ -308,7 +308,7 @@ The **View** commercial tier covers every `udoc` command: rendering, PDF export,
 
 ### Offline and air-gapped use
 
-With a valid license, `udoc` runs without network access: the license is checked offline, and a usage report that can't be sent doesn't fail the command. Two connections remain unless you rule them out:
+With a valid license, `udoc` runs without network access: the license key is verified locally, and a usage report that can't be sent doesn't fail the command. Two connections remain unless you rule them out:
 
 - **Usage reporting** to `www.docmentis.com`, until `UDOC_DISABLE_TELEMETRY=1` turns it off.
 - **Google Fonts** (`fonts.googleapis.com` and `fonts.gstatic.com`), for a font a document uses but doesn't embed and udoc doesn't include. Offline, udoc draws a substitute font, so pages can look different. The CLI has no option to turn this off or to supply your own fonts; [`@docmentis/udoc-node`](https://www.npmjs.com/package/@docmentis/udoc-node) has both.
