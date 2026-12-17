@@ -191,10 +191,10 @@ test("a view of a document that's shared is told where to join it, or given a co
     assert.match(opened.remote!.package, /^http:\/\/127\.0\.0\.1:/u);
     assert.notEqual(opened.remote!.person, "");
     assert.equal(opened.saved, undefined, "it has an edit its file doesn't");
-    // The agent's edits go on before the view opens it, and each one after, without the person's taken in.
-    assert.deepEqual(person.asked, ["address", "send"]);
+    // The agent's edits are kept, and go on before the view opens it, and each one after, without the person's taken in.
+    assert.deepEqual(person.asked, ["send", "address", "send"]);
     await insert(" Two.");
-    assert.deepEqual(person.asked, ["address", "send", "send"]);
+    assert.deepEqual(person.asked, ["send", "address", "send", "send"]);
 
     const copy = await views.open(document, view, true);
     assert.ok(copy.status === "open");

@@ -86,9 +86,26 @@ after the edit. Once the person scrolls, clicks or types in it, the view stays
 where they are, and offers "Go to the last edit".
 
 Once the document is closed, the view keeps showing it, and says so. One that
-missed the last edits, or opens late, shows the file as it was saved. A handle
-from before the server started again, or of a document whose engine crashed, is
-`gone`: the view says to ask for the document again.
+missed the last edits shows the file as it was saved.
+
+## In a chat come back to
+
+A chat keeps its views, and a client ends its server with the app, or starts
+another. Mounted again, a view gives the handle of a document that no server has
+open. The server [keeps the document](tools-mcp-kept-documents.md), its unsaved
+edits too, and opens it again under that handle, so the view and the agent go on
+where they were. An older view of it is superseded, as ever.
+
+As it first opens, a view asks with `reopen`, and a document that was closed
+opens again too, from its file. Where that's open already as another document,
+the view is told the handle to go on with: one document is open from a file, so
+two views of it edit the same. Where it can't be opened, the view says why: the
+file is gone, it takes a password, or the document was never saved to one.
+
+A view whose server goes while it shows the document asks for it again, without
+`reopen`, so that one the agent closed stays closed. The editor joins it afresh
+and sends what the person did meanwhile, which fits only the package it was on:
+opened from its file, the document is another, and the view shows that.
 
 ## The editor
 
@@ -102,10 +119,17 @@ same for a server on the person's computer and a remote one.
 - **Modes.** It opens in view mode and goes to each of the agent's edits. The
   person switches to edit or review. Once they've clicked or typed, it stays
   where they are and offers the last edit.
-- **Saving.** A button, and Cmd+S or Ctrl+S. It takes in what's still being typed
-  into a cell. A new document has no file, so the app tells the person to ask in
-  the chat to have it saved. Where the file has changed since it was opened, it
-  says so, and the button becomes "Replace the file".
+- **Saving.** Only when the person asks: a button, and Cmd+S or Ctrl+S. The view
+  never writes the file by itself, as it's theirs to replace, and needn't: every
+  edit is [kept](tools-mcp-kept-documents.md) as it's made. A save takes in
+  what's still being typed into a cell. A new document has no file, so the app
+  tells the person to ask in the chat to have it saved. Where something else has
+  changed the file, it says so, and the button becomes "Replace the file".
+- **Downloading.** A button beside Save, and the item in the editor's menu, give a
+  copy, with the edits of both, and leave the file alone. A sandbox lets no page
+  download, so the editor's `onDownload` gives the copy to the client
+  (`ui/download-file`), which asks the person first. ChatGPT takes one of up to
+  8 MB. In a client without that, neither is there.
 - **Closing.** The view then opens the file as it was saved, to read.
 - **Slides go by id.** The person may have put in slides the agent hasn't read
   of, so the number it would go to is looked up in the editor's own copy.
@@ -165,12 +189,28 @@ are answered in `copies.ts`:
   aren't, is made on the copy that has it, over loopback, as a
   [link](tools-mcp-link.md)'s page makes its calls. The app knows nothing of it.
   A copy takes its note back as it ends. One that was killed leaves it, and the
-  next to look deletes it.
+  next to look deletes it. The agent's calls go the same way, for a document
+  opened again by a view, so that the two are
+  [on one document](tools-mcp-kept-documents.md#open-in-one-copy).
 - **Ports known ahead.** A copy that shows a document listens at the first free
   port of ten, 47831 to 47840, and the page names all ten in `connectDomains`,
   whichever copy it was read from and whenever. With all ten taken, it listens at
   any, which only a page read after that names. The port was never what kept
   others out: the secret in the path is.
+
+## A file's card in ChatGPT
+
+ChatGPT shows a file an answer links to as a card, and opens it in a preview of
+its own. A plugin's tool may open it instead: one whose
+`_meta["openai/ui"].entrypoints` lists the file's extension. `view_file` does,
+for office documents and PDFs, and ChatGPT says in each call's
+`_meta["openai/resource"]` which file it is. `plugins/docmentis/` is the plugin,
+as only a plugin's server is asked.
+
+Read from ChatGPT's code on 2026-12-16: the choice of what opens a file is on
+the card of a Codex task. In an ordinary chat the card always opens ChatGPT's
+preview. So the agent is told to name the file it saved and not to link it, as
+the view is there to open.
 
 ## What the person points at
 

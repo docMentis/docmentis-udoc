@@ -64,7 +64,10 @@ const script = result.outputFiles[0].text
     .replaceAll("<!--", "<\\!--");
 const styles = await build({ entryPoints: [join(app, "style.css")], minify: true, write: false });
 
+const icon = readFileSync(join(here, "../assets/icon.svg"));
 const page = readFileSync(join(app, "index.html"), "utf8")
+    // A client that opens the app in a tab of its own shows the page's icon on it.
+    .replace('href="icon"', () => `href="data:image/svg+xml;base64,${icon.toString("base64")}"`)
     .replace("/* styles */", () => styles.outputFiles[0].text.trim())
     .replace("/* script */", () => script.trim());
 mkdirSync(dist, { recursive: true });

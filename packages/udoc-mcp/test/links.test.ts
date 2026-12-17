@@ -150,6 +150,8 @@ test("what isn't a page's own call is refused", async (t) => {
     assert.equal((await report.ask("view_document", {}, { headers: { "content-type": "text/plain" } })).status, 415);
     assert.equal((await report.ask("view_document", {}, { method: "OPTIONS", body: null })).status, 405);
     assert.equal((await report.ask("view_nothing")).status, 404);
+    // Another file than its document's is no tab's to ask for.
+    assert.equal((await report.ask("view_file", { path: report.path })).status, 404);
     assert.equal((await report.ask("view_document", {}, { body: "{" })).status, 400);
     assert.equal((await report.ask("view_document", { packed: "yes" })).status, 400);
     assert.equal((await report.ask("view_bytes", { id: "none", offset: 0 })).status, 422);

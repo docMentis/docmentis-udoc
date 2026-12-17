@@ -308,6 +308,20 @@ test("the person's edits come in before what the agent reads, which it's told on
     assert.equal((await documents.info(document)).unsavedChanges, true);
 });
 
+test("a file opened twice at once is one document, and the person's opening it tells the agent nothing", async (t) => {
+    const { documents, document, report, read, edit } = await shared(t);
+    edit(" Theirs.");
+    assert.equal(await documents.openShown(report), document);
+    assert.equal((await read()).personEdited, true);
+    assert.equal(await documents.hasFile(report), true);
+    const notes = `${report}.notes.docx`;
+    await writeFile(notes, "Notes.");
+    assert.equal(await documents.hasFile(notes), false);
+    const [opened, shown] = await Promise.all([documents.open(notes), documents.openShown(notes)]);
+    assert.equal(opened.document, shown);
+    assert.equal((await documents.list()).length, 2);
+});
+
 test("an edit is made on the document as the agent last read it", async (t) => {
     const { person, insert, read, edit } = await shared(t);
     await read();
@@ -319,11 +333,10 @@ test("an edit is made on the document as the agent last read it", async (t) => {
     assert.equal(personEdited, true);
 });
 
-test("an edit is refused once where the person's came in with a save of theirs, which no read told of", async (t) => {
+test("an edit is refused once where the person's came in as they opened the file, which no read told of", async (t) => {
     const { documents, document, report, insert, edit } = await shared(t);
     edit(" Theirs.");
-    await documents.saveShown(document);
-    assert.equal(await contents(report), "Report. Theirs.");
+    assert.equal(await documents.openShown(report), document);
     await assert.rejects(insert(" Mine."), refused("person_edited"));
     await insert(" Mine.");
     await documents.save(document);

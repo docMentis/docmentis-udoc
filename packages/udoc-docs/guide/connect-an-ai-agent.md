@@ -118,8 +118,25 @@ You can edit the document there too, while the agent works on it:
    edits and the agent's. A new document has no file yet, so ask the agent to
    save it, and say where.
 
-If something else has changed the file since it was opened, **Save** doesn't
-write over it until you click **Replace the file**.
+To get a copy instead, and leave the file as it is, click **Download**.
+
+Nothing is written to the file until you or the agent saves it. If something
+else has changed the file since it was opened, **Save** doesn't write over it
+until you click **Replace the file**.
+
+### Come back to it later
+
+You can close the client without saving. When you go back to the conversation,
+the view opens the document as you left it, with your edits and the agent's, and
+you can save it then, or ask the agent to.
+
+Unsaved edits are kept on your computer for up to a year, except in two cases:
+
+- **Files with a password.** Save these before you close the client.
+- **Updates.** A new version of the server may not open what an earlier one kept,
+  so save anything that matters before you update.
+
+### What the view needs
 
 To let you edit, the view has to reach the server on your computer. Claude
 Desktop allows that. In a client that doesn't, such as one in a Chrome tab, the
@@ -178,6 +195,13 @@ The tools that only read tell your client so: `open_document`, `list_documents`,
 client asks before each tool call, you can allow those and still be asked about
 `edit_document`, `save_document` and the rest.
 :::
+
+The server keeps a copy of each document it has open, in a folder only you can
+read: `~/Library/Application Support/docMentis` on a Mac,
+`%LOCALAPPDATA%\docMentis` on Windows, and `~/.local/state/docMentis` on Linux.
+The copy goes once the document is closed, or the client is and the file has
+every edit. Otherwise it stays for you to come back to. To clear what's there,
+close your client and delete the folder.
 
 Documents are never uploaded to docMentis. What the agent reads of one, its text
 and its pictures, goes to the AI model your client uses. So do the page you're on

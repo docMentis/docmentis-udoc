@@ -17,6 +17,8 @@ export interface LiveViewOptions {
     readonly engine?: string;
     /** Whether it's in a browser tab, which can print and fill the screen as a sandbox can't. */
     readonly tab: boolean;
+    /** Takes the document's file as the person downloads it: none where they can't. */
+    readonly onDownload?: (file: File) => Promise<void>;
     /** Opens a link the person follows, where the page can't itself: a sandbox opens none. */
     readonly onLink?: (url: string) => void;
     /** Hears that where the person is, or what they've selected, has changed. */
@@ -30,6 +32,8 @@ const JOIN_MS = 15_000;
 
 export class LiveView {
     readonly #editor: UDocEditor;
+    /** The document joined, as the server knows it, and which edits it had in it when it was first opened. */
+    #joined: { readonly id: string; readonly had: Uint8Array } | undefined;
     /** Whether the person can edit, joined to the document itself. */
     readonly shared: boolean;
 
@@ -40,7 +44,7 @@ export class LiveView {
 
     /** Start the engine, in `container`. Rejects where the sandbox can't run it. */
     static async create(container: HTMLElement, options: LiveViewOptions): Promise<LiveView> {
-        const { theme, locale, remote, engine, tab, onLink, onAttention, onEdit } = options;
+        const { theme, locale, remote, engine, tab, onDownload, onLink, onAttention, onEdit } = options;
         const editor = await UDocEditor.create(container, {
             theme,
             ...(locale !== undefined ? { locale } : {}),
@@ -50,8 +54,7 @@ export class LiveView {
             ...(engine !== undefined ? { wasm: { baseUrl: engine } } : {}),
             // The agent's copy is the one that's saved, so nothing is changed in one that isn't joined to it.
             ...(remote ? {} : { allowedModes: ["view"], enableAnnotation: false, enableFormFilling: false }),
-            // The document is the file, which Save writes, so a copy would be another.
-            showDownloadButton: false,
+            ...(onDownload ? { onDownload } : { showDownloadButton: false }),
             // What a sandbox stops a page from doing, or the client does itself.
             showPrintButton: tab,
             showFullscreenButton: tab,
@@ -75,9 +78,22 @@ export class LiveView {
         return this.#editor.open(bytes, file);
     }
 
-    /** Open the document at `remote`, and join the agent on it. Rejects where it can't. */
+    /**
+     * Open the document at `remote`, and join the agent on it. Rejects where it
+     * can't. The same document joined again, as the server has started afresh,
+     * has the edits the person has made that never reached the server before.
+     */
     async join(remote: ViewRemote): Promise<void> {
+        // …/documents/<id>/package
+        const id = remote.package.split("/").at(-2)!;
+        const before = this.#joined?.id === id ? this.#joined.had : undefined;
+        const here = before && {
+            patch: await this.#editor.patchSince(before),
+            parts: await this.#editor.opaquePartsSince(before),
+        };
         await this.#editor.openRemote(remote.package);
+        if (here) await this.merge(here.patch, here.parts.length > 0 ? here.parts : undefined);
+        else this.#joined = { id, had: await this.#editor.versionVector() };
         const heard: (() => void)[] = [];
         let late: ReturnType<typeof setTimeout> | undefined;
         try {
@@ -109,6 +125,11 @@ export class LiveView {
         if (sheetView !== null) await this.#editor.setSheetView(sheetView);
         // The engine answers in order, so each key's edit has been heard of by then.
         await this.#editor.versionVector();
+    }
+
+    /** Give the person the document as a file, as the editor's own menu does. */
+    download(): Promise<void> {
+        return this.#editor.download();
     }
 
     /** Which edits this copy holds, for the server to send those it doesn't. */

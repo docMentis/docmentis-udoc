@@ -2,8 +2,9 @@
 
 How an agent outside docMentis reaches udoc-tools: an MCP server that opens a
 document and offers its tools. The app it shows the document to the person in
-is [Tools MCP App](tools-mcp-app.md), and the link it gives them where a client
-shows no apps, [Tools MCP Link](tools-mcp-link.md). What the tools give is in
+is [Tools MCP App](tools-mcp-app.md), the link it gives them where a client
+shows no apps, [Tools MCP Link](tools-mcp-link.md), and what outlasts the
+server, [Tools MCP Kept Documents](tools-mcp-kept-documents.md). What the tools give is in
 [Tools Inspection](tools-inspection.md), and how they answer on a live
 document in [Tools Live Document](tools-live-document.md).
 
@@ -89,8 +90,9 @@ though they're told not to: in 12 test tasks, 5 of the 10 calls that failed
 were refused for it. A schema is 2 KB or less for most tools, and 9 KB at most.
 
 Every other tool takes the handle, so several documents are open at once. A
-handle is random, so one from before the server started again names nothing,
-rather than another document.
+handle is random, so one from before the server started again names that
+document, where it's [kept](tools-mcp-kept-documents.md), or nothing, and never
+another.
 
 ### Host tools
 
@@ -105,8 +107,8 @@ an SVG.
 
 `list_documents` is for an agent that has lost a handle, as when its client
 compacts a long conversation. A document with a file it could open again, but
-a new one not saved yet has nothing else to be found by. A remote handler
-lists only the caller's own.
+a new one not saved yet has nothing else to be found by. Those kept from before
+are listed apart, as `others`. A remote handler lists only the caller's own.
 
 `create_document` opens a blank file the package ships, `assets/blank.*`, made
 by `scripts/blank-files.mjs`: a Word document with the usual styles, a
@@ -217,13 +219,13 @@ edit names what it changes by them, so two copies can only merge edits if both
 come from the one import. An opened file is an import of its own. And a session
 over the store loads by itself what another's edit brought, such as a picture.
 
-|                  | On the person's computer                      | Remote                                |
-| ---------------- | --------------------------------------------- | ------------------------------------- |
-| Documents        | their files, opened and saved by path         | the host's, by id                     |
-| udoc-server      | the MCP server's own, on loopback             | the host's                            |
-| Store            | a temporary directory, deleted as it ends     | the host's                            |
-| Who may reach it | whoever has the URL, which holds a secret     | the host's `authorize`                |
-| Saving           | to the file, asked for by the agent or person | none: every edit is kept as it's made |
+|                  | On the person's computer                              | Remote                                |
+| ---------------- | ----------------------------------------------------- | ------------------------------------- |
+| Documents        | their files, opened and saved by path                 | the host's, by id                     |
+| udoc-server      | the MCP server's own, on loopback                     | the host's                            |
+| Store            | [a folder of the user's](tools-mcp-kept-documents.md) | the host's                            |
+| Who may reach it | whoever has the URL, which holds a secret             | the host's `authorize`                |
+| Saving           | to the file, asked for by the agent or person         | none: every edit is kept as it's made |
 
 ### The agent is a collaborator
 
@@ -239,9 +241,9 @@ collaboration:
   the agent read it, and the two merge, as any two editors' do.
 - **After an edit**, it sends its own on.
 
-A save from the view takes the person's edits in with no read to say so. The
-agent's next edit is then refused once, with `person_edited`, for it to read
-again.
+A save from the view, or the person opening the file from its card in a chat,
+takes their edits in with no read to say so. The agent's next edit is then
+refused once, with `person_edited`, for it to read again.
 
 It could have worked in the session udoc-server keeps for the document
 instead, with one copy fewer. It doesn't, because:
@@ -252,8 +254,8 @@ instead, with one copy fewer. It doesn't, because:
   first `find_text` took 6.4 s on a 172-page PDF, in which no edit would be
   passed on.
 
-The session is udoc-server's own business only once someone else joins: until a
-view asks for the document, the agent's session sends nothing on.
+Until the person is shown the document, the agent's session sends nothing on.
+From then on it sends each edit, for the view and for the package that's kept.
 
 What it costs, against opening the file itself:
 
@@ -286,8 +288,10 @@ and making them public later breaks no one.
 ### On the person's computer
 
 - **Reached only for a view.** The udoc-server runs in the MCP server's process
-  and keeps each document from when it's opened to when it's closed. It listens
-  only once a document is shown, or the agent asks for a link.
+  and keeps each document from when it's opened to when it's closed, or longer,
+  where it has [edits that aren't saved](tools-mcp-kept-documents.md). It listens
+  only once a document is shown, the agent asks for a link, or one kept from
+  before is opened again.
 - **Loopback, behind a secret.** It listens on `127.0.0.1` alone. Any page in
   the person's browser can reach that, so the URL begins with a secret made
   afresh each time. The path holds it because udoc-ui can add no header to its
@@ -301,9 +305,10 @@ and making them public later breaks no one.
 ### Saving and unsaved changes
 
 The agent's session is what's saved, brought level first, under the refusals
-in [A person's files](#a-persons-files). A save from the view answers with which
-edits it saved, as a version vector. The view saves again while it holds edits
-past those, still on their way.
+in [A person's files](#a-persons-files), and only when the agent or the person
+asks. A save from the view answers with which edits it saved, as a version
+vector. The view saves again while it holds edits past those, still on their
+way.
 
 Whether there are unsaved edits counts the person's: it comes from the
 document's version after a sync. An editor copies a part into the collaboration
@@ -323,9 +328,9 @@ save over a PDF that needs one.
 already imported. So a `.udoc` file is saved as its own format in a session of
 its own, and that is imported.
 
-A crash of the agent's engine loses what isn't saved, the person's edits too,
-though udoc-server still holds them. Opening the agent's session again from
-there isn't built.
+A crash of the agent's engine loses nothing of a document the person has been
+shown: the next call on it opens it again, from the package. One they haven't
+been shown loses what isn't saved.
 
 ### Remote
 

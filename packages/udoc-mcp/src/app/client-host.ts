@@ -4,9 +4,16 @@
 import { App, applyDocumentTheme, applyHostFonts, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
 import type { CallToolResult } from "@modelcontextprotocol/client";
 
-import { VIEW_META } from "../protocol.ts";
-import type { ViewStamp } from "../protocol.ts";
+import { VIEW_META, VIEW_TOOLS } from "../protocol.ts";
+import type { ViewFile, ViewStamp } from "../protocol.ts";
 import type { Host, HostEvents, HostLayout } from "./host.ts";
+import { base64 } from "./server-link.ts";
+
+/** How long the person may take to say whether they want a file: the client asks them first. */
+const ASKED_MS = 600_000;
+
+/** What no file's name may have on one system or another, and what a URI gives a meaning of its own. */
+const UNNAMEABLE = /[\\/:*?"<>|%#\p{Cc}]/gu;
 
 /** How tall the app is in the conversation, where the client leaves it to it. */
 const INLINE_HEIGHT = 560;
@@ -31,7 +38,21 @@ export class ClientHost implements Host {
     }
 
     async start(events: HostEvents): Promise<void> {
+        let byFile = false;
+        this.#app.addEventListener("toolinput", ({ arguments: given }) => {
+            if (!given?.["file"]) return;
+            byFile = true;
+            void this.#openFile(given).then(
+                (opened) => (opened.status === "open" ? events.show(opened) : events.fail(opened.why)),
+                (error: unknown) => {
+                    console.error("[docMentis]", String(error));
+                    events.fail("This file didn't open.");
+                },
+            );
+        });
         this.#app.addEventListener("toolresult", (result) => {
+            // Opened by the app itself, as only its own calls are sure to say where the file is.
+            if (byFile) return;
             const stamp = stampOf(result);
             if (stamp) events.show(stamp);
             // Nothing opened, and the agent has been told why.
@@ -44,6 +65,11 @@ export class ClientHost implements Host {
             return {};
         };
         await this.#app.connect();
+    }
+
+    /** Open the file the person chose, as the client names it to the app. */
+    async #openFile(given: Record<string, unknown>): Promise<ViewFile> {
+        return (await this.call(VIEW_TOOLS.file, given)) as ViewFile;
     }
 
     async call(name: string, input: Record<string, unknown>): Promise<unknown> {
@@ -82,6 +108,23 @@ export class ClientHost implements Host {
 
     openLink(url: string): void {
         void this.#app.openLink({ url }).catch(() => {});
+    }
+
+    get downloads(): boolean {
+        return this.#app.getHostCapabilities()?.downloadFile !== undefined;
+    }
+
+    async download(file: File): Promise<boolean> {
+        // The client names it by the end of its URI.
+        const uri = `file:///${file.name.replace(UNNAMEABLE, "_")}`;
+        const blob = base64(new Uint8Array(await file.arrayBuffer()));
+        const contents = [{ type: "resource" as const, resource: { uri, mimeType: file.type, blob } }];
+        try {
+            return (await this.#app.downloadFile({ contents }, { timeout: ASKED_MS })).isError !== true;
+        } catch (error) {
+            console.error("[docMentis]", String(error));
+            return false;
+        }
     }
 
     async tell(text: string): Promise<void> {

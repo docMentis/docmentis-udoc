@@ -4,10 +4,12 @@
  * what the server does with a document without a document engine to start.
  */
 
+import process from "node:process";
+
 import { ToolError, UDocError } from "@docmentis/udoc-node";
 import type { UDocNode, UDocSession, UDocType } from "@docmentis/udoc-node";
 
-import type { DocumentServer } from "../src/server/document-server.ts";
+import type { ServerOfDocuments } from "../src/server/documents.ts";
 
 /** The password a file whose text starts with `locked` opens with. */
 export const PASSWORD = "secret";
@@ -27,13 +29,28 @@ export interface StandIn {
     readonly exports: unknown[];
     /** Takes in an edit of someone else's, as a merge does, which no answer of a tool's tells of. */
     merge(text: string): void;
+    /** What each edit of it appended, in order. */
+    edits(): readonly string[];
     /** Ends the session as a crash of its engine does. */
     crash(message: string): void;
 }
 
+/** What a server keeps of a document: its file, the edits made since, and which of those are the person's that nobody has taken in. */
+interface Package {
+    readonly bytes: Uint8Array;
+    readonly log: string[];
+    waiting: number;
+    edits: number;
+    /** Kept by a release whose packages this one doesn't open. */
+    foreign?: boolean;
+}
+
+/** What servers keep of their documents, for one to have those of another that has ended. */
+export type Packages = Map<string, Package>;
+
 /** What the stand-in documents are kept in and opened with, and where the person edits them too. */
 export interface StandInServer {
-    readonly server: Pick<DocumentServer, "import" | "open" | "sync" | "delete" | "address">;
+    readonly server: ServerOfDocuments;
     /** Opens a file where the server has no session on it. */
     readonly engine: () => Promise<Pick<UDocNode, "open">>;
     /** The server's sessions, and then the engine's, each in the order they were opened. */
@@ -43,11 +60,16 @@ export interface StandInServer {
     readonly imports: unknown[];
     /** The person appends `text` to the document `from` is a session on. */
     edit(from: StandIn, text: string): void;
+    /** The person's editor joins the document `from` is a session on, which sends on what it has: nothing new. */
+    join(from: StandIn): void;
     /** What was asked of the server for the person's sake, in order, and each document deleted. */
     readonly asked: ("address" | "sync" | "send" | "delete")[];
     /** Makes the next of what's asked of it fail. */
     failing: boolean;
 }
+
+/** How many documents every server here has imported. */
+let count = 0;
 
 const tool = (name: string, readOnly: boolean) => ({
     name,
@@ -57,12 +79,14 @@ const tool = (name: string, readOnly: boolean) => ({
     readOnly,
 });
 
-/** A server of stand-ins, whose documents are all of `docType`. */
+/** A server of stand-ins, whose documents are all of `docType`, kept in `kept`. */
 export function standInServer(
     docType: UDocType = "wordprocessing",
     features = ["editing", "collaboration"],
+    kept: Packages = new Map(),
 ): StandInServer {
-    const open = (into: StandIn[], bytes: Uint8Array, packaged: boolean): UDocSession => {
+    const open = (into: StandIn[], bytes: Uint8Array, log?: readonly string[]): UDocSession => {
+        const packaged = log !== undefined;
         let text = new TextDecoder().decode(bytes);
         let locked = !packaged && text.startsWith("locked");
         let edits = 0;
@@ -75,7 +99,7 @@ export function standInServer(
             appended.push(added);
             edits++;
         };
-        const standIn: Omit<StandIn, "session"> = {
+        const standIn: Omit<StandIn, "session" | "edits"> = {
             contexts: [],
             saves: [],
             exports: [],
@@ -141,18 +165,19 @@ export function standInServer(
             },
             close: async () => end(new UDocError("invalidRequest", "the session is closed")),
         } as unknown as UDocSession;
-        into.push(Object.assign(standIn, { session }));
+        for (const added of log ?? []) edit(added);
+        into.push(Object.assign(standIn, { session, edits: () => appended }));
         return session;
     };
 
-    /** What is kept of each document, and the edits of the person's that nobody has taken in. */
-    const kept = new Map<string, { bytes: Uint8Array; waiting: string[] }>();
     const document = (id: string) => {
-        const found = kept.get(id);
+        const found = kept.get(id) ?? passing.get(id);
         if (!found) throw new UDocError("notFound", `no document ${id}`);
         return found;
     };
     const ids = new Map<StandIn, string>();
+    /** Those that go with this server. */
+    const passing: Packages = new Map();
     const ask = (what: StandInServer["asked"][number]) => {
         standIn.asked.push(what);
         if (!standIn.failing) return;
@@ -165,22 +190,32 @@ export function standInServer(
         imports: [],
         asked: [],
         failing: false,
-        edit: (from, text) => void document(ids.get(from)!).waiting.push(text),
+        edit: (from, text) => {
+            const of = document(ids.get(from)!);
+            of.log.push(text);
+            of.waiting++;
+            of.edits++;
+        },
+        join: (from) => void document(ids.get(from)!).edits++,
         engine: async () =>
             ({
-                open: async (bytes: Uint8Array) => open(standIn.files, bytes, false),
+                open: async (bytes: Uint8Array) => open(standIn.files, bytes),
             }) as unknown as Pick<UDocNode, "open">,
         server: {
             import: async (bytes, options) => {
                 standIn.imports.push(options);
                 const locked = new TextDecoder().decode(bytes).startsWith("locked");
                 if (locked && options?.password !== PASSWORD) throw new UDocError("passwordRequired", "no password");
-                const id = String(standIn.imports.length);
-                kept.set(id, { bytes, waiting: [] });
+                const id = `${process.pid}-${++count}`;
+                const into = options?.password === undefined ? kept : passing;
+                into.set(id, { bytes, log: [], waiting: 0, edits: 0 });
                 return id;
             },
             open: async (id) => {
-                const session = open(standIn.sessions, document(id).bytes, true);
+                const of = document(id);
+                if (of.foreign) throw new UDocError("unsupported", "this package is of another version");
+                const session = open(standIn.sessions, of.bytes, of.log);
+                of.waiting = 0;
                 ids.set(standIn.sessions.at(-1)!, id);
                 return session;
             },
@@ -194,17 +229,28 @@ export function standInServer(
             },
             sync: async (session, id, { receive = true } = {}) => {
                 ask(receive ? "sync" : "send");
+                const from = standIn.sessions.find((each) => each.session === session)!;
+                const of = document(id);
+                // Those of the session's own that aren't kept go ahead of the person's it hasn't got.
+                const theirs = of.log.slice(of.log.length - of.waiting);
+                const own = from.edits().slice(of.log.length - of.waiting);
+                if (own.length > 0) {
+                    of.log.splice(of.log.length - of.waiting, 0, ...own);
+                    of.edits++;
+                }
                 if (!receive) return false;
-                const of = standIn.sessions.find((each) => each.session === session)!;
-                const edits = document(id).waiting.splice(0);
-                for (const text of edits) of.merge(text);
-                return edits.length > 0;
+                for (const text of theirs) from.merge(text);
+                of.waiting = 0;
+                return theirs.length > 0;
             },
             delete: async (id) => {
                 ask("delete");
                 document(id);
-                kept.delete(id);
+                (passing.has(id) ? passing : kept).delete(id);
             },
+            lasts: (id) => !passing.has(id),
+            edits: (id) => document(id).edits,
+            remove: (id) => void kept.delete(id),
         },
     };
     return standIn;

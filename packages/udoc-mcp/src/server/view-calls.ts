@@ -5,7 +5,8 @@
 import * as z from "zod";
 
 import { VIEW_TOOLS } from "../protocol.ts";
-import type { Views } from "./views.ts";
+import type { CopyCall } from "./links.ts";
+import type { Asked, Views } from "./views.ts";
 
 /** One call: what it's named, what it takes, and what it does. */
 export interface ViewCall {
@@ -19,21 +20,41 @@ export interface ViewCall {
     run(input: never, signal: AbortSignal): Promise<object> | object;
 }
 
+const call = <Shape extends z.ZodRawShape>(
+    name: string,
+    title: string,
+    shape: Shape,
+    run: (input: z.output<z.ZodObject<Shape>>, signal: AbortSignal) => Promise<object> | object,
+    readOnly = true,
+): ViewCall => ({ name, title, input: z.strictObject(shape), readOnly, run });
+
+/**
+ * The calls another copy of this server makes for a view of a document that's
+ * open here: a view's own, and the one for a file the person opens there
+ * (app.ts), which is open here.
+ */
+export function viewCopyCalls(views: Views): [name: string, call: CopyCall][] {
+    const file = call(VIEW_TOOLS.file, "Give the document of a file", { path: z.string() }, ({ path }) =>
+        views.file(path),
+    );
+    return [...viewCalls(views), file].map(({ name, input, run }) => [
+        name,
+        {
+            about: (said) => input.parse(said) as Asked,
+            run: async (said, signal) => run(input.parse(said) as never, signal),
+        },
+    ]);
+}
+
 /** The calls a view makes on `views`. */
 export function viewCalls(views: Views): ViewCall[] {
-    const call = <Shape extends z.ZodRawShape>(
-        name: string,
-        title: string,
-        shape: Shape,
-        run: (input: z.output<z.ZodObject<Shape>>, signal: AbortSignal) => Promise<object> | object,
-        readOnly = true,
-    ): ViewCall => ({ name, title, input: z.strictObject(shape), readOnly, run });
     const of = { document: z.string(), view: z.int() };
     return [
         call(
             VIEW_TOOLS.open,
             "Give the document",
-            { ...of, packed: z.boolean().default(false) },
+            // `reopen` is the app's own (app.ts): a tab's address goes with its document.
+            { ...of, packed: z.boolean().default(false), reopen: z.boolean().default(false) },
             ({ document, view, packed }) => views.open(document, view, packed),
         ),
         call(

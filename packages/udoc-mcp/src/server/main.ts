@@ -13,13 +13,20 @@ import { UDocError } from "@docmentis/udoc-node";
 import type { UDocNode } from "@docmentis/udoc-node";
 import { createAs, engineOptionsFromEnvironment } from "@docmentis/udoc-node/internal";
 
+import { agentCopyCalls, agentTools } from "./agent-tools.ts";
 import { Copies } from "./copies.ts";
 import { DocumentServer } from "./document-server.ts";
 import { Documents } from "./documents.ts";
+import { KeptDocuments } from "./kept-documents.ts";
 import { Links } from "./links.ts";
 import { createServer } from "./server.ts";
 import { WRAPPER_VERSION } from "./version.ts";
+import { viewCopyCalls } from "./view-calls.ts";
 import { Views } from "./views.ts";
+import { Whereabouts } from "./whereabouts.ts";
+
+/** How long the last edits may take to be kept as a client ends the process. */
+const SETTLE_MS = 1500;
 
 const USAGE = `Usage: udoc-mcp
 
@@ -65,26 +72,39 @@ function main(): void {
     // A license that has usage unreported covers this end, not the app's engine,
     // whose page no license names.
     const pictures = options.license !== undefined && options.disableTelemetry === true;
-    const server = new DocumentServer(options);
+    const kept = new KeptDocuments();
+    const server = new DocumentServer(options, kept.packages);
     const copies = new Copies(server);
-    process.once("exit", () => {
-        copies.close();
-        server.close();
-    });
     const documents = new Documents(
         server,
         () => (engine ??= createAs(options, { name: "udoc-mcp", version: WRAPPER_VERSION })),
+        kept,
     );
     const views = new Views(documents, { pictures });
-    const links = new Links(documents, views, server, { copies: copies.secret });
-    // A client ends the process so, which skips what is done as it exits.
-    for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.once(signal, () => process.exit());
+    const links = new Links(documents, views, server);
+    const whereabouts = new Whereabouts(documents, copies);
+    const found = { whereabouts, links, announce: () => copies.announce() };
+    links.answerCopies(copies, [...viewCopyCalls(views), ...agentCopyCalls(agentTools(documents, views, found))]);
+    process.once("exit", () => {
+        copies.close();
+        documents.leave();
+        server.close();
+    });
+    // A client ends the process by a signal, or says no more to it: what the person did last is kept first.
+    const leave = () => {
+        setTimeout(() => process.exit(), SETTLE_MS);
+        void documents
+            .settle()
+            .then(() => server.settle())
+            .finally(() => process.exit());
+    };
+    for (const event of ["beforeExit", "SIGINT", "SIGTERM", "SIGHUP"] as const) process.once(event, leave);
     // The transport listens for an error on stdout for each answer that waits
     // for the client to read: a long document is many of them.
     process.stdout.setMaxListeners(0);
     // This listens once a document is shown, where the app's page is let reach.
     const origins = async () => (pictures ? [] : copies.origins());
-    serveStdio(() => createServer(documents, views, { origins, links, copies }), {
+    serveStdio(() => createServer(documents, views, { ...found, origins }), {
         onerror: (error) => console.error(`[udoc-mcp] ${error.message}`),
     });
 }

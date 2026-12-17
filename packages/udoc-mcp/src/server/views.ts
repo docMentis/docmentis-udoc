@@ -36,8 +36,21 @@ const KEPT_MS = 120_000;
 /** A page's picture's pixels to the point: sharp on a screen of twice the density, as wide as a chat. */
 const PICTURE_SCALE = 2;
 
+/**
+ * The number of a view the person opens themselves, in a tab of their browser or
+ * from a file: no later one takes its place, as they have as many as they like.
+ */
+export const PERSONS_OWN = Number.MAX_SAFE_INTEGER;
+
 /** Who the person is, as their own programs sign what they write: the name they're signed in under. */
 export const PERSON = personName();
+
+/** What a call asks of: one of these. */
+export interface Asked {
+    readonly document?: string;
+    readonly id?: string;
+    readonly path?: string;
+}
 
 export interface ViewsOptions {
     /**
@@ -54,7 +67,7 @@ export class Views {
     readonly #documents: Documents;
     readonly #pictures: boolean;
     readonly #waitMs: number;
-    /** The latest view of each document, and the place it was asked to show. */
+    /** The latest view of each document shown here, and the place it was asked to show. */
     readonly #latest = new Map<string, { view: number; place?: ViewPlace }>();
     /** What views are still taking, by id, the rest of it a call at a time. */
     readonly #bytes = new Map<string, { bytes: Uint8Array; expiry: NodeJS.Timeout }>();
@@ -71,10 +84,22 @@ export class Views {
 
     /** Give the document a new view, at `place` where it's given, in place of any it has. */
     show(handle: string, place?: ViewPlace): ViewStamp {
-        const view = ++this.#count;
+        // After those it had before this process started, too.
+        const view = (this.#count = Math.max(this.#count, this.#documents.viewOf(handle) ?? 0) + 1);
         this.#latest.set(handle, { view, ...(place ? { place } : {}) });
+        this.#documents.shown(handle, view);
         this.#wake(handle);
         return { document: handle, view };
+    }
+
+    /** Whether the person has been shown the document. */
+    shows(handle: string): boolean {
+        return this.#documents.viewOf(handle) !== undefined;
+    }
+
+    /** The document of the file at `path`, which the person opens themselves, and a view of it of their own. */
+    async file(path: string): Promise<ViewStamp> {
+        return { document: await this.#documents.openShown(path), view: PERSONS_OWN };
     }
 
     /**
@@ -114,7 +139,7 @@ export class Views {
             return { status: "saved", held: base64(await this.#documents.saveShown(handle, overwrite)) };
         } catch (error) {
             const code = error instanceof ToolError ? error.code : undefined;
-            if (code === "no_path" || code === "file_changed") return { status: code };
+            if (code === "no_path" || code === "file_changed" || code === "unsaveable_format") return { status: code };
             throw error;
         }
     }
@@ -123,7 +148,8 @@ export class Views {
      * What has changed since the state `change` of the document, for a view
      * that holds the edits `held` names, or with none, for one that shows
      * pictures. Answers once something has, or after a while with the same
-     * state; and at once when the view has no more to show.
+     * state; and at once when the view has no more to show, or is to open the
+     * document again, as this has.
      */
     async changes(
         handle: string,
@@ -138,6 +164,8 @@ export class Views {
             const state = this.#documents.state(handle);
             if (state.status === "gone") return { status: "gone" };
             if (state.status === "closed") return { status: "closed", change: state.change };
+            // The view is joined to the document as it was open before that, where nothing it's told reaches it.
+            if (change < state.first || change > state.change) return { status: "gone" };
             if (state.change === change && !ended.aborted) {
                 await this.#change(handle, ended);
                 continue;
@@ -161,10 +189,18 @@ export class Views {
         }
     }
 
-    /** Whether what a view asks of is here: its `document`, or the bytes of the `id` it was given for the rest of them. */
-    knows({ document, id }: { document?: string; id?: string }): boolean {
-        if (document !== undefined) return this.#documents.state(document).status !== "gone";
-        return id !== undefined && this.#bytes.has(id);
+    /**
+     * Whether what a call asks of is here: its `document`, the bytes of the
+     * `id` a view was given for the rest of them, or the document open from the
+     * file at `path`. One that's closed was here.
+     */
+    async knows({ document, id, path }: Asked): Promise<"open" | "closed" | undefined> {
+        if (document !== undefined) {
+            const { status } = this.#documents.state(document);
+            return status === "gone" ? undefined : status;
+        }
+        const here = path !== undefined ? await this.#documents.hasFile(path) : id !== undefined && this.#bytes.has(id);
+        return here ? "open" : undefined;
     }
 
     /** Whether the person can edit the document in a view that reaches it, rather than only watch. */
@@ -265,8 +301,8 @@ export class Views {
     }
 
     #superseded(handle: string, view: number): boolean {
-        const latest = this.#latest.get(handle);
-        return latest !== undefined && latest.view > view;
+        const latest = this.#latest.get(handle)?.view ?? this.#documents.viewOf(handle);
+        return latest !== undefined && latest > view;
     }
 
     #wake(handle: string): void {

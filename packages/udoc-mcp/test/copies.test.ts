@@ -13,11 +13,12 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 
-import type { ViewBytes } from "../src/protocol.ts";
+import type { ViewBytes, ViewChanges, ViewOpened, ViewSaved, ViewStamp } from "../src/protocol.ts";
 import { Copies } from "../src/server/copies.ts";
 import { DocumentServer } from "../src/server/document-server.ts";
 import { Documents } from "../src/server/documents.ts";
 import { Links } from "../src/server/links.ts";
+import { viewCopyCalls } from "../src/server/view-calls.ts";
 import { Views } from "../src/server/views.ts";
 import { standInServer } from "./stand-in.ts";
 
@@ -33,7 +34,13 @@ async function copied(t: TestContext) {
         const server = new DocumentServer({});
         const copies = new Copies(server, notes);
         const views = new Views(documents, { waitMs: 5000 });
-        const links = new Links(documents, views, server, { copies: copies.secret, page: async () => "" });
+        const links = new Links(documents, views, server, { page: async () => "" });
+        links.answerCopies(copies, viewCopyCalls(views));
+        /** What the one among the others that has it answers, for a view here. */
+        const ask = async <Answer>(name: string, input: object) => {
+            const asked = await copies.ask(name, input, never);
+            return asked && { ...(asked.answer as Answer), open: asked.open };
+        };
         t.after(() => {
             copies.close();
             server.close();
@@ -44,7 +51,7 @@ async function copied(t: TestContext) {
             const { document } = await documents.open(path);
             return { path, ...views.show(document) };
         };
-        return { documents, server, copies, views, links, open };
+        return { documents, server, copies, views, links, open, ask };
     };
     return { notes, copy };
 }
@@ -55,23 +62,20 @@ test("a view that asks a copy without its document gets it from the one that has
     await model.copies.announce();
     await idle.copies.announce();
     const { document, view, path } = await model.open("report.docx");
-    assert.equal(viewer.views.knows({ document }), false);
+    assert.equal(await viewer.views.knows({ document }), undefined);
 
-    const opened = (await viewer.copies.ask("view_document", { document, view }, never)) as Record<string, unknown>;
-    assert.deepEqual([opened["status"], opened["name"]], ["open", "report.docx"]);
+    const opened = (await viewer.ask<ViewOpened>("view_document", { document, view }))!;
+    assert.ok(opened.status === "open" && opened.name === "report.docx" && opened.open);
     // It waits there for the agent's edit, as a view that asked it itself does.
-    const changes = viewer.copies.ask("view_changes", { document, view, change: opened["change"] }, never);
+    const changes = viewer.ask<ViewChanges>("view_changes", { document, view, change: opened.change });
     await model.documents.call(document, "insert_text", { text: " More." }, { reading: false });
-    assert.equal(((await changes) as { status: string }).status, "open");
-    assert.equal(
-        ((await viewer.copies.ask("view_save", { document, view }, never)) as { status: string }).status,
-        "saved",
-    );
-    assert.match(await readFile(path, "utf8"), /More/);
+    assert.equal((await changes)!.status, "open");
+    assert.equal((await viewer.ask<ViewSaved>("view_save", { document, view }))!.status, "saved");
+    assert.match(await readFile(path, "utf8"), /More/u);
 
     // The view it's of goes with it, for an older one to step aside.
     model.views.show(document);
-    assert.deepEqual(await viewer.copies.ask("view_document", { document, view }, never), { status: "superseded" });
+    assert.equal((await viewer.ask<ViewOpened>("view_document", { document, view }))!.status, "superseded");
 });
 
 test("what's past one call's bytes comes from the copy that has the rest", async (t) => {
@@ -81,13 +85,30 @@ test("what's past one call's bytes comes from the copy that has the rest", async
     const text = "A long report. ".repeat(10_000);
     const { document, view } = await model.open("long.docx", text);
     await model.documents.close(document, false);
-    const { file } = (await viewer.copies.ask("view_document", { document, view }, never)) as { file: ViewBytes };
+    const { file, open } = (await viewer.ask<{ file: ViewBytes }>("view_document", { document, view }))!;
+    assert.equal(open, false, "it's closed there");
     const first = Buffer.from(file.data, "base64");
     assert.ok(first.length < file.size);
     const rest = { id: file.id!, offset: first.length };
-    assert.equal(viewer.views.knows(rest), false);
-    const { data } = (await viewer.copies.ask("view_bytes", rest, never)) as { data: string };
+    assert.equal(await viewer.views.knows(rest), undefined);
+    const { data } = (await viewer.ask<{ data: string }>("view_bytes", rest))!;
     assert.equal(Buffer.from(data, "base64").toString(), text.slice(first.length, 2 * first.length));
+});
+
+test("a file the person opens is the document of the copy that has it open", async (t) => {
+    const { notes, copy } = await copied(t);
+    const [model, viewer] = [copy(), copy()];
+    await model.copies.announce();
+    const { document, path } = await model.open("report.docx");
+    const { view } = (await viewer.ask<ViewStamp>("view_file", { path }))!;
+    // The person's own view stays as the agent shows the document again.
+    model.views.show(document);
+    assert.equal((await viewer.ask<ViewOpened>("view_document", { document, view }))!.status, "open");
+
+    const other = join(notes, "other.docx");
+    await writeFile(other, "Other.");
+    assert.equal(await viewer.ask("view_file", { path: other }), undefined);
+    assert.equal((await model.documents.list()).length, 1, "a copy that's asked opens nothing");
 });
 
 test("no copy answers for a document none has, or once the one that has it has ended", async (t) => {
@@ -95,7 +116,7 @@ test("no copy answers for a document none has, or once the one that has it has e
     const [model, viewer] = [copy(), copy()];
     await model.copies.announce();
     const { document, view } = await model.open("report.docx");
-    const ask = (handle: string) => viewer.copies.ask("view_document", { document: handle, view }, never);
+    const ask = (handle: string) => viewer.ask("view_document", { document: handle, view });
     assert.equal(await ask("doc_0000000000"), undefined);
     assert.ok(await ask(document));
     model.copies.close();

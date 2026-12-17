@@ -1,11 +1,13 @@
 // The other copies of this server on the computer. A client may run several
 // from one entry in its configuration: ChatGPT's desktop app has one for the
 // model's calls, another for its views', and one more each time it reads the
-// app's page (docs/design/tools-mcp-app.md). Only the first has the document.
+// app's page (docs/design/tools-mcp-app.md). A document is open in one of them.
 //
 // So a copy that shows one leaves a note of where it listens, in a temporary
 // directory only its user can read, and one that's asked of a document it
-// doesn't have asks the others, over loopback.
+// doesn't have asks the others, over loopback. And before one opens a document
+// that's kept (kept-documents.ts), it claims it: two on one package would each
+// write over what the other kept.
 
 import { randomBytes } from "node:crypto";
 import { rmSync } from "node:fs";
@@ -18,6 +20,7 @@ import { ToolError } from "@docmentis/udoc-node";
 
 import { LOOPBACK } from "./document-server.ts";
 import type { DocumentServer } from "./document-server.ts";
+import { isRunning } from "./kept-documents.ts";
 
 /** What the directory of a copy's note is named, before its random end, and the note in it. */
 const NOTES = "udoc-mcp-at-";
@@ -33,9 +36,23 @@ const ADDRESS = /^(http:\/\/127\.0\.0\.1:\d+)\/[\w-]{22}$/;
  */
 const PORTS = Array.from({ length: 10 }, (_, i) => 47_831 + i);
 
+/** What the others are asked as one claims a document: whether they have it, or are claiming it too. */
+export const HOLDS = "holds_document";
+
+/** How long one has to say so: it's at work, then, and may well have it. */
+const HOLDS_MS = 5000;
+
+/** What another copy answered, and whether it has the document open, or has had, and closed it. */
+export interface CopyAnswer {
+    readonly answer: object;
+    readonly open: boolean;
+}
+
 export class Copies {
     /** What the others ask this one under ({@link Links}). */
     readonly secret = randomBytes(16).toString("base64url");
+    /** The documents this one is opening, which no other is to. */
+    readonly #claims = new Set<string>();
     readonly #server: Pick<DocumentServer, "listen">;
     readonly #directory: string;
     #announced: Promise<void> | undefined;
@@ -70,18 +87,62 @@ export class Copies {
         return [...new Set([...PORTS.map((port) => `http://${LOOPBACK}:${port}`), ...running])];
     }
 
-    /** Make the call `name` of a view (view-calls.ts) on the copy that has what `input` asks of: nothing where none does. */
-    async ask(name: string, input: object, signal: AbortSignal): Promise<object | undefined> {
-        const last = this.#last !== undefined ? await post(`${this.#last}/${name}`, input, signal) : undefined;
-        if (last) return last;
-        for (const address of await this.#running()) {
-            if (address.endsWith(this.secret)) continue;
+    /**
+     * Make the call `name`, a view's (view-calls.ts) or an agent's
+     * (agent-tools.ts), on the copy that has what `input` asks of open, or else
+     * on one that has closed it: nothing where none knows of it.
+     */
+    async ask(name: string, input: object, signal: AbortSignal): Promise<CopyAnswer | undefined> {
+        let closed: CopyAnswer | undefined;
+        const last = this.#last;
+        const others = (await this.#others()).filter((address) => address !== last);
+        for (const address of [...(last !== undefined ? [last] : []), ...others]) {
             const answer = await post(`${address}/${name}`, input, signal);
             if (!answer) continue;
-            this.#last = address;
-            return answer;
+            if (answer.open) {
+                this.#last = address;
+                return answer;
+            }
+            closed ??= answer;
         }
-        return undefined;
+        return closed;
+    }
+
+    /**
+     * Claim `document` for this copy to open, until {@link release}: not where
+     * another has it, or is claiming it as well. Each says it's claiming before
+     * it asks, so of two at once, one hears of the other at least.
+     */
+    async claim(document: string): Promise<boolean> {
+        this.#claims.add(document);
+        await this.announce();
+        const signal = AbortSignal.timeout(HOLDS_MS);
+        const held = await Promise.all(
+            (await this.#others()).map((address) =>
+                post(`${address}/${HOLDS}`, { document }, signal).then(
+                    (said) => said !== undefined,
+                    () => true,
+                ),
+            ),
+        );
+        if (!held.includes(true)) return true;
+        this.release(document);
+        return false;
+    }
+
+    /** Claim `document` no more: it's open here, or isn't to be. */
+    release(document: string): void {
+        this.#claims.delete(document);
+    }
+
+    /** Whether this copy is claiming `document`. */
+    claims(document: string): boolean {
+        return this.#claims.has(document);
+    }
+
+    /** Where each of the others that's running and shows a document is asked. */
+    async #others(): Promise<string[]> {
+        return (await this.#running()).filter((address) => !address.endsWith(this.secret));
     }
 
     /** Where each copy that's running and shows a document is asked. */
@@ -111,16 +172,8 @@ async function addressIn(path: string): Promise<string | undefined> {
     return undefined;
 }
 
-function isRunning(pid: number): boolean {
-    try {
-        return process.kill(pid, 0);
-    } catch {
-        return false;
-    }
-}
-
-/** What `url` answers to `input`: nothing where no one is there, or they don't have what it asks of. */
-async function post(url: string, input: object, signal: AbortSignal): Promise<object | undefined> {
+/** What `url` answers to `input`: nothing where no one is there, or they don't know what it asks of. */
+async function post(url: string, input: object, signal: AbortSignal): Promise<CopyAnswer | undefined> {
     let response: Response;
     try {
         response = await fetch(url, {
@@ -133,8 +186,8 @@ async function post(url: string, input: object, signal: AbortSignal): Promise<ob
         if (signal.aborted) throw error;
         return undefined;
     }
-    const answer = (await response.json()) as object;
-    if (response.ok) return answer;
     if (response.status === 404) return undefined;
-    throw new ToolError("refused", (answer as { message?: string }).message ?? `HTTP ${response.status}`);
+    const said = (await response.json()) as object;
+    if (response.ok) return said as CopyAnswer;
+    throw new ToolError("refused", (said as { message?: string }).message ?? `HTTP ${response.status}`);
 }

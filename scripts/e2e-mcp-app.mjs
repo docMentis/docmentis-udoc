@@ -13,7 +13,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { extname, join } from "node:path";
+import { basename, extname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 import { build } from "esbuild";
@@ -62,6 +62,7 @@ const asSpec = () =>
     "img-src 'self' data:; connect-src 'none'";
 
 const directory = await mkdtemp(join(tmpdir(), "udoc-e2e-mcp-app-"));
+const file = (name) => join(directory, name);
 /** A client that shows MCP Apps, and the server it starts. */
 async function connect() {
     const client = new Client(
@@ -76,7 +77,8 @@ async function connect() {
             command: process.execPath,
             args: [join(root, "packages/udoc-mcp/dist/server/main.js")],
             // Free usage, as most people run it, so the app isn't kept to pictures.
-            env: { PATH: process.env["PATH"] ?? "", UDOC_DOMAIN: domain },
+            // What it keeps of the documents shown goes with the suite, not among the user's own.
+            env: { PATH: process.env["PATH"] ?? "", UDOC_DOMAIN: domain, XDG_STATE_HOME: file("state") },
             stderr: "inherit",
         }),
     );
@@ -199,7 +201,7 @@ async function openClient(
     await page.waitForFunction("window.hostReady === true");
     let count = 0;
     /** Show the app with what `call` gave, as the client does beside a call's result. */
-    const show = async ({ result, args }, mode = "inline", { lets = false } = {}) => {
+    const show = async ({ result, args }, mode = "inline", { lets = false, adds = {}, refuses = false } = {}) => {
         const index = await page.evaluate(
             ([src, shown]) => window.mount(src, shown),
             [
@@ -208,6 +210,8 @@ async function openClient(
                     input: args,
                     result,
                     lets,
+                    adds,
+                    refuses,
                     allow: prompts && declares["openai/ui"]?.permissions.loopbackNetwork ? "loopback-network" : "",
                     context: {
                         theme,
@@ -236,6 +240,23 @@ async function openClient(
                 await frame.getByRole("option", { name: new RegExp(`^${name}`) }).click();
             },
             save: frame.locator("#save"),
+            downloads: frame.locator("#download"),
+            /** Resolves with whether the person can edit the document. */
+            edits: () => until(() => frame.getByRole("button", { name: /^Editor Mode/ }).count()),
+            /** How many switches there are to the mode that edits: none for one to watch. */
+            modes: () => frame.getByRole("button", { name: /^Editor Mode/ }).count(),
+            /** Choose Download in the editor's menu, as the person does. */
+            download: async () => {
+                await frame.getByRole("button", { name: "Menu", exact: true }).click();
+                await frame.getByRole("menuitem", { name: "Download" }).click();
+            },
+            /** The files the client has been given for the person, by name. */
+            files: async () =>
+                (await app.said()).files.map(({ uri, mimeType, blob }) => ({
+                    name: uri.replace("file:///", ""),
+                    mimeType,
+                    bytes: Buffer.from(blob, "base64"),
+                })),
             said: () => page.evaluate((i) => window.said(i), index),
             /** How much of what shows is of color `[r, g, b]`, give or take the edges, from 0 to 1. */
             colored: async (color) => {
@@ -247,6 +268,16 @@ async function openClient(
             },
         };
         return app;
+    };
+    /**
+     * Open the file at `path` with the app, as ChatGPT does from the file's card
+     * in the chat: the call that shows the app doesn't say where the file is, and
+     * each the app makes does.
+     */
+    const openCard = async (path) => {
+        const args = { file: { name: basename(path), resourceUri: "codex-resource://file" } };
+        const result = await asks.callTool({ name: "view_file", arguments: args });
+        return show({ result, args }, "fullscreen", { adds: { "openai/resource": { path } } });
     };
     /**
      * Double-click in `app`, `across` of the way across it and further down
@@ -300,7 +331,7 @@ async function openClient(
         }
         answer(allowed);
     };
-    return { page, show, selectWord, chat, problems, asked, allow, close: () => context.close() };
+    return { page, show, openCard, selectWord, chat, problems, asked, allow, close: () => context.close() };
 }
 
 /** A PNG of `side` pixels square, all `[r, g, b]`. */
@@ -324,12 +355,12 @@ function square(side, [r, g, b]) {
 }
 
 const RED = [220, 20, 60];
-const file = (name) => join(directory, name);
 await writeFile(file("red.png"), square(40, RED));
 
 const CHANGED = "Its file has been changed by something else since it was opened.";
-const ALLOW = "To edit here, allow access to this device.";
 const NO_FILE = "It has no file yet. Ask in the chat to save it, and say where.";
+const ALLOW = "To edit here, allow access to this device.";
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 /** The suite's parts, each in a window of its own. */
 const PARTS = {
@@ -349,12 +380,13 @@ const PARTS = {
         const ui = await openClient(asClaude, { asks, declares });
         const app = await ui.show(deck);
         check("the view opens the document, which its own copy hasn't", await app.live());
-        check("for the person to edit", await until(() => app.save.isVisible()));
+        check("for the person to edit", await app.edits());
         check("with the server's engine", ui.asked.size === 0, [...ui.asked].join(", "));
         const last = await edit(deck.document, "create_slide", { layout: "Blank" });
         check("it goes to the agent's edit", await app.tells(new RegExp(`"id":"${last.id}","number":2`)));
         await call("save_document", { document: deck.document, path: file("copies.pptx") });
         await edit(deck.document, "delete_slides", { slides: [first.id] });
+        check("and follows the next", await app.tells(new RegExp(`"id":"${last.id}","number":1`)));
         check("there's an edit to save", await until(() => app.save.isEnabled()));
         await app.save.click();
         check("the person saves it", await app.notes("Saved"));
@@ -369,7 +401,7 @@ const PARTS = {
         const apart = await openClient(asClaude, { asks, declares, reaches: false });
         const watched = await apart.show(await call("show_document", { document: deck.document }));
         check("one that can't reach it opens the document too", await watched.live());
-        check("to watch", !(await watched.save.isVisible()));
+        check("to watch", (await watched.modes()) === 0 && !(await watched.save.isVisible()));
         const added = await edit(deck.document, "create_slide", { layout: "Blank" });
         check("and goes to the next edit", await watched.tells(new RegExp(`"id":"${added.id}","number":2`)));
 
@@ -378,6 +410,167 @@ const PARTS = {
         const problems = [...ui.problems, ...apart.problems];
         check("nothing went wrong in the page", problems.length === 0, problems.join(" | "));
         await Promise.all([ui.close(), apart.close(), asks.close(), agent.close()]);
+    },
+
+    "a file's card": async () => {
+        // As in ChatGPT's desktop app again: the app asks a copy of the server that isn't the agent's.
+        const [asks, agent] = [await connect(), await connect()];
+        const { tools } = await asks.listTools();
+        const { entrypoints } = tools.find(({ name }) => name === "view_file")._meta["openai/ui"];
+        check("the client is told which files the app opens", entrypoints[0].extensions.includes(".pptx"));
+        const call = calling(agent);
+        const edit = (document, tool, input) => call("edit_document", { document, tool, input });
+        const deck = await call("create_document", { format: "pptx" });
+        const first = await edit(deck.document, "create_slide", { layout: "Title and Content" });
+        await call("save_document", { document: deck.document, path: file("card.pptx") });
+
+        const { _meta: declares } = await readApp(asks);
+        const ui = await openClient(asClaude, { asks, declares });
+        const app = await ui.openCard(file("card.pptx"));
+        check("it opens the document the agent has open from the file", await app.live());
+        check("for the person to edit", await app.edits());
+        const second = await edit(deck.document, "create_slide", { layout: "Blank" });
+        check("which shows the agent's edits", await app.tells(new RegExp(`"id":"${second.id}","number":2`)));
+        await call("show_document", { document: deck.document });
+        await edit(deck.document, "delete_slides", { slides: [first.id] });
+        check("and still does once the agent shows it in the chat too", await app.tells(/"number":1\}/));
+        await app.shot("card");
+        await call("save_document", { document: deck.document });
+        await call("close_document", { document: deck.document });
+        check("until it's closed", await app.notes("Closed"));
+
+        const report = file("card.docx");
+        await writeFile(report, await readFile(join(SAMPLES, "docx/nasa-artemis-status-report.docx")));
+        const alone = await ui.openCard(report);
+        check("it opens a file the agent doesn't have open", await alone.live());
+        await alone.mode("Edit");
+        check("the person has a word selected", (await ui.selectWord(alone, 0.4, [0.15, 0.8])) !== undefined);
+        await ui.page.keyboard.type("Zebras", { delay: 40 });
+        await alone.shot("card-alone");
+        await alone.download();
+        check("they download it", await until(async () => (await alone.files()).length === 1));
+        await writeFile(file("card-copy.docx"), (await alone.files())[0].bytes);
+        const { document } = await call("open_document", { path: file("card-copy.docx"), briefing: false });
+        const input = { query: "Zebras" };
+        const { matches } = await call("read_document", { document, tool: "find_text", input });
+        check("with what they typed", matches.length === 1);
+
+        const none = await ui.openCard(file("none.pptx"));
+        const why = async () => /There is no file at /.test(await none.frame.locator("body").innerText());
+        check("a file that isn't there says so", await until(why));
+        await none.shot("card-none");
+        check("with the server's engine", ui.asked.size === 0, [...ui.asked].join(", "));
+        check("nothing uncaught in the page", ui.problems.length === 0, ui.problems.slice(0, 4).join(" | "));
+        await Promise.all([ui.close(), asks.close(), agent.close()]);
+    },
+
+    "an older chat": async () => {
+        // The client has started the server afresh since, and the chat's views are still there to come back to.
+        const before = await connect();
+        const past = calling(before);
+        const report = file("older.docx");
+        const original = await readFile(join(SAMPLES, "docx/nasa-artemis-status-report.docx"));
+        await writeFile(report, original);
+        const first = await past("open_document", { path: report, briefing: false });
+        const later = await past("show_document", { document: first.document });
+        const deck = await past("create_document", { format: "pptx" });
+        const slide = { tool: "create_slide", input: { layout: "Title and Content" } };
+        await past("edit_document", { document: deck.document, ...slide });
+        await past("save_document", { document: deck.document, path: file("older.pptx") });
+        const empty = await past("create_document", { format: "pptx" });
+        const draft = await past("create_document", { format: "pptx" });
+        await past("edit_document", { document: draft.document, ...slide });
+        await before.close();
+
+        const now = await connect();
+        const call = calling(now);
+        const { _meta: declares } = await readApp(now);
+        const ui = await openClient(asClaude, { asks: now, declares });
+        const app = await ui.show(later);
+        check("the view opens the file again", await app.live());
+        check("for the person to edit", await app.edits());
+        check("with nothing to save", await app.save.isDisabled());
+        await app.mode("Edit");
+        check("they have a word selected", (await ui.selectWord(app, 0.4, [0.15, 0.8])) !== undefined);
+        await ui.page.keyboard.type("Zebras", { delay: 40 });
+        check("they can save what they type", await until(() => app.save.isEnabled()));
+        const newest = await call("open_document", { path: report, briefing: false });
+        const finds = async (call, query = "Zebras") => {
+            const asked = { document: first.document, tool: "find_text", input: { query } };
+            return (await call("read_document", asked)).matches.length;
+        };
+        check("the agent has the same document", newest.document === first.document && (await finds(call)) === 1);
+        check("an earlier view leaves it to that one", await (await ui.show(first)).notes("Shown again below."));
+
+        const saved = await ui.show(deck);
+        check("a deck opens from where it was saved to", await saved.live());
+        check("by its name", (await saved.frame.locator("#name").textContent()) === "older.pptx");
+        const drafted = await ui.show(draft);
+        check("one that was never saved opens as it was left", await drafted.tells(/"page":1|"number":1/));
+        check("to save", await until(() => drafted.save.isEnabled()));
+        const none = await ui.show(empty);
+        const why = "This document was never saved to a file, so it can't be opened again.";
+        check("one with nothing in it says so", await none.notes(why));
+        check("nothing uncaught in the page", ui.problems.length === 0, ui.problems.slice(0, 4).join(" | "));
+        await Promise.all([ui.close(), now.close()]);
+        check("the file is as it was", original.equals(await readFile(report)));
+
+        // And again, with edits that were never saved.
+        const again = await connect();
+        const next = await openClient(asClaude, { asks: again, declares });
+        const left = await next.show(newest);
+        check("their edits are there once the server has started again", await left.live());
+        check("to save", await until(() => left.save.isEnabled()));
+        check("as the agent finds them, by the handle it had", (await finds(calling(again))) === 1);
+        await left.shot("older-chat");
+        await left.save.click();
+        check("they save them", await left.notes("Saved"));
+        check("to the file", !original.equals(await readFile(report)));
+        check(
+            "nothing uncaught in this page either",
+            next.problems.length === 0,
+            next.problems.slice(0, 4).join(" | "),
+        );
+        await Promise.all([next.close(), again.close()]);
+    },
+
+    "a server that goes": async () => {
+        // As in ChatGPT's desktop app, where the copy that has the document may end before the one its view asks.
+        const [asks, agent] = [await connect(), await connect()];
+        const { _meta: declares } = await readApp(asks);
+        const report = file("goes.docx");
+        await writeFile(report, await readFile(join(SAMPLES, "docx/nasa-artemis-status-report.docx")));
+        const shown = await calling(agent)("open_document", { path: report, briefing: false });
+        const ui = await openClient(asClaude, { asks, declares });
+        const app = await ui.show(shown);
+        check("the view opens the document", (await app.live()) && (await app.edits()));
+        await app.mode("Edit");
+        check("the person has a word selected", (await ui.selectWord(app, 0.4, [0.15, 0.8])) !== undefined);
+        await ui.page.keyboard.type("Zebras", { delay: 40 });
+        check("and types", await until(() => app.save.isEnabled()));
+        await sleep(500);
+        await agent.close();
+        // With no one to take it, for now.
+        await ui.page.keyboard.type(" graze", { delay: 40 });
+
+        const next = await connect();
+        const call = calling(next);
+        const finds = async (query) => {
+            const asked = { document: shown.document, tool: "find_text", input: { query } };
+            return (await call("read_document", asked)).matches.length;
+        };
+        check("another has the document", (await finds("Zebras")) === 1);
+        check("with what they typed as it went", await until(async () => (await finds("Zebras graze")) === 1));
+        check("in the view that was there", await until(() => app.save.isEnabled()));
+        await app.save.click();
+        check("which saves it", await app.notes("Saved"));
+        const { documents } = await call("list_documents", {});
+        check("in one copy, the view's or the agent's", documents.length <= 1);
+        const { unsavedChanges } = await call("open_document", { path: report, briefing: false });
+        check("as the agent knows", unsavedChanges === false);
+        await app.shot("server-goes");
+        check("nothing uncaught in the page", ui.problems.length === 0, ui.problems.slice(0, 4).join(" | "));
+        await Promise.all([ui.close(), asks.close(), next.close()]);
     },
 
     "a deck": async () => {
@@ -558,10 +751,10 @@ const PARTS = {
             const { matches, result } = await read("find_text", { query });
             return { count: matches.length, told: /The person has edited/.test(result.content.at(-1).text) };
         };
-        /** How many say it in the file, as another opening of it has it. */
-        const inFile = async (query) => {
-            const copy = file(`copy-${crc32(await readFile(path))}.docx`);
-            await writeFile(copy, await readFile(path));
+        /** How many say it in the file, or another, as another opening of it has it. */
+        const inFile = async (query, of = path) => {
+            const copy = file(`copy-${crc32(await readFile(of))}.docx`);
+            await writeFile(copy, await readFile(of));
             const other = await call("open_document", { path: copy, briefing: false });
             const input = { query };
             const { matches } = await call("read_document", { document: other.document, tool: "find_text", input });
@@ -570,6 +763,14 @@ const PARTS = {
         };
         check("the editor opens it", (await app.live()) && (await app.save.isVisible()));
         check("with nothing to save", await app.save.isDisabled());
+        await app.downloads.click();
+        check("the person can download it", await until(async () => (await app.files()).length === 1));
+        const [same] = await app.files();
+        check(
+            "under its name",
+            same.name === "status.docx" && same.mimeType === DOCX,
+            `${same.name}, ${same.mimeType}`,
+        );
         // Looked at, gone to and clicked in, it's as it was.
         await app.frame.locator("#stage").click();
         await sleep(500);
@@ -580,6 +781,7 @@ const PARTS = {
             !unsavedChanges && !personEdited && !told,
             JSON.stringify({ unsavedChanges, personEdited, told }),
         );
+
         check("and leaves nothing to save", await app.save.isDisabled());
 
         await app.mode("Edit");
@@ -589,8 +791,8 @@ const PARTS = {
         await app.shot("editing");
         const edited = await listed();
         check("the agent sees that they've edited it", edited.personEdited === true && edited.unsavedChanges);
-        const first = await finds("Zebras");
-        check("and finds what they typed", first.count === 1, JSON.stringify(first));
+        const typed = await finds("Zebras");
+        check("and finds what they typed", typed.count === 1, JSON.stringify(typed));
 
         await ui.page.keyboard.type(" graze", { delay: 40 });
         await sleep(500);
@@ -606,6 +808,13 @@ const PARTS = {
         );
         check("the file is as it was", original.equals(await readFile(path)));
 
+        await app.download();
+        check("they download it as it is now", await until(async () => (await app.files()).length === 2));
+        const copy = file("downloaded.docx");
+        await writeFile(copy, (await app.files())[1].bytes);
+        check("with their edits", (await inFile("Zebras graze here", copy)) === 1);
+        check("and the agent's", (await inFile("Apollo", copy)) > 0 && (await inFile(query, copy)) === 0);
+        check("which leaves the file as it was", original.equals(await readFile(path)));
         await app.save.click();
         check("they save it", await app.notes("Saved"));
         check("with nothing more to save", await until(() => app.save.isDisabled()));
@@ -646,12 +855,15 @@ const PARTS = {
 
         await call("close_document", { document });
         check("the document closed says so", await app.notes("Closed"));
-        check("and is there to read, from its file", (await app.live()) && !(await app.save.isVisible()));
-        check("not to edit", (await app.frame.getByRole("button", { name: /^Editor Mode/ }).count()) === 0);
+        check("with nothing to save it to", !(await app.save.isVisible()));
+        check("and is there to read, from its file, not to edit", (await app.live()) && (await app.modes()) === 0);
+        await app.downloads.click();
+        check("and to download", await until(async () => (await app.files()).length === 3));
+        check("as the file has it", (await app.files())[2].bytes.equals(await readFile(path)));
         check("nothing uncaught in the page", ui.problems.length === 0, ui.problems.slice(0, 4).join(" | "));
 
         const draft = await call("create_document", { format: "docx" });
-        const blank = await ui.show(draft);
+        const blank = await ui.show(draft, "inline", { refuses: true });
         check("a new document opens in it", await blank.live());
         await blank.mode("Edit");
         await blank.frame.locator("#stage").click({ position: { x: 200, y: 180 } });
@@ -660,9 +872,10 @@ const PARTS = {
         await until(() => blank.save.isEnabled());
         await blank.save.click();
         check("with no file, it says what to do", await blank.notes(NO_FILE));
-        await call("save_document", { document: draft.document, path: file("draft.docx") });
-        check("as the agent does", await until(() => blank.save.isDisabled()));
-        await call("close_document", { document: draft.document });
+        await blank.downloads.click();
+        check("one they say no to isn't downloaded", await blank.notes("Not downloaded"));
+        await blank.shot("not-downloaded");
+        await call("close_document", { document: draft.document, discard: true });
         await ui.close();
     },
 
@@ -724,8 +937,8 @@ const PARTS = {
         await writeFile(path, await readFile(join(SAMPLES, "docx/nasa-artemis-status-report.docx")));
         const report = await call("open_document", { path, briefing: false });
         const app = await ui.show(report);
-        check("it shows the document to watch", (await app.live()) && !(await app.save.isVisible()));
-        check("with no way to edit it", (await app.frame.getByRole("button", { name: /^Editor Mode/ }).count()) === 0);
+        check("it shows the document to watch", await app.live());
+        check("with no way to edit it", (await app.modes()) === 0);
         check("on an engine from jsDelivr", ui.asked.has("wasm/udoc_bg.wasm"));
         const { document } = report;
         const input = { query: "National Aeronautics" };
@@ -735,6 +948,18 @@ const PARTS = {
             edit(document, "find_and_replace_text", { query: input.query, replacement: "Zebras" }),
         );
         check(`and follows the agent's edits, to page ${page}`, await app.tells(new RegExp(`"page":${page}\\b`)));
+        await app.download();
+        check("the person can download it", await until(async () => (await app.files()).length === 1));
+        const [{ name, bytes }] = await app.files();
+        await writeFile(file("watched-copy.docx"), bytes);
+        const copy = await call("open_document", { path: file("watched-copy.docx"), briefing: false });
+        const found = await call("read_document", {
+            document: copy.document,
+            tool: "find_text",
+            input: { query: "Zebras" },
+        });
+        check("with the agent's edits", name === "watched.docx" && found.matches.length > 0);
+        await call("close_document", { document: copy.document });
         check("nothing uncaught in the page", ui.problems.length === 0, ui.problems.slice(0, 4).join(" | "));
         await ui.close();
         await call("close_document", { document, discard: true });
@@ -752,22 +977,21 @@ const PARTS = {
         await sleep(500);
         await app.shot("workbook");
         await call("save_document", { document: book.document, path: file("book.xlsx") });
-        check("what the agent saves leaves the person nothing to", await until(() => app.save.isDisabled()));
         await app.mode("Edit");
         await app.frame.locator("#stage").click({ position: { x: 200, y: 250 } });
         await sleep(300);
         await ui.page.keyboard.type("Zebras", { delay: 40 });
-        const before = await readFile(file("book.xlsx"));
-        await ui.page.keyboard.press("ControlOrMeta+s");
-        check(
-            "a save takes what's still being typed in a cell",
-            await until(async () => !before.equals(await readFile(file("book.xlsx")))),
-        );
+        await app.download();
+        check("the person downloads it", await until(async () => (await app.files()).length === 1));
+        const [{ name, bytes }] = await app.files();
+        await writeFile(file("book-copy.xlsx"), bytes);
+        const copy = await call("open_document", { path: file("book-copy.xlsx"), briefing: false });
         const input = { query: "Zebras" };
-        const { matches } = await call("read_document", { document: book.document, tool: "find_text", input });
+        const { matches } = await call("read_document", { document: copy.document, tool: "find_text", input });
         await app.shot("workbook-typed");
-        check("which the agent finds", matches.length === 1, JSON.stringify(matches));
-        check("and it's saved", (await app.notes("Saved")) && (await app.save.isDisabled()));
+        check("with what was still being typed in a cell", matches.length === 1, JSON.stringify(matches));
+        check("under its name", name === "book.xlsx", name);
+        await call("close_document", { document: copy.document });
         check("nothing uncaught in the page", ui.problems.length === 0, ui.problems.slice(0, 4).join(" | "));
         await ui.close();
     },

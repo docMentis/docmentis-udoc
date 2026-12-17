@@ -18,6 +18,7 @@ export const VIEW_TOOLS = {
     save: "view_save",
     page: "view_page",
     bytes: "view_bytes",
+    file: "view_file",
 } as const;
 
 /**
@@ -29,6 +30,15 @@ export interface ViewStamp {
     readonly document: string;
     readonly view: number;
 }
+
+/**
+ * The document of a file the person opens themselves, which a client shows in
+ * the app (ChatGPT's, from a file's card in the chat), as `view_file` gives it.
+ */
+export type ViewFile =
+    | ({ readonly status: "open" } & ViewStamp)
+    /** It didn't open, for `why`, as the person is told. */
+    | { readonly status: "failed"; readonly why: string };
 
 /**
  * Bytes on their way to the app: the first of them, base64, and where there
@@ -97,7 +107,10 @@ export type ViewOpened =
           readonly format?: string;
           readonly file: ViewBytes;
       }
-    | { readonly status: "gone" }
+    /** It was open no more, and its file is, as `document`: the view is now `view` of that. */
+    | ({ readonly status: "reopened" } & ViewStamp)
+    /** With `why`, as the person is told, where it didn't open again. */
+    | { readonly status: "gone"; readonly why?: string }
     | { readonly status: "superseded" };
 
 /** What has changed since the state a view has, as `view_changes` gives it once something has, or after a while. */
@@ -134,8 +147,12 @@ export type ViewSaved =
           readonly held: string;
       }
     | {
-          /** `no_path`, for a new document with no file yet; `file_changed`, by something else since it was opened. */
-          readonly status: "no_path" | "file_changed";
+          /**
+           * `no_path`, for a new document with no file yet; `file_changed`, by
+           * something else since it was opened; `unsaveable_format`, for a file
+           * of a type that's read and not written.
+           */
+          readonly status: "no_path" | "file_changed" | "unsaveable_format";
       }
     | { readonly status: ViewEnd };
 

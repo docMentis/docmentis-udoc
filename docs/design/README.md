@@ -171,8 +171,9 @@ the packages here call through — is documented with the engine, not here.
   together, and when each takes in the other's edits; proposed, the same
   remotely.
 - [Tools MCP App](tools-mcp-app.md) — the document shown in the chat as the
-  agent works on it: the editor, joined to the document for the person to edit
-  and save too, one view of a document at a time; the app-only tools it asks, a
+  agent works on it: the editor, joined to the document for the person to edit,
+  save and download too, one view of a document at a time, which goes on in a
+  chat come back to; a file's card in ChatGPT; the app-only tools it asks, a
   chunk at a time; what the person points at, told to the model; the pages as
   pictures first, and where the engine can't start; the sandboxes Claude
   Desktop, VS Code and ChatGPT were measured to give it, the one CSP
@@ -182,6 +183,11 @@ the packages here call through — is documented with the engine, not here.
   for a client that shows no apps: `show_document`'s link to the app's own page,
   served on loopback; what the agent does with it and how it learns what they
   point at; who can use the address, and for how long.
+- [Tools MCP Kept Documents](tools-mcp-kept-documents.md) — what outlasts the
+  server on a person's computer: the package of each document they were shown,
+  with every edit, saved or not, where, and for how long; a document opened
+  again under its handle, for a view in an older chat and for the agent; its
+  being open in one copy of the server at a time; what isn't kept.
 
 ### Examples
 

@@ -9,7 +9,9 @@ const AT_ONCE = 4;
 
 export class ServerLink {
     readonly #host: Pick<Host, "call">;
-    readonly #stamp: ViewStamp | undefined;
+    #stamp: ViewStamp | undefined;
+    /** Whether the document has been asked for yet. */
+    #asked = false;
 
     /** Calls through `host` about the document `stamp` names, or with none, a tab's own. */
     constructor(host: Pick<Host, "call">, stamp?: ViewStamp) {
@@ -17,9 +19,26 @@ export class ServerLink {
         this.#stamp = stamp && { document: stamp.document, view: stamp.view };
     }
 
-    /** The document: where to join it, or `packed`, whole, for a view that can't. */
-    open(packed = false): Promise<ViewOpened> {
-        return this.#call(VIEW_TOOLS.open, { ...this.#stamp, packed });
+    /** The handle of the document: none for a tab's own. */
+    get document(): string {
+        return this.#stamp?.document ?? "";
+    }
+
+    /**
+     * The document: where to join it, or `packed`, whole, for a view that can't.
+     * One that's open no more is opened again as it was left. Where it's closed,
+     * or nothing of it is kept, it's opened from its file the first time, and
+     * where that's open already as another document, this is about that one from
+     * then on. Later, the view has the document as it was, with what the person
+     * did there, and its file may have less.
+     */
+    async open(packed = false): Promise<Exclude<ViewOpened, { status: "reopened" }>> {
+        const reopen = !this.#asked;
+        this.#asked = true;
+        const opened = await this.#call<ViewOpened>(VIEW_TOOLS.open, { ...this.#stamp, packed, reopen });
+        if (opened.status !== "reopened") return opened;
+        this.#stamp = { document: opened.document, view: opened.view };
+        return this.open(packed);
     }
 
     /** Save the document to its file, over one something else has changed since only with `overwrite`. */

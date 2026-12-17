@@ -85,7 +85,9 @@ Each type of document has tools of its own, over a hundred for a Word document o
 
 A client that shows MCP Apps shows you the document in the docMentis Editor as the agent opens or creates it. The view goes to each edit. Scroll or click in it and it stays where you are, with a button that takes you to the last edit. What you select there is told to the agent, so you can ask it to "make this shorter".
 
-To edit the document yourself, switch the view from View to Edit, or to Review to have your changes tracked. You and the agent can both edit at once, each of you undoes only your own edits, and the agent is told that you've made some. **Save**, Ctrl+S, or Cmd+S on a Mac writes the document to its file, your edits and the agent's. A new document has no file yet, so ask the agent to save it first.
+To edit the document yourself, switch the view from View to Edit, or to Review to have your changes tracked. You and the agent can both edit at once, each of you undoes only your own edits, and the agent is told that you've made some. **Save**, Ctrl+S, or Cmd+S on a Mac writes the document to its file, your edits and the agent's. Nothing is written to your file until you or the agent saves. A new document has no file yet, so ask the agent to save it first. **Download** gives you a copy, and leaves the file as it is.
+
+Edits you haven't saved aren't lost when the client closes. Come back to the chat later, and the view opens the document as you left it, and the agent can go on with it, or save it. [Your files](#your-files) says where those edits are kept.
 
 For you to edit in the client, the view has to reach the server on your computer, which Claude Desktop lets it do. Where your client or its browser doesn't, as Chrome doesn't by default, the view follows the agent's edits for you to watch. Where it can't run the engine either, you see the pages as pictures.
 
@@ -105,7 +107,19 @@ The server reads and writes files as you, anywhere you can. It's careful with th
 - It doesn't close a document with unsaved edits unless the agent says to discard them.
 - A save that fails halfway leaves the file as it was.
 
-Documents are opened on your computer and never uploaded to docMentis. While one is open, the server keeps a copy of it in a temporary folder only you can read, which it deletes as it ends. A document opened with a password is there without it. [The view](#the-view), in your client or your browser, gets the document from an address only your computer can reach, with a secret in it that's new each time. What the agent reads of one, its text and its pictures, goes to the model your client uses, as anything in the conversation does. So does what you select in the view, and which page you're on. The agent knows you there by the user name you're signed in to your computer with.
+Documents are opened on your computer and never uploaded to docMentis. While one is open, the server keeps a copy of it, with every edit, in a folder only you can read:
+
+| System  | Folder                                    |
+| ------- | ----------------------------------------- |
+| macOS   | `~/Library/Application Support/docMentis` |
+| Windows | `%LOCALAPPDATA%\docMentis`                |
+| Linux   | `~/.local/state/docMentis`                |
+
+The copy is deleted when the document is closed, or when the server ends and the file has every edit. One you've seen in the view that has unsaved edits stays, for up to a year, so that you can come back to it. To clear them all, close your client and delete the folder.
+
+Two kinds of unsaved edits aren't there later. A file opened with a password is kept in a temporary folder instead, without the password, and is deleted as the server ends, so save it before you close the client. And an update of this server may not be able to open a copy an earlier version kept, as the format it's in is still in beta, so save what matters before you update.
+
+[The view](#the-view), in your client or your browser, gets the document from an address only your computer can reach, with a secret in it that's new each time. What the agent reads of one, its text and its pictures, goes to the model your client uses, as anything in the conversation does. So does what you select in the view, and which page you're on. The agent knows you there by the user name you're signed in to your computer with.
 
 ## Licensing
 

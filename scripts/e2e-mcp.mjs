@@ -16,6 +16,9 @@ const { resolve } = createRequire(join(root, "packages/udoc-mcp/package.json"));
 const { Client } = await import(pathToFileURL(resolve("@modelcontextprotocol/client")));
 const { StdioClientTransport } = await import(pathToFileURL(resolve("@modelcontextprotocol/client/stdio")));
 
+/** What the server keeps of the documents goes with the suite, not among the user's own. */
+const state = await mkdtemp(join(tmpdir(), "udoc-e2e-mcp-state-"));
+
 /** A client with a server of its own, whose process ends as it closes. */
 async function start(mode) {
     const client = new Client(
@@ -29,6 +32,7 @@ async function start(mode) {
             env: {
                 PATH: process.env["PATH"] ?? "",
                 UDOC_DOMAIN: domain,
+                XDG_STATE_HOME: state,
                 ...(license ? { UDOC_LICENSE: license, UDOC_DISABLE_TELEMETRY: "1" } : {}),
             },
             stderr: "inherit",
@@ -199,4 +203,5 @@ for (const [version, mode] of [
     }
 }
 
+await rm(state, { recursive: true, force: true });
 finish();

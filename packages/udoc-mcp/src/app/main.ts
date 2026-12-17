@@ -4,7 +4,7 @@
 //
 // Its first page shows at once as a picture the server renders, while the
 // engine starts under it; then the document itself, in the docMentis editor,
-// for the person to edit and save beside the agent. While their browser asks
+// for the person to edit beside the agent, save and download. While their browser asks
 // them whether the app may reach the server that shares it, the pictures follow
 // the agent; where it may not, they watch the document itself; and where the
 // sandbox can't run the engine, the pictures stay.
@@ -37,6 +37,9 @@ const SAVED = "Saved";
 const SAVE_AGAIN_MS = 250;
 const SAVES = 12;
 
+/** What the person is told where they don't have the file they asked for: they may have said no to it themselves. */
+const NOT_DOWNLOADED = "Not downloaded";
+
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const bar = element("bar");
 const note = element("note");
@@ -44,6 +47,7 @@ const progress = element<HTMLProgressElement>("progress");
 const stage = element("stage");
 const toEdit = element<HTMLButtonElement>("edit");
 const saveButton = element<HTMLButtonElement>("save");
+const downloadButton = element<HTMLButtonElement>("download");
 const expand = element<HTMLButtonElement>("expand");
 
 /** What this is in: the server marks the page it serves a tab, with where its engine is. */
@@ -58,7 +62,6 @@ let pictures: PictureView | undefined;
 let pictured: Promise<void> | undefined;
 let live: LiveView | undefined;
 let name = "";
-let handle = "";
 /** Whether the view goes to each edit: until the person goes somewhere themselves. */
 let following = true;
 let lastEdit: ViewPlace | undefined;
@@ -73,6 +76,7 @@ let editedHere = false;
 let saving = false;
 /** Whether the next save is over a file something else has changed, which the person has been told. */
 let overwriting = false;
+let downloading = false;
 
 expand.addEventListener("click", () => host.expand());
 toEdit.addEventListener("click", () => {
@@ -81,6 +85,7 @@ toEdit.addEventListener("click", () => {
     if (lastEdit) void goTo(lastEdit);
 });
 saveButton.addEventListener("click", () => void save());
+downloadButton.addEventListener("click", () => void downloadFrom(live));
 window.addEventListener(
     "keydown",
     (event) => {
@@ -112,7 +117,6 @@ layOut();
 
 /** Show the document `stamp` names, or a tab's own, and follow it until there's no more to. */
 async function run(stamp?: ViewStamp): Promise<void> {
-    handle = stamp?.document ?? "";
     link = new ServerLink(host, stamp);
     progress.hidden = false;
     await onScreen();
@@ -129,7 +133,8 @@ async function run(stamp?: ViewStamp): Promise<void> {
 /** Show the document as it is now. Resolves with the state of it shown, or nothing where it won't change. */
 async function show(link: ServerLink, packed = false): Promise<number | undefined> {
     const opened = await link.open(packed);
-    if (opened.status === "gone" || opened.status === "superseded") return void ending(opened.status);
+    if (opened.status === "superseded") return void ending("superseded");
+    if (opened.status === "gone") return void (opened.why === undefined ? ending("gone") : end(opened.why));
     rename(opened.name);
     if (opened.status === "closed") {
         const { name: filename, format, file } = opened;
@@ -219,15 +224,16 @@ async function openLive(open: (live: LiveView) => Promise<unknown>, remote?: Vie
         ...(remote ? { remote } : {}),
         ...(from !== undefined ? { engine: from } : {}),
         ...(host.openLink ? { onLink: (url: string) => host.openLink!(url) } : {}),
+        ...(host.downloads ? { onDownload: download } : {}),
         onAttention: attend,
         onEdit: () => {
             editedHere = true;
-            offerSave();
+            offerFile();
         },
     });
     await open(live);
     element("viewer").dataset["ready"] = "";
-    offerSave();
+    offerFile();
     pictures?.destroy();
     pictures = undefined;
     attend();
@@ -260,6 +266,11 @@ async function follow(link: ServerLink, change: number | undefined): Promise<voi
             progress.hidden = false;
             change = await show(link);
             progress.hidden = true;
+            continue;
+        }
+        if (changes.status === "gone") {
+            // What had it has gone, and it may be kept: it opens again as it was left, with what the person did since.
+            change = await show(link);
             continue;
         }
         if (changes.status !== "open") {
@@ -308,12 +319,14 @@ async function goTo(place: ViewPlace): Promise<void> {
     }
 }
 
-/** Offer to save the document, where the person can edit it, while it has anything to save. */
-function offerSave(): void {
+/** Offer to save the document, where the person can edit it, while it has anything to save; and to download it. */
+function offerFile(): void {
     const any = unsaved || editedHere;
     saveButton.hidden = ended || !live?.shared;
     saveButton.disabled = saving || !any;
     saveButton.textContent = overwriting ? "Replace the file" : "Save";
+    downloadButton.hidden = ended || !live || !host.downloads;
+    downloadButton.disabled = downloading;
     if (any && note.textContent === SAVED) note.textContent = "";
 }
 
@@ -329,7 +342,7 @@ async function heardSaved(saved: string | undefined): Promise<void> {
             if (note.textContent !== SAVED) note.textContent = "";
         }
     }
-    offerSave();
+    offerFile();
 }
 
 /** Save the document to its file, with every edit the person has made by now. */
@@ -340,7 +353,7 @@ async function save(): Promise<void> {
         await live.finishTyping();
         if (!(unsaved || editedHere)) return;
         note.textContent = "Saving…";
-        offerSave();
+        offerFile();
         note.textContent = await saved(link, live);
     } catch (error) {
         console.error("[docMentis]", error);
@@ -348,7 +361,7 @@ async function save(): Promise<void> {
         note.textContent = "Not saved. Try again.";
     } finally {
         saving = false;
-        offerSave();
+        offerFile();
     }
 }
 
@@ -368,6 +381,9 @@ async function saved(link: ServerLink, live: LiveView): Promise<string> {
             case "no_path":
                 editedHere = true;
                 return "It has no file yet. Ask in the chat to save it, and say where.";
+            case "unsaveable_format":
+                editedHere = true;
+                return "A file of this type can't be saved. Ask in the chat to save it as another.";
             case "file_changed":
                 editedHere = overwriting = true;
                 return "Its file has been changed by something else since it was opened.";
@@ -384,6 +400,29 @@ async function saved(link: ServerLink, live: LiveView): Promise<string> {
     }
 }
 
+/** Have `live` give the person the document as a file, which takes as long as they're asked about it. */
+async function downloadFrom(live: LiveView | undefined): Promise<void> {
+    downloading = true;
+    offerFile();
+    try {
+        await live?.download();
+    } catch (error) {
+        console.error("[docMentis]", error);
+        note.textContent = NOT_DOWNLOADED;
+    } finally {
+        downloading = false;
+        offerFile();
+    }
+}
+
+/** Give the person `file`, the document as it is, under the name it has now, which a document joined to lacks. */
+async function download(file: File): Promise<void> {
+    const extension = /\.[^.]+$/.exec(file.name)?.[0] ?? "";
+    const named = name.replace(/\.[^.]+$/, "") + extension;
+    if (!(await host.download(new File([file], named, { type: file.type })))) note.textContent = NOT_DOWNLOADED;
+    else if (note.textContent === NOT_DOWNLOADED) note.textContent = "";
+}
+
 /** Say why the view follows the document no more. What it shows stays, but where a newer view shows it. */
 function ending(why: ViewEnd): void {
     if (why === "superseded") {
@@ -392,7 +431,11 @@ function ending(why: ViewEnd): void {
         host.leave();
     } else if (!live && !pictures) end("This document isn't open any more. Ask to see it, and it opens again.");
     else {
-        if (live?.shared) live.stop();
+        if (live?.shared) {
+            live.stop();
+            // With the server that had it goes the copy to download.
+            downloadButton.hidden = true;
+        }
         saveButton.hidden = true;
         note.textContent = why === "gone" ? "No longer open" : "Closed";
     }
@@ -404,6 +447,7 @@ function end(why: string): void {
     note.textContent = why;
     toEdit.hidden = true;
     saveButton.hidden = true;
+    downloadButton.hidden = true;
     progress.hidden = true;
     stage.hidden = true;
     live?.destroy();
@@ -437,7 +481,7 @@ function attend(): void {
             const attention = await live?.attention();
             if (!attention || ended) return;
             await host.tell?.(
-                `In docMentis's view of ${name} (\`${handle}\`), this is where the person is, and where it says, ` +
+                `In docMentis's view of ${name} (\`${link?.document}\`), this is where the person is, and where it says, ` +
                     "what they've selected, which is what they mean by `this` or `here`. Its ids, numbers and " +
                     `offsets are those the document's tools take: ${JSON.stringify(attention)}`,
             );

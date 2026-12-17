@@ -10,8 +10,8 @@ headless Chrome, with a real MCP client and the real server.
 ## The same page
 
 A link opens the page the [app](tools-mcp-app.md) is, `dist/app.html`: the
-editor, joined to the document's collaboration, with the same Save, the same
-following of the agent's edits and the same end when the document is closed.
+editor, joined to the document's collaboration, with the same Save and Download,
+the same following of the agent's edits and the same end when the document is closed.
 The server marks the page it serves with `data-tab`, and the page picks its
 host by that (`src/app/host.ts`):
 
@@ -55,8 +55,9 @@ it and save it to its file, so:
 - **Each document has its own secret**, 128 random bits, made when the link is
   first asked for. It isn't the secret udoc-server's own URLs hold, though the
   page of an open document is told that one, to join it.
-- **It ends with the document.** The link then answers `404`, with a page that
-  says to ask for it again. A tab that's open may go on asking for a minute, to
+- **It ends with the document**, and with the server, though the document and its
+  edits are [kept](tools-mcp-kept-documents.md): asked for again, it has another
+  link. The old one answers `404`, with a page that says to ask. A tab that's open may go on asking for a minute, to
   show the file as it was saved.
 - **It stays on the computer.** The server listens on loopback alone, so the
   link is no use to an agent run on another machine than the person's browser,

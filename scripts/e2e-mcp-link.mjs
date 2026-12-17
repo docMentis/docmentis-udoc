@@ -5,7 +5,7 @@
 //
 // The browser is the machine's Chrome, as scripts/headless.mjs says, or else
 // Playwright's Chromium.
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -44,7 +44,8 @@ async function connect() {
             command: process.execPath,
             args: [join(root, "packages/udoc-mcp/dist/server/main.js")],
             // Free usage, as most people run it, so the page isn't kept to pictures.
-            env: { PATH: process.env["PATH"] ?? "", UDOC_DOMAIN: domain },
+            // What it keeps of the documents shown goes with the suite, not among the user's own.
+            env: { PATH: process.env["PATH"] ?? "", UDOC_DOMAIN: domain, XDG_STATE_HOME: join(directory, "state") },
             stderr: "inherit",
         }),
     );
@@ -92,7 +93,6 @@ async function openLink(url) {
         notes: (text) => until(async () => (await page.locator("#note").textContent()) === text),
         /** Resolves with whether it's on page `number`, in about six seconds. */
         isOn: (number) => until(async () => (await page.getByLabel("Page number").inputValue()) === String(number)),
-        save: page.locator("#save"),
         modes: page.getByRole("button", { name: /^Editor Mode/ }),
         edit: async () => {
             await page.getByRole("button", { name: /^Editor Mode/ }).click();
@@ -121,7 +121,7 @@ const PARTS = {
         const tab = await openLink(shown.url);
         check("which opens the document in the browser", await tab.live());
         check("under its name", (await tab.page.title()) === "status.docx");
-        check("with nothing to save", (await tab.save.isVisible()) && (await tab.save.isDisabled()));
+        check("for the person to edit", await until(() => tab.modes.count()));
         await tab.shot("word");
 
         const { matches } = await read(document, "find_text", { query: "Artemis" });
@@ -129,7 +129,6 @@ const PARTS = {
         const { at, start, end, page } = matches.findLast((match) => match.page < matches.at(-1).page);
         await edit(document, "replace_text", { at, start, end, paragraphs: [{ text: "ARTEMIS" }] });
         check(`it goes to the page the agent edits, ${page}`, await tab.isOn(page));
-        check("and has the edit to save", await until(() => tab.save.isEnabled()));
 
         const again = await call("show_document", { document, page: 1 });
         check("the link stays the same", again.url === shown.url);
@@ -163,12 +162,19 @@ const PARTS = {
         check("it goes where the agent shows as they work in it", await tab.isOn(4));
 
         const before = await readFile(path);
-        await tab.save.click();
-        check("they save it", await tab.notes("Saved"));
-        check("to its file", !before.equals(await readFile(path)));
-        const { documents } = await call("list_documents", {});
-        check("which the agent knows", documents[0].unsavedChanges === false);
-        await tab.shot("word-saved");
+        const downloading = tab.page.waitForEvent("download");
+        await tab.page.getByRole("button", { name: "Menu", exact: true }).click();
+        await tab.shot("word-menu");
+        await tab.page.getByRole("menuitem", { name: "Download" }).click();
+        const download = await downloading;
+        check("they download it, under its name", download.suggestedFilename() === "status.docx");
+        await download.saveAs(file("downloaded.docx"));
+        const copy = await call("open_document", { path: file("downloaded.docx"), briefing: false });
+        const found = await read(copy.document, "find_text", { query: "Zebra" });
+        check("with what they typed", found.matches.length === 1);
+        await call("close_document", { document: copy.document });
+        check("and the file is as it was", before.equals(await readFile(path)));
+        await call("save_document", { document });
 
         const second = await openLink(shown.url);
         check("the link opens in a second tab too", (await second.live()) && (await second.isOn(4)));
@@ -176,7 +182,7 @@ const PARTS = {
 
         await call("close_document", { document });
         check("the tab says the document is closed", await tab.notes("Closed"));
-        check("and shows its file, to read", (await tab.live()) && !(await tab.save.isVisible()));
+        check("and shows its file, to read", await tab.live());
         check("not to edit", (await tab.modes.count()) === 0);
         await tab.shot("word-closed");
         // What it needs of the web is its permit and the fonts the document names.
@@ -246,7 +252,7 @@ const PARTS = {
         const tab = await openLink((await call("show_document", { document })).url);
         check("the link opens it", await tab.live());
         await edit(document, "rotate_pages", { pages: [1] });
-        check("and the agent's edit reaches it", await until(() => tab.save.isEnabled()));
+        check("which the agent edits beside them", (await tab.modes.count()) === 1);
         check("nothing went wrong in the page", tab.problems.length === 0, tab.problems.slice(0, 4).join(" | "));
         await tab.close();
         await call("close_document", { document, discard: true });
@@ -259,7 +265,8 @@ const PARTS = {
         check("the link opens the document", await tab.live());
         await other.close();
         check("and says so once the server has ended", await tab.notes("No longer open"));
-        check("with nothing to save it to", !(await tab.save.isVisible()));
+        const kept = await readdir(join(directory, "state", "docMentis", "udoc-mcp", "packages"));
+        check("which keeps no package of a document nobody edited", kept.length === 0, kept);
         await tab.shot("ended");
         await tab.close();
     },

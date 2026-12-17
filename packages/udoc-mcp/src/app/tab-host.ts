@@ -13,8 +13,11 @@ const GONE: { readonly status: ViewEnd } = { status: "gone" };
 
 export class TabHost implements Host {
     readonly tab = true;
+    readonly downloads = true;
     readonly engine: string;
     readonly #dark = matchMedia("(prefers-color-scheme: dark)");
+    /** Whether the server has ended: another has another address. */
+    #ended = false;
 
     /** In the page the server serves a tab, which says it has the engine at the path `engine`. */
     constructor(engine: string) {
@@ -48,7 +51,7 @@ export class TabHost implements Host {
 
     /** The server's answer, or nothing where there's no server any more. */
     async #ask(name: string, body: string): Promise<Response | undefined> {
-        for (const pause of [...RETRIES_MS, undefined]) {
+        for (const pause of this.#ended ? [] : [...RETRIES_MS, undefined]) {
             try {
                 return await fetch(`${location.pathname}/${name}`, {
                     method: "POST",
@@ -60,6 +63,7 @@ export class TabHost implements Host {
                 if (pause !== undefined) await new Promise((resolve) => setTimeout(resolve, pause));
             }
         }
+        this.#ended = true;
         return undefined;
     }
 
@@ -70,6 +74,16 @@ export class TabHost implements Host {
     }
 
     expand(): void {}
+
+    download(file: File): Promise<boolean> {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(file);
+        link.download = file.name;
+        link.click();
+        // Once the click has started the download, not under it.
+        setTimeout(() => URL.revokeObjectURL(link.href));
+        return Promise.resolve(true);
+    }
 
     leave(): void {}
 }

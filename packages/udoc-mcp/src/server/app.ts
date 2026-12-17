@@ -5,12 +5,15 @@ import { readFile } from "node:fs/promises";
 
 import { CLIENT_CAPABILITIES_META_KEY } from "@modelcontextprotocol/server";
 import type { CallToolResult, McpServer, ServerContext } from "@modelcontextprotocol/server";
+import { ToolError, UDocError } from "@docmentis/udoc-node";
+import * as z from "zod";
 
-import { APP_URI, VIEW_META } from "../protocol.ts";
-import type { ViewStamp } from "../protocol.ts";
-import type { Copies } from "./copies.ts";
+import { APP_URI, VIEW_META, VIEW_TOOLS } from "../protocol.ts";
+import type { ViewFile, ViewOpened, ViewStamp } from "../protocol.ts";
 import { viewCalls } from "./view-calls.ts";
+import { PERSONS_OWN } from "./views.ts";
 import type { Views } from "./views.ts";
+import type { Found, Whereabouts } from "./whereabouts.ts";
 
 /** What an MCP App's page is served as, and what a client that shows them says it takes. */
 const APP_MIME_TYPE = "text/html;profile=mcp-app";
@@ -50,6 +53,27 @@ const cspFor = (origins: readonly string[]) => ({
  */
 const REACHES_LOOPBACK = { "openai/ui": { permissions: { loopbackNetwork: {} } } };
 
+/**
+ * The files the app opens for the person in place of ChatGPT's own preview, from
+ * a file's card in the chat (docs/design/tools-mcp-app.md): the documents of an
+ * office, not the pictures and the text it shows as well itself.
+ */
+const OPENS = [
+    ...[".docx", ".docm", ".dotx", ".dotm", ".doc", ".dot", ".rtf", ".odt", ".ott", ".fodt"],
+    ...[".pptx", ".pptm", ".potx", ".potm", ".ppsx", ".ppsm", ".ppt", ".pot", ".pps", ".odp", ".otp", ".fodp"],
+    ...[".xlsx", ".xlsm", ".xltx", ".xltm", ".xls", ".xlt", ".ods", ".ots", ".fods"],
+    ".pdf",
+];
+
+/** Where ChatGPT says which file the app is open on, in the `_meta` of each call the app makes. */
+const OPENED_FILE = "openai/resource";
+
+/** What the person is told of a file that takes a password. */
+const PASSWORD = "This file needs a password. Ask in the chat to open it, and give the password there.";
+
+/** What the person is told of a document that had no file, and nothing in it that was kept. */
+const NEVER_SAVED = "This document was never saved to a file, so it can't be opened again.";
+
 /** What a tool that shows a document says in its `_meta`, for a client to show the app with its result. */
 export const SHOWS_APP = {
     ui: { resourceUri: APP_URI },
@@ -83,8 +107,10 @@ export interface AppSource {
     readonly page?: () => Promise<string>;
     /** Where the documents are shared from, for the page to be let reach it. */
     readonly origins?: () => Promise<readonly string[]>;
-    /** The other copies of this server, one of which may have the document a view asks of. */
-    readonly copies?: Pick<Copies, "announce" | "ask">;
+    /** Lets the other copies of this server find this one, for a view of its document to. */
+    readonly announce?: () => Promise<void>;
+    /** Finds the document of each call. */
+    readonly whereabouts?: Whereabouts;
 }
 
 /** The app's page, as the build leaves it beside the server. */
@@ -97,7 +123,7 @@ export function registerApp(
     server: McpServer,
     registerTool: McpServer["registerTool"],
     views: Views,
-    { page = appPage, origins: shared, copies }: AppSource,
+    { page = appPage, origins: shared, announce, whereabouts }: AppSource & { whereabouts: Whereabouts },
 ): void {
     const { name, uri, ...listed } = APP_RESOURCE;
     server.registerResource(name, uri, listed, async () => {
@@ -123,6 +149,26 @@ export function registerApp(
         };
     });
 
+    registerTool(
+        VIEW_TOOLS.file,
+        {
+            // What ChatGPT calls the app, where the person chooses what opens a file.
+            title: "docMentis",
+            description: "Opens a file the person has chosen, in docMentis's own view of it.",
+            inputSchema: z.object({ file: z.object({ name: z.string(), resourceUri: z.string() }) }),
+            annotations: { readOnlyHint: true, openWorldHint: false },
+            _meta: {
+                ui: { resourceUri: APP_URI, visibility: ["app"] },
+                "openai/ui": { entrypoints: [{ type: "file", extensions: OPENS }] },
+            },
+        },
+        async (_file, { mcpReq: { _meta, signal } }: ServerContext) => {
+            const { path } = (_meta?.[OPENED_FILE] ?? {}) as { path?: unknown };
+            const opening = typeof path === "string" ? path : undefined;
+            return answer(await openedFile(views, whereabouts, announce, opening, signal));
+        },
+    );
+
     for (const { name, title, input, readOnly, run } of viewCalls(views)) {
         registerTool(
             name,
@@ -134,11 +180,75 @@ export function registerApp(
                 _meta: { ui: { visibility: ["app"] } },
             },
             (async (given: object, { mcpReq: { signal } }: ServerContext) => {
-                const elsewhere = views.knows(given) ? undefined : await copies?.ask(name, given, signal);
-                return answer(elsewhere ?? (await run(given as never, signal)));
+                const asked = given as { document?: string; id?: string };
+                const ask = () => whereabouts.ask(name, given, signal);
+                if (asked.document === undefined) {
+                    // The rest of some bytes is where the first of them came from.
+                    const elsewhere = (await views.knows(asked)) ? undefined : await ask();
+                    return answer(elsewhere?.answer ?? (await run(given as never, signal)));
+                }
+                const { document, reopen = false } = given as { document: string; reopen?: boolean };
+                if (name !== VIEW_TOOLS.open) {
+                    const { answer: elsewhere } = await whereabouts.find(document, ask);
+                    return answer(elsewhere ?? (await run(given as never, signal)));
+                }
+                return answer(
+                    await opened(
+                        () => whereabouts.find(document, ask, { again: reopen ? "file" : "kept", closed: reopen }),
+                        document,
+                        async () => (await run(given as never, signal)) as ViewOpened,
+                    ),
+                );
             }) as never,
         );
     }
+}
+
+/**
+ * What a view of `document` opens with, once `find` has found it, or opened it
+ * again: what `open` gives, where it's here.
+ */
+async function opened(find: () => Promise<Found>, document: string, open: () => Promise<ViewOpened>): Promise<object> {
+    let found: Found;
+    try {
+        found = await find();
+    } catch (error) {
+        const here = await open();
+        // Closed, its file may be there to read yet, if not to open.
+        return here.status === "gone" ? { ...here, why: whyNot(error) } : here;
+    }
+    if (found.answer) return found.answer;
+    // The document its file is open as already, in a view of the person's own.
+    if (found.here !== document) return { status: "reopened", document: found.here, view: PERSONS_OWN };
+    return open();
+}
+
+/** The document of the file at `path`: the one it's open as here or in another copy of this server, or else opened here. */
+async function openedFile(
+    views: Views,
+    whereabouts: Whereabouts,
+    announce: AppSource["announce"],
+    path: string | undefined,
+    signal: AbortSignal,
+): Promise<ViewFile> {
+    if (path === undefined) return { status: "failed", why: "This file can't be opened here." };
+    try {
+        const { answer } = await whereabouts.findFile(path, () => whereabouts.ask(VIEW_TOOLS.file, { path }, signal));
+        if (answer) return { status: "open", ...(answer as ViewStamp) };
+        // It's to be joined here, at an address the page may reach.
+        await announce?.();
+        return { status: "open", ...(await views.file(path)) };
+    } catch (error) {
+        return { status: "failed", why: whyNot(error) };
+    }
+}
+
+/** What the person is told of a document that didn't open for `error`, where that's the document's. */
+function whyNot(error: unknown): string {
+    if (!(error instanceof ToolError || error instanceof UDocError)) throw error;
+    if (error.code === "password") return PASSWORD;
+    if (error.code === "never_saved") return NEVER_SAVED;
+    return `It didn't open: ${error.message}`;
 }
 
 /** `value` as a call's result: for the app, which reads no text. */

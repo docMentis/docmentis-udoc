@@ -41,6 +41,10 @@ export interface Host {
     expand(): void;
     /** Open a link the person follows, where the page can't itself. */
     openLink?(url: string): void;
+    /** Whether a file reaches the person through {@link download}. */
+    readonly downloads: boolean;
+    /** Give the person `file` to keep, and resolve with whether they've taken it. */
+    download(file: File): Promise<boolean>;
     /** Tell the model where the person is, in place of what it was told before, where the host carries that. */
     tell?(text: string): Promise<void>;
     /** Ask to be taken down. */

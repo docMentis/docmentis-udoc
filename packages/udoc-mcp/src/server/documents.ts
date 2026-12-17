@@ -7,7 +7,8 @@
 // MCP has no session a server may keep a "current document" in: since its
 // 2026-07-28 revision, what spans calls is named by a handle the client
 // passes in each. So opening a document gives one, and everything else takes
-// it.
+// it. A document the person has been shown outlasts this process, handle and
+// all, until its file has everything that's in it (kept-documents.ts).
 //
 // An agent works on a person's files here, with no one to ask "replace it?".
 // So a save or an export never replaces a file it wasn't told to, a save back
@@ -18,12 +19,14 @@ import { randomBytes } from "node:crypto";
 import { chmod, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
+import process from "node:process";
 
 import { ToolError, UDocError } from "@docmentis/udoc-node";
 import type { ExportOptions, FileFormat, UDocNode, UDocSession, UDocType } from "@docmentis/udoc-node";
 import { savedFormat, signaturelessFormat } from "@docmentis/udoc-node/internal";
 
 import type { DocumentAddress, DocumentServer } from "./document-server.ts";
+import type { KeptDocument, KeptDocuments } from "./kept-documents.ts";
 import { placeOf } from "./place.ts";
 import type { Place } from "./place.ts";
 
@@ -41,6 +44,13 @@ export interface DocumentInfo {
     readonly unsavedChanges: boolean;
     /** The person has edited it since the agent last read it. */
     readonly personEdited?: true;
+    /** It has been opened again since the agent last worked on it, as this started afresh. */
+    readonly reopened?: true;
+}
+
+/** A document that's kept, and isn't open here, as the agent is told of it. */
+export interface OtherDocument extends Pick<DocumentInfo, "document" | "path"> {
+    readonly docType: UDocType;
 }
 
 /** What {@link Documents.open} gives. */
@@ -49,6 +59,12 @@ export interface Opened extends DocumentInfo {
     readonly alreadyOpen?: true;
     /** Its file has changed since it was opened, which an open one with edits of its own doesn't show. */
     readonly fileChangedSince?: true;
+}
+
+/** What a file may need to open. */
+interface OpenOptions {
+    readonly password?: string;
+    readonly delimiter?: string;
 }
 
 /** The formats {@link Documents.create} makes a document in, and the doc type of each. */
@@ -65,10 +81,15 @@ interface DocumentFile {
     readonly stamp: string;
 }
 
-/** What {@link Documents.call} gives: the tool's output, and whether the person has edited since the agent last read. */
+/**
+ * What {@link Documents.call} gives: the tool's output, whether the person has
+ * edited since the agent last read, and whether the document has been opened
+ * again since.
+ */
 export interface Called {
     readonly output: unknown;
     readonly personEdited: boolean;
+    readonly reopened: boolean;
 }
 
 /** A file that needs a password, and the one that opens it. */
@@ -95,12 +116,25 @@ interface OpenDocument {
     shared?: Promise<DocumentAddress | undefined>;
     /** Whether the session has taken in edits of the person's that the agent hasn't been told of. */
     personEdited: boolean;
+    /** Whether it has been opened again, which the agent hasn't been told. */
+    reopened: boolean;
+    /** The number of its latest view: none where nobody has been shown it. */
+    view?: number;
+    /** How often its edits had been kept (document-server.ts) when its file last had them all, for all that was known. */
+    savedEdits: number;
     /** How many times it has been edited, or its file become another: what a view of it follows. */
     change: number;
+    /** The {@link change} it was opened at: a view that names an earlier one is from before that. */
+    readonly first: number;
     /** Where the last edit of it was made, where the edit says, or where the agent has since pointed the person. */
     place?: Place;
     /** The {@link change} at which the agent pointed there, until it edits elsewhere. */
     pointed?: number;
+}
+
+/** The document a file opened as, and how. */
+interface OpenedFile extends Pick<Opened, "alreadyOpen" | "fileChangedSince"> {
+    readonly document: OpenDocument;
 }
 
 /** A document, as a view of it finds it. */
@@ -111,6 +145,7 @@ export type DocumentState =
           docType: UDocType;
           name: string;
           change: number;
+          first: number;
           place?: Place;
           pointed?: number;
       }
@@ -127,46 +162,175 @@ const USUAL_FORMAT: Readonly<Partial<Record<UDocType, FileFormat>>> = {
     portable: "pdf",
 };
 
+/** How many of the documents that are kept the agent is told of. */
+const OTHERS = 20;
+
 /** What a document with no file yet is called, by its doc type. */
 const NEW_NAME: Readonly<Partial<Record<UDocType, string>>> = {
     presentation: "New presentation",
     spreadsheet: "New workbook",
 };
 
+/** What a document is opened as, beside what's in it. */
+interface OpenedAs {
+    readonly file?: DocumentFile;
+    readonly protectedFile?: ProtectedFile;
+    /** What it was known by before, where it's opened again, and what it was then. */
+    readonly again?: Pick<OpenDocument, "handle" | "view">;
+    /** The state of it its file holds, where that isn't the one it opens in. */
+    readonly savedVersion?: string;
+}
+
+/** What {@link Documents} asks of the document server. */
+export type ServerOfDocuments = Pick<
+    DocumentServer,
+    "import" | "open" | "sync" | "delete" | "address" | "lasts" | "edits" | "remove"
+>;
+
 export class Documents {
-    readonly #server: Pick<DocumentServer, "import" | "open" | "sync" | "delete" | "address">;
+    readonly #server: ServerOfDocuments;
     readonly #engine: () => Promise<Pick<UDocNode, "open">>;
+    readonly #kept: KeptDocuments | undefined;
     readonly #open = new Map<string, OpenDocument>();
     /** The documents whose engine crashed, by handle, for the next call on one to say so. */
     readonly #crashed = new Map<string, string>();
     /** The documents closed, by handle, for a view that still shows one. */
     readonly #closed = new Map<string, Extract<DocumentState, { status: "closed" }>>();
     readonly #listeners = new Set<(handle: string) => void>();
+    /** The files being opened, by where they really are, for a file opened twice at once to be one document. */
+    readonly #opening = new Map<string, Promise<unknown>>();
 
     /**
      * `server` keeps the documents, and opens them. `engine` opens the files it
      * has no session on: one that needs a password, to save over, and a udoc
-     * package.
+     * package. `kept` is where those the person has been shown are kept past
+     * the end of this process: without it, they go with it.
      */
-    constructor(
-        server: Pick<DocumentServer, "import" | "open" | "sync" | "delete" | "address">,
-        engine: () => Promise<Pick<UDocNode, "open">>,
-    ) {
+    constructor(server: ServerOfDocuments, engine: () => Promise<Pick<UDocNode, "open">>, kept?: KeptDocuments) {
         this.#server = server;
         this.#engine = engine;
+        this.#kept = kept;
     }
 
     /** Open the file at `path`: the document already open from it, if there is one. */
-    async open(path: string, { password, delimiter }: { password?: string; delimiter?: string } = {}): Promise<Opened> {
+    async open(path: string, options: OpenOptions = {}): Promise<Opened> {
+        const { document, ...how } = await this.#openFile(path, options);
+        return { ...(how.alreadyOpen ? this.#told(document) : infoOf(document)), ...how };
+    }
+
+    /**
+     * Open the file at `path` for the person, as {@link open} does for the
+     * agent, which is still to be told of any edits of theirs: gives its handle.
+     */
+    async openShown(path: string): Promise<string> {
+        const { document } = await this.#openFile(path);
+        this.shown(document.handle);
+        return document.handle;
+    }
+
+    /**
+     * Open the document `handle` named before again, under the same handle: as
+     * it was left, where its package is kept, or with `file`, from its file.
+     * Gives the handle it's open under, which is another where its file is open
+     * already as that; or nothing, where nothing is kept of it to open. It's
+     * for no one else to have open meanwhile (whereabouts.ts).
+     */
+    async openAgain(handle: string, file: boolean): Promise<string | undefined> {
+        const kept = await this.#kept?.of(handle);
+        if (!kept) return undefined;
+        const again = { handle, ...(kept.view !== undefined ? { view: kept.view } : {}) };
+        if (kept.id !== undefined) {
+            const { id, savedVersion } = kept;
+            try {
+                const document = await this.#openKept(id, {
+                    again,
+                    ...(kept.file ? { file: kept.file } : {}),
+                    // With no file, it has nothing saved, whatever it opens as.
+                    savedVersion: savedVersion ?? "",
+                });
+                const now = kept.file && !hasUnsavedChanges(document) ? await fileAt(kept.file.path) : undefined;
+                if (!now || now.stamp === kept.file!.stamp) return handle;
+                // Nothing of its own to lose, and out of date.
+                await this.#end(document);
+            } catch (error) {
+                // What's left is its file.
+                if (!(error instanceof UDocError && error.code === "notFound")) throw error;
+            }
+        }
+        if (!file) return undefined;
+        if (!kept.file) throw new ToolError("never_saved", "This document was never saved to a file.");
+        return (await this.#openFile(kept.file.path, {}, again)).document.handle;
+    }
+
+    /** Whether {@link openAgain} has anything to open. */
+    async isKept(handle: string, file: boolean): Promise<boolean> {
+        const kept = await this.#kept?.of(handle);
+        return kept !== undefined && (file || kept.id !== undefined);
+    }
+
+    /**
+     * The document kept from the file at `path`, which may have edits that were
+     * never saved, and whether the file is still as it was then.
+     */
+    async keptFrom(path: string): Promise<{ document: string; current: boolean } | undefined> {
+        const file = await fileAt(absolutePath(path));
+        if (!file) return undefined;
+        const shown = (await this.#kept?.shown()) ?? [];
+        const [document, kept] = shown.find(([, { file: from }]) => from?.real === file.real) ?? [];
+        if (document === undefined || this.isOpen(document)) return undefined;
+        return { document, current: kept!.file!.stamp === file.stamp };
+    }
+
+    /** The documents the person has been shown that are kept, and aren't open here, the last of them first. */
+    async others(): Promise<OtherDocument[]> {
+        const shown = (await this.#kept?.shown()) ?? [];
+        return shown
+            .filter(([document]) => !this.isOpen(document))
+            .slice(0, OTHERS)
+            .map(([document, { file, docType }]) => ({ document, ...(file ? { path: file.path } : {}), docType }));
+    }
+
+    isOpen(handle: string): boolean {
+        return this.#open.has(handle);
+    }
+
+    /** Whether a document is open from the file at `path`. */
+    async hasFile(path: string): Promise<boolean> {
+        const file = await fileAt(absolutePath(path));
+        return file !== undefined && this.#from(file) !== undefined;
+    }
+
+    #from(file: DocumentFile): OpenDocument | undefined {
+        return [...this.#open.values()].find((document) => document.file?.real === file.real);
+    }
+
+    async #openFile(path: string, options: OpenOptions = {}, again?: OpenedAs["again"]): Promise<OpenedFile> {
         const absolute = absolutePath(path);
         const file = await fileAt(absolute);
         if (!file) throw new ToolError("no_file", `There is no file at ${absolute}.`);
-        const existing = [...this.#open.values()].find((document) => document.file?.real === file.real);
+        const { real } = file;
+        while (this.#opening.has(real)) await this.#opening.get(real)!.catch(() => {});
+        const opening = this.#openAt(absolute, file, options, again);
+        this.#opening.set(real, opening);
+        try {
+            return await opening;
+        } finally {
+            this.#opening.delete(real);
+        }
+    }
+
+    async #openAt(
+        absolute: string,
+        file: DocumentFile,
+        { password, delimiter }: OpenOptions,
+        again?: OpenedAs["again"],
+    ): Promise<OpenedFile> {
+        const existing = this.#from(file);
         if (existing) {
             await this.#receive(existing);
             const changed = existing.file!.stamp !== file.stamp;
             if (!changed || hasUnsavedChanges(existing)) {
-                return { ...this.#told(existing), alreadyOpen: true, ...(changed ? { fileChangedSince: true } : {}) };
+                return { document: existing, alreadyOpen: true, ...(changed ? { fileChangedSince: true } : {}) };
             }
             // Nothing of its own to lose, and out of date: open it afresh.
             await this.#end(existing);
@@ -192,7 +356,13 @@ export class Documents {
                 );
             });
         const protectedFile = password !== undefined ? { bytes, password } : undefined;
-        return infoOf(await this.#add(id, { file, ...(protectedFile ? { protectedFile } : {}) }));
+        return {
+            document: await this.#add(id, {
+                file,
+                ...(protectedFile ? { protectedFile } : {}),
+                ...(again ? { again } : {}),
+            }),
+        };
     }
 
     /** Open a new, blank document, which has no file until it's saved to one. */
@@ -233,26 +403,46 @@ export class Documents {
         return address;
     }
 
-    /** Whether the document `handle` names has edits its file doesn't, as far as the agent's session holds them. */
-    unsaved(handle: string): boolean {
-        const document = this.#open.get(handle);
-        return document !== undefined && hasUnsavedChanges(document);
-    }
-
     /** The document `handle` names, for a view of it. */
     state(handle: string): DocumentState {
         const document = this.#open.get(handle);
         if (!document) return this.#closed.get(handle) ?? { status: "gone" };
-        const { session, docType, change, place, pointed } = document;
+        const { session, docType, change, first, place, pointed } = document;
         return {
             status: "open",
             session,
             docType,
             name: nameOf(document),
             change,
+            first,
             ...(place ? { place } : {}),
             ...(pointed !== undefined ? { pointed } : {}),
         };
+    }
+
+    /** Whether the document `handle` names has edits its file doesn't, as far as the agent's session holds them. */
+    unsaved(handle: string): boolean {
+        const document = this.#open.get(handle);
+        return document !== undefined && hasUnsavedChanges(document);
+    }
+
+    /**
+     * Take in that the person has been shown the document, in view `view` of it
+     * where it's numbered: so it's kept from here on, with every edit.
+     */
+    shown(handle: string, view = 0): void {
+        const document = this.#get(handle);
+        const before = document.view;
+        document.view = Math.max(view, before ?? 0);
+        if (document.view === before) return;
+        this.#keep(document);
+        // What the agent did before anyone looked.
+        if (before === undefined && document.change > document.first) void this.#sendOn(document);
+    }
+
+    /** The number of the latest view of the document `handle` names: none where it isn't open, or nobody was shown it. */
+    viewOf(handle: string): number | undefined {
+        return this.#open.get(handle)?.view;
     }
 
     /** Have the views of the document `handle` names go to `place`, wherever the person is in them. */
@@ -294,7 +484,14 @@ export class Documents {
             throw new ToolError("edits", `\`${name}\` edits the document: call it with edit_document.`);
         }
         if (tool.readOnly) await this.#receive(document);
-        else if (document.personEdited) {
+        else if (document.reopened) {
+            document.reopened = document.personEdited = false;
+            throw new ToolError(
+                "reopened",
+                "Nothing was changed: this document has been opened again since you last worked on it, as it was left, " +
+                    "and what you read then may have moved or gone. Read the part you mean to edit again, then call this.",
+            );
+        } else if (document.personEdited) {
             // Taken in as it was saved, say, so what the agent read has moved.
             document.personEdited = false;
             throw new ToolError(
@@ -335,9 +532,9 @@ export class Documents {
             }
             await this.#send(document);
         }
-        const { personEdited } = document;
-        document.personEdited = false;
-        return { output, personEdited };
+        const { personEdited, reopened } = document;
+        document.personEdited = document.reopened = false;
+        return { output, personEdited: personEdited && !reopened, reopened };
     }
 
     /** The tool `name` of the document `handle` names. */
@@ -356,8 +553,7 @@ export class Documents {
      * that has changed since it was read.
      */
     async save(handle: string, path?: string, overwrite = false): Promise<DocumentInfo> {
-        const document = await this.#save(handle, path, overwrite);
-        return this.#told(document);
+        return this.#told(await this.#save(handle, path, overwrite));
     }
 
     /**
@@ -401,10 +597,13 @@ export class Documents {
                 );
             }
         }
+        const edits = this.#server.edits(document.id);
         const { bytes, version } = await this.#savedAs(document, format);
         await write(absolute, bytes);
         document.file = (await fileAt(absolute))!;
         if (version !== undefined) document.savedVersion = version;
+        document.savedEdits = edits;
+        this.#keep(document);
         this.#change(document);
         return document;
     }
@@ -527,19 +726,29 @@ export class Documents {
 
     /** Take in what the person has edited, and send on what the agent has, where the document is shared. */
     async #receive(document: OpenDocument): Promise<void> {
-        if (!(await document.shared) || !(await this.#server.sync(document.session, document.id))) return;
-        if (await this.#refresh(document)) document.personEdited = true;
+        if (!(await document.shared)) return;
+        const edits = this.#server.edits(document.id);
+        if ((await this.#server.sync(document.session, document.id)) && (await this.#refresh(document))) {
+            document.personEdited = true;
+        }
+        // An editor that joins sends on what it has, which may be nothing new.
+        if (!hasUnsavedChanges(document)) document.savedEdits = edits;
     }
 
     /** Send the agent's edit on to the person's editor, and tell the views of it. */
     async #send(document: OpenDocument): Promise<void> {
+        if (document.view !== undefined || (await document.shared)) await this.#sendOn(document);
+        this.#change(document);
+    }
+
+    /** Have the document server keep what the agent has edited, which sends it on to the person's editor too. */
+    async #sendOn(document: OpenDocument): Promise<void> {
         try {
-            if (await document.shared) await this.#server.sync(document.session, document.id, { receive: false });
+            await this.#server.sync(document.session, document.id, { receive: false });
         } catch (error) {
             // The edit is made, which a failure would deny: it goes with the next.
             console.error("[udoc-mcp] an edit hasn't reached the person's view:", error);
         }
-        this.#change(document);
     }
 
     /** Ask the document for its state, for what moved it on with no answer that says so; answers whether it did move. */
@@ -551,11 +760,14 @@ export class Documents {
         return moved;
     }
 
-    /** The document as the agent is told of it, which tells it of the person's edits. */
+    /** The document as the agent is told of it, which tells it of the person's edits, and that it was opened again. */
     #told(document: OpenDocument): DocumentInfo {
-        const { personEdited } = document;
-        document.personEdited = false;
-        return { ...infoOf(document), ...(personEdited ? { personEdited } : {}) };
+        const { personEdited, reopened } = document;
+        document.personEdited = document.reopened = false;
+        return {
+            ...infoOf(document),
+            ...(reopened ? { reopened } : personEdited ? { personEdited } : {}),
+        };
     }
 
     async #shared({ id, session }: OpenDocument): Promise<DocumentAddress | undefined> {
@@ -587,50 +799,121 @@ export class Documents {
         }
     }
 
-    /** Open the document the server keeps as `id`, whose file is `file`, where it has one. */
-    async #add(id: string, from: { file?: DocumentFile; protectedFile?: ProtectedFile } = {}): Promise<OpenDocument> {
-        let session: UDocSession | undefined;
+    /** Open the document just imported as `id`, or else have the server keep it no more. */
+    async #add(id: string, as: OpenedAs = {}): Promise<OpenDocument> {
         try {
-            session = await this.#server.open(id);
-            return await this.#opened(id, session, from);
+            return await this.#openKept(id, as);
         } catch (error) {
-            await session?.close();
             await this.#forget(id);
             throw error;
         }
     }
 
-    async #opened(
-        id: string,
-        session: UDocSession,
-        from: { file?: DocumentFile; protectedFile?: ProtectedFile },
-    ): Promise<OpenDocument> {
+    /** Open the document the server keeps as `id`. */
+    async #openKept(id: string, as: OpenedAs): Promise<OpenDocument> {
+        const session = await this.#server.open(id);
+        try {
+            return await this.#opened(id, session, as);
+        } catch (error) {
+            await session.close();
+            throw error;
+        }
+    }
+
+    async #opened(id: string, session: UDocSession, { again, savedVersion, ...from }: OpenedAs): Promise<OpenDocument> {
         const docType = session.docType!;
         const tools = new Map((await session.listTools()).map((tool) => [tool.name, tool]));
         // What it opened as, which any edit moves on from.
         const version = tools.has("get_editor_state")
             ? versionOf(await session.callTool("get_editor_state", {}))
             : undefined;
+        // Past every change of it before: none is made in under a millisecond.
+        const first = again ? Date.now() : 0;
         const document: OpenDocument = {
-            handle: `doc_${randomBytes(5).toString("hex")}`,
+            handle: again?.handle ?? `doc_${randomBytes(5).toString("hex")}`,
             id,
             session,
             docType,
             tools,
-            change: 0,
+            change: first,
+            first,
             personEdited: false,
+            reopened: again !== undefined,
+            savedEdits: this.#server.edits(id),
+            ...(again?.view !== undefined ? { view: again.view } : {}),
             ...from,
-            ...(version !== undefined ? { version, savedVersion: version } : {}),
+            ...(version !== undefined ? { version, savedVersion: savedVersion ?? version } : {}),
         };
-        this.#open.set(document.handle, document);
+        const { handle } = document;
+        this.#closed.delete(handle);
+        this.#crashed.delete(handle);
+        this.#open.set(handle, document);
+        this.#keep(document);
         void session.closed.then((reason) => {
             // Closed here, it's gone already: otherwise its engine went on its own.
-            if (!this.#open.delete(document.handle)) return;
-            this.#crashed.set(document.handle, reason.message);
-            this.#tell(document.handle);
-            void this.#forget(id);
+            if (this.#open.get(handle) !== document) return;
+            this.#open.delete(handle);
+            // With its package kept, it's there to open again.
+            const lasts = this.#keptOf(document).id !== undefined && document.view !== undefined;
+            if (!lasts) {
+                this.#crashed.set(handle, reason.message);
+                this.#keepFile(document);
+                void this.#forget(id);
+            }
+            this.#tell(handle);
         });
         return document;
+    }
+
+    /** Keep what there is of the document for it to be opened again. */
+    #keep(document: OpenDocument): void {
+        this.#kept?.keep(document.handle, this.#keptOf(document));
+    }
+
+    /** Keep which file the document was of, for a view of it in an older chat to open that again, and no more. */
+    #keepFile(document: OpenDocument): void {
+        const { handle, view } = document;
+        if (view !== undefined) this.#kept?.keep(handle, this.#keptOf(document, false));
+        else this.#kept?.drop(handle);
+    }
+
+    /** What's kept of the document, without its package where that isn't to last. */
+    #keptOf(
+        { id, docType, file, savedVersion, view }: OpenDocument,
+        lasts = this.#kept !== undefined && this.#server.lasts(id),
+    ): KeptDocument {
+        return {
+            ...(lasts ? { id } : {}),
+            docType,
+            ...(file ? { file } : {}),
+            // A new document's first state is no file's.
+            ...(file && savedVersion !== undefined ? { savedVersion } : {}),
+            ...(view !== undefined ? { view } : {}),
+            pid: process.pid,
+        };
+    }
+
+    /** Resolves once what the person has edited is taken in, for {@link leave} to know what each file lacks. */
+    async settle(): Promise<void> {
+        await Promise.allSettled([...this.#open.values()].map((document) => this.#receive(document)));
+    }
+
+    /**
+     * Leave the documents as this process ends, at once: each that the person
+     * was shown is kept as it is, where its file doesn't have all that's in it,
+     * for all that's known here; and the others go.
+     */
+    leave(): void {
+        for (const document of this.#open.values()) {
+            const { handle, id, view, savedEdits } = document;
+            const saved = !hasUnsavedChanges(document) && this.#server.edits(id) === savedEdits;
+            const stays = view !== undefined && !saved;
+            this.#kept?.end(
+                handle,
+                view !== undefined ? this.#keptOf(document, stays && this.#server.lasts(id)) : undefined,
+            );
+            if (!stays) this.#server.remove(id);
+        }
     }
 
     /** Have the server keep the document `id` no more, which ends the person's editor's connection to it. */
@@ -648,6 +931,7 @@ export class Documents {
             change,
         });
         this.#tell(handle);
+        this.#keepFile(document);
         await this.#forget(document.id);
         await document.session.close();
     }

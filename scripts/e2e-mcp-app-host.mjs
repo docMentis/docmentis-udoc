@@ -9,9 +9,11 @@ const apps = [];
 /**
  * Show the app at `src` with the result of a call, as `context` has it, taking
  * it away when it asks where the client `lets` it, with the permissions it may
- * ask the person for, `allow`; returns its number.
+ * ask the person for, `allow`, and what the client adds to the `_meta` of each
+ * of its calls, `adds`; returns its number. The person takes a file it gives
+ * them, unless they `refuse`.
  */
-window.mount = async (src, { input, result, context, lets, allow }) => {
+window.mount = async (src, { input, result, context, lets, allow, adds, refuses }) => {
     const frame = document.createElement("iframe");
     frame.sandbox = "allow-scripts allow-same-origin";
     frame.allow = allow;
@@ -20,17 +22,22 @@ window.mount = async (src, { input, result, context, lets, allow }) => {
     const bridge = new AppBridge(
         null,
         { name: "udoc-e2e", version: "1.0.0" },
-        { serverTools: {}, openLinks: {}, updateModelContext: { text: {} } },
+        { serverTools: {}, openLinks: {}, downloadFile: {}, updateModelContext: { text: {} } },
         { hostContext: context },
     );
-    const app = { frame, bridge, context: undefined, links: [] };
-    bridge.oncalltool = (params) => window.callTool(params);
+    const app = { frame, bridge, context: undefined, links: [], files: [] };
+    bridge.oncalltool = (params) => window.callTool({ ...params, _meta: { ...params._meta, ...adds } });
     bridge.onupdatemodelcontext = async ({ content }) => {
         app.context = content?.map(({ text }) => text).join("\n") ?? "";
         return {};
     };
     bridge.onopenlink = async ({ url }) => {
         app.links.push(url);
+        return {};
+    };
+    bridge.ondownloadfile = async ({ contents }) => {
+        if (refuses) return { isError: true };
+        app.files.push(...contents.map(({ resource }) => resource));
         return {};
     };
     bridge.onsizechange = ({ height }) => {
@@ -63,7 +70,10 @@ window.display = (index, mode) => {
     const { frame, bridge } = apps[index];
     const size =
         mode === "inline" ? { width: frame.clientWidth, maxHeight: 2000 } : { width: frame.clientWidth, height: 900 };
-    if (mode !== "inline") frame.style.height = "900px";
+    if (mode !== "inline") {
+        frame.style.height = "900px";
+        frame.scrollIntoView();
+    }
     bridge.setHostContext({ ...bridge.hostContext, displayMode: mode, containerDimensions: size });
     void bridge.sendHostContextChange({ displayMode: mode, containerDimensions: size });
 };
@@ -75,6 +85,7 @@ window.change = (index, context) => void apps[index].bridge.sendHostContextChang
 window.said = (index) => ({
     context: apps[index].context,
     links: apps[index].links,
+    files: apps[index].files,
     // Whether it has asked to go, and is still there.
     asked: apps[index].asked === true,
     there: apps[index].frame.isConnected,
