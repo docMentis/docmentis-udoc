@@ -285,16 +285,16 @@ async function workbook(Class, label) {
 /** What goes on paper is the document's, whichever view shows it. */
 async function paper(Class, label) {
     const ui = await Class.create(null);
-    const print = async () => {
+    const print = async (options) => {
         const printed = new Promise((resolve) => ui.on("document:printed", resolve));
-        await ui.print({ quality: "draft" });
+        await ui.print({ quality: "draft", ...options });
         return (await printed).pageCount;
     };
     const portrait = (page) => page.height > page.width;
     /** The pages of the PDF the document exports as. */
-    const pdf = async () => {
+    const pdf = async (options) => {
         const opened = await Class.create(null);
-        await opened.open(await ui.exportToBytes("pdf"), { filename: "printed.pdf" });
+        await opened.open(await ui.exportToBytes("pdf", options), { filename: "printed.pdf" });
         const exported = { pageCount: opened.pageCount, portrait: portrait(await opened.renderPage(0)) };
         opened.destroy();
         return exported;
@@ -327,13 +327,13 @@ async function paper(Class, label) {
         await ui.goToSheet(0);
         await ui.setSheetView("normal");
         expect(ui.pageCount === 1, `the grid has ${ui.pageCount} pages`);
-        const printed = await print();
+        const printed = await print({ sheets: [0] });
         expect(ui.sheetView === "normal" && ui.pageCount === 1, "printing the grid showed its paper");
         await ui.setSheetView("pageLayout");
         expect(ui.pageCount === printed, `shows ${ui.pageCount} pages, where ${printed} printed`);
-        expect((await print()) === printed, "printed other pages than the ones shown");
-        const { pageCount } = await pdf();
-        expect(pageCount >= printed, `the PDF has ${pageCount} pages, of the sheet's ${printed}`);
+        expect((await print({ sheets: [0] })) === printed, "printed other pages than the ones shown");
+        const { pageCount } = await pdf({ sheets: [0] });
+        expect(pageCount === printed, `the PDF has ${pageCount} pages, of the sheet's ${printed}`);
         const page = await ui.renderPage(0);
         expect(page.width < 2000 && page.height < 2000, `a page rendered ${page.width}x${page.height}`);
         const [{ rect }] = (await ui.getCellRects("B3")).rects;
@@ -342,6 +342,30 @@ async function paper(Class, label) {
         await ui.setSheetView("normal");
         expect(ui.pageCount === 1 && ui.currentPage === 0, `page ${ui.currentPage} of ${ui.pageCount}`);
         expect(changes.slice(-3).join() === "normal,pageLayout,normal", `changed to ${changes}`);
+    });
+    await check(`${label} paper: a workbook prints the sheets named, every one by default`, async () => {
+        const made = await UDocEditor.create(null);
+        await made.open(await read(WORKBOOK), { filename: "schedule.xlsx" });
+        await made.execute({
+            spreadsheet: { editWorkbook: { command: { createWorksheet: { index: 1, name: "Added" } } } },
+        });
+        await ui.open(await made.saveToBytes(), { filename: "two.xlsx" });
+        made.destroy();
+        await ui.goToSheet(1);
+        const first = await print({ sheets: [0] });
+        expect((await print({ sheets: [1] })) === 1, "the blank sheet printed other than its one page");
+        const all = await print();
+        expect(all > first && (await pdf()).pageCount === all, `printed ${all} pages, of which the first's ${first}`);
+        expect((await pdf({ sheets: [1, 0] })).pageCount === first + 1, "the PDF isn't the two sheets named");
+        expect((await print({ sheets: [1, 0], pages: [0, 1] })) === 2, "pages aren't counted through the sheets");
+        const missing = { sheets: [ui.sheetCount] };
+        for (const call of [() => ui.print(missing), () => ui.exportToBytes("pdf", missing)]) {
+            const refused = await call().then(
+                () => false,
+                () => true,
+            );
+            expect(refused, "a sheet there isn't was taken");
+        }
     });
     await check(`${label} paper: a schedule's Page Layout view shows the pages it prints on`, async () => {
         const changes = [];

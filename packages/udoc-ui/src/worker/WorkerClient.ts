@@ -43,6 +43,7 @@ import type {
     DestinationView,
     Entitlements,
     ExportFormat,
+    ExportOptions,
     Feature,
     FileFormat,
     FontInfoList,
@@ -2329,10 +2330,11 @@ export class WorkerClient {
 
     /**
      * Export the open document as `format` — a rendering of the pages it prints
-     * on, as its print setup has them, fixed and one-way.
+     * on, as its print setup has them and `options` picks them, fixed and
+     * one-way.
      */
-    async exportToBytes(format: ExportFormat): Promise<Uint8Array> {
-        const buffer = (await this.#send({ type: "exportToBytes", format })) as ArrayBuffer;
+    async exportToBytes(format: ExportFormat, options?: ExportOptions): Promise<Uint8Array> {
+        const buffer = (await this.#send({ type: "exportToBytes", format, options })) as ArrayBuffer;
         return new Uint8Array(buffer);
     }
 

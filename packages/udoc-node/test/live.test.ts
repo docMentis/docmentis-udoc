@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { UDocError, UDocNode } from "../dist/index.js";
+import type { ExportOptions, FileFormat } from "../dist/index.js";
 
 /** A valid one-page PDF, 200 × 100 pt, with nothing drawn on it. */
 function onePagePdf(): Uint8Array {
@@ -102,6 +103,69 @@ test(
             });
         } finally {
             await session.close();
+        }
+    },
+);
+
+test(
+    "live: the page calls are the view's shown, and an export prints the sheets named whichever it is",
+    { skip: !process.env["UDOC_LIVE_ENGINE"] && "set UDOC_LIVE_ENGINE=1 to start a real session" },
+    async () => {
+        const license = process.env["UDOC_LICENSE"];
+        const domain = process.env["UDOC_DOMAIN"];
+        const udoc = await UDocNode.create({
+            ...(license ? { license } : {}),
+            ...(domain ? { domain } : {}),
+        });
+        const encode = (lines: string[]) => new TextEncoder().encode(lines.join("\n"));
+        const open = (lines: string[], format: FileFormat) => udoc.open(encode(lines), { format });
+        const refused = (call: Promise<unknown>) =>
+            assert.rejects(call, (error: Error) => error instanceof UDocError && error.code === "invalidRequest");
+
+        const workbook = await open(
+            Array.from({ length: 200 }, (_, row) => `${row},a`),
+            "csv",
+        );
+        const printed = async (options?: ExportOptions) => {
+            const pdf = await udoc.open(await workbook.exportToBytes("pdf", options));
+            try {
+                return await pdf.pageCount();
+            } finally {
+                await pdf.close();
+            }
+        };
+        try {
+            await workbook.execute({
+                spreadsheet: { editWorkbook: { command: { createWorksheet: { index: 1, name: "Blank" } } } },
+            });
+            assert.equal(await workbook.pageCount(), 1, "a grid is one page");
+            await workbook.setSheetView("pageLayout");
+            const paper = await workbook.pageCount();
+            assert.ok(paper > 1, `200 rows print on ${paper} pages`);
+            await workbook.goToSheet(1);
+            assert.equal(await workbook.pageCount(), 1, "the blank sheet");
+            assert.equal(await printed(), paper + 1, "every sheet");
+            assert.equal(await printed({ sheets: [0] }), paper);
+            assert.equal(await printed({ sheets: [1] }), 1);
+            await workbook.goToSheet(0);
+            assert.equal(await workbook.pageCount(), paper, "still on its paper");
+            await refused(workbook.goToSheet(2));
+            await refused(workbook.exportToBytes("pdf", { sheets: [2] }));
+            await refused(workbook.setPresentationView("notesPage"));
+        } finally {
+            await workbook.close();
+        }
+
+        const markdown = await open(
+            Array.from({ length: 200 }, (_, n) => `Paragraph ${n}\n`),
+            "md",
+        );
+        try {
+            assert.equal(await markdown.pageCount(), 1, "it opens pageless");
+            await markdown.setWordprocessingView("pages");
+            assert.ok((await markdown.pageCount()) > 1);
+        } finally {
+            await markdown.close();
         }
     },
 );

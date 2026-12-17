@@ -15,7 +15,7 @@ export function imagePageCount(session: WasmSession): number {
  * it, each with pixels of its own.
  */
 export const imagePages: Paged = {
-    plane: 0,
+    plane: () => 0,
     layOut(session, first, last) {
         const count = imagePageCount(session);
         if (first < count) session.updateLayout(VIEWER, { pages: { start: first, limit: Math.min(last, count - 1) } });

@@ -1,14 +1,15 @@
 // The print dialog, opened from the toolbar menu's Print: which pages to print —
 // all, the current one, a from–to run, or a custom list like `1,3,5-8` — how
-// finely to render them, and the print setup: for a deck, whether its slides or
-// its notes pages print, and for a schedule, the size of the paper and how its
-// timescale is spread over it. A pick of the setup is the document's at once,
-// and Cancel keeps it, as Excel's print settings do. Ported from the
-// udoc-viewer's print dialog.
+// finely to render them, for a workbook whether its current sheet prints or all
+// of them, and the print setup: for a deck, whether its slides or its notes
+// pages print, and for a schedule, the size of the paper and how its timescale
+// is spread over it. A pick of the setup is the document's at once, and Cancel
+// keeps it, as Excel's print settings do. Ported from the udoc-viewer's print
+// dialog.
 //
 // Storeless and imperative, like the other dialogs (PageSettingsModal,
 // NewSlideModal): mounted once by the shell and reused. `open(ctx)` seeds it
-// with the document's page count and current page; Print hands the choice to
+// with the paper the document prints on; Print hands the choice to
 // `ctx.onPrint` as `PrintOptions`. The dialog speaks in the page numbers a
 // reader sees, from 1, and turns what is typed into page indices at once.
 
@@ -16,31 +17,42 @@ import { on } from "../../framework/index.js";
 import { trapFocus } from "../a11y.js";
 import { showsPage } from "../page-subset.js";
 import { ICON_CLEAR } from "../icons.js";
-import type { PrintLayout, PrintOptions, PrintPaper, PrintQuality, PrintSetup, PrintTimescale } from "../print.js";
+import type {
+    Paper,
+    PrintLayout,
+    PrintOptions,
+    PrintPaper,
+    PrintQuality,
+    PrintSetup,
+    PrintTimescale,
+} from "../print.js";
 import type { DocProfile } from "../profiles.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 
-/** What `open` needs: the document's pages and what to do with the choice. */
+/** Which of a workbook's sheets print. */
+export type PrintedSheets = "current" | "all";
+
+/** What `open` needs: the paper the document prints on and what to do with the choice. */
 export interface PrintModalContext {
-    /** Pages in the document. */
-    pageCount: number;
+    /** The paper it prints on as the dialog opens: a workbook's, its current sheet's. */
+    paper: Paper;
     /** The pages the document shows, ascending — null for every page. The
      *  pages chosen are those shown among the pages named. */
     pageSubset: readonly number[] | null;
-    /** The index of the page on screen, or null where the pages printed aren't
-     *  the ones on screen. */
-    currentPage: number | null;
     /** What a page is called — "Slide" in a deck — which the dialog's words
      *  carry. */
     pageNoun: DocProfile["pageNoun"];
     /** How the document prints now: the fields its doc type has, which the
      *  dialog offers to choose. */
     setup: PrintSetup;
-    /** Have the document print as a field chosen says; resolves with how many
-     *  pages it prints on then. */
-    onSetup: (setup: PrintSetup) => Promise<number>;
-    /** Print as chosen, of the document's `pageCount` pages. */
-    onPrint: (options: PrintOptions, pageCount: number) => void;
+    /** Have the document print as a field chosen says; resolves with the paper
+     *  it prints on then. */
+    onSetup: (setup: PrintSetup) => Promise<Paper>;
+    /** The paper the sheets chosen print on, or null for any document but a
+     *  workbook, whose sheets the dialog offers to choose. */
+    onSheets: ((sheets: PrintedSheets) => Promise<Paper>) | null;
+    /** Print as chosen, on `paper`. */
+    onPrint: (options: PrintOptions, paper: Paper) => void;
 }
 
 /** Which pages the radios choose. */
@@ -51,6 +63,12 @@ const QUALITIES: ReadonlyArray<{ value: PrintQuality; label: MessageKey }> = [
     { value: "draft", label: "print.qualityDraft" },
     { value: "standard", label: "print.qualityStandard" },
     { value: "high", label: "print.qualityHigh" },
+];
+
+/** The sheets choices, as the select lists them. */
+const SHEETS: ReadonlyArray<{ value: PrintedSheets; label: MessageKey }> = [
+    { value: "current", label: "print.currentSheet" },
+    { value: "all", label: "print.allSheets" },
 ];
 
 /** What of a deck prints, as the select lists it. */
@@ -270,6 +288,7 @@ export function createPrintModal(i18n: I18n) {
         ["paper", ...selectSection("print.paperSize", PAPERS)],
         ["timescale", ...selectSection("print.timescale", TIMESCALES)],
     ];
+    const [sheetsLabel, sheetsSelect] = selectSection("print.sheets", SHEETS);
     const [qualityLabel, qualitySelect] = selectSection("print.quality", QUALITIES);
 
     const error = document.createElement("p");
@@ -289,17 +308,17 @@ export function createPrintModal(i18n: I18n) {
     printBtn.textContent = i18n.t("print.print");
     footer.append(cancelBtn, printBtn);
 
-    body.append(...setupSections.flatMap(([, label, select]) => [label, select]));
+    body.append(sheetsLabel, sheetsSelect, ...setupSections.flatMap(([, label, select]) => [label, select]));
     body.append(pagesLabel, radioGroup, qualityLabel, qualitySelect, error);
     dialog.append(header, body, footer);
     el.append(backdrop, dialog);
 
     // --- state ---
     let ctx: PrintModalContext | null = null;
-    /** How many pages there are to choose from, as the document prints now. */
-    let pageCount = 0;
-    /** How many times the pages have been asked to be counted again. */
-    let recounts = 0;
+    /** The paper to choose pages from, as the document prints now. */
+    let paper: Paper = { pages: [], current: null };
+    /** How many times the paper has been asked for again. */
+    let turns = 0;
     let releaseFocus: (() => void) | null = null;
     let returnFocus: HTMLElement | null = null;
     const unsubEvents: Array<() => void> = [];
@@ -345,13 +364,13 @@ export function createPrintModal(i18n: I18n) {
     /** The page indices the choice names, or null after saying what is wrong
      *  with them; `undefined` for every page. */
     function namedPages(context: PrintModalContext): readonly number[] | undefined | null {
-        const { currentPage } = context;
+        const pageCount = paper.pages.length;
         const words = PAGE_WORDS[context.pageNoun];
         switch (selected()) {
             case "all":
                 return undefined;
             case "current":
-                return currentPage === null ? undefined : [currentPage];
+                return paper.current === null ? undefined : [paper.current];
             case "fromTo": {
                 const from = Number(fromInput.value);
                 const to = Number(toInput.value);
@@ -382,35 +401,42 @@ export function createPrintModal(i18n: I18n) {
         const options: PrintOptions = { quality: qualitySelect.value as PrintQuality };
         if (pages !== undefined) options.pages = pages;
         close();
-        onPrint(options, pageCount);
+        onPrint(options, paper);
     }
 
-    /** Offer `count` pages, the from–to run reaching the last. */
-    function setPageCount(count: number): void {
-        pageCount = count;
-        fromInput.max = String(count);
-        toInput.max = String(count);
-        toInput.value = String(count);
+    /** Offer the pages of `next`, the from–to run reaching the last. */
+    function offer(next: Paper, noun: DocProfile["pageNoun"]): void {
+        paper = next;
+        namePages(noun, paper.current);
+        const count = String(paper.pages.length);
+        fromInput.max = count;
+        toInput.max = count;
+        toInput.value = count;
     }
 
-    /** Have the document print as `setup` says, and offer the pages it prints on
-     *  then, once they're counted. */
-    async function setUp(setup: PrintSetup): Promise<void> {
+    /** Offer the pages `pick` has the document print on, once it knows them. */
+    async function offerAgain(pick: (context: PrintModalContext) => Promise<Paper>): Promise<void> {
         const context = ctx;
         if (!context) return;
-        const turn = ++recounts;
+        const turn = ++turns;
         printBtn.disabled = true;
-        const count = await context.onSetup(setup);
-        // Closed since, or another chosen, whose count is on its way.
-        if (ctx !== context || turn !== recounts) return;
-        setPageCount(count);
+        const next = await pick(context);
+        // Closed since, or another chosen, whose paper is on its way.
+        if (ctx !== context || turn !== turns) return;
+        offer(next, context.pageNoun);
+        if (next.current === null && selected() === "current") choose("all");
         render();
         printBtn.disabled = false;
     }
 
     for (const [field, , select] of setupSections) {
-        on(select, "change", () => void setUp({ [field]: select.value }));
+        on(select, "change", () => void offerAgain((context) => context.onSetup({ [field]: select.value })));
     }
+    on(
+        sheetsSelect,
+        "change",
+        () => void offerAgain((context) => context.onSheets!(sheetsSelect.value as PrintedSheets)),
+    );
     on(printBtn, "click", print);
     on(cancelBtn, "click", () => close());
     on(closeBtn, "click", () => close());
@@ -426,8 +452,7 @@ export function createPrintModal(i18n: I18n) {
 
     function open(context: PrintModalContext): void {
         ctx = context;
-        namePages(context.pageNoun, context.currentPage);
-        setPageCount(context.pageCount);
+        offer(context.paper, context.pageNoun);
         // The run of the pages shown, from the first to the last.
         const shown = context.pageSubset;
         fromInput.value = String(shown ? shown[0]! + 1 : 1);
@@ -437,6 +462,8 @@ export function createPrintModal(i18n: I18n) {
             label.style.display = select.style.display = value === undefined ? "none" : "";
             if (value !== undefined) select.value = value;
         }
+        sheetsLabel.style.display = sheetsSelect.style.display = context.onSheets ? "" : "none";
+        sheetsSelect.value = "current";
         printBtn.disabled = false;
         customInput.value = "";
         qualitySelect.value = "standard";

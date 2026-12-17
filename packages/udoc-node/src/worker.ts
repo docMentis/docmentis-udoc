@@ -19,13 +19,12 @@ import {
     officeCompatibleFontsAt,
     startSession,
 } from "@docmentis/udoc-wasm";
-import type { FontRequest, UrlFont, WasmSession } from "@docmentis/udoc-wasm";
+import type { FontRequest, UDocType, UrlFont, WasmSession } from "@docmentis/udoc-wasm";
 import { callTool, listTools, ToolError } from "@docmentis/udoc-tools";
 import { addFormatWasmFor, formatWasmUrl } from "@docmentis/udoc-wasm/format-wasm";
 import { bundledFontUrls, bundledFormatWasmUrls, bundledGeographyUrl } from "@docmentis/udoc-wasm/meta-url";
 
 import { blockingFetch } from "./blocking-fetch.js";
-import type { PrintSetup } from "./paper.js";
 import type {
     FileAnswer,
     FileRequest,
@@ -37,6 +36,7 @@ import type {
     WorkerReply,
     WorkerRequest,
 } from "./protocol.js";
+import type { ViewAsked } from "./view.js";
 
 const init = workerData as WorkerInit;
 initSync({ module: init.module });
@@ -130,20 +130,30 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 // An encrypted OOXML package tells its doc type and format
                 // only once it is decrypted.
                 return { id, ok: true, result: session.authenticate(request.password) ? openedAs(session) : null };
-            case "pageCount":
-                return onPages(request.print, async (s) => {
-                    // Nothing is known about a page until it is composed, so
-                    // the count is known only once every page is: compose them
-                    // all. A pass that falls short had a page fail, and then
-                    // the count is not known at all.
-                    if (!(await updateLayoutSettled(s, WHOLE_DOCUMENT))) {
-                        throw new UDocError(
-                            "malformed",
-                            `the page count is unknown: a page failed to compose after ${s.firstUncomposedPage(VIEWER)} page(s)`,
-                        );
-                    }
-                    return { id, ok: true, result: s.firstUncomposedPage(VIEWER) };
-                });
+            case "goToSheet": {
+                const s = openedOf("goToSheet", "spreadsheet");
+                s.goToPlane(VIEWER, planeOfSheet(s, request.sheet));
+                return { id, ok: true, result: undefined };
+            }
+            case "setView": {
+                const s = openedOf("the view", request.asked.docType);
+                s.goToPlane(VIEWER, planeOfView(s, request.asked));
+                return { id, ok: true, result: undefined };
+            }
+            case "pageCount": {
+                const s = opened();
+                // Nothing is known about a page until it is composed, so the
+                // count is known only once every page is: compose them all. A
+                // pass that falls short had a page fail, and then the count is
+                // not known at all.
+                if (!(await updateLayoutSettled(s, WHOLE_DOCUMENT))) {
+                    throw new UDocError(
+                        "malformed",
+                        `the page count is unknown: a page failed to compose after ${s.firstUncomposedPage(VIEWER)} page(s)`,
+                    );
+                }
+                return { id, ok: true, result: s.firstUncomposedPage(VIEWER) };
+            }
             case "saveToBytes": {
                 const s = opened();
                 // A format the main wasm leaves out saves in its format wasm.
@@ -160,42 +170,47 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
             }
             case "saveToPackage":
                 return { id, ok: true, result: opened().saveToPackage({ version: request.version ?? null }) };
-            case "exportToBytes":
-                return onPages(request.print, async (s) => {
-                    // Every page goes in: compose them all, their fonts filled,
-                    // so none is drawn in the stand-in a font still on order is.
-                    // The export composes a workbook's other sheets itself,
-                    // whose fonts may be new.
-                    await updateLayoutSettled(s, WHOLE_DOCUMENT);
-                    return { id, ok: true, result: await settled(s, () => s.exportToBytes(request.format)) };
-                });
+            case "exportToBytes": {
+                const s = opened();
+                const { sheets, layout = "slides", paper = "letter" } = request.options ?? {};
+                const docType = s.docType();
+                if (docType === "presentation") s.presentation.setPrintSetup({ layout });
+                else if (docType === "project") s.project.setPrintSetup({ paper, timescale: "fitted" });
+                // The pages it prints on compose first, their fonts filled, so
+                // none is drawn in the stand-in a font still on order is. The
+                // export composes a workbook's sheets itself, whose fonts may be
+                // new.
+                await settled(s, () => s.printPageCount(s.currentPlane(VIEWER)));
+                const options = sheets && { sheets: [...sheets] };
+                return { id, ok: true, result: await settled(s, () => s.exportToBytes(request.format, options)) };
+            }
             case "setWatermarks":
                 // Its fonts are fetched as the export that needs them composes.
                 opened().setWatermarks(request.watermarks);
                 return { id, ok: true, result: undefined };
-            case "exportPageToBytes":
-                return onPages(request.print, async (s) => {
-                    // A page is known only once composed, so compose through
-                    // the one asked for — not the whole document. If the pass
-                    // finishes the document short of it, the page doesn't exist.
-                    const complete = await updateLayoutSettled(s, request.index);
-                    const count = s.firstUncomposedPage(VIEWER);
-                    if (request.index >= count) {
-                        if (complete) {
-                            // Says what the document has, not which page was
-                            // asked for: a host numbers pages its own way (the
-                            // CLI from 1) and words the address itself.
-                            const message = `the document has ${count} page(s)`;
-                            return { id, ok: false, failure: { code: "notFound", message } };
-                        }
-                        throw new UDocError(
-                            "malformed",
-                            `page index ${request.index} is not composed: the document composed ${count} page(s)`,
-                        );
+            case "exportPageToBytes": {
+                const s = opened();
+                // A page is known only once composed, so compose through the one
+                // asked for — not the whole document. If the pass finishes the
+                // document short of it, the page doesn't exist.
+                const complete = await updateLayoutSettled(s, request.index);
+                const count = s.firstUncomposedPage(VIEWER);
+                if (request.index >= count) {
+                    if (complete) {
+                        // Says what the document has, not which page was asked
+                        // for: a host numbers pages its own way (the CLI from 1)
+                        // and words the address itself.
+                        const message = `the document has ${count} page(s)`;
+                        return { id, ok: false, failure: { code: "notFound", message } };
                     }
-                    const plane = s.currentPlane(VIEWER);
-                    return { id, ok: true, result: s.exportPageToBytes(plane, request.index, request.format) };
-                });
+                    throw new UDocError(
+                        "malformed",
+                        `page index ${request.index} is not composed: the document composed ${count} page(s)`,
+                    );
+                }
+                const plane = s.currentPlane(VIEWER);
+                return { id, ok: true, result: s.exportPageToBytes(plane, request.index, request.format) };
+            }
             case "snapshot":
                 return { id, ok: true, result: opened().snapshot() };
             case "cutLog":
@@ -478,30 +493,42 @@ function settleFontFile(answer: FontFileAnswer): void {
     else pending.reject(new Error(answer.message));
 }
 
-/**
- * Run `job`, a request's, with the viewer on the pages the open document prints
- * on by `setup`, a workbook's being its first sheet's paper, and back on what
- * it showed after, which the agent's tools take as what it shows.
- */
-async function onPages<T>(
-    { layout = "slides", paper = "letter" }: PrintSetup = {},
-    job: (s: WasmSession) => Promise<T>,
-): Promise<T> {
+/** The session, its document a `docType`, which `what` is for. */
+function openedOf(what: string, docType: UDocType): WasmSession {
     const s = opened();
-    const docType = s.docType();
-    if (docType === "presentation") s.presentation.setPrintSetup({ layout });
-    else if (docType === "project") s.project.setPrintSetup({ paper, timescale: "fitted" });
-    const shown = s.currentPlane(VIEWER);
-    const pages = s.printPlane(0);
-    // How a workbook's first sheet shows, whichever sheet is shown: the viewer
-    // keeps each sheet's.
-    const first = docType === "spreadsheet" ? s.spreadsheet.sheetPlane(VIEWER, 0) : undefined;
-    if (pages !== shown) s.goToPlane(VIEWER, pages);
-    try {
-        return await job(s);
-    } finally {
-        if (first !== undefined) s.goToPlane(VIEWER, first);
-        if (pages !== shown) s.goToPlane(VIEWER, shown);
+    if (s.docType() !== docType) {
+        throw new UDocError("invalidRequest", `${what} is for a ${docType} document, and this is a ${s.docType()} one`);
+    }
+    return s;
+}
+
+/** The plane sheet `sheet` of the open workbook shows on: in the view it was
+ *  last shown in, or its file left it in. */
+function planeOfSheet(s: WasmSession, sheet: number): number {
+    const plane = s.spreadsheet.sheetPlane(VIEWER, sheet);
+    if (plane === undefined) {
+        throw new UDocError("invalidRequest", `there is no sheet at index ${sheet}, of ${s.planeCount() / 2}`);
+    }
+    return plane;
+}
+
+/** The plane that shows the open document, or the sheet a workbook shows, as `asked`. */
+function planeOfView(s: WasmSession, asked: ViewAsked): number {
+    switch (asked.docType) {
+        case "wordprocessing":
+            return asked.view === "pages" ? 0 : 1;
+        case "presentation": {
+            const kind = { normal: "slides", notesPage: "notesPages", slideMaster: "slideMasters" }[asked.view];
+            const planes = Array.from({ length: s.planeCount() }, (_, plane) => plane);
+            return planes.find((plane) => s.planeKind(plane) === kind)!;
+        }
+        case "spreadsheet": {
+            // Each sheet's grid, then each sheet's paper, in the same order.
+            const count = s.planeCount() / 2;
+            return (s.currentPlane(VIEWER) % count) + (asked.view === "pageLayout" ? count : 0);
+        }
+        case "project":
+            return asked.view === "pageLayout" ? s.printPlane(0) : 0;
     }
 }
 

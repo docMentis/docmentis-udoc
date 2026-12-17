@@ -56,8 +56,8 @@ doc type adds what it has: a Word paragraph's `style`, `drawings` and
   selection over it and its mark highlights, on all its pages.
 
 `label` and `lines` are absent where the text isn't laid out. In Word each
-block of laid-out text adds `page`, the page it starts on as Print Layout lays
-the document out, and `endPage` where it runs on; a cell's on the page of the
+block of laid-out text adds `page`, the page it starts on in the view the
+document shows in, and `endPage` where it runs on; a cell's on the page of the
 table's piece it's in. A Word paragraph's number is the model's, not the
 layout's, which under a tracked change shows the old number beside the new.
 

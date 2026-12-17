@@ -3,7 +3,8 @@ import type { Affine, WasmSession } from "@docmentis/udoc-wasm";
 import { concat } from "../../box.ts";
 import { ToolError } from "../../error.ts";
 import { type Laid, LaidOutText, type ShapesLayout, type TableLayout } from "../../laid-out.ts";
-import { PAGES, WHOLE } from "./pages.ts";
+import { VIEWER } from "../../search.ts";
+import { WHOLE } from "./pages.ts";
 
 /** A page's body frame: a page's worth of a section's text. */
 interface Frame {
@@ -40,8 +41,8 @@ export interface DrawingLayout {
 }
 
 /**
- * A Word document's body as Print Layout lays it out on its pages: which
- * page frames hold each section's text, and the drawings and tables in them,
+ * A Word document's body as the view it shows in lays it out on its pages,
+ * Pageless view on one: which page frames hold each section's text, and the drawings and tables in them,
  * which the shared reads in `laid-out.ts` read as any doc type's. What's
  * Word's own is pages: each frame is known by its page, counting from 1. The
  * document is laid out whole first.
@@ -50,12 +51,15 @@ export class BodyLayout {
     /** How many pages there are. */
     readonly pageCount: number;
     readonly #session: WasmSession;
+    /** The plane its pages are on. */
+    readonly #plane: number;
     readonly #frames: Frame[] = [];
     readonly #texts = new Map<string, LaidOutText<number>>();
 
     constructor(session: WasmSession) {
         this.#session = session;
-        const plane = session.wordprocessing.layout.plane(PAGES);
+        this.#plane = session.currentPlane(VIEWER);
+        const plane = session.wordprocessing.layout.plane(this.#plane);
         plane.update(WHOLE);
         this.pageCount = plane.pageCount() ?? 0;
         for (let page = 0; page < this.pageCount; page++) {
@@ -173,6 +177,6 @@ export class BodyLayout {
 
     /** `frame`'s reads. */
     #frame({ page, body }: Frame) {
-        return this.#session.wordprocessing.layout.plane(PAGES).page(page).body(body).frame;
+        return this.#session.wordprocessing.layout.plane(this.#plane).page(page).body(body).frame;
     }
 }

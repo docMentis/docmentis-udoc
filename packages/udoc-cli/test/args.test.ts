@@ -56,6 +56,7 @@ test("export writes the whole document as a PDF", () => {
         input: "a.docx",
         out: "a.pdf",
         format: "pdf",
+        options: {},
     });
 });
 
@@ -77,18 +78,13 @@ test("page-count takes the one document it counts", () => {
     assert.deepEqual(parseInvocation(["page-count", "a.pdf"]), { command: "page-count", input: "a.pdf" });
 });
 
-test("--paper names what a schedule's pages are laid out on", () => {
-    const paperOf = (argv: string[]) => (parseInvocation(argv) as { print?: { paper?: string } }).print?.paper;
-    assert.equal(paperOf(["export", "a.mpp", "-o", "a.pdf", "--paper", "a4"]), "a4");
-    assert.equal(paperOf(["render", "a.mpp", "--paper", "A3"]), "a3");
-    assert.equal(paperOf(["page-count", "a.mpp", "--paper", "tabloid"]), "tabloid");
-});
-
-test("--layout names what of a deck its pages are", () => {
-    const printOf = (argv: string[]) => (parseInvocation(argv) as { print?: object }).print;
-    assert.deepEqual(printOf(["export", "a.pptx", "-o", "a.pdf", "--layout", "notes-pages"]), { layout: "notesPages" });
-    assert.deepEqual(printOf(["render", "a.pptx", "--layout", "slides"]), { layout: "slides" });
-    assert.equal(printOf(["page-count", "a.pptx"]), undefined);
+test("export takes the sheets to print, what of a deck prints and a schedule's paper", () => {
+    const optionsOf = (...argv: string[]) =>
+        (parseInvocation(["export", "a.xlsx", "-o", "a.pdf", ...argv]) as { options: object }).options;
+    assert.deepEqual(optionsOf(), {});
+    assert.deepEqual(optionsOf("--sheets", "3,1"), { sheets: [2, 0] });
+    assert.deepEqual(optionsOf("--layout", "notes-pages"), { layout: "notesPages" });
+    assert.deepEqual(optionsOf("--paper", "A4"), { paper: "a4" });
 });
 
 test("what can't be run is a usage error", () => {
@@ -120,6 +116,10 @@ test("what can't be run is a usage error", () => {
         ["save", "a.pdf", "-o", "a"],
         ["save", "a.pdf", "-o", "b.pdf", "--page", "2"],
         ["save", "a.mpp", "-o", "b.mpp", "--paper", "a4"],
+        ["render", "a.xlsx", "--sheets", "1"],
+        ["page-count", "a.pptx", "--layout", "notes-pages"],
+        ["export", "a.xlsx", "-o", "a.pdf", "--sheets", "0"],
+        ["export", "a.xlsx", "-o", "a.pdf", "--sheets", "1-3"],
         ["export", "a.mpp", "-o", "a.pdf", "--paper", "b5"],
         ["save", "a.pptx", "-o", "b.pptx", "--layout", "slides"],
         ["export", "a.pptx", "-o", "a.pdf", "--layout", "handouts"],

@@ -19,6 +19,7 @@ import type {
     CommentDraft,
     Destination,
     ExportFormat,
+    ExportOptions,
     FileFormat,
     FontLocation,
     GoogleFontFamily,
@@ -2598,6 +2599,7 @@ export interface SaveToPackageRequest {
 export interface ExportToBytesRequest {
     type: "exportToBytes";
     format: ExportFormat;
+    options?: ExportOptions | undefined;
 }
 
 /**

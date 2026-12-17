@@ -20,9 +20,11 @@ export type { Guide } from "@docmentis/udoc-tools/guide";
 // A document in and out: what it opened as, and the formats it saves and
 // exports to.
 export type { ExportFormat, FileFormat, PageExportFormat, SaveStrategy, UDocType } from "@docmentis/udoc-wasm";
-// How a deck's or a schedule's pages go on paper.
-export type { PrintSetup } from "./paper.js";
+// What of a document an export prints, and how it goes on paper.
+export type { ExportOptions } from "./paper.js";
 export type { ProjectPaper } from "@docmentis/udoc-wasm";
+// The views a session shows a document in.
+export type { PresentationView, ProjectView, SheetView, WordprocessingView } from "./view.js";
 // A watermark, for `UDocSession.setWatermarks`.
 export type {
     Watermark,

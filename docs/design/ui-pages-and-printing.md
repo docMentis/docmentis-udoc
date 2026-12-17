@@ -1,8 +1,8 @@
 # UI Pages and Printing
 
 **Steps 1 to 3 are built: the rule for every doc type, `setPrintSetup`, a deck's
-notes pages on paper, project's Page Layout view, and a worksheet's paper as a
-plane of its own. Handouts are designed.**
+notes pages on paper, project's Page Layout view, a worksheet's paper as a plane
+of its own, and the sheets to print. Handouts are designed.**
 
 Which pages each call of the viewer, the editor and the Node hosts means, and
 which pages go on paper.
@@ -12,13 +12,14 @@ which pages go on paper.
 Every page is on a plane, one scrollable surface of pages (the engine's Core
 Layout doc). A call uses one of two:
 
-- **The current plane**, the one on screen. `pageCount`, `currentPage`,
-  `goToPage`, `renderPage` and `exportPageToBytes` all use it, so
-  `renderPage(currentPage)` draws the page the reader is looking at.
-- **The print plane**, the one that goes on paper. `print` and
-  `exportToBytes("pdf")` use it, whatever is on screen. The engine names it for
-  each doc type (its Core Print Plane doc). Where a doc type can print more than
-  one, as a deck can, [the print setup](#the-print-setup) picks.
+- **The current plane**, the one on screen. Everything about a page is this
+  plane's: `pageCount`, `currentPage`, `goToPage`, `renderPage` and
+  `exportPageToBytes`, so `renderPage(currentPage)` draws the page the reader is
+  looking at. A layout for paper is one more plane, which its view shows.
+- **The print plane**, the one whose pages print what a plane shows. `print` and
+  `exportToBytes("pdf")` use each plane's, whatever is on screen. The engine names
+  it for each doc type (its Core Print Plane doc). Where a doc type can print more
+  than one, as a deck can, [the print setup](#the-print-setup) picks.
 
 | Doc type   | On screen                                  | On paper                                |
 | ---------- | ------------------------------------------ | --------------------------------------- |
@@ -28,8 +29,10 @@ Layout doc). A call uses one of two:
 | Excel      | Normal (grid), Page Layout, for each sheet | Each sheet's Page Layout                |
 | Project    | Normal (table and Gantt), Page Layout      | Page Layout                             |
 
-`print` takes the current sheet of a workbook, as Excel does; a PDF takes every
-sheet.
+A workbook has a print plane for each sheet, so `print` and a PDF take **which
+sheets to print**: `{ sheets: [0, 2] }`, by index, in the order printed, and every
+sheet, the hidden ones too, when it's left out. Neither goes by the sheet on
+screen.
 
 ## Switching the current plane
 
@@ -61,10 +64,14 @@ what prints, not what shows.
   whole grid is too large for an image.
 - **`print` waits for fonts** as the exports do, so it and a PDF break pages
   alike (`composeSettled` in `shell.ts`).
-- **`print`'s `pages` count the print plane's pages.** That is `pageCount` while
-  the paper is on screen. An index past the last rejects with the count.
+- **`print`'s `pages` count the pages printed**, through all the sheets that
+  `sheets` names. An index past the last rejects with the count, and so does a
+  sheet there isn't.
+- **The dialog offers a workbook's current sheet or all of them**, opening on the
+  current one, as Excel's does, and passes `sheets`. All of them are those with a
+  tab. The choice is the print's, not the document's, so it isn't kept.
 - **`printPageCount` isn't public.** The print dialog is what needs it.
-- **The dialog offers Current Page** only while the print plane is on screen. For
+- **The dialog offers Current Page** only while it's one of those printed. For
   a deck printing slides or notes pages it offers the current slide in any view:
   in Slide Master view, the one it was entered from, as now. Handouts have none.
 - **A page subset** names slides, and their notes pages with them. So
@@ -86,7 +93,7 @@ chartsheet's two planes are both its chart's page.
   plane until then, with no view picked.
 - **A cell is edited on either plane.** Both draw the one sheet, so an edit on one
   shows on the other.
-- **`print` prints the paper's plane** without showing it, from either view.
+- **`print` prints the papers' planes** without showing them, from either view.
 
 ## Project's Page Layout view
 
@@ -150,7 +157,8 @@ type is ignored:
   print settings do. So the sheets project shows are the ones that would print,
   and a PDF exported next is laid out as the last print was.
 - **No call takes these as options**: not `print`, `exportToBytes`, `renderPage`
-  or `exportPageToBytes`.
+  or `exportPageToBytes`. `print` and `exportToBytes` take what to print, a
+  workbook's `sheets`, not how.
 
 ## A deck's notes pages and handouts
 
@@ -168,18 +176,35 @@ type is ignored:
 
 ## Node hosts
 
-Nothing is on screen, so the page calls are the print plane's: the session's
-viewer goes to it for each request, and back after (`onPages` in udoc-node's
-`worker.ts`). Markdown, which opens pageless in a browser, has its pages here.
+The rule is the same one. The current plane is the one the document opened on:
+the view its file was saved in, or a Markdown file's one tall page. So
+`pageCount` and `exportPageToBytes` are the same pages a browser shows as it
+opens, and not the printed ones.
 
-`pageCount`, `exportPageToBytes` and `exportToBytes` keep taking the setup as an
-option, a deck's `layout` and a schedule's `paper`, as the CLI does `--layout`
-and `--paper` and the server `?layout=` and `?paper=`. `slidesPerPage` joins them
-with handouts. Requests to a server share one session, so
-each has to carry its own, and its pages are those of the plane its setup prints.
+- **udoc-node's session switches it** with `goToSheet`, `setSheetView`,
+  `setPresentationView`, `setWordprocessingView` and `setProjectView`, named as the
+  browser's are. To draw a deck's notes page, show Notes Page first.
+- **`exportToBytes` takes what to print and how**, as one request of a server's
+  says it: `sheets`, a deck's `layout` and a schedule's `paper`, as the CLI does
+  `--sheets` (from 1), `--layout` and `--paper` and the server's `pages.pdf`
+  `?sheets=` (from 0), `?layout=` and `?paper=`. `slidesPerPage` joins them with
+  handouts.
+- **The CLI and the server draw the opening view alone.** Neither switches it, so
+  a notes page or a page of a sheet's paper comes from them only in a PDF.
 
-A workbook's page calls are its first sheet's paper, so `udoc` and the server draw
-the pages that sheet prints on, not its used area. Its PDF has every sheet's.
+## The agent's tools
+
+They're the agent's eyes, so they draw the view shown, in a browser and in Node:
+
+- **Excel**: `render_range` draws a sheet in the view it shows in, whichever sheet
+  is shown.
+- **Word**: `render_pages`, `render_rect` and the page each read gives are the
+  current plane's. Pageless view is one page, so the agent sees a long Markdown
+  file small, and looks closer with `render_rect`.
+- **PowerPoint**: `render_slides` and `render_rect` draw the notes pages in Notes
+  Page view. They name slides, which Slide Master view has none of, so there they
+  draw the slides. The tools for one shape or text draw it on its slide in any
+  view.
 
 ## What a host notices
 
@@ -188,8 +213,10 @@ the pages that sheet prints on, not its used area. Its PDF has every sheet's.
   rejects there: show its Pages, or export a PDF.
 - In Notes Page and Slide Master views, the page calls draw those pages, not the
   slides.
-- In a workbook, they draw the current sheet, not the first. In Node they draw the
-  first sheet's paper, not its grid as one page.
+- In a workbook, they draw the current sheet, not the first. In Node that's the
+  sheet it was saved on.
+- `print` with options prints every sheet of a workbook, where it printed the
+  current one. `print({ sheets: [currentSheet] })` prints that one.
 - Printing from Pageless view, or a Markdown file as it opens, prints every page.
 
 ## Steps
@@ -197,7 +224,8 @@ the pages that sheet prints on, not its used area. Its PDF has every sheet's.
 1. **Built: the rule**, for every doc type, and `setPrintSetup`, with no option on
    a call in the browser. A deck prints its slides or its notes pages.
 2. **Built: project's Page Layout view.**
-3. **Built: a worksheet's paper plane**, and Node's workbooks on paper.
+3. **Built: a worksheet's paper plane**, the sheets to print, and Node on the view
+   a document opens in.
 4. **Handouts.**
 
 ## Open

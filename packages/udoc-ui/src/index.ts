@@ -82,7 +82,14 @@ export type {
 // as, the file format it opens from and saves to, and the strategy it saves by —
 // `UDocBase.open`, `saveToBytes`, and `docType` / `sourceFormat` — and the
 // formats it and its pages export to, `exportToBytes` and `exportPageToBytes`.
-export type { ExportFormat, FileFormat, PageExportFormat, SaveStrategy, UDocType } from "@docmentis/udoc-wasm";
+export type {
+    ExportFormat,
+    ExportOptions,
+    FileFormat,
+    PageExportFormat,
+    SaveStrategy,
+    UDocType,
+} from "@docmentis/udoc-wasm";
 
 // What a word document's tracked changes show (generated from the Rust serde):
 // `UDocBase.revisionDisplay` and `setRevisionDisplay`.

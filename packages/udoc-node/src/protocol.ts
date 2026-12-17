@@ -2,7 +2,8 @@
 
 import type { MessagePort } from "node:worker_threads";
 
-import type { PrintSetup } from "./paper.js";
+import type { ExportOptions } from "./paper.js";
+import type { ViewAsked } from "./view.js";
 import type { ToolContext, ToolDefinition, ToolListOptions } from "@docmentis/udoc-tools";
 import type {
     Automation,
@@ -100,17 +101,13 @@ export type WorkerRequest =
           fontFiles: MessagePort;
       }
     | { id: number; type: "authenticate"; password: string }
-    | { id: number; type: "pageCount"; print?: PrintSetup | undefined }
+    | { id: number; type: "goToSheet"; sheet: number }
+    | { id: number; type: "setView"; asked: ViewAsked }
+    | { id: number; type: "pageCount" }
     | { id: number; type: "saveToBytes"; format: FileFormat; strategy?: SaveStrategy; delimiter?: string }
     | { id: number; type: "saveToPackage"; version?: number }
-    | { id: number; type: "exportToBytes"; format: ExportFormat; print?: PrintSetup | undefined }
-    | {
-          id: number;
-          type: "exportPageToBytes";
-          index: number;
-          format: PageExportFormat;
-          print?: PrintSetup | undefined;
-      }
+    | { id: number; type: "exportToBytes"; format: ExportFormat; options?: ExportOptions | undefined }
+    | { id: number; type: "exportPageToBytes"; index: number; format: PageExportFormat }
     | { id: number; type: "setWatermarks"; watermarks: Watermark[] }
     | { id: number; type: "snapshot" }
     | { id: number; type: "cutLog"; version: number; minSavedBytes: number }
@@ -152,6 +149,8 @@ export interface WorkerResult {
     openRemote: Opened;
     /** What the document opened as, once unlocked; `null` when the password is refused. */
     authenticate: Opened | null;
+    goToSheet: undefined;
+    setView: undefined;
     pageCount: number;
     saveToBytes: Uint8Array;
     saveToPackage: Uint8Array;

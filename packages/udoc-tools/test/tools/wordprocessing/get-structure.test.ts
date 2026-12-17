@@ -49,9 +49,9 @@ interface StandInDocument {
 
 /**
  * A stand-in session on a Word document of `document`, and the planes and
- * scopes its pages were laid out on, in turn.
+ * scopes its pages were laid out on, in turn. It shows on plane `shown`.
  */
-function wordSession(document: StandInDocument = {}): { session: WasmSession; laid: unknown[] } {
+function wordSession(document: StandInDocument = {}, shown = 0): { session: WasmSession; laid: unknown[] } {
     const sections = document.sections ?? {};
     const laid: unknown[] = [];
     const wordprocessing = {
@@ -75,7 +75,7 @@ function wordSession(document: StandInDocument = {}): { session: WasmSession; la
         },
         outline: () => ({ items: document.outline ?? [] }),
         paragraphPage: (plane: number, paragraph: number) => {
-            assert.equal(plane, 0, "the headings' pages are Print Layout's");
+            assert.equal(plane, shown, "the headings' pages are those shown");
             return document.paragraphPages?.[paragraph];
         },
         revisions: () => Array.from({ length: document.revisions ?? 0 }, (_, index) => ({ index })),
@@ -83,6 +83,7 @@ function wordSession(document: StandInDocument = {}): { session: WasmSession; la
     const session = {
         docType: () => "wordprocessing",
         frontier: () => VERSION,
+        currentPlane: () => shown,
         fontStandIns: () => [],
         wordprocessing,
     } as unknown as WasmSession;
@@ -274,6 +275,12 @@ test("it's laid out whole, and again as each font it asks for arrives, before it
     // Print Layout's pages, laid out whole each time.
     const whole = [0, { pages: { start: 0, limit: 0xffff_ffff } }];
     assert.deepEqual(laid, [whole, whole, whole]);
+});
+
+test("in Pageless view its pages are that view's", async () => {
+    const { session, laid } = wordSession({ outline: [{ title: "Intro", paragraph: 0, children: [] }] }, 1);
+    assert.equal((await structureOf(session)).pages, 1);
+    assert.deepEqual(laid, [[1, { pages: { start: 0, limit: 0xffff_ffff } }]]);
 });
 
 test("a Word template says so, with its id and whether it holds sample data", async () => {

@@ -72,17 +72,18 @@ udoc --help
 
 Each command reads one document and writes at most one file.
 
-| Option               | For                                                         | Meaning                                                                                                                                                                    |
-| -------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-o`, `--out <file>` | `export`, `render`, `save`                                  | Where to write. Its extension names the format. Required for `export` and `save`; `render` writes `<input-name>_page_<n>.png` without it. An existing file is overwritten. |
-| `-p`, `--page <n>`   | `render`                                                    | The page to render, counting from 1. Default 1.                                                                                                                            |
-| `-s`, `--scale <s>`  | `render`, to a PNG                                          | Output pixels per point: 1 is 72 DPI, 2 is 144 DPI. Default 1.                                                                                                             |
-| `--layout <pages>`   | A presentation, with `export`, `render` or `page-count`     | What its pages are: `slides`, or `notes-pages`, each slide with its notes under it. Default `slides`.                                                                      |
-| `--paper <size>`     | A project schedule, with `export`, `render` or `page-count` | The paper it prints on: `letter`, `tabloid`, `a4` or `a3`. Default `letter`.                                                                                               |
-| `--password <p>`     | Every command                                               | The password of a protected Word, PowerPoint, Excel or OpenDocument file, or a protected PDF's user or owner password.                                                     |
-| `--delimiter <c>`    | A `.csv`, in or out                                         | The character a CSV's fields are split by: the input's, which is otherwise detected, and for `save` to a `.csv`, the one written.                                          |
-| `-h`, `--help`       |                                                             | Print the command and option reference.                                                                                                                                    |
-| `--version`          |                                                             | Print the CLI's version.                                                                                                                                                   |
+| Option               | For                               | Meaning                                                                                                                                                                    |
+| -------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o`, `--out <file>` | `export`, `render`, `save`        | Where to write. Its extension names the format. Required for `export` and `save`; `render` writes `<input-name>_page_<n>.png` without it. An existing file is overwritten. |
+| `-p`, `--page <n>`   | `render`                          | The page to render, counting from 1. Default 1.                                                                                                                            |
+| `-s`, `--scale <s>`  | `render`, to a PNG                | Output pixels per point: 1 is 72 DPI, 2 is 144 DPI. Default 1.                                                                                                             |
+| `--sheets <n,…>`     | A workbook, with `export`         | The sheets to print, counting from 1, as `1,3`. Default every sheet.                                                                                                       |
+| `--layout <pages>`   | A presentation, with `export`     | What prints: `slides`, or `notes-pages`, each slide with its notes under it. Default `slides`.                                                                             |
+| `--paper <size>`     | A project schedule, with `export` | The paper it prints on: `letter`, `tabloid`, `a4` or `a3`. Default `letter`.                                                                                               |
+| `--password <p>`     | Every command                     | The password of a protected Word, PowerPoint, Excel or OpenDocument file, or a protected PDF's user or owner password.                                                     |
+| `--delimiter <c>`    | A `.csv`, in or out               | The character a CSV's fields are split by: the input's, which is otherwise detected, and for `save` to a `.csv`, the one written.                                          |
+| `-h`, `--help`       |                                   | Print the command and option reference.                                                                                                                                    |
+| `--version`          |                                   | Print the CLI's version.                                                                                                                                                   |
 
 ### Output and exit status
 
@@ -101,15 +102,19 @@ udoc export workbook.xlsx --out workbook.pdf
 udoc export data.csv --out data.pdf
 ```
 
-A workbook or CSV prints every worksheet on paper, as Excel's Page Layout view lays it out: its print area, page breaks, and scaling. `udoc export` has printed workbooks and CSV files since v0.8.10.
+A workbook or CSV prints every worksheet on paper, as Excel's Page Layout view lays it out: its print area, page breaks, and scaling. `udoc export` has printed workbooks and CSV files since v0.8.10. `--sheets` names the sheets to print instead, counting from 1:
 
-A presentation exports its slides, or with `--layout notes-pages` a page for each slide with its notes under it. `page-count` and `render` take `--layout` too.
+```sh
+udoc export workbook.xlsx --sheets 1,3 --out workbook.pdf
+```
+
+A presentation exports its slides, or with `--layout notes-pages` a page for each slide with its notes under it.
 
 ```sh
 udoc export slides.pptx --layout notes-pages --out notes.pdf
 ```
 
-A project schedule (MPP, XER, or Microsoft Project or Primavera P6 XML) prints its task table beside its Gantt chart on landscape pages, with the whole timescale fitted to one page wide. The paper is US Letter, or what `--paper` names: `letter`, `tabloid`, `a4` or `a3`. `page-count` and `render` use the same pages, and take `--paper` too.
+A project schedule (MPP, XER, or Microsoft Project or Primavera P6 XML) prints its task table beside its Gantt chart on landscape pages, with the whole timescale fitted to one page wide. The paper is US Letter, or what `--paper` names: `letter`, `tabloid`, `a4` or `a3`.
 
 ```sh
 udoc export schedule.mpp --paper a4 --out schedule.pdf
@@ -177,7 +182,7 @@ pages=$(udoc page-count report.docx) || exit 1
 printf 'Pages: %s\n' "$pages"
 ```
 
-For a workbook or CSV, `page-count` and `render` cover the first sheet only, as the pages of paper it prints on. `export` prints every sheet, so its PDF can have more pages than `page-count` reports.
+`page-count` and `render` use the view the document opens in. A workbook's is the sheet it was saved on, its grid one page; a project schedule's is its task table, one page; and a Markdown, HTML, text or email file's is one page as tall as its text. `export` writes the pages the document prints on, so its PDF can have more pages than `page-count` reports.
 
 ### Password-protected documents
 
@@ -230,7 +235,7 @@ while [ "$page" -le "$pages" ]; do
 done
 ```
 
-Each command opens and lays out the document afresh, and in free use each is an online authorization, so this script opens the document once per page and once to count them. For a workbook, it renders the first sheet only.
+Each command opens and lays out the document afresh, and in free use each is an online authorization, so this script opens the document once per page and once to count them. For a workbook, it renders only the sheet it was saved on.
 
 ### Use in CI pipelines
 

@@ -30,7 +30,7 @@ import type { ToolContext, ToolDefinition, ToolInput, ToolListOptions, ToolOutpu
 import { ToolError } from "@docmentis/udoc-tools/error";
 
 import type { FontCache } from "./font-cache.js";
-import type { PrintSetup } from "./paper.js";
+import type { ExportOptions } from "./paper.js";
 import type {
     CallContext,
     FetchAnswer,
@@ -45,6 +45,7 @@ import type {
     WorkerRequest,
     WorkerResult,
 } from "./protocol.js";
+import type { PresentationView, ProjectView, SheetView, WordprocessingView } from "./view.js";
 
 /** The largest page index the engine takes: it indexes with a wasm32 `usize`,
  *  and a larger number would wrap on the way in. */
@@ -308,10 +309,62 @@ export class UDocSession {
     }
 
     /**
-     * How many pages the document prints on, as `setup` has them: a deck's
-     * slides, or its notes pages with `layout: "notesPages"`, and a project
-     * schedule's sheets of paper. Of a workbook, how many its first sheet
-     * prints on, as Excel's Page Layout view lays it out.
+     * Show sheet `sheet` of the workbook, a 0-based index: the pages
+     * {@link pageCount} counts and {@link exportPageToBytes} draws are then that
+     * sheet's, in the view it was last shown in, or its file left it in. A
+     * workbook opens on the sheet it was saved on. Rejects for a sheet there
+     * isn't, or any other document.
+     */
+    goToSheet(sheet: number): Promise<void> {
+        if (!Number.isInteger(sheet) || sheet < 0 || sheet > MAX_PAGE_INDEX) {
+            return Promise.reject(
+                new UDocError("invalidRequest", `sheet index must be a whole number from 0, got ${sheet}`),
+            );
+        }
+        return this.#call((id) => ({ id, type: "goToSheet", sheet }));
+    }
+
+    /**
+     * Show the sheet shown as `view`: its grid, the part of it in use one page,
+     * or the paper it prints on, as Excel's Page Layout view shows it. That sheet
+     * alone, as in Excel. Rejects for any document but a workbook.
+     */
+    setSheetView(view: SheetView): Promise<void> {
+        return this.#call((id) => ({ id, type: "setView", asked: { docType: "spreadsheet", view } }));
+    }
+
+    /**
+     * Show a deck as `view`: its slides, as it opens, the page each slide's notes
+     * print on, or its slide masters and their slide layouts. Rejects for any
+     * other document.
+     */
+    setPresentationView(view: PresentationView): Promise<void> {
+        return this.#call((id) => ({ id, type: "setView", asked: { docType: "presentation", view } }));
+    }
+
+    /**
+     * Show a Word document as `view`: its pages, or its body on one page as tall
+     * as its text, as a Markdown, HTML, text or email file opens, and a document
+     * saved in Web Layout. Rejects for any other document.
+     */
+    setWordprocessingView(view: WordprocessingView): Promise<void> {
+        return this.#call((id) => ({ id, type: "setView", asked: { docType: "wordprocessing", view } }));
+    }
+
+    /**
+     * Show a project schedule as `view`: its table, one page, as it opens, or the
+     * paper it prints on, its table beside its Gantt chart: US Letter, or the size
+     * {@link exportToBytes} last printed it on. Rejects for any other document.
+     */
+    setProjectView(view: ProjectView): Promise<void> {
+        return this.#call((id) => ({ id, type: "setView", asked: { docType: "project", view } }));
+    }
+
+    /**
+     * How many pages the document has in the view it shows in: the one it
+     * opened in, until {@link goToSheet} or a call such as
+     * {@link setPresentationView} shows another. A workbook's are those of the
+     * sheet shown, its grid one page.
      *
      * A page is known only once it is composed, so this composes them all —
      * for a long flowing document, the cost of laying out all of it.
@@ -319,8 +372,8 @@ export class UDocSession {
      * after, reuses the composed pages. Rejects when a page fails to compose,
      * since the count is then unknown.
      */
-    pageCount(setup?: PrintSetup): Promise<number> {
-        return this.#call((id) => ({ id, type: "pageCount", print: setup }));
+    pageCount(): Promise<number> {
+        return this.#call((id) => ({ id, type: "pageCount" }));
     }
 
     /**
@@ -448,27 +501,28 @@ export class UDocSession {
     }
 
     /**
-     * Export the whole document as `format`, `"pdf"` — a rendering of the
-     * pages it prints on, fixed and one-way: a deck's slides, or its notes pages
-     * with `layout: "notesPages"`; every sheet of a workbook, a worksheet on
-     * paper as Excel's Page Layout view lays it out; and a schedule's table
-     * beside its Gantt, on the `paper` that `setup` names.
+     * Export the document as `format`, `"pdf"` — a rendering of the pages it
+     * prints on, whichever view it shows in, fixed and one-way: a deck's slides,
+     * or its notes pages with `layout: "notesPages"`; the sheets of a workbook
+     * that `sheets` names, every one by default, a worksheet on paper as Excel's
+     * Page Layout view lays it out; and a schedule's table beside its Gantt, on
+     * the `paper` named. Rejects for a sheet there isn't.
      */
-    exportToBytes(format: ExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
-        return this.#call((id) => ({ id, type: "exportToBytes", format, print: setup }));
+    exportToBytes(format: ExportFormat, options?: ExportOptions): Promise<Uint8Array> {
+        return this.#call((id) => ({ id, type: "exportToBytes", format, options }));
     }
 
     /**
      * Export page `index` (0-based) as `format`: `{ png: { scale } }`, where
      * `scale` is output pixels per document point (`1` is 72 DPI), or `"svg"`,
      * an SVG document sized in points. It's one of those {@link pageCount}
-     * counts by the same `setup`.
+     * counts, the view's the document shows in.
      *
      * Composes the document through that page first — not past it. Rejects
      * `notFound` when the document turns out to have fewer pages; its message
      * is the page count.
      */
-    exportPageToBytes(index: number, format: PageExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
+    exportPageToBytes(index: number, format: PageExportFormat): Promise<Uint8Array> {
         if (!Number.isInteger(index) || index < 0 || index > MAX_PAGE_INDEX) {
             return Promise.reject(
                 new UDocError(
@@ -482,7 +536,7 @@ export class UDocSession {
                 new UDocError("invalidRequest", `scale must be a positive number, got ${format.png.scale}`),
             );
         }
-        return this.#call((id) => ({ id, type: "exportPageToBytes", index, format, print: setup }));
+        return this.#call((id) => ({ id, type: "exportPageToBytes", index, format }));
     }
 
     /**

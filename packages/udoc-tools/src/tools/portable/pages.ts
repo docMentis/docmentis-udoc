@@ -217,7 +217,7 @@ export function kindOf({ kind }: Annotation): string {
 
 /** A PDF's pages, each laid out on its own, all of them known from the open. */
 export const portablePages: Paged = {
-    plane: 0,
+    plane: () => 0,
     layOut(session, first, last) {
         const count = session.portable.model.root.pageIds().length;
         if (first < count) session.updateLayout(VIEWER, { pages: { start: first, limit: Math.min(last, count - 1) } });

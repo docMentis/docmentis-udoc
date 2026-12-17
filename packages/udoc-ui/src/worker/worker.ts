@@ -3520,7 +3520,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "exportToBytes": {
                 if (!session) throw new Error("engine worker: exportToBytes before open");
-                const buffer = session.exportToBytes(msg.format).slice().buffer;
+                const buffer = session.exportToBytes(msg.format, msg.options).slice().buffer;
                 reply(id, buffer, undefined, [buffer]);
                 break;
             }

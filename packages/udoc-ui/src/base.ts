@@ -56,6 +56,7 @@ import type {
     UDocSelection,
     Destination,
     ExportFormat,
+    ExportOptions,
     FileFormat,
     GoogleFontFamily,
     PageExportFormat,
@@ -1583,9 +1584,9 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
 
     /**
      * Print the open document through the browser's print dialog. Without
-     * `options` it opens its own print dialog first, to choose the pages
-     * and quality — what the toolbar's Print does; with them it prints as
-     * they say. A headless UI has no dialog of its own to open: without
+     * `options` it opens its own print dialog first, to choose the sheets, the
+     * pages and the quality — what the toolbar's Print does; with them it prints
+     * as they say. A headless UI has no dialog of its own to open: without
      * `options` it prints every page, at `"standard"` quality. A document
      * showing only some of its pages ({@link setPageSubset}) prints those,
      * and every page means every page shown.
@@ -1594,10 +1595,11 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * it, and `options.pages` counts those: a Word document's pages, a deck's
      * slides or its notes pages, a schedule's sheets of paper, its table beside
      * its Gantt, with the columns, rows, formats and baseline it shows, and for a
-     * workbook, the pages the Page Layout view of its current sheet shows, as
-     * Excel prints the active sheet. {@link setPrintSetup} picks what isn't in
-     * the file. The fonts the document names are fetched first, so none is
-     * drawn in a stand-in.
+     * workbook, the pages each sheet's Page Layout view shows. `options.sheets`
+     * names its sheets, every one by default, whichever is on screen:
+     * `print({ sheets: [viewer.currentSheet] })` prints the one that is, as the
+     * dialog opens on. {@link setPrintSetup} picks what isn't in the file. The
+     * fonts the document names are fetched first, so none is drawn in a stand-in.
      *
      * Every page of a PDF at `"standard"` quality prints as the PDF itself,
      * saved as {@link download} saves it, through the browser's own viewer —
@@ -1605,8 +1607,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * Anything else prints rendered: each page rendered at the quality's DPI,
      * one sheet each, with input held while they render — Cancel there
      * stops the print. The print job is named after the file {@link open} was
-     * given. Rejects with no document open, one without pages, a page index
-     * past its last page, or a page the document doesn't show.
+     * given. Rejects with no document open, one without pages, a sheet or a page
+     * there isn't, or a page the document doesn't show.
      */
     print(options?: PrintOptions): Promise<void> {
         return this.shell.print(options);
@@ -1654,13 +1656,13 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * Export the open document as `format`, `"pdf"` — a rendering of it as the
      * document now stands, fixed and one-way, unlike {@link saveToBytes}, whose
      * bytes reopen as the same document. Its pages are those {@link print}
-     * prints, as {@link setPrintSetup} has them, whichever view shows it, but for
-     * a workbook, where every sheet goes in. Every page is composed first, and
-     * the fonts it names fetched, so none is drawn in a stand-in. Rejects with no
-     * document open.
+     * prints, as {@link setPrintSetup} has them, whichever view shows it: of a
+     * workbook, those of the sheets `options.sheets` names, every one by default.
+     * Every page is composed first, and the fonts it names fetched, so none is
+     * drawn in a stand-in. Rejects with no document open, or a sheet there isn't.
      */
-    exportToBytes(format: ExportFormat): Promise<Uint8Array> {
-        return this.shell.exportToBytes(format);
+    exportToBytes(format: ExportFormat, options?: ExportOptions): Promise<Uint8Array> {
+        return this.shell.exportToBytes(format, options);
     }
 
     /**

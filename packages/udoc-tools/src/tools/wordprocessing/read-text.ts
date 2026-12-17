@@ -182,8 +182,8 @@ const pageFields = {
         .min(1)
         .optional()
         .describe(
-            "The page it starts on, counting from 1, as Print Layout lays the document out. Absent for text the " +
-                "read doesn't lay out, a header's, a footer's or a note's, and for text the display hides.",
+            "The page it starts on, counting from 1, in the view the document shows in: 1 in Pageless view. Absent " +
+                "for text the read doesn't lay out, a header's, a footer's or a note's, and for text the display hides.",
         ),
     endPage: z.int().min(1).optional().describe("The page it ends on, where it runs on past `page`."),
 };
@@ -198,8 +198,8 @@ export const wordDrawing = z.object({
                 "the shape tools' `shapes`, which take a shape in its group by the shape's own id.",
         ),
     page: pageFields.page.describe(
-        "The page it stands on, counting from 1, as Print Layout lays the document out. Absent, with `x` and " +
-            "`y`, for one the read doesn't place: in a header, a footer, a note or a cell.",
+        "The page it stands on, counting from 1, in the view the document shows in. Absent, with `x` and `y`, " +
+            "for one the read doesn't place: in a header, a footer, a note or a cell.",
     ),
     ...boxFields,
     placement: z
@@ -334,7 +334,7 @@ export const wordprocessingReadText = defineTool({
         "footnote or an endnote as `[^id]` where it's referenced, its text after its block. A `quote` is the text " +
         "as it reads with the changes made: without what `<del>` holds, the markup or the notes' marks. In the " +
         "body a read runs on across sections, as the text reads; or it reads the text on `pages`. The body's " +
-        "text, and the cells and text boxes in it, come as Print Layout lays the document out: each block's page, " +
+        "text, and the cells and text boxes in it, come as the view it shows in lays the document out: each block's page, " +
         "each paragraph's list level in effect, its bullet or number, as `3.2` or `a)`, and its lines, a text " +
         "box's fit, and where a drawing and its shapes stand on the page, as read_slides gives a slide's text, " +
         "tables and shapes; a header's, a footer's and a note's text aren't laid out. For these it lays the " +

@@ -635,6 +635,7 @@ export function documentSession(
     return {
         docType: () => "wordprocessing",
         frontier: () => VERSION,
+        currentPlane: () => 0,
         wordprocessing: {
             model,
             layout: wordLayout(parts.pages ?? [], parts.onLayout),

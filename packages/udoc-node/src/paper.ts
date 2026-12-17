@@ -1,14 +1,18 @@
-// How a document goes on paper, where that isn't in its file.
+// What an export prints, and how it goes on paper, where that isn't in its file.
 
 import type { PresentationPrintLayout, ProjectPaper } from "@docmentis/udoc-wasm";
 
 /**
- * How a document's pages go on paper, where that isn't in its file. Every field
- * is one doc type's, and any other document ignores it; each says its default.
+ * What of a document an export prints, and how it goes on paper, where that
+ * isn't in its file. Every field is one doc type's, and any other document
+ * ignores it; each says its default.
  */
-export interface PrintSetup {
-    /** What of a deck its pages are: its slides, `"slides"`, or each one's notes
-     *  page, `"notesPages"`. Default `"slides"`. */
+export interface ExportOptions {
+    /** The sheets of a workbook to print, as 0-based indices, in the order they
+     *  go in. Default every sheet, the hidden ones too. */
+    sheets?: readonly number[] | undefined;
+    /** What of a deck prints: its slides, `"slides"`, or each one's notes page,
+     *  `"notesPages"`. Default `"slides"`. */
     layout?: PresentationPrintLayout | undefined;
     /** The size of the paper a project schedule prints on, on its side. Default `"letter"`. */
     paper?: ProjectPaper | undefined;

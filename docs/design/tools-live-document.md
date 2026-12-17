@@ -64,8 +64,9 @@ A session has one layout, the viewer's, and the tools read it in both modes.
   view: render_range renders a sheet no one shows, and the view stays where
   it was.
 - A view's settings are the layout's, so the tools see what they set: a sheet
-  in Page Layout view renders on its printed pages, and a Word document's
-  pages are those Print Layout shows. An export leaves formatting marks out,
+  in Page Layout view renders on its printed pages, a deck in Notes Page view as
+  its notes pages, and a Word document's pages are those of the view it shows in,
+  one page in Pageless view. An export leaves formatting marks out,
   as a print does.
 - Where a tool needs the view itself, it drives the viewer. In shared mode
   that's the person's, the two at one keyboard and mouse: the agent moving to

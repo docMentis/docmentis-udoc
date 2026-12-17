@@ -27,6 +27,7 @@ function pagesOf(docType: string, width: number, height: number, log: Logged[]) 
     return {
         docType: () => docType,
         frontier: () => VERSION,
+        currentPlane: () => 0,
         pageDisplaySize: () => ({ width, height }),
         fontStandIns: () => [],
         exportPageToBytes: (_plane: number, page: number, format: { png: { scale: number } }) => {

@@ -1134,6 +1134,12 @@ export interface Messages {
     "print.qualityStandard": string;
     /** High (600 DPI) */
     "print.qualityHigh": string;
+    /** Sheets — which of a workbook's print */
+    "print.sheets": string;
+    /** Current Sheet */
+    "print.currentSheet": string;
+    /** All Sheets */
+    "print.allSheets": string;
     /** Print Layout — what of a deck prints: its slides or its notes pages */
     "print.layout": string;
     /** Full Page Slides — a deck printed one slide to a page */

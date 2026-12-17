@@ -119,6 +119,15 @@ console.log(await session.pageCount());
 
 Counting pages may require laying out the whole document. Reuse the session to avoid repeating work.
 
+Both calls use the view the document shows in, at first the one it opens in: a workbook's is the sheet it was saved on, a worksheet's grid being one page, and a Markdown, HTML, text or email file's is one page as tall as its text. To see another, show it first:
+
+```js
+await session.goToSheet(1); // the second sheet of a workbook
+await session.setSheetView("pageLayout"); // the pages that sheet prints on
+```
+
+`setPresentationView("notesPage")`, `setWordprocessingView("pages")` and `setProjectView("pageLayout")` do the same for the other document types. None of them changes what a PDF export holds.
+
 ## Export to PDF or save in the original format
 
 Exporting and saving are different operations:
@@ -131,7 +140,7 @@ await writeFile("report.pdf", await session.exportToBytes("pdf"));
 await writeFile("revised.docx", await session.saveToBytes());
 ```
 
-PDF export produces a fixed-layout rendering of the document's pages, and every supported document type exports. A workbook prints each worksheet on paper, as Excel's Page Layout view lays it out. A project schedule prints its task table beside its Gantt chart on landscape pages, with the whole timescale fitted to one page wide. The paper is US Letter unless the call names another, as `exportToBytes("pdf", { paper: "a4" })` does; `pageCount` and `exportPageToBytes` use the same pages, and take the same option. A presentation exports its slides, or with `{ layout: "notesPages" }` in any of the three, a page for each slide with its notes under it. Native saving retains the editable document structure.
+PDF export produces a fixed-layout rendering of the document's pages, and every supported document type exports. A workbook prints every sheet, each worksheet on paper as Excel's Page Layout view lays it out, or the sheets the call names by their zero-based indices: `exportToBytes("pdf", { sheets: [0, 2] })`. A project schedule prints its task table beside its Gantt chart on landscape pages, with the whole timescale fitted to one page wide. The paper is US Letter unless the call names another, as `exportToBytes("pdf", { paper: "a4" })` does. A presentation exports its slides, or with `{ layout: "notesPages" }` a page for each slide with its notes under it. Native saving retains the editable document structure.
 
 Use `saveToBytes` with a [SaveOptions](https://www.docmentis.com/docs/api/udoc-node/interfaces/SaveOptions) object to explicitly select a compatible output format or saving strategy:
 

@@ -13,6 +13,7 @@ import type {
     UDocOutcome,
     UDocSelection,
     ExportFormat,
+    ExportOptions,
     FileFormat,
     PageExportFormat,
     PageMode,
@@ -108,7 +109,7 @@ import { isCheckpointPackage, remoteCheckpoint, remoteCopy } from "./remote.js";
 import type { RemoteCheckpointResponse } from "./remote.js";
 import { PRINT_DPI, paperOf, printImages, printPageOf, printPdf } from "./print.js";
 import { pageSubsetOf, nextShownPage, previousShownPage, showsPage } from "./page-subset.js";
-import type { PrintOptions, PrintPage, PrintSetup } from "./print.js";
+import type { Paper, PaperPage, PrintOptions, PrintPage, PrintSetup } from "./print.js";
 import { createEffects } from "./effects.js";
 import { createReducer } from "./reducer.js";
 import { isTextSelection } from "./text-selection.js";
@@ -360,7 +361,7 @@ export interface UIShell {
     /** Render page index `page` (0-based) of the current plane at `scale` image pixels per point, composing it first if it isn't yet. */
     renderPage: (page: number, scale: number) => Promise<ImageBitmap>;
     /** Export the open document as `format` — a rendering of the pages it prints on, fixed and one-way — composing every page first. */
-    exportToBytes: (format: ExportFormat) => Promise<Uint8Array>;
+    exportToBytes: (format: ExportFormat, options?: ExportOptions) => Promise<Uint8Array>;
     /** Export page index `page` (0-based) of the current plane as `format`, a PNG at a scale or an SVG, composing it first if it isn't yet. */
     exportPageToBytes: (page: number, format: PageExportFormat) => Promise<Uint8Array>;
     /** The host's page annotations: legacy's calls, over the model (page-annotations.ts). */
@@ -4563,7 +4564,7 @@ export function mountUIShell(
         while (await client.settleFonts());
     }
 
-    async function exportToBytes(format: ExportFormat): Promise<Uint8Array> {
+    async function exportToBytes(format: ExportFormat, options?: ExportOptions): Promise<Uint8Array> {
         if (store.getState().status !== "ready") throw new Error("exportToBytes: there is no open document to export");
         // What shows composes first, a batch at a time, with most of the
         // fonts; then the export itself, which composes whatever else it
@@ -4571,7 +4572,7 @@ export function mountUIShell(
         await composeSettled(composeAll);
         let bytes!: Uint8Array;
         await composeSettled(async () => {
-            bytes = await client.exportToBytes(format);
+            bytes = await client.exportToBytes(format, options);
         });
         return bytes;
     }
@@ -4609,74 +4610,90 @@ export function mountUIShell(
     }
 
     /**
-     * How many pages a print of what `shown`, the current plane, shows goes on,
-     * composed with the fonts they name, as an export's are. Where they are the
-     * ones on screen, they compose a batch at a time, so the reader's page count
-     * is the one printed — but for a sheet's, which is cut without composing it
-     * whole.
+     * The paper a print goes on, of a workbook `sheets`' alone, every sheet's by
+     * default: composed with the fonts its pages name, as an export's are. Where
+     * they are the ones on screen, they compose a batch at a time, so the
+     * reader's page count is the one printed — but for a sheet's, which is cut
+     * without composing it whole.
      */
-    async function countPrinted(shown: number): Promise<number> {
-        const batched = store.getState().docType !== "spreadsheet" && (await client.printPlane(shown)) === shown;
-        let pageCount = 0;
-        await composeSettled(async () => {
-            if (batched) await composeAll();
-            pageCount = await client.printPageCount(shown);
-        });
-        return pageCount;
-    }
-
-    /**
-     * The page on screen among those a print of `shown`, the current plane,
-     * goes on, or null where they aren't the ones on screen: a sheet's grid, a
-     * word document's pageless view or a schedule's table. A deck prints a page
-     * a slide, so in any view it's the slide shown: in its Slide Master view,
-     * the one that was entered from.
-     */
-    async function currentPrinted(shown: number): Promise<number | null> {
+    async function printPaper(sheets?: readonly number[]): Promise<Paper> {
         const state = store.getState();
-        if (state.docType === "presentation") {
-            return viewOfPlane(state.planeKinds, shown) === "slideMaster" ? slideBeforeMasters : state.pageIndex;
+        const { docType, currentPlane: shown, sheetPlanes, planeKinds } = state;
+        // A sheet's index is its grid's plane, and any other document prints the
+        // same from each of its planes.
+        const planes = docType === "spreadsheet" ? new Set(sheets ?? sheetPlanes.keys()) : [shown];
+        for (const sheet of docType === "spreadsheet" ? planes : []) {
+            if (!(sheet in sheetPlanes)) {
+                throw new Error(`print: there is no sheet at index ${sheet}, of ${sheetPlanes.length}`);
+            }
         }
-        return (await client.printPlane(shown)) === shown ? state.pageIndex : null;
+        const onScreen = (await client.printPlane(shown)) === shown;
+        const pages: PaperPage[] = [];
+        await composeSettled(async () => {
+            if (onScreen && docType !== "spreadsheet") await composeAll();
+            pages.length = 0;
+            for (const plane of planes) {
+                const count = await client.printPageCount(plane);
+                for (let page = 0; page < count; page++) pages.push({ plane, page });
+            }
+        });
+        // A deck prints a page a slide, so in any view it's the slide shown: in
+        // its Slide Master view, the one that was entered from. Elsewhere none is
+        // shown by a sheet's grid, a word document's pageless view or a
+        // schedule's table.
+        if (docType !== "presentation" && !onScreen) return { pages, current: null };
+        const plane = docType === "spreadsheet" ? currentSheetOf(state) : shown;
+        const at = viewOfPlane(planeKinds, shown) === "slideMaster" ? slideBeforeMasters : store.getState().pageIndex;
+        const current = pages.findIndex((paper) => paper.plane === plane && paper.page === at);
+        return { pages, current: current < 0 ? null : current };
     }
 
     async function print(options?: PrintOptions): Promise<void> {
-        const { status, currentPlane: shown } = store.getState();
+        const state = store.getState();
+        const { status, docType, pageSubset, printSetup, planeVisibility } = state;
         if (status !== "ready") throw new Error("print: there is no open document to print");
-        const counting = countPrinted(shown);
-        if (!(await busyModal.hold(i18n.t("busy.preparingPrint"), counting))) return;
-        const pageCount = await counting;
-        if (pageCount === 0) throw new Error("print: the open document has no pages to print");
-        if (options !== undefined || headless) {
-            await printPages(options ?? {}, pageCount, shown);
+        const chosen = options ?? (headless ? {} : undefined);
+        // The dialog opens on the current sheet, as Excel's print does.
+        const current = [currentSheetOf(state)];
+        const finding = printPaper(chosen ? chosen.sheets : current);
+        if (!(await busyModal.hold(i18n.t("busy.preparingPrint"), finding))) return;
+        const paper = await finding;
+        if (paper.pages.length === 0) throw new Error("print: the open document has no pages to print");
+        if (chosen) {
+            await printPages(chosen, paper);
             return;
         }
-        const current = await currentPrinted(shown);
-        const { docType, pageSubset, printSetup } = store.getState();
-        const { layout, paper, timescale } = printSetup;
+        const { layout, paper: size, timescale } = printSetup;
         printModal.open({
-            pageCount,
+            paper,
             pageSubset,
-            currentPage: current === null ? null : Math.min(current, pageCount - 1),
             pageNoun: profileFor(docType).pageNoun,
-            setup: docType === "presentation" ? { layout } : docType === "project" ? { paper, timescale } : {},
+            setup: docType === "presentation" ? { layout } : docType === "project" ? { paper: size, timescale } : {},
             onSetup: async (setup) => {
                 await applyPrintSetup(setup);
-                return countPrinted(shown);
+                return printPaper();
             },
-            onPrint: (chosen, count) =>
-                void printPages(chosen, count, shown).catch((error: unknown) =>
-                    console.error("udoc: printing failed", error),
-                ),
+            onSheets:
+                docType === "spreadsheet"
+                    ? // All of them are those with a tab.
+                      (sheets) =>
+                          printPaper(
+                              sheets === "current"
+                                  ? current
+                                  : [...planeVisibility.keys()].filter((sheet) => planeVisibility[sheet] === "visible"),
+                          )
+                    : null,
+            onPrint: (chosen, paper) =>
+                void printPages(chosen, paper).catch((error: unknown) => console.error("udoc: printing failed", error)),
         });
     }
 
-    /** Print the pages `options` names, of the `pageCount` that a print of what
-     *  plane `shown` shows goes on. */
-    async function printPages(options: PrintOptions, pageCount: number, shown: number): Promise<void> {
+    /** Print the pages `options` names of `paper`, which a print goes on. */
+    async function printPages(options: PrintOptions, paper: Paper): Promise<void> {
         // A workbook shows every page, so the pages shown are a document's.
         const { sourceFormat, pageSubset } = store.getState();
-        const pages = options.pages ?? pageSubset ?? Array.from({ length: pageCount }, (_, i) => i);
+        const pageCount = paper.pages.length;
+        const pages = options.pages ?? pageSubset ?? [...paper.pages.keys()];
         if (pages.length === 0) throw new Error("print: no pages to print");
         const missing = pages.find((page) => !Number.isInteger(page) || page < 0 || page >= pageCount);
         if (missing !== undefined) throw new Error(`print: there is no page at index ${missing}, of ${pageCount}`);
@@ -4707,24 +4724,22 @@ export function mountUIShell(
                 return;
             }
         }
-        await printRendered(pages, PRINT_DPI[quality], title, shown);
+        await printRendered(
+            pages.map((page) => paper.pages[page]!),
+            PRINT_DPI[quality],
+            title,
+        );
     }
 
-    /** Render `pages` (0-based indices) of those a print of what plane `shown`
-     *  shows goes on, at `dpi`, one at a time under the busy hold, and print
+    /** Render `pages` at `dpi`, one at a time under the busy hold, and print
      *  them. */
-    async function printRendered(
-        pages: readonly number[],
-        dpi: number,
-        title: string | undefined,
-        shown: number,
-    ): Promise<void> {
+    async function printRendered(pages: readonly PaperPage[], dpi: number, title: string | undefined): Promise<void> {
         const printed: PrintPage[] = [];
         let cancelled = false;
         const preparing =
             profileFor(store.getState().docType).pageNoun === "Slide" ? "busy.preparingSlide" : "busy.preparingPage";
         const rendering = (async () => {
-            for (const [i, page] of pages.entries()) {
+            for (const [i, { plane, page }] of pages.entries()) {
                 if (cancelled) return;
                 busyModal.relabel(i18n.t(preparing, { page: i + 1, count: pages.length }));
                 // Again where it named a font not here yet: counting a sheet's
@@ -4732,7 +4747,7 @@ export function mountUIShell(
                 let bitmap: ImageBitmap | undefined;
                 await composeSettled(async () => {
                     bitmap?.close();
-                    bitmap = await client.renderPrintPage(shown, page, dpi / 72);
+                    bitmap = await client.renderPrintPage(plane, page, dpi / 72);
                 });
                 printed.push(await printPageOf(bitmap!, dpi));
             }

@@ -39,6 +39,9 @@ listed once, by package. Its major and minor version are those of the
   view on screen, and `"projectView:changed"` fires when it changes.
 - A deck can print its notes pages, each slide with its notes under it: the
   print dialog's Print Layout picks them or the slides.
+- `print()` and a PDF of `exportToBytes()` take the sheets of a workbook to
+  print, `sheets`, by index: one, several, or every sheet when it's left out. The
+  print dialog's Sheets picks the current sheet, as it opens, or all of them.
 - `setPrintSetup()` sets how the open document goes on paper: a deck's
   `layout`, `"slides"` or `"notesPages"`, and a schedule's `paper` and
   `timescale`. `print()` and a PDF of `exportToBytes()` both follow it. A pick in
@@ -53,6 +56,8 @@ listed once, by package. Its major and minor version are those of the
   Pageless view, and a workbook's first sheet whichever was shown. To draw a page
   of another view, show that view first. A Word document's Pageless view is one
   page, which can be too tall for an image.
+- `print()` given options, or with no UI, prints every sheet of a workbook unless
+  its `sheets` names some. It printed the sheet on screen.
 - `renderPage()` draws a worksheet's grid, the part of it in use, as
   `exportPageToBytes()` does. It rejected.
 - A copy, a checkpoint or a fill that udoc-server's host denies rejects with
@@ -81,28 +86,24 @@ listed once, by package. Its major and minor version are those of the
 
 #### Added
 
-- A deck's notes pages, each slide with its notes under it, export, render and
-  count in place of its slides. Ask for them with the `layout` option of
-  `pageCount()`, `exportToBytes()` and `exportPageToBytes()`, `"notesPages"`, with
-  `--layout notes-pages` on the command line, or with `?layout=notesPages` in the
-  server's `layout` routes.
+- A PDF of a workbook can hold some of its sheets: name them with the `sheets`
+  option of `exportToBytes()`, from 0, with `--sheets 1,3` on the command line,
+  from 1, or with `?sheets=0,2` on the server's `pages.pdf`. It holds every sheet
+  otherwise, as before.
+- A PDF of a deck can hold its notes pages, each slide with its notes under it, in
+  place of its slides: `layout: "notesPages"`, `--layout notes-pages` or
+  `?layout=notesPages`.
+- A PDF of a schedule takes its paper: `paper`, `--paper` or `?paper=`.
 
 #### Changed
 
-- A schedule's page count is how many pages it prints on, where it was 1, and an
-  image of a page shows one of them, where it showed the whole table. The paper
-  is the `paper` option of `pageCount()`, `exportToBytes()` and
-  `exportPageToBytes()`, `--paper` on the command line, and `?paper=` in the
-  server's `layout` routes.
-- A workbook's pages are those its first sheet prints on, in the page count and
-  in an image of a page. They were the sheet's whole grid as one page, unless the
-  workbook was saved in Page Layout view, and the page count was that of the sheet
-  it was saved on.
+- An image of a page is one of the view the document opens in, which the page
+  count counts. A workbook's is of the sheet it was saved on, where it was of the
+  first. A Markdown, HTML, text or email file's is one page as tall as its text,
+  where it was the first of its pages on paper.
 
 #### Fixed
 
-- A Markdown, HTML, text or email file's page count is the pages its PDF has,
-  where it was 1.
 - A workbook's PDF waits for the fonts of every sheet, where it waited for one
   sheet's, so none is drawn in a stand-in.
 
@@ -153,11 +154,21 @@ listed once, by package. Its major and minor version are those of the
 - `ToolContext` takes `readFile`, with which a host reads the files an agent
   names by path. Without it, a tool given a path says to give the bytes.
 
+#### Changed
+
+- A Word document's tools render and count its pages in the view it shows in: in
+  Pageless view, which a Markdown file opens in, one page as tall as its text.
+  `render_slides` and `render_rect` draw a deck's notes pages in Notes Page view.
+  They drew the pages of Print Layout and the slides in every view.
+
 ### udoc-node
 
 #### Added
 
 - `callTool`'s context takes `readFile`, as udoc-tools' does.
+- A session shows another sheet or view, whose pages `pageCount()` and
+  `exportPageToBytes()` then go by: `goToSheet()`, `setSheetView()`,
+  `setPresentationView()`, `setWordprocessingView()` and `setProjectView()`.
 
 ### udoc-mcp
 
@@ -176,8 +187,8 @@ listed once, by package. Its major and minor version are those of the
 - The agent is told that its client may show the tools under longer names,
   such as `mcp__docMentis__read_document`, and that a document's handle is for
   the tools alone, not a name or a number to give the person.
-- `export_document` writes a page of a workbook as its first sheet prints it. It
-  wrote the sheet's whole grid as page 1.
+- `export_document` writes a page of a workbook from the sheet it was saved on. It
+  was from the first.
 
 ### udoc-demo
 

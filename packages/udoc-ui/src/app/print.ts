@@ -36,10 +36,29 @@ export interface PrintSetup {
 
 /** Options for `print`. Every field is optional; each says its default. */
 export interface PrintOptions {
-    /** The pages to print, as 0-based indices, in the order printed. Default every page. */
+    /** The sheets of a workbook to print, as 0-based indices, in the order
+     *  printed. Default every sheet, the hidden ones too. Any other document
+     *  ignores it. */
+    sheets?: readonly number[];
+    /** The pages to print, as 0-based indices, in the order printed: of a
+     *  workbook, counted through those of `sheets`. Default every page. */
     pages?: readonly number[];
     /** How finely to render the pages. Default `"standard"`. */
     quality?: PrintQuality;
+}
+
+/** A page of paper a print goes on: page `page` of those that print what plane
+ *  `plane` shows. */
+export interface PaperPage {
+    readonly plane: number;
+    readonly page: number;
+}
+
+/** The paper a print goes on: its pages, in order, and which of them is on
+ *  screen, or null where none is. */
+export interface Paper {
+    readonly pages: readonly PaperPage[];
+    readonly current: number | null;
 }
 
 /** The countries whose paper is US Letter, as CLDR lists them. */

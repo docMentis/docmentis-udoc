@@ -33,9 +33,9 @@ import { inflateRawSync } from "node:zlib";
 import { UDocError } from "@docmentis/udoc-node";
 import type {
     ExportFormat,
+    ExportOptions,
     FileFormat,
     PageExportFormat,
-    PrintSetup,
     SaveStrategy,
     UDocSession,
     UDocType,
@@ -90,7 +90,7 @@ class FakeSession {
     readonly fromPackage: boolean;
     readonly package: Uint8Array;
     readonly renders: { index: number; scale: number }[] = [];
-    readonly setups: (PrintSetup | undefined)[] = [];
+    readonly exportOptions: (ExportOptions | undefined)[] = [];
     /** The page of every export as an SVG. */
     readonly svgs: number[] = [];
     /** The format of every export of the whole document. */
@@ -131,20 +131,18 @@ class FakeSession {
         this.locked = undefined;
         return true;
     }
-    async pageCount(setup?: PrintSetup): Promise<number> {
-        this.setups.push(setup);
+    async pageCount(): Promise<number> {
         return 3;
     }
-    async exportPageToBytes(index: number, format: PageExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
-        this.setups.push(setup);
+    async exportPageToBytes(index: number, format: PageExportFormat): Promise<Uint8Array> {
         if (format === "svg") this.svgs.push(index);
         else this.renders.push({ index, scale: format.png.scale });
         await this.hold;
         if (index >= 3) throw new UDocError("notFound", "the document has 3 page(s)");
         return format === "svg" ? bytesOf(`<svg>${index}</svg>`) : new Uint8Array([index]);
     }
-    async exportToBytes(format: ExportFormat, setup?: PrintSetup): Promise<Uint8Array> {
-        this.setups.push(setup);
+    async exportToBytes(format: ExportFormat, options?: ExportOptions): Promise<Uint8Array> {
+        this.exportOptions.push(options);
         this.exports.push(format);
         return bytesOf("%PDF");
     }
@@ -538,27 +536,26 @@ test("a page exports as an SVG, and the document as a PDF of its pages", async (
     assert.equal((await request("GET", `/documents/${id}/layout/pages/1.jpg`)).status, HOST_STATUS);
 });
 
-test("the layout routes take what of a deck prints and the paper a schedule does", async (t) => {
+test("pages.pdf takes the sheets to print, what of a deck prints and a schedule's paper", async (t) => {
     const directory = await temporaryDirectory(t);
     const { udoc, request } = await serve(t, directory);
     const { id } = (await (await request("POST", "/documents", "pdf")).json()) as { id: string };
 
-    const layout = `/documents/${id}/layout`;
-    for (const path of ["page-count?paper=a4", "pages/0.png?paper=a3", "pages/0.svg?layout=notesPages", "pages.pdf"]) {
-        assert.equal((await request("GET", `${layout}/${path}`)).status, 200, path);
+    const pdf = `/documents/${id}/layout/pages.pdf`;
+    for (const query of ["", "?sheets=2,0", "?layout=notesPages", "?paper=a4"]) {
+        assert.equal((await request("GET", `${pdf}${query}`)).status, 200, query);
     }
     const { session } = udoc.opened.find(({ bytes }) => bytes === keptUrl(id))!;
-    assert.deepEqual(session.setups, [
-        { layout: undefined, paper: "a4" },
-        { layout: undefined, paper: "a3" },
-        { layout: "notesPages", paper: undefined },
-        { layout: undefined, paper: undefined },
+    const none = { sheets: undefined, layout: undefined, paper: undefined };
+    assert.deepEqual(session.exportOptions, [
+        none,
+        { ...none, sheets: [2, 0] },
+        { ...none, layout: "notesPages" },
+        { ...none, paper: "a4" },
     ]);
-    for (const path of ["page-count", "pages/0.png", "pages.pdf"]) {
-        for (const query of ["paper=b5", "layout=handouts"]) {
-            const refused = await request("GET", `${layout}/${path}?${query}`);
-            assert.deepEqual(await errorOf(refused), [400, "invalidRequest"], `${path}?${query}`);
-        }
+    for (const query of ["sheets=", "sheets=1,", "sheets=-1", "paper=b5", "layout=handouts"]) {
+        const refused = await request("GET", `${pdf}?${query}`);
+        assert.deepEqual(await errorOf(refused), [400, "invalidRequest"], query);
     }
 });
 

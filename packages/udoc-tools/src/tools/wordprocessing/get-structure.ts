@@ -9,6 +9,7 @@ import * as z from "zod";
 
 import { type PointerGiven, pointer } from "../../address.ts";
 import { automationRead, automationSaid } from "../../automation.ts";
+import { VIEWER } from "../../search.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
 import { kindOf as shapeKindOf } from "../../shapes.ts";
 import { sectionStep } from "../../steps.ts";
@@ -17,7 +18,7 @@ import { drawingsIn, flowOf } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 import { type RangeEnd, rangeEnd } from "./address.ts";
 import { type BodyParagraph, bodyParagraphs } from "./order.ts";
-import { PAGES, WHOLE } from "./pages.ts";
+import { WHOLE } from "./pages.ts";
 
 /** The headers or footers a section names of its own, by slot. */
 const references = (which: string) =>
@@ -118,7 +119,10 @@ export const wordprocessingGetStructure = defineTool({
         pages: z
             .int()
             .min(0)
-            .describe("How many pages it has, laid out in the fonts `substitutions` names where it names any."),
+            .describe(
+                "How many pages it has in the view it shows in, 1 in Pageless view, laid out in the fonts " +
+                    "`substitutions` names where it names any.",
+            ),
         automation: automationSaid("document"),
         differentOddAndEvenPages: z
             .literal(true)
@@ -184,10 +188,11 @@ export const wordprocessingGetStructure = defineTool({
     run: async (session, _input, context) => {
         const { wordprocessing } = session;
         const { model } = wordprocessing;
-        // Laid out whole, as Print Layout lays it out, once every font it asks for is in.
+        // Laid out whole, as the view it shows in lays it out, once every font it asks for is in.
         const pages = await settled(context, () => {
-            wordprocessing.layout.plane(PAGES).update(WHOLE);
-            return wordprocessing.layout.plane(PAGES).pageCount() ?? 0;
+            const plane = wordprocessing.layout.plane(session.currentPlane(VIEWER));
+            plane.update(WHOLE);
+            return plane.pageCount() ?? 0;
         });
         const sections = [];
         const body: BodyCounts = { tables: 0, pictures: 0, charts: 0, shapes: 0 };
@@ -248,7 +253,7 @@ function bySlot(refs: readonly { kind: "default" | "first" | "even"; id: string 
 }
 
 /**
- * `items` of the outline, each with the page it starts on in Print Layout,
+ * `items` of the outline, each with the page it starts on in the view shown,
  * its part, and those under it: `paragraphs`, the body's, in the order the
  * engine names them by, and `next` the paragraph of the heading after them
  * all, as high as their parent or higher, none for the body's end.
@@ -260,7 +265,7 @@ function headingsOf(
     next?: number,
 ): Heading[] {
     return items.map(({ title, paragraph, children }, index) => {
-        const page = session.wordprocessing.paragraphPage(PAGES, paragraph);
+        const page = session.wordprocessing.paragraphPage(session.currentPlane(VIEWER), paragraph);
         const following = items[index + 1]?.paragraph ?? next;
         const part = partOf(paragraphs, paragraph, following);
         return {

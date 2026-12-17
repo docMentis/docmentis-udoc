@@ -38,8 +38,8 @@ export const MOST_SCALE = 8;
  * how they're laid out and how many there are.
  */
 export interface Paged {
-    /** The plane its pages are on. */
-    readonly plane: number;
+    /** The plane its pages are on, in the view it shows in. */
+    plane(session: WasmSession): number;
     /**
      * Lays out pages `first` to `last`, counting from 0, where they aren't,
      * and says how many pages there are: undefined where the layout hasn't
@@ -116,7 +116,7 @@ export async function pagesRendered(
     const pages = [];
     for (let n = from; n <= last; n++) {
         const own = paged.pixels?.(session, n - 1) ?? Infinity;
-        pages.push({ n, image: pagePicture(session, paged.plane, n - 1, Math.min(SIZES[asked], own)) });
+        pages.push({ n, image: pagePicture(session, paged.plane(session), n - 1, Math.min(SIZES[asked], own)) });
     }
     const more = last < Math.min(to ?? Infinity, count ?? Infinity);
     return { pages, ...(more ? { next: last + 1 } : {}), ...substitutionsOf(session) };
@@ -157,7 +157,7 @@ export async function rectRendered(
         const counted = what === whole ? "page" : what;
         throw new ToolError(missing, `The ${whole} has ${count} ${counted}${count === 1 ? "" : "s"}, not ${n}.`);
     }
-    const page = session.pageDisplaySize(paged.plane, index);
+    const page = session.pageDisplaySize(paged.plane(session), index);
     // A point to the rect's unit: a page's pixel, or a point.
     const own = paged.pixels?.(session, index);
     const unit = own === undefined ? 1 : Math.max(page.width, page.height) / own;
@@ -174,7 +174,10 @@ export async function rectRendered(
                 "left corner, across and down.",
         );
     }
-    return { ...pictureOf(session, paged.plane, index, { x0, y0, x1, y1 }, unit), ...substitutionsOf(session) };
+    return {
+        ...pictureOf(session, paged.plane(session), index, { x0, y0, x1, y1 }, unit),
+        ...substitutionsOf(session),
+    };
 }
 
 /**
@@ -226,7 +229,7 @@ export const elementOutput = (unit: string) => {
  */
 export function elementPicture(session: WasmSession, paged: Paged, n: number, ink: Rect) {
     const index = n - 1;
-    const page = session.pageDisplaySize(paged.plane, index);
+    const page = session.pageDisplaySize(paged.plane(session), index);
     const bbox = {
         x0: Math.max(0, ink.x0 - MARGIN),
         y0: Math.max(0, ink.y0 - MARGIN),
@@ -234,7 +237,7 @@ export function elementPicture(session: WasmSession, paged: Paged, n: number, in
         y1: Math.min(page.height, ink.y1 + MARGIN),
     };
     if (bbox.x1 <= bbox.x0 || bbox.y1 <= bbox.y0) return undefined;
-    return pictureOf(session, paged.plane, index, bbox);
+    return pictureOf(session, paged.plane(session), index, bbox);
 }
 
 /**

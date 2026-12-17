@@ -16,11 +16,19 @@ import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
 import { VERSION } from "../../model.ts";
 
+/** The planes of a presentation's views, by what each shows. */
+const PLANES = { slides: 0, notesPages: 1, slideMasters: 3 };
+
 /**
  * A stand-in presentation of `count` slides, 960 by 540 points, which logs
- * what is done to it, `standIns` the fonts its layout set in others.
+ * what is done to it, `standIns` the fonts its layout set in others, and
+ * `shown` what the view it's in shows.
  */
-function presentationOf(count: number, standIns: FontStandIn[] = []): { session: WasmSession; log: unknown[] } {
+function presentationOf(
+    count: number,
+    standIns: FontStandIn[] = [],
+    shown: keyof typeof PLANES = "slides",
+): { session: WasmSession; log: unknown[] } {
     const log: unknown[] = [];
     const ids = Array.from({ length: count }, (_, index) => `slide${index + 1}`);
     const layout = {
@@ -32,6 +40,8 @@ function presentationOf(count: number, standIns: FontStandIn[] = []): { session:
     const session = {
         docType: () => "presentation",
         frontier: () => VERSION,
+        currentPlane: () => PLANES[shown],
+        planeKind: () => shown,
         presentation: { model: { root: { slideIds: () => ids } }, layout },
         pageDisplaySize: () => ({ width: 960, height: 540 }),
         fontStandIns: () => standIns,
@@ -42,6 +52,20 @@ function presentationOf(count: number, standIns: FontStandIn[] = []): { session:
     } as unknown as WasmSession;
     return { session, log };
 }
+
+test("a slide is its notes page in Notes Page view, and the slide itself in the others", async () => {
+    for (const [shown, plane] of [
+        ["notesPages", 1],
+        ["slideMasters", 0],
+    ] as const) {
+        const { session, log } = presentationOf(3, [], shown);
+        await callTool(session, "render_slides", { from: 2, to: 2 });
+        assert.deepEqual(log, [
+            ["laid out", plane, 1, 1],
+            ["rendered", plane, 1, 1024 / 960],
+        ]);
+    }
+});
 
 test("the slides are laid out, then each rendered 1024 pixels across, as a PNG in base64", async () => {
     const { session, log } = presentationOf(3);
