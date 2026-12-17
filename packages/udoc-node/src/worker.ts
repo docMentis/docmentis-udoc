@@ -32,7 +32,7 @@ import { addFormatWasmFor, formatWasmUrl } from "@docmentis/udoc-wasm/format-was
 import { bundledFontUrls, bundledFormatWasmUrls, bundledGeographyUrl } from "@docmentis/udoc-wasm/meta-url";
 
 import { blockingFetch } from "./blocking-fetch.js";
-import { deckLayoutOf, PROJECT_VIEWS, tablePlaneOf, viewIn } from "./paper.js";
+import { deckLayoutOf, PROJECT_VIEWS, projectPlaneOf, viewIn } from "./paper.js";
 import type {
     FileAnswer,
     FileRequest,
@@ -188,7 +188,7 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                     s.presentation.setPrintSetup({ layout: deckLayoutOf(view ?? "normal") });
                 } else if (docType === "project") {
                     s.project.setPrintSetup({ paper, timescale: "fitted" });
-                    plane = tablePlaneOf(view ?? "task");
+                    plane = projectPlaneOf(view ?? "task");
                     options.view = (view ?? "task") as ProjectView;
                 }
                 // The pages it prints on compose first, their fonts filled, so
@@ -555,10 +555,10 @@ function planeOfView(s: WasmSession, asked: ViewAsked): number {
             // Each view's table, then the paper it prints on.
             const shown = s.currentPlane(VIEWER);
             const paper = s.printPlane(shown);
-            const { view = PROJECT_VIEWS.find((known) => s.printPlane(tablePlaneOf(known)) === paper)! } = asked;
+            const { view = PROJECT_VIEWS.find((known) => s.printPlane(projectPlaneOf(known)) === paper)! } = asked;
             const { layout = shown === paper ? "pageLayout" : "normal" } = asked;
-            const table = tablePlaneOf(view);
-            return viewIn({ normal: table, pageLayout: s.printPlane(table) }, layout, "a schedule has no layout");
+            const plane = projectPlaneOf(view);
+            return viewIn({ normal: plane, pageLayout: s.printPlane(plane) }, layout, "a schedule has no layout");
         }
     }
 }

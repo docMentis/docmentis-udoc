@@ -44,8 +44,9 @@ Options (export):
                     resource, its resources, task-usage, the tasks and the
                     resources on each beside their hours of work over time,
                     resource-usage, the resources and their tasks beside theirs,
-                    or resource-histogram, the resources beside bars of theirs
-                    (default task); any other document ignores it
+                    resource-histogram, the resources beside bars of theirs, or
+                    network-diagram, the tasks in boxes joined by their
+                    dependencies (default task); any other document ignores it
       --paper <size>
                     the paper a project schedule prints on, on its side:
                     letter, tabloid, a4 or a3 (default letter); any other

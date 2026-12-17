@@ -210,6 +210,7 @@ test(
             assert.equal(await printed(schedule, { view: "resourceUsage" }), paper);
             assert.equal(await printed(schedule, { view: "taskUsage" }), 1, "no one is on a task");
             assert.ok((await printed(schedule, { view: "resourceHistogram" })) > paper, "in taller rows");
+            assert.equal(await printed(schedule, { view: "networkDiagram" }), 1, "the one task's box");
             await schedule.setProjectLayout("normal");
             assert.equal(await schedule.pageCount(), 1, "the resources' table");
             const calendar: string = "calendar";

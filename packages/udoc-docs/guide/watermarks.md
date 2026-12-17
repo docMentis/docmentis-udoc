@@ -53,12 +53,13 @@ draws each pixel a point across, and `2` suits a logo made for high-density scre
 `plane` is `0`, except in two kinds of document:
 
 - In a workbook, each sheet is a plane: `plane: 2` is the third sheet.
-- In a project schedule, each view has planes of its own: one for its table, one
-  for what stands beside it, and one for the pages it prints on, which `print()`
+- In a project schedule, each view has planes of its own: one for its table or
+  diagram, one for what stands beside it, and one for the pages it prints on, which `print()`
   and a PDF use and Page Layout shows. They are `0`, `1` and `2` for its tasks and
   their Gantt chart, `3` and `4` for its resources, which have nothing beside
   them, `5`, `6` and `7` for the resources' usage, `8`, `9` and `10` for the
-  tasks' usage, and `11`, `12` and `13` for the resources' histogram.
+  tasks' usage, `11`, `12` and `13` for the resources' histogram, and `14` and
+  `15` for the network diagram, which has nothing beside it.
 
 ## Where it lands
 

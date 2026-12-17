@@ -13,7 +13,8 @@ export type PrintQuality = "draft" | "standard" | "high";
  * `"normal"`, or each one's notes page, `"notesPage"`, as `setPresentationView`
  * does; or a schedule's tasks beside their Gantt, `"task"`, its resources,
  * `"resource"`, the hours of work over time of either, `"taskUsage"` or
- * `"resourceUsage"`, or the resources' hours as bars, `"resourceHistogram"`, as
+ * `"resourceUsage"`, the resources' hours as bars, `"resourceHistogram"`, or its
+ * tasks in boxes joined by their dependencies, `"networkDiagram"`, as
  * `setProjectView` does.
  */
 export type PrintView = "normal" | "notesPage" | ProjectView;

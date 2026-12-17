@@ -36,6 +36,7 @@ import {
     VIEW_MODE,
     copyAllowed,
     currentSheetOf,
+    hasTable,
     pageStep,
     projectLayoutOf,
     projectViewOf,
@@ -905,8 +906,9 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     /**
      * The guide band the host reserves for `state` — a spreadsheet's headers,
      * but for a chartsheet, which has no grid, and a worksheet shown as Page
-     * Layout view's paper; a schedule table's column titles, but for the paper
-     * it prints on, whose sheets print their own; the band the shell's
+     * Layout view's paper; a schedule table's column titles, but for the network
+     * diagram, which has no table, and the paper a view prints on, whose sheets
+     * print their own; the band the shell's
      * extension draws (edit mode's ruler); or none. Host-static: derived from
      * the doc profile and view state with no dependence on a painted frame, so
      * the band strips can be reserved before the first paint and the content
@@ -921,7 +923,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             return "header";
         }
         // A schedule's table, under its column titles.
-        if (profileFor(state.docType).guide === "columns" && !showsPaper(state)) return "columns";
+        const view = projectViewOf(state);
+        if (view !== null && hasTable(view) && !showsPaper(state)) return "columns";
         return hooks.guideBand?.(state) ?? null;
     }
 
@@ -2319,7 +2322,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 state.viewers.some(({ geometry }) => geometry.caret != null || geometry.text.length > 0);
             annotationSelected = g.annotations.length > 0;
             copyable = state.capabilities.copyable;
-            rowsSelected = s.getState().docType === "project" && g.cells.length > 0;
+            rowsSelected = s.getState().docType === "project" && g.focus != null;
             syncTextInput();
             textInput.setPosition(selection.caretViewportRect());
         });

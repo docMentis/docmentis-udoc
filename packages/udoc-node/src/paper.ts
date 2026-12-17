@@ -8,8 +8,9 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
  * `"normal"`, or each one's notes page, `"notesPage"`, as `setPresentationView`
  * does; or a project schedule's tasks beside their Gantt, `"task"`, its
  * resources, `"resource"`, the hours of work over time of either, `"taskUsage"`
- * or `"resourceUsage"`, or the resources' hours as bars, `"resourceHistogram"`,
- * as `setProjectView` does.
+ * or `"resourceUsage"`, the resources' hours as bars, `"resourceHistogram"`, or its
+ * tasks in boxes joined by their dependencies, `"networkDiagram"`, as
+ * `setProjectView` does.
  */
 export type PrintView = "normal" | "notesPage" | ProjectView;
 
@@ -43,13 +44,14 @@ const DECK_LAYOUTS = {
     notesPage: "notesPages",
 } satisfies Record<Exclude<PrintView, ProjectView>, PresentationPrintLayout>;
 
-/** The plane each view of a schedule shows its table on, checked as the papers are. */
+/** The plane each view of a schedule opens on, its table's or its network diagram's, checked as the papers are. */
 const PROJECT_PLANES = {
     task: 0,
     resource: 3,
     resourceUsage: 5,
     taskUsage: 8,
     resourceHistogram: 11,
+    networkDiagram: 14,
 } satisfies Record<ProjectView, number>;
 
 /** Every view of a schedule, by its name. */
@@ -63,8 +65,8 @@ export function deckLayoutOf(view: PrintView): PresentationPrintLayout {
     return viewIn<PresentationPrintLayout>(DECK_LAYOUTS, view, "a deck prints no view");
 }
 
-/** The plane a schedule shows `view`'s table on. */
-export function tablePlaneOf(view: PrintView): number {
+/** The plane a schedule opens `view` on. */
+export function projectPlaneOf(view: PrintView): number {
     return viewIn<number>(PROJECT_PLANES, view, "a schedule has no view");
 }
 

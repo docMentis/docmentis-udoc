@@ -98,6 +98,7 @@ export const de: Messages = {
     "command.pageLayoutView": "Seitenlayout",
     "command.projectTaskView": "Vorgänge",
     "command.projectTaskUsageView": "Vorgangseinsatz",
+    "command.projectNetworkDiagramView": "Netzplandiagramm",
     "command.projectResourceView": "Ressourcen",
     "command.projectResourceUsageView": "Ressourceneinsatz",
     "command.projectResourceHistogramView": "Ressourcendiagramm",

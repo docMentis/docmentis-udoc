@@ -14,8 +14,9 @@ heights, is in the engine's Project Layout doc.
   layout (`timescalePlaneOf`): its tasks, or
   [the usage](#the-other-views) of its tasks or its resources or the resources'
   histogram, whose hours of work the pane shows in the Gantt's place. For any
-  other document, for the sheets of paper of its [Page Layout](#printing) and
-  for its resources alone, they are hidden, and the canvas fills the row. They
+  other document, for the sheets of paper of its [Page Layout](#printing), for
+  its resources alone and for its network diagram, they are hidden, and the canvas
+  fills the row. They
   come back as they were: the divider where it stood, the Gantt at its dates
   and its timescale.
 - **The Gantt pane** is a second viewer, from `client.addViewer`, with no
@@ -39,8 +40,8 @@ heights, is in the engine's Project Layout doc.
 
 ## The other views
 
-The View tab's Tasks, Task Usage, Resources, Resource Usage and Resource Histogram
-pick the view, as `setProjectView` does
+The View tab's Tasks, Task Usage, Network Diagram, Resources, Resource Usage and
+Resource Histogram pick the view, as `setProjectView` does
 ([UI Pages and Printing](ui-pages-and-printing.md#projects-views)). The canvas
 treats each table as the tasks': its band of titles, its rows' toggles, selection
 and arrows, its columns' edges.
@@ -58,6 +59,10 @@ and arrows, its columns' edges.
   their hours as bars. Its rows are four times as tall, which the host never
   learns, as the engine lays out, picks and marks them in both panes. In the rest
   the pane works as a usage view's does.
+- **The network diagram** is no table: the canvas shows it on viewer 0 across the
+  whole row, with no band of titles, no toggles and no Columns (`hasTable`). A
+  click selects the box under it and an arrow key moves to the nearest box that
+  way, which are the engine's, and the canvas follows the box both ways.
 
 Baseline sets the Gantt, so it shows for the task view alone, and Timescale for
 each view with one. Work is known by the day, so only the tasks' lists Hours.
@@ -280,7 +285,7 @@ mode alike.
 
 ## Profile
 
-`PROJECT_PROFILE`'s one tab is View, with Tasks, Task Usage, Resources,
+`PROJECT_PROFILE`'s one tab is View, with Tasks, Task Usage, Network Diagram, Resources,
 Resource Usage and Resource Histogram, Normal and Page Layout, in Page Layout
 Paper Size, then Baseline, Columns, Format, Timescale and Details. It has no
 sheet tabs, left panels or text editing, and its right panels are Search and

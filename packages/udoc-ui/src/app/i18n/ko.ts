@@ -98,6 +98,7 @@ export const ko: Messages = {
     "command.pageLayoutView": "페이지 레이아웃",
     "command.projectTaskView": "작업",
     "command.projectTaskUsageView": "작업 배분 현황",
+    "command.projectNetworkDiagramView": "네트워크 다이어그램",
     "command.projectResourceView": "리소스",
     "command.projectResourceUsageView": "리소스 배분 현황",
     "command.projectResourceHistogramView": "자원 그래프",

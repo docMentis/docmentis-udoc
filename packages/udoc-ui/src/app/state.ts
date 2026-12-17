@@ -354,8 +354,9 @@ export function sheetViewOf(state: {
 
 /**
  * How a schedule's view is laid out: `"normal"`, its table, beside the Gantt
- * of its tasks or the work over time of any other view with it; `"pageLayout"`, the
- * sheets of paper it prints on, as Page Layout view shows a worksheet's.
+ * of its tasks or the work over time of any other view with it, or its network
+ * diagram; `"pageLayout"`, the sheets of paper it prints on, as Page Layout view shows
+ * a worksheet's.
  */
 export type ProjectLayout = "normal" | "pageLayout";
 
@@ -371,6 +372,7 @@ const PROJECT_PLANES: Readonly<
     resource: { normal: 3, pageLayout: 4, timescale: null },
     resourceUsage: { normal: 5, pageLayout: 7, timescale: 6 },
     resourceHistogram: { normal: 11, pageLayout: 13, timescale: 12 },
+    networkDiagram: { normal: 14, pageLayout: 15, timescale: null },
 };
 
 /** The plane of a schedule that shows its `view` laid out as `layout`. */
@@ -407,9 +409,15 @@ export function hasTimescale(view: ProjectView): boolean {
     return PROJECT_PLANES[view].timescale !== null;
 }
 
+/** Whether a schedule's `view` has a table, under its column titles: all but the
+ *  network diagram. */
+export function hasTable(view: ProjectView): boolean {
+    return view !== "networkDiagram";
+}
+
 /** The plane under a timescale `state` shows beside a schedule's table, or null
- *  for a view whose table has the document's whole width, and for the paper a
- *  view prints on. */
+ *  for a view with the document's whole width, and for the paper a view prints
+ *  on. */
 export function timescalePlaneOf(state: Parameters<typeof projectViewOf>[0]): number | null {
     const view = projectViewOf(state);
     return view && projectLayoutOf(state) === "normal" ? PROJECT_PLANES[view].timescale : null;
@@ -567,6 +575,7 @@ export type CommandId =
     | "sheetPageLayoutView"
     | "projectTaskView"
     | "projectTaskUsageView"
+    | "projectNetworkDiagramView"
     | "projectResourceView"
     | "projectResourceUsageView"
     | "projectResourceHistogramView"

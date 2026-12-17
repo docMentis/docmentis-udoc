@@ -132,6 +132,7 @@ const ICONS = {
     ICON_TASK_DETAILS: "info",
     ICON_PROJECT_TASKS: "view_timeline",
     ICON_PROJECT_TASK_USAGE: "pending_actions",
+    ICON_PROJECT_NETWORK_DIAGRAM: "account_tree",
     ICON_PROJECT_RESOURCE_USAGE: "work_history",
     ICON_PROJECT_RESOURCE_HISTOGRAM: "bar_chart",
     ICON_MARKUP_OPTIONS: "tune",

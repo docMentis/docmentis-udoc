@@ -41,13 +41,13 @@ sheet, the hidden ones too, when it's left out. Of a deck and a schedule, they t
 Only the view's own settings switch it, from the API or the View tab and the
 sheet tabs, and no call names a plane:
 
-| Doc type   | Switched by                                                                                                                             |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| PDF, image | Nothing: there is one plane                                                                                                             |
-| Word       | `setWordprocessingView("pages" or "pageless")`                                                                                          |
-| PowerPoint | `setPresentationView("normal", "notesPage" or "slideMaster")`                                                                           |
-| Excel      | `goToSheet`, and `setSheetView("normal" or "pageLayout")`                                                                               |
-| Project    | `setProjectView("task", "taskUsage", "resource", "resourceUsage" or "resourceHistogram")`, `setProjectLayout("normal" or "pageLayout")` |
+| Doc type   | Switched by                                                                                                                                               |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PDF, image | Nothing: there is one plane                                                                                                                               |
+| Word       | `setWordprocessingView("pages" or "pageless")`                                                                                                            |
+| PowerPoint | `setPresentationView("normal", "notesPage" or "slideMaster")`                                                                                             |
+| Excel      | `goToSheet`, and `setSheetView("normal" or "pageLayout")`                                                                                                 |
+| Project    | `setProjectView("task", "taskUsage", "resource", "resourceUsage", "resourceHistogram" or "networkDiagram")`, `setProjectLayout("normal" or "pageLayout")` |
 
 Going to a search match or a comment on another sheet shows that sheet, which
 switches it too.
@@ -150,15 +150,16 @@ which sheet shows is apart from a sheet's view. `setProjectView` picks it, with
 `projectView` and `"projectView:changed"`. It rejects with no schedule open, or
 for a view there isn't.
 
-**Built: five views**, `"task"`, the table beside the Gantt, which each schedule
+**Built: six views**, `"task"`, the table beside the Gantt, which each schedule
 opens on, `"resource"`, the resources in a table, `"taskUsage"` and
 `"resourceUsage"`, the tasks and the resources on each, or the resources and their
-tasks, beside their hours of work over time, and `"resourceHistogram"`, the
-resources beside theirs as bars
+tasks, beside their hours of work over time, `"resourceHistogram"`, the
+resources beside theirs as bars, and `"networkDiagram"`, the tasks in boxes joined
+by their dependencies
 ([UI Gantt Pane](ui-gantt-pane.md#the-other-views)). A view is named for its
 rows, as "Gantt" is the pane beside the table. The View tab picks one with Tasks,
-Task Usage, Resources, Resource Usage and Resource Histogram, before the layouts.
-**Designed: more views**, a network diagram and others. Of any of them:
+Task Usage, Network Diagram, Resources, Resource Usage and Resource Histogram,
+before the layouts. **Designed: more views**, a calendar and others. Of any of them:
 
 - **The layout holds** as the view switches: from the tasks' paper to the
   resources'. Each shows from its top.
@@ -176,8 +177,9 @@ Task Usage, Resources, Resource Usage and Resource Histogram, before the layouts
 Each view has planes of its own, its paper too, and which they are is fixed: the
 task view's are 0, with the Gantt on 1, and 2, its paper; the resource view's are
 3, and 4, its paper; the resource usage view's are 5, with the hours of work on 6,
-and 7, its paper; the task usage view's are 8, 9 and 10, the same; and the
-resource histogram's are 11, with its bars on 12, and 13, its paper
+and 7, its paper; the task usage view's are 8, 9 and 10, the same; the
+resource histogram's are 11, with its bars on 12, and 13, its paper; and the
+network diagram's are 14, and 15, its paper
 (`PROJECT_PLANES` in `state.ts`). So the current plane
 says both the view and the layout, which `projectViewOf` and `projectLayoutOf`
 read back, as a worksheet's does its sheet and view. How each goes on paper is in
@@ -189,10 +191,10 @@ A view is what a reader sees, and a layout is how it's laid out. Paper is the on
 layout a print has, so `print` and `exportToBytes` take a `view` and no layout, in
 the words of the call that shows it:
 
-| Doc type   | `view`                                                                          | Left out   | Shown by              |
-| ---------- | ------------------------------------------------------------------------------- | ---------- | --------------------- |
-| PowerPoint | `"normal"`, `"notesPage"`                                                       | The slides | `setPresentationView` |
-| Project    | `"task"`, `"taskUsage"`, `"resource"`, `"resourceUsage"`, `"resourceHistogram"` | The tasks  | `setProjectView`      |
+| Doc type   | `view`                                                                                              | Left out   | Shown by              |
+| ---------- | --------------------------------------------------------------------------------------------------- | ---------- | --------------------- |
+| PowerPoint | `"normal"`, `"notesPage"`                                                                           | The slides | `setPresentationView` |
+| Project    | `"task"`, `"taskUsage"`, `"resource"`, `"resourceUsage"`, `"resourceHistogram"`, `"networkDiagram"` | The tasks  | `setProjectView`      |
 
 - **It's the call's alone**, as a workbook's `sheets` are, and the view on screen
   stays as it is: `print({ view: "notesPage" })`.

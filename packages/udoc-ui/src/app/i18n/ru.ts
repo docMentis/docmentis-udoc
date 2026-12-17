@@ -98,6 +98,7 @@ export const ru: Messages = {
     "command.pageLayoutView": "Разметка страницы",
     "command.projectTaskView": "Задачи",
     "command.projectTaskUsageView": "Использование задач",
+    "command.projectNetworkDiagramView": "Сетевой график",
     "command.projectResourceView": "Ресурсы",
     "command.projectResourceUsageView": "Использование ресурсов",
     "command.projectResourceHistogramView": "График ресурсов",

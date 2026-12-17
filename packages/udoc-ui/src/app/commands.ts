@@ -22,6 +22,7 @@ import {
     DEFAULT_DATE_FORMAT,
     marksShownIn,
     PAGELESS_PLANE,
+    hasTable,
     hasTimescale,
     planeOfProjectView,
     projectLayoutOf,
@@ -103,6 +104,7 @@ import {
     ICON_TABLE_COLUMNS,
     ICON_TABLE_FORMAT,
     ICON_PEOPLE,
+    ICON_PROJECT_NETWORK_DIAGRAM,
     ICON_PROJECT_RESOURCE_HISTOGRAM,
     ICON_PROJECT_RESOURCE_USAGE,
     ICON_PROJECT_TASKS,
@@ -1555,14 +1557,20 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
     },
 
     // View tab — a schedule's views, one segment button: its tasks, its
-    // resources, the usage of either, or the resources' histogram, each in the
-    // layout shown.
+    // resources, the usage of either, the tasks' network diagram, or the
+    // resources' histogram, each in the layout shown.
     projectTaskView: projectViewCommand("projectTaskView", "task", "command.projectTaskView", ICON_PROJECT_TASKS),
     projectTaskUsageView: projectViewCommand(
         "projectTaskUsageView",
         "taskUsage",
         "command.projectTaskUsageView",
         ICON_PROJECT_TASK_USAGE,
+    ),
+    projectNetworkDiagramView: projectViewCommand(
+        "projectNetworkDiagramView",
+        "networkDiagram",
+        "command.projectNetworkDiagramView",
+        ICON_PROJECT_NETWORK_DIAGRAM,
     ),
     projectResourceView: projectViewCommand(
         "projectResourceView",
@@ -1584,7 +1592,8 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
     ),
 
     // Then the view's layouts, as a workbook's views are: its table, beside
-    // its Gantt or its work over time, or the sheets of paper it prints on.
+    // its Gantt or its work over time, or its diagram, or the sheets of paper it
+    // prints on.
     projectNormalLayout: {
         id: "projectNormalLayout",
         label: "command.normalView",
@@ -1772,9 +1781,10 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         group: "show",
         labeled: true,
         run: { kind: "menu", menu: (state) => columnsMenu(state.projectColumns) },
+        shownWhen: (c) => c.projectView !== null && hasTable(c.projectView),
         enabledWhen: (c) => c.ready && c.projectColumns,
     },
-    // How a schedule's table writes its dates, durations and costs: a pick
+    // How a schedule's views write their dates, durations and costs: a pick
     // of patterns, each shown by its example, of units and of ways to write
     // money, view settings that aren't saved.
     projectFormat: {
@@ -1787,7 +1797,7 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
             kind: "menu",
             menu: (state) => formatMenu(state.projectDateFormat, state.projectDurationUnit, state.projectCostFormat),
         },
-        enabledWhen: (c) => c.ready && c.projectColumns,
+        enabledWhen: (c) => c.ready && (c.projectColumns || c.projectView === "networkDiagram"),
     },
     // A word document's or a deck's formatting marks, as Word's toggle and
     // its key show them.

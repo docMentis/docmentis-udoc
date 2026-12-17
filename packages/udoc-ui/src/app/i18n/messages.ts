@@ -179,6 +179,9 @@ export interface Messages {
     /** Task Usage — a schedule's view of its tasks' work over time, a table of
      *  them and the resources on them, beside a grid of hours */
     "command.projectTaskUsageView": string;
+    /** Network Diagram — a schedule's view of its tasks in boxes, joined by their
+     *  dependencies */
+    "command.projectNetworkDiagramView": string;
     /** Resources — a schedule's view of its resources, a table */
     "command.projectResourceView": string;
     /** Resource Usage — a schedule's view of its resources' work over time, a

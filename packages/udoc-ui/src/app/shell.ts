@@ -125,6 +125,7 @@ import {
     planeOfSheetView,
     planeOfView,
     planeOfWordprocessingView,
+    hasTable,
     isProjectView,
     planeOfProjectView,
     projectLayoutOf,
@@ -1215,20 +1216,25 @@ export function mountUIShell(
     /** Take an arrow pressed on a schedule's rows, answering whether it did:
      *  up or down a row, or with Ctrl or Cmd to the first or the last, Shift
      *  extending the run from its anchor; Left collapsing the selected rows,
-     *  and Right expanding them. */
+     *  and Right expanding them. In the network diagram each moves to the next
+     *  box its way. */
     function rowKey(ev: KeyboardEvent): boolean {
         const state = store.getState();
         // The sheets of paper it prints on scroll: rows are picked in Normal.
         if (state.status !== "ready" || showsPaper(state) || ev.altKey) return false;
-        if ((ev.key === "ArrowLeft" || ev.key === "ArrowRight") && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey) {
+        const boxes = projectViewOf(state) === "networkDiagram";
+        const sideways = ev.key === "ArrowLeft" || ev.key === "ArrowRight";
+        if (sideways && !boxes && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey) {
             client.project.collapseSelectedRows(ev.key === "ArrowLeft");
             rerunSearch();
             return true;
         }
-        const jump = ev.ctrlKey || ev.metaKey;
-        const movement: ProjectRowMove | null =
-            ev.key === "ArrowUp" ? (jump ? "first" : "up") : ev.key === "ArrowDown" ? (jump ? "last" : "down") : null;
-        if (movement === null) return false;
+        const moves: Readonly<Record<string, ProjectRowMove>> =
+            ev.ctrlKey || ev.metaKey
+                ? { ArrowUp: "first", ArrowDown: "last" }
+                : { ArrowUp: "up", ArrowDown: "down", ...(boxes && { ArrowLeft: "left", ArrowRight: "right" }) };
+        const movement = moves[ev.key];
+        if (movement === undefined) return false;
         unansweredRowMoves++;
         client.project.moveRowSelection(movement, ev.shiftKey);
         return true;
@@ -1345,7 +1351,7 @@ export function mountUIShell(
     /** Scroll a cell block the keyboard moved to into view — the least that
      *  shows it, its top-left where it is larger than the view. A schedule's
      *  focus row scrolls into view only down, as its panes scroll across
-     *  apart. */
+     *  apart, and its network diagram's box both ways. */
     function followCellBlock(box: { page: number; rect: PageRect } | undefined): void {
         if (!followCell || !box) return;
         followCell = false;
@@ -1360,7 +1366,8 @@ export function mountUIShell(
         const { x0, y0, x1, y1 } = box.rect;
         const into = (scroll: number, near: number, far: number, span: number) =>
             near < scroll ? near : far > scroll + span ? Math.min(near, far - span) : scroll;
-        const x = state.docType === "project" ? state.scrollX : into(state.scrollX, x0, x1, width);
+        const view = projectViewOf(state);
+        const x = view !== null && hasTable(view) ? state.scrollX : into(state.scrollX, x0, x1, width);
         const y = into(state.scrollY, y0, y1, height);
         if (x !== state.scrollX || y !== state.scrollY) store.dispatch({ type: "SCROLL_TO", x, y });
     }
@@ -1948,7 +1955,8 @@ export function mountUIShell(
     const unsubProjectColumns = client.onPageViews((frame) => {
         const { status, docGeneration, currentPlane, projectColumns } = store.getState();
         const view = projectViewOf(store.getState());
-        if (status !== "ready" || view === null || projectColumns.length > 0 || frame.plane !== currentPlane) return;
+        if (status !== "ready" || view === null || !hasTable(view)) return;
+        if (projectColumns.length > 0 || frame.plane !== currentPlane) return;
         void client.project.columns(view).then((columns) => {
             const state = store.getState();
             if (state.docGeneration !== docGeneration || projectViewOf(state) !== view) return;

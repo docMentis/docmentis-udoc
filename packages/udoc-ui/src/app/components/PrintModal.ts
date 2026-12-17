@@ -78,6 +78,7 @@ const DECK_VIEWS: ReadonlyArray<{ value: PrintView; label: MessageKey }> = [
 const SCHEDULE_VIEWS: ReadonlyArray<{ value: PrintView; label: MessageKey }> = [
     { value: "task", label: "command.projectTaskView" },
     { value: "taskUsage", label: "command.projectTaskUsageView" },
+    { value: "networkDiagram", label: "command.projectNetworkDiagramView" },
     { value: "resource", label: "command.projectResourceView" },
     { value: "resourceUsage", label: "command.projectResourceUsageView" },
     { value: "resourceHistogram", label: "command.projectResourceHistogramView" },

@@ -98,6 +98,7 @@ export const ptBR: Messages = {
     "command.pageLayoutView": "Layout da Página",
     "command.projectTaskView": "Tarefas",
     "command.projectTaskUsageView": "Uso das tarefas",
+    "command.projectNetworkDiagramView": "Diagrama de rede",
     "command.projectResourceView": "Recursos",
     "command.projectResourceUsageView": "Uso dos recursos",
     "command.projectResourceHistogramView": "Histograma de recursos",
