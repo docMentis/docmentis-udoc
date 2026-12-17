@@ -39,6 +39,11 @@ listed once, by package. Its major and minor version are those of the
 - The notice shown when free mode can't start reads "Free Mode Unavailable" or
   "Cannot Activate Free Mode" in English, where it said "Free Usage".
 
+#### Fixed
+
+- In a narrow window, a Word document's Review tab keeps every tool there is room
+  for. One could go into the More tools menu though it fitted.
+
 ### udoc-node, udoc-cli, udoc-server and udoc-mcp
 
 #### Added
@@ -48,6 +53,13 @@ listed once, by package. Its major and minor version are those of the
   `"resourceHistogram"`, its network diagram, `"networkDiagram"`, or its calendar,
   `"calendar"`, with `--view task-usage` on the command line or `?view=taskUsage`
   on the server.
+
+### udoc-node
+
+#### Added
+
+- `setProjectView()` shows a schedule's new views too, whose pages `pageCount()`
+  and `exportPageToBytes()` then go by.
 
 ## [0.9.5] - 2026-12-16
 
