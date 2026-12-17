@@ -5187,6 +5187,12 @@ export function mountUIShell(
                 store.dispatch({ type: "SET_REVISION_DISPLAY", display: { ...display, ...change } });
                 break;
             }
+            case "setProjectView":
+                store.dispatch({
+                    type: "SET_CURRENT_PLANE",
+                    plane: planeOfProjectView(action.view, projectLayoutOf(store.getState()) ?? "normal"),
+                });
+                break;
             case "setProjectBaseline":
                 client.project.setBaseline(action.project, action.shown);
                 store.dispatch({ type: "SET_PROJECT_BASELINE", project: action.project, shown: action.shown });

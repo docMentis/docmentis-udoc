@@ -362,6 +362,7 @@ export type MenuAction =
     | { kind: "unhideSheet"; sheet: number }
     | { kind: "setLayoutMode"; mode: LayoutMode }
     | { kind: "setRevisionDisplayMode"; mode: RevisionDisplayMode }
+    | { kind: "setProjectView"; view: ProjectView }
     | { kind: "setProjectBaseline"; project: string; shown: ProjectBaselineSource | null }
     | { kind: "setProjectColumnShown"; field: string; shown: boolean }
     | { kind: "setProjectDateFormat"; pattern: string }
@@ -701,6 +702,29 @@ const SLIDE_SHOW_MENU: readonly MenuItem[] = [
         shownWhen: (c) => !whenSlides(c),
     },
 ];
+
+/** A schedule's views, each with its name and its glyph: those of its tasks,
+ *  then those of its resources. */
+const PROJECT_VIEWS: readonly (readonly [ProjectView, MessageKey, string])[] = [
+    ["task", "command.projectTaskView", ICON_PROJECT_TASKS],
+    ["taskUsage", "command.projectTaskUsageView", ICON_PROJECT_TASK_USAGE],
+    ["networkDiagram", "command.projectNetworkDiagramView", ICON_PROJECT_NETWORK_DIAGRAM],
+    ["calendar", "command.projectCalendarView", ICON_PROJECT_CALENDAR],
+    ["resource", "command.projectResourceView", ICON_PEOPLE],
+    ["resourceUsage", "command.projectResourceUsageView", ICON_PROJECT_RESOURCE_USAGE],
+    ["resourceHistogram", "command.projectResourceHistogramView", ICON_PROJECT_RESOURCE_HISTOGRAM],
+];
+
+/** The View tab's dropdown of a schedule's views: one exclusive set, the
+ *  current one marked. */
+const PROJECT_VIEW_MENU: readonly MenuItem[] = PROJECT_VIEWS.map(([view, label, icon]) => ({
+    action: { kind: "setProjectView", view },
+    label,
+    icon,
+    enabledWhen: whenReady,
+    activeWhen: (c) => c.projectView === view,
+    separatorBefore: view === "resource",
+}));
 
 /** The View tab's Baseline for `choices`: for each project, None, its planned
  *  dates where it has them, and each of its baselines, the one shown marked —
@@ -1135,28 +1159,6 @@ export interface CommandDef<K extends string = MessageKey> {
     enabledWhen: EnabledWhen;
 }
 
-/** The View tab's command `id` showing a schedule's `view`, in the layout
- *  shown. */
-function projectViewCommand(id: CommandId, view: ProjectView, label: MessageKey, icon: string): CommandDef {
-    return {
-        id,
-        label,
-        icon,
-        group: "projectViews",
-        labeled: true,
-        run: {
-            kind: "toggle",
-            cluster: "segment",
-            pressed: (state) => projectViewOf(state) === view,
-            press: (store) => {
-                const layout = projectLayoutOf(store.getState()) ?? "normal";
-                store.dispatch({ type: "SET_CURRENT_PLANE", plane: planeOfProjectView(view, layout) });
-            },
-        },
-        enabledWhen: whenReady,
-    };
-}
-
 /** Lay the schedule's view shown out as `layout`. */
 function showProjectLayout(store: Store<UIState, Action>, layout: ProjectLayout): void {
     const view = projectViewOf(store.getState()) ?? "task";
@@ -1557,46 +1559,25 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         enabledWhen: whenSheetViews,
     },
 
-    // View tab — a schedule's views, one segment button: its tasks, its
-    // resources, the usage of either, the tasks' network diagram or calendar, or the
-    // resources' histogram, each in the layout shown.
-    projectTaskView: projectViewCommand("projectTaskView", "task", "command.projectTaskView", ICON_PROJECT_TASKS),
-    projectTaskUsageView: projectViewCommand(
-        "projectTaskUsageView",
-        "taskUsage",
-        "command.projectTaskUsageView",
-        ICON_PROJECT_TASK_USAGE,
-    ),
-    projectNetworkDiagramView: projectViewCommand(
-        "projectNetworkDiagramView",
-        "networkDiagram",
-        "command.projectNetworkDiagramView",
-        ICON_PROJECT_NETWORK_DIAGRAM,
-    ),
-    projectCalendarView: projectViewCommand(
-        "projectCalendarView",
-        "calendar",
-        "command.projectCalendarView",
-        ICON_PROJECT_CALENDAR,
-    ),
-    projectResourceView: projectViewCommand(
-        "projectResourceView",
-        "resource",
-        "command.projectResourceView",
-        ICON_PEOPLE,
-    ),
-    projectResourceUsageView: projectViewCommand(
-        "projectResourceUsageView",
-        "resourceUsage",
-        "command.projectResourceUsageView",
-        ICON_PROJECT_RESOURCE_USAGE,
-    ),
-    projectResourceHistogramView: projectViewCommand(
-        "projectResourceHistogramView",
-        "resourceHistogram",
-        "command.projectResourceHistogramView",
-        ICON_PROJECT_RESOURCE_HISTOGRAM,
-    ),
+    // View tab — a schedule's views, its button wearing the one current: too
+    // many for a segment button. Each shows in the layout shown.
+    projectView: {
+        id: "projectView",
+        label: "ribbon.view",
+        icon: ICON_PROJECT_TASKS,
+        group: "projectViews",
+        labeled: true,
+        run: {
+            kind: "menu",
+            menu: PROJECT_VIEW_MENU,
+            current: (state) => {
+                const shown = projectViewOf(state);
+                const [, label, icon] = PROJECT_VIEWS.find(([view]) => view === shown) ?? PROJECT_VIEWS[0]!;
+                return { icon, label };
+            },
+        },
+        enabledWhen: whenReady,
+    },
 
     // Then the view's layouts, as a workbook's views are: its table, beside
     // its Gantt or its work over time, or its diagram or calendar, or the sheets of

@@ -32,6 +32,11 @@ listed once, by package. Its major and minor version are those of the
   a milestone as a diamond. Critical tasks are red and days off shaded. A month
   prints on a sheet of its own, or on more where it holds too much.
 
+#### Changed
+
+- The View tab picks a schedule's view in one dropdown, named for the view on
+  screen, where Tasks and Resources were a button each.
+
 ### udoc-node, udoc-cli, udoc-server and udoc-mcp
 
 #### Added

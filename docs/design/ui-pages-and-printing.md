@@ -158,9 +158,9 @@ resources beside theirs as bars, `"networkDiagram"`, the tasks in boxes joined
 by their dependencies, and `"calendar"`, the tasks as bars over the days of each
 month
 ([UI Gantt Pane](ui-gantt-pane.md#the-other-views)). A view is named for its
-rows, as "Gantt" is the pane beside the table. The View tab picks one with Tasks,
-Task Usage, Network Diagram, Calendar, Resources, Resource Usage and Resource
-Histogram, before the layouts. Of any of them:
+rows, as "Gantt" is the pane beside the table. The View tab picks one in a
+dropdown before the layouts, its button wearing the view shown: a segment button
+of seven would leave no room for the rest of the tab. Of any of them:
 
 - **The layout holds** as the view switches: from the tasks' paper to the
   resources'. Each shows from its top.

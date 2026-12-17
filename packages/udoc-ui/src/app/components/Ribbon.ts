@@ -334,11 +334,13 @@ const shownIcons = new WeakMap<HTMLElement, string>();
 
 /** Show `icon` and, on a labeled one, `text` on `button`, whose face follows
  *  the state — a dropdown's trigger showing the current choice, a deck's
- *  Preview showing Stop — where it shows another. */
-function showChoice(button: HTMLElement, icon: string, text: string): void {
+ *  Preview showing Stop — where it shows another. Returns whether its text
+ *  changed, and so its width. */
+function showChoice(button: HTMLElement, icon: string, text: string): boolean {
     const label = button.querySelector(".udoc-btn__label");
-    if (label && label.textContent !== text) label.textContent = text;
-    if (shownIcons.get(button) === icon) return;
+    const renamed = label !== null && label.textContent !== text;
+    if (renamed) label.textContent = text;
+    if (shownIcons.get(button) === icon) return renamed;
     shownIcons.set(button, icon);
     // A labeled trigger holds its glyph in a span; an icon-only one leads with it.
     const holder = button.querySelector(".udoc-btn__icon");
@@ -348,6 +350,7 @@ function showChoice(button: HTMLElement, icon: string, text: string): void {
         button.firstElementChild?.remove();
         button.insertAdjacentHTML("afterbegin", icon);
     }
+    return renamed;
 }
 
 /** Commands of the currently active tab, or [] when there's no tab.
@@ -1012,10 +1015,10 @@ export function createRibbon(
             // only when a host toggle hides one of its commands.
             const shownCommands = activeTabCommands(slice, ctx, tabs, commandOf);
             const toolsKey = `${slice.mode}:${slice.activeTab}:${shownCommands.join(",")}`;
-            if (toolsKey !== builtToolsKey) {
+            let resized = toolsKey !== builtToolsKey;
+            if (resized) {
                 builtToolsKey = toolsKey;
                 buildTools(shownCommands, new Set(activeTab.labeled));
-                flow();
             }
 
             // Per-render: enablement (the command's own predicate over the
@@ -1032,14 +1035,14 @@ export function createRibbon(
                     applyPaintBar(btn, annotationDisplay(ctx, def.run.channel));
                 } else if (def.run.kind === "menu") {
                     const current = def.run.current?.(store.getState());
-                    if (current) showChoice(btn, current.icon, labelOf(current.label));
+                    if (current && showChoice(btn, current.icon, labelOf(current.label))) resized = true;
                     const kept = keptOpenMenus.get(def.id);
                     if (kept?.controller.isOpen) fillMenu(kept, menuOf(def.run));
                 } else if (def.run.kind === "action" && def.run.current) {
                     // Named by its face too: a click does what it says.
                     const current = def.run.current(store.getState());
                     const text = labelOf(current.label);
-                    showChoice(btn, current.icon, text);
+                    if (showChoice(btn, current.icon, text)) resized = true;
                     if (btn.getAttribute("aria-label") !== text) {
                         nameButton(btn, text, def.shortcut && nameShortcut(def.shortcut, i18n));
                     }
@@ -1057,6 +1060,8 @@ export function createRibbon(
             }
             for (const control of controls) control.sync?.(store.getState());
 
+            // Fitted once every tool is as wide as what it shows.
+            if (resized) flow();
             rovingTabindex?.refresh();
         };
 

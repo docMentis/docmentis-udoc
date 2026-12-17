@@ -39,9 +39,9 @@ heights, is in the engine's Project Layout doc.
 
 ## The other views
 
-The View tab's Tasks, Task Usage, Network Diagram, Calendar, Resources, Resource
-Usage and Resource Histogram pick the view, as `setProjectView` does
-([UI Pages and Printing](ui-pages-and-printing.md#projects-views)). The canvas
+The View tab's first dropdown picks the view, as `setProjectView` does: Tasks, Task
+Usage, Network Diagram and Calendar, then Resources, Resource Usage and Resource
+Histogram ([UI Pages and Printing](ui-pages-and-printing.md#projects-views)). The canvas
 treats each table as the tasks': its band of titles, its rows' toggles, selection
 and arrows, its columns' edges.
 
@@ -286,13 +286,12 @@ mode alike.
 
 ## Profile
 
-`PROJECT_PROFILE`'s one tab is View, with Tasks, Task Usage, Network Diagram,
-Calendar, Resources, Resource Usage and Resource Histogram, Normal and Page
-Layout, in Page Layout Paper Size, then Baseline, Columns, Format,
-Timescale and Details. It has no sheet tabs, left panels or text editing, and
-its right panels are Search and Details. Its view controls sit in the top toolbar, where they cover neither
-pane: zoom alone in Normal, with the paged controls in Page Layout; an
-embedder's placement still wins.
+`PROJECT_PROFILE`'s one tab is View, with the dropdown of views, Normal and Page
+Layout, in Page Layout Paper Size, then Baseline, Columns, Format, Timescale and
+Details. It has no sheet tabs, left panels or text editing, and its right panels
+are Search and Details. Its view controls sit in the top toolbar, where they
+cover neither pane: zoom alone in Normal, with the paged controls in Page Layout;
+an embedder's placement still wins.
 The editor opens a schedule view only too, as the engine's project editor
 runs no commands, its strip the same View tab.
 
