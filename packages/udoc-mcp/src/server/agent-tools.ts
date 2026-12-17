@@ -420,7 +420,8 @@ export function agentTools(documents: Documents, views: Views, sources: AgentSou
                                 "slide with its notes under it; of a project schedule, `task`, its tasks beside their " +
                                 "Gantt chart, `resource`, its resources, `taskUsage` or `resourceUsage`, either " +
                                 "beside their hours of work over time, `resourceHistogram`, its resources beside " +
-                                "theirs as bars, or `networkDiagram`, its tasks in boxes joined by their dependencies.",
+                                "theirs as bars, `networkDiagram`, its tasks in boxes joined by their dependencies, " +
+                                "or `calendar`, its tasks as bars over the days of each month.",
                         ),
                     paper: z
                         .enum(PAPERS)

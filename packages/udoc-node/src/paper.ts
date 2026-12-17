@@ -8,9 +8,9 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
  * `"normal"`, or each one's notes page, `"notesPage"`, as `setPresentationView`
  * does; or a project schedule's tasks beside their Gantt, `"task"`, its
  * resources, `"resource"`, the hours of work over time of either, `"taskUsage"`
- * or `"resourceUsage"`, the resources' hours as bars, `"resourceHistogram"`, or its
- * tasks in boxes joined by their dependencies, `"networkDiagram"`, as
- * `setProjectView` does.
+ * or `"resourceUsage"`, the resources' hours as bars, `"resourceHistogram"`, its
+ * tasks in boxes joined by their dependencies, `"networkDiagram"`, or its tasks as
+ * bars over the days of each month, `"calendar"`, as `setProjectView` does.
  */
 export type PrintView = "normal" | "notesPage" | ProjectView;
 
@@ -44,7 +44,8 @@ const DECK_LAYOUTS = {
     notesPage: "notesPages",
 } satisfies Record<Exclude<PrintView, ProjectView>, PresentationPrintLayout>;
 
-/** The plane each view of a schedule opens on, its table's or its network diagram's, checked as the papers are. */
+/** The plane each view of a schedule opens on, its table's, its network diagram's or
+ *  its calendar's, checked as the papers are. */
 const PROJECT_PLANES = {
     task: 0,
     resource: 3,
@@ -52,6 +53,7 @@ const PROJECT_PLANES = {
     taskUsage: 8,
     resourceHistogram: 11,
     networkDiagram: 14,
+    calendar: 16,
 } satisfies Record<ProjectView, number>;
 
 /** Every view of a schedule, by its name. */

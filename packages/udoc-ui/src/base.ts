@@ -2327,8 +2327,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
 
     /**
      * Show `view` of the open schedule, as the View tab's Tasks, Task Usage,
-     * Network Diagram, Resources, Resource Usage and Resource Histogram do, in the
-     * layout {@link setProjectLayout} left, from its top:
+     * Network Diagram, Calendar, Resources, Resource Usage and Resource Histogram do,
+     * in the layout {@link setProjectLayout} left, from its top:
      *
      * - `"task"`, its tasks in a table beside their bars on a timescale, which
      *   each schedule opens in.
@@ -2346,14 +2346,16 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * - `"networkDiagram"`, its tasks, each in a box with its ID, duration, name and
      *   dates, joined by an arrow for each dependency and running left to right, the
      *   critical ones in red. A summary has a box only where a dependency joins it.
+     * - `"calendar"`, its tasks, each a bar over the days it runs, or a diamond for a
+     *   milestone, month by month, the critical ones in red. A summary has no bar.
      *
      * Each view has columns and collapsed rows of its own, but for the network
-     * diagram, which has neither, and a search finds what the shown one's table, or
-     * its boxes, hold; they share their timescale's zoom, their formats and print
-     * setup. {@link renderPage} draws the view shown, while {@link print} and a PDF
-     * of {@link exportToBytes} take the one their `view` names. Not an edit:
-     * nothing to undo, and no `"document:edited"`. Resolves once the view has
-     * painted, or once it has
+     * diagram and the calendar, which have neither, and a search finds what the
+     * shown one's table, its boxes or its bars hold; they share their timescale's
+     * zoom, their formats and print setup. {@link renderPage} draws the view shown,
+     * while {@link print} and a PDF of {@link exportToBytes} take the one their
+     * `view` names. Not an edit: nothing to undo, and no `"document:edited"`.
+     * Resolves once the view has painted, or once it has
      * moved on without it: the other view chosen first or the document closed.
      * Rejects with no schedule open, or for a view there isn't.
      */
@@ -2367,8 +2369,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
 
     /**
      * Lay the view the open schedule shows out as `layout` — its table, with the
-     * Gantt or the hours of work beside it, or its network diagram, or the sheets of
-     * paper it prints on,
+     * Gantt or the hours of work beside it, or its network diagram or calendar, or the
+     * sheets of paper it prints on,
      * as {@link setPrintSetup} has them — as the View tab's Normal and Page
      * Layout do. The sheets are the pages {@link pageCount} counts, {@link goToPage}
      * goes to and {@link renderPage} draws; the table is one. They sit in rows

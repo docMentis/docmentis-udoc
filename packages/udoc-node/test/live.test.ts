@@ -211,12 +211,13 @@ test(
             assert.equal(await printed(schedule, { view: "taskUsage" }), 1, "no one is on a task");
             assert.ok((await printed(schedule, { view: "resourceHistogram" })) > paper, "in taller rows");
             assert.equal(await printed(schedule, { view: "networkDiagram" }), 1, "the one task's box");
+            assert.equal(await printed(schedule, { view: "calendar" }), 1, "the one task's month");
             await schedule.setProjectLayout("normal");
             assert.equal(await schedule.pageCount(), 1, "the resources' table");
-            const calendar: string = "calendar";
-            await refused(schedule.setProjectView(calendar as ProjectView));
-            await refused(schedule.setProjectLayout(calendar as ProjectLayout));
-            await refused(schedule.exportToBytes("pdf", { view: calendar as ProjectView }));
+            const unknown: string = "rows";
+            await refused(schedule.setProjectView(unknown as ProjectView));
+            await refused(schedule.setProjectLayout(unknown as ProjectLayout));
+            await refused(schedule.exportToBytes("pdf", { view: unknown as ProjectView }));
             await refused(schedule.exportToBytes("pdf", { view: "notesPage" }));
         } finally {
             await schedule.close();

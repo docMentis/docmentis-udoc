@@ -373,6 +373,7 @@ const PROJECT_PLANES: Readonly<
     resourceUsage: { normal: 5, pageLayout: 7, timescale: 6 },
     resourceHistogram: { normal: 11, pageLayout: 13, timescale: 12 },
     networkDiagram: { normal: 14, pageLayout: 15, timescale: null },
+    calendar: { normal: 16, pageLayout: 17, timescale: null },
 };
 
 /** The plane of a schedule that shows its `view` laid out as `layout`. */
@@ -410,9 +411,9 @@ export function hasTimescale(view: ProjectView): boolean {
 }
 
 /** Whether a schedule's `view` has a table, under its column titles: all but the
- *  network diagram. */
+ *  network diagram and the calendar, which draw each task in a place of its own. */
 export function hasTable(view: ProjectView): boolean {
-    return view !== "networkDiagram";
+    return view !== "networkDiagram" && view !== "calendar";
 }
 
 /** The plane under a timescale `state` shows beside a schedule's table, or null
@@ -576,6 +577,7 @@ export type CommandId =
     | "projectTaskView"
     | "projectTaskUsageView"
     | "projectNetworkDiagramView"
+    | "projectCalendarView"
     | "projectResourceView"
     | "projectResourceUsageView"
     | "projectResourceHistogramView"

@@ -570,7 +570,7 @@ test("pages.pdf takes the sheets to print, the view of a deck or a schedule, and
         { ...none, view: "notesPage" },
         { ...none, paper: "a4", view: "resource" },
     ]);
-    for (const query of ["sheets=", "sheets=1,", "sheets=-1", "paper=b5", "view=slideMaster", "view=calendar"]) {
+    for (const query of ["sheets=", "sheets=1,", "sheets=-1", "paper=b5", "view=slideMaster", "view=rows"]) {
         const refused = await request("GET", `${pdf}?${query}`);
         assert.deepEqual(await errorOf(refused), [400, "invalidRequest"], query);
     }

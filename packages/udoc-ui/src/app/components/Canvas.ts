@@ -907,7 +907,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
      * The guide band the host reserves for `state` — a spreadsheet's headers,
      * but for a chartsheet, which has no grid, and a worksheet shown as Page
      * Layout view's paper; a schedule table's column titles, but for the network
-     * diagram, which has no table, and the paper a view prints on, whose sheets
+     * diagram and the calendar, which have none, and the paper a view prints on, whose sheets
      * print their own; the band the shell's
      * extension draws (edit mode's ruler); or none. Host-static: derived from
      * the doc profile and view state with no dependence on a painted frame, so

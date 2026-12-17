@@ -27,6 +27,10 @@ listed once, by package. Its major and minor version are those of the
   number, duration, name and dates, and an arrow for each dependency. Critical
   tasks are red and lie along the top. Selecting a task marks its arrows, and the
   arrow keys move between boxes. On paper, the diagram is cut between its boxes.
+- A schedule shows its tasks month by month: the View tab's Calendar, or
+  `setProjectView("calendar")`, draws each task as a bar over the days it runs, and
+  a milestone as a diamond. Critical tasks are red and days off shaded. A month
+  prints on a sheet of its own, or on more where it holds too much.
 
 ### udoc-node, udoc-cli, udoc-server and udoc-mcp
 
@@ -34,8 +38,9 @@ listed once, by package. Its major and minor version are those of the
 
 - A PDF of a schedule can hold the hours of work over time of its tasks or its
   resources, `view: "taskUsage"` or `"resourceUsage"`, the resources' as bars,
-  `"resourceHistogram"`, or its network diagram, `"networkDiagram"`, with
-  `--view task-usage` on the command line or `?view=taskUsage` on the server.
+  `"resourceHistogram"`, its network diagram, `"networkDiagram"`, or its calendar,
+  `"calendar"`, with `--view task-usage` on the command line or `?view=taskUsage`
+  on the server.
 
 ## [0.9.5] - 2026-12-16
 

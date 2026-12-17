@@ -79,6 +79,7 @@ const SCHEDULE_VIEWS: ReadonlyArray<{ value: PrintView; label: MessageKey }> = [
     { value: "task", label: "command.projectTaskView" },
     { value: "taskUsage", label: "command.projectTaskUsageView" },
     { value: "networkDiagram", label: "command.projectNetworkDiagramView" },
+    { value: "calendar", label: "command.projectCalendarView" },
     { value: "resource", label: "command.projectResourceView" },
     { value: "resourceUsage", label: "command.projectResourceUsageView" },
     { value: "resourceHistogram", label: "command.projectResourceHistogramView" },

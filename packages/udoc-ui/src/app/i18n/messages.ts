@@ -182,6 +182,9 @@ export interface Messages {
     /** Network Diagram — a schedule's view of its tasks in boxes, joined by their
      *  dependencies */
     "command.projectNetworkDiagramView": string;
+    /** Calendar — a schedule's view of its tasks as bars over the days of each
+     *  month */
+    "command.projectCalendarView": string;
     /** Resources — a schedule's view of its resources, a table */
     "command.projectResourceView": string;
     /** Resource Usage — a schedule's view of its resources' work over time, a

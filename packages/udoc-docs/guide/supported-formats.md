@@ -107,7 +107,7 @@ equivalent.
 13. A schedule opens view only: its tasks in a table beside a Gantt chart, its
     resources in a table, the tasks with their resources, or the resources with
     their tasks, beside their hours of work over time, the resources beside bars
-    of theirs, or the tasks in a network diagram, or in Page Layout the pages
+    of theirs, or the tasks in a network diagram or a calendar, or in Page Layout the pages
     each prints on, whichever program saved it. An `.mpp` from Project 98 or later opens, and
     one protected by a password once its password is given, apart from one
     that Project 2007 or later protected with a password to open. A schedule

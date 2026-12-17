@@ -94,6 +94,7 @@ const VIEW_COMMANDS: Readonly<Record<UDocType, { pages: readonly CommandId[]; sh
             "projectTaskView",
             "projectTaskUsageView",
             "projectNetworkDiagramView",
+            "projectCalendarView",
             "projectResourceView",
             "projectResourceUsageView",
             "projectResourceHistogramView",

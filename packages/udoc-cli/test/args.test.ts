@@ -89,6 +89,7 @@ test("export takes the sheets to print, the view of a deck or a schedule, and a 
     assert.deepEqual(optionsOf("--view", "task-usage"), { view: "taskUsage" });
     assert.deepEqual(optionsOf("--view", "resource-histogram"), { view: "resourceHistogram" });
     assert.deepEqual(optionsOf("--view", "network-diagram"), { view: "networkDiagram" });
+    assert.deepEqual(optionsOf("--view", "calendar"), { view: "calendar" });
     assert.deepEqual(optionsOf("--paper", "A4"), { paper: "a4" });
 });
 
@@ -124,7 +125,7 @@ test("what can't be run is a usage error", () => {
         ["render", "a.xlsx", "--sheets", "1"],
         ["page-count", "a.pptx", "--view", "notes-page"],
         ["render", "a.mpp", "--view", "resource"],
-        ["export", "a.mpp", "-o", "a.pdf", "--view", "calendar"],
+        ["export", "a.mpp", "-o", "a.pdf", "--view", "rows"],
         ["export", "a.xlsx", "-o", "a.pdf", "--sheets", "0"],
         ["export", "a.xlsx", "-o", "a.pdf", "--sheets", "1-3"],
         ["export", "a.mpp", "-o", "a.pdf", "--paper", "b5"],

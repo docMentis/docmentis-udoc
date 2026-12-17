@@ -104,6 +104,7 @@ import {
     ICON_TABLE_COLUMNS,
     ICON_TABLE_FORMAT,
     ICON_PEOPLE,
+    ICON_PROJECT_CALENDAR,
     ICON_PROJECT_NETWORK_DIAGRAM,
     ICON_PROJECT_RESOURCE_HISTOGRAM,
     ICON_PROJECT_RESOURCE_USAGE,
@@ -1557,7 +1558,7 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
     },
 
     // View tab — a schedule's views, one segment button: its tasks, its
-    // resources, the usage of either, the tasks' network diagram, or the
+    // resources, the usage of either, the tasks' network diagram or calendar, or the
     // resources' histogram, each in the layout shown.
     projectTaskView: projectViewCommand("projectTaskView", "task", "command.projectTaskView", ICON_PROJECT_TASKS),
     projectTaskUsageView: projectViewCommand(
@@ -1571,6 +1572,12 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         "networkDiagram",
         "command.projectNetworkDiagramView",
         ICON_PROJECT_NETWORK_DIAGRAM,
+    ),
+    projectCalendarView: projectViewCommand(
+        "projectCalendarView",
+        "calendar",
+        "command.projectCalendarView",
+        ICON_PROJECT_CALENDAR,
     ),
     projectResourceView: projectViewCommand(
         "projectResourceView",
@@ -1592,8 +1599,8 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
     ),
 
     // Then the view's layouts, as a workbook's views are: its table, beside
-    // its Gantt or its work over time, or its diagram, or the sheets of paper it
-    // prints on.
+    // its Gantt or its work over time, or its diagram or calendar, or the sheets of
+    // paper it prints on.
     projectNormalLayout: {
         id: "projectNormalLayout",
         label: "command.normalView",
@@ -1797,7 +1804,7 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
             kind: "menu",
             menu: (state) => formatMenu(state.projectDateFormat, state.projectDurationUnit, state.projectCostFormat),
         },
-        enabledWhen: (c) => c.ready && (c.projectColumns || c.projectView === "networkDiagram"),
+        enabledWhen: (c) => c.ready && (c.projectColumns || (c.projectView !== null && !hasTable(c.projectView))),
     },
     // A word document's or a deck's formatting marks, as Word's toggle and
     // its key show them.

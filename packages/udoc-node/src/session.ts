@@ -357,8 +357,9 @@ export class UDocSession {
      * Show `view` of a project schedule: its tasks, as it opens, its resources,
      * the usage of either, the tasks with the resources assigned to each or the
      * resources with their tasks, and their hours of work over time, the
-     * resources with theirs as bars, or its network diagram, the tasks in boxes
-     * joined by their dependencies, in the layout shown. Rejects for a view there
+     * resources with theirs as bars, its network diagram, the tasks in boxes
+     * joined by their dependencies, or its calendar, the tasks as bars over the
+     * days of each month, in the layout shown. Rejects for a view there
      * isn't, or any other document.
      */
     setProjectView(view: ProjectView): Promise<void> {

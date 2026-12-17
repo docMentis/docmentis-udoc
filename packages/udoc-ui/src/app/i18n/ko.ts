@@ -99,6 +99,7 @@ export const ko: Messages = {
     "command.projectTaskView": "작업",
     "command.projectTaskUsageView": "작업 배분 현황",
     "command.projectNetworkDiagramView": "네트워크 다이어그램",
+    "command.projectCalendarView": "달력",
     "command.projectResourceView": "리소스",
     "command.projectResourceUsageView": "리소스 배분 현황",
     "command.projectResourceHistogramView": "자원 그래프",

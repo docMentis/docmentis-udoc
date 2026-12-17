@@ -397,8 +397,8 @@ async function paper(Class, label) {
         await ui.open(await read(SCHEDULE), { filename: "schedule.xml" });
         expect(ui.projectLayout === "normal" && ui.pageCount === 1, `${ui.projectLayout}, ${ui.pageCount} pages`);
         await ui.setProjectView("task");
-        await rejectsWith(ui.setProjectView("calendar"), undefined);
-        await rejectsWith(ui.setProjectLayout("calendar"), undefined);
+        await rejectsWith(ui.setProjectView("rows"), undefined);
+        await rejectsWith(ui.setProjectLayout("rows"), undefined);
         await ui.setProjectLayout("pageLayout");
         expect(ui.projectView === "task", `on paper the view is ${ui.projectView}`);
         const letter = { pageCount: ui.pageCount, width: (await ui.renderPage(0)).width };
@@ -465,6 +465,9 @@ async function paper(Class, label) {
             // Each task in a box, several to a sheet across and down.
             const network = (await pdf({ view: "networkDiagram" })).pageCount;
             expect(network > 1, `the network diagram is ${network} pages`);
+            // A month to a sheet.
+            const calendar = (await pdf({ view: "calendar" })).pageCount;
+            expect(calendar > 1, `the calendar is ${calendar} pages`);
             expect((await print({ view: "resource" })) === resources, "the print isn't of the view named");
             expect(ui.currentPage === 1, `a view printed moved the reader to page ${ui.currentPage}`);
             await rejectsWith(ui.exportToBytes("pdf", { view: "notesPage" }), "invalidRequest");

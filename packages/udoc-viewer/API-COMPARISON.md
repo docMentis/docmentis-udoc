@@ -449,7 +449,7 @@ What the new viewer offers that the legacy one has no row for.
 | event `wordprocessingView:changed`                 | as above                                                            |
 | `setSheetView(view)`, `sheetView`                  | the sheet shown as its grid or the paper it prints on               |
 | event `sheetView:changed`                          | as above                                                            |
-| `setProjectView(view)`, `projectView`              | a schedule's tasks, its resources or their work over time           |
+| `setProjectView(view)`, `projectView`              | which of a schedule's seven views shows, its tasks at first         |
 | event `projectView:changed`                        | as above                                                            |
 | `setProjectLayout(layout)`, `projectLayout`        | a schedule's view as its table or the paper it prints on            |
 | event `projectLayout:changed`                      | as above                                                            |

@@ -99,6 +99,7 @@ export const ar: Messages = {
     "command.projectTaskView": "المهام",
     "command.projectTaskUsageView": "استخدام المهام",
     "command.projectNetworkDiagramView": "المخطط الشبكي",
+    "command.projectCalendarView": "التقويم",
     "command.projectResourceView": "الموارد",
     "command.projectResourceUsageView": "استخدام الموارد",
     "command.projectResourceHistogramView": "الرسم البياني للموارد",

@@ -1216,15 +1216,16 @@ export function mountUIShell(
     /** Take an arrow pressed on a schedule's rows, answering whether it did:
      *  up or down a row, or with Ctrl or Cmd to the first or the last, Shift
      *  extending the run from its anchor; Left collapsing the selected rows,
-     *  and Right expanding them. In the network diagram each moves to the next
-     *  box its way. */
+     *  and Right expanding them. In the network diagram and the calendar
+     *  each moves to the next task its way. */
     function rowKey(ev: KeyboardEvent): boolean {
         const state = store.getState();
         // The sheets of paper it prints on scroll: rows are picked in Normal.
         if (state.status !== "ready" || showsPaper(state) || ev.altKey) return false;
-        const boxes = projectViewOf(state) === "networkDiagram";
+        const view = projectViewOf(state);
+        const placed = view !== null && !hasTable(view);
         const sideways = ev.key === "ArrowLeft" || ev.key === "ArrowRight";
-        if (sideways && !boxes && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey) {
+        if (sideways && !placed && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey) {
             client.project.collapseSelectedRows(ev.key === "ArrowLeft");
             rerunSearch();
             return true;
@@ -1232,7 +1233,7 @@ export function mountUIShell(
         const moves: Readonly<Record<string, ProjectRowMove>> =
             ev.ctrlKey || ev.metaKey
                 ? { ArrowUp: "first", ArrowDown: "last" }
-                : { ArrowUp: "up", ArrowDown: "down", ...(boxes && { ArrowLeft: "left", ArrowRight: "right" }) };
+                : { ArrowUp: "up", ArrowDown: "down", ...(placed && { ArrowLeft: "left", ArrowRight: "right" }) };
         const movement = moves[ev.key];
         if (movement === undefined) return false;
         unansweredRowMoves++;
@@ -1351,7 +1352,7 @@ export function mountUIShell(
     /** Scroll a cell block the keyboard moved to into view — the least that
      *  shows it, its top-left where it is larger than the view. A schedule's
      *  focus row scrolls into view only down, as its panes scroll across
-     *  apart, and its network diagram's box both ways. */
+     *  apart, and a task of its network diagram or calendar both ways. */
     function followCellBlock(box: { page: number; rect: PageRect } | undefined): void {
         if (!followCell || !box) return;
         followCell = false;

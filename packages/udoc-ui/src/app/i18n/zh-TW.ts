@@ -99,6 +99,7 @@ export const zhTW: Messages = {
     "command.projectTaskView": "任務",
     "command.projectTaskUsageView": "任務使用狀況",
     "command.projectNetworkDiagramView": "網路圖",
+    "command.projectCalendarView": "行事曆",
     "command.projectResourceView": "資源",
     "command.projectResourceUsageView": "資源使用狀況",
     "command.projectResourceHistogramView": "資源直方圖",
