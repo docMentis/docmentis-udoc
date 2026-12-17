@@ -46,7 +46,8 @@ listed once, by package. Its major and minor version are those of the
   `layout`, `"slides"` or `"notesPages"`, and a schedule's `paper` and
   `timescale`. `print()` and a PDF of `exportToBytes()` both follow it. A pick in
   the print dialog sets it too, and stays if the print is cancelled, so a PDF
-  exported next is laid out the same.
+  exported next is laid out the same. Both calls also take `layout`, `paper` and
+  `timescale`, for that print or PDF alone.
 
 #### Changed
 

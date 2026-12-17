@@ -20,9 +20,10 @@ export type PrintTimescale = "fitted" | "asShown";
 export type PrintPaper = "letter" | "tabloid" | "a4" | "a3";
 
 /**
- * How the open document goes on paper, where that is the reader's pick and not
- * in its file. Every field is one doc type's, and any other document ignores
- * it; each says what a document opens with.
+ * How a document goes on paper, where that is the reader's pick and not in its
+ * file: the open document's, or one print's or export's. Every field is one doc
+ * type's, and any other document ignores it; each says what a document opens
+ * with.
  */
 export interface PrintSetup {
     /** What of a deck prints. Opens at `"slides"`. */
@@ -34,12 +35,21 @@ export interface PrintSetup {
     timescale?: PrintTimescale;
 }
 
-/** Options for `print`. Every field is optional; each says its default. */
-export interface PrintOptions {
+/**
+ * Options for `exportToBytes`: what of the document goes in, and how it goes on
+ * paper, for that export alone. A field of {@link PrintSetup} left out is as
+ * `setPrintSetup` has it.
+ */
+export interface ExportOptions extends PrintSetup {
     /** The sheets of a workbook to print, as 0-based indices, in the order
      *  printed. Default every sheet, the hidden ones too. Any other document
      *  ignores it. */
     sheets?: readonly number[];
+}
+
+/** Options for `print`: those of an export, for that print alone, the pages and
+ *  the quality. */
+export interface PrintOptions extends ExportOptions {
     /** The pages to print, as 0-based indices, in the order printed: of a
      *  workbook, counted through those of `sheets`. Default every page. */
     pages?: readonly number[];

@@ -319,6 +319,10 @@ async function paper(Class, label) {
         expect(portrait(await ui.renderPage(0)), "the notes page shown rendered landscape");
         await rejectsWith(ui.setPrintSetup({ layout: "posters" }), "invalidRequest");
         expect((await pdf()).portrait, "a value refused changed the setup");
+        expect(!(await pdf({ layout: "slides" })).portrait, "the PDF didn't take its own layout");
+        await rejectsWith(ui.exportToBytes("pdf", { layout: "posters" }), "invalidRequest");
+        expect((await print({ layout: "slides" })) === ui.pageCount, "printed other pages than the slides");
+        expect((await pdf()).portrait, "one export's layout changed the setup");
     });
     await check(`${label} paper: a worksheet's Page Layout view shows the pages it prints on`, async () => {
         const changes = [];
@@ -388,6 +392,16 @@ async function paper(Class, label) {
         );
         expect((await print()) === a3.pageCount, "printed other pages than the ones shown");
         ui.goToPage(1);
+        expect((await print({ paper: "letter" })) === letter.pageCount, "the print didn't take its own paper");
+        expect((await pdf({ paper: "letter" })).pageCount === letter.pageCount, "the PDF didn't take its own paper");
+        const shown = { pageCount: ui.pageCount, width: (await ui.renderPage(0)).width };
+        expect(
+            shown.pageCount === a3.pageCount && shown.width === a3.width && ui.currentPage === 1,
+            `then shows page ${ui.currentPage} of ${JSON.stringify(shown)}, not 1 of ${JSON.stringify(a3)}`,
+        );
+        const spread = await print({ timescale: "asShown" });
+        expect(spread > a3.pageCount, `as shown it printed ${spread} pages, and fitted ${a3.pageCount}`);
+        expect((await print()) === a3.pageCount, "one print's timescale changed the setup");
         await ui.setProjectView("normal");
         expect(ui.pageCount === 1 && ui.currentPage === 0, `page ${ui.currentPage} of ${ui.pageCount}`);
         expect(changes.join() === "normal,pageLayout,normal", `changed to ${changes}`);

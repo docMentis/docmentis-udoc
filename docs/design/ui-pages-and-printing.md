@@ -143,8 +143,8 @@ zoom under it, and Page Layout fits again. A worksheet does the same.
 
 Some of how a document prints isn't in its file but is the reader's pick. The open
 document has one setup for that, which `print`, a PDF and project's Page Layout
-all read. `setPrintSetup` sets the fields it's given, and a field of another doc
-type is ignored:
+all read. `setPrintSetup` sets the fields it's given, `print` and `exportToBytes`
+take the same fields for one call, and a field of another doc type is ignored:
 
 | Doc type   | Field           | Values                                                                     |
 | ---------- | --------------- | -------------------------------------------------------------------------- |
@@ -156,9 +156,13 @@ type is ignored:
 - **A pick in the print dialog sets it** at once, and Cancel keeps it, as Excel's
   print settings do. So the sheets project shows are the ones that would print,
   and a PDF exported next is laid out as the last print was.
-- **No call takes these as options**: not `print`, `exportToBytes`, `renderPage`
-  or `exportPageToBytes`. `print` and `exportToBytes` take what to print, a
-  workbook's `sheets`, not how.
+- **A field given to `print` or `exportToBytes` is that call's alone**, beside a
+  workbook's `sheets`: `print({ layout: "notesPages" })`. One left out is as the
+  setup has it. The worker prints by it for each of the call's requests and goes
+  back to the setup before it paints (`printingBy` in `worker.ts`), so a schedule
+  shown in Page Layout doesn't move. The dialog passes none, as its picks set the
+  setup.
+- **`renderPage` and `exportPageToBytes` take none**: they draw what shows.
 
 ## A deck's notes pages and handouts
 
@@ -221,8 +225,8 @@ They're the agent's eyes, so they draw the view shown, in a browser and in Node:
 
 ## Steps
 
-1. **Built: the rule**, for every doc type, and `setPrintSetup`, with no option on
-   a call in the browser. A deck prints its slides or its notes pages.
+1. **Built: the rule**, for every doc type, and the print setup, the document's
+   and one call's. A deck prints its slides or its notes pages.
 2. **Built: project's Page Layout view.**
 3. **Built: a worksheet's paper plane**, the sheets to print, and Node on the view
    a document opens in.

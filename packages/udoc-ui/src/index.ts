@@ -30,7 +30,15 @@ export type { WebpageDocumentOptions } from "./app/webpage-document.js";
 export type { Annotation, AnnotationId, AnnotationKind } from "@docmentis/udoc-wasm";
 export type { AnnotationPatch } from "./app/annotation-patch.js";
 export type { LocalCollaborationServiceOptions } from "./worker/LocalCollaborationService.js";
-export type { PrintLayout, PrintOptions, PrintPaper, PrintQuality, PrintSetup, PrintTimescale } from "./app/print.js";
+export type {
+    ExportOptions,
+    PrintLayout,
+    PrintOptions,
+    PrintPaper,
+    PrintQuality,
+    PrintSetup,
+    PrintTimescale,
+} from "./app/print.js";
 export type { RemoteCheckpointResponse } from "./app/remote.js";
 export type {
     LeftPanelTab,
@@ -82,14 +90,7 @@ export type {
 // as, the file format it opens from and saves to, and the strategy it saves by —
 // `UDocBase.open`, `saveToBytes`, and `docType` / `sourceFormat` — and the
 // formats it and its pages export to, `exportToBytes` and `exportPageToBytes`.
-export type {
-    ExportFormat,
-    ExportOptions,
-    FileFormat,
-    PageExportFormat,
-    SaveStrategy,
-    UDocType,
-} from "@docmentis/udoc-wasm";
+export type { ExportFormat, FileFormat, PageExportFormat, SaveStrategy, UDocType } from "@docmentis/udoc-wasm";
 
 // What a word document's tracked changes show (generated from the Rust serde):
 // `UDocBase.revisionDisplay` and `setRevisionDisplay`.

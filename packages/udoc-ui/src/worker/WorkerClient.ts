@@ -43,7 +43,6 @@ import type {
     DestinationView,
     Entitlements,
     ExportFormat,
-    ExportOptions,
     Feature,
     FileFormat,
     FontInfoList,
@@ -2330,11 +2329,13 @@ export class WorkerClient {
 
     /**
      * Export the open document as `format` — a rendering of the pages it prints
-     * on, as its print setup has them and `options` picks them, fixed and
-     * one-way.
+     * on, as `options` picks them over its print setup, fixed and one-way.
      */
-    async exportToBytes(format: ExportFormat, options?: ExportOptions): Promise<Uint8Array> {
-        const buffer = (await this.#send({ type: "exportToBytes", format, options })) as ArrayBuffer;
+    async exportToBytes(
+        format: ExportFormat,
+        { sheets, ...setup }: Partial<PrintSetup> & { sheets?: readonly number[] } = {},
+    ): Promise<Uint8Array> {
+        const buffer = (await this.#send({ type: "exportToBytes", format, sheets, setup })) as ArrayBuffer;
         return new Uint8Array(buffer);
     }
 
@@ -2564,27 +2565,35 @@ export class WorkerClient {
         return (await this.#send({ type: "setPrintSetup", setup })) as PrintSetup;
     }
 
-    /** The plane whose pages print what `plane` shows. */
-    async printPlane(plane: number): Promise<number> {
-        return (await this.#send({ type: "printPlane", plane })) as number;
+    /** The plane whose pages print what `plane` shows, by `setup` over what
+     *  {@link setPrintSetup} set. */
+    async printPlane(plane: number, setup?: Partial<PrintSetup>): Promise<number> {
+        return (await this.#send({ type: "printPlane", plane, setup })) as number;
     }
 
     /**
-     * How many pages print what `plane` shows — its {@link printPlane}'s,
-     * composed first, a worksheet's being Page Layout view's paper whichever
-     * view it shows. The document shows as it did.
+     * How many pages print what `plane` shows — its {@link printPlane}'s by
+     * `setup`, composed first, a worksheet's being Page Layout view's paper
+     * whichever view it shows. The document shows as it did.
      */
-    async printPageCount(plane: number): Promise<number> {
-        return (await this.#send({ type: "printPageCount", plane })) as number;
+    async printPageCount(plane: number, setup?: Partial<PrintSetup>): Promise<number> {
+        return (await this.#send({ type: "printPageCount", plane, setup })) as number;
     }
 
     /**
-     * Rasterize page `page` (0-based) of those that print what `plane` shows —
-     * see {@link printPageCount} — at `scale` (device pixels per document
-     * point), ephemeral content left out.
+     * Rasterize page `page` (0-based) of those that print what `plane` shows by
+     * `setup` — see {@link printPageCount} — at `scale` (device pixels per
+     * document point), ephemeral content left out.
      */
-    async renderPrintPage(plane: number, page: number, scale: number): Promise<ImageBitmap> {
-        return bitmapOf((await this.#send({ type: "renderPrintPage", plane, index: page, scale })) as ThumbnailResult);
+    async renderPrintPage(
+        plane: number,
+        page: number,
+        scale: number,
+        setup?: Partial<PrintSetup>,
+    ): Promise<ImageBitmap> {
+        return bitmapOf(
+            (await this.#send({ type: "renderPrintPage", plane, index: page, scale, setup })) as ThumbnailResult,
+        );
     }
 
     /**

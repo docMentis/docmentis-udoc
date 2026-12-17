@@ -1489,6 +1489,35 @@ function scheduleLaidOutAgain(s: WasmSession): void {
     if (!backgroundAfterPaint) composeAgain(s);
 }
 
+/** Have `s` print by `setup`, each field it leaves out as {@link printSetup} has
+ *  it, and answer with them all. */
+function printBy(s: WasmSession, { layout, paper, timescale }: Partial<PrintSetup>): PrintSetup {
+    const setup: PrintSetup = {
+        layout: layout ?? printSetup.layout,
+        paper: paper ?? printSetup.paper,
+        timescale: timescale ?? printSetup.timescale,
+    };
+    const docType = s.docType();
+    if (docType === "presentation") s.presentation.setPrintSetup(setup);
+    else if (docType === "project") {
+        s.project.setPrintSetup(setup);
+        scheduleLaidOutAgain(s);
+    }
+    return setup;
+}
+
+/** Run `job`, one request's, with `s` printing by `setup`, and back by
+ *  {@link printSetup} after, before anything paints. */
+function printingBy<T>(s: WasmSession, setup: Partial<PrintSetup> = {}, job: (s: WasmSession) => T): T {
+    if ((setup.layout ?? setup.paper ?? setup.timescale) === undefined) return job(s);
+    printBy(s, setup);
+    try {
+        return job(s);
+    } finally {
+        printBy(s, {});
+    }
+}
+
 /** Whether `s` shows a worksheet's grid, which composes by rows, rather than pages: a chartsheet, and a worksheet shown as Page Layout view's paper, compose by pages. */
 function composesByRows(s: WasmSession): boolean {
     const plane = s.currentPlane(VIEWER);
@@ -2460,30 +2489,25 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "setPrintSetup": {
                 if (!session) throw new Error("engine worker: setPrintSetup before open");
-                const setup: PrintSetup = {
-                    layout: msg.setup.layout ?? printSetup.layout,
-                    paper: msg.setup.paper ?? printSetup.paper,
-                    timescale: msg.setup.timescale ?? printSetup.timescale,
-                };
-                const docType = session.docType();
-                if (docType === "presentation") session.presentation.setPrintSetup(setup);
-                else if (docType === "project") {
-                    session.project.setPrintSetup(setup);
-                    scheduleLaidOutAgain(session);
-                }
                 // Kept once the engine has taken it: it refuses a value it doesn't know.
-                printSetup = setup;
-                reply(id, setup);
+                printSetup = printBy(session, msg.setup);
+                reply(id, printSetup);
                 break;
             }
             case "printPlane": {
                 if (!session) throw new Error("engine worker: printPlane before open");
-                reply(id, session.printPlane(msg.plane));
+                reply(
+                    id,
+                    printingBy(session, msg.setup, (s) => s.printPlane(msg.plane)),
+                );
                 break;
             }
             case "printPageCount": {
                 if (!session) throw new Error("engine worker: printPageCount before open");
-                reply(id, session.printPageCount(msg.plane));
+                reply(
+                    id,
+                    printingBy(session, msg.setup, (s) => s.printPageCount(msg.plane)),
+                );
                 // The pages counted may be shown, and have been laid out again:
                 // the engine repaints them whole, so a frame paints them.
                 scheduleFrame();
@@ -2491,7 +2515,9 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "renderPrintPage": {
                 if (!session) throw new Error("engine worker: renderPrintPage before open");
-                const raster = straightened(rasterOf(session.renderPrintPageToRgba(msg.plane, msg.index, msg.scale)));
+                const { plane, index, scale } = msg;
+                const page = printingBy(session, msg.setup, (s) => s.renderPrintPageToRgba(plane, index, scale));
+                const raster = straightened(rasterOf(page));
                 reply(id, raster, undefined, [raster.rgba]);
                 break;
             }
@@ -3520,7 +3546,9 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "exportToBytes": {
                 if (!session) throw new Error("engine worker: exportToBytes before open");
-                const buffer = session.exportToBytes(msg.format, msg.options).slice().buffer;
+                const options = msg.sheets && { sheets: [...msg.sheets] };
+                const bytes = printingBy(session, msg.setup, (s) => s.exportToBytes(msg.format, options));
+                const buffer = bytes.slice().buffer;
                 reply(id, buffer, undefined, [buffer]);
                 break;
             }

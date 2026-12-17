@@ -13,7 +13,6 @@ import type {
     UDocOutcome,
     UDocSelection,
     ExportFormat,
-    ExportOptions,
     FileFormat,
     PageExportFormat,
     PageMode,
@@ -109,7 +108,7 @@ import { isCheckpointPackage, remoteCheckpoint, remoteCopy } from "./remote.js";
 import type { RemoteCheckpointResponse } from "./remote.js";
 import { PRINT_DPI, paperOf, printImages, printPageOf, printPdf } from "./print.js";
 import { pageSubsetOf, nextShownPage, previousShownPage, showsPage } from "./page-subset.js";
-import type { Paper, PaperPage, PrintOptions, PrintPage, PrintSetup } from "./print.js";
+import type { ExportOptions, Paper, PaperPage, PrintOptions, PrintPage, PrintSetup } from "./print.js";
 import { createEffects } from "./effects.js";
 import { createReducer } from "./reducer.js";
 import { isTextSelection } from "./text-selection.js";
@@ -4610,30 +4609,29 @@ export function mountUIShell(
     }
 
     /**
-     * The paper a print goes on, of a workbook `sheets`' alone, every sheet's by
-     * default: composed with the fonts its pages name, as an export's are. Where
-     * they are the ones on screen, they compose a batch at a time, so the
-     * reader's page count is the one printed — but for a sheet's, which is cut
-     * without composing it whole.
+     * The paper a print goes on by `options`: composed with the fonts its pages
+     * name, as an export's are. Where they are the ones on screen, they compose a
+     * batch at a time, so the reader's page count is the one printed — but for a
+     * sheet's, which is cut without composing it whole.
      */
-    async function printPaper(sheets?: readonly number[]): Promise<Paper> {
+    async function printPaper(options: ExportOptions = {}): Promise<Paper> {
         const state = store.getState();
         const { docType, currentPlane: shown, sheetPlanes, planeKinds } = state;
         // A sheet's index is its grid's plane, and any other document prints the
         // same from each of its planes.
-        const planes = docType === "spreadsheet" ? new Set(sheets ?? sheetPlanes.keys()) : [shown];
+        const planes = docType === "spreadsheet" ? new Set(options.sheets ?? sheetPlanes.keys()) : [shown];
         for (const sheet of docType === "spreadsheet" ? planes : []) {
             if (!(sheet in sheetPlanes)) {
                 throw new Error(`print: there is no sheet at index ${sheet}, of ${sheetPlanes.length}`);
             }
         }
-        const onScreen = (await client.printPlane(shown)) === shown;
+        const onScreen = (await client.printPlane(shown, options)) === shown;
         const pages: PaperPage[] = [];
         await composeSettled(async () => {
             if (onScreen && docType !== "spreadsheet") await composeAll();
             pages.length = 0;
             for (const plane of planes) {
-                const count = await client.printPageCount(plane);
+                const count = await client.printPageCount(plane, options);
                 for (let page = 0; page < count; page++) pages.push({ plane, page });
             }
         });
@@ -4654,8 +4652,8 @@ export function mountUIShell(
         if (status !== "ready") throw new Error("print: there is no open document to print");
         const chosen = options ?? (headless ? {} : undefined);
         // The dialog opens on the current sheet, as Excel's print does.
-        const current = [currentSheetOf(state)];
-        const finding = printPaper(chosen ? chosen.sheets : current);
+        const current = { sheets: [currentSheetOf(state)] };
+        const finding = printPaper(chosen ?? current);
         if (!(await busyModal.hold(i18n.t("busy.preparingPrint"), finding))) return;
         const paper = await finding;
         if (paper.pages.length === 0) throw new Error("print: the open document has no pages to print");
@@ -4680,7 +4678,11 @@ export function mountUIShell(
                           printPaper(
                               sheets === "current"
                                   ? current
-                                  : [...planeVisibility.keys()].filter((sheet) => planeVisibility[sheet] === "visible"),
+                                  : {
+                                        sheets: [...planeVisibility.keys()].filter(
+                                            (sheet) => planeVisibility[sheet] === "visible",
+                                        ),
+                                    },
                           )
                     : null,
             onPrint: (chosen, paper) =>
@@ -4728,12 +4730,18 @@ export function mountUIShell(
             pages.map((page) => paper.pages[page]!),
             PRINT_DPI[quality],
             title,
+            options,
         );
     }
 
-    /** Render `pages` at `dpi`, one at a time under the busy hold, and print
-     *  them. */
-    async function printRendered(pages: readonly PaperPage[], dpi: number, title: string | undefined): Promise<void> {
+    /** Render `pages`, the paper's by `setup`, at `dpi`, one at a time under the
+     *  busy hold, and print them. */
+    async function printRendered(
+        pages: readonly PaperPage[],
+        dpi: number,
+        title: string | undefined,
+        setup: PrintSetup,
+    ): Promise<void> {
         const printed: PrintPage[] = [];
         let cancelled = false;
         const preparing =
@@ -4747,7 +4755,7 @@ export function mountUIShell(
                 let bitmap: ImageBitmap | undefined;
                 await composeSettled(async () => {
                     bitmap?.close();
-                    bitmap = await client.renderPrintPage(plane, page, dpi / 72);
+                    bitmap = await client.renderPrintPage(plane, page, dpi / 72, setup);
                 });
                 printed.push(await printPageOf(bitmap!, dpi));
             }

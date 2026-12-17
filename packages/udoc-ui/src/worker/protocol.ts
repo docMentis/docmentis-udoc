@@ -19,7 +19,6 @@ import type {
     CommentDraft,
     Destination,
     ExportFormat,
-    ExportOptions,
     FileFormat,
     FontLocation,
     GoogleFontFamily,
@@ -2594,12 +2593,13 @@ export interface SaveToPackageRequest {
 
 /**
  * Export the open document as `format` — a rendering of the pages it prints on,
- * fixed and one-way. Replies with the bytes (an `ArrayBuffer`).
+ * fixed and one-way: of a workbook, those of `sheets`, every sheet's by default.
+ * Replies with the bytes (an `ArrayBuffer`).
  */
-export interface ExportToBytesRequest {
+export interface ExportToBytesRequest extends PrintedBy {
     type: "exportToBytes";
     format: ExportFormat;
-    options?: ExportOptions | undefined;
+    sheets?: readonly number[] | undefined;
 }
 
 /**
@@ -2774,8 +2774,14 @@ export interface SetPrintSetupRequest {
     setup: Partial<PrintSetup>;
 }
 
+/** A request about the pages the open document prints on. */
+interface PrintedBy {
+    /** How it prints for this request alone, each field left out as it stands. */
+    setup?: Partial<PrintSetup> | undefined;
+}
+
 /** The plane whose pages print what `plane` shows. Replies with it. */
-export interface PrintPlaneRequest {
+export interface PrintPlaneRequest extends PrintedBy {
     type: "printPlane";
     plane: number;
 }
@@ -2786,7 +2792,7 @@ export interface PrintPlaneRequest {
  * worksheet's being Page Layout view's paper whichever sheet layout mode it
  * shows. The document shows as it did after. Replies with the count.
  */
-export interface PrintPageCountRequest {
+export interface PrintPageCountRequest extends PrintedBy {
     type: "printPageCount";
     plane: number;
 }
@@ -2797,7 +2803,7 @@ export interface PrintPageCountRequest {
  * left out. Replies with a {@link ThumbnailResult} whose pixel buffer is
  * transferred.
  */
-export interface RenderPrintPageRequest {
+export interface RenderPrintPageRequest extends PrintedBy {
     type: "renderPrintPage";
     plane: number;
     index: number;
