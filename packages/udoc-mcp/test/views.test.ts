@@ -31,6 +31,10 @@ async function viewed(
 ) {
     const directory = await realpath(await mkdtemp(join(tmpdir(), "udoc-mcp-")));
     t.after(() => rm(directory, { recursive: true, force: true }));
+    // A view's wait keeps no process running, as the client's connection does the server's: without
+    // one here, Node 22 ends the tests during the wait.
+    const connection = setInterval(() => {}, 1000);
+    t.after(() => clearInterval(connection));
     const path = join(directory, "report.docx");
     await writeFile(path, text);
     const person = standInServer("wordprocessing", features);
