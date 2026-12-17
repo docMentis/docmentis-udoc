@@ -60,6 +60,10 @@ listed once, by package. Its major and minor version are those of the
   the print dialog sets it too, and stays if the print is cancelled, so a PDF
   exported next is laid out the same. Both calls also take `paper` and
   `timescale`, for that print or PDF alone.
+- `onDownload` receives the file that Download makes of the document, in place
+  of its being handed to the browser: for a page the browser lets download
+  nothing, as in a sandboxed iframe, or to name the file or send it somewhere
+  else.
 
 #### Changed
 
@@ -100,6 +104,9 @@ listed once, by package. Its major and minor version are those of the
   view there isn't. `setSheetView()` took it as `"normal"`, and the others kept
   it, so `presentationView` and `wordprocessingView` then read a view that
   doesn't exist.
+- Download has what's still being typed into a cell, and for a document opened
+  with `openRemote`, the last edits made in it. It could miss them, as they
+  reach the server by another connection. So could `requestRemoteCopy`.
 - In an iframe, the viewer and the editor no longer take the keyboard from the
   page around them. With text or a cell selected, or in edit mode, a click
   into a field of that page went nowhere, as the document took the keyboard

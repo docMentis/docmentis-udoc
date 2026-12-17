@@ -68,6 +68,11 @@ export interface Collaboration {
      * more once it has ended.
      */
     leave(): Promise<void>;
+    /**
+     * Resolves once every edit made so far has been sent, for a request of the
+     * server's that is to have them: at once where no connection is joined.
+     */
+    sent(): Promise<void>;
 }
 
 /** What a connection's channel hears from the collaboration's far side. */
@@ -337,6 +342,11 @@ export function joinCollaboration(
         leave: () => {
             end({ type: "left" });
             return leaving;
+        },
+        sent: async () => {
+            // The engine answers in order, so each edit made by now has been heard of by then.
+            await sync.versionVector();
+            await sending;
         },
     };
 }

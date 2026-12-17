@@ -599,6 +599,8 @@ export interface UIShellOptions {
     /** Opens the URL a clicked link or outline item names, in place of a new
      *  browser tab. */
     onLinkClick?: (url: string) => void;
+    /** Takes a downloaded document's file, in place of the browser. */
+    onDownload?: (file: File) => void | Promise<void>;
     /** The language the chrome speaks, a BCP 47 tag; the browser's when absent. */
     locale?: string;
     /** Strings that replace the built-in ones, by key. */
@@ -4474,6 +4476,8 @@ export function mountUIShell(
 
     async function requestRemoteCopy({ format, strategy, delimiter }: SaveOptions = {}): Promise<Uint8Array> {
         const packageUrl = remotePackageOf("requestRemoteCopy");
+        // The last edits made here are on their way there by another connection.
+        await collaboration?.sent();
         return remoteCopy(packageUrl, formatToSave("requestRemoteCopy", format), { strategy, delimiter });
     }
 
@@ -4496,6 +4500,10 @@ export function mountUIShell(
     }
 
     async function download({ filename }: DownloadOptions = {}): Promise<void> {
+        // What's typed into a cell is in the file, as it is in one Excel saves.
+        if (store.getState().activeCell?.entry != null && !(await saveCellEntry(false, null))) {
+            throw new Error("download: what is typed into the active cell can't be saved in it");
+        }
         const source = store.getState().sourceFormat;
         if (source === null) throw new Error("download: there is no open document with a source format to save as");
         // Named before the reads, which another open could overtake.
@@ -4515,13 +4523,17 @@ export function mountUIShell(
             (format === source ? opened : opened?.replace(/(\.[^.]+)?$/, `.${fileExtension(format)}`)) ??
             `document.${fileExtension(format)}`;
         const bytes = original ?? (await savedCopy(format));
-        const url = URL.createObjectURL(new Blob([bytes], { type: mediaType(format) }));
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = name;
-        link.click();
-        // Revoked once the click has started the download, not under it.
-        setTimeout(() => URL.revokeObjectURL(url));
+        const file = new File([bytes], name, { type: mediaType(format) });
+        if (shellOptions.onDownload) await shellOptions.onDownload(file);
+        else {
+            const url = URL.createObjectURL(file);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = name;
+            link.click();
+            // Revoked once the click has started the download, not under it.
+            setTimeout(() => URL.revokeObjectURL(url));
+        }
         for (const listener of downloadListeners) listener(name);
     }
 

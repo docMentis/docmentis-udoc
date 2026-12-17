@@ -317,6 +317,13 @@ export interface UDocOptions {
      *  else. One that goes to a place in the document never reaches it.
      *  Default: the URL opens in a new browser tab. */
     onLinkClick?: (url: string) => void;
+    /** Receives the file that {@link UDocBase.download} or the toolbar's
+     *  Download makes of the document, in place of its being handed to the
+     *  browser — where the page may download nothing, as in a sandboxed
+     *  iframe, or to name it or send it somewhere else. The download lasts as
+     *  long as the promise it returns, and fails as that rejects. Default: the
+     *  browser downloads it. */
+    onDownload?: (file: File) => void | Promise<void>;
 
     /** Fonts of the host's own, offered to every document from the first —
      *  each a font file's bytes or a {@link UrlFont}, as
@@ -562,9 +569,9 @@ export interface UDocEvents {
      */
     "document:loading": { loaded: number; total: number; percent: number | null };
     /**
-     * Fires when the document is handed to the browser as a download — by
-     * {@link UDocBase.download} or the toolbar's Download — with the
-     * download's file name.
+     * Fires when the document is handed to the browser as a download, or to
+     * {@link UDocOptions.onDownload} — by {@link UDocBase.download} or the
+     * toolbar's Download — with the download's file name.
      */
     "document:downloaded": { filename: string };
     /**
@@ -1567,8 +1574,9 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
-     * Hand the open document to the browser as a download, named as
-     * {@link DownloadOptions} says. What the toolbar's Download does.
+     * Hand the open document to the browser as a download, or to
+     * {@link UDocOptions.onDownload}, named as {@link DownloadOptions} says.
+     * What the toolbar's Download does.
      *
      * Unchanged, it is the file the document was opened from, byte for byte.
      * Changed — edited, annotated or commented on, here or by a collaborator —
@@ -1581,8 +1589,10 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * an Excel 97–2003 workbook, a CSV, TSV or PSV file as `.xlsx`; a
      * PowerPoint 97–2003 presentation as `.pptx`. A document opened from a
      * package is saved, and one opened with {@link openRemote} asks its server
-     * for the copy ({@link requestRemoteCopy}). Rejects as {@link saveToBytes}
-     * does.
+     * for the copy ({@link requestRemoteCopy}). What is being typed into a cell
+     * is saved in the workbook first. Rejects as {@link saveToBytes} does, and
+     * where the cell can't take what is typed, such as a formula that doesn't
+     * parse.
      */
     download(options?: DownloadOptions): Promise<void>;
     /** @deprecated Pass the name as {@link DownloadOptions}' `filename`: `download({ filename })`. */

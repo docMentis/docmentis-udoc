@@ -209,6 +209,24 @@ test("a joined editor sends only what the server lacks, and never what it merged
     assert.deepEqual(socket().sent.slice(3), [[PATCH, '["alex 2"]']]);
 });
 
+test("it says when the edits made so far have been sent, or that there's nowhere to send them", async (t) => {
+    const { sync, collaboration, socket } = join();
+    t.after(() => collaboration.leave());
+    sync.edit("early");
+    await collaboration.sent();
+    assert.deepEqual(socket().sent, [], "it isn't joined yet");
+    socket().open();
+    await settle();
+    socket().receive(JOIN, "[]");
+    sync.edit("mine");
+    await collaboration.sent();
+    const patches = socket().sent.filter(([kind]) => kind === PATCH);
+    assert.deepEqual(
+        patches.flatMap(([, patch]) => JSON.parse(patch) as string[]),
+        ["early", "mine"],
+    );
+});
+
 test("an opaque part's content goes ahead of the patch naming it, and a peer's is merged", async (t) => {
     t.mock.timers.enable({ apis: ["setInterval"] });
     const { sync, socket } = join();
