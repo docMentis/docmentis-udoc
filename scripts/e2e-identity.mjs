@@ -1,9 +1,10 @@
-// Who the end-to-end suites (scripts/e2e.mjs) tell the engine is running it, so
-// that their sessions count as no one's usage. With a license, `UDOC_LICENSE` as
-// the udoc-server binary reads it, an open needs no permit and reports nothing:
-// no network, no usage. Without one, each open asks the permit service, as free
-// usage does, under a domain no deployment has, so usage can leave them out. In
-// the browser suite the page's own host is the domain, a loopback one.
+// Who the end-to-end suites (scripts/e2e.mjs), and the headless check
+// (scripts/headless.mjs), tell the engine is running it, so that their sessions
+// count as no one's usage. With a license, `UDOC_LICENSE` as the udoc-server
+// binary reads it, an open needs no permit and reports nothing: no network, no
+// usage. Without one, each open asks the permit service, as free usage does,
+// under a domain no deployment has, so usage can leave them out. In the browser
+// suite and the headless check the page's own host is the domain, a loopback one.
 //
 // A license covers the `unknown` domain a Node host reports, and loopback hosts,
 // whatever domains it lists. The suites need its editing, annotation and

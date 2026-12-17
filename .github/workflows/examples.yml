@@ -22,6 +22,7 @@ on:
             - "!examples/shockwave/**"
             - "scripts/examples.mjs"
             - "scripts/headless*"
+            - "scripts/e2e-identity.mjs"
             - "scripts/packages.mjs"
             - "package-lock.json"
             - ".github/workflows/examples.yml"
@@ -63,7 +64,12 @@ jobs:
                   npm run build -w @docmentis/udoc-ui
                   npm run build -w @docmentis/udoc-editor
                   npm run build -w @docmentis/udoc-viewer
+            # Licensed, it needs no permits and reports no usage
+            # (scripts/e2e-identity.mjs). A fork's pull request gets no
+            # secrets, and runs on free usage.
             - run: npm run headless
+              env:
+                  UDOC_LICENSE: ${{ secrets.UDOC_LICENSE }}
 
     example:
         needs: list

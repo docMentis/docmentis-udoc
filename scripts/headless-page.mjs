@@ -6,6 +6,9 @@
 import { UDocEditor } from "@docmentis/udoc-editor";
 import { UDocViewer } from "@docmentis/udoc-viewer";
 
+/** What every viewer and editor is created with: the license, if any (scripts/e2e-identity.mjs). */
+let licensed = {};
+
 /** One blank page, protected by the password "secret" (`qpdf --encrypt secret owner 256`). */
 const PROTECTED_PDF =
     "JVBERi0xLjcKJb/3ov4KMSAwIG9iago8PCAvRXh0ZW5zaW9ucyA8PCAvQURCRSA8PCAvQmFzZVZlcnNpb24gLzEuNyAvRXh0ZW5z" +
@@ -130,7 +133,7 @@ async function shownPage(Class, bytes, filename) {
     const container = document.createElement("div");
     container.style.cssText = "width: 800px; height: 600px";
     document.body.append(container);
-    const ui = await Class.create(container);
+    const ui = await Class.create(container, licensed);
     try {
         await ui.open(bytes, { filename });
         return await ui.exportPageToBytes(0, { png: { scale: 1 } });
@@ -144,7 +147,7 @@ async function pagedDocument(Class, label, { path, docType }) {
     const name = `${label} ${path.split("/").pop()}`;
     const filename = path.split("/").pop();
     const bytes = await read(path);
-    const ui = await Class.create(null);
+    const ui = await Class.create(null, licensed);
     await check(`${name}: open`, async () => {
         await ui.open(bytes, { filename });
         expect(ui.docType === docType, `docType is ${ui.docType}`);
@@ -196,7 +199,7 @@ async function pagedDocument(Class, label, { path, docType }) {
 }
 
 async function workbook(Class, label) {
-    const ui = await Class.create(null);
+    const ui = await Class.create(null, licensed);
     await check(`${label} workbook: open, and move between sheets`, async () => {
         await ui.open(await read(WORKBOOK), { filename: "schedule.xlsx" });
         expect(ui.docType === "spreadsheet", `docType is ${ui.docType}`);
@@ -293,7 +296,7 @@ async function workbook(Class, label) {
 
 /** What goes on paper is the document's, whichever view shows it. */
 async function paper(Class, label) {
-    const ui = await Class.create(null);
+    const ui = await Class.create(null, licensed);
     const print = async (options) => {
         const printed = new Promise((resolve) => ui.on("document:printed", resolve));
         await ui.print({ quality: "draft", ...options });
@@ -302,7 +305,7 @@ async function paper(Class, label) {
     const portrait = (page) => page.height > page.width;
     /** The pages of the PDF the document exports as. */
     const pdf = async (options) => {
-        const opened = await Class.create(null);
+        const opened = await Class.create(null, licensed);
         await opened.open(await ui.exportToBytes("pdf", options), { filename: "printed.pdf" });
         const exported = { pageCount: opened.pageCount, portrait: portrait(await opened.renderPage(0)) };
         opened.destroy();
@@ -362,7 +365,7 @@ async function paper(Class, label) {
         expect(changes.slice(-3).join() === "normal,pageLayout,normal", `changed to ${changes}`);
     });
     await check(`${label} paper: a workbook prints the sheets named, every one by default`, async () => {
-        const made = await UDocEditor.create(null);
+        const made = await UDocEditor.create(null, licensed);
         await made.open(await read(WORKBOOK), { filename: "schedule.xlsx" });
         await made.execute({
             spreadsheet: { editWorkbook: { command: { createWorksheet: { index: 1, name: "Added" } } } },
@@ -478,7 +481,7 @@ async function paper(Class, label) {
 }
 
 async function image(Class, label) {
-    const ui = await Class.create(null);
+    const ui = await Class.create(null, licensed);
     await check(`${label} image: open and render`, async () => {
         await ui.open(await read(IMAGE), { filename: "image.png" });
         expect(ui.docType === "image", `docType is ${ui.docType}`);
@@ -490,7 +493,7 @@ async function image(Class, label) {
 /** What the UI asks a person: each is answered without one. */
 async function nobodyToAsk(Class, label) {
     const protectedPdf = Uint8Array.from(atob(PROTECTED_PDF), (c) => c.charCodeAt(0));
-    const ui = await Class.create(null);
+    const ui = await Class.create(null, licensed);
     await check(`${label}: a protected PDF with no password rejects`, () =>
         rejectsWith(ui.open(protectedPdf, { filename: "protected.pdf" }), "passwordRequired"),
     );
@@ -526,21 +529,25 @@ async function nobodyToAsk(Class, label) {
 
 /** Nothing of a headless UI reaches the page around it. */
 async function nothingOnThePage(Class, label) {
-    const before = document.body.children.length;
-    const ui = await Class.create(null);
+    // The frames of earlier prints among them, each of which goes a while after it.
+    const before = new Set(document.body.children);
+    const ui = await Class.create(null, licensed);
+    await check(`${label}: adds nothing to the page`, async () => {
+        await ui.open(await read(SHORT_PDF), { filename: "short.pdf" });
+        expect(document.querySelector(".udoc-ui-root") === null, "a root on the page");
+        expect(
+            [...document.body.children].every((element) => before.has(element)),
+            "the body gained an element",
+        );
+    });
     await check(`${label}: print with no options prints a rendered document's every page`, async () => {
-        const slides = await Class.create(null);
+        const slides = await Class.create(null, licensed);
         await slides.open(await read("/pptx/james-webb-space-telescope.pptx"), { filename: "deck.pptx" });
         const printed = new Promise((resolve) => slides.on("document:printed", resolve));
         await slides.print();
         const { pageCount } = await printed;
         expect(pageCount === slides.pageCount, `printed ${pageCount} of ${slides.pageCount} pages`);
         slides.destroy();
-    });
-    await check(`${label}: adds nothing to the page`, async () => {
-        await ui.open(await read(SHORT_PDF), { filename: "short.pdf" });
-        expect(document.querySelector(".udoc-ui-root") === null, "a root on the page");
-        expect(document.body.children.length === before, "the body gained an element");
     });
     await check(`${label}: leaves the page's shortcuts alone`, async () => {
         const key = { key: "z", ctrlKey: true, metaKey: true, bubbles: true, cancelable: true };
@@ -551,7 +558,7 @@ async function nothingOnThePage(Class, label) {
 
 /** The editor's edits, on a document saved and reopened. */
 async function editing() {
-    const ui = await UDocEditor.create(null);
+    const ui = await UDocEditor.create(null, licensed);
     await check("editor: execute, undo and redo change the pages", async () => {
         await ui.open(await read(SHORT_PDF), { filename: "short.pdf" });
         await ui.execute({ portable: { editPage: { command: { createPage: { index: 0 } } } } });
@@ -653,7 +660,7 @@ async function makeTemplate(ui) {
 
 /** Whether the Word document in `bytes` reads as the template filled. */
 async function filledIn(bytes) {
-    const reader = await UDocEditor.create(null);
+    const reader = await UDocEditor.create(null, licensed);
     try {
         await reader.open(bytes, { filename: "proposal.docx" });
         return new TextDecoder().decode(await reader.saveToBytes({ format: "txt" })).includes(TEMPLATE_FILLED);
@@ -666,7 +673,7 @@ async function filledIn(bytes) {
  *  the edit, and the open. */
 async function templates() {
     await check("editor: generateToBytes fills a template straight after it is made", async () => {
-        const ui = await UDocEditor.create(null);
+        const ui = await UDocEditor.create(null, licensed);
         try {
             await makeTemplate(ui);
             expect(await filledIn(await ui.generateToBytes(TEMPLATE_DATA)), "the instance isn't filled in");
@@ -675,7 +682,7 @@ async function templates() {
         }
     });
     await check("editor: generateToBytes fills a template straight after it opens", async () => {
-        const author = await UDocEditor.create(null);
+        const author = await UDocEditor.create(null, licensed);
         let template;
         try {
             await makeTemplate(author);
@@ -683,7 +690,7 @@ async function templates() {
         } finally {
             author.destroy();
         }
-        const ui = await UDocEditor.create(null);
+        const ui = await UDocEditor.create(null, licensed);
         try {
             await ui.open(template, { filename: "proposal-template.docx" });
             expect(await filledIn(await ui.generateToBytes(TEMPLATE_DATA)), "the instance isn't filled in");
@@ -697,12 +704,12 @@ async function templates() {
 async function destroyedAtOnce(Class, label) {
     const bytes = await read(SHORT_PDF);
     await check(`${label}: destroy straight after open reports nothing`, async () => {
-        const ui = await Class.create(null);
+        const ui = await Class.create(null, licensed);
         await ui.open(bytes, { filename: "short.pdf" });
         ui.destroy();
     });
     await check(`${label}: a call in flight at destroy rejects`, async () => {
-        const ui = await Class.create(null);
+        const ui = await Class.create(null, licensed);
         await ui.open(bytes, { filename: "short.pdf" });
         const exporting = ui.exportToBytes("pdf");
         ui.destroy();
@@ -713,8 +720,8 @@ async function destroyedAtOnce(Class, label) {
 /** Two headless editors in one collaboration: an edit reaches the other. */
 async function collaboration() {
     await check("editor: an edit reaches another headless editor", async () => {
-        const id = await UDocEditor.startLocalCollaborationService(await read(SHORT_PDF));
-        const [one, other] = await Promise.all([UDocEditor.create(null), UDocEditor.create(null)]);
+        const id = await UDocEditor.startLocalCollaborationService(await read(SHORT_PDF), licensed);
+        const [one, other] = await Promise.all([UDocEditor.create(null, licensed), UDocEditor.create(null, licensed)]);
         await one.openLocal(id);
         await other.openLocal(id);
         one.joinLocalCollaboration(id, "One");
@@ -735,7 +742,8 @@ async function collaboration() {
     });
 }
 
-window.runHeadless = async () => {
+window.runHeadless = async (options) => {
+    licensed = options;
     for (const [label, Class] of [
         ["viewer", UDocViewer],
         ["editor", UDocEditor],

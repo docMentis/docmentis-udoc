@@ -5,17 +5,20 @@
 // The checks are scripts/headless-page.mjs, which Vite serves with the demo's
 // sample documents, as it serves the demo, so this runs on the packages as
 // `npm run build` or `npm run dev` left them. It passes when each check does,
-// with no uncaught error.
+// with no uncaught error. With the license in UDOC_LICENSE, if there is one,
+// no document it opens needs a permit or is reported (scripts/e2e-identity.mjs).
 //
 // Run by `npm run headless`, after a build, and by
 // .github/workflows/examples.yml. The browser is the machine's Chrome, which
 // CI's runners have, or else Playwright's Chromium, which
 // `npx playwright install chromium` fetches.
+/* global window */
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { license, licensed } from "./e2e-identity.mjs";
 import { root } from "./packages.mjs";
 
 /** The whole run, which a stalled check's own timeout should end long before. */
@@ -68,13 +71,25 @@ const browser = await chromium.launch({ channel: "chrome" }).catch(() => chromiu
 const page = await browser.newPage();
 const uncaught = [];
 page.on("pageerror", (error) => uncaught.push(error.message));
+/** How often the page asked docMentis for a permit, or told it of a document opened. */
+let contacts = 0;
+page.on("request", (request) => {
+    if (new URL(request.url()).host === "www.docmentis.com") contacts++;
+});
 page.setDefaultTimeout(TIMEOUT_MS);
 
 try {
     await page.goto(`${server.resolvedUrls.local[0]}headless.html`);
     await page.waitForFunction("window.headlessReady === true");
-    for (const { name, ok, error } of await page.evaluate("window.runHeadless()")) {
+    for (const { name, ok, error } of await page.evaluate((options) => window.runHeadless(options), licensed)) {
         console.log(`[headless] ${ok ? "ok" : "FAILED"}  ${name}${ok ? "" : `: ${error}`}`);
+        if (!ok) failed++;
+    }
+    if (license) {
+        const ok = contacts === 0;
+        console.log(
+            `[headless] ${ok ? "ok" : "FAILED"}  under a license, nothing is asked of docMentis${ok ? "" : `: ${contacts} requests`}`,
+        );
         if (!ok) failed++;
     }
     for (const message of uncaught) {
