@@ -1,6 +1,6 @@
 {
     "name": "@docmentis/udoc-tools",
-    "version": "0.9.4",
+    "version": "0.9.5",
     "description": "Shared document tools for AI agents, powering agent capabilities across the docMentis ecosystem.",
     "keywords": [
         "ai",

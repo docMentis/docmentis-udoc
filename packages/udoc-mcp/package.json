@@ -1,6 +1,6 @@
 {
     "name": "@docmentis/udoc-mcp",
-    "version": "0.9.4",
+    "version": "0.9.5",
     "description": "MCP server for documents: an AI agent opens, reads, sees, edits, creates, and saves Word, PowerPoint, Excel, PDF, and image files on your computer.",
     "keywords": [
         "mcp",
@@ -63,8 +63,8 @@
         "clean": "rm -rf dist"
     },
     "dependencies": {
-        "@docmentis/udoc-node": "0.9.4",
-        "@docmentis/udoc-server": "0.9.4",
+        "@docmentis/udoc-node": "0.9.5",
+        "@docmentis/udoc-server": "0.9.5",
         "@docmentis/udoc-wasm": "0.9.5",
         "@modelcontextprotocol/server": "^2.5.0",
         "zod": "^4.6.7"

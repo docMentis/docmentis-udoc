@@ -1,6 +1,6 @@
 {
     "name": "@docmentis/udoc-viewer",
-    "version": "0.9.4",
+    "version": "0.9.5",
     "description": "Universal JavaScript document viewer for PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), OpenDocument, and 70+ formats. High-fidelity client-side rendering, rich interaction, annotation, comments, form filling, and presentation.",
     "keywords": [
         "document-viewer",
@@ -90,7 +90,7 @@
         "clean": "rm -rf dist"
     },
     "dependencies": {
-        "@docmentis/udoc-ui": "0.9.4"
+        "@docmentis/udoc-ui": "0.9.5"
     },
     "devDependencies": {
         "esbuild": "^0.25.12"
