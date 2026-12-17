@@ -9,7 +9,7 @@
 // the agent; where it may not, they watch the document itself; and where the
 // sandbox can't run the engine, the pictures stay.
 
-import type { ViewChanges, ViewEnd, ViewPlace, ViewRemote, ViewStamp } from "../protocol.ts";
+import type { ViewChanges, ViewEnd, ViewLicense, ViewPlace, ViewRemote, ViewStamp } from "../protocol.ts";
 import { ClientHost } from "./client-host.ts";
 import type { Host } from "./host.ts";
 import { LiveView } from "./live-view.ts";
@@ -56,6 +56,8 @@ const host: Host = tab !== undefined ? new TabHost(tab) : new ClientHost();
 
 /** Where the engine is, once the server is known to be within reach: until then, jsDelivr's is. */
 let engine = host.engine;
+/** What the engine runs on, as the server last said: free mode with none. */
+let licensed: ViewLicense | undefined;
 /** What shows the document: the pictures, then the editor in their place. */
 let pictures: PictureView | undefined;
 /** Resolves once the first picture is there. */
@@ -136,6 +138,7 @@ async function show(link: ServerLink, packed = false): Promise<number | undefine
     if (opened.status === "superseded") return void ending("superseded");
     if (opened.status === "gone") return void (opened.why === undefined ? ending("gone") : end(opened.why));
     rename(opened.name);
+    licensed = opened.licensed;
     if (opened.status === "closed") {
         const { name: filename, format, file } = opened;
         const bytes = await link.bytes(file, showProgress);
@@ -220,6 +223,7 @@ async function openLive(open: (live: LiveView) => Promise<unknown>, remote?: Vie
     live ??= await LiveView.create(element("viewer"), {
         theme,
         tab,
+        licensed,
         ...(locale !== undefined ? { locale } : {}),
         ...(remote ? { remote } : {}),
         ...(from !== undefined ? { engine: from } : {}),

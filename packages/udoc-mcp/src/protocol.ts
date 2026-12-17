@@ -77,6 +77,17 @@ export interface ViewRemote {
     readonly person: string;
 }
 
+/**
+ * The license the server runs on, for the view's engine to run on too: it's the
+ * server's page wherever it's shown, so it goes by the server's domain, not by
+ * that of the client's sandbox, which no license names.
+ */
+export interface ViewLicense {
+    readonly license: string;
+    readonly domain: string;
+    readonly disableTelemetry: boolean;
+}
+
 /** The document, as `view_document` gives it to a view that has none of it. */
 export type ViewOpened =
     | {
@@ -98,6 +109,8 @@ export type ViewOpened =
           /** Its pages are to be shown as the server's pictures. */
           readonly pictures?: true;
           readonly place?: ViewPlace;
+          /** Absent in free mode. */
+          readonly licensed?: ViewLicense;
       }
     | {
           /** The document is closed, and this is its file as it was saved. */
@@ -106,6 +119,7 @@ export type ViewOpened =
           /** The format, for one the file doesn't tell. */
           readonly format?: string;
           readonly file: ViewBytes;
+          readonly licensed?: ViewLicense;
       }
     /** It was open no more, and its file is, as `document`: the view is now `view` of that. */
     | ({ readonly status: "reopened" } & ViewStamp)

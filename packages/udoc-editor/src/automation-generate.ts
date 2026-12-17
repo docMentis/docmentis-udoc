@@ -7,6 +7,7 @@
 // it there: a copy it saves for the download and deletes, or the instance
 // itself, as an edit every editor of it gets.
 import { deleteRemoteDocument, filledDataOf, remoteCopy, remoteFill } from "@docmentis/udoc-ui/internal";
+import type { Wrapper } from "@docmentis/udoc-ui/internal";
 import type { BindingData } from "@docmentis/udoc-wasm";
 import { copyName, downloadBytes, filledCopy, instanceFormat, serverCopy } from "./automation-copy.js";
 import { previewData, templateFormat } from "./automation-preview.js";
@@ -27,7 +28,12 @@ export interface AutomationGenerate {
 
 /** Fill a copy of the template `host` holds with `data`, under an editor's
  *  `options`, and download it as an instance: "Deck (generated).pptx". */
-async function generate(host: EditHost, options: UDocEditorOptions, data: BindingData): Promise<void> {
+async function generate(
+    host: EditHost,
+    options: UDocEditorOptions,
+    wrapper: Wrapper,
+    data: BindingData,
+): Promise<void> {
     const format = templateFormat(host);
     const instance = instanceFormat(format);
     const name = copyName(host.filename(), "generated", instance);
@@ -43,7 +49,7 @@ async function generate(host: EditHost, options: UDocEditorOptions, data: Bindin
         }
         return;
     }
-    const copy = await filledCopy(await host.client.saveToBytes(format), null, options, data);
+    const copy = await filledCopy(await host.client.saveToBytes(format), null, options, wrapper, data);
     try {
         downloadBytes(await copy.saveToBytes({ format: instance }), name);
     } finally {
@@ -61,7 +67,12 @@ async function refreshInstance(host: EditHost, data: BindingData): Promise<void>
 
 /** Mount the Generate dialog into `host` — once, re-seeded with the template's
  *  sample data each open. */
-export function mountGenerate(host: EditHost, i18n: I18n, options: UDocEditorOptions): AutomationGenerate {
+export function mountGenerate(
+    host: EditHost,
+    i18n: I18n,
+    options: UDocEditorOptions,
+    wrapper: Wrapper,
+): AutomationGenerate {
     const modal = createGenerateModal(i18n);
     modal.mount(host.root);
     return {
@@ -69,7 +80,7 @@ export function mountGenerate(host: EditHost, i18n: I18n, options: UDocEditorOpt
             const data = previewData(host);
             modal.open({
                 json: JSON.stringify(data, null, 2),
-                onGenerate: (chosen) => generate(host, options, chosen),
+                onGenerate: (chosen) => generate(host, options, wrapper, chosen),
             });
         },
         async refresh() {

@@ -3,10 +3,10 @@
 // beside the agent; or, where that can't be reached, on a copy that follows
 // the agent's edits, for them to watch.
 
-import { UDocEditor } from "@docmentis/udoc-editor";
-import type { ThemeMode, UDocEditorOptions } from "@docmentis/udoc-editor";
+import type { ThemeMode, UDocEditor, UDocEditorOptions } from "@docmentis/udoc-editor";
+import { createFor } from "@docmentis/udoc-editor/internal";
 
-import type { ViewPlace, ViewRemote } from "../protocol.ts";
+import type { ViewLicense, ViewPlace, ViewRemote } from "../protocol.ts";
 
 export interface LiveViewOptions {
     readonly theme: ThemeMode;
@@ -15,6 +15,8 @@ export interface LiveViewOptions {
     readonly remote?: ViewRemote;
     /** Where the engine is, or else it's loaded from jsDelivr. */
     readonly engine?: string;
+    /** What the engine runs on, or else free mode. */
+    readonly licensed?: ViewLicense | undefined;
     /** Whether it's in a browser tab, which can print and fill the screen as a sandbox can't. */
     readonly tab: boolean;
     /** Takes the document's file as the person downloads it: none where they can't. */
@@ -44,8 +46,10 @@ export class LiveView {
 
     /** Start the engine, in `container`. Rejects where the sandbox can't run it. */
     static async create(container: HTMLElement, options: LiveViewOptions): Promise<LiveView> {
-        const { theme, locale, remote, engine, tab, onDownload, onLink, onAttention, onEdit } = options;
-        const editor = await UDocEditor.create(container, {
+        const { theme, locale, remote, engine, licensed, tab, onDownload, onLink, onAttention, onEdit } = options;
+        const { domain, ...license }: Partial<ViewLicense> = licensed ?? {};
+        const settings: UDocEditorOptions = {
+            ...license,
             theme,
             ...(locale !== undefined ? { locale } : {}),
             ...(onLink ? { onLinkClick: onLink } : {}),
@@ -60,7 +64,8 @@ export class LiveView {
             showFullscreenButton: tab,
             showThemeButton: false,
             activePanel: null,
-        } satisfies UDocEditorOptions);
+        };
+        const editor = await createFor(container, settings, domain);
         editor.on("selection:changed", ({ dragging }) => {
             if (!dragging) onAttention();
         });

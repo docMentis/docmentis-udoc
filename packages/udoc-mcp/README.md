@@ -141,7 +141,7 @@ A [commercial license](https://www.docmentis.com/licensing) works offline. Set i
 
 `UDOC_DISABLE_TELEMETRY`, which stops usage reporting, is optional, and honored only with a valid license.
 
-A license covers the server. [The view](#the-view) runs in your client, on a domain of the client's, or in your browser, so it opens documents in free mode. With `UDOC_DISABLE_TELEMETRY` honored, it shows the pages as pictures instead, which the server renders, and reports nothing.
+The license covers [the view](#the-view) too, in your client and in your browser: the server gives it the license key, so it needs no permit and, with `UDOC_DISABLE_TELEMETRY`, reports nothing. With a license that doesn't include collaboration, the view shows the pages as pictures, which the server renders.
 
 The view bundles other open-source software, whose notices are in `dist/THIRD-PARTY-NOTICES.md`.
 

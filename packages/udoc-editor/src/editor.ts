@@ -3,7 +3,7 @@ import type { FileFormat, LocalCollaborationServiceOptions, UDocEvents, UDocOpti
 import type { BindingData, SearchMatch } from "@docmentis/udoc-wasm";
 import { filledCopy, instanceFormat } from "./automation-copy.js";
 import { createAs, startLocalCollaborationService, subscribeSelector } from "@docmentis/udoc-ui/internal";
-import type { UIShell } from "@docmentis/udoc-ui/internal";
+import type { UIShell, Wrapper } from "@docmentis/udoc-ui/internal";
 import { editMode } from "./edit-mode.js";
 import type { EditMode } from "./edit-mode.js";
 import type { Messages } from "./i18n/index.js";
@@ -55,6 +55,23 @@ export interface GenerateOptions {
     format?: FileFormat;
 }
 
+/** Builds an editor as `wrapper`; assigned in the class, the one place its constructor is reachable. */
+let construct: (container: HTMLElement | null, options: UDocEditorOptions, wrapper: Wrapper) => Promise<UDocEditor>;
+
+/**
+ * Create an editor as {@link UDocEditor.create} does, whose license is checked
+ * for `domain`, where there's one given, in place of the page's own. Exported
+ * from the `./internal` entry only: which domain a page is on is never an
+ * embedder's to say.
+ */
+export function createFor(
+    container: HTMLElement | null,
+    options: UDocEditorOptions,
+    domain: string | undefined,
+): Promise<UDocEditor> {
+    return construct(container, options, { ...EDITOR_WRAPPER, domain });
+}
+
 /**
  * The document editor — construct it with {@link UDocEditor.create} and drive
  * it with `open` / `close` / `destroy`.
@@ -66,11 +83,25 @@ export class UDocEditor extends UDocBase<UDocEditorEvents> {
     readonly #unsubscribeMode: () => void;
     readonly #editMode: EditMode;
     readonly #options: UDocEditorOptions;
+    readonly #wrapper: Wrapper;
 
-    private constructor(shell: UIShell, editMode: EditMode, options: UDocEditorOptions) {
+    static {
+        construct = (container, options, wrapper) =>
+            createAs(
+                container,
+                options,
+                wrapper,
+                startRenderWorker,
+                () => editMode(options, wrapper),
+                (shell, mode) => new UDocEditor(shell, mode, options, wrapper),
+            );
+    }
+
+    private constructor(shell: UIShell, editMode: EditMode, options: UDocEditorOptions, wrapper: Wrapper) {
         super(shell);
         this.#editMode = editMode;
         this.#options = options;
+        this.#wrapper = wrapper;
         this.#unsubscribeMode = subscribeSelector(
             shell.store,
             // The shell's mode is view, or edit or review mode, the editor's own.
@@ -90,14 +121,7 @@ export class UDocEditor extends UDocBase<UDocEditorEvents> {
      * `open` and `print` say what they do in place of asking.
      */
     static create(container: HTMLElement | null, options: UDocEditorOptions = {}): Promise<UDocEditor> {
-        return createAs(
-            container,
-            options,
-            EDITOR_WRAPPER,
-            startRenderWorker,
-            () => editMode(options),
-            (shell, mode) => new UDocEditor(shell, mode, options),
-        );
+        return construct(container, options, EDITOR_WRAPPER);
     }
 
     /**
@@ -155,7 +179,13 @@ export class UDocEditor extends UDocBase<UDocEditorEvents> {
         }
         const source =
             (state.sourceFormat as FileFormat | null) ?? (state.docType === "wordprocessing" ? "docx" : "pptx");
-        const copy = await filledCopy(await this.shell.saveToBytes({ format: source }), null, this.#options, data);
+        const copy = await filledCopy(
+            await this.shell.saveToBytes({ format: source }),
+            null,
+            this.#options,
+            this.#wrapper,
+            data,
+        );
         try {
             return await copy.saveToBytes({ format: options.format ?? instanceFormat(source) });
         } finally {

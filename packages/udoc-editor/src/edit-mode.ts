@@ -1,7 +1,7 @@
 // Edit mode: the editor's extension of udoc-ui's shell.
 import { selectionPaint, selectionTextFormat, subscribeSelector } from "@docmentis/udoc-ui/internal";
 import type { Automation, SearchMatch } from "@docmentis/udoc-wasm";
-import type { SelectionEdit, UIExtension, UIState } from "@docmentis/udoc-ui/internal";
+import type { SelectionEdit, UIExtension, UIState, Wrapper } from "@docmentis/udoc-ui/internal";
 import type { UDocEditorOptions } from "./editor.js";
 import { arrangeCommands } from "./arrange.js";
 import { automationCommands, bindingKind, bindingPlacesOfKind } from "./automation.js";
@@ -257,8 +257,8 @@ function mountTrackRevisions(host: EditHost): () => void {
     return subscribeSelector(store, open, send);
 }
 
-/** Edit mode, as `options` configure it. */
-export function editMode(options: UDocEditorOptions): EditMode {
+/** Edit mode, as `options` configure it, for an editor run as `wrapper`. */
+export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode {
     const i18n = createI18n(options.locale, options.translations);
     // The modes the host allows — every one unless it narrows them — and the
     // one the editor opens in: the host's, if allowed, else the first allowed.
@@ -625,7 +625,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
         },
     };
     const grips = createGrips(() => tools);
-    const preview = createAutomationPreview(options);
+    const preview = createAutomationPreview(options, wrapper);
     const ruler = createRuler(() => host);
     const mountedTools = (): EditTools => {
         if (!tools) throw new Error("udoc: edit mode is not mounted");
@@ -728,7 +728,7 @@ export function editMode(options: UDocEditorOptions): EditMode {
             tableProperties = mountTableProperties(mounted, i18n);
             cellAlignment = mountCellAlignment(mounted, i18n);
             pageResize = mountPageResize(mounted, i18n);
-            automationGenerate = mountGenerate(mounted, i18n, options);
+            automationGenerate = mountGenerate(mounted, i18n, options, wrapper);
             bindingPlacePopover = createBindingPlacePopover(i18n);
             bindingPlacePopover.mount(mounted.root);
             slideBindings = mountSlideBindings(mounted, i18n);

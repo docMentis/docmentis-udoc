@@ -162,8 +162,8 @@ test("what one call can't carry comes a part at a time", async (t) => {
     assert.throws(() => views.bytes("none", 0), /ask for them afresh/u);
 });
 
-test("a view that shows pictures is given no copy, only the pages and that they've changed", async (t) => {
-    const { views, document, view, insert, changes } = await viewed(t, { pictures: true });
+test("under a license without collaboration, a view shows pictures, as no copy could follow", async (t) => {
+    const { views, document, view, insert, changes } = await viewed(t, { features: ["editing"] });
     const opened = await views.open(document, view);
     assert.ok(opened.status === "open");
     assert.equal(opened.pictures, true);
@@ -177,12 +177,17 @@ test("a view that shows pictures is given no copy, only the pages and that they'
     assert.deepEqual(await changes(0), changed);
 });
 
-test("under a license without collaboration, a view shows pictures, as no copy could follow", async (t) => {
-    const { views, document, view } = await viewed(t, { features: ["editing"] });
+test("a view runs on the server's license, whether the document is open or closed", async (t) => {
+    const licensed = { license: "key", domain: "example.com", disableTelemetry: true };
+    const { documents, views, document, view } = await viewed(t, { licensed });
     const opened = await views.open(document, view);
     assert.ok(opened.status === "open");
-    assert.equal(opened.pictures, true);
-    assert.equal(opened.package, undefined);
+    assert.deepEqual(opened.licensed, licensed);
+    assert.equal(decoded(opened.package), "package of Report.");
+    await documents.close(document);
+    const closed = await views.open(document, view);
+    assert.ok(closed.status === "closed");
+    assert.deepEqual(closed.licensed, licensed);
 });
 
 test("a view of a document that's shared is told where to join it, or given a copy where it can't", async (t) => {

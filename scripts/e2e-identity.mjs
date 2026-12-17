@@ -21,6 +21,12 @@ export const domain = license ? "unknown" : "e2e.docmentis.test";
 /** What a session is told beyond its domain and wrapper: with a license, to report nothing. */
 export const licensed = license ? { license, disableTelemetry: true } : {};
 
+/** {@link domain} and {@link licensed} as udoc-mcp's environment, whose views run on them too. */
+export const environment = {
+    UDOC_DOMAIN: domain,
+    ...(license ? { UDOC_LICENSE: license, UDOC_DISABLE_TELEMETRY: "1" } : {}),
+};
+
 /** How a suite says which of the two it runs as. */
 export const describe = () =>
     license

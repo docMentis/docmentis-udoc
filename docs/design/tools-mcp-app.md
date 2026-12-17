@@ -324,16 +324,23 @@ which would show whether a local server's origin stays the same.
 The browser engine checks a license against the page's hostname, and the app
 runs on the client's sandbox origin: a different one on each client, with a
 hash neither ours to choose nor to predict, except through Claude's
-`_meta.ui.domain` for a remote server. So the app's editor runs as free usage,
-which worked on all three, and opening a document there is authorized and
-reported as any free use is.
+`_meta.ui.domain` for a remote server. No license names such an origin.
 
-A license that has usage reporting turned off covers the server, not the app.
-There the app starts no engine and shows the server's pictures, so nothing is
-reported that the person was told wouldn't be.
+The page is the server's, though, wherever it's shown, so it runs on the
+server's license: `view_document` answers with the key, the server's domain and
+whether usage is unreported (`ViewLicense`), and the app starts its engine with
+those. The domain goes to `createFor`, in udoc-editor's internal entry, which no
+embedder has in the public one: there, it's always the page's hostname. The
+engine can't know where it runs. It checks the domain it's told against the
+license's, and takes `localhost`, `127.*`, `[::1]` and `unknown` under any, the
+last being what a server says that isn't told its `UDOC_DOMAIN`. So a licensed
+person has all that a free one has, needs no permit, and has nothing reported
+where that's turned off. With no license, opening a document in the app is authorized and
+reported as any free use is, under the sandbox's hostname.
 
-A paid license needs a domain list that covers origins like these, which is a
-licensing decision.
+The key passes through the client, which has it already: it's in the `env` of
+the client's own config. No model is given it, as `view_document` is the app's
+alone. A [tab](tools-mcp-link.md) gets it the same way, from the server itself.
 
 Following the agent, and editing beside it, take the license's `collaboration`
 feature on the server. Without it the view is pictures.
@@ -372,6 +379,5 @@ again the same way.
 
 ## Open questions
 
-- **The app's origins** in a paid license's domain list.
 - **The wait on `view_changes`** holds a call open for 25 seconds at a time,
   which a remote server with many views may want to replace.

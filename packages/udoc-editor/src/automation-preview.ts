@@ -14,7 +14,7 @@
 // each time it's turned on, and gone when it's turned off, when the deck stops
 // being a template, or in view mode.
 import { sampleDataOf, subscribeSelector } from "@docmentis/udoc-ui/internal";
-import type { UIShell } from "@docmentis/udoc-ui/internal";
+import type { UIShell, Wrapper } from "@docmentis/udoc-ui/internal";
 import type { BindingData, FileFormat } from "@docmentis/udoc-wasm";
 import { copyName, downloadBytes, filledCopy, instanceFormat, openedCopy, serverCopy } from "./automation-copy.js";
 import type { EditHost } from "./edit-client.js";
@@ -50,9 +50,10 @@ export function previewData(host: EditHost): BindingData {
     return sampleDataOf(host.store.getState().automation) ?? {};
 }
 
-/** A template preview for an editor made with `options`, whose license, look
- *  and language the preview's document UI takes, with none of its chrome. */
-export function createAutomationPreview(options: UDocEditorOptions): AutomationPreview {
+/** A template preview for an editor made with `options` as `wrapper`, whose
+ *  license, look and language the preview's document UI takes, with none of its
+ *  chrome. */
+export function createAutomationPreview(options: UDocEditorOptions, wrapper: Wrapper): AutomationPreview {
     let shown: Shown | null = null;
     // Each turn on, counted, so one turned off on its way stops where it is.
     let turn = 0;
@@ -96,8 +97,8 @@ export function createAutomationPreview(options: UDocEditorOptions): AutomationP
         let shell: UIShell;
         try {
             shell = copy
-                ? await openedCopy(copy.url, overlay, options)
-                : await filledCopy(bytes!, overlay, options, data);
+                ? await openedCopy(copy.url, overlay, options, wrapper)
+                : await filledCopy(bytes!, overlay, options, wrapper, data);
         } catch (error) {
             overlay.remove();
             copy?.close();

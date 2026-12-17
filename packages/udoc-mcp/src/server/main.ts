@@ -70,9 +70,7 @@ function main(): void {
     const options = engineOptionsFromEnvironment(process.env);
     // Built for the first file that needs it, as few do: the document server has an engine of its own.
     let engine: Promise<UDocNode> | undefined;
-    // A license that has usage unreported covers this end, not the app's engine,
-    // whose page no license names.
-    const pictures = options.license !== undefined && options.disableTelemetry === true;
+    const { license, domain = "unknown", disableTelemetry = false } = options;
     const kept = new KeptDocuments();
     const server = new DocumentServer(options, kept.packages);
     const copies = new Copies(server);
@@ -81,7 +79,7 @@ function main(): void {
         () => (engine ??= createAs(options, { name: "udoc-mcp", version: WRAPPER_VERSION })),
         kept,
     );
-    const views = new Views(documents, { pictures });
+    const views = new Views(documents, { licensed: license ? { license, domain, disableTelemetry } : undefined });
     const links = new Links(documents, views, server);
     const whereabouts = new Whereabouts(documents, copies);
     const found = { whereabouts, links, announce: () => copies.announce() };
@@ -104,8 +102,7 @@ function main(): void {
     // for the client to read: a long document is many of them.
     process.stdout.setMaxListeners(0);
     // This listens once a document is shown, where the app's page is let reach.
-    const origins = async () => (pictures ? [] : copies.origins());
-    serveStdio(() => createServer(documents, views, { ...found, origins }), {
+    serveStdio(() => createServer(documents, views, { ...found, origins: () => copies.origins() }), {
         onerror: (error) => console.error(`[udoc-mcp] ${error.message}`),
     });
 }

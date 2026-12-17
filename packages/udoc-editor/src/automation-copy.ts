@@ -4,27 +4,28 @@
 // a template opened with `openRemote`, a copy the udoc server keeping it filled,
 // opened from where it is kept.
 import { createAs, deleteRemoteDocument, remoteInstance } from "@docmentis/udoc-ui/internal";
-import type { UIShell } from "@docmentis/udoc-ui/internal";
+import type { UIShell, Wrapper } from "@docmentis/udoc-ui/internal";
 import type { BindingData, FileFormat } from "@docmentis/udoc-wasm";
 import type { UDocEditorOptions } from "./editor.js";
 import { startRenderWorker } from "./worker/worker-source.js";
-import { EDITOR_WRAPPER } from "./wrapper.js";
 
 /**
  * `bytes`, a template saved as it is now, opened in a document UI of its own —
  * mounted into `container`, without its chrome, or headless with `null` — under
- * an editor's `options`, and filled with `data`. The caller destroys it.
+ * an editor's `options` and as its `wrapper`, and filled with `data`. The caller
+ * destroys it.
  */
 export async function filledCopy(
     bytes: Uint8Array,
     container: HTMLElement | null,
     options: UDocEditorOptions,
+    wrapper: Wrapper,
     data: BindingData,
 ): Promise<UIShell> {
     const shell = await createAs(
         container,
         { ...options, showToolbar: false, showLeftPanel: false, showRightPanel: false },
-        EDITOR_WRAPPER,
+        wrapper,
         startRenderWorker,
         () => null,
         (created) => created,
@@ -53,11 +54,16 @@ export interface ServerCopy {
  * UI of its own as {@link filledCopy} opens its own, and streamed from where it
  * is kept. The caller destroys it.
  */
-export async function openedCopy(url: string, container: HTMLElement, options: UDocEditorOptions): Promise<UIShell> {
+export async function openedCopy(
+    url: string,
+    container: HTMLElement,
+    options: UDocEditorOptions,
+    wrapper: Wrapper,
+): Promise<UIShell> {
     const shell = await createAs(
         container,
         { ...options, showToolbar: false, showLeftPanel: false, showRightPanel: false },
-        EDITOR_WRAPPER,
+        wrapper,
         startRenderWorker,
         () => null,
         (created) => created,

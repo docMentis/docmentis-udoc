@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import { check, finish, SAMPLES, sleep, until } from "./e2e-harness.mjs";
-import { domain } from "./e2e-identity.mjs";
+import { environment, license } from "./e2e-identity.mjs";
 import { root } from "./packages.mjs";
 
 const { resolve } = createRequire(join(root, "packages/udoc-mcp/package.json"));
@@ -43,9 +43,8 @@ async function connect() {
         new StdioClientTransport({
             command: process.execPath,
             args: [join(root, "packages/udoc-mcp/dist/server/main.js")],
-            // Free usage, as most people run it, so the page isn't kept to pictures.
             // What it keeps of the documents shown goes with the suite, not among the user's own.
-            env: { PATH: process.env["PATH"] ?? "", UDOC_DOMAIN: domain, XDG_STATE_HOME: join(directory, "state") },
+            env: { PATH: process.env["PATH"] ?? "", ...environment, XDG_STATE_HOME: join(directory, "state") },
             stderr: "inherit",
         }),
     );
@@ -185,11 +184,10 @@ const PARTS = {
         check("and shows its file, to read", await tab.live());
         check("not to edit", (await tab.modes.count()) === 0);
         await tab.shot("word-closed");
-        // What it needs of the web is its permit and the fonts the document names.
-        const hosts = [...tab.elsewhere].filter(
-            (host) => !/^(127\.0\.0\.1:\d+|www\.docmentis\.com|fonts\.)/.test(host),
-        );
-        check("all of the engine came from this computer", hosts.length === 0, hosts.join(", "));
+        // What it needs of the web is the fonts the document names and, with no license, its permit.
+        const hosts = [...tab.elsewhere].filter((host) => !/^(127\.0\.0\.1:\d+$|fonts\.)/.test(host));
+        const permit = license ? "" : "www.docmentis.com";
+        check("all of the engine came from this computer", hosts.join(", ") === permit, hosts.join(", "));
         check("nothing went wrong in the page", tab.problems.length === 0, tab.problems.slice(0, 4).join(" | "));
         const late = await tab.page.goto(shown.url);
         check("the link opens no more", late.status() === 404);

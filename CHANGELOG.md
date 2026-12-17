@@ -6,6 +6,16 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-mcp
+
+#### Fixed
+
+- A commercial license covers the view too, in the client and in the browser. With
+  `UDOC_DISABLE_TELEMETRY` set, the view showed only pictures of the pages. It is
+  now the same editor as in free mode, and reports nothing. Without it, the view
+  opened documents in free mode, with a permit and usage reported, and no longer
+  does.
+
 ## [0.9.6] - 2026-12-17
 
 Built on `@docmentis/udoc-wasm` 0.9.6.

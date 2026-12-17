@@ -169,9 +169,9 @@ interface ThumbnailRequest {
 /**
  * What the engine is told about who is running it, and under what license.
  *
- * The domain is read here rather than in the worker, whose own location is the
- * worker script's rather than the embedding page's. Everything else is the
- * embedder's to declare.
+ * The page's domain is read here rather than in the worker, whose own location
+ * is the worker script's rather than the embedding page's. Everything else is
+ * the embedder's to declare.
  */
 export interface LicenseOptions {
     /** Commercial license key, verified locally. Absent is free mode, where
@@ -218,6 +218,10 @@ export interface FeatureOptions {
 export interface Wrapper {
     name: string;
     version: string;
+    /** The domain the license is checked for, in place of the page's own: for
+     *  udoc-mcp's page, which runs on its server's license, on an origin that
+     *  the MCP client showing it picks. */
+    domain?: string | undefined;
 }
 
 /** Where the anonymous per-user id is kept between visits. */
@@ -305,12 +309,13 @@ function pageDomain(): string {
 
 /**
  * What a session this page starts is started with: `options`, as the embedder
- * declared them, the page's own domain, and the `wrapper` it runs in.
+ * declared them, the `wrapper` it runs in, and the page's own domain unless
+ * that gives another.
  */
 export function sessionConfigOf(options: LicenseOptions, wrapper: Wrapper): SessionConfig {
     const distinctId = options.disableTelemetry ? undefined : getOrCreateDistinctId();
     return {
-        domain: typeof window === "undefined" ? "unknown" : pageDomain(),
+        domain: wrapper.domain ?? (typeof window === "undefined" ? "unknown" : pageDomain()),
         wrapper: wrapper.name,
         wrapperVersion: wrapper.version,
         ...(options.license !== undefined ? { license: options.license } : {}),

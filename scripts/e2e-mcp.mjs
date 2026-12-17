@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { check, finish, SAMPLES } from "./e2e-harness.mjs";
-import { domain, license } from "./e2e-identity.mjs";
+import { environment } from "./e2e-identity.mjs";
 import { root } from "./packages.mjs";
 
 /** The client's modules, resolved from udoc-mcp, whose dependency it is. */
@@ -31,9 +31,8 @@ async function start(mode) {
             args: [join(root, "packages/udoc-mcp/dist/server/main.js")],
             env: {
                 PATH: process.env["PATH"] ?? "",
-                UDOC_DOMAIN: domain,
+                ...environment,
                 XDG_STATE_HOME: state,
-                ...(license ? { UDOC_LICENSE: license, UDOC_DISABLE_TELEMETRY: "1" } : {}),
             },
             stderr: "inherit",
         }),

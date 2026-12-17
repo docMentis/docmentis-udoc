@@ -20,7 +20,7 @@ import { build } from "esbuild";
 import { bundledWasmUrl } from "@docmentis/udoc-wasm/meta-url";
 import { chromium } from "playwright";
 import { check, finish, SAMPLES, sleep, until } from "./e2e-harness.mjs";
-import { domain } from "./e2e-identity.mjs";
+import { environment, license } from "./e2e-identity.mjs";
 import { root } from "./packages.mjs";
 
 const { resolve } = createRequire(join(root, "packages/udoc-mcp/package.json"));
@@ -28,8 +28,12 @@ const { Client } = await import(pathToFileURL(resolve("@modelcontextprotocol/cli
 const { StdioClientTransport } = await import(pathToFileURL(resolve("@modelcontextprotocol/client/stdio")));
 
 const MIME_TYPE = "text/html;profile=mcp-app";
-/** Where the app is served from: the suites' own domain, so its opens count as no one's usage. */
-const APP_ORIGIN = "https://e2e.docmentis.test";
+/**
+ * Where the app is served from. Under a license, it's a domain the license
+ * doesn't name, as a client's is. In free mode, it's the suites' own, so its
+ * opens count as no one's usage.
+ */
+const APP_ORIGIN = license ? "https://app.docmentis.test" : "https://e2e.docmentis.test";
 const HOST_ORIGIN = "https://host.docmentis.test";
 /** A client's page of another site than its apps, as Claude's is: the browser gives the two a process each. */
 const OTHER_SITE = "https://client.example";
@@ -76,9 +80,8 @@ async function connect() {
         new StdioClientTransport({
             command: process.execPath,
             args: [join(root, "packages/udoc-mcp/dist/server/main.js")],
-            // Free usage, as most people run it, so the app isn't kept to pictures.
             // What it keeps of the documents shown goes with the suite, not among the user's own.
-            env: { PATH: process.env["PATH"] ?? "", UDOC_DOMAIN: domain, XDG_STATE_HOME: file("state") },
+            env: { PATH: process.env["PATH"] ?? "", ...environment, XDG_STATE_HOME: file("state") },
             stderr: "inherit",
         }),
     );
@@ -118,6 +121,9 @@ const desktop = await launch({ args: ["--disable-features=LocalNetworkAccessChec
 /** The characters of the longest answer an app was given. */
 let longest = 0;
 
+/** How often an app asked docMentis for a permit, or told it of a document opened. */
+let contacts = 0;
+
 /**
  * A client's window, `width` wide, which gives the apps in it the policy
  * `policy` makes. Its page is at `origin`: at another site, the keyboard goes
@@ -145,6 +151,9 @@ async function openClient(
     const context = await (reaches ? desktop : browser).newContext({
         viewport: { width, height: 900 },
         deviceScaleFactor,
+    });
+    context.on("request", (request) => {
+        if (new URL(request.url()).host === "www.docmentis.com") contacts++;
     });
     const problems = [];
     const asked = new Set();
@@ -1056,6 +1065,7 @@ try {
         }
     }
     check("no answer is longer than Claude gives an app", longest < 100_000, `${longest} characters`);
+    if (license) check("under a license, no app asks docMentis for anything", contacts === 0, `${contacts} requests`);
 } finally {
     await Promise.all([browser.close(), desktop.close()]);
     await client.close();

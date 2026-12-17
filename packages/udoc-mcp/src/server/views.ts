@@ -18,7 +18,16 @@ import { ToolError } from "@docmentis/udoc-node";
 import type { UDocSession } from "@docmentis/udoc-node";
 import { signaturelessFormat } from "@docmentis/udoc-node/internal";
 
-import type { ViewBytes, ViewChanges, ViewOpened, ViewPage, ViewPlace, ViewSaved, ViewStamp } from "../protocol.ts";
+import type {
+    ViewBytes,
+    ViewChanges,
+    ViewLicense,
+    ViewOpened,
+    ViewPage,
+    ViewPlace,
+    ViewSaved,
+    ViewStamp,
+} from "../protocol.ts";
 import type { DocumentState, Documents } from "./documents.ts";
 
 /**
@@ -53,19 +62,15 @@ export interface Asked {
 }
 
 export interface ViewsOptions {
-    /**
-     * Show the pages as pictures, and start no engine in the app: for a
-     * license that has usage unreported, as the app's engine, which runs where
-     * no license names, would report it.
-     */
-    readonly pictures?: boolean;
+    /** What the views' engines run on, as the server's does: free mode with none. */
+    readonly licensed?: ViewLicense | undefined;
     /** How long a view waits for a change, for a test to wait less. */
     readonly waitMs?: number;
 }
 
 export class Views {
     readonly #documents: Documents;
-    readonly #pictures: boolean;
+    readonly #licensed: { licensed?: ViewLicense };
     readonly #waitMs: number;
     /** The latest view of each document shown here, and the place it was asked to show. */
     readonly #latest = new Map<string, { view: number; place?: ViewPlace }>();
@@ -75,9 +80,9 @@ export class Views {
     readonly #waiting = new Set<(handle: string) => void>();
     #count = 0;
 
-    constructor(documents: Documents, { pictures = false, waitMs = WAIT_MS }: ViewsOptions = {}) {
+    constructor(documents: Documents, { licensed, waitMs = WAIT_MS }: ViewsOptions = {}) {
         this.#documents = documents;
-        this.#pictures = pictures;
+        this.#licensed = licensed ? { licensed } : {};
         this.#waitMs = waitMs;
         documents.onChange((handle) => this.#wake(handle));
     }
@@ -114,7 +119,14 @@ export class Views {
         const { session, docType, name, change } = state;
         try {
             const place = this.#latest.get(handle)?.place ?? (await numbered(session, state.place));
-            const base = { status: "open", name, docType, change, ...(place ? { place } : {}) } as const;
+            const base = {
+                status: "open",
+                name,
+                docType,
+                change,
+                ...(place ? { place } : {}),
+                ...this.#licensed,
+            } as const;
             if (!this.#follows(session)) return { ...base, pictures: true };
             const shared = packed ? undefined : await this.#documents.share(handle);
             if (shared) {
@@ -215,7 +227,7 @@ export class Views {
 
     /** Whether a view has a copy of the document, not pictures: no license without `collaboration` lets a session say what one lacks. */
     #follows({ entitlements }: UDocSession): boolean {
-        return !this.#pictures && entitlements?.features.includes("collaboration") === true;
+        return entitlements?.features.includes("collaboration") === true;
     }
 
     /** Which edits the document's file holds, where it has every one the session has. */
@@ -282,7 +294,13 @@ export class Views {
         const bytes = path === undefined ? undefined : await readFile(path).catch(() => undefined);
         if (!bytes) return { status: "gone" };
         const format = signaturelessFormat(path!);
-        return { status: "closed", name, ...(format !== undefined ? { format } : {}), file: this.#send(bytes) };
+        return {
+            status: "closed",
+            name,
+            ...(format !== undefined ? { format } : {}),
+            file: this.#send(bytes),
+            ...this.#licensed,
+        };
     }
 
     /** The first of `bytes`, the rest kept for the view to ask for. */

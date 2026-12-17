@@ -246,10 +246,9 @@ claude mcp add --scope user \
 To stop usage reporting too, which only a commercial license allows, set
 `UDOC_DISABLE_TELEMETRY` to `1`.
 
-The license covers the server. The view runs in your client, where it opens
-documents in free mode, so it needs to reach `https://www.docmentis.com` too.
-With usage reporting stopped, the view shows pictures the server makes instead,
-and reports nothing.
+The license covers the view too, in your client and in your browser: the server
+gives it the license key. With a license that doesn't include collaboration, the
+view shows pictures the server makes of the pages.
 
 ## In your own app
 
