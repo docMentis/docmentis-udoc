@@ -3163,7 +3163,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 break;
             }
             case "setDayWidth": {
-                // A schedule's Gantt alone: what else is open has none. The
+                // A schedule's timescale alone: what else is open has none. The
                 // engine scrolls the viewer showing it, whose scroll we adopt.
                 if (session?.docType() === "project" && viewers[msg.viewer]) {
                     const before = session.viewState(msg.viewer);
@@ -3267,7 +3267,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 if (session?.docType() === "project") {
                     const changed =
                         msg.type === "toggleProjectRow"
-                            ? session.project.toggleRow(msg.row)
+                            ? session.project.toggleRow(VIEWER, msg.row)
                             : session.project.collapseSelectedRows(VIEWER, msg.collapsed);
                     if (changed) {
                         selectionAfterPaint = true;

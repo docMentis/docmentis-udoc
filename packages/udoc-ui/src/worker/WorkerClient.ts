@@ -1882,11 +1882,11 @@ export class WorkerClient {
      */
     readonly project = {
         /**
-         * Zoom the Gantt to `dayWidth` points a day: its timescale, not the
-         * view's zoom, which its rows keep with the table's. The Gantt lays
-         * out again, every x along it scaled by the change, and `viewer`,
-         * which shows it, scrolls so the date `x` CSS px across it stays
-         * there; its next frame brings the scroll. Fire-and-forget.
+         * Zoom the timescale to `dayWidth` points a day, the Gantt's and the
+         * resources' work's alike, not the view's zoom, which its rows keep
+         * with the table's. `viewer`, which shows one, lays it out again and
+         * scrolls so the date `x` CSS px across it stays there; its next frame
+         * brings the scroll. Fire-and-forget.
          */
         setDayWidth: (viewer: number, dayWidth: number, x: number): void => {
             this.#post({ type: "setDayWidth", viewer, dayWidth, x });
@@ -1987,7 +1987,7 @@ export class WorkerClient {
 
         /**
          * Select the rows between two points (CSS px) of the viewer at
-         * `viewer`, the table's pane (the session's own) or the Gantt's: a
+         * `viewer`, the table's pane (the session's own) or the one beside it: a
          * click passes one point twice. With `extend` (Shift) the selection
          * keeps its anchor and only its focus moves; a press off the rows
          * clears it. `dragging` marks a drag's step. Geometry arrives via
@@ -2013,8 +2013,8 @@ export class WorkerClient {
         },
 
         /**
-         * Collapse `row` where the rows under it show, or else show them: a
-         * press on the toggle a {@link hitTest} picked. A selected row the
+         * Collapse `row` where the rows under it show in the view shown, or
+         * else show them: a press on the toggle a {@link hitTest} picked. A selected row the
          * collapse hides gives way to `row`, its geometry arriving via
          * {@link onSelection}. Fire-and-forget.
          */

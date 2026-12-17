@@ -126,7 +126,7 @@ await session.goToSheet(1); // the second sheet of a workbook
 await session.setSheetView("pageLayout"); // the pages that sheet prints on
 ```
 
-`setPresentationView("notesPage")`, `setWordprocessingView("pages")` and `setProjectLayout("pageLayout")` do the same for the other document types, and `setProjectView("resource")` shows a project schedule's resources in place of its tasks. None of them changes what a PDF export holds.
+`setPresentationView("notesPage")`, `setWordprocessingView("pages")` and `setProjectLayout("pageLayout")` do the same for the other document types. `setProjectView("resource")` shows a project schedule's resources in place of its tasks, and `setProjectView("resourceUsage")` shows them with their hours of work over time. None of them changes what a PDF export holds.
 
 ## Export to PDF or save in the original format
 
@@ -140,7 +140,7 @@ await writeFile("report.pdf", await session.exportToBytes("pdf"));
 await writeFile("revised.docx", await session.saveToBytes());
 ```
 
-PDF export produces a fixed-layout rendering of the document's pages, and every supported document type exports. A workbook prints every sheet, each worksheet on paper as Excel's Page Layout view lays it out, or the sheets the call names by their zero-based indices: `exportToBytes("pdf", { sheets: [0, 2] })`. A project schedule prints its task table beside its Gantt chart on landscape pages, with the whole timescale fitted to one page wide. The paper is US Letter unless the call names another, as `exportToBytes("pdf", { paper: "a4" })` does. With `{ view: "resource" }` it prints the schedule's resources instead. A presentation exports its slides, or with `{ view: "notesPage" }` a page for each slide with its notes under it. Native saving retains the editable document structure.
+PDF export produces a fixed-layout rendering of the document's pages, and every supported document type exports. A workbook prints every sheet, each worksheet on paper as Excel's Page Layout view lays it out, or the sheets the call names by their zero-based indices: `exportToBytes("pdf", { sheets: [0, 2] })`. A project schedule prints its task table beside its Gantt chart on landscape pages, with the whole timescale fitted to one page wide. The paper is US Letter unless the call names another, as `exportToBytes("pdf", { paper: "a4" })` does. With `{ view: "resource" }` it prints the schedule's resources instead, and with `{ view: "resourceUsage" }` the resources and their tasks beside their hours of work over time. A presentation exports its slides, or with `{ view: "notesPage" }` a page for each slide with its notes under it. Native saving retains the editable document structure.
 
 Use `saveToBytes` with a [SaveOptions](https://www.docmentis.com/docs/api/udoc-node/interfaces/SaveOptions) object to explicitly select a compatible output format or saving strategy:
 

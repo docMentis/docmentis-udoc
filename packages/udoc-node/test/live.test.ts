@@ -205,6 +205,9 @@ test(
             assert.equal(await schedule.pageCount(), paper, "still on paper");
             assert.equal(await printed(schedule), 1, "the tasks print, whatever shows");
             assert.equal(await printed(schedule, { view: "resource" }), paper);
+            await schedule.setProjectView("resourceUsage");
+            assert.equal(await schedule.pageCount(), paper, "a row for each resource again");
+            assert.equal(await printed(schedule, { view: "resourceUsage" }), paper);
             await schedule.setProjectLayout("normal");
             assert.equal(await schedule.pageCount(), 1, "the resources' table");
             const calendar: string = "calendar";

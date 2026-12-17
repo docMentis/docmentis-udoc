@@ -129,7 +129,7 @@ import {
     planeOfProjectView,
     projectLayoutOf,
     projectViewOf,
-    showsGantt,
+    timescalePlaneOf,
     renderZoom,
     revisionDisplayOf,
     showsPageless,
@@ -1689,7 +1689,7 @@ export function mountUIShell(
     // profile's `scrollbarGutters`; see the canvas's `applyScrollbarMode`).
     // A schedule's vertical bar is its Gantt pane's, at the far right, where
     // that shows.
-    const vScrollbar = createScrollbar("y", (s) => !showsGantt(s) && scrollbarShown(s, "y"));
+    const vScrollbar = createScrollbar("y", (s) => timescalePlaneOf(s) === null && scrollbarShown(s, "y"));
     vScrollbar.mount(canvas.el, store);
     const hScrollbar = createScrollbar("x");
     hScrollbar.mount(canvas.el, store);
@@ -5179,7 +5179,7 @@ export function mountUIShell(
                 break;
             }
             case "setProjectBaseline":
-                ganttPane.keepDates(() => client.project.setBaseline(action.project, action.shown));
+                client.project.setBaseline(action.project, action.shown);
                 store.dispatch({ type: "SET_PROJECT_BASELINE", project: action.project, shown: action.shown });
                 break;
             case "setGanttTimescale":

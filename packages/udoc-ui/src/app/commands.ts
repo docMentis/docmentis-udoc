@@ -22,6 +22,7 @@ import {
     DEFAULT_DATE_FORMAT,
     marksShownIn,
     PAGELESS_PLANE,
+    hasTimescale,
     planeOfProjectView,
     projectLayoutOf,
     projectViewOf,
@@ -102,6 +103,7 @@ import {
     ICON_TABLE_COLUMNS,
     ICON_TABLE_FORMAT,
     ICON_PEOPLE,
+    ICON_PROJECT_RESOURCE_USAGE,
     ICON_PROJECT_TASKS,
     ICON_TASK_DETAILS,
     ICON_PAPER_SIZE,
@@ -737,12 +739,15 @@ const TIMESCALE_LABELS: Readonly<Record<TimescaleUnit, MessageKey>> = {
 
 /** The View tab's Timescale: each unit a schedule's timescale can count in
  *  below, finest first, the one it counts in marked, and a pick zooming to
- *  it — Ctrl+wheel over the Gantt zooms between them. Page Layout lists
+ *  it — Ctrl+wheel over its pane zooms between them. The resources' work is
+ *  known by the day, so their usage offers no hours. Page Layout lists
  *  first the timescale fitted to a page's width, as its pages open. */
 function timescaleMenu(state: UIState): readonly MenuItem[] {
     const paged = projectLayoutOf(state) === "pageLayout";
     const fitted = paged && state.printSetup.timescale === "fitted";
-    const units = (Object.keys(TIMESCALE_ZOOMS) as TimescaleUnit[]).map(
+    const byDay = projectViewOf(state) === "resourceUsage";
+    const offered = (Object.keys(TIMESCALE_ZOOMS) as TimescaleUnit[]).filter((unit) => !byDay || unit !== "hour");
+    const units = offered.map(
         (unit, index): MenuItem => ({
             action: { kind: "setGanttTimescale", unit },
             label: TIMESCALE_LABELS[unit],
@@ -1547,8 +1552,8 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         enabledWhen: whenSheetViews,
     },
 
-    // View tab — a schedule's views, one segment button: its tasks or its
-    // resources, each in the layout shown.
+    // View tab — a schedule's views, one segment button: its tasks, its
+    // resources or their usage, each in the layout shown.
     projectTaskView: projectViewCommand("projectTaskView", "task", "command.projectTaskView", ICON_PROJECT_TASKS),
     projectResourceView: projectViewCommand(
         "projectResourceView",
@@ -1556,9 +1561,15 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         "command.projectResourceView",
         ICON_PEOPLE,
     ),
+    projectResourceUsageView: projectViewCommand(
+        "projectResourceUsageView",
+        "resourceUsage",
+        "command.projectResourceUsageView",
+        ICON_PROJECT_RESOURCE_USAGE,
+    ),
 
-    // Then the view's layouts, as a workbook's views are: its table, the
-    // tasks' beside their Gantt, or the sheets of paper it prints on.
+    // Then the view's layouts, as a workbook's views are: its table, beside
+    // its Gantt or its grid of work, or the sheets of paper it prints on.
     projectNormalLayout: {
         id: "projectNormalLayout",
         label: "command.normalView",
@@ -1700,8 +1711,8 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         enabledWhen: whenReady,
     },
     // What a schedule's timescale counts in below, hours to years: a pick
-    // zooms the Gantt to show it, on the pages of Page Layout too, a view
-    // setting that isn't saved.
+    // zooms the Gantt, or the grid of work, to show it, on the pages of Page
+    // Layout too, a view setting that isn't saved.
     ganttTimescale: {
         id: "ganttTimescale",
         label: "command.ganttTimescale",
@@ -1709,7 +1720,7 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         group: "show",
         labeled: true,
         run: { kind: "menu", menu: timescaleMenu },
-        shownWhen: (c) => c.projectView === "task",
+        shownWhen: (c) => c.projectView !== null && hasTimescale(c.projectView),
         enabledWhen: (c) => c.ready && (c.ganttTimescale || c.projectLayout === "pageLayout"),
     },
     // The paper a schedule prints on, while Page Layout shows it: the print

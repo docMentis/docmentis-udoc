@@ -308,7 +308,7 @@ export function documentRoutes({
      * a workbook `?sheets=` names go in, counting from 0, `0,2`, or every one if
      * absent, a worksheet on paper as Excel's Page Layout view lays it out; a
      * deck's slides do, or by `?view=` its notes pages; and a schedule's tasks, or
-     * by `?view=` its resources, on sheets of `?paper=`.
+     * by `?view=` its resources or their usage, on sheets of `?paper=`.
      */
     async function pages({ params, query }: RouteRequest): Promise<Reply> {
         const options = exportOptionsOf(query);

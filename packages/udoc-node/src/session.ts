@@ -354,9 +354,10 @@ export class UDocSession {
     }
 
     /**
-     * Show `view` of a project schedule: its tasks, as it opens, or its
-     * resources, in the layout shown. Rejects for a view there isn't, or any
-     * other document.
+     * Show `view` of a project schedule: its tasks, as it opens, its resources,
+     * or the resources' usage, each with the tasks it is assigned to and its
+     * hours of work over time, in the layout shown. Rejects for a view there
+     * isn't, or any other document.
      */
     setProjectView(view: ProjectView): Promise<void> {
         return this.#call((id) => ({ id, type: "setView", asked: { docType: "project", view } }));
@@ -364,8 +365,8 @@ export class UDocSession {
 
     /**
      * Lay the view shown of a project schedule out as `layout`: its table, one
-     * page, as it opens, or the paper it prints on, the tasks' table beside their
-     * Gantt chart: US Letter, or the size {@link exportToBytes} last printed it
+     * page, as it opens, or the paper it prints on, as the tasks' table beside
+     * their Gantt chart: US Letter, or the size {@link exportToBytes} last printed it
      * on. Rejects for a layout there isn't, or any other document.
      */
     setProjectLayout(layout: ProjectLayout): Promise<void> {

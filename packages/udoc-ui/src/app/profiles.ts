@@ -90,7 +90,13 @@ const VIEW_COMMANDS: Readonly<Record<UDocType, { pages: readonly CommandId[]; sh
     image: { pages: [...SCROLL, "gapless"], shows: [] },
     spreadsheet: { pages: ["sheetNormalView", "sheetPageLayoutView"], shows: ["formulaBar", "hideCommentMarkup"] },
     project: {
-        pages: ["projectTaskView", "projectResourceView", "projectNormalLayout", "projectPageLayout"],
+        pages: [
+            "projectTaskView",
+            "projectResourceView",
+            "projectResourceUsageView",
+            "projectNormalLayout",
+            "projectPageLayout",
+        ],
         shows: ["projectPaper", "ganttBaseline", "tableColumns", "projectFormat", "ganttTimescale", "taskDetails"],
     },
 };

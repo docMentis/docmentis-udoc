@@ -104,9 +104,10 @@ equivalent.
     show yet. A hatch is drawn as the nearest PowerPoint pattern. A
     presentation or a drawing protected by a password opens once its password
     is given, and saves as `.pptx` protected by the same password.
-13. A schedule opens view only: its tasks in a table beside a Gantt chart or
-    its resources in a table, or in Page Layout the pages either prints on,
-    whichever program saved it. An `.mpp` from Project 98 or later opens, and
+13. A schedule opens view only: its tasks in a table beside a Gantt chart, its
+    resources in a table, or its resources and their tasks beside their hours of
+    work over time, or in Page Layout the pages each prints on, whichever
+    program saved it. An `.mpp` from Project 98 or later opens, and
     one protected by a password once its password is given, apart from one
     that Project 2007 or later protected with a password to open. A schedule
     saves as a `.udoc` file, and unedited as its own file, but can't be

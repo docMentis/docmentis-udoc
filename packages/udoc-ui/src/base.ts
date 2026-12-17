@@ -1641,8 +1641,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
 
     /**
      * Have the open document go on paper as `setup` says: the paper a schedule
-     * prints on, and how its Gantt is spread over it. A field left out stays as it
-     * is, and no other document has any.
+     * prints on, and how its timescale is spread over it. A field left out stays
+     * as it is, and no other document has any.
      *
      * {@link print} and a PDF of {@link exportToBytes} go by it, but for what
      * their own options pick. A pick in the print dialog sets it as this does,
@@ -2326,16 +2326,21 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
-     * Show `view` of the open schedule, as the View tab's Tasks and Resources
-     * do: `"task"`, its tasks in a table beside their bars on a timescale, which
-     * each schedule opens in, or `"resource"`, its resources in a table. The
+     * Show `view` of the open schedule, as the View tab's Tasks, Resources and
+     * Resource Usage do: `"task"`, its tasks in a table beside their bars on a
+     * timescale, which each schedule opens in; `"resource"`, its resources in a
+     * table; or `"resourceUsage"`, its resources, each with the tasks it is
+     * assigned to under it, in a table beside their hours of work by day, week,
+     * month, quarter or year. There red marks work past what the resource can do
+     * on some day, by its units and calendar, where the file says its units. The
      * view shows in the layout {@link setProjectLayout} left, from its top.
      *
      * Each view has columns and collapsed rows of its own, and a search finds
-     * what the shown one's table holds; they share their formats and print
-     * setup. {@link renderPage} draws the view shown, while {@link print} and a
-     * PDF of {@link exportToBytes} take the one their `view` names. Not an edit:
-     * nothing to undo, and no `"document:edited"`. Resolves once the view has painted, or once it has
+     * what the shown one's table holds; they share their timescale's zoom, their
+     * formats and print setup. {@link renderPage} draws the view shown, while
+     * {@link print} and a PDF of {@link exportToBytes} take the one their `view`
+     * names. Not an edit: nothing to undo, and no `"document:edited"`. Resolves
+     * once the view has painted, or once it has
      * moved on without it: the other view chosen first or the document closed.
      * Rejects with no schedule open, or for a view there isn't.
      */
@@ -2348,19 +2353,19 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
-     * Lay the view the open schedule shows out as `layout` — its table, the
-     * tasks' beside their Gantt, or the sheets of paper it prints on, as
-     * {@link setPrintSetup} has them — as the View tab's Normal and Page Layout
-     * do. The sheets are the pages {@link pageCount} counts, {@link goToPage}
+     * Lay the view the open schedule shows out as `layout` — its table, with the
+     * Gantt or the hours of work beside it, or the sheets of paper it prints on,
+     * as {@link setPrintSetup} has them — as the View tab's Normal and Page
+     * Layout do. The sheets are the pages {@link pageCount} counts, {@link goToPage}
      * goes to and {@link renderPage} draws; the table is one. They sit in rows
      * and columns, as they cut the schedule, counted down and then across. They
-     * show the columns, the formats, the baseline and the collapsed rows the
-     * table and the Gantt do; rows are selected and collapsed in `"normal"`.
-     * Each schedule opens in `"normal"`, and a layout starts over from its top.
-     * Not an edit: nothing to undo, and no `"document:edited"`. Resolves once the
-     * layout has painted, or once the view has moved on without it: the other
-     * layout chosen first or the document closed. Rejects with no schedule open,
-     * or for a layout there isn't.
+     * show the columns, the formats, the baseline and the collapsed rows that
+     * layout does; rows are selected and collapsed in `"normal"`. Each schedule
+     * opens in `"normal"`, and a layout starts over from its top. Not an edit:
+     * nothing to undo, and no `"document:edited"`. Resolves once the layout has
+     * painted, or once the view has moved on without it: the other layout chosen
+     * first or the document closed. Rejects with no schedule open, or for a layout
+     * there isn't.
      */
     async setProjectLayout(layout: ProjectLayout): Promise<void> {
         if (projectLayoutOf(this.shell.getState()) === null) {
@@ -2652,8 +2657,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
 
     /**
      * The view of the open schedule that shows, as {@link setProjectView} or
-     * the View tab left it; `null` with no schedule open. `"projectView:changed"` fires when it
-     * changes.
+     * the View tab left it; `null` with no schedule open. `"projectView:changed"`
+     * fires when it changes.
      */
     get projectView(): ProjectView | null {
         return projectViewOf(this.shell.getState());

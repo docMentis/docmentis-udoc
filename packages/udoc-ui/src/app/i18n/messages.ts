@@ -178,6 +178,9 @@ export interface Messages {
     "command.projectTaskView": string;
     /** Resources — a schedule's view of its resources, a table */
     "command.projectResourceView": string;
+    /** Resource Usage — a schedule's view of its resources' work over time, a
+     *  table of them and the tasks they're on, beside a grid of hours */
+    "command.projectResourceUsageView": string;
     /** Notes */
     "command.notes": string;
     /** Present — the Present tab's dropdown of the ways to start the show:

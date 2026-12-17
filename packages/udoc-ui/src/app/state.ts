@@ -353,17 +353,21 @@ export function sheetViewOf(state: {
 }
 
 /**
- * How a schedule's view is laid out: `"normal"`, its table, beside a Gantt for
- * its tasks; `"pageLayout"`, the sheets of paper it prints on, as Page Layout
- * view shows a worksheet's.
+ * How a schedule's view is laid out: `"normal"`, its table, beside the Gantt
+ * of its tasks or the grid of its resources' work; `"pageLayout"`, the sheets of
+ * paper it prints on, as Page Layout view shows a worksheet's.
  */
 export type ProjectLayout = "normal" | "pageLayout";
 
-/** The plane of a schedule that shows each of its views in each layout. The
- *  Gantt beside the task view's table is plane 1, which its pane shows. */
-const PROJECT_PLANES: Readonly<Record<ProjectView, Readonly<Record<ProjectLayout, number>>>> = {
-    task: { normal: 0, pageLayout: 2 },
-    resource: { normal: 3, pageLayout: 4 },
+/** The plane of a schedule that shows each of its views in each layout, and
+ *  the one under a timescale beside its table in the normal one, which a pane
+ *  of its own shows: the tasks' Gantt, the grid of the resources' work. */
+const PROJECT_PLANES: Readonly<
+    Record<ProjectView, Readonly<Record<ProjectLayout, number> & { timescale: number | null }>>
+> = {
+    task: { normal: 0, pageLayout: 2, timescale: 1 },
+    resource: { normal: 3, pageLayout: 4, timescale: null },
+    resourceUsage: { normal: 5, pageLayout: 7, timescale: 6 },
 };
 
 /** The plane of a schedule that shows its `view` laid out as `layout`. */
@@ -384,7 +388,9 @@ export function isProjectLayout(layout: string): layout is ProjectLayout {
 /** The view of the open schedule, or null for any other doc type. */
 export function projectViewOf(state: { docType: UDocType | null; currentPlane: number }): ProjectView | null {
     if (state.docType !== "project") return null;
-    return Object.values(PROJECT_PLANES.resource).includes(state.currentPlane) ? "resource" : "task";
+    const views = Object.keys(PROJECT_PLANES) as ProjectView[];
+    const shows = (view: ProjectView, layout: ProjectLayout) => planeOfProjectView(view, layout) === state.currentPlane;
+    return views.find((view) => shows(view, "normal") || shows(view, "pageLayout")) ?? "task";
 }
 
 /** The layout of the open schedule's view, or null for any other doc type. */
@@ -393,11 +399,17 @@ export function projectLayoutOf(state: Parameters<typeof projectViewOf>[0]): Pro
     return view && (state.currentPlane === PROJECT_PLANES[view].pageLayout ? "pageLayout" : "normal");
 }
 
-/** Whether `state` shows a schedule's tasks beside their Gantt, not the paper
- *  they print on, nor another view, whose table has the document's whole
- *  width. */
-export function showsGantt(state: Parameters<typeof projectViewOf>[0]): boolean {
-    return projectViewOf(state) === "task" && projectLayoutOf(state) === "normal";
+/** Whether a schedule's `view` has a timescale: a Gantt, or a grid of work. */
+export function hasTimescale(view: ProjectView): boolean {
+    return PROJECT_PLANES[view].timescale !== null;
+}
+
+/** The plane under a timescale `state` shows beside a schedule's table, or null
+ *  for a view whose table has the document's whole width, and for the paper a
+ *  view prints on. */
+export function timescalePlaneOf(state: Parameters<typeof projectViewOf>[0]): number | null {
+    const view = projectViewOf(state);
+    return view && projectLayoutOf(state) === "normal" ? PROJECT_PLANES[view].timescale : null;
 }
 
 /** Whether `state` shows a worksheet or a schedule in Page Layout, as the paper
@@ -552,6 +564,7 @@ export type CommandId =
     | "sheetPageLayoutView"
     | "projectTaskView"
     | "projectResourceView"
+    | "projectResourceUsageView"
     | "projectNormalLayout"
     | "projectPageLayout"
     | "projectPaper"
@@ -789,8 +802,8 @@ export interface UIState {
      *  panel's. Empty with no row selected, and for any other document. */
     focusRowCells: readonly ProjectCell[];
     /** The unit an open schedule's timescale counts in below, which the View
-     *  tab's Timescale marks; `null` until its Gantt has drawn a timescale,
-     *  and for any other document. */
+     *  tab's Timescale marks; `null` until its Gantt, or its grid of work, has
+     *  drawn a timescale, and for any other document. */
     ganttTimescale: TimescaleUnit | null;
     /** The pattern an open schedule's table writes its dates by, which the
      *  View tab's Format marks: {@link DEFAULT_DATE_FORMAT} as it opens. */

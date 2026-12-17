@@ -29,7 +29,7 @@ Layout doc). A call uses one of two:
 | Word       | Pages, Pageless                            | Pages                                     |
 | PowerPoint | Normal (slides), Notes Page, Slide Master  | The slides, the notes pages or handouts   |
 | Excel      | Normal (grid), Page Layout, for each sheet | Each sheet's Page Layout                  |
-| Project    | Normal, Page Layout, for each view         | The tasks' Page Layout, or the resources' |
+| Project    | Normal, Page Layout, for each view         | The tasks' Page Layout, or another view's |
 
 A workbook has a print plane for each sheet, so `print` and a PDF take **which
 sheets to print**: `{ sheets: [0, 2] }`, by index, in the order printed, and every
@@ -41,13 +41,13 @@ sheet, the hidden ones too, when it's left out. Of a deck and a schedule, they t
 Only the view's own settings switch it, from the API or the View tab and the
 sheet tabs, and no call names a plane:
 
-| Doc type   | Switched by                                                                          |
-| ---------- | ------------------------------------------------------------------------------------ |
-| PDF, image | Nothing: there is one plane                                                          |
-| Word       | `setWordprocessingView("pages" or "pageless")`                                       |
-| PowerPoint | `setPresentationView("normal", "notesPage" or "slideMaster")`                        |
-| Excel      | `goToSheet`, and `setSheetView("normal" or "pageLayout")`                            |
-| Project    | `setProjectView("task" or "resource")`, `setProjectLayout("normal" or "pageLayout")` |
+| Doc type   | Switched by                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------- |
+| PDF, image | Nothing: there is one plane                                                                           |
+| Word       | `setWordprocessingView("pages" or "pageless")`                                                        |
+| PowerPoint | `setPresentationView("normal", "notesPage" or "slideMaster")`                                         |
+| Excel      | `goToSheet`, and `setSheetView("normal" or "pageLayout")`                                             |
+| Project    | `setProjectView("task", "resource" or "resourceUsage")`, `setProjectLayout("normal" or "pageLayout")` |
 
 Going to a search match or a comment on another sheet shows that sheet, which
 switches it too.
@@ -72,7 +72,7 @@ Nothing about printing switches the current plane: the view named to a print and
 - **The dialog offers a workbook's current sheet or all of them**, opening on the
   current one, as Excel's does, and passes `sheets`. All of them are those with a
   tab. The choice is the print's, not the document's, so it isn't kept.
-- **It offers a schedule's tasks or its resources** alike, as its View, opening on
+- **It offers a schedule's views** alike, as its View, opening on
   the one shown, as MS Project prints it, and passes `view`.
 - **`printPageCount` isn't public.** The print dialog is what needs it.
 - **The dialog offers Current Page** only while it's one of those printed. For
@@ -150,12 +150,13 @@ which sheet shows is apart from a sheet's view. `setProjectView` picks it, with
 `projectView` and `"projectView:changed"`. It rejects with no schedule open, or
 for a view there isn't.
 
-**Built: two views**, `"task"`, the table beside the Gantt, which each schedule
-opens on, and `"resource"`, the resources in a table
-([UI Gantt Pane](ui-gantt-pane.md#the-resource-view)). A view is named for its
-rows, as "Gantt" is the pane beside the table. The View tab picks one with Tasks
-and Resources, before the layouts. **Designed: more views**, the resources'
-usage, a network diagram and others. Of any of them:
+**Built: three views**, `"task"`, the table beside the Gantt, which each schedule
+opens on, `"resource"`, the resources in a table, and `"resourceUsage"`, the
+resources and their tasks beside their hours of work over time
+([UI Gantt Pane](ui-gantt-pane.md#the-resources-views)). A view is named for its
+rows, as "Gantt" is the pane beside the table. The View tab picks one with Tasks,
+Resources and Resource Usage, before the layouts. **Designed: more views**, a
+resource histogram, a network diagram and others. Of any of them:
 
 - **The layout holds** as the view switches: from the tasks' paper to the
   resources'. Each shows from its top.
@@ -164,13 +165,16 @@ usage, a network diagram and others. Of any of them:
 - **`print` and a PDF** take the tasks, or the view [`view`](#the-view-to-print)
   names. Its views show one schedule, where a workbook's sheets each hold their
   own part, so a PDF of them all isn't what a reader asks for.
+- **The timescale's zoom** is one for the views that have one, and their pane
+  keeps its dates from one to the other.
 - **One print setup** serves them all. `timescale` does nothing to a view without
   one, so the print dialog doesn't ask for it there.
 - **Node's session** switches the view with `setProjectView` too.
 
 Each view has planes of its own, its paper too, and which they are is fixed: the
-task view's are 0, with the Gantt on 1, and 2, its paper, and the resource view's
-are 3, and 4, its paper (`PROJECT_PLANES` in `state.ts`). So the current plane
+task view's are 0, with the Gantt on 1, and 2, its paper; the resource view's are
+3, and 4, its paper; and the resource usage view's are 5, with the hours of work
+on 6, and 7, its paper (`PROJECT_PLANES` in `state.ts`). So the current plane
 says both the view and the layout, which `projectViewOf` and `projectLayoutOf`
 read back, as a worksheet's does its sheet and view. How each goes on paper is in
 the engine's Project Printing doc.
@@ -181,10 +185,10 @@ A view is what a reader sees, and a layout is how it's laid out. Paper is the on
 layout a print has, so `print` and `exportToBytes` take a `view` and no layout, in
 the words of the call that shows it:
 
-| Doc type   | `view`                    | Left out   | Shown by              |
-| ---------- | ------------------------- | ---------- | --------------------- |
-| PowerPoint | `"normal"`, `"notesPage"` | The slides | `setPresentationView` |
-| Project    | `"task"` or `"resource"`  | The tasks  | `setProjectView`      |
+| Doc type   | `view`                                    | Left out   | Shown by              |
+| ---------- | ----------------------------------------- | ---------- | --------------------- |
+| PowerPoint | `"normal"`, `"notesPage"`                 | The slides | `setPresentationView` |
+| Project    | `"task"`, `"resource"`, `"resourceUsage"` | The tasks  | `setProjectView`      |
 
 - **It's the call's alone**, as a workbook's `sheets` are, and the view on screen
   stays as it is: `print({ view: "notesPage" })`.

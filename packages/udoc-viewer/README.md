@@ -70,19 +70,19 @@ No commercial license key is needed to get started. Free use requires online aut
 
 ## Supported formats
 
-| Category                 | Examples                                                                             | Highlights                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| PDF                      | `.pdf`                                                                               | Page layout, annotations, interactive forms, layers and outlines                           |
-| Word                     | `.docx`, `.docm`, `.dotx`, `.dotm`, `.rtf`                                           | Paginated and pageless views, document structure, comments and revision display            |
-| PowerPoint               | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`                                 | Charts, drawing effects, speaker notes and animated slide shows                            |
-| Excel                    | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`                                                   | Worksheets, chartsheets, recalculated formulas and conditional formatting                  |
-| Office 97–2003           | `.doc`, `.dot`, `.ppt`, `.pot`, `.pps`, `.xls`, `.xlt`                               | Word, PowerPoint and Excel binary files, read natively, with no conversion step            |
-| OpenDocument             | `.odt`, `.ods`, `.odp`, `.odg`, their templates and flat XML files                   | Text documents, spreadsheets, presentations and drawings, laid out as Office lays them out |
-| Text and email           | `.txt`, `.md`, `.html`, `.eml`                                                       | Text documents, rich content and email previews                                            |
-| Delimited data           | `.csv`, `.tsv`, `.psv`                                                               | Spreadsheet-style viewing                                                                  |
-| Project schedules        | `.mpp`, `.xer`, `.xml`                                                               | A task table beside a Gantt chart, with baselines and critical paths, and a resource table |
-| Images and graphics      | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF                                       | Raster and vector graphics                                                                 |
-| Media and web extensions | Audio, video, HLS and DASH streams, YouTube, Vimeo, Google Docs, Canva and web pages | Integrated media and embedded web experiences                                              |
+| Category                 | Examples                                                                             | Highlights                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| PDF                      | `.pdf`                                                                               | Page layout, annotations, interactive forms, layers and outlines                                                                   |
+| Word                     | `.docx`, `.docm`, `.dotx`, `.dotm`, `.rtf`                                           | Paginated and pageless views, document structure, comments and revision display                                                    |
+| PowerPoint               | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`                                 | Charts, drawing effects, speaker notes and animated slide shows                                                                    |
+| Excel                    | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`                                                   | Worksheets, chartsheets, recalculated formulas and conditional formatting                                                          |
+| Office 97–2003           | `.doc`, `.dot`, `.ppt`, `.pot`, `.pps`, `.xls`, `.xlt`                               | Word, PowerPoint and Excel binary files, read natively, with no conversion step                                                    |
+| OpenDocument             | `.odt`, `.ods`, `.odp`, `.odg`, their templates and flat XML files                   | Text documents, spreadsheets, presentations and drawings, laid out as Office lays them out                                         |
+| Text and email           | `.txt`, `.md`, `.html`, `.eml`                                                       | Text documents, rich content and email previews                                                                                    |
+| Delimited data           | `.csv`, `.tsv`, `.psv`                                                               | Spreadsheet-style viewing                                                                                                          |
+| Project schedules        | `.mpp`, `.xer`, `.xml`                                                               | A task table beside a Gantt chart, with baselines and critical paths, a resource table, and the resources' hours of work over time |
+| Images and graphics      | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF                                       | Raster and vector graphics                                                                                                         |
+| Media and web extensions | Audio, video, HLS and DASH streams, YouTube, Vimeo, Google Docs, Canva and web pages | Integrated media and embedded web experiences                                                                                      |
 
 Native document formats are processed by the docMentis engine. Media and web integrations use the Viewer's extension mechanism; they do not necessarily support the same document APIs or export capabilities. You can also integrate your own document types and viewers.
 

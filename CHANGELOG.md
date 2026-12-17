@@ -6,6 +6,26 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-viewer and udoc-editor
+
+#### Added
+
+- A schedule shows its resources' work over time. The View tab's Resource Usage,
+  or `setProjectView("resourceUsage")`, lists each resource with the tasks it is
+  assigned to under it, beside its hours in every day, week, month, quarter or
+  year, as the Timescale menu or Ctrl+wheel picks. Hours past what the resource
+  can work on a day, by its units and calendar, are red. It prints and exports to
+  PDF as the other views do, by `view: "resourceUsage"` or the print dialog's
+  View, fitted to one page wide in the finest unit whose numbers fit, or as shown
+  across pages.
+
+### udoc-node, udoc-cli, udoc-server and udoc-mcp
+
+#### Added
+
+- A PDF of a schedule can hold its resources' hours of work over time:
+  `view: "resourceUsage"`, `--view resource-usage` or `?view=resourceUsage`.
+
 ## [0.9.5] - 2026-12-16
 
 Built on `@docmentis/udoc-wasm` 0.9.5.

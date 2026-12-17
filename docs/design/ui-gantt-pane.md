@@ -10,18 +10,21 @@ heights, is in the engine's Project Layout doc.
 - **The panes** are a flex row in the viewport slot (`.udoc-ui__panes`): the
   canvas's grid, which shows the table on viewer 0, then the divider, then
   the Gantt pane's grid (`createGanttPane`). The divider and the Gantt pane
-  show only while a schedule is open on its tasks in their normal layout
-  (`showsGantt`). For any other document, for the sheets of paper of its
-  [Page Layout](#printing) and for its [resources](#the-resource-view), they are
-  hidden, and the canvas fills the row. They come back as they were: the
-  divider where it stood, the Gantt at its scroll and its timescale.
+  show only while a schedule is open on a view with a timescale in its normal
+  layout (`timescalePlaneOf`): its tasks, or
+  [the resources' usage](#the-resources-views), whose hours of work the pane
+  shows in the Gantt's place. For any other document, for the sheets of paper of
+  its [Page Layout](#printing) and for its resources alone, they are hidden, and
+  the canvas fills the row. They come back as they were: the divider where it
+  stood, the Gantt at its dates and its timescale.
 - **The Gantt pane** is a second viewer, from `client.addViewer`, with no
   page border, spacing or scrollbar gutter. Each open puts it on plane 1, the
-  Gantt, with `goToPlane`.
+  Gantt, with `goToPlane`, and a switch of view on that view's plane.
 - **The divider** is a column of its own, 8 px wide, in the bands' ground
   between two lines, with a grip at its middle. It sets the table's width,
-  by drag or by the arrow keys, leaving each pane at least 40 px. A schedule opens with
-  its table as wide as its columns, up to 55% of the row. While the canvas
+  by drag or by the arrow keys, leaving each pane at least 40 px. Each view's
+  table opens as wide as its columns, up to 55% of the row, and keeps the width
+  it is given. While the canvas
   waits for the frame at its new width, it doesn't shift the old frame to
   re-centre a table narrower than the pane, as it does a page: the engine
   keeps the table at the pane's top-left, so the shift would jump back. Each
@@ -33,16 +36,25 @@ heights, is in the engine's Project Layout doc.
   the pane lays the attribution link. A Gantt too narrow for it hands it
   back to the table's canvas.
 
-## The resource view
+## The resources' views
 
-The View tab's Tasks and Resources pick the view, as `setProjectView` does
-([UI Pages and Printing](ui-pages-and-printing.md#projects-views)). The resource
-view is a table and nothing beside it: the canvas shows it on viewer 0 across the
-whole row, with the vertical bar that the Gantt pane shows for the tasks. The
-canvas treats it as the task table in everything else: its band of titles, its
-rows' toggles, selection and arrows, its columns' edges.
+The View tab's Tasks, Resources and Resource Usage pick the view, as
+`setProjectView` does
+([UI Pages and Printing](ui-pages-and-printing.md#projects-views)). The canvas
+treats each table as the tasks': its band of titles, its rows' toggles, selection
+and arrows, its columns' edges.
 
-Baseline and Timescale set the Gantt, so they show for the tasks alone.
+- **The resource view** is a table and nothing beside it: the canvas shows it on
+  viewer 0 across the whole row, with the vertical bar that the Gantt pane shows
+  for the tasks.
+- **The resource usage view** has each resource's tasks under it in its table, and
+  the grid of their hours of work in the pane, on plane 6. The pane works as it
+  does for the Gantt, below, but a run of rows selected there is one block, as in
+  the table, with no bar to scroll across to. What the grid shows is the engine's
+  (its Project Resource Usage View doc).
+
+Baseline sets the Gantt, so it shows for the tasks alone, and Timescale for both
+views with one. The hours are known by the day, so Resource Usage's lists no Hours.
 
 ## Scrolling and zoom
 
@@ -60,7 +72,14 @@ Baseline and Timescale set the Gantt, so they show for the tasks alone.
   x. The engine lays the Gantt out again and scrolls its viewer so the date
   under the pointer stays still, and the worker adopts that scroll as it does
   a point zoom's. The pane doesn't scroll there itself: until the Gantt lays
-  out wider, the engine would clamp a zoom in's scroll to its old width.
+  out wider, the engine would clamp a zoom in's scroll to its old width. The
+  zoom is one for the Gantt and the hours of work.
+- **The pane keeps its dates.** It remembers the day at its left edge as the
+  reader left it, and goes back to it where a frame paints another there
+  (`GanttPane.keepDay`): a switch between the Gantt and the hours of work, which
+  start on other days, a baseline whose dates widen the timescale, or a Timescale
+  picked while the pane is hidden. It reads the days from the frame's own
+  timescale guide, and skips a frame painted before the latest zoom.
 - **The View tab's Timescale** picks what the timescale counts in below:
   Hours, Days, Weeks, Months, Quarters or Years, as MS Project's Timescale
   list does. The engine picks the tiers from the zoom, so a pick sets the
@@ -159,13 +178,8 @@ function of the state for its items. A pick tells the engine
 (`client.project.setBaseline`) and the store. Baseline greys where no
 project offers one.
 
-A baseline's dates can widen the timescale and move its start, while the
-pane keeps its offset in points. So the pane reads where the work opens
-before the pick and again once the Gantt is laid out after it, and scrolls
-its middle as far from there as it was (`GanttPane.keepDates`), keeping the
-dates in view. Hidden by Page Layout, it holds what it read before the first
-pick until it shows again. A Timescale pick made meanwhile is held the same
-way, the distance scaled by the zoom.
+A baseline's dates can widen the timescale and move its start, and the pane
+goes back to the dates it was on ([Scrolling and zoom](#scrolling-and-zoom)).
 
 ## Columns
 
@@ -213,8 +227,9 @@ aren't kept once the schedule closes.
 
 A schedule's panes are one page each, as tall as its rows, so none of them is
 printed. `print` and a PDF take the sheets the engine lays out for paper
-instead, the task table's columns beside the Gantt on each, or the resource
-table's alone, with the reader's picks above kept. They're the view's print plane, and the View tab's Page Layout
+instead, the task table's columns beside the Gantt on each, the resource
+table's alone, or its usage's beside the hours of work, with the reader's picks
+above kept. They're the view's print plane, and the View tab's Page Layout
 shows them in the canvas, in place of the two panes
 ([UI Pages and Printing](ui-pages-and-printing.md#projects-page-layout)). How
 the engine lays them out is in its Project Printing doc.
@@ -225,11 +240,11 @@ the engine lays them out is in its Project Printing doc.
 - **The page calls stay with the screen.** In Normal, `pageCount` is 1, and
   `renderPage` and `exportPageToBytes` draw the table. In Page Layout they
   count and draw the sheets.
-- **The print dialog** asks first for the View, Tasks or Resources, opening on the
-  one shown, then for the Paper Size and the Timescale: Fit to One Page Wide, or
-  As Shown. A pick counts the sheets again, with Print greyed until they're
-  counted. The resources have no Gantt, so for them it doesn't ask for the
-  Timescale. Current Page is offered in Page Layout, for the view it shows, which
+- **The print dialog** asks first for the View, Tasks, Resources or Resource Usage,
+  opening on the one shown, then for the Paper Size and the Timescale: Fit to One
+  Page Wide, or As Shown. A pick counts the sheets again, with Print greyed until
+  they're counted. The resources alone have no timescale, so for them it doesn't
+  ask for one. Current Page is offered in Page Layout, for the view it shows, which
   has a sheet on screen.
 
 ## Search
@@ -259,9 +274,9 @@ mode alike.
 
 ## Profile
 
-`PROJECT_PROFILE`'s one tab is View, with Tasks and Resources, Normal and Page
-Layout, in Page Layout Paper Size, then Baseline, Columns, Format, Timescale
-and Details. It has no
+`PROJECT_PROFILE`'s one tab is View, with Tasks, Resources and Resource Usage,
+Normal and Page Layout, in Page Layout Paper Size, then Baseline, Columns,
+Format, Timescale and Details. It has no
 sheet tabs, left panels or text editing, and its right panels are Search and
 Details. Its view controls sit in the top toolbar, where they cover neither
 pane: zoom alone in Normal, with the paged controls in Page Layout; an
@@ -277,5 +292,6 @@ runs no commands, its strip the same View tab.
 - **The panes keep in step through the store**, so they can show a frame
   apart. The engine's Project Layout doc keeps this open.
 - **Search** doesn't look inside collapsed rows.
-- **A baseline pick** isn't kept once the schedule closes. Between the pick
-  and the pane's scroll, the Gantt can show one frame at the old offset.
+- **A baseline pick** isn't kept once the schedule closes.
+- **One frame at the old offset** can show between a switch of view or a baseline
+  pick and the pane's scroll back to its dates.

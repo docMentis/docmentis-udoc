@@ -98,6 +98,7 @@ export const ja: Messages = {
     "command.pageLayoutView": "ページ レイアウト",
     "command.projectTaskView": "タスク",
     "command.projectResourceView": "資源",
+    "command.projectResourceUsageView": "資源の使用状況",
     "command.notes": "ノート",
     "command.slideShow": "発表",
     "command.slideShowFromBeginning": "最初から",

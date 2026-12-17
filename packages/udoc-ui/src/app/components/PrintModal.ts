@@ -2,10 +2,9 @@
 // all, the current one, a from–to run, or a custom list like `1,3,5-8` — how
 // finely to render them, for a workbook whether its current sheet prints or all
 // of them, for a deck whether its slides or its notes pages do, and for a
-// schedule whether its tasks or its resources do, with the print setup: the
-// size of the paper and how the tasks' timescale is spread over it. A pick of
-// the setup is the document's at once, and Cancel
-// keeps it, as Excel's print settings do. Ported from the udoc-viewer's print
+// schedule which of its views does, with the print setup: the size of the paper
+// and how the view's timescale, where it has one, is spread over it. A pick of
+// the setup is the document's at once, and Cancel keeps it, as Excel's print settings do. Ported from the udoc-viewer's print
 // dialog.
 //
 // Storeless and imperative, like the other dialogs (PageSettingsModal,
@@ -20,6 +19,7 @@ import { showsPage } from "../page-subset.js";
 import { ICON_CLEAR } from "../icons.js";
 import type { Paper, PrintOptions, PrintPaper, PrintQuality, PrintSetup, PrintTimescale, PrintView } from "../print.js";
 import type { DocProfile } from "../profiles.js";
+import { hasTimescale, isProjectView } from "../state.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 
 /** Which of a workbook's sheets print. */
@@ -78,6 +78,7 @@ const DECK_VIEWS: ReadonlyArray<{ value: PrintView; label: MessageKey }> = [
 const SCHEDULE_VIEWS: ReadonlyArray<{ value: PrintView; label: MessageKey }> = [
     { value: "task", label: "command.projectTaskView" },
     { value: "resource", label: "command.projectResourceView" },
+    { value: "resourceUsage", label: "command.projectResourceUsageView" },
 ];
 
 /** The paper choices, as the select and the View tab's Paper Size list them. */
@@ -472,12 +473,13 @@ export function createPrintModal(i18n: I18n) {
         });
     }
 
-    /** Offer the print setup of `chosen`, the view that prints: only a
-     *  schedule's tasks have a timescale. */
+    /** Offer the print setup of `chosen`, the view that prints: only some of a
+     *  schedule's have a timescale. */
     function chooseView(chosen: PrintView | null): void {
         view = chosen;
+        const timescaled = chosen !== null && isProjectView(chosen) && hasTimescale(chosen);
         for (const [field, label, select] of setupSections) {
-            const offered = ctx?.setup[field] !== undefined && !(field === "timescale" && view !== "task");
+            const offered = ctx?.setup[field] !== undefined && (field !== "timescale" || timescaled);
             label.style.display = select.style.display = offered ? "" : "none";
         }
     }

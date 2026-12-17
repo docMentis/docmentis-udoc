@@ -453,6 +453,9 @@ async function paper(Class, label) {
             // The other view prints without showing, so the reader stays put.
             ui.goToPage(1);
             expect((await pdf({ view: "resource" })).pageCount === resources, "the PDF isn't of the view named");
+            // Each resource and, under it, each task it is on, where a row was one.
+            const usage = (await pdf({ view: "resourceUsage" })).pageCount;
+            expect(usage > resources, `the resources' usage is ${usage} pages, the resources ${resources}`);
             expect((await print({ view: "resource" })) === resources, "the print isn't of the view named");
             expect(ui.currentPage === 1, `a view printed moved the reader to page ${ui.currentPage}`);
             await rejectsWith(ui.exportToBytes("pdf", { view: "notesPage" }), "invalidRequest");

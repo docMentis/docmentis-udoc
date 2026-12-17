@@ -53,9 +53,11 @@ draws each pixel a point across, and `2` suits a logo made for high-density scre
 `plane` is `0`, except in two kinds of document:
 
 - In a workbook, each sheet is a plane: `plane: 2` is the third sheet.
-- In a project schedule, `0` is the table of its tasks and `1` the Gantt chart, and
-  `3` is the table of its resources. `2` is the pages its tasks print on and `4`
-  the pages its resources do, which `print()` and a PDF use and Page Layout shows.
+- In a project schedule, `0` is the table of its tasks and `1` the Gantt chart,
+  `3` is the table of its resources, and `5` is the table of their usage and `6`
+  their hours of work. `2` is the pages its tasks print on, `4` the pages its
+  resources do and `7` the pages their usage does, which `print()` and a PDF use
+  and Page Layout shows.
 
 ## Where it lands
 

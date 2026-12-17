@@ -98,6 +98,7 @@ export const ar: Messages = {
     "command.pageLayoutView": "تخطيط الصفحة",
     "command.projectTaskView": "المهام",
     "command.projectResourceView": "الموارد",
+    "command.projectResourceUsageView": "استخدام الموارد",
     "command.notes": "ملاحظات",
     "command.slideShow": "تقديم",
     "command.slideShowFromBeginning": "من البداية",

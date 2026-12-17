@@ -98,6 +98,7 @@ export const zhTW: Messages = {
     "command.pageLayoutView": "整頁模式",
     "command.projectTaskView": "任務",
     "command.projectResourceView": "資源",
+    "command.projectResourceUsageView": "資源使用狀況",
     "command.notes": "備忘稿",
     "command.slideShow": "簡報",
     "command.slideShowFromBeginning": "從首張投影片",

@@ -99,6 +99,7 @@ export const en: Messages = {
     "command.pageLayoutView": "Page Layout",
     "command.projectTaskView": "Tasks",
     "command.projectResourceView": "Resources",
+    "command.projectResourceUsageView": "Resource Usage",
     "command.notes": "Notes",
     "command.slideShow": "Present",
     "command.slideShowFromBeginning": "From Beginning",

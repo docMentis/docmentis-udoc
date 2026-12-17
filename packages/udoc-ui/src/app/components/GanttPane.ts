@@ -14,7 +14,7 @@ import type { WorkerClient } from "../../worker/WorkerClient.js";
 import type { ViewerClient } from "../../worker/ViewerClient.js";
 import type { Action } from "../actions.js";
 import type { UIState } from "../state.js";
-import { renderZoom, showsGantt, viewDpi } from "../state.js";
+import { projectViewOf, renderZoom, timescalePlaneOf, viewDpi } from "../state.js";
 import type { I18n } from "../i18n/index.js";
 import { DRAG_THRESHOLD, createBrandingLink, placeBrandingLink } from "./Canvas.js";
 import { GuideBands, scheduleText } from "./GuideBands.js";
@@ -22,9 +22,11 @@ import { ResizeCover } from "./ResizeCover.js";
 import { SCROLLBAR_THICKNESS_PX, createScrollbar, thumbPlacement } from "./Scrollbar.js";
 import { SelectionLayer } from "./SelectionLayer.js";
 
-/** The plane a schedule's Gantt is: the table is the first, the Gantt the
- *  second. */
+/** The plane a schedule's Gantt is, which it opens beside its table. */
 const GANTT_PLANE = 1;
+
+/** A day, in milliseconds. */
+const DAY = 86_400_000;
 
 /** No room around the Gantt: its rows stand where the table's do. */
 const GANTT_PADDING: ContentPadding = { top: { px: 0 }, right: { px: 0 }, bottom: { px: 0 }, left: { px: 0 } };
@@ -61,24 +63,40 @@ const BAR_MARGIN = 32;
 /** CSS px of a wheel tick that counts lines rather than pixels. */
 const WHEEL_LINE_PX = 16;
 
+/** Where `frame`'s timescale counts from: the day its first cell starts on,
+ *  where that stands, and how wide a day is, in document points. Null where it
+ *  paints fewer than two cells. */
+function timescaleOf(frame: PageViewsFrame): { day: number; x: number; dayWidth: number } | null {
+    const [first, next] = (frame.guide?.type === "timescale" && frame.guide.tiers.at(-1)) || [];
+    if (!first || !next) return null;
+    const day = Date.parse(`${first.date}Z`) / DAY;
+    const width = (next.start - first.start) / frame.scale;
+    return {
+        day,
+        x: frame.scroll.x + first.start / frame.scale,
+        dayWidth: width / (Date.parse(`${next.date}Z`) / DAY - day),
+    };
+}
+
 /**
- * A schedule's Gantt pane, beside its table: a second viewer of the engine's,
- * on the Gantt's plane, under its timescale band. It shows the rows the
- * table shows: the store's vertical scroll and zoom are the canvas's, which
- * a wheel or the vertical bar here moves, and the bar is the only one, at
- * the far right. It scrolls sideways on its own, and Ctrl+wheel zooms its
- * timescale about the pointer. A press selects rows as a press on the table
- * does: the table shows them, and the Gantt frames their bars and marks their
- * arrows. A divider between the two, a column of its own, sets how wide the
- * table is. Page Layout, which shows the sheets of paper the schedule
- * prints on, and the resource view hide the pane and the divider, and the task
- * view's Normal brings them back as they were.
+ * The pane under a timescale beside a schedule's table, its Gantt or, in the
+ * resource usage view, the grid of its resources' work: a second viewer of the
+ * engine's, on the plane of either. It shows the rows the table shows: the
+ * store's vertical scroll and zoom are the canvas's, which a wheel or the
+ * vertical bar here moves, and the bar is the only one, at the far right. It
+ * scrolls sideways on its own, and Ctrl+wheel zooms its timescale about the
+ * pointer. Going from one view to the other, it keeps its days where they are.
+ * A press selects rows as a press on the table does: the table shows them, and
+ * the Gantt frames their bars and marks their arrows. A divider between the
+ * two, a column of its own, sets how wide the table is. Page Layout, which
+ * shows the sheets of paper the schedule prints on, and a view that is a table
+ * alone hide the pane and the divider, and the others' Normal brings them back
+ * as they were.
  */
 export function createGanttPane(i18n: I18n, client: WorkerClient) {
     const el = document.createElement("div");
     el.className = "udoc-ui__viewport-grid udoc-ui__gantt";
     el.setAttribute("role", "region");
-    el.setAttribute("aria-label", i18n.t("shell.regionGantt"));
 
     const splitter = document.createElement("div");
     splitter.className = "udoc-ui__gantt-splitter";
@@ -138,26 +156,27 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     let table: HTMLElement | null = null;
     const cleanups: Array<() => void> = [];
 
-    // The pane's size (CSS px) as last measured, and whether it shows.
+    // The pane's size (CSS px) as last measured, whether it shows, and the
+    // plane it shows or last did.
     let width = 0;
     let height = 0;
     let shown = false;
+    let plane = GANTT_PLANE;
     // Its own scroll across the timescale (document points), adopted from the
     // frames it paints, and the latest frame.
     let scrollX = 0;
     let frame: PageViewsFrame | null = null;
     // The timescale's zoom, points a day.
     let dayWidth = DEFAULT_DAY_WIDTH;
-    // The table's width, CSS px, as the splitter left it; `null` until the
-    // schedule's first frame says how wide its table is.
-    let tableWidth: number | null = null;
+    // The day at the pane's left edge, as the reader left it: what the pane
+    // goes back to where the timescale starts on another day — the other
+    // view's, or a baseline's dates widen it — or was zoomed while hidden.
+    let day: number | null = null;
+    // Each table's width, CSS px, by its plane, as the splitter left it; the
+    // table's first frame says how wide it is.
+    const tableWidths = new Map<number, number>();
     // Whether the schedule's Gantt has been sent where it opens.
     let opened = false;
-    /** Where the work opened, the x at the pane's middle and the zoom before a
-     *  change that may move the timescale's start — a baseline's dates widen
-     *  it — or zoom it while the pane is hidden, until the Gantt lays out
-     *  again after it, when the pane goes back to the dates it showed. */
-    let held: { opening: Promise<number | null>; middle: number; dayWidth: number } | null = null;
     // A press selecting rows: where it fell (CSS px in the pane), whether
     // Shift extends the run, and the point a drag last streamed. A finger's
     // selects on a tap alone.
@@ -174,10 +193,9 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     // One in the table, or a key, scrolls the focus row's bar into view.
     let pressedHere = false;
 
-    /** Whether the pane shows in `state`: a schedule open on its tasks, in
-     *  their normal layout. */
-    function showsIn(state: UIState): boolean {
-        return state.status === "ready" && showsGantt(state);
+    /** The plane the pane shows in `state`: null where it is hidden. */
+    function planeIn(state: UIState): number | null {
+        return state.status === "ready" ? timescalePlaneOf(state) : null;
     }
 
     /** CSS px per document point at the view's zoom. */
@@ -208,12 +226,37 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         return Math.max(0, frame.scrollSize.width - width / frame.scale);
     }
 
+    function clampScrollX(x: number): number {
+        return Math.min(Math.max(0, x), maxScrollX());
+    }
+
+    /** The day at `x`, in document points across the pane's page. */
+    function dayAt(x: number): number | null {
+        const from = frame && timescaleOf(frame);
+        return from && from.day + (x - from.x) / from.dayWidth;
+    }
+
     function scrollTo(x: number): void {
-        const next = Math.min(Math.max(0, x), maxScrollX());
+        const next = clampScrollX(x);
         if (next === scrollX) return;
         scrollX = next;
+        day = dayAt(next);
         sendViewport();
         renderScrollbar();
+    }
+
+    /** Scroll to the day the reader left at the pane's left edge, where the
+     *  latest frame paints another there. */
+    function keepDay(): void {
+        const from = frame && timescaleOf(frame);
+        // One painted before the latest zoom shows none of the days it will.
+        if (!frame || !from || Math.abs(from.dayWidth / dayWidth - 1) > 1e-6) return;
+        day ??= dayAt(scrollX)!;
+        const x = clampScrollX(from.x + (day - from.day) * dayWidth);
+        // Within a pixel, which the engine may round the pane's width by.
+        if (Math.abs(x - scrollX) * frame.scale <= 1) return;
+        scrollX = x;
+        sendViewport();
     }
 
     /** Commit the canvas's CSS box to the size its backing store was painted
@@ -246,12 +289,17 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     }
 
     /** Zoom the timescale by `factor` about `x`, CSS px across the pane: the
-     *  engine lays the Gantt out again and scrolls it so the date there stays
+     *  engine lays the page out again and scrolls it so the date there stays
      *  there, its scroll coming back in the next frame. */
     function zoomTimescale(factor: number, x: number): void {
         const next = Math.min(MAX_DAY_WIDTH, Math.max(MIN_DAY_WIDTH, dayWidth * factor));
         if (next === dayWidth) return;
         dayWidth = next;
+        if (shown && frame) {
+            const across = x / frame.scale;
+            const at = dayAt(scrollX + across);
+            day = at === null ? null : at - across / next;
+        }
         client.project.setDayWidth(viewer.index, next, x);
     }
 
@@ -318,41 +366,11 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     }
 
     /** Zoom the timescale to the View tab's setting for `unit`, keeping the
-     *  date at the pane's middle where it is. */
+     *  date at the pane's middle where it is, or hidden, at its left edge. */
     function setTimescale(unit: TimescaleUnit): void {
-        const zoom = () => zoomTimescale(TIMESCALE_ZOOMS[unit] / dayWidth, width / 2);
-        if (shown) return zoom();
-        keepDates(zoom);
+        zoomTimescale(TIMESCALE_ZOOMS[unit] / dayWidth, width / 2);
         // Hidden, it paints no timescale to say its unit.
-        store?.dispatch({ type: "SET_GANTT_TIMESCALE", unit });
-    }
-
-    /** The x at the pane's middle past its scroll, document points. */
-    function halfAcross(): number {
-        return frame ? width / frame.scale / 2 : 0;
-    }
-
-    /** Run `change`, which lays the Gantt out again and may move its
-     *  timescale's start, keeping the dates the pane shows where they are —
-     *  hidden, those it showed before the first change made since. */
-    function keepDates(change: () => void): void {
-        if (opened && (shown || held === null)) {
-            held = { opening: client.project.ganttOpening(), middle: scrollX + halfAcross(), dayWidth };
-        }
-        change();
-    }
-
-    /** Scroll back to the dates `before` was showing, as far from where the
-     *  work opens, once the Gantt has laid out again; a frame before that
-     *  leaves it to the next. */
-    function restoreDates(before: NonNullable<typeof held>): void {
-        const generation = store?.getState().docGeneration;
-        void Promise.all([before.opening, client.project.ganttOpening()]).then(([from, to]) => {
-            if (to === null || held !== before) return;
-            held = null;
-            if (from === null || store?.getState().docGeneration !== generation) return;
-            scrollTo(to + (before.middle - from) * (dayWidth / before.dayWidth) - halfAcross());
-        });
+        if (!shown) store?.dispatch({ type: "SET_GANTT_TIMESCALE", unit });
     }
 
     /** `ev`'s point, local to the pane's canvas (CSS px). */
@@ -426,21 +444,26 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         });
     }
 
-    /** Make the table `next` CSS px wide, leaving each pane its narrowest. */
+    /** Make the table shown `next` CSS px wide, leaving each pane its
+     *  narrowest. */
     function setTableWidth(next: number): void {
+        if (!store) return;
         const container = el.parentElement;
         const most = container ? container.clientWidth - splitter.offsetWidth - MIN_PANE : Infinity;
-        tableWidth = Math.round(Math.max(MIN_PANE, Math.min(most, next)));
+        const width = Math.round(Math.max(MIN_PANE, Math.min(most, next)));
+        tableWidths.set(store.getState().currentPlane, width);
         applyTableWidth();
     }
 
-    /** Size the table as the splitter left it while a schedule shows, and
-     *  hand it back to its own layout otherwise. */
+    /** Size the table shown as the splitter left it while the pane is beside
+     *  it, and hand it back to its own layout otherwise. A view's first table
+     *  keeps the other view's width until it has painted. */
     function applyTableWidth(): void {
-        if (!table) return;
-        const width = shown && tableWidth !== null ? `${tableWidth}px` : "";
-        table.style.flex = width ? `0 0 ${width}` : "";
-        splitter.setAttribute("aria-valuenow", String(tableWidth ?? 0));
+        if (!table || !store) return;
+        const width = shown ? tableWidths.get(store.getState().currentPlane) : undefined;
+        if (shown && width === undefined && tableWidths.size > 0) return;
+        table.style.flex = width === undefined ? "" : `0 0 ${width}px`;
+        splitter.setAttribute("aria-valuenow", String(width ?? 0));
     }
 
     const onSplitterDown = (ev: PointerEvent) => {
@@ -503,14 +526,24 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         listen(splitter, "pointerdown", onSplitterDown);
         listen(splitter, "keydown", onSplitterKey);
 
-        const applyShown = (state: UIState) => {
-            shown = showsIn(state);
+        // The view's plane, where it has one for the pane.
+        const showPlane = (state: UIState) => {
+            const next = planeIn(state);
+            shown = next !== null;
             el.style.display = shown ? "" : "none";
             splitter.style.display = shown ? "" : "none";
             applyTableWidth();
+            const usage = projectViewOf(state) === "resourceUsage";
+            const label = usage ? "command.projectResourceUsageView" : "shell.regionGantt";
+            el.setAttribute("aria-label", i18n.t(label));
+            if (next === null || next === plane) return;
+            plane = next;
+            frame = null;
+            void viewer.goToPlane(plane);
+            sendViewport();
         };
-        applyShown(s.getState());
-        cleanups.push(subscribeSelector(s, showsIn, () => applyShown(s.getState())));
+        showPlane(s.getState());
+        cleanups.push(subscribeSelector(s, planeIn, () => showPlane(s.getState())));
 
         const measure = () => {
             // Hidden, it keeps the size it comes back at.
@@ -546,23 +579,24 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
                     scrollX = 0;
                     frame = null;
                     dayWidth = DEFAULT_DAY_WIDTH;
-                    tableWidth = null;
+                    day = null;
+                    tableWidths.clear();
                     opened = false;
-                    held = null;
                     applyTableWidth();
-                    void viewer.goToPlane(GANTT_PLANE);
-                    // The brand decal goes in the Gantt's corner, clear of the
-                    // bars over the pane's right and bottom edges.
+                    plane = planeIn(s.getState()) ?? GANTT_PLANE;
+                    void viewer.goToPlane(plane);
+                    // The brand decal goes in the pane's corner, clear of the
+                    // bars over its right and bottom edges.
                     viewer.setBrandingInset(SCROLLBAR_THICKNESS_PX);
                     sendViewport();
                 },
             ),
         );
-        // The table's width, once its first frame says it: the sheets' frames
+        // A table's width, once its first frame says it: the sheets' frames
         // say their own.
         cleanups.push(
             client.onPageViews((next) => {
-                if (tableWidth !== null || next.plane !== 0 || !showsIn(s.getState())) return;
+                if (!shown || next.plane !== s.getState().currentPlane || tableWidths.has(next.plane)) return;
                 const panes = el.parentElement?.clientWidth ?? 0;
                 setTableWidth(Math.min(Math.ceil(next.scrollSize.width * next.scale), panes * TABLE_SHARE));
             }),
@@ -570,8 +604,11 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
 
         cleanups.push(
             viewer.onPageViews((next) => {
+                // One of the view it has left.
+                if (next.plane !== plane) return;
                 frame = next;
                 if (next.fresh) scrollX = next.scroll.x;
+                keepDay();
                 bands.render(next.guide, null, next.scale);
                 // The unit the timescale counts in below, which the View tab's
                 // Timescale marks.
@@ -581,8 +618,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
                 }
                 selection.render({ views: next.views, scale: next.scale });
                 renderScrollbar();
-                if (!opened && next.plane === GANTT_PLANE) openGantt();
-                if (held && next.plane === GANTT_PLANE) restoreDates(held);
+                if (!opened && plane === GANTT_PLANE) openGantt();
             }),
         );
         cleanups.push(viewer.onBrandingRect((rect) => placeBrandingLink(brandingLink, rect)));
@@ -595,7 +631,7 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         );
     }
 
-    /** Lay the Gantt on `color`, the canvas's ground, as the table is. */
+    /** Lay the pane on `color`, the canvas's ground, as the table is. */
     function setBackdrop(color: RgbColor): void {
         viewer.setBackdrop(color);
     }
@@ -616,5 +652,5 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         el.remove();
     }
 
-    return { el, mount, setBackdrop, setGuideColors, keepDates, setTimescale, destroy };
+    return { el, mount, setBackdrop, setGuideColors, setTimescale, destroy };
 }

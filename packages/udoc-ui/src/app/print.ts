@@ -11,15 +11,17 @@ export type PrintQuality = "draft" | "standard" | "high";
 /**
  * A view to print, named as the call that shows it names it: a deck's slides,
  * `"normal"`, or each one's notes page, `"notesPage"`, as `setPresentationView`
- * does; or a schedule's tasks beside their Gantt, `"task"`, or its resources,
- * `"resource"`, as `setProjectView` does.
+ * does; or a schedule's tasks beside their Gantt, `"task"`, its resources,
+ * `"resource"`, or their hours of work over time, `"resourceUsage"`, as
+ * `setProjectView` does.
  */
 export type PrintView = "normal" | "notesPage" | ProjectView;
 
 /**
- * How a schedule's Gantt is spread over the paper: its whole timescale fitted
- * across one sheet, `"fitted"`, or at the zoom it shows at, carrying on over
- * as many sheets as it takes, `"asShown"`.
+ * How a schedule's Gantt, or its resources' hours of work, is spread over the
+ * paper: its whole timescale fitted across one sheet, `"fitted"`, or at the
+ * zoom it shows at, carrying on over as many sheets as it takes, `"asShown"`.
+ * Fitted, hours of work are counted in the finest units whose numbers fit.
  */
 export type PrintTimescale = "fitted" | "asShown";
 
@@ -36,7 +38,7 @@ export interface PrintSetup {
     /** The size of the paper a schedule prints on, on its side. Opens at
      *  `"letter"` or `"a4"`, by the browser's language. */
     paper?: PrintPaper;
-    /** How a schedule's Gantt is spread over the paper. Opens at `"fitted"`. */
+    /** How a schedule's timescale is spread over the paper. Opens at `"fitted"`. */
     timescale?: PrintTimescale;
 }
 

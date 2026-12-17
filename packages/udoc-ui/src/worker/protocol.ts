@@ -1693,9 +1693,9 @@ export interface SlideLayoutIdRequest {
 }
 
 /**
- * Zoom a schedule's Gantt to `dayWidth` points a day — its timescale, not the
- * view's zoom — laying the Gantt out again, and scroll `viewer`, which shows
- * it, so the date `x` CSS px across it stays there. Nothing for any other
+ * Zoom a schedule's timescale to `dayWidth` points a day — not the view's zoom —
+ * laying what is under it out again, and scroll `viewer`, which shows it, so
+ * the date `x` CSS px across it stays there. Nothing for any other
  * document; the next opens at the engine's default. Fire-and-forget.
  */
 export interface SetDayWidthRequest {
@@ -1803,7 +1803,7 @@ export interface SetProjectBaselineRequest {
 
 /**
  * Select a schedule's rows between two points (CSS px) of `viewer`, the
- * table's pane or the Gantt's: a click passes one point twice. With `extend`
+ * table's pane or the one beside it: a click passes one point twice. With `extend`
  * (Shift) the selection keeps its anchor and only its focus moves. Presence
  * only, like {@link SelectCellsRequest}; `dragging` marks a step of a drag,
  * as there.
