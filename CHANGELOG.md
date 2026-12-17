@@ -6,6 +6,28 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Added
+
+- A Word document and a presentation show their equations, inline or on lines of
+  their own: fractions, roots, scripts, sums and integrals, brackets, matrices and
+  aligned rows, laid out as Word and PowerPoint do. They were left blank. An
+  equation is selected, copied and deleted whole. Where Cambria Math is missing,
+  they are set in STIX Two Math, which comes with the engine's other fonts.
+- A document that names a font Google Fonts has added since October 2026, such as
+  Redaction, shows in it.
+
+#### Changed
+
+- On a `@docmentis/udoc-wasm` session, `project.toggleRow` takes the viewer first,
+  as `project.collapseSelectedRows` does.
+
+#### Fixed
+
+- A Word document or a presentation saved after an edit keeps its equations. A
+  Word document lost all of them, and a presentation those on the slides edited.
+
 ### udoc-viewer and udoc-editor
 
 #### Added
