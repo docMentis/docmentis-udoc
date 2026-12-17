@@ -5,7 +5,7 @@
 import { basename, extname } from "node:path";
 import { parseArgs } from "node:util";
 
-import { PAPERS, PRINT_LAYOUTS, VIEWS, savedFormat } from "@docmentis/udoc-node/internal";
+import { PAPERS, PRINT_VIEWS, savedFormat } from "@docmentis/udoc-node/internal";
 import type { ExportFormat, ExportOptions, FileFormat } from "@docmentis/udoc-node";
 
 export const USAGE = `Usage: udoc render <input> [--page <n>] [--scale <s>] [--out <file.png|file.svg>]
@@ -37,18 +37,16 @@ Options (export):
       --sheets <n,…>
                     the sheets of a workbook to print, counting from 1, as 1,3
                     (default every sheet); any other document ignores it
-      --layout <pages>
-                    what of a presentation prints: slides, or notes-pages, each
-                    slide with its notes (default slides); any other document
+      --view <view>
+                    what prints: of a presentation, normal, its slides, or
+                    notes-page, each slide with its notes (default normal); of a
+                    project schedule, task, its tasks beside their Gantt chart,
+                    or resource, its resources (default task); any other document
                     ignores it
       --paper <size>
                     the paper a project schedule prints on, on its side:
                     letter, tabloid, a4 or a3 (default letter); any other
                     document ignores it
-      --view <view>
-                    what of a project schedule prints: task, its tasks beside
-                    their Gantt chart, or resource, its resources (default
-                    task); any other document ignores it
 
 Options (save):
   -o, --out <file>  where to write it; its extension names the format
@@ -144,9 +142,8 @@ export function parseInvocation(argv: readonly string[]): Invocation {
                 scale: { type: "string", short: "s" },
                 out: { type: "string", short: "o" },
                 sheets: { type: "string" },
-                layout: { type: "string" },
-                paper: { type: "string" },
                 view: { type: "string" },
+                paper: { type: "string" },
                 password: { type: "string" },
                 delimiter: { type: "string" },
                 help: { type: "boolean", short: "h" },
@@ -162,8 +159,8 @@ export function parseInvocation(argv: readonly string[]): Invocation {
 
     const [command, ...operands] = positionals;
     const password = values.password !== undefined ? { password: values.password } : {};
-    if (command !== "export" && (values.sheets ?? values.layout ?? values.paper ?? values.view) !== undefined) {
-        throw new UsageError("--sheets, --layout, --paper and --view are for export");
+    if (command !== "export" && (values.sheets ?? values.view ?? values.paper) !== undefined) {
+        throw new UsageError("--sheets, --view and --paper are for export");
     }
     const { delimiter } = values;
     /** `--delimiter` for `input`, which takes one only as a CSV. */
@@ -211,9 +208,8 @@ export function parseInvocation(argv: readonly string[]): Invocation {
                 format: "pdf",
                 options: {
                     ...(values.sheets !== undefined ? { sheets: sheetsOf(values.sheets) } : {}),
-                    ...(values.layout !== undefined ? { layout: layoutOf(values.layout) } : {}),
-                    ...(values.paper !== undefined ? { paper: paperOf(values.paper) } : {}),
                     ...(values.view !== undefined ? { view: viewOf(values.view) } : {}),
+                    ...(values.paper !== undefined ? { paper: paperOf(values.paper) } : {}),
                 },
                 ...password,
                 ...inputDelimiter(input),
@@ -285,16 +281,14 @@ function sheetsOf(value: string): number[] {
     return value.split(",").map((sheet) => Number(sheet) - 1);
 }
 
-/** The print layout `--layout` names, its words joined by a dash as options' are. */
-function layoutOf(value: string): NonNullable<ExportOptions["layout"]> {
-    const named = (layout: string) => layout.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-    const layout = PRINT_LAYOUTS.find((known) => named(known) === value.toLowerCase());
-    if (layout === undefined) {
-        throw new UsageError(
-            `--layout takes one of ${PRINT_LAYOUTS.map(named).join(", ")}, got ${JSON.stringify(value)}`,
-        );
+/** The view `--view` names, its words joined by a dash as options' are. */
+function viewOf(value: string): NonNullable<ExportOptions["view"]> {
+    const named = (view: string) => view.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    const view = PRINT_VIEWS.find((known) => named(known) === value.toLowerCase());
+    if (view === undefined) {
+        throw new UsageError(`--view takes one of ${PRINT_VIEWS.map(named).join(", ")}, got ${JSON.stringify(value)}`);
     }
-    return layout;
+    return view;
 }
 
 function paperOf(value: string): NonNullable<ExportOptions["paper"]> {
@@ -303,14 +297,6 @@ function paperOf(value: string): NonNullable<ExportOptions["paper"]> {
         throw new UsageError(`--paper takes one of ${PAPERS.join(", ")}, got ${JSON.stringify(value)}`);
     }
     return paper;
-}
-
-function viewOf(value: string): NonNullable<ExportOptions["view"]> {
-    const view = VIEWS.find((known) => known === value.toLowerCase());
-    if (view === undefined) {
-        throw new UsageError(`--view takes one of ${VIEWS.join(", ")}, got ${JSON.stringify(value)}`);
-    }
-    return view;
 }
 
 function saveFormatOf(out: string): FileFormat | "udoc" {

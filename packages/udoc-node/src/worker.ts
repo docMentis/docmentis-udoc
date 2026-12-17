@@ -19,13 +19,20 @@ import {
     officeCompatibleFontsAt,
     startSession,
 } from "@docmentis/udoc-wasm";
-import type { FontRequest, UDocType, UrlFont, WasmSession } from "@docmentis/udoc-wasm";
+import type {
+    ExportOptions as EngineExportOptions,
+    FontRequest,
+    ProjectView,
+    UDocType,
+    UrlFont,
+    WasmSession,
+} from "@docmentis/udoc-wasm";
 import { callTool, listTools, ToolError } from "@docmentis/udoc-tools";
 import { addFormatWasmFor, formatWasmUrl } from "@docmentis/udoc-wasm/format-wasm";
 import { bundledFontUrls, bundledFormatWasmUrls, bundledGeographyUrl } from "@docmentis/udoc-wasm/meta-url";
 
 import { blockingFetch } from "./blocking-fetch.js";
-import { tablePlaneOf, VIEWS } from "./paper.js";
+import { deckLayoutOf, PROJECT_VIEWS, tablePlaneOf } from "./paper.js";
 import type {
     FileAnswer,
     FileRequest,
@@ -173,25 +180,25 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 return { id, ok: true, result: opened().saveToPackage({ version: request.version ?? null }) };
             case "exportToBytes": {
                 const s = opened();
-                const { sheets, layout = "slides", paper = "letter", view } = request.options ?? {};
+                const { sheets, view, paper = "letter" } = request.options ?? {};
+                const options: EngineExportOptions = sheets ? { sheets: [...sheets] } : {};
+                let plane = s.currentPlane(VIEWER);
                 const docType = s.docType();
-                if (docType === "presentation") s.presentation.setPrintSetup({ layout });
-                else if (docType === "project") s.project.setPrintSetup({ paper, timescale: "fitted" });
-                // What prints is the view shown, so the one named shows
-                // meanwhile.
-                const shown = s.currentPlane(VIEWER);
-                if (docType === "project" && view) s.goToPlane(VIEWER, planeOfView(s, { docType, view }));
-                try {
-                    // The pages it prints on compose first, their fonts filled,
-                    // so none is drawn in the stand-in a font still on order is.
-                    // The export composes a workbook's sheets itself, whose fonts
-                    // may be new.
-                    await settled(s, () => s.printPageCount(s.currentPlane(VIEWER)));
-                    const options = sheets && { sheets: [...sheets] };
-                    return { id, ok: true, result: await settled(s, () => s.exportToBytes(request.format, options)) };
-                } finally {
-                    if (s.currentPlane(VIEWER) !== shown) s.goToPlane(VIEWER, shown);
+                if (docType === "presentation") {
+                    s.presentation.setPrintSetup({ layout: deckLayoutOf(view ?? "normal") });
+                } else if (docType === "project") {
+                    s.project.setPrintSetup({ paper, timescale: "fitted" });
+                    if (view) {
+                        plane = tablePlaneOf(view);
+                        options.view = view as ProjectView;
+                    }
                 }
+                // The pages it prints on compose first, their fonts filled, so
+                // none is drawn in the stand-in a font still on order is. The
+                // export composes a workbook's sheets itself, whose fonts may be
+                // new.
+                await settled(s, () => s.printPageCount(plane));
+                return { id, ok: true, result: await settled(s, () => s.exportToBytes(request.format, options)) };
             }
             case "setWatermarks":
                 // Its fonts are fetched as the export that needs them composes.
@@ -540,7 +547,7 @@ function planeOfView(s: WasmSession, asked: ViewAsked): number {
             // Each view's table, then the paper it prints on.
             const shown = s.currentPlane(VIEWER);
             const paper = s.printPlane(shown);
-            const { view = VIEWS.find((known) => s.printPlane(tablePlaneOf(known)) === paper)! } = asked;
+            const { view = PROJECT_VIEWS.find((known) => s.printPlane(tablePlaneOf(known)) === paper)! } = asked;
             const { layout = shown === paper ? "print" : "normal" } = asked;
             return layout === "print" ? s.printPlane(tablePlaneOf(view)) : tablePlaneOf(view);
         }

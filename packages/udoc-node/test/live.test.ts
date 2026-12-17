@@ -199,6 +199,7 @@ test(
             const calendar: string = "calendar";
             await refused(schedule.setProjectView(calendar as ProjectView));
             await refused(schedule.exportToBytes("pdf", { view: calendar as ProjectView }));
+            await refused(schedule.exportToBytes("pdf", { view: "notesPage" }));
         } finally {
             await schedule.close();
         }

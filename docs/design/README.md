@@ -39,8 +39,8 @@ the packages here call through — is documented with the engine, not here.
   that has the canvas to itself, and the View tab's Baseline, which keeps the dates in view as a baseline widens the timescale.
 - [UI Pages and Printing](ui-pages-and-printing.md) — which pages each
   call means: the page calls the plane on screen, `print` and a PDF the print
-  plane, with no option for a plane or a view; the one print setup a document has,
-  which picks a schedule's paper and whether a deck prints slides or notes pages;
+  plane; the view of a deck or a schedule a print names; the one print setup a
+  document has, which picks a schedule's paper;
   a worksheet's two planes, its grid and its paper; the pages Node hosts take,
   project's print layout and its two views, its tasks and its resources, and what
   a host notices (**built**); and a deck's handouts and project's other views

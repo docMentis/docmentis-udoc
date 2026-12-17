@@ -47,14 +47,17 @@ listed once, by package. Its major and minor version are those of the
   `"projectView:changed"` fires when it changes.
 - A deck can print its notes pages, each slide with its notes under it: the
   print dialog's Print Layout picks them or the slides.
+- `print()` and a PDF of `exportToBytes()` take the `view` to print, whichever is
+  on screen: a deck's slides, `"normal"`, or its notes pages, `"notesPage"`, and a
+  schedule's tasks, `"task"`, or its resources, `"resource"`. Without one, a deck
+  prints its slides and a schedule the view on screen.
 - `print()` and a PDF of `exportToBytes()` take the sheets of a workbook to
   print, `sheets`, by index: one, several, or every sheet when it's left out. The
   print dialog's Sheets picks the current sheet, as it opens, or all of them.
-- `setPrintSetup()` sets how the open document goes on paper: a deck's
-  `layout`, `"slides"` or `"notesPages"`, and a schedule's `paper` and
+- `setPrintSetup()` sets how a schedule goes on paper: its `paper` and
   `timescale`. `print()` and a PDF of `exportToBytes()` both follow it. A pick in
   the print dialog sets it too, and stays if the print is cancelled, so a PDF
-  exported next is laid out the same. Both calls also take `layout`, `paper` and
+  exported next is laid out the same. Both calls also take `paper` and
   `timescale`, for that print or PDF alone.
 
 #### Changed
@@ -102,8 +105,8 @@ listed once, by package. Its major and minor version are those of the
   from 1, or with `?sheets=0,2` on the server's `pages.pdf`. It holds every sheet
   otherwise, as before.
 - A PDF of a deck can hold its notes pages, each slide with its notes under it, in
-  place of its slides: `layout: "notesPages"`, `--layout notes-pages` or
-  `?layout=notesPages`.
+  place of its slides: `view: "notesPage"`, `--view notes-page` or
+  `?view=notesPage`.
 - A PDF of a schedule takes its paper: `paper`, `--paper` or `?paper=`. It can
   hold the schedule's resources in place of its tasks: `view: "resource"`,
   `--view resource` or `?view=resource`.

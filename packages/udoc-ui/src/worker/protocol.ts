@@ -2598,13 +2598,15 @@ export interface SaveToPackageRequest {
 
 /**
  * Export the open document as `format` — a rendering of the pages it prints on,
- * fixed and one-way: of a workbook, those of `sheets`, every sheet's by default.
- * Replies with the bytes (an `ArrayBuffer`).
+ * fixed and one-way: of a workbook, those of `sheets`, every sheet's by default,
+ * and of a schedule, those of `view`, by default the one it shows. Replies with
+ * the bytes (an `ArrayBuffer`).
  */
 export interface ExportToBytesRequest extends PrintedBy {
     type: "exportToBytes";
     format: ExportFormat;
     sheets?: readonly number[] | undefined;
+    view?: ProjectView | undefined;
 }
 
 /**
@@ -2766,22 +2768,23 @@ export interface MergeOpaquePartsRequest {
     data: ArrayBuffer;
 }
 
-/** How the open document prints, each field one doc type's. */
-export type PrintSetup = PresentationPrintSetup & ProjectPrintSetup;
-
 /**
  * Have the open document print as `setup` says, each field it leaves out as it
- * stands. A field of another doc type is kept and prints nothing. Replies with
- * the {@link PrintSetup} it prints by.
+ * stands. They are a schedule's: any other document keeps them and prints the
+ * same. Replies with the setup it prints by.
  */
 export interface SetPrintSetupRequest {
     type: "setPrintSetup";
-    setup: Partial<PrintSetup>;
+    setup: Partial<ProjectPrintSetup>;
 }
+
+/** How one request has the open document print, each field one doc type's. */
+export type PrintSetup = PresentationPrintSetup & ProjectPrintSetup;
 
 /** A request about the pages the open document prints on. */
 interface PrintedBy {
-    /** How it prints for this request alone, each field left out as it stands. */
+    /** How it prints for this request alone: each field left out as it stands,
+     *  but a deck's `layout`, its slides. */
     setup?: Partial<PrintSetup> | undefined;
 }
 

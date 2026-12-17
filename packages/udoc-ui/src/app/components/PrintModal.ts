@@ -1,9 +1,9 @@
 // The print dialog, opened from the toolbar menu's Print: which pages to print —
 // all, the current one, a from–to run, or a custom list like `1,3,5-8` — how
 // finely to render them, for a workbook whether its current sheet prints or all
-// of them, and the print setup: for a deck, whether its slides or its notes
-// pages print, and for a schedule, the size of the paper and how its timescale
-// is spread over it. A pick of the setup is the document's at once, and Cancel
+// of them, for a deck whether its slides or its notes pages do, and for a
+// schedule the print setup: the size of the paper and how its timescale is
+// spread over it. A pick of the setup is the document's at once, and Cancel
 // keeps it, as Excel's print settings do. Ported from the udoc-viewer's print
 // dialog.
 //
@@ -17,15 +17,7 @@ import { on } from "../../framework/index.js";
 import { trapFocus } from "../a11y.js";
 import { showsPage } from "../page-subset.js";
 import { ICON_CLEAR } from "../icons.js";
-import type {
-    Paper,
-    PrintLayout,
-    PrintOptions,
-    PrintPaper,
-    PrintQuality,
-    PrintSetup,
-    PrintTimescale,
-} from "../print.js";
+import type { Paper, PrintOptions, PrintPaper, PrintQuality, PrintSetup, PrintTimescale, PrintView } from "../print.js";
 import type { DocProfile } from "../profiles.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 
@@ -48,6 +40,9 @@ export interface PrintModalContext {
     /** Have the document print as a field chosen says; resolves with the paper
      *  it prints on then. */
     onSetup: (setup: PrintSetup) => Promise<Paper>;
+    /** The paper the view chosen prints on, or null for any document but a
+     *  deck, whose slides or notes pages the dialog offers to choose. */
+    onView: ((view: PrintView) => Promise<Paper>) | null;
     /** The paper the sheets chosen print on, or null for any document but a
      *  workbook, whose sheets the dialog offers to choose. */
     onSheets: ((sheets: PrintedSheets) => Promise<Paper>) | null;
@@ -71,10 +66,10 @@ const SHEETS: ReadonlyArray<{ value: PrintedSheets; label: MessageKey }> = [
     { value: "all", label: "print.allSheets" },
 ];
 
-/** What of a deck prints, as the select lists it. */
-const LAYOUTS: ReadonlyArray<{ value: PrintLayout; label: MessageKey }> = [
-    { value: "slides", label: "print.layoutSlides" },
-    { value: "notesPages", label: "print.layoutNotesPages" },
+/** The views of a deck that print, as the select lists them, in PowerPoint's words. */
+const DECK_VIEWS: ReadonlyArray<{ value: PrintView; label: MessageKey }> = [
+    { value: "normal", label: "print.layoutSlides" },
+    { value: "notesPage", label: "print.layoutNotesPages" },
 ];
 
 /** The paper choices, as the select and the View tab's Paper Size list them. */
@@ -284,11 +279,11 @@ export function createPrintModal(i18n: I18n) {
     }
     /** The section choosing each field of the print setup. */
     const setupSections: ReadonlyArray<[keyof PrintSetup, HTMLDivElement, HTMLSelectElement]> = [
-        ["layout", ...selectSection("print.layout", LAYOUTS)],
         ["paper", ...selectSection("print.paperSize", PAPERS)],
         ["timescale", ...selectSection("print.timescale", TIMESCALES)],
     ];
     const [sheetsLabel, sheetsSelect] = selectSection("print.sheets", SHEETS);
+    const [viewLabel, viewSelect] = selectSection("print.layout", DECK_VIEWS);
     const [qualityLabel, qualitySelect] = selectSection("print.quality", QUALITIES);
 
     const error = document.createElement("p");
@@ -308,7 +303,8 @@ export function createPrintModal(i18n: I18n) {
     printBtn.textContent = i18n.t("print.print");
     footer.append(cancelBtn, printBtn);
 
-    body.append(sheetsLabel, sheetsSelect, ...setupSections.flatMap(([, label, select]) => [label, select]));
+    body.append(sheetsLabel, sheetsSelect, viewLabel, viewSelect);
+    body.append(...setupSections.flatMap(([, label, select]) => [label, select]));
     body.append(pagesLabel, radioGroup, qualityLabel, qualitySelect, error);
     dialog.append(header, body, footer);
     el.append(backdrop, dialog);
@@ -400,6 +396,7 @@ export function createPrintModal(i18n: I18n) {
         const { onPrint } = ctx;
         const options: PrintOptions = { quality: qualitySelect.value as PrintQuality };
         if (pages !== undefined) options.pages = pages;
+        if (ctx.onView) options.view = viewSelect.value as PrintView;
         close();
         onPrint(options, paper);
     }
@@ -437,6 +434,7 @@ export function createPrintModal(i18n: I18n) {
         "change",
         () => void offerAgain((context) => context.onSheets!(sheetsSelect.value as PrintedSheets)),
     );
+    on(viewSelect, "change", () => void offerAgain((context) => context.onView!(viewSelect.value as PrintView)));
     on(printBtn, "click", print);
     on(cancelBtn, "click", () => close());
     on(closeBtn, "click", () => close());
@@ -464,6 +462,8 @@ export function createPrintModal(i18n: I18n) {
         }
         sheetsLabel.style.display = sheetsSelect.style.display = context.onSheets ? "" : "none";
         sheetsSelect.value = "current";
+        viewLabel.style.display = viewSelect.style.display = context.onView ? "" : "none";
+        viewSelect.value = "normal";
         printBtn.disabled = false;
         customInput.value = "";
         qualitySelect.value = "standard";

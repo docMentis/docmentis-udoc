@@ -32,12 +32,12 @@ export type { AnnotationPatch } from "./app/annotation-patch.js";
 export type { LocalCollaborationServiceOptions } from "./worker/LocalCollaborationService.js";
 export type {
     ExportOptions,
-    PrintLayout,
     PrintOptions,
     PrintPaper,
     PrintQuality,
     PrintSetup,
     PrintTimescale,
+    PrintView,
 } from "./app/print.js";
 export type { RemoteCheckpointResponse } from "./app/remote.js";
 export type {

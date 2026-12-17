@@ -1403,7 +1403,7 @@ export const initialState: UIState = {
     projectDateFormat: DEFAULT_DATE_FORMAT,
     projectDurationUnit: null,
     projectCostFormat: "asSaved",
-    printSetup: { layout: "slides", paper: "letter", timescale: "fitted" },
+    printSetup: { paper: "letter", timescale: "fitted" },
     planeColors: [],
     planeChartsheets: [],
     planeVisibility: [],

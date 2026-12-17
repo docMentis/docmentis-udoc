@@ -57,6 +57,7 @@ import type {
     ProjectRowId,
     ProjectBaselineChoice,
     ProjectColumnChoice,
+    ProjectPrintSetup,
     ProjectView,
     ProjectBaselineSource,
     ProjectRowMove,
@@ -2334,9 +2335,9 @@ export class WorkerClient {
      */
     async exportToBytes(
         format: ExportFormat,
-        { sheets, ...setup }: Partial<PrintSetup> & { sheets?: readonly number[] } = {},
+        { sheets, view, ...setup }: Partial<PrintSetup> & { sheets?: readonly number[]; view?: ProjectView } = {},
     ): Promise<Uint8Array> {
-        const buffer = (await this.#send({ type: "exportToBytes", format, sheets, setup })) as ArrayBuffer;
+        const buffer = (await this.#send({ type: "exportToBytes", format, sheets, view, setup })) as ArrayBuffer;
         return new Uint8Array(buffer);
     }
 
@@ -2562,8 +2563,8 @@ export class WorkerClient {
      * it stands, so `{}` changes nothing. Resolves with what it prints by;
      * rejects for a value the engine doesn't know, changing nothing.
      */
-    async setPrintSetup(setup: Partial<PrintSetup>): Promise<PrintSetup> {
-        return (await this.#send({ type: "setPrintSetup", setup })) as PrintSetup;
+    async setPrintSetup(setup: Partial<ProjectPrintSetup>): Promise<ProjectPrintSetup> {
+        return (await this.#send({ type: "setPrintSetup", setup })) as ProjectPrintSetup;
     }
 
     /** The plane whose pages print what `plane` shows, by `setup` over what

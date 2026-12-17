@@ -3,11 +3,18 @@
 // as vectors, or the pages rendered to images, one per sheet — and its window
 // is asked to print.
 
+import type { ProjectView } from "@docmentis/udoc-wasm";
+
 /** How finely a printed page is rendered: 150, 300 or 600 DPI. */
 export type PrintQuality = "draft" | "standard" | "high";
 
-/** What of a deck goes on paper: its slides, one to a page, or each one's notes page. */
-export type PrintLayout = "slides" | "notesPages";
+/**
+ * A view to print, named as the call that shows it names it: a deck's slides,
+ * `"normal"`, or each one's notes page, `"notesPage"`, as `setPresentationView`
+ * does; or a schedule's tasks beside their Gantt, `"task"`, or its resources,
+ * `"resource"`, as `setProjectView` does.
+ */
+export type PrintView = "normal" | "notesPage" | ProjectView;
 
 /**
  * How a schedule's Gantt is spread over the paper: its whole timescale fitted
@@ -21,13 +28,11 @@ export type PrintPaper = "letter" | "tabloid" | "a4" | "a3";
 
 /**
  * How a document goes on paper, where that is the reader's pick and not in its
- * file: the open document's, or one print's or export's. Every field is one doc
- * type's, and any other document ignores it; each says what a document opens
+ * file: the open document's, or one print's or export's. Every field is a
+ * schedule's, and any other document ignores it; each says what a document opens
  * with.
  */
 export interface PrintSetup {
-    /** What of a deck prints. Opens at `"slides"`. */
-    layout?: PrintLayout;
     /** The size of the paper a schedule prints on, on its side. Opens at
      *  `"letter"` or `"a4"`, by the browser's language. */
     paper?: PrintPaper;
@@ -45,6 +50,10 @@ export interface ExportOptions extends PrintSetup {
      *  printed. Default every sheet, the hidden ones too. Any other document
      *  ignores it. */
     sheets?: readonly number[];
+    /** The view of a deck or a schedule to print, whichever is on screen. Default
+     *  a deck's slides, `"normal"`, and a schedule's view on screen. Any other
+     *  document ignores it. */
+    view?: PrintView;
 }
 
 /** Options for `print`: those of an export, for that print alone, the pages and

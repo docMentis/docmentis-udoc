@@ -317,21 +317,22 @@ async function paper(Class, label) {
         expect(pageCount > 1 && printed === pageCount, `printed ${printed} pages, of the PDF's ${pageCount}`);
         expect(ui.wordprocessingView === "pageless", `the view is ${ui.wordprocessingView}`);
     });
-    await check(`${label} paper: a deck prints what its print setup says, and renders what shows`, async () => {
+    await check(`${label} paper: a deck prints its slides or the view named, and renders what shows`, async () => {
         await ui.open(await read(PAGED[2].path), { filename: "deck.pptx" });
         expect(!(await pdf()).portrait, "the slides exported portrait");
-        await ui.setPrintSetup({ layout: "notesPages" });
-        const notes = await pdf();
+        const notes = await pdf({ view: "notesPage" });
         expect(notes.portrait && notes.pageCount === ui.pageCount, `exported ${JSON.stringify(notes)}`);
         expect(!portrait(await ui.renderPage(0)), "the slide shown rendered portrait");
+        expect(!(await pdf()).portrait, "one export's view was kept for the next");
         await ui.setPresentationView("notesPage");
         expect(portrait(await ui.renderPage(0)), "the notes page shown rendered landscape");
-        await rejectsWith(ui.setPrintSetup({ layout: "posters" }), "invalidRequest");
-        expect((await pdf()).portrait, "a value refused changed the setup");
-        expect(!(await pdf({ layout: "slides" })).portrait, "the PDF didn't take its own layout");
-        await rejectsWith(ui.exportToBytes("pdf", { layout: "posters" }), "invalidRequest");
-        expect((await print({ layout: "slides" })) === ui.pageCount, "printed other pages than the slides");
-        expect((await pdf()).portrait, "one export's layout changed the setup");
+        expect(!(await pdf()).portrait, "with its notes pages shown, a deck's PDF isn't its slides");
+        expect(!(await pdf({ view: "normal" })).portrait, "the slides named exported portrait");
+        expect((await print({ view: "notesPage" })) === ui.pageCount, "printed other pages than the notes pages");
+        for (const view of ["slideMaster", "resource"]) {
+            await rejectsWith(ui.exportToBytes("pdf", { view }), "invalidRequest");
+            await rejectsWith(ui.print({ view }), "invalidRequest");
+        }
     });
     await check(`${label} paper: a worksheet's Page Layout view shows the pages it prints on`, async () => {
         const changes = [];
@@ -430,6 +431,7 @@ async function paper(Class, label) {
         expect(found === 1 && tasks.found === 0, `found ${found} among resources, ${tasks.found} among tasks`);
         const resources = (await pdf()).pageCount;
         expect(resources < tasks.pageCount, `${resources} pages of resources, ${tasks.pageCount} of tasks`);
+        expect((await pdf({ view: "task" })).pageCount === tasks.pageCount, "the PDF isn't of the tasks");
         await ui.setProjectLayout("print");
         expect(ui.projectView === "resource", `on paper the view is ${ui.projectView}`);
         expect(ui.pageCount === resources, `shows ${ui.pageCount} pages, where the PDF has ${resources}`);
@@ -437,6 +439,12 @@ async function paper(Class, label) {
         await ui.setProjectView("task");
         expect(ui.projectLayout === "print", `back on the tasks the layout is ${ui.projectLayout}`);
         expect(ui.pageCount === tasks.pageCount, `shows ${ui.pageCount} pages, where the PDF has ${tasks.pageCount}`);
+        // The other view prints without showing, so the reader stays put.
+        ui.goToPage(1);
+        expect((await pdf({ view: "resource" })).pageCount === resources, "the PDF isn't of the view named");
+        expect((await print({ view: "resource" })) === resources, "the print isn't of the view named");
+        expect(ui.currentPage === 1, `a view printed moved the reader to page ${ui.currentPage}`);
+        await rejectsWith(ui.exportToBytes("pdf", { view: "notesPage" }), "invalidRequest");
         expect(changes.join() === "resource,task", `changed to ${changes}`);
     });
     ui.destroy();

@@ -71,6 +71,7 @@ import type {
     PageImage,
     SlideBindingRange,
     PresentationPlaneKind,
+    ProjectPrintSetup,
     RevisionDisplay,
     SheetState,
     SlideMasterSummary,
@@ -193,8 +194,8 @@ const viewers: ViewerHost[] = [viewerHost(null)];
 /** Whether the host asked for formatting marks, which a viewer added later
  *  takes too. */
 let formattingMarks = false;
-/** How the open document prints, which the host sets as each opens. */
-let printSetup: PrintSetup = { layout: "slides", paper: "letter", timescale: "fitted" };
+/** How a schedule prints, which the host sets as each document opens. */
+let printSetup: ProjectPrintSetup = { paper: "letter", timescale: "fitted" };
 
 /**
  * Whether viewer `v` paints: the session's own always — a frame with no
@@ -1491,25 +1492,28 @@ function scheduleLaidOutAgain(s: WasmSession): void {
 
 /** Have `s` print by `setup`, each field it leaves out as {@link printSetup} has
  *  it, and answer with them all. */
-function printBy(s: WasmSession, { layout, paper, timescale }: Partial<PrintSetup>): PrintSetup {
-    const setup: PrintSetup = {
-        layout: layout ?? printSetup.layout,
+function printBy(s: WasmSession, { paper, timescale }: Partial<ProjectPrintSetup>): ProjectPrintSetup {
+    const setup: ProjectPrintSetup = {
         paper: paper ?? printSetup.paper,
         timescale: timescale ?? printSetup.timescale,
     };
-    const docType = s.docType();
-    if (docType === "presentation") s.presentation.setPrintSetup(setup);
-    else if (docType === "project") {
+    if (s.docType() === "project") {
         s.project.setPrintSetup(setup);
         scheduleLaidOutAgain(s);
     }
     return setup;
 }
 
-/** Run `job`, one request's, with `s` printing by `setup`, and back by
- *  {@link printSetup} after, before anything paints. */
-function printingBy<T>(s: WasmSession, setup: Partial<PrintSetup> = {}, job: (s: WasmSession) => T): T {
-    if ((setup.layout ?? setup.paper ?? setup.timescale) === undefined) return job(s);
+/** Run `job`, one request's, with `s` printing by `setup`, and a schedule back by
+ *  {@link printSetup} after, before anything paints. A deck's `layout` stays: each
+ *  request sets its own, and nothing else reads it. */
+function printingBy<T>(
+    s: WasmSession,
+    { layout = "slides", ...setup }: Partial<PrintSetup> = {},
+    job: (s: WasmSession) => T,
+): T {
+    if (s.docType() === "presentation") s.presentation.setPrintSetup({ layout });
+    if ((setup.paper ?? setup.timescale) === undefined) return job(s);
     printBy(s, setup);
     try {
         return job(s);
@@ -3552,7 +3556,8 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "exportToBytes": {
                 if (!session) throw new Error("engine worker: exportToBytes before open");
-                const options = msg.sheets && { sheets: [...msg.sheets] };
+                const { sheets, view } = msg;
+                const options = { ...(sheets && { sheets: [...sheets] }), ...(view && { view }) };
                 const bytes = printingBy(session, msg.setup, (s) => s.exportToBytes(msg.format, options));
                 const buffer = bytes.slice().buffer;
                 reply(id, buffer, undefined, [buffer]);

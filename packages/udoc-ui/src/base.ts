@@ -1598,18 +1598,19 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * showing only some of its pages ({@link setPageSubset}) prints those,
      * and every page means every page shown.
      *
-     * It prints the pages the document goes on paper as, whichever view shows
-     * it, and `options.pages` counts those: a Word document's pages, a deck's
-     * slides or its notes pages, a schedule's sheets of paper, of the view it
-     * shows, its tasks' beside their Gantt, with the columns, rows, formats and
-     * baseline they show, and for a workbook, the pages each sheet's Page Layout
-     * view shows. `options.sheets` names its sheets, every one by default,
-     * whichever is on screen: `print({ sheets: [viewer.currentSheet] })` prints
-     * the one that is, as the dialog opens on. What isn't in the file, such as
-     * whether a deck's slides or its notes pages print, `options` picks for this
-     * print alone, over what {@link setPrintSetup} set:
-     * `print({ layout: "notesPages" })`. The fonts the document names are fetched
-     * first, so none is drawn in a stand-in.
+     * It prints the pages the document goes on paper as, and `options.pages`
+     * counts those: a Word document's pages, a deck's slides, the sheets of paper
+     * of the view a schedule shows, its tasks' beside their Gantt, with the
+     * columns, rows, formats and baseline they show, and for a workbook, the
+     * pages each sheet's Page Layout view shows. `options.sheets` names its
+     * sheets, every one by default, whichever is on screen:
+     * `print({ sheets: [viewer.currentSheet] })` prints the one that is, as the
+     * dialog opens on. `options.view` names the view of a deck or a schedule to
+     * print, whichever is on screen: `print({ view: "notesPage" })` prints a
+     * deck's notes pages. The paper a schedule prints on is as
+     * {@link setPrintSetup} set it, but for what `options` picks for this print
+     * alone. The fonts the document names are fetched first, so none is drawn in
+     * a stand-in.
      *
      * Every page of a PDF at `"standard"` quality prints as the PDF itself,
      * saved as {@link download} saves it, through the browser's own viewer —
@@ -1618,18 +1619,17 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * one sheet each, with input held while they render — Cancel there
      * stops the print. The print job is named after the file {@link open} was
      * given. Rejects with no document open, one without pages, a sheet or a page
-     * there isn't, a page the document doesn't show, or a value its doc type
-     * doesn't know.
+     * there isn't, a page the document doesn't show, or a view or another value
+     * its doc type doesn't know.
      */
     print(options?: PrintOptions): Promise<void> {
         return this.shell.print(options);
     }
 
     /**
-     * Have the open document go on paper as `setup` says: whether a deck prints
-     * its slides or its notes pages, and the paper a schedule prints on, with how
-     * its Gantt is spread over it. A field left out stays as it is, and one of
-     * another doc type does nothing.
+     * Have the open document go on paper as `setup` says: the paper a schedule
+     * prints on, and how its Gantt is spread over it. A field left out stays as it
+     * is, and no other document has any.
      *
      * {@link print} and a PDF of {@link exportToBytes} go by it, but for what
      * their own options pick. A pick in the print dialog sets it as this does,
@@ -1668,12 +1668,13 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * Export the open document as `format`, `"pdf"` — a rendering of it as the
      * document now stands, fixed and one-way, unlike {@link saveToBytes}, whose
      * bytes reopen as the same document. Its pages are those {@link print}
-     * prints, as `options` picks them for this export alone, over what
-     * {@link setPrintSetup} set: of a workbook, those of the sheets
-     * `options.sheets` names, every one by default, and of a schedule, those of
-     * the view it shows. Every page is composed first, and the fonts it names
+     * prints, on the paper {@link setPrintSetup} set, but for what `options`
+     * picks for this export alone: of a workbook, those of the sheets
+     * `options.sheets` names, every one by default; and those of the view
+     * `options.view` names, by default a deck's slides and a schedule's view on
+     * screen. Every page is composed first, and the fonts it names
      * fetched, so none is drawn in a stand-in. Rejects with no document open, a
-     * sheet there isn't, or a value its doc type doesn't know.
+     * sheet there isn't, or a view or another value its doc type doesn't know.
      */
     exportToBytes(format: ExportFormat, options?: ExportOptions): Promise<Uint8Array> {
         return this.shell.exportToBytes(format, options);

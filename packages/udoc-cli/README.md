@@ -72,19 +72,18 @@ udoc --help
 
 Each command reads one document and writes at most one file.
 
-| Option               | For                               | Meaning                                                                                                                                                                    |
-| -------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-o`, `--out <file>` | `export`, `render`, `save`        | Where to write. Its extension names the format. Required for `export` and `save`; `render` writes `<input-name>_page_<n>.png` without it. An existing file is overwritten. |
-| `-p`, `--page <n>`   | `render`                          | The page to render, counting from 1. Default 1.                                                                                                                            |
-| `-s`, `--scale <s>`  | `render`, to a PNG                | Output pixels per point: 1 is 72 DPI, 2 is 144 DPI. Default 1.                                                                                                             |
-| `--sheets <n,…>`     | A workbook, with `export`         | The sheets to print, counting from 1, as `1,3`. Default every sheet.                                                                                                       |
-| `--layout <pages>`   | A presentation, with `export`     | What prints: `slides`, or `notes-pages`, each slide with its notes under it. Default `slides`.                                                                             |
-| `--paper <size>`     | A project schedule, with `export` | The paper it prints on: `letter`, `tabloid`, `a4` or `a3`. Default `letter`.                                                                                               |
-| `--view <view>`      | A project schedule, with `export` | What prints: `task`, its tasks beside their Gantt chart, or `resource`, its resources. Default `task`.                                                                     |
-| `--password <p>`     | Every command                     | The password of a protected Word, PowerPoint, Excel or OpenDocument file, or a protected PDF's user or owner password.                                                     |
-| `--delimiter <c>`    | A `.csv`, in or out               | The character a CSV's fields are split by: the input's, which is otherwise detected, and for `save` to a `.csv`, the one written.                                          |
-| `-h`, `--help`       |                                   | Print the command and option reference.                                                                                                                                    |
-| `--version`          |                                   | Print the CLI's version.                                                                                                                                                   |
+| Option               | For                                                 | Meaning                                                                                                                                                                                                                               |
+| -------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o`, `--out <file>` | `export`, `render`, `save`                          | Where to write. Its extension names the format. Required for `export` and `save`; `render` writes `<input-name>_page_<n>.png` without it. An existing file is overwritten.                                                            |
+| `-p`, `--page <n>`   | `render`                                            | The page to render, counting from 1. Default 1.                                                                                                                                                                                       |
+| `-s`, `--scale <s>`  | `render`, to a PNG                                  | Output pixels per point: 1 is 72 DPI, 2 is 144 DPI. Default 1.                                                                                                                                                                        |
+| `--sheets <n,…>`     | A workbook, with `export`                           | The sheets to print, counting from 1, as `1,3`. Default every sheet.                                                                                                                                                                  |
+| `--view <view>`      | A presentation or a project schedule, with `export` | What prints. Of a presentation, `normal`, its slides, or `notes-page`, each slide with its notes under it; default `normal`. Of a schedule, `task`, its tasks beside their Gantt chart, or `resource`, its resources; default `task`. |
+| `--paper <size>`     | A project schedule, with `export`                   | The paper it prints on: `letter`, `tabloid`, `a4` or `a3`. Default `letter`.                                                                                                                                                          |
+| `--password <p>`     | Every command                                       | The password of a protected Word, PowerPoint, Excel or OpenDocument file, or a protected PDF's user or owner password.                                                                                                                |
+| `--delimiter <c>`    | A `.csv`, in or out                                 | The character a CSV's fields are split by: the input's, which is otherwise detected, and for `save` to a `.csv`, the one written.                                                                                                     |
+| `-h`, `--help`       |                                                     | Print the command and option reference.                                                                                                                                                                                               |
+| `--version`          |                                                     | Print the CLI's version.                                                                                                                                                                                                              |
 
 ### Output and exit status
 
@@ -109,10 +108,10 @@ A workbook or CSV prints every worksheet on paper, as Excel's Page Layout view l
 udoc export workbook.xlsx --sheets 1,3 --out workbook.pdf
 ```
 
-A presentation exports its slides, or with `--layout notes-pages` a page for each slide with its notes under it.
+A presentation exports its slides, or with `--view notes-page` a page for each slide with its notes under it.
 
 ```sh
-udoc export slides.pptx --layout notes-pages --out notes.pdf
+udoc export slides.pptx --view notes-page --out notes.pdf
 ```
 
 A project schedule (MPP, XER, or Microsoft Project or Primavera P6 XML) prints its task table beside its Gantt chart on landscape pages, with the whole timescale fitted to one page wide. The paper is US Letter, or what `--paper` names: `letter`, `tabloid`, `a4` or `a3`. With `--view resource`, it prints the schedule's resources instead.

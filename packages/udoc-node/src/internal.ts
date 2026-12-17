@@ -8,6 +8,6 @@ export type { EnvironmentOptions } from "./environment.js";
 // The formats a path's extension names, which udoc-cli and udoc-mcp open and
 // save files by.
 export { savedFormat, signaturelessFormat } from "./format.js";
-// What of a deck prints, and the sizes of paper and the views a schedule prints,
-// which udoc-cli and udoc-server take one of by name.
-export { PAPERS, PRINT_LAYOUTS, VIEWS } from "./paper.js";
+// The views an export prints, and the sizes of paper, which udoc-cli and
+// udoc-server take one of by name.
+export { PAPERS, PRINT_VIEWS } from "./paper.js";

@@ -515,11 +515,12 @@ export class UDocSession {
     /**
      * Export the document as `format`, `"pdf"` — a rendering of the pages it
      * prints on, fixed and one-way: a deck's slides, or its notes pages with
-     * `layout: "notesPages"`; the sheets of a workbook that `sheets` names, every
+     * `view: "notesPage"`; the sheets of a workbook that `sheets` names, every
      * one by default, a worksheet on paper as Excel's Page Layout view lays it
      * out; and a schedule's tasks beside their Gantt, or its resources, on the
-     * `paper` named. Of these, the view shown picks only which of a schedule's
-     * prints, unless `view` names it. Rejects for a sheet or a view there isn't.
+     * `paper` named, as its `view` says, or if absent the view shown. No other
+     * document's PDF goes by the view shown. Rejects for a sheet or a view there
+     * isn't.
      */
     exportToBytes(format: ExportFormat, options?: ExportOptions): Promise<Uint8Array> {
         return this.#call((id) => ({ id, type: "exportToBytes", format, options }));

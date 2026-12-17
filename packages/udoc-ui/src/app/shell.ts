@@ -125,6 +125,7 @@ import {
     planeOfSheetView,
     planeOfView,
     planeOfWordprocessingView,
+    isProjectView,
     planeOfProjectView,
     projectLayoutOf,
     projectViewOf,
@@ -4593,13 +4594,14 @@ export function mountUIShell(
 
     async function exportToBytes(format: ExportFormat, options?: ExportOptions): Promise<Uint8Array> {
         if (store.getState().status !== "ready") throw new Error("exportToBytes: there is no open document to export");
+        const printed = printedBy("exportToBytes", options);
         // What shows composes first, a batch at a time, with most of the
         // fonts; then the export itself, which composes whatever else it
         // draws, again if that put more on order.
         await composeSettled(composeAll);
         let bytes!: Uint8Array;
         await composeSettled(async () => {
-            bytes = await client.exportToBytes(format, options);
+            bytes = await client.exportToBytes(format, printed);
         });
         return bytes;
     }
@@ -4630,6 +4632,23 @@ export function mountUIShell(
         store.dispatch({ type: "SET_PRINT_SETUP", setup: await client.setPrintSetup(setup) });
     }
 
+    /**
+     * `options`, `call`'s, as the engine takes them: a deck prints the view named
+     * by its print layout, and a schedule's is named as it is. Throws for a view
+     * the open document has no print of.
+     */
+    function printedBy(
+        call: string,
+        { view, ...options }: ExportOptions = {},
+    ): NonNullable<Parameters<typeof client.exportToBytes>[1]> {
+        const { docType } = store.getState();
+        if (view === undefined || (docType !== "presentation" && docType !== "project")) return options;
+        if (docType === "project" && isProjectView(view)) return { ...options, view };
+        if (docType === "presentation" && view === "normal") return { ...options, layout: "slides" };
+        if (docType === "presentation" && view === "notesPage") return { ...options, layout: "notesPages" };
+        throw new UDocError("invalidRequest", `${call}: the open document doesn't print a view "${String(view)}"`);
+    }
+
     const printListeners = new Set<(pageCount: number) => void>();
     function onPrint(listener: (pageCount: number) => void): () => void {
         printListeners.add(listener);
@@ -4643,23 +4662,25 @@ export function mountUIShell(
      * sheet's, which is cut without composing it whole.
      */
     async function printPaper(options: ExportOptions = {}): Promise<Paper> {
+        const by = printedBy("print", options);
         const state = store.getState();
         const { docType, currentPlane: shown, sheetPlanes, planeKinds } = state;
         // A sheet's index is its grid's plane, and any other document prints the
-        // same from each of its planes.
-        const planes = docType === "spreadsheet" ? new Set(options.sheets ?? sheetPlanes.keys()) : [shown];
+        // same from each plane of a view.
+        const viewed = by.view ? planeOfProjectView(by.view, "normal") : shown;
+        const planes = docType === "spreadsheet" ? new Set(options.sheets ?? sheetPlanes.keys()) : [viewed];
         for (const sheet of docType === "spreadsheet" ? planes : []) {
             if (!(sheet in sheetPlanes)) {
                 throw new Error(`print: there is no sheet at index ${sheet}, of ${sheetPlanes.length}`);
             }
         }
-        const onScreen = (await client.printPlane(shown, options)) === shown;
+        const onScreen = (await client.printPlane(viewed, by)) === shown;
         const pages: PaperPage[] = [];
         await composeSettled(async () => {
             if (onScreen && docType !== "spreadsheet") await composeAll();
             pages.length = 0;
             for (const plane of planes) {
-                const count = await client.printPageCount(plane, options);
+                const count = await client.printPageCount(plane, by);
                 for (let page = 0; page < count; page++) pages.push({ plane, page });
             }
         });
@@ -4668,7 +4689,7 @@ export function mountUIShell(
         // shown by a sheet's grid, a word document's pageless view or a
         // schedule's table.
         if (docType !== "presentation" && !onScreen) return { pages, current: null };
-        const plane = docType === "spreadsheet" ? currentSheetOf(state) : shown;
+        const plane = docType === "spreadsheet" ? currentSheetOf(state) : viewed;
         const at = viewOfPlane(planeKinds, shown) === "slideMaster" ? slideBeforeMasters : store.getState().pageIndex;
         const current = pages.findIndex((paper) => paper.plane === plane && paper.page === at);
         return { pages, current: current < 0 ? null : current };
@@ -4689,25 +4710,19 @@ export function mountUIShell(
             await printPages(chosen, paper);
             return;
         }
-        const { layout, paper: size, timescale } = printSetup;
+        const { paper: size, timescale } = printSetup;
         const projectView = projectViewOf(state);
         printModal.open({
             paper,
             pageSubset,
             pageNoun: profileFor(docType).pageNoun,
             // Only a schedule's tasks print beside a Gantt.
-            setup:
-                docType === "presentation"
-                    ? { layout }
-                    : projectView === "task"
-                      ? { paper: size, timescale }
-                      : projectView !== null
-                        ? { paper: size }
-                        : {},
+            setup: projectView === "task" ? { paper: size, timescale } : projectView !== null ? { paper: size } : {},
             onSetup: async (setup) => {
                 await applyPrintSetup(setup);
                 return printPaper();
             },
+            onView: docType === "presentation" ? (view) => printPaper({ view }) : null,
             onSheets:
                 docType === "spreadsheet"
                     ? // All of them are those with a tab.
@@ -4767,17 +4782,17 @@ export function mountUIShell(
             pages.map((page) => paper.pages[page]!),
             PRINT_DPI[quality],
             title,
-            options,
+            printedBy("print", options),
         );
     }
 
-    /** Render `pages`, the paper's by `setup`, at `dpi`, one at a time under the
+    /** Render `pages`, the paper's printed `by`, at `dpi`, one at a time under the
      *  busy hold, and print them. */
     async function printRendered(
         pages: readonly PaperPage[],
         dpi: number,
         title: string | undefined,
-        setup: PrintSetup,
+        by: ReturnType<typeof printedBy>,
     ): Promise<void> {
         const printed: PrintPage[] = [];
         let cancelled = false;
@@ -4792,7 +4807,7 @@ export function mountUIShell(
                 let bitmap: ImageBitmap | undefined;
                 await composeSettled(async () => {
                     bitmap?.close();
-                    bitmap = await client.renderPrintPage(plane, page, dpi / 72, setup);
+                    bitmap = await client.renderPrintPage(plane, page, dpi / 72, by);
                 });
                 printed.push(await printPageOf(bitmap!, dpi));
             }
