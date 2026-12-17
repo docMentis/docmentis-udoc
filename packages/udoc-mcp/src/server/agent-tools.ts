@@ -418,8 +418,9 @@ export function agentTools(documents: Documents, views: Views, sources: AgentSou
                         .describe(
                             "For a .pdf, what it shows: of a presentation, `normal`, its slides, or `notesPage`, each " +
                                 "slide with its notes under it; of a project schedule, `task`, its tasks beside their " +
-                                "Gantt chart, `resource`, its resources, or `taskUsage` or `resourceUsage`, either " +
-                                "beside their hours of work over time.",
+                                "Gantt chart, `resource`, its resources, `taskUsage` or `resourceUsage`, either " +
+                                "beside their hours of work over time, or `resourceHistogram`, its resources beside " +
+                                "theirs as bars.",
                         ),
                     paper: z
                         .enum(PAPERS)

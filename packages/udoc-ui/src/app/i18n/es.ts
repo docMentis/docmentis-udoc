@@ -100,6 +100,7 @@ export const es: Messages = {
     "command.projectTaskUsageView": "Uso de tareas",
     "command.projectResourceView": "Recursos",
     "command.projectResourceUsageView": "Uso de recursos",
+    "command.projectResourceHistogramView": "Histograma de recursos",
     "command.notes": "Notas",
     "command.slideShow": "Presentar",
     "command.slideShowFromBeginning": "Desde el principio",

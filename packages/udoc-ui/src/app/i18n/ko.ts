@@ -100,6 +100,7 @@ export const ko: Messages = {
     "command.projectTaskUsageView": "작업 배분 현황",
     "command.projectResourceView": "리소스",
     "command.projectResourceUsageView": "리소스 배분 현황",
+    "command.projectResourceHistogramView": "자원 그래프",
     "command.notes": "슬라이드 노트",
     "command.slideShow": "발표",
     "command.slideShowFromBeginning": "처음부터",

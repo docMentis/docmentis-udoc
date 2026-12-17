@@ -80,6 +80,7 @@ const SCHEDULE_VIEWS: ReadonlyArray<{ value: PrintView; label: MessageKey }> = [
     { value: "taskUsage", label: "command.projectTaskUsageView" },
     { value: "resource", label: "command.projectResourceView" },
     { value: "resourceUsage", label: "command.projectResourceUsageView" },
+    { value: "resourceHistogram", label: "command.projectResourceHistogramView" },
 ];
 
 /** The paper choices, as the select and the View tab's Paper Size list them. */

@@ -42,8 +42,9 @@ Options (export):
                     notes-page, each slide with its notes (default normal); of a
                     project schedule, task, its tasks beside their Gantt chart,
                     resource, its resources, task-usage, the tasks and the
-                    resources on each beside their hours of work over time, or
-                    resource-usage, the resources and their tasks beside theirs
+                    resources on each beside their hours of work over time,
+                    resource-usage, the resources and their tasks beside theirs,
+                    or resource-histogram, the resources beside bars of theirs
                     (default task); any other document ignores it
       --paper <size>
                     the paper a project schedule prints on, on its side:

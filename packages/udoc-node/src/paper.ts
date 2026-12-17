@@ -7,8 +7,9 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
  * A view to print, named as the call that shows it names it: a deck's slides,
  * `"normal"`, or each one's notes page, `"notesPage"`, as `setPresentationView`
  * does; or a project schedule's tasks beside their Gantt, `"task"`, its
- * resources, `"resource"`, or the hours of work over time of either,
- * `"taskUsage"` or `"resourceUsage"`, as `setProjectView` does.
+ * resources, `"resource"`, the hours of work over time of either, `"taskUsage"`
+ * or `"resourceUsage"`, or the resources' hours as bars, `"resourceHistogram"`,
+ * as `setProjectView` does.
  */
 export type PrintView = "normal" | "notesPage" | ProjectView;
 
@@ -43,7 +44,13 @@ const DECK_LAYOUTS = {
 } satisfies Record<Exclude<PrintView, ProjectView>, PresentationPrintLayout>;
 
 /** The plane each view of a schedule shows its table on, checked as the papers are. */
-const PROJECT_PLANES = { task: 0, resource: 3, resourceUsage: 5, taskUsage: 8 } satisfies Record<ProjectView, number>;
+const PROJECT_PLANES = {
+    task: 0,
+    resource: 3,
+    resourceUsage: 5,
+    taskUsage: 8,
+    resourceHistogram: 11,
+} satisfies Record<ProjectView, number>;
 
 /** Every view of a schedule, by its name. */
 export const PROJECT_VIEWS = Object.keys(PROJECT_PLANES) as readonly ProjectView[];

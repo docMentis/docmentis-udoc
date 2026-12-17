@@ -100,6 +100,7 @@ export const ptBR: Messages = {
     "command.projectTaskUsageView": "Uso das tarefas",
     "command.projectResourceView": "Recursos",
     "command.projectResourceUsageView": "Uso dos recursos",
+    "command.projectResourceHistogramView": "Histograma de recursos",
     "command.notes": "Anotações",
     "command.slideShow": "Apresentar",
     "command.slideShowFromBeginning": "Do Começo",

@@ -57,8 +57,8 @@ draws each pixel a point across, and `2` suits a logo made for high-density scre
   for what stands beside it, and one for the pages it prints on, which `print()`
   and a PDF use and Page Layout shows. They are `0`, `1` and `2` for its tasks and
   their Gantt chart, `3` and `4` for its resources, which have nothing beside
-  them, `5`, `6` and `7` for the resources' usage, and `8`, `9` and `10` for the
-  tasks' usage.
+  them, `5`, `6` and `7` for the resources' usage, `8`, `9` and `10` for the
+  tasks' usage, and `11`, `12` and `13` for the resources' histogram.
 
 ## Where it lands
 

@@ -12,11 +12,12 @@ heights, is in the engine's Project Layout doc.
   the Gantt pane's grid (`createGanttPane`). The divider and the Gantt pane
   show only while a schedule is open on a view with a timescale in its normal
   layout (`timescalePlaneOf`): its tasks, or
-  [the usage](#the-other-views) of its tasks or its resources, whose hours of work
-  the pane shows in the Gantt's place. For any other document, for the sheets of paper of
-  its [Page Layout](#printing) and for its resources alone, they are hidden, and
-  the canvas fills the row. They come back as they were: the divider where it
-  stood, the Gantt at its dates and its timescale.
+  [the usage](#the-other-views) of its tasks or its resources or the resources'
+  histogram, whose hours of work the pane shows in the Gantt's place. For any
+  other document, for the sheets of paper of its [Page Layout](#printing) and
+  for its resources alone, they are hidden, and the canvas fills the row. They
+  come back as they were: the divider where it stood, the Gantt at its dates
+  and its timescale.
 - **The Gantt pane** is a second viewer, from `client.addViewer`, with no
   page border, spacing or scrollbar gutter. Each open puts it on plane 1, the
   Gantt, with `goToPlane`, and a switch of view on that view's plane.
@@ -38,8 +39,8 @@ heights, is in the engine's Project Layout doc.
 
 ## The other views
 
-The View tab's Tasks, Task Usage, Resources and Resource Usage pick the view, as
-`setProjectView` does
+The View tab's Tasks, Task Usage, Resources, Resource Usage and Resource Histogram
+pick the view, as `setProjectView` does
 ([UI Pages and Printing](ui-pages-and-printing.md#projects-views)). The canvas
 treats each table as the tasks': its band of titles, its rows' toggles, selection
 and arrows, its columns' edges.
@@ -53,8 +54,13 @@ and arrows, its columns' edges.
   grid shows is the engine's (its Project Resource Usage View and Project Task
   Usage View docs).
 
+- **The histogram** has the resources in the table, and in the pane, on plane 12,
+  their hours as bars. Its rows are four times as tall, which the host never
+  learns, as the engine lays out, picks and marks them in both panes. In the rest
+  the pane works as a usage view's does.
+
 Baseline sets the Gantt, so it shows for the task view alone, and Timescale for
-each view with one. Work is known by the day, so a usage view's lists no Hours.
+each view with one. Work is known by the day, so only the tasks' lists Hours.
 
 ## Scrolling and zoom
 
@@ -274,9 +280,9 @@ mode alike.
 
 ## Profile
 
-`PROJECT_PROFILE`'s one tab is View, with Tasks, Task Usage, Resources and
-Resource Usage, Normal and Page Layout, in Page Layout Paper Size, then Baseline, Columns,
-Format, Timescale and Details. It has no
+`PROJECT_PROFILE`'s one tab is View, with Tasks, Task Usage, Resources,
+Resource Usage and Resource Histogram, Normal and Page Layout, in Page Layout
+Paper Size, then Baseline, Columns, Format, Timescale and Details. It has no
 sheet tabs, left panels or text editing, and its right panels are Search and
 Details. Its view controls sit in the top toolbar, where they cover neither
 pane: zoom alone in Normal, with the paged controls in Page Layout; an

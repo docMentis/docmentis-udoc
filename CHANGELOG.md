@@ -17,17 +17,20 @@ listed once, by package. Its major and minor version are those of the
   what the resource can work on a day, by its units and calendar, are red. Task
   Usage, or `setProjectView("taskUsage")`, lists each task with the resources
   assigned to it under it, its hours adding up to its groups' and its project's.
-  Both print and export to PDF as the other views do, by `view` or the print
-  dialog's View, fitted to one page wide in the finest unit whose numbers fit, or
-  as shown across pages.
+  Resource Histogram, or `setProjectView("resourceHistogram")`, shows each
+  resource's hours as bars, those past what it can do in red, with a line at what
+  it can do. All three print and export to PDF as the other views do, by `view` or
+  the print dialog's View, fitted to one page wide in the finest unit whose numbers
+  fit, or as shown across pages.
 
 ### udoc-node, udoc-cli, udoc-server and udoc-mcp
 
 #### Added
 
 - A PDF of a schedule can hold the hours of work over time of its tasks or its
-  resources: `view: "taskUsage"` or `"resourceUsage"`, with `--view task-usage` on
-  the command line or `?view=taskUsage` on the server.
+  resources, `view: "taskUsage"` or `"resourceUsage"`, or the resources' as bars,
+  `"resourceHistogram"`, with `--view task-usage` on the command line or
+  `?view=taskUsage` on the server.
 
 ## [0.9.5] - 2026-12-16
 

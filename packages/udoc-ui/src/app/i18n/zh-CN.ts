@@ -100,6 +100,7 @@ export const zhCN: Messages = {
     "command.projectTaskUsageView": "任务分配状况",
     "command.projectResourceView": "资源",
     "command.projectResourceUsageView": "资源使用状况",
+    "command.projectResourceHistogramView": "资源直方图",
     "command.notes": "备注",
     "command.slideShow": "演示",
     "command.slideShowFromBeginning": "从头开始",

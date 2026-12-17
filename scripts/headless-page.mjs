@@ -459,6 +459,9 @@ async function paper(Class, label) {
             // Each task and, under it, each resource on it.
             const work = (await pdf({ view: "taskUsage" })).pageCount;
             expect(work > tasks.pageCount, `the tasks' usage is ${work} pages, the tasks ${tasks.pageCount}`);
+            // Each resource in a row several times as tall.
+            const histogram = (await pdf({ view: "resourceHistogram" })).pageCount;
+            expect(histogram > resources, `the histogram is ${histogram} pages, the resources ${resources}`);
             expect((await print({ view: "resource" })) === resources, "the print isn't of the view named");
             expect(ui.currentPage === 1, `a view printed moved the reader to page ${ui.currentPage}`);
             await rejectsWith(ui.exportToBytes("pdf", { view: "notesPage" }), "invalidRequest");

@@ -100,6 +100,7 @@ export const ar: Messages = {
     "command.projectTaskUsageView": "استخدام المهام",
     "command.projectResourceView": "الموارد",
     "command.projectResourceUsageView": "استخدام الموارد",
+    "command.projectResourceHistogramView": "الرسم البياني للموارد",
     "command.notes": "ملاحظات",
     "command.slideShow": "تقديم",
     "command.slideShowFromBeginning": "من البداية",

@@ -2327,8 +2327,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
 
     /**
      * Show `view` of the open schedule, as the View tab's Tasks, Task Usage,
-     * Resources and Resource Usage do, in the layout {@link setProjectLayout}
-     * left, from its top:
+     * Resources, Resource Usage and Resource Histogram do, in the layout
+     * {@link setProjectLayout} left, from its top:
      *
      * - `"task"`, its tasks in a table beside their bars on a timescale, which
      *   each schedule opens in.
@@ -2340,6 +2340,9 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      *   under it, beside their hours in the same way. Red marks work past what the
      *   resource can do on some day, by its units and calendar, where the file says
      *   its units.
+     * - `"resourceHistogram"`, its resources beside a chart of each one's hours, a
+     *   bar for each day, week, month, quarter or year, its part past what the
+     *   resource can do in red, and a line at what it can do.
      *
      * Each view has columns and collapsed rows of its own, and a search finds
      * what the shown one's table holds; they share their timescale's zoom, their

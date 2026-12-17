@@ -12,8 +12,9 @@ export type PrintQuality = "draft" | "standard" | "high";
  * A view to print, named as the call that shows it names it: a deck's slides,
  * `"normal"`, or each one's notes page, `"notesPage"`, as `setPresentationView`
  * does; or a schedule's tasks beside their Gantt, `"task"`, its resources,
- * `"resource"`, or the hours of work over time of either, `"taskUsage"` or
- * `"resourceUsage"`, as `setProjectView` does.
+ * `"resource"`, the hours of work over time of either, `"taskUsage"` or
+ * `"resourceUsage"`, or the resources' hours as bars, `"resourceHistogram"`, as
+ * `setProjectView` does.
  */
 export type PrintView = "normal" | "notesPage" | ProjectView;
 

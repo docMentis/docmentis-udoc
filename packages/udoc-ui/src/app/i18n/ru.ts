@@ -100,6 +100,7 @@ export const ru: Messages = {
     "command.projectTaskUsageView": "Использование задач",
     "command.projectResourceView": "Ресурсы",
     "command.projectResourceUsageView": "Использование ресурсов",
+    "command.projectResourceHistogramView": "График ресурсов",
     "command.notes": "Заметки",
     "command.slideShow": "Показ",
     "command.slideShowFromBeginning": "С начала",

@@ -355,9 +355,10 @@ export class UDocSession {
 
     /**
      * Show `view` of a project schedule: its tasks, as it opens, its resources,
-     * or the usage of either, the tasks with the resources assigned to each or
-     * the resources with their tasks, and their hours of work over time, in the
-     * layout shown. Rejects for a view there isn't, or any other document.
+     * the usage of either, the tasks with the resources assigned to each or the
+     * resources with their tasks, and their hours of work over time, or the
+     * resources with theirs as bars, in the layout shown. Rejects for a view there
+     * isn't, or any other document.
      */
     setProjectView(view: ProjectView): Promise<void> {
         return this.#call((id) => ({ id, type: "setView", asked: { docType: "project", view } }));

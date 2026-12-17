@@ -184,6 +184,9 @@ export interface Messages {
     /** Resource Usage — a schedule's view of its resources' work over time, a
      *  table of them and the tasks they're on, beside a grid of hours */
     "command.projectResourceUsageView": string;
+    /** Resource Histogram — a schedule's view of its resources' work over time
+     *  as bars, against what each can do */
+    "command.projectResourceHistogramView": string;
     /** Notes */
     "command.notes": string;
     /** Present — the Present tab's dropdown of the ways to start the show:

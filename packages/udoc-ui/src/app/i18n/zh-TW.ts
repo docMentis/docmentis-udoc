@@ -100,6 +100,7 @@ export const zhTW: Messages = {
     "command.projectTaskUsageView": "任務使用狀況",
     "command.projectResourceView": "資源",
     "command.projectResourceUsageView": "資源使用狀況",
+    "command.projectResourceHistogramView": "資源直方圖",
     "command.notes": "備忘稿",
     "command.slideShow": "簡報",
     "command.slideShowFromBeginning": "從首張投影片",

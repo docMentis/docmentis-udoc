@@ -30,6 +30,7 @@ const LABELS: Readonly<Partial<Record<ProjectView, MessageKey>>> = {
     task: "shell.regionGantt",
     taskUsage: "command.projectTaskUsageView",
     resourceUsage: "command.projectResourceUsageView",
+    resourceHistogram: "command.projectResourceHistogramView",
 };
 
 /** A day, in milliseconds. */

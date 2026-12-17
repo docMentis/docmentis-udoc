@@ -133,6 +133,7 @@ const ICONS = {
     ICON_PROJECT_TASKS: "view_timeline",
     ICON_PROJECT_TASK_USAGE: "pending_actions",
     ICON_PROJECT_RESOURCE_USAGE: "work_history",
+    ICON_PROJECT_RESOURCE_HISTOGRAM: "bar_chart",
     ICON_MARKUP_OPTIONS: "tune",
     ICON_REVISIONS: "list_alt",
     ICON_PREVIOUS_REVISION_GROUP: "arrow_upward",

@@ -354,14 +354,15 @@ export function sheetViewOf(state: {
 
 /**
  * How a schedule's view is laid out: `"normal"`, its table, beside the Gantt
- * of its tasks or the grid of its resources' work; `"pageLayout"`, the sheets of
- * paper it prints on, as Page Layout view shows a worksheet's.
+ * of its tasks or the work over time of any other view with it; `"pageLayout"`, the
+ * sheets of paper it prints on, as Page Layout view shows a worksheet's.
  */
 export type ProjectLayout = "normal" | "pageLayout";
 
 /** The plane of a schedule that shows each of its views in each layout, and
  *  the one under a timescale beside its table in the normal one, which a pane
- *  of its own shows: the tasks' Gantt, or a usage view's grid of work. */
+ *  of its own shows: the tasks' Gantt, a usage view's grid of work, or the
+ *  histogram's chart of it. */
 const PROJECT_PLANES: Readonly<
     Record<ProjectView, Readonly<Record<ProjectLayout, number> & { timescale: number | null }>>
 > = {
@@ -369,6 +370,7 @@ const PROJECT_PLANES: Readonly<
     taskUsage: { normal: 8, pageLayout: 10, timescale: 9 },
     resource: { normal: 3, pageLayout: 4, timescale: null },
     resourceUsage: { normal: 5, pageLayout: 7, timescale: 6 },
+    resourceHistogram: { normal: 11, pageLayout: 13, timescale: 12 },
 };
 
 /** The plane of a schedule that shows its `view` laid out as `layout`. */
@@ -400,7 +402,7 @@ export function projectLayoutOf(state: Parameters<typeof projectViewOf>[0]): Pro
     return view && (state.currentPlane === PROJECT_PLANES[view].pageLayout ? "pageLayout" : "normal");
 }
 
-/** Whether a schedule's `view` has a timescale: a Gantt, or a grid of work. */
+/** Whether a schedule's `view` has a timescale: a Gantt, or work over time. */
 export function hasTimescale(view: ProjectView): boolean {
     return PROJECT_PLANES[view].timescale !== null;
 }
@@ -567,6 +569,7 @@ export type CommandId =
     | "projectTaskUsageView"
     | "projectResourceView"
     | "projectResourceUsageView"
+    | "projectResourceHistogramView"
     | "projectNormalLayout"
     | "projectPageLayout"
     | "projectPaper"

@@ -103,6 +103,7 @@ import {
     ICON_TABLE_COLUMNS,
     ICON_TABLE_FORMAT,
     ICON_PEOPLE,
+    ICON_PROJECT_RESOURCE_HISTOGRAM,
     ICON_PROJECT_RESOURCE_USAGE,
     ICON_PROJECT_TASKS,
     ICON_PROJECT_TASK_USAGE,
@@ -741,13 +742,12 @@ const TIMESCALE_LABELS: Readonly<Record<TimescaleUnit, MessageKey>> = {
 /** The View tab's Timescale: each unit a schedule's timescale can count in
  *  below, finest first, the one it counts in marked, and a pick zooming to
  *  it — Ctrl+wheel over its pane zooms between them. Work is known by the day,
- *  so the usage views offer no hours. Page Layout lists first the
+ *  so every view but the tasks' offers no hours. Page Layout lists first the
  *  timescale fitted to a page's width, as its pages open. */
 function timescaleMenu(state: UIState): readonly MenuItem[] {
     const paged = projectLayoutOf(state) === "pageLayout";
     const fitted = paged && state.printSetup.timescale === "fitted";
-    const view = projectViewOf(state);
-    const byDay = view === "taskUsage" || view === "resourceUsage";
+    const byDay = projectViewOf(state) !== "task";
     const offered = (Object.keys(TIMESCALE_ZOOMS) as TimescaleUnit[]).filter((unit) => !byDay || unit !== "hour");
     const units = offered.map(
         (unit, index): MenuItem => ({
@@ -1555,7 +1555,8 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
     },
 
     // View tab — a schedule's views, one segment button: its tasks, its
-    // resources, or the usage of either, each in the layout shown.
+    // resources, the usage of either, or the resources' histogram, each in the
+    // layout shown.
     projectTaskView: projectViewCommand("projectTaskView", "task", "command.projectTaskView", ICON_PROJECT_TASKS),
     projectTaskUsageView: projectViewCommand(
         "projectTaskUsageView",
@@ -1575,9 +1576,15 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         "command.projectResourceUsageView",
         ICON_PROJECT_RESOURCE_USAGE,
     ),
+    projectResourceHistogramView: projectViewCommand(
+        "projectResourceHistogramView",
+        "resourceHistogram",
+        "command.projectResourceHistogramView",
+        ICON_PROJECT_RESOURCE_HISTOGRAM,
+    ),
 
     // Then the view's layouts, as a workbook's views are: its table, beside
-    // its Gantt or its grid of work, or the sheets of paper it prints on.
+    // its Gantt or its work over time, or the sheets of paper it prints on.
     projectNormalLayout: {
         id: "projectNormalLayout",
         label: "command.normalView",
