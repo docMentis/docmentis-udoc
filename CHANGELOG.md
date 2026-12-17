@@ -8,6 +8,12 @@ listed once, by package. Its major and minor version are those of the
 
 ### All packages
 
+#### Added
+
+- `stageImage` on a `@docmentis/udoc-wasm` session, for a host of its own,
+  takes a Word document too: the next edit brings the image in, in one undo
+  step.
+
 #### Changed
 
 - A project schedule prints and exports on paper: landscape pages with its
@@ -17,6 +23,33 @@ listed once, by package. Its major and minor version are those of the
   in the schedule's name, the date and its page number. A PDF of a schedule
   held two pages, the whole table and the whole Gantt chart, each as tall as
   the schedule.
+- On a `@docmentis/udoc-wasm` session, a worksheet's paper, which its Page
+  Layout view shows, is a plane of its own, so a workbook's `planeCount` is
+  twice its sheets: their grids in tab order, then their paper in the same
+  order. `spreadsheet.sheetPlane` gives the one a sheet shows on.
+  `spreadsheet.cellRects` and `project.collapseSelectedRows` take the viewer
+  first, and `project.columns`, `project.fitColumn`, `project.setColumnShown`
+  and `project.setColumnWidth` the view, `"task"` or `"resource"`.
+
+#### Removed
+
+- `spreadsheet.setSheetLayoutMode` and `spreadsheet.sheetLayoutMode` on a
+  `@docmentis/udoc-wasm` session: go to the plane of a sheet's grid or its
+  paper with `goToPlane` instead. `spreadsheet.printPageCount` and
+  `spreadsheet.renderPrintPageToRgba` are the session's own `printPageCount`
+  and `renderPrintPageToRgba`, for every type of document.
+
+#### Fixed
+
+- A workbook's formula saved with no value, as openpyxl and other scripts
+  write one, shows its result, and a chart of such cells draws them. The cell
+  was blank, and the chart empty. A formula that can't be calculated, or that
+  depends on itself, still shows blank.
+- An SVG file with comments before its drawing, or declarations in its
+  doctype, as Adobe Illustrator writes one, opens. It was refused as an image
+  of no known format.
+- An SVG put in a presentation is saved as PowerPoint saves its own. It was
+  written as a PNG or a JPEG is, where PowerPoint doesn't look for an SVG.
 
 ### udoc-viewer and udoc-editor
 
@@ -96,6 +129,8 @@ listed once, by package. Its major and minor version are those of the
   Normal. It was marked off its cell, on the first page.
 - In a worksheet's Page Layout, the arrow keys and `selectCells()` bring the cell
   selected into view on any page. They did on the first page alone.
+- A sheet or a view gone to from another is drawn exactly in place. It could be
+  a pixel off.
 - `pageCount` is right once `goToSheet()` or `setSheetView()` resolves. It could
   still read `0`, and stayed so on an empty sheet.
 - `search()` called right after `setPageSubset()` or an edit resolves with its
@@ -113,6 +148,14 @@ listed once, by package. Its major and minor version are those of the
   back at once. The same went for an iframe beside the viewer, such as a
   support chat's. An editor opened in an iframe now has the keyboard once
   it's clicked, or the page focuses the iframe.
+
+### udoc-editor
+
+#### Fixed
+
+- `insertImage()` takes an SVG, an EMF or a WMF for a presentation with its
+  content type left empty, as the Image button does with a file whose type the
+  browser doesn't know. It rejected, where a PNG or a JPEG went in.
 
 ### udoc-node, udoc-cli and udoc-server
 
@@ -140,6 +183,21 @@ listed once, by package. Its major and minor version are those of the
 
 - A workbook's PDF waits for the fonts of every sheet, where it waited for one
   sheet's, so none is drawn in a stand-in.
+
+### udoc-node
+
+#### Added
+
+- `callTool`'s context takes `readFile`, as udoc-tools' does.
+- A session shows another sheet or view, whose pages `pageCount()` and
+  `exportPageToBytes()` then go by: `goToSheet()`, `setSheetView()`,
+  `setPresentationView()`, `setWordprocessingView()`, `setProjectView()` and
+  `setProjectLayout()`.
+- `UDocSession` has `opaquePartsSince` and `mergeOpaqueParts`, as the viewer
+  and the editor do: the content of the pictures an edit put in, which its
+  patch names but doesn't carry, for a copy that keeps up by patches.
+- `UDocSession` has `refreshPresence`, which keeps the session present to its
+  peers, and forgets each one that went quiet more than 30 seconds ago.
 
 ### udoc-server
 
@@ -203,21 +261,6 @@ listed once, by package. Its major and minor version are those of the
   `render_slides` and `render_rect` draw a deck's notes pages in Notes Page view.
   They drew the pages of Print Layout and the slides in every view.
 
-### udoc-node
-
-#### Added
-
-- `callTool`'s context takes `readFile`, as udoc-tools' does.
-- A session shows another sheet or view, whose pages `pageCount()` and
-  `exportPageToBytes()` then go by: `goToSheet()`, `setSheetView()`,
-  `setPresentationView()`, `setWordprocessingView()`, `setProjectView()` and
-  `setProjectLayout()`.
-- `UDocSession` has `opaquePartsSince` and `mergeOpaqueParts`, as the viewer
-  and the editor do: the content of the pictures an edit put in, which its
-  patch names but doesn't carry, for a copy that keeps up by patches.
-- `UDocSession` has `refreshPresence`, which keeps the session present to its
-  peers, and forgets each one that went quiet more than 30 seconds ago.
-
 ### udoc-mcp
 
 #### Added
@@ -237,6 +280,9 @@ listed once, by package. Its major and minor version are those of the
 - A client may run several copies of the server from one entry, as ChatGPT's
   desktop app does, one for the agent and another for the view. The view gets
   the document from the copy that has it.
+- A plugin for ChatGPT's desktop app sets the server up: add this repository
+  there as a plugin marketplace. In a Codex task it also has docMentis offered
+  to open a Word, PowerPoint, Excel, OpenDocument or PDF file from its card.
 - `show_document` shows the document again there, at a page, or a sheet and its
   cells. In a client that shows no MCP Apps, such as Claude Code, it gives a
   link instead, which opens the same view in the person's browser, to edit and
