@@ -96,6 +96,10 @@ listed once, by package. Its major and minor version are those of the
   still read `0`, and stayed so on an empty sheet.
 - `search()` called right after `setPageSubset()` or an edit resolves with its
   matches. It could resolve with none.
+- `setSheetView()`, `setPresentationView()` and `setWordprocessingView()` reject a
+  view there isn't. `setSheetView()` took it as `"normal"`, and the others kept
+  it, so `presentationView` and `wordprocessingView` then read a view that
+  doesn't exist.
 
 ### udoc-node, udoc-cli and udoc-server
 

@@ -311,6 +311,7 @@ async function paper(Class, label) {
     await check(`${label} paper: a document shown pageless prints on its pages`, async () => {
         await ui.open(await read(PAGED[1].path), { filename: "report.docx" });
         await ui.setWordprocessingView("pageless");
+        await rejectsWith(ui.setWordprocessingView("outline"), undefined);
         const { pageCount } = await pdf();
         const printed = await print();
         expect(ui.pageCount === 1, `shown pageless, pageCount is ${ui.pageCount}`);
@@ -325,6 +326,8 @@ async function paper(Class, label) {
         expect(!portrait(await ui.renderPage(0)), "the slide shown rendered portrait");
         expect(!(await pdf()).portrait, "one export's view was kept for the next");
         await ui.setPresentationView("notesPage");
+        await rejectsWith(ui.setPresentationView("outline"), undefined);
+        expect(ui.presentationView === "notesPage", `the view is ${ui.presentationView}`);
         expect(portrait(await ui.renderPage(0)), "the notes page shown rendered landscape");
         expect(!(await pdf()).portrait, "with its notes pages shown, a deck's PDF isn't its slides");
         expect(!(await pdf({ view: "normal" })).portrait, "the slides named exported portrait");
@@ -344,6 +347,7 @@ async function paper(Class, label) {
         const printed = await print({ sheets: [0] });
         expect(ui.sheetView === "normal" && ui.pageCount === 1, "printing the grid showed its paper");
         await ui.setSheetView("pageLayout");
+        await rejectsWith(ui.setSheetView("print"), undefined);
         expect(ui.pageCount === printed, `shows ${ui.pageCount} pages, where ${printed} printed`);
         expect((await print({ sheets: [0] })) === printed, "printed other pages than the ones shown");
         const { pageCount } = await pdf({ sheets: [0] });

@@ -328,7 +328,8 @@ export class UDocSession {
     /**
      * Show the sheet shown as `view`: its grid, the part of it in use one page,
      * or the paper it prints on, as Excel's Page Layout view shows it. That sheet
-     * alone, as in Excel. Rejects for any document but a workbook.
+     * alone, as in Excel. Rejects for a view there isn't, or any document but a
+     * workbook.
      */
     setSheetView(view: SheetView): Promise<void> {
         return this.#call((id) => ({ id, type: "setView", asked: { docType: "spreadsheet", view } }));
@@ -336,8 +337,8 @@ export class UDocSession {
 
     /**
      * Show a deck as `view`: its slides, as it opens, the page each slide's notes
-     * print on, or its slide masters and their slide layouts. Rejects for any
-     * other document.
+     * print on, or its slide masters and their slide layouts. Rejects for a view
+     * there isn't, or any other document.
      */
     setPresentationView(view: PresentationView): Promise<void> {
         return this.#call((id) => ({ id, type: "setView", asked: { docType: "presentation", view } }));
@@ -346,7 +347,7 @@ export class UDocSession {
     /**
      * Show a Word document as `view`: its pages, or its body on one page as tall
      * as its text, as a Markdown, HTML, text or email file opens, and a document
-     * saved in Web Layout. Rejects for any other document.
+     * saved in Web Layout. Rejects for a view there isn't, or any other document.
      */
     setWordprocessingView(view: WordprocessingView): Promise<void> {
         return this.#call((id) => ({ id, type: "setView", asked: { docType: "wordprocessing", view } }));

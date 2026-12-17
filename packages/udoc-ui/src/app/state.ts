@@ -204,6 +204,11 @@ export function planeOfView(kinds: UIState["planeKinds"], view: PresentationView
     return kinds.indexOf(VIEW_PLANES[view]);
 }
 
+/** Whether a deck has a view `view`, as a host names one. */
+export function isPresentationView(view: string): view is PresentationView {
+    return Object.hasOwn(VIEW_PLANES, view);
+}
+
 /** The view of a deck its plane `plane` shows, or null for a plane that
  *  shows none: the notes text, which the notes pane shows beside a view. */
 export function viewOfPlane(kinds: UIState["planeKinds"], plane: number): PresentationView | null {

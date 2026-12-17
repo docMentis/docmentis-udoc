@@ -13,6 +13,7 @@ import {
     pageStep,
     renderZoom,
     revisionDisplayOf,
+    isPresentationView,
     isProjectLayout,
     isProjectView,
     projectLayoutOf,
@@ -2257,10 +2258,12 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * the slide shown; the slide masters on the slide layout of the slide
      * shown, and leaving them goes back to that slide. Resolves once the view
      * has painted. Kept while a document of another type is open, which
-     * resolves at once: the next deck opens in it.
+     * resolves at once: the next deck opens in it. Rejects for a view there
+     * isn't.
      */
-    setPresentationView(view: PresentationView): Promise<void> {
-        return this.shell.setPresentationView(view);
+    async setPresentationView(view: PresentationView): Promise<void> {
+        if (!isPresentationView(view)) throw new Error(`setPresentationView: a deck has no view "${String(view)}"`);
+        await this.shell.setPresentationView(view);
     }
 
     /**
@@ -2270,10 +2273,13 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * starts over from the document's top. Resolves once the view has painted.
      * Each word document opened after opens in it, whatever view it was saved
      * in. With no word document open, it resolves at once, and the next one to
-     * open is the first in it.
+     * open is the first in it. Rejects for a view there isn't.
      */
-    setWordprocessingView(view: WordprocessingView): Promise<void> {
-        return this.shell.setWordprocessingView(view);
+    async setWordprocessingView(view: WordprocessingView): Promise<void> {
+        if (view !== "pages" && view !== "pageless") {
+            throw new Error(`setWordprocessingView: a word document has no view "${String(view)}"`);
+        }
+        await this.shell.setWordprocessingView(view);
     }
 
     /**
@@ -2289,8 +2295,9 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * on. Refused, the entry stays open, the sheet stays in its view, and this
      * resolves.
      *
-     * Rejects with no workbook open, on a chartsheet, which has no views, or on
-     * a sheet not loaded yet: await {@link goToSheet} before calling this.
+     * Rejects with no workbook open, for a view there isn't, on a chartsheet,
+     * which has no views, or on a sheet not loaded yet: await {@link goToSheet}
+     * before calling this.
      */
     async setSheetView(view: SheetView): Promise<void> {
         const state = this.shell.getState();
@@ -2301,6 +2308,9 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
                     state.planeChartsheets[currentSheetOf(state)] ? "a chartsheet" : "not loaded yet"
                 }`,
             );
+        }
+        if (view !== "normal" && view !== "pageLayout") {
+            throw new Error(`setSheetView: a worksheet has no view "${String(view)}"`);
         }
         await this.shell.setSheetView(view);
     }

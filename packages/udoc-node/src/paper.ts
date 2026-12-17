@@ -61,7 +61,7 @@ export function tablePlaneOf(view: PrintView): number {
 }
 
 /** What `views` has for `view`. Refuses one that isn't among them, for `refusal`. */
-function viewIn<T>(views: Readonly<Record<string, T>>, view: string, refusal: string): T {
+export function viewIn<T>(views: Readonly<Record<string, T>>, view: string, refusal: string): T {
     if (!Object.hasOwn(views, view)) {
         throw new UDocError("invalidRequest", `${refusal} ${JSON.stringify(view)}`);
     }

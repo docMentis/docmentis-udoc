@@ -13,7 +13,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { UDocError, UDocNode } from "../dist/index.js";
-import type { ExportOptions, FileFormat, ProjectLayout, ProjectView, UDocSession } from "../dist/index.js";
+import type {
+    ExportOptions,
+    FileFormat,
+    ProjectLayout,
+    ProjectView,
+    SheetView,
+    UDocSession,
+    WordprocessingView,
+} from "../dist/index.js";
 
 /** A valid one-page PDF, 200 × 100 pt, with nothing drawn on it. */
 function onePagePdf(): Uint8Array {
@@ -153,6 +161,8 @@ test(
             await refused(workbook.goToSheet(2));
             await refused(workbook.exportToBytes("pdf", { sheets: [2] }));
             await refused(workbook.setPresentationView("notesPage"));
+            await refused(workbook.setSheetView("print" as SheetView));
+            assert.equal(await workbook.pageCount(), paper, "no view refused shows another");
         } finally {
             await workbook.close();
         }
@@ -164,6 +174,7 @@ test(
         try {
             assert.equal(await markdown.pageCount(), 1, "it opens pageless");
             await markdown.setWordprocessingView("pages");
+            await refused(markdown.setWordprocessingView("outline" as WordprocessingView));
             assert.ok((await markdown.pageCount()) > 1);
         } finally {
             await markdown.close();

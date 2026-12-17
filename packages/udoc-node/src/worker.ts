@@ -32,7 +32,7 @@ import { addFormatWasmFor, formatWasmUrl } from "@docmentis/udoc-wasm/format-was
 import { bundledFontUrls, bundledFormatWasmUrls, bundledGeographyUrl } from "@docmentis/udoc-wasm/meta-url";
 
 import { blockingFetch } from "./blocking-fetch.js";
-import { deckLayoutOf, PROJECT_VIEWS, tablePlaneOf } from "./paper.js";
+import { deckLayoutOf, PROJECT_VIEWS, tablePlaneOf, viewIn } from "./paper.js";
 import type {
     FileAnswer,
     FileRequest,
@@ -530,16 +530,18 @@ function planeOfSheet(s: WasmSession, sheet: number): number {
 function planeOfView(s: WasmSession, asked: ViewAsked): number {
     switch (asked.docType) {
         case "wordprocessing":
-            return asked.view === "pages" ? 0 : 1;
+            return viewIn({ pages: 0, pageless: 1 }, asked.view, "a Word document has no view");
         case "presentation": {
-            const kind = { normal: "slides", notesPage: "notesPages", slideMaster: "slideMasters" }[asked.view];
+            const kinds = { normal: "slides", notesPage: "notesPages", slideMaster: "slideMasters" };
+            const kind = viewIn(kinds, asked.view, "a deck has no view");
             const planes = Array.from({ length: s.planeCount() }, (_, plane) => plane);
             return planes.find((plane) => s.planeKind(plane) === kind)!;
         }
         case "spreadsheet": {
             // Each sheet's grid, then each sheet's paper, in the same order.
             const count = s.planeCount() / 2;
-            return (s.currentPlane(VIEWER) % count) + (asked.view === "pageLayout" ? count : 0);
+            const planes = { normal: 0, pageLayout: count };
+            return (s.currentPlane(VIEWER) % count) + viewIn(planes, asked.view, "a worksheet has no view");
         }
         case "project": {
             // Each view's table, then the paper it prints on.
@@ -548,14 +550,7 @@ function planeOfView(s: WasmSession, asked: ViewAsked): number {
             const { view = PROJECT_VIEWS.find((known) => s.printPlane(tablePlaneOf(known)) === paper)! } = asked;
             const { layout = shown === paper ? "pageLayout" : "normal" } = asked;
             const table = tablePlaneOf(view);
-            switch (layout) {
-                case "normal":
-                    return table;
-                case "pageLayout":
-                    return s.printPlane(table);
-                default:
-                    throw new UDocError("invalidRequest", `a schedule has no layout ${JSON.stringify(layout)}`);
-            }
+            return viewIn({ normal: table, pageLayout: s.printPlane(table) }, layout, "a schedule has no layout");
         }
     }
 }
