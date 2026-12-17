@@ -97,6 +97,7 @@ export const zhTW: Messages = {
     "command.pagelessView": "不分頁",
     "command.pageLayoutView": "整頁模式",
     "command.projectTaskView": "任務",
+    "command.projectTaskUsageView": "任務使用狀況",
     "command.projectResourceView": "資源",
     "command.projectResourceUsageView": "資源使用狀況",
     "command.notes": "備忘稿",

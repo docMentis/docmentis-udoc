@@ -97,6 +97,7 @@ export const ru: Messages = {
     "command.pagelessView": "Без страниц",
     "command.pageLayoutView": "Разметка страницы",
     "command.projectTaskView": "Задачи",
+    "command.projectTaskUsageView": "Использование задач",
     "command.projectResourceView": "Ресурсы",
     "command.projectResourceUsageView": "Использование ресурсов",
     "command.notes": "Заметки",

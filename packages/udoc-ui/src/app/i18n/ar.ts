@@ -97,6 +97,7 @@ export const ar: Messages = {
     "command.pagelessView": "بلا صفحات",
     "command.pageLayoutView": "تخطيط الصفحة",
     "command.projectTaskView": "المهام",
+    "command.projectTaskUsageView": "استخدام المهام",
     "command.projectResourceView": "الموارد",
     "command.projectResourceUsageView": "استخدام الموارد",
     "command.notes": "ملاحظات",

@@ -36,8 +36,8 @@ the packages here call through — is documented with the engine, not here.
   one vertical scroll shared through the store while each pane scrolls
   sideways on its own, Ctrl+wheel zooming the timescale about the pointer,
   where the Gantt opens, the dates it keeps, the column and timescale bands, its
-  resources in a table that has the canvas to itself, their usage beside a grid of
-  their hours of work, and the View tab's Baseline.
+  resources in a table that has the canvas to itself, the usage of both beside a
+  grid of their hours of work, and the View tab's Baseline.
 - [UI Pages and Printing](ui-pages-and-printing.md) — which pages each
   call means: the page calls the plane on screen, `print` and a PDF the print
   plane; the view of a deck or a schedule a print names; the one print setup a

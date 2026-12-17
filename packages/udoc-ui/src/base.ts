@@ -2326,14 +2326,20 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
-     * Show `view` of the open schedule, as the View tab's Tasks, Resources and
-     * Resource Usage do: `"task"`, its tasks in a table beside their bars on a
-     * timescale, which each schedule opens in; `"resource"`, its resources in a
-     * table; or `"resourceUsage"`, its resources, each with the tasks it is
-     * assigned to under it, in a table beside their hours of work by day, week,
-     * month, quarter or year. There red marks work past what the resource can do
-     * on some day, by its units and calendar, where the file says its units. The
-     * view shows in the layout {@link setProjectLayout} left, from its top.
+     * Show `view` of the open schedule, as the View tab's Tasks, Task Usage,
+     * Resources and Resource Usage do, in the layout {@link setProjectLayout}
+     * left, from its top:
+     *
+     * - `"task"`, its tasks in a table beside their bars on a timescale, which
+     *   each schedule opens in.
+     * - `"taskUsage"`, its tasks, each with the resources assigned to it under it,
+     *   in a table beside their hours of work by day, week, month, quarter or year,
+     *   which add up from tasks to the groups and projects they are in.
+     * - `"resource"`, its resources in a table.
+     * - `"resourceUsage"`, its resources, each with the tasks it is assigned to
+     *   under it, beside their hours in the same way. Red marks work past what the
+     *   resource can do on some day, by its units and calendar, where the file says
+     *   its units.
      *
      * Each view has columns and collapsed rows of its own, and a search finds
      * what the shown one's table holds; they share their timescale's zoom, their

@@ -97,6 +97,7 @@ export const ptBR: Messages = {
     "command.pagelessView": "Sem páginas",
     "command.pageLayoutView": "Layout da Página",
     "command.projectTaskView": "Tarefas",
+    "command.projectTaskUsageView": "Uso das tarefas",
     "command.projectResourceView": "Recursos",
     "command.projectResourceUsageView": "Uso dos recursos",
     "command.notes": "Anotações",

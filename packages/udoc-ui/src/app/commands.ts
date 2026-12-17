@@ -105,6 +105,7 @@ import {
     ICON_PEOPLE,
     ICON_PROJECT_RESOURCE_USAGE,
     ICON_PROJECT_TASKS,
+    ICON_PROJECT_TASK_USAGE,
     ICON_TASK_DETAILS,
     ICON_PAPER_SIZE,
     ICON_TIMESCALE,
@@ -739,13 +740,14 @@ const TIMESCALE_LABELS: Readonly<Record<TimescaleUnit, MessageKey>> = {
 
 /** The View tab's Timescale: each unit a schedule's timescale can count in
  *  below, finest first, the one it counts in marked, and a pick zooming to
- *  it — Ctrl+wheel over its pane zooms between them. The resources' work is
- *  known by the day, so their usage offers no hours. Page Layout lists
- *  first the timescale fitted to a page's width, as its pages open. */
+ *  it — Ctrl+wheel over its pane zooms between them. Work is known by the day,
+ *  so the usage views offer no hours. Page Layout lists first the
+ *  timescale fitted to a page's width, as its pages open. */
 function timescaleMenu(state: UIState): readonly MenuItem[] {
     const paged = projectLayoutOf(state) === "pageLayout";
     const fitted = paged && state.printSetup.timescale === "fitted";
-    const byDay = projectViewOf(state) === "resourceUsage";
+    const view = projectViewOf(state);
+    const byDay = view === "taskUsage" || view === "resourceUsage";
     const offered = (Object.keys(TIMESCALE_ZOOMS) as TimescaleUnit[]).filter((unit) => !byDay || unit !== "hour");
     const units = offered.map(
         (unit, index): MenuItem => ({
@@ -1553,8 +1555,14 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
     },
 
     // View tab — a schedule's views, one segment button: its tasks, its
-    // resources or their usage, each in the layout shown.
+    // resources, or the usage of either, each in the layout shown.
     projectTaskView: projectViewCommand("projectTaskView", "task", "command.projectTaskView", ICON_PROJECT_TASKS),
+    projectTaskUsageView: projectViewCommand(
+        "projectTaskUsageView",
+        "taskUsage",
+        "command.projectTaskUsageView",
+        ICON_PROJECT_TASK_USAGE,
+    ),
     projectResourceView: projectViewCommand(
         "projectResourceView",
         "resource",

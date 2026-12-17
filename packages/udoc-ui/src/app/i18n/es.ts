@@ -97,6 +97,7 @@ export const es: Messages = {
     "command.pagelessView": "Sin páginas",
     "command.pageLayoutView": "Diseño de página",
     "command.projectTaskView": "Tareas",
+    "command.projectTaskUsageView": "Uso de tareas",
     "command.projectResourceView": "Recursos",
     "command.projectResourceUsageView": "Uso de recursos",
     "command.notes": "Notas",

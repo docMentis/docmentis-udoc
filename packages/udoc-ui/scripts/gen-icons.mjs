@@ -131,6 +131,7 @@ const ICONS = {
     ICON_TABLE_FORMAT: "calendar_today",
     ICON_TASK_DETAILS: "info",
     ICON_PROJECT_TASKS: "view_timeline",
+    ICON_PROJECT_TASK_USAGE: "pending_actions",
     ICON_PROJECT_RESOURCE_USAGE: "work_history",
     ICON_MARKUP_OPTIONS: "tune",
     ICON_REVISIONS: "list_alt",

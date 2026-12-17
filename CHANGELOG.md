@@ -10,21 +10,24 @@ listed once, by package. Its major and minor version are those of the
 
 #### Added
 
-- A schedule shows its resources' work over time. The View tab's Resource Usage,
-  or `setProjectView("resourceUsage")`, lists each resource with the tasks it is
-  assigned to under it, beside its hours in every day, week, month, quarter or
-  year, as the Timescale menu or Ctrl+wheel picks. Hours past what the resource
-  can work on a day, by its units and calendar, are red. It prints and exports to
-  PDF as the other views do, by `view: "resourceUsage"` or the print dialog's
-  View, fitted to one page wide in the finest unit whose numbers fit, or as shown
-  across pages.
+- A schedule shows its work over time, by resource or by task. The View tab's
+  Resource Usage, or `setProjectView("resourceUsage")`, lists each resource with
+  the tasks it is assigned to under it, beside its hours in every day, week,
+  month, quarter or year, as the Timescale menu or Ctrl+wheel picks. Hours past
+  what the resource can work on a day, by its units and calendar, are red. Task
+  Usage, or `setProjectView("taskUsage")`, lists each task with the resources
+  assigned to it under it, its hours adding up to its groups' and its project's.
+  Both print and export to PDF as the other views do, by `view` or the print
+  dialog's View, fitted to one page wide in the finest unit whose numbers fit, or
+  as shown across pages.
 
 ### udoc-node, udoc-cli, udoc-server and udoc-mcp
 
 #### Added
 
-- A PDF of a schedule can hold its resources' hours of work over time:
-  `view: "resourceUsage"`, `--view resource-usage` or `?view=resourceUsage`.
+- A PDF of a schedule can hold the hours of work over time of its tasks or its
+  resources: `view: "taskUsage"` or `"resourceUsage"`, with `--view task-usage` on
+  the command line or `?view=taskUsage` on the server.
 
 ## [0.9.5] - 2026-12-16
 

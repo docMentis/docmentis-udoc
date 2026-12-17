@@ -97,6 +97,7 @@ export const ko: Messages = {
     "command.pagelessView": "페이지 없음",
     "command.pageLayoutView": "페이지 레이아웃",
     "command.projectTaskView": "작업",
+    "command.projectTaskUsageView": "작업 배분 현황",
     "command.projectResourceView": "리소스",
     "command.projectResourceUsageView": "리소스 배분 현황",
     "command.notes": "슬라이드 노트",

@@ -77,6 +77,7 @@ const DECK_VIEWS: ReadonlyArray<{ value: PrintView; label: MessageKey }> = [
 /** The views of a schedule, as the select lists them, named as the View tab names them. */
 const SCHEDULE_VIEWS: ReadonlyArray<{ value: PrintView; label: MessageKey }> = [
     { value: "task", label: "command.projectTaskView" },
+    { value: "taskUsage", label: "command.projectTaskUsageView" },
     { value: "resource", label: "command.projectResourceView" },
     { value: "resourceUsage", label: "command.projectResourceUsageView" },
 ];

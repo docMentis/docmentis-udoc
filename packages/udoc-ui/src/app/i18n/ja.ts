@@ -97,6 +97,7 @@ export const ja: Messages = {
     "command.pagelessView": "ページ分けなし",
     "command.pageLayoutView": "ページ レイアウト",
     "command.projectTaskView": "タスク",
+    "command.projectTaskUsageView": "タスクの使用状況",
     "command.projectResourceView": "資源",
     "command.projectResourceUsageView": "資源の使用状況",
     "command.notes": "ノート",

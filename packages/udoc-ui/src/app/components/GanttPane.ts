@@ -7,7 +7,7 @@ import type {
     SelectionBox,
     SelectionState,
 } from "../../geometry.js";
-import type { TimescaleUnit } from "@docmentis/udoc-wasm";
+import type { ProjectView, TimescaleUnit } from "@docmentis/udoc-wasm";
 import { subscribeSelector } from "../../framework/index.js";
 import type { Store } from "../../framework/index.js";
 import type { WorkerClient } from "../../worker/WorkerClient.js";
@@ -15,7 +15,7 @@ import type { ViewerClient } from "../../worker/ViewerClient.js";
 import type { Action } from "../actions.js";
 import type { UIState } from "../state.js";
 import { projectViewOf, renderZoom, timescalePlaneOf, viewDpi } from "../state.js";
-import type { I18n } from "../i18n/index.js";
+import type { I18n, MessageKey } from "../i18n/index.js";
 import { DRAG_THRESHOLD, createBrandingLink, placeBrandingLink } from "./Canvas.js";
 import { GuideBands, scheduleText } from "./GuideBands.js";
 import { ResizeCover } from "./ResizeCover.js";
@@ -24,6 +24,13 @@ import { SelectionLayer } from "./SelectionLayer.js";
 
 /** The plane a schedule's Gantt is, which it opens beside its table. */
 const GANTT_PLANE = 1;
+
+/** What names the pane in each view it shows in. */
+const LABELS: Readonly<Partial<Record<ProjectView, MessageKey>>> = {
+    task: "shell.regionGantt",
+    taskUsage: "command.projectTaskUsageView",
+    resourceUsage: "command.projectResourceUsageView",
+};
 
 /** A day, in milliseconds. */
 const DAY = 86_400_000;
@@ -79,8 +86,8 @@ function timescaleOf(frame: PageViewsFrame): { day: number; x: number; dayWidth:
 }
 
 /**
- * The pane under a timescale beside a schedule's table, its Gantt or, in the
- * resource usage view, the grid of its resources' work: a second viewer of the
+ * The pane under a timescale beside a schedule's table, its Gantt or, in a
+ * usage view, the grid of its rows' work: a second viewer of the
  * engine's, on the plane of either. It shows the rows the table shows: the
  * store's vertical scroll and zoom are the canvas's, which a wheel or the
  * vertical bar here moves, and the bar is the only one, at the far right. It
@@ -533,9 +540,9 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
             el.style.display = shown ? "" : "none";
             splitter.style.display = shown ? "" : "none";
             applyTableWidth();
-            const usage = projectViewOf(state) === "resourceUsage";
-            const label = usage ? "command.projectResourceUsageView" : "shell.regionGantt";
-            el.setAttribute("aria-label", i18n.t(label));
+            const view = projectViewOf(state);
+            const label = view && LABELS[view];
+            if (label) el.setAttribute("aria-label", i18n.t(label));
             if (next === null || next === plane) return;
             plane = next;
             frame = null;

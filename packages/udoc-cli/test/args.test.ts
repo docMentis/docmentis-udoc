@@ -86,6 +86,7 @@ test("export takes the sheets to print, the view of a deck or a schedule, and a 
     assert.deepEqual(optionsOf("--view", "notes-page"), { view: "notesPage" });
     assert.deepEqual(optionsOf("--view", "Resource"), { view: "resource" });
     assert.deepEqual(optionsOf("--view", "resource-usage"), { view: "resourceUsage" });
+    assert.deepEqual(optionsOf("--view", "task-usage"), { view: "taskUsage" });
     assert.deepEqual(optionsOf("--paper", "A4"), { paper: "a4" });
 });
 

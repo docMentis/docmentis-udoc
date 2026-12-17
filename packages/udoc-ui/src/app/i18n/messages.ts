@@ -176,6 +176,9 @@ export interface Messages {
     "command.pageLayoutView": string;
     /** Tasks — a schedule's view of its tasks, a table beside a Gantt */
     "command.projectTaskView": string;
+    /** Task Usage — a schedule's view of its tasks' work over time, a table of
+     *  them and the resources on them, beside a grid of hours */
+    "command.projectTaskUsageView": string;
     /** Resources — a schedule's view of its resources, a table */
     "command.projectResourceView": string;
     /** Resource Usage — a schedule's view of its resources' work over time, a

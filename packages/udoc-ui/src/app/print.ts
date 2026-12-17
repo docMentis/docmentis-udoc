@@ -12,13 +12,13 @@ export type PrintQuality = "draft" | "standard" | "high";
  * A view to print, named as the call that shows it names it: a deck's slides,
  * `"normal"`, or each one's notes page, `"notesPage"`, as `setPresentationView`
  * does; or a schedule's tasks beside their Gantt, `"task"`, its resources,
- * `"resource"`, or their hours of work over time, `"resourceUsage"`, as
- * `setProjectView` does.
+ * `"resource"`, or the hours of work over time of either, `"taskUsage"` or
+ * `"resourceUsage"`, as `setProjectView` does.
  */
 export type PrintView = "normal" | "notesPage" | ProjectView;
 
 /**
- * How a schedule's Gantt, or its resources' hours of work, is spread over the
+ * How a schedule's Gantt, or its hours of work over time, is spread over the
  * paper: its whole timescale fitted across one sheet, `"fitted"`, or at the
  * zoom it shows at, carrying on over as many sheets as it takes, `"asShown"`.
  * Fitted, hours of work are counted in the finest units whose numbers fit.

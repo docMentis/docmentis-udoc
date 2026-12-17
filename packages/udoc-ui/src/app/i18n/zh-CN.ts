@@ -97,6 +97,7 @@ export const zhCN: Messages = {
     "command.pagelessView": "无分页",
     "command.pageLayoutView": "页面布局",
     "command.projectTaskView": "任务",
+    "command.projectTaskUsageView": "任务分配状况",
     "command.projectResourceView": "资源",
     "command.projectResourceUsageView": "资源使用状况",
     "command.notes": "备注",

@@ -361,11 +361,12 @@ export type ProjectLayout = "normal" | "pageLayout";
 
 /** The plane of a schedule that shows each of its views in each layout, and
  *  the one under a timescale beside its table in the normal one, which a pane
- *  of its own shows: the tasks' Gantt, the grid of the resources' work. */
+ *  of its own shows: the tasks' Gantt, or a usage view's grid of work. */
 const PROJECT_PLANES: Readonly<
     Record<ProjectView, Readonly<Record<ProjectLayout, number> & { timescale: number | null }>>
 > = {
     task: { normal: 0, pageLayout: 2, timescale: 1 },
+    taskUsage: { normal: 8, pageLayout: 10, timescale: 9 },
     resource: { normal: 3, pageLayout: 4, timescale: null },
     resourceUsage: { normal: 5, pageLayout: 7, timescale: 6 },
 };
@@ -563,6 +564,7 @@ export type CommandId =
     | "sheetNormalView"
     | "sheetPageLayoutView"
     | "projectTaskView"
+    | "projectTaskUsageView"
     | "projectResourceView"
     | "projectResourceUsageView"
     | "projectNormalLayout"

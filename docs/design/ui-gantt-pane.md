@@ -12,8 +12,8 @@ heights, is in the engine's Project Layout doc.
   the Gantt pane's grid (`createGanttPane`). The divider and the Gantt pane
   show only while a schedule is open on a view with a timescale in its normal
   layout (`timescalePlaneOf`): its tasks, or
-  [the resources' usage](#the-resources-views), whose hours of work the pane
-  shows in the Gantt's place. For any other document, for the sheets of paper of
+  [the usage](#the-other-views) of its tasks or its resources, whose hours of work
+  the pane shows in the Gantt's place. For any other document, for the sheets of paper of
   its [Page Layout](#printing) and for its resources alone, they are hidden, and
   the canvas fills the row. They come back as they were: the divider where it
   stood, the Gantt at its dates and its timescale.
@@ -36,9 +36,9 @@ heights, is in the engine's Project Layout doc.
   the pane lays the attribution link. A Gantt too narrow for it hands it
   back to the table's canvas.
 
-## The resources' views
+## The other views
 
-The View tab's Tasks, Resources and Resource Usage pick the view, as
+The View tab's Tasks, Task Usage, Resources and Resource Usage pick the view, as
 `setProjectView` does
 ([UI Pages and Printing](ui-pages-and-printing.md#projects-views)). The canvas
 treats each table as the tasks': its band of titles, its rows' toggles, selection
@@ -47,14 +47,14 @@ and arrows, its columns' edges.
 - **The resource view** is a table and nothing beside it: the canvas shows it on
   viewer 0 across the whole row, with the vertical bar that the Gantt pane shows
   for the tasks.
-- **The resource usage view** has each resource's tasks under it in its table, and
-  the grid of their hours of work in the pane, on plane 6. The pane works as it
-  does for the Gantt, below, but a run of rows selected there is one block, as in
-  the table, with no bar to scroll across to. What the grid shows is the engine's
-  (its Project Resource Usage View doc).
+- **The usage views** have each resource's tasks under it in the table, or each
+  task's resources, and the grid of their hours of work in the pane, on plane 6 or 9. The pane works as it does for the Gantt, below, but a run of rows selected
+  there is one block, as in the table, with no bar to scroll across to. What the
+  grid shows is the engine's (its Project Resource Usage View and Project Task
+  Usage View docs).
 
-Baseline sets the Gantt, so it shows for the tasks alone, and Timescale for both
-views with one. The hours are known by the day, so Resource Usage's lists no Hours.
+Baseline sets the Gantt, so it shows for the task view alone, and Timescale for
+each view with one. Work is known by the day, so a usage view's lists no Hours.
 
 ## Scrolling and zoom
 
@@ -240,8 +240,8 @@ the engine lays them out is in its Project Printing doc.
 - **The page calls stay with the screen.** In Normal, `pageCount` is 1, and
   `renderPage` and `exportPageToBytes` draw the table. In Page Layout they
   count and draw the sheets.
-- **The print dialog** asks first for the View, Tasks, Resources or Resource Usage,
-  opening on the one shown, then for the Paper Size and the Timescale: Fit to One
+- **The print dialog** asks first for the View, any the View tab has, opening on the
+  one shown, then for the Paper Size and the Timescale: Fit to One
   Page Wide, or As Shown. A pick counts the sheets again, with Print greyed until
   they're counted. The resources alone have no timescale, so for them it doesn't
   ask for one. Current Page is offered in Page Layout, for the view it shows, which
@@ -274,8 +274,8 @@ mode alike.
 
 ## Profile
 
-`PROJECT_PROFILE`'s one tab is View, with Tasks, Resources and Resource Usage,
-Normal and Page Layout, in Page Layout Paper Size, then Baseline, Columns,
+`PROJECT_PROFILE`'s one tab is View, with Tasks, Task Usage, Resources and
+Resource Usage, Normal and Page Layout, in Page Layout Paper Size, then Baseline, Columns,
 Format, Timescale and Details. It has no
 sheet tabs, left panels or text editing, and its right panels are Search and
 Details. Its view controls sit in the top toolbar, where they cover neither
