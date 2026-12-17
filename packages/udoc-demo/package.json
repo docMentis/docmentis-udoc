@@ -34,7 +34,7 @@
         "clean": "rm -rf dist"
     },
     "dependencies": {
-        "@docmentis/udoc-wasm": "0.9.5"
+        "@docmentis/udoc-wasm": "0.9.6"
     },
     "devDependencies": {
         "@anthropic-ai/sdk": "^1.17.0",
