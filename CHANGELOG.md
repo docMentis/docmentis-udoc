@@ -6,6 +6,50 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Added
+
+- An equation copied as plain text, or saved as text, is its LaTeX between `$`s,
+  `$\frac{a}{b}$`, or `$$`s on a line of its own. It was a placeholder
+  character. A document saved as HTML has it between `\(` and `\)`, or `\[` and
+  `\]`.
+- A Markdown file's equations, `$x^2$` and `$$x^2$$`, open as equations, and save
+  back as LaTeX. A price's `$` stays text.
+- Search looks inside equations: for what they read as on a line, `a/b`, or for
+  LaTeX, `\frac{a}{b}`. A match in part of an equation selects all of it, with
+  `partial: true`, and Replace passes over it.
+- On a `@docmentis/udoc-wasm` session, the edit `insertMath` puts an equation at
+  the selection, or in place of the equation selected. `mathFromLatex` reads one
+  from LaTeX, saying what is wrong and where if it doesn't read, `mathLatex`
+  writes it back, and `renderMathPreview` draws one on its own.
+- A selected equation's LaTeX is in the selection's properties, as
+  `text.equation`, and a double-click on an equation selects it alone.
+
+#### Fixed
+
+- A tracked change lists the equation it put in or took out, as it reads on a
+  line. It listed none.
+
+### udoc-editor
+
+#### Added
+
+- The Text tab's Equation puts an equation in a Word document or a presentation,
+  written in LaTeX in a dialog that shows it as it's typed and says what is wrong
+  with it. A double-click on an equation, or Edit Equation in its context menu,
+  opens it there to change it.
+
+### udoc-tools
+
+#### Added
+
+- An agent reads and writes equations. Every text of a Word document and a
+  presentation gives one as its LaTeX between `\(` and `\)`, and the tools that
+  write text make one of what stands between those. An equation that's written
+  back unchanged is kept as it was. LaTeX that isn't an equation fails with
+  `bad_equation`, which says what is wrong and where, and changes nothing.
+
 ### udoc-mcp
 
 #### Fixed

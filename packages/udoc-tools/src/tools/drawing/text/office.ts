@@ -13,11 +13,12 @@ import * as z from "zod";
 
 import { type Range, type RangeGiven, type TextAt, capital, pointer, rangeIn } from "../../../address.ts";
 import { execute, inOneStep } from "../../../edit.ts";
+import { unitsWritten } from "../../../equation.ts";
 import { ToolError } from "../../../error.ts";
 import type { Stretch, TextRead } from "../../../read.ts";
 import type { PageArea, Paged } from "../../../render.ts";
 import { changedNow, substitutionsOutput } from "../../../settle.ts";
-import { type Rewritten, placesAfter, rewrites, storyEnd, writing } from "../../../text.ts";
+import { type Rewritten, linesIn, placesAfter, rewrites, storyEnd, writing } from "../../../text.ts";
 import type { ToolContext } from "../../../tool.ts";
 import { type Tracking, replacedIn } from "../../../track.ts";
 
@@ -226,6 +227,12 @@ export interface Written {
     readonly style?: string | undefined;
 }
 
+/** A line a tool writes, a paragraph of its own: its units, and the name of its style, where it has one. */
+export interface Line {
+    readonly units: readonly string[];
+    readonly style?: string | undefined;
+}
+
 /** How a description says which part of a text a tool acts on, as `office`'s reads give it. */
 export function partSaid(office: OfficeText): string {
     return `the text between \`start\` and \`end\`, or that \`quote\` says in it, as ${office.reads} or find_text gives it`;
@@ -280,14 +287,14 @@ export function paragraphsIn<Paragraph extends { text: z.ZodString }>(office: { 
     return z.array(z.strictObject(office.paragraph)).min(1).max(500).describe("The paragraphs, in order.");
 }
 
-/** `given`, a line of each a paragraph of its own, in its style. */
-export function linesOf(given: readonly Written[]): Written[] {
-    return given.flatMap(({ text, style }) =>
-        text
-            .replace(/\r\n?/gu, "\n")
-            .split("\n")
-            .map((line) => ({ text: line, style })),
-    );
+/** `given`, a line of each a paragraph of its own, in its style. Rejects as `unitsWritten` does. */
+export function linesOf(given: readonly Written[]): Line[] {
+    return given.flatMap(({ text, style }) => linesIn(unitsWritten(text)).map((units) => ({ units, style })));
+}
+
+/** The units of `lines`, one after another, a line's end between two. */
+function unitsOf(lines: readonly Line[]): string[] {
+    return lines.flatMap(({ units }, index) => (index > 0 ? ["\n", ...units] : units));
 }
 
 /** `at`'s story. Rejects with a `no_text` `ToolError` where it has none, saying `what` to do. */
@@ -311,7 +318,7 @@ export function splicing(
     office: OfficeText,
     at: OfficeTextAt & { readonly story: TextStory },
     range: Range,
-    lines: readonly Written[],
+    lines: readonly Line[],
     revision?: RevisionContext,
 ): Range {
     return inOneStep(session, () => spliced(session, office, at, range, lines, revision).written);
@@ -327,14 +334,13 @@ export function spliced(
     office: OfficeText,
     at: OfficeTextAt & { readonly story: TextStory },
     range: Range,
-    lines: readonly Written[],
+    lines: readonly Line[],
     revision?: RevisionContext,
 ): { written: Range; moved: number } {
     const styles = stylesOf(session, office, lines);
-    const text = lines.map(({ text }) => text).join("\n");
     const stretch = { start: range.start.offset, end: range.end.offset };
     // The last first, each where it landed: as its outcome says, or as a plain replace lands it, where it says none.
-    const rewritten = rewrites(at.story, stretch, text)
+    const rewritten = rewrites(at.story, stretch, unitsOf(lines))
         .map((rewrite): Rewritten => {
             const { start, end } = rewrite.range;
             // A pointer at an end of the range is in the markup it names there.
@@ -344,7 +350,7 @@ export function spliced(
             };
             const command = at.edit({ replaceText: { ...rewrite.command.replaceText, range: pointers } });
             const replaced = replacedIn(execute(session, command, revision));
-            const inserted = replaced?.inserted ?? { start, end: start + Array.from(rewrite.text).length };
+            const inserted = replaced?.inserted ?? { start, end: start + rewrite.units.length };
             const gone = replaced?.deleted ?? end - start;
             return { rewrite, inserted, moved: inserted.end - inserted.start - gone };
         })
@@ -353,9 +359,9 @@ export function spliced(
     if (styles.some((style) => style !== undefined)) {
         const places = placesAfter(at.story, stretch, rewritten);
         let from = 0;
-        lines.forEach(({ text: line }, index) => {
+        lines.forEach(({ units }, index) => {
             const style = styles[index];
-            const to = from + line.length;
+            const to = from + units.join("").length;
             if (style !== undefined) {
                 const command = { applyParagraphStyle: { range: { start: places[from]!, end: places[to]! }, style } };
                 execute(session, at.edit(command), revision);
@@ -376,7 +382,7 @@ export function rewritingAll(
     session: WasmSession,
     office: OfficeText,
     at: OfficeTextAt,
-    lines: readonly Written[],
+    lines: readonly Line[],
     revision?: RevisionContext,
 ): Range {
     if (at.story) {
@@ -384,29 +390,28 @@ export function rewritingAll(
         return splicing(session, office, at as OfficeTextAt & { story: TextStory }, all, lines, revision);
     }
     const styles = stylesOf(session, office, lines);
-    const text = lines.map(({ text }) => text).join("\n");
+    const units = unitsOf(lines);
     if (!at.add) throw new ToolError("no_text", `${capital(at.name)} holds no text.`);
     const add = at.add;
-    if (text !== "") {
+    if (units.length > 0) {
         inOneStep(session, () => {
-            execute(session, add(writing(text)), revision);
+            execute(session, add(writing(units)), revision);
             for (const command of restyling(0, lines, styles)) execute(session, at.edit(command), revision);
         });
     }
-    return { start: { offset: 0 }, end: { offset: Array.from(text).length } };
+    return { start: { offset: 0 }, end: { offset: units.length } };
 }
 
 /** The ids of the styles `lines` are in, where `office` has styles: undefined for a line with none. */
-function stylesOf(session: WasmSession, office: OfficeText, lines: readonly Written[]): (string | undefined)[] {
+function stylesOf(session: WasmSession, office: OfficeText, lines: readonly Line[]): (string | undefined)[] {
     return lines.map(({ style }) => (style !== undefined && office.style ? office.style(session, style) : undefined));
 }
 
 /** The commands putting each of `lines`, written from `start`, in its style, where it has one. */
-function restyling(start: number, lines: readonly Written[], styles: readonly (string | undefined)[]): TextCommand[] {
+function restyling(start: number, lines: readonly Line[], styles: readonly (string | undefined)[]): TextCommand[] {
     const commands: TextCommand[] = [];
     let offset = start;
-    lines.forEach(({ text }, index) => {
-        const length = Array.from(text).length;
+    lines.forEach(({ units: { length } }, index) => {
         const style = styles[index];
         if (style !== undefined) {
             commands.push({ applyParagraphStyle: { range: { start: offset, end: offset + length }, style } });

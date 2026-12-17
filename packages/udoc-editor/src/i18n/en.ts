@@ -81,6 +81,7 @@ export const en: EditMessages = {
     "command.insertImage": "Image",
     "command.insertTable": "Table",
     "command.insertTableSize": "{columns} × {rows} Table",
+    "command.insertEquation": "Equation",
     "command.insertShape": "Shapes",
     "command.changeShape": "Change Shape",
     "command.changeLayout": "Change Layout",
@@ -273,6 +274,7 @@ export const en: EditMessages = {
     "contextMenu.cut": "Cut",
     "contextMenu.paste": "Paste",
     "contextMenu.delete": "Delete",
+    "contextMenu.editEquation": "Edit Equation",
 
     // Context menu over a table
     "table.row": "Row",
@@ -406,6 +408,16 @@ export const en: EditMessages = {
     "table.marginLeft": "Left",
     "table.marginRight": "Right",
     "table.repeatHeaderRow": "Repeat as header row on each page",
+
+    // The Equation dialog
+    "equation.hint": "Type the equation in LaTeX, such as {example}.",
+    "equation.unknownCommand": "{latex} isn't supported.",
+    "equation.unknownEnvironment": "The {latex} environment isn't supported.",
+    "equation.unclosed": "Nothing closes {latex}.",
+    "equation.unexpected": "{latex} isn't expected here.",
+    "equation.missingArgument": "{latex} needs an argument.",
+    "equation.doubleScript": "Two {latex} on one base: put braces around the first.",
+    "equation.tooDeep": "The equation is nested too deeply.",
 
     // Crop mode and the Image Size dialog
     "image.aspectRatio": "Aspect Ratio",

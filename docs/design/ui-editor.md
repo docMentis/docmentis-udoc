@@ -245,6 +245,26 @@ Page rotation and page-size commands are follow-ups: they need new engine
 commands (`PortableCommand` currently has insert/delete/move only) before the
 pill grows those buttons.
 
+## Equations
+
+An equation is written in LaTeX, in a dialog (`EquationModal`). The Text tab's
+Equation opens it on a new one at the caret, or on the equation selected, as a
+double-click on one and its context menu's Edit Equation do
+(`udoc-editor/src/equation.ts`).
+
+- **Each keystroke is read by the engine** (`readEquation`, a worker request
+  over `mathFromLatex` and `renderMathPreview`), latest wins, so the preview is
+  the document's own drawing of it, tinted to the theme as a font's preview is.
+- **What doesn't read is said under the field**, in the UI's language
+  (`equation-problem.ts` words the engine's `MathLatexProblem`). OK then puts the
+  caret where the problem is.
+- **OK is one `insertMath` edit**, which replaces the equation selected whole,
+  and none at all where the LaTeX is as it was opened: LaTeX says less than the
+  equation may hold.
+- **A double-click opens it after the engine has answered** that the selection
+  is an equation. A third press in the meantime selects the paragraph, so it
+  calls the opening off (`pressed`).
+
 ## Styling
 
 Each package ships its own CSS as a single string, injected into one `<style>`

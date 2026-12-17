@@ -80,6 +80,7 @@ export const ko: EditMessages = {
     "command.insertImage": "그림",
     "command.insertTable": "표",
     "command.insertTableSize": "{columns} × {rows} 표",
+    "command.insertEquation": "수식",
     "command.insertShape": "도형",
     "command.changeShape": "도형 변경",
     "command.changeLayout": "레이아웃 변경",
@@ -272,6 +273,7 @@ export const ko: EditMessages = {
     "contextMenu.cut": "잘라내기",
     "contextMenu.paste": "붙여넣기",
     "contextMenu.delete": "삭제",
+    "contextMenu.editEquation": "수식 편집",
 
     // Context menu over a table
     "table.row": "행",
@@ -405,6 +407,16 @@ export const ko: EditMessages = {
     "table.marginLeft": "왼쪽",
     "table.marginRight": "오른쪽",
     "table.repeatHeaderRow": "각 페이지마다 머리글 행으로 반복",
+
+    // The Equation dialog
+    "equation.hint": "수식을 LaTeX로 입력하세요. 예: {example}",
+    "equation.unknownCommand": "{latex}은(는) 지원되지 않습니다.",
+    "equation.unknownEnvironment": "{latex} 환경은 지원되지 않습니다.",
+    "equation.unclosed": "{latex}이(가) 닫히지 않았습니다.",
+    "equation.unexpected": "{latex}은(는) 여기에 올 수 없습니다.",
+    "equation.missingArgument": "{latex}에는 인수가 필요합니다.",
+    "equation.doubleScript": "한 밑에 {latex}이(가) 두 개 있습니다. 첫 번째를 중괄호로 묶으세요.",
+    "equation.tooDeep": "수식의 중첩이 너무 깊습니다.",
 
     // Crop mode and the Image Size dialog
     "image.aspectRatio": "가로 세로 비율",

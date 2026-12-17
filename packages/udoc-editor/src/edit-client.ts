@@ -21,7 +21,7 @@ import type {
     UIShellHost,
     WorkerClient,
 } from "@docmentis/udoc-ui/internal";
-import type { EditRequest, FontPreviewImage, ReplacedMatches, ShownFill } from "./worker/protocol.js";
+import type { EditRequest, EquationReading, PreviewImage, ReplacedMatches, ShownFill } from "./worker/protocol.js";
 
 /** Edit mode's requests of the render worker, over the shell's client. */
 export class EditClient {
@@ -151,7 +151,7 @@ export class EditClient {
         italic: boolean,
         text: string,
         size: number,
-    ): Promise<FontPreviewImage | null> {
+    ): Promise<PreviewImage | null> {
         return this.#request({
             type: "renderFontPreview",
             family,
@@ -160,6 +160,21 @@ export class EditClient {
             text,
             size,
         });
+    }
+
+    /**
+     * Read `latex` as an equation: what an `insertMath` edit puts in the
+     * document, with its picture in the document's math font at `size` CSS px to
+     * the em — or what is wrong with it, and where.
+     */
+    readEquation(latex: string, size: number): Promise<EquationReading> {
+        return this.#request({ type: "readEquation", latex, size });
+    }
+
+    /** The LaTeX of the equation selected, where the selection is one and may be
+     *  replaced by another; `null` for any other. */
+    selectedEquation(): Promise<string | null> {
+        return this.#request({ type: "selectedEquation" });
     }
 
     /**

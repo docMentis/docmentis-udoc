@@ -80,6 +80,7 @@ export const ar: EditMessages = {
     "command.insertImage": "صورة",
     "command.insertTable": "جدول",
     "command.insertTableSize": "جدول {columns} × {rows}",
+    "command.insertEquation": "معادلة",
     "command.insertShape": "أشكال",
     "command.changeShape": "تغيير الشكل",
     "command.changeLayout": "تغيير التخطيط",
@@ -272,6 +273,7 @@ export const ar: EditMessages = {
     "contextMenu.cut": "قص",
     "contextMenu.paste": "لصق",
     "contextMenu.delete": "حذف",
+    "contextMenu.editEquation": "تحرير المعادلة",
 
     // Context menu over a table
     "table.row": "صف",
@@ -405,6 +407,16 @@ export const ar: EditMessages = {
     "table.marginLeft": "أيسر",
     "table.marginRight": "أيمن",
     "table.repeatHeaderRow": "تكرار كصف رأس في كل صفحة",
+
+    // The Equation dialog
+    "equation.hint": "اكتب المعادلة بصيغة LaTeX، مثل {example}.",
+    "equation.unknownCommand": "{latex} غير مدعوم.",
+    "equation.unknownEnvironment": "البيئة {latex} غير مدعومة.",
+    "equation.unclosed": "لا يوجد ما يغلق {latex}.",
+    "equation.unexpected": "{latex} غير متوقع هنا.",
+    "equation.missingArgument": "يحتاج {latex} إلى وسيطة.",
+    "equation.doubleScript": "يوجد {latex} مرتين على أساس واحد: ضع أقواسًا معقوفة حول الأول.",
+    "equation.tooDeep": "المعادلة متداخلة بعمق أكبر من اللازم.",
 
     // Crop mode and the Image Size dialog
     "image.aspectRatio": "نسبة العرض إلى الارتفاع",

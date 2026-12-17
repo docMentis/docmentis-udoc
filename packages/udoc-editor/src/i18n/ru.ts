@@ -80,6 +80,7 @@ export const ru: EditMessages = {
     "command.insertImage": "Изображение",
     "command.insertTable": "Таблица",
     "command.insertTableSize": "Таблица {columns} × {rows}",
+    "command.insertEquation": "Формула",
     "command.insertShape": "Фигуры",
     "command.changeShape": "Изменить фигуру",
     "command.changeLayout": "Изменить макет",
@@ -273,6 +274,7 @@ export const ru: EditMessages = {
     "contextMenu.cut": "Вырезать",
     "contextMenu.paste": "Вставить",
     "contextMenu.delete": "Удалить",
+    "contextMenu.editEquation": "Изменить формулу",
 
     // Context menu over a table
     "table.row": "Строка",
@@ -406,6 +408,16 @@ export const ru: EditMessages = {
     "table.marginLeft": "Левое",
     "table.marginRight": "Правое",
     "table.repeatHeaderRow": "Повторять как заголовок на каждой странице",
+
+    // The Equation dialog
+    "equation.hint": "Введите формулу в LaTeX, например {example}.",
+    "equation.unknownCommand": "{latex} не поддерживается.",
+    "equation.unknownEnvironment": "Окружение {latex} не поддерживается.",
+    "equation.unclosed": "{latex} не закрыто.",
+    "equation.unexpected": "{latex} здесь не ожидается.",
+    "equation.missingArgument": "Для {latex} нужен аргумент.",
+    "equation.doubleScript": "Два {latex} у одного основания: заключите первый в фигурные скобки.",
+    "equation.tooDeep": "Слишком глубокая вложенность формулы.",
 
     // Crop mode and the Image Size dialog
     "image.aspectRatio": "Соотношение сторон",

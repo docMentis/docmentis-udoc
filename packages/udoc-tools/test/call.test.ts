@@ -16,7 +16,14 @@ import { VERSION } from "./model.ts";
 function sessionOf(docType: UDocType | undefined): WasmSession {
     const batch: SearchBatch = {
         matches: [
-            { location: { start: [0], end: [0] }, plane: 0, page: 2, quads: [], context: ["The ", "Q3 Results", ""] },
+            {
+                location: { start: [0], end: [0] },
+                plane: 0,
+                page: 2,
+                quads: [],
+                context: ["The ", "Q3 Results", ""],
+                partial: false,
+            },
         ],
         next: null,
     };

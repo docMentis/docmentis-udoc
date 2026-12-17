@@ -80,6 +80,7 @@ export const fr: EditMessages = {
     "command.insertImage": "Image",
     "command.insertTable": "Tableau",
     "command.insertTableSize": "Tableau {columns} × {rows}",
+    "command.insertEquation": "Équation",
     "command.insertShape": "Formes",
     "command.changeShape": "Modifier la forme",
     "command.changeLayout": "Modifier la disposition",
@@ -277,6 +278,7 @@ export const fr: EditMessages = {
     "contextMenu.cut": "Couper",
     "contextMenu.paste": "Coller",
     "contextMenu.delete": "Supprimer",
+    "contextMenu.editEquation": "Modifier l'équation",
 
     // Context menu over a table
     "table.row": "Ligne",
@@ -410,6 +412,16 @@ export const fr: EditMessages = {
     "table.marginLeft": "Gauche",
     "table.marginRight": "Droite",
     "table.repeatHeaderRow": "Répéter en haut de chaque page en tant que ligne d’en-tête",
+
+    // The Equation dialog
+    "equation.hint": "Saisissez l'équation en LaTeX, par exemple {example}.",
+    "equation.unknownCommand": "{latex} n'est pas pris en charge.",
+    "equation.unknownEnvironment": "L'environnement {latex} n'est pas pris en charge.",
+    "equation.unclosed": "{latex} n'est pas fermé.",
+    "equation.unexpected": "{latex} n'est pas attendu ici.",
+    "equation.missingArgument": "{latex} attend un argument.",
+    "equation.doubleScript": "Deux {latex} sur une même base : mettez le premier entre accolades.",
+    "equation.tooDeep": "L'équation est imbriquée trop profondément.",
 
     // Crop mode and the Image Size dialog
     "image.aspectRatio": "Proportions",

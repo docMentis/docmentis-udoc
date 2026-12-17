@@ -12,11 +12,13 @@ import {
 } from "@docmentis/udoc-ui/internal";
 import type { EnabledWhen, MenuItem } from "@docmentis/udoc-ui/internal";
 import { cutDeletes } from "./clipboard.js";
+import { whenEquationSelected } from "./equation.js";
 import type { MessageKey } from "./i18n/index.js";
 import {
     ICON_CUT,
     ICON_DELETE_COLUMNS,
     ICON_DELETE_ROWS,
+    ICON_EQUATION,
     ICON_INSERT_COLUMN_LEFT,
     ICON_INSERT_COLUMN_RIGHT,
     ICON_INSERT_ROW_ABOVE,
@@ -61,7 +63,8 @@ const whenCuts: EnabledWhen = (c) =>
  * deleting what it copies — cut is copy-then-delete, so a copyable-but-locked
  * object is only copied — or, over a workbook's cells, on marking them for a
  * paste to move). Delete is left out where it
- * can't run, as over a workbook's cells, rather than shown greyed. Paste needs a document, not a selection: it reads the system
+ * can't run, as over a workbook's cells, rather than shown greyed, and so is
+ * Edit Equation but on an equation selected. Paste needs a document, not a selection: it reads the system
  * clipboard, which may hold something to paste even when nothing is selected.
  *
  * Paste pastes the object, not merely its text: the copy path carries the
@@ -90,6 +93,14 @@ export const CONTEXT_MENU: readonly MenuItem<MessageKey>[] = [
         icon: ICON_DELETE,
         enabledWhen: whenDeletes,
         shownWhen: whenDeletes,
+        separatorBefore: true,
+    },
+    {
+        action: editAction({ kind: "editEquation" }),
+        label: "contextMenu.editEquation",
+        icon: ICON_EQUATION,
+        enabledWhen: whenEquationSelected,
+        shownWhen: whenEquationSelected,
         separatorBefore: true,
     },
 ];

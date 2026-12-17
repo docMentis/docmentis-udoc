@@ -139,10 +139,10 @@ test("a rewrite writes only the words that differ, a comment's range and the run
     const text = story(spans);
     const whole = { start: 0, end: 20 };
     const written = (next: string) =>
-        rewrites(text, whole, next).map(({ range: { start, end }, text: wrote, command }) => ({
+        rewrites(text, whole, Array.from(next)).map(({ range: { start, end }, units, command }) => ({
             start,
             end,
-            wrote,
+            wrote: units.join(""),
             spans: command.replaceText.fragment.blocks.map((block) =>
                 "paragraph" in block ? block.paragraph.spans : [],
             ),

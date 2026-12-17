@@ -80,6 +80,7 @@ export const ptBR: EditMessages = {
     "command.insertImage": "Imagem",
     "command.insertTable": "Tabela",
     "command.insertTableSize": "Tabela {columns} × {rows}",
+    "command.insertEquation": "Equação",
     "command.insertShape": "Formas",
     "command.changeShape": "Alterar Forma",
     "command.changeLayout": "Alterar Layout",
@@ -273,6 +274,7 @@ export const ptBR: EditMessages = {
     "contextMenu.cut": "Recortar",
     "contextMenu.paste": "Colar",
     "contextMenu.delete": "Excluir",
+    "contextMenu.editEquation": "Editar Equação",
 
     // Context menu over a table
     "table.row": "Linha",
@@ -406,6 +408,16 @@ export const ptBR: EditMessages = {
     "table.marginLeft": "Esquerda",
     "table.marginRight": "Direita",
     "table.repeatHeaderRow": "Repetir como linha de cabeçalho em cada página",
+
+    // The Equation dialog
+    "equation.hint": "Digite a equação em LaTeX, por exemplo {example}.",
+    "equation.unknownCommand": "{latex} não é compatível.",
+    "equation.unknownEnvironment": "O ambiente {latex} não é compatível.",
+    "equation.unclosed": "{latex} não foi fechado.",
+    "equation.unexpected": "{latex} não é esperado aqui.",
+    "equation.missingArgument": "{latex} precisa de um argumento.",
+    "equation.doubleScript": "Há dois {latex} na mesma base: coloque chaves ao redor do primeiro.",
+    "equation.tooDeep": "A equação tem níveis demais de aninhamento.",
 
     // Crop mode and the Image Size dialog
     "image.aspectRatio": "Proporção",

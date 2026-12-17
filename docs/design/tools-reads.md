@@ -73,6 +73,23 @@ text, from the frames it's laid out in, which the engine gives alike for a
 slide's shape and cell, a Word body, a piece of its table and a text box. A
 doc type gives its own fields and the way to its frames, nothing else.
 
+An equation in a text is its LaTeX between `\(` and `\)`, and takes one offset
+of it, as the engine counts it (`src/equation.ts`):
+
+- **It's written as it's read.** The engine's own reader and writer are used on
+  both sides, so a paragraph an agent reads and writes back keeps each equation
+  it repeats, its size and colors with it. One that's new or changed is set as
+  the text there, or as the equation whose place it takes.
+- **LaTeX that isn't an equation is refused** as `bad_equation`, with what is
+  wrong and where, before anything changes.
+- **A quote takes an equation whole.** One that covers a part of it is
+  `no_match`, with the whole equation to quote. `find_text` finds a part, and
+  gives the whole as its `text`. `find_and_replace_text` counts it in `skipped`.
+- **A `\(` that's only text** reads, and is written, with a second backslash.
+  One that nothing closes is text as it stands.
+
+The marks are `\(` and `\)` rather than `$`, which a price has too.
+
 Text that isn't a story stays a string with its `source`: a workbook cell's
 value, a PDF page's text, a comment, a match's excerpt.
 

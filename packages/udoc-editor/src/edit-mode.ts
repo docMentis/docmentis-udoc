@@ -31,6 +31,8 @@ import { createModeSwitch } from "./components/ModeSwitch.js";
 import { createPaintOptionsModal } from "./components/PaintOptionsModal.js";
 import { EditClient } from "./edit-client.js";
 import type { EditHost } from "./edit-client.js";
+import { equationCommand, mountEquations } from "./equation.js";
+import type { Equations } from "./equation.js";
 import { createI18n, MESSAGE_PACKS } from "./i18n/index.js";
 import { imageCommands, mountImageSize } from "./image.js";
 import type { ImageSize } from "./image.js";
@@ -273,6 +275,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
     let slideBackground: ReturnType<typeof mountSlideBackground> | null = null;
     let imageSize: ImageSize | null = null;
     let tableProperties: TableProperties | null = null;
+    let equations: Equations | null = null;
     let cellAlignment: CellAlignment | null = null;
     let pageResize: PageResize | null = null;
     let automationGenerate: AutomationGenerate | null = null;
@@ -658,6 +661,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
                 if (host) pickImage(host);
             }),
             insertTable: insertTableCommand(mountedTools),
+            insertEquation: equationCommand(() => equations?.open()),
             ...pageCommands(
                 () => host,
                 () => pageResize?.open(),
@@ -683,6 +687,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
         menuAction(action) {
             const edit = action as EditMenuAction;
             if (edit.kind === "tableProperties") tableProperties?.open();
+            else if (edit.kind === "editEquation") equations?.open();
             else if (edit.kind === "formatCellAlignment") cellAlignment?.open();
             else if (tools) runEditMenuAction(tools, edit);
         },
@@ -703,8 +708,14 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
         placePreview: (tool, page, p0, p1) =>
             host && tools ? placePreview(host, tools.paintMemory, tool, page, p0, p1) : null,
         selectionChrome: grips.chrome,
-        pressCanvas: (x, y, _ev, canvas) => grips.press(x, y, canvas),
+        pressCanvas(x, y, _ev, canvas) {
+            equations?.pressed();
+            return grips.press(x, y, canvas);
+        },
         pressSelection: (x, y, _ev, canvas) => grips.drag(x, y, canvas),
+        doubleClickText() {
+            if (host && editing(host.store.getState())) void equations?.openSelected();
+        },
         canvasCursor: (x, y) => grips.cursor(x, y),
         place: (tool, page, p0, p1) =>
             host && tools ? place(host, tools.paintMemory, tool, page, p0, p1) : Promise.resolve(),
@@ -726,6 +737,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             slideBackground = mountSlideBackground(mounted, i18n);
             imageSize = mountImageSize(mounted, i18n);
             tableProperties = mountTableProperties(mounted, i18n);
+            equations = mountEquations(mounted, i18n);
             cellAlignment = mountCellAlignment(mounted, i18n);
             pageResize = mountPageResize(mounted, i18n);
             automationGenerate = mountGenerate(mounted, i18n, options, wrapper);
@@ -747,6 +759,8 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
                 automationGenerate = null;
                 pageResize?.destroy();
                 pageResize = null;
+                equations?.destroy();
+                equations = null;
                 tableProperties?.destroy();
                 tableProperties = null;
                 cellAlignment?.destroy();

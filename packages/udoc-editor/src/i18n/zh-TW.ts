@@ -80,6 +80,7 @@ export const zhTW: EditMessages = {
     "command.insertImage": "圖片",
     "command.insertTable": "表格",
     "command.insertTableSize": "{columns} × {rows} 表格",
+    "command.insertEquation": "方程式",
     "command.insertShape": "圖案",
     "command.changeShape": "變更圖案",
     "command.changeLayout": "變更版面配置",
@@ -272,6 +273,7 @@ export const zhTW: EditMessages = {
     "contextMenu.cut": "剪下",
     "contextMenu.paste": "貼上",
     "contextMenu.delete": "刪除",
+    "contextMenu.editEquation": "編輯方程式",
 
     // Context menu over a table
     "table.row": "列",
@@ -405,6 +407,16 @@ export const zhTW: EditMessages = {
     "table.marginLeft": "左",
     "table.marginRight": "右",
     "table.repeatHeaderRow": "在每頁頂端重複標題列",
+
+    // The Equation dialog
+    "equation.hint": "用 LaTeX 輸入方程式，例如 {example}。",
+    "equation.unknownCommand": "不支援 {latex}。",
+    "equation.unknownEnvironment": "不支援 {latex} 環境。",
+    "equation.unclosed": "{latex} 沒有結尾。",
+    "equation.unexpected": "此處不應有 {latex}。",
+    "equation.missingArgument": "{latex} 需要一個引數。",
+    "equation.doubleScript": "同一個底數上有兩個 {latex}：請用大括號括住第一個。",
+    "equation.tooDeep": "方程式的巢狀層級過深。",
 
     // Crop mode and the Image Size dialog
     "image.aspectRatio": "長寬比",

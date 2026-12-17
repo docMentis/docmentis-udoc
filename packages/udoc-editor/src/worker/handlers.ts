@@ -1,14 +1,34 @@
 // Edit mode's requests, answered on the render worker beside the engine's own.
+import { mathFromLatex } from "@docmentis/udoc-wasm";
 import type { WorkerHandler } from "@docmentis/udoc-ui/worker";
 import {
     PLACEHOLDER_FRAME_DASH,
     PLACEHOLDER_FRAME_WIDTH,
     Transferring,
+    allowsTextEdit,
+    drawingProperties,
     taggedSelectionEdit,
 } from "@docmentis/udoc-ui/worker";
 import type { ThemePalette } from "@docmentis/udoc-ui/internal";
-import type { StagedImage, PaintColor, PaintFill, Rect, ResolvedGridFill, WasmSession } from "@docmentis/udoc-wasm";
-import type { EditRequest, ReplacedMatches, ShownFill } from "./protocol.js";
+import type {
+    StagedImage,
+    PaintColor,
+    PaintFill,
+    PreviewImage as EnginePreviewImage,
+    Rect,
+    ResolvedGridFill,
+    WasmSession,
+} from "@docmentis/udoc-wasm";
+import type { EditRequest, EquationReading, PreviewImage, ReplacedMatches, ShownFill } from "./protocol.js";
+
+/** A preview as it crosses to the main thread: its PNG moved out of the engine's
+ *  image, which is freed, into a buffer of its own to transfer. */
+function takePreview(image: EnginePreviewImage): PreviewImage {
+    const { width, height, bleed } = image;
+    const png = image.takePng().slice().buffer;
+    image.free();
+    return { png, width, height, bleed };
+}
 
 /** A handler for each of edit mode's requests, by type. */
 type EditHandlers = { readonly [T in EditRequest["type"]]: WorkerHandler<Extract<EditRequest, { type: T }>> };
@@ -89,10 +109,6 @@ export const EDIT_HANDLERS: EditHandlers = {
         // face, rasterized here as a PNG alpha mask. Small (one short line of
         // text), so it runs inline like the reads above rather than queueing
         // as background work, as the thumbnail strip's renders do.
-        //
-        // Like `renderThumbnail`, the bytes are moved out of the wasm handle
-        // and `slice()`d into a standalone transferable buffer before the
-        // handle is freed.
         handle(request, { session }) {
             const image = session?.renderFontPreview(
                 request.family,
@@ -102,12 +118,31 @@ export const EDIT_HANDLERS: EditHandlers = {
                 request.size,
             );
             if (!image) return null;
-            const width = image.width;
-            const height = image.height;
-            const bleed = image.bleed;
-            const png = image.takePng().slice().buffer;
-            image.free();
-            return new Transferring({ png, width, height, bleed }, [png]);
+            const taken = takePreview(image);
+            return new Transferring(taken, [taken.png]);
+        },
+    },
+    readEquation: {
+        // Both halves are pure reads, small enough to run inline as a font's
+        // specimen does: the reading needs no session, the picture the
+        // document's fonts.
+        handle(request, { session }) {
+            const reading = mathFromLatex(request.latex);
+            if ("error" in reading) {
+                const { problem, at } = reading.error;
+                return { problem, at } satisfies EquationReading;
+            }
+            const { content } = reading;
+            const image = session?.renderMathPreview(content, request.size);
+            if (!image) return { content, image: null } satisfies EquationReading;
+            const taken = takePreview(image);
+            return new Transferring({ content, image: taken } satisfies EquationReading, [taken.png]);
+        },
+    },
+    selectedEquation: {
+        handle(_request, { session, viewer }): string | null {
+            if (!session || !allowsTextEdit(session.selectionCapabilities(), "insertMath")) return null;
+            return drawingProperties(session.selectionProperties(viewer) ?? null)?.text.equation ?? null;
         },
     },
     selectionHandlePreview: {

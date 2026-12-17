@@ -399,6 +399,9 @@ export interface CanvasHooks {
      *  shell's extension takes ahead of the canvas's own move or text gesture —
      *  see `UIExtension.pressSelection`. */
     pressSelection?: (x: number, y: number, ev: PointerEvent, canvas: CanvasGestureHost) => CanvasGesture | null;
+    /** A double-click on text has selected the word under it — see
+     *  `UIExtension.doubleClickText`. */
+    doubleClickText?: () => void;
     /** The resting cursor the shell's extension shows at `(x, y)`, or null —
      *  see `UIExtension.canvasCursor`. */
     canvasCursor?: (x: number, y: number) => string | null;
@@ -4387,6 +4390,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 { x, y },
                 { granularity: g.granularity, extend: g.extend, global: g.global },
             );
+            if (!g.moved && !g.extend && g.granularity === "word") hooks.doubleClickText?.();
             // A markup tool's drag marks what it selected; a bare click leaves a
             // caret, which marks nothing. The tool is put down once it has
             // marked something, unless it is sticky.

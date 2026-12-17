@@ -14,6 +14,7 @@ import * as z from "zod";
 import { type PointerGiven, pointer, source } from "./address.ts";
 import { type RowBindingRead, rowBindingsOf, shapeTagOf, textTagOf } from "./binding.ts";
 import { boxOf } from "./box.ts";
+import { EQUATION_READ, equationUnit, textUnits } from "./equation.ts";
 import type { LaidOutText, ShapesLayout, Shown, TableLayout, TextBodyLayout } from "./laid-out.ts";
 import { anyShape, kindOf, SHAPE_KINDS, type ShapeKind } from "./shapes.ts";
 import { sourceUri, type TextSource } from "./source.ts";
@@ -144,8 +145,8 @@ export const saysFields = {
         .describe(
             "What it says, empty for an empty paragraph, with tracked changes as markup and a note's mark, " +
                 "`[^id]`, where it's referenced: a line break a line's end, `\\n`, a page break a form feed, " +
-                "`\\f`, and a field its result as last updated. In a template or an instance, a binding place " +
-                "within it is `<bind tag='…'>` markup around what it holds, by its tag: " +
+                `\`\\f\`, a field its result as last updated, and ${EQUATION_READ}. In a template or an instance, a ` +
+                "binding place within it is `<bind tag='…'>` markup around what it holds, by its tag: " +
                 "`<bind tag='{{client.name}}'/>` for a template's variable, which holds only its placeholder, and " +
                 "`<bind tag='{{client.name}}'>Alice</bind>` for an instance's, filled; braces typed outside it are " +
                 "only text. A choice holds each option it has as a `<bind>` of its own.",
@@ -461,7 +462,7 @@ export interface NoteKey {
  * `moved`, and its end, `¶`, where a change adds or takes it away; a binding
  * place in `<bind>` by its tag, a variable's placeholder as nothing inside
  * it; a line break as `\n` and a page break as `\f`; a field as its result;
- * and a note `[^id]` where it's referenced, the note going on `notes`.
+ * an equation as its LaTeX, `\(…\)`; and a note `[^id]` where it's referenced, the note going on `notes`.
  */
 function paragraphMarked(paragraph: TextParagraph, notes: NoteKey[]): string {
     const pieces: Piece[] = [];
@@ -544,7 +545,8 @@ function revisionTag(revision: TextRevision): Tag {
 
 /** What `span`, a leaf, reads as in a paragraph's text; a note's reference its mark, the note going on `notes`. */
 function spanText(span: TextSpan, notes: NoteKey[]): string {
-    if ("regular" in span) return span.regular.text;
+    if ("regular" in span) return textUnits(span.regular.text).join("");
+    if ("math" in span) return equationUnit(span.math);
     if ("break" in span) return span.break.kind === "page" ? "\f" : "\n";
     if ("tab" in span) return "\t";
     if ("simpleField" in span) return span.simpleField.result ?? "";

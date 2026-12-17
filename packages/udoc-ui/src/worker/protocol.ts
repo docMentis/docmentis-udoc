@@ -29,6 +29,7 @@ import type {
     GridFill,
     GridFont,
     GridNumberFormat,
+    MathContent,
     NonstrokingStyle,
     PageExportFormat,
     PaintFill,
@@ -2143,6 +2144,11 @@ export type SelectionEdit =
      *  paste. Newlines split paragraphs (Enter is `text: "\n"`); the caret lands
      *  after the insertion — a slide shape's text, a doc body, a free text. */
     | { family: "text"; kind: "insertText"; text: string }
+    /** Text: insert the equation `content` at the text caret / range, in the size
+     *  and colors of the text there — or in place of the equation the range is,
+     *  set as that one was, which is how an equation is edited: whole. The caret
+     *  lands after it. A Word document's and a deck's text takes one. */
+    | { family: "text"; kind: "insertMath"; content: MathContent }
     /** Text: delete at the text caret / range — a range deletes it, a collapsed
      *  caret deletes forward (Delete) or backward (Backspace). */
     | { family: "text"; kind: "deleteText"; forward: boolean }

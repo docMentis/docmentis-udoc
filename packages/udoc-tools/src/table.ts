@@ -13,6 +13,7 @@ import type {
     TextStory,
 } from "@docmentis/udoc-wasm";
 
+import { unitsWritten } from "./equation.ts";
 import { ToolError } from "./error.ts";
 import { sourceUri, type TextSource } from "./source.ts";
 import { bodyStory, paragraphsIn, rewrites, selectedText, storyEnd, storyText, writing } from "./text.ts";
@@ -143,7 +144,7 @@ export function cellsAt(grid: TableGrid, row?: number, column?: number): { ref: 
  * from 1, as `rewrites` writes text in place of all of a cell's: what the new
  * text keeps stays as it is, and each stretch it changes is typed over, in the
  * format where it lands. A cell given twice takes the last text given it.
- * Rejects as `rowAt` and `columnAt` do, before any is set.
+ * Rejects as `rowAt`, `columnAt` and `unitsWritten` do, before any is set.
  */
 export function cellsSet(
     grid: TableGrid,
@@ -154,9 +155,10 @@ export function cellsSet(
         const { id, cells: stories } = rowAt(grid, row);
         const cell = { row: id, column: columnAt(grid, column) };
         const story = stories[column - 1];
+        const units = unitsWritten(text);
         const commands: TextCommand[] = story
-            ? rewrites(story, { start: 0, end: storyEnd(story) }, text).map(({ command }) => command)
-            : [writing(text)];
+            ? rewrites(story, { start: 0, end: storyEnd(story) }, units).map(({ command }) => command)
+            : [writing(units)];
         return commands.map((command) => ({ editCellText: { cell, command } }));
     });
 }

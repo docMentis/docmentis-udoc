@@ -80,6 +80,7 @@ export const es: EditMessages = {
     "command.insertImage": "Imagen",
     "command.insertTable": "Tabla",
     "command.insertTableSize": "Tabla de {columns} × {rows}",
+    "command.insertEquation": "Ecuación",
     "command.insertShape": "Formas",
     "command.changeShape": "Cambiar forma",
     "command.changeLayout": "Cambiar diseño",
@@ -275,6 +276,7 @@ export const es: EditMessages = {
     "contextMenu.cut": "Cortar",
     "contextMenu.paste": "Pegar",
     "contextMenu.delete": "Eliminar",
+    "contextMenu.editEquation": "Editar ecuación",
 
     // Context menu over a table
     "table.row": "Fila",
@@ -408,6 +410,16 @@ export const es: EditMessages = {
     "table.marginLeft": "Izquierdo",
     "table.marginRight": "Derecho",
     "table.repeatHeaderRow": "Repetir como fila de encabezado en cada página",
+
+    // The Equation dialog
+    "equation.hint": "Escriba la ecuación en LaTeX, por ejemplo {example}.",
+    "equation.unknownCommand": "{latex} no se admite.",
+    "equation.unknownEnvironment": "El entorno {latex} no se admite.",
+    "equation.unclosed": "Falta cerrar {latex}.",
+    "equation.unexpected": "{latex} no se espera aquí.",
+    "equation.missingArgument": "{latex} necesita un argumento.",
+    "equation.doubleScript": "Hay dos {latex} en una misma base: ponga llaves alrededor del primero.",
+    "equation.tooDeep": "La ecuación tiene demasiados niveles de anidamiento.",
 
     // Crop mode and the Image Size dialog
     "image.aspectRatio": "Relación de aspecto",

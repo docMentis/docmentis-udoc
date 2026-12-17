@@ -14,10 +14,12 @@ import type {
 } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { EQUATION_WRITTEN, unitsWritten } from "../../equation.ts";
 import { ToolError } from "../../error.ts";
 import { presetDefinition } from "../../geometry.ts";
 import { changedNow, substitutionsOutput } from "../../settle.ts";
 import { slideStep, type SlideStep } from "../../steps.ts";
+import { linesIn, spansOf } from "../../text.ts";
 import { defineTool, type ToolContext } from "../../tool.ts";
 import { noPreset, PRESETS } from "../drawing/shape/set-shape-geometry.ts";
 import { minting } from "../drawing/table/office.ts";
@@ -121,15 +123,9 @@ function across(preset: string, from: ShapePoint, to: ShapePoint, flip: boolean)
 
 /** `text`, a paragraph per line, each centred, unformatted otherwise; one empty paragraph for none. */
 function centredLines(text: string | undefined): TextBlock[] {
-    return (text ?? "")
-        .replace(/\r\n?/gu, "\n")
-        .split("\n")
-        .map((line) => ({
-            paragraph: {
-                properties: { props: [{ align: "center" }] },
-                spans: line ? [{ regular: { properties: { props: [] }, text: line } }] : [],
-            },
-        }));
+    return linesIn(unitsWritten(text ?? "")).map((line) => ({
+        paragraph: { properties: { props: [{ align: "center" }] }, spans: spansOf(line) },
+    }));
 }
 
 /**
@@ -196,10 +192,10 @@ export const presentationInsertShape = defineTool({
         y: z.number().describe("How far its top edge is from the slide's, in points."),
         width: z.number().positive().describe("Its width, in points."),
         height: z.number().positive().describe("Its height, in points."),
-        text: z.string().optional().describe("Its text, a paragraph per line. Absent for none."),
+        text: z.string().optional().describe(`Its text, a paragraph per line. Absent for none. ${EQUATION_WRITTEN}`),
     }),
     output: inserted,
-    errors: ["no_slide", "no_preset", "layout_not_ready"],
+    errors: ["no_slide", "no_preset", "bad_equation", "layout_not_ready"],
     readOnly: false,
     docTypes: ["presentation"],
     run: async (session, { at: [step], geometry, x, y, width, height, text }, context) => {

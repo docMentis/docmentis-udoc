@@ -53,6 +53,8 @@ Where the extension decides in the shell's place, the shell asks it:
 - `pressSelection` — a plain press on the selection's body, off any text in
   it, offered ahead of the canvas's move or text gesture: edit mode's drag of a
   word document's drawing, through its text or across the page.
+- `doubleClickText` — a double-click on text, once it has selected the word
+  under it, or the equation: edit mode opens an equation in its dialog.
 - `replacesSearchMatches` / `replaceSearchMatches` — whether the Search panel
   shows its Replace row, which it asks in a mode other than view with no
   checkpoint open, and the replacement typed over the matches its Replace and

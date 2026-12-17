@@ -80,6 +80,7 @@ export const ja: EditMessages = {
     "command.insertImage": "画像",
     "command.insertTable": "表",
     "command.insertTableSize": "{columns} × {rows} の表",
+    "command.insertEquation": "数式",
     "command.insertShape": "図形",
     "command.changeShape": "図形の変更",
     "command.changeLayout": "レイアウトの変更",
@@ -275,6 +276,7 @@ export const ja: EditMessages = {
     "contextMenu.cut": "切り取り",
     "contextMenu.paste": "貼り付け",
     "contextMenu.delete": "削除",
+    "contextMenu.editEquation": "数式の編集",
 
     // Context menu over a table
     "table.row": "行",
@@ -408,6 +410,16 @@ export const ja: EditMessages = {
     "table.marginLeft": "左",
     "table.marginRight": "右",
     "table.repeatHeaderRow": "各ページにタイトル行を表示する",
+
+    // The Equation dialog
+    "equation.hint": "数式を LaTeX で入力します（例: {example}）。",
+    "equation.unknownCommand": "{latex} には対応していません。",
+    "equation.unknownEnvironment": "{latex} 環境には対応していません。",
+    "equation.unclosed": "{latex} が閉じられていません。",
+    "equation.unexpected": "ここに {latex} は書けません。",
+    "equation.missingArgument": "{latex} には引数が必要です。",
+    "equation.doubleScript": "1 つの文字に {latex} が 2 つあります。最初のものを波かっこで囲んでください。",
+    "equation.tooDeep": "数式の入れ子が深すぎます。",
 
     // Crop mode and the Image Size dialog
     "image.aspectRatio": "縦横比",

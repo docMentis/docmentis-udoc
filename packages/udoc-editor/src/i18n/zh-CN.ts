@@ -80,6 +80,7 @@ export const zhCN: EditMessages = {
     "command.insertImage": "图片",
     "command.insertTable": "表格",
     "command.insertTableSize": "{columns} × {rows} 表格",
+    "command.insertEquation": "公式",
     "command.insertShape": "形状",
     "command.changeShape": "更改形状",
     "command.changeLayout": "更改版式",
@@ -272,6 +273,7 @@ export const zhCN: EditMessages = {
     "contextMenu.cut": "剪切",
     "contextMenu.paste": "粘贴",
     "contextMenu.delete": "删除",
+    "contextMenu.editEquation": "编辑公式",
 
     // Context menu over a table
     "table.row": "行",
@@ -405,6 +407,16 @@ export const zhCN: EditMessages = {
     "table.marginLeft": "左",
     "table.marginRight": "右",
     "table.repeatHeaderRow": "在各页顶端以标题行形式重复出现",
+
+    // The Equation dialog
+    "equation.hint": "用 LaTeX 输入公式，例如 {example}。",
+    "equation.unknownCommand": "不支持 {latex}。",
+    "equation.unknownEnvironment": "不支持 {latex} 环境。",
+    "equation.unclosed": "{latex} 没有闭合。",
+    "equation.unexpected": "此处不应有 {latex}。",
+    "equation.missingArgument": "{latex} 需要一个参数。",
+    "equation.doubleScript": "同一个底数上有两个 {latex}：请用花括号括起第一个。",
+    "equation.tooDeep": "公式嵌套过深。",
 
     // Crop mode and the Image Size dialog
     "image.aspectRatio": "纵横比",

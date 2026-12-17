@@ -1,5 +1,6 @@
 import * as z from "zod";
 
+import { EQUATION_WRITTEN } from "../../equation.ts";
 import { paragraphProperties } from "../../text-properties.ts";
 import type { OfficeText } from "../drawing/text/office.ts";
 import { SLIDE_TEXT_ERRORS, slideStepsOf, slideTextAt, slideTextPath } from "./address.ts";
@@ -28,7 +29,9 @@ export const presentationText = {
     tracking: NO_TRACKING,
     address,
     text: slideText as z.ZodType<SlideTextRead>,
-    paragraph: { text: z.string().describe("Its text. A line's end in it makes a paragraph of each line.") },
+    paragraph: {
+        text: z.string().describe(`Its text. A line's end in it makes a paragraph of each line. ${EQUATION_WRITTEN}`),
+    },
     where: "the text `at` reaches",
     all: "all of it",
     reads: "read_slides",

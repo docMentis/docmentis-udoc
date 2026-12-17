@@ -1215,6 +1215,9 @@ export { PLACEHOLDER_FRAME_DASH, PLACEHOLDER_FRAME_WIDTH } from "../placeholder-
 // A selection edit tagged for the open doc type, for a product's handler that
 // edits the selection as the engine's own `executeOnSelection` does.
 export { taggedSelectionEdit } from "./selection-edit-wire.js";
+// What a selection allows and what it reflects, for a product's handler that
+// reads the selection.
+export { allowsTextEdit, drawingProperties } from "../geometry.js";
 
 /** A reply whose buffers move to the main thread rather than being copied. */
 export class Transferring {

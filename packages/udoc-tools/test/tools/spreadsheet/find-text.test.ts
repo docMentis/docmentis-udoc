@@ -29,6 +29,7 @@ function workbook(...planes: number[]): WasmSession {
                     page: 0,
                     quads: [],
                     context: ["Q3 ", "forecast", ""],
+                    partial: false,
                 }),
             ),
             next: null,

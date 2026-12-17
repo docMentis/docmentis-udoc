@@ -1,6 +1,7 @@
 import type { TextCharacterProperties, TextComplexFieldKind, TextSpan } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { EQUATION_WRITTEN } from "../../equation.ts";
 import { pageParagraphProperties, paragraphProperties } from "../../text-properties.ts";
 import type { OfficeText } from "../drawing/text/office.ts";
 import { EDIT_TEXT_ERRORS, editTextAt, editTextPath, textStepsOf } from "./address.ts";
@@ -19,7 +20,9 @@ import { WORD_TRACKING } from "../../track.ts";
 
 /** A paragraph a tool writes in a Word document: its text, and its style. */
 const paragraph = {
-    text: z.string().describe("Its text. A line's end in it makes a paragraph of each line, in its style."),
+    text: z
+        .string()
+        .describe(`Its text. A line's end in it makes a paragraph of each line, in its style. ${EQUATION_WRITTEN}`),
     style: z
         .string()
         .min(1)

@@ -268,6 +268,36 @@ export const editorStyles = css`
         border-color: var(--udoc-color-primary);
     }
 
+    /* The Equation dialog's picture, over its source: an alpha mask in the text
+       color, as a font's specimen is, scrolled where it's wider than the box. */
+    .udoc-ui-root .udoc-equation__preview {
+        display: flex;
+        min-height: 72px;
+        max-height: 240px;
+        padding: 8px;
+        border: 1px solid var(--udoc-color-outline-variant);
+        border-radius: 6px;
+        box-sizing: border-box;
+        color: var(--udoc-color-on-surface);
+        overflow: auto;
+    }
+
+    .udoc-ui-root .udoc-equation__preview--stale {
+        opacity: 0.4;
+    }
+
+    .udoc-ui-root .udoc-equation__picture {
+        flex: none;
+        margin: auto;
+        background: currentColor;
+        -webkit-mask: var(--udoc-equation, none) no-repeat 0 0 / 100% 100%;
+        mask: var(--udoc-equation, none) no-repeat 0 0 / 100% 100%;
+    }
+
+    .udoc-ui-root .udoc-equation__source {
+        min-height: 84px;
+    }
+
     .udoc-ui-root .udoc-page-modal__unit {
         flex: 0 0 64px;
     }

@@ -50,6 +50,7 @@ function searching(selections: (UDocSelection | undefined)[]): WasmSession {
         page: 0,
         quads: [],
         context: ["", "Q3", ""],
+        partial: false,
     }));
     return Object.assign(session, {
         search: () => ({ matches, next: null }),

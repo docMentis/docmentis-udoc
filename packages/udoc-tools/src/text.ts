@@ -1,5 +1,6 @@
 import type {
     ContentControl,
+    MathContent,
     Revision,
     TableRowRevision,
     TextBinding,
@@ -19,7 +20,8 @@ import type {
     TextStoryPointer,
 } from "@docmentis/udoc-wasm";
 
-import { type Change, changesBetween, tokensOf } from "./diff.ts";
+import { type Change, type Token, changesBetween, tokensOf } from "./diff.ts";
+import { equationOf, equationUnit, isEquation, standsWhole, textOfUnit, textUnits } from "./equation.ts";
 
 /**
  * The story `body` holds: `undefined` for a box continuing a chain of linked
@@ -37,9 +39,9 @@ export function bodyStory(body: TextBody | null | undefined): TextStory | undefi
 /**
  * `story`'s text as the engine counts it, one entry for each of its offsets:
  * what a reader sees there. A character is itself; a paragraph's end and a
- * line break are a line's end; a field is its last result; and everything
- * else the engine counts one, a bookmark or a drawing, say, shows nothing.
- * A selection's offsets index it.
+ * line break are a line's end; a field is its last result; an equation is its
+ * LaTeX, `\(…\)`; and everything else the engine counts one, a bookmark or a
+ * drawing, say, shows nothing. A selection's offsets index it.
  */
 export function storyUnits(story: TextStory): string[] {
     return walk(story).units;
@@ -64,7 +66,7 @@ export function engineText(story: TextStory): string {
     return characters.join("");
 }
 
-/** `story`'s text, as a reader reads it, and as the engine copies it: short of its last paragraph's end. */
+/** `story`'s text, as a reader reads it: short of its last paragraph's end, as the engine copies it. */
 export function storyText(story: TextStory): string {
     const units = storyUnits(story);
     return (endsWithMark(story.blocks) ? units.slice(0, -1) : units).join("");
@@ -83,8 +85,9 @@ export function storyEnd(story: TextStory): number {
 /**
  * `story`'s text as a document's reader reads it, one entry for each of its
  * offsets, as {@link storyUnits} counts them: with its tracked changes made,
- * what a change deletes or moves away reading as nothing, and a page break a
- * form feed, `\f`, not a line's end. A tool's quote is matched against it.
+ * what a change deletes or moves away reading as nothing, a page break a form
+ * feed, `\f`, not a line's end, and a `\(` or a `\)` that opens or closes no
+ * equation `\\(` or `\\)`. A tool's quote is matched against it.
  */
 export function readUnits(story: TextStory): string[] {
     return walk(story, true).units;
@@ -158,6 +161,11 @@ export function drawingsOf(story: TextStory): { drawing: TextDrawing; offset: nu
     return walk(story).drawings;
 }
 
+/** The equation at `offset` of `story`. Undefined where there's something else. */
+function equationAt(story: TextStory, offset: number): MathContent | undefined {
+    return walk(story).equations.find((equation) => equation.offset === offset)?.content;
+}
+
 /** The blocks of `story`'s flow, in reading order, each where it is. */
 export function blocksOf(story: TextStory): PlacedBlock[] {
     return walk(story).blocks;
@@ -185,8 +193,9 @@ export function oneLine(text: string): string {
 }
 
 /**
- * The text `selection` selects in `story`, as the engine copies it: what's
- * between a range's ends, short of the story's last paragraph's end, and
+ * The text `selection` selects in `story`, as the engine copies it but for an
+ * equation, which copies between dollar signs, not `\(…\)`: what's between a
+ * range's ends, short of the story's last paragraph's end, and
  * nothing for a caret, or for a selection in a table or a drawing in the
  * text.
  */
@@ -326,13 +335,35 @@ export function recordOf(revision: TextRevision | TableRowRevision): Revision {
 /**
  * Each place `text` occurs in `story`, as {@link readUnits} reads it, a
  * paragraph's end a line's, between offsets `within` where it's given: the
- * offsets it runs between, in order, none overlapping. Matched as written.
+ * offsets it runs between, in order, none overlapping. Matched as written, an
+ * equation whole: what `text` says only a part of isn't a place it occurs.
  */
 export function occurrences(
     story: TextStory,
     text: string,
     within?: { start: number; end: number },
 ): { start: number; end: number }[] {
+    return placesOf(story, text, within).filter(({ equation }) => equation === undefined);
+}
+
+/**
+ * The first equation of `story`, between offsets `within`, that `text` occurs
+ * in a part of, as a read gives it. Undefined for none.
+ */
+export function equationSaying(
+    story: TextStory,
+    text: string,
+    within: { start: number; end: number },
+): string | undefined {
+    return placesOf(story, text, within).find(({ equation }) => equation !== undefined)?.equation;
+}
+
+/** Each place {@link occurrences} looks at, with the equation there `text` says only a part of. */
+function placesOf(
+    story: TextStory,
+    text: string,
+    within?: { start: number; end: number },
+): { start: number; end: number; equation?: string }[] {
     if (text === "") return [];
     const all = readUnits(story);
     const from = within?.start ?? 0;
@@ -343,59 +374,106 @@ export function occurrences(
         for (let i = 0; i < unit.length; i++) owner.push(offset);
     });
     const read = units.join("");
+    // The equation the character at `index` is in, where it isn't its first.
+    const inside = (index: number): string | undefined => {
+        const unit = owner[index];
+        return unit !== undefined && owner[index - 1] === unit && isEquation(units[unit]!) ? units[unit] : undefined;
+    };
     const found = [];
     for (let at = read.indexOf(text); at >= 0; at = read.indexOf(text, at + text.length)) {
-        found.push({ start: from + owner[at]!, end: from + owner[at + text.length - 1]! + 1 });
+        const to = at + text.length;
+        const equation = inside(at) ?? inside(to);
+        const place = { start: from + owner[at]!, end: from + owner[to - 1]! + 1 };
+        found.push(equation === undefined ? place : { ...place, equation });
     }
     return found;
 }
 
 /**
- * Writing `text`, a paragraph per line, as the text of a story that has
+ * Writing `units`, a paragraph per line, as the text of a story that has
  * none, such as a new cell's or a drawn rectangle's: unformatted, so what
- * holds it gives its format. Empty `text` writes none.
+ * holds it gives its format. No units write none.
  */
-export function writing(text: string): TextCommand {
-    const lines = text.replace(/\r\n?/gu, "\n").split("\n");
+export function writing(units: readonly string[]): TextCommand {
     const blocks: TextBlock[] =
-        text === ""
+        units.length === 0
             ? []
-            : lines.map((line) => ({
+            : linesIn(units).map((line) => ({
                   paragraph: {
                       properties: { props: [] },
                       end: { mark: { properties: UNFORMATTED } },
-                      spans: line ? [{ regular: { properties: UNFORMATTED, text: line } }] : [],
+                      spans: spansOf(line),
                   },
               }));
     return { replaceText: { range: { start: { offset: 0 }, end: { offset: 0 } }, fragment: { blocks } } };
 }
 
-/** A stretch of a story a rewrite replaces, by offsets, the text it writes there, and the command writing it. */
+/** `units`, a text's, line by line, short of their ends. */
+export function linesIn(units: readonly string[]): string[][] {
+    const lines: string[][] = [[]];
+    for (const unit of units) {
+        if (unit === "\n") lines.push([]);
+        else lines.at(-1)!.push(unit);
+    }
+    return lines;
+}
+
+/**
+ * The spans of `units`, a line of what a tool writes: its text in the
+ * character format `characters`, and its equations set as text in it, one that
+ * is all it holds as `replaced`, where it's written in that one's place.
+ */
+export function spansOf(
+    units: readonly string[],
+    characters: TextCharacterProperties = UNFORMATTED,
+    replaced?: MathContent,
+): TextSpan[] {
+    const place = replaced && units.length === 1 ? { equation: replaced } : { text: characters };
+    const spans: TextSpan[] = [];
+    let text = "";
+    const written = () => {
+        if (text) spans.push({ regular: { properties: characters, text } });
+        text = "";
+    };
+    for (const unit of units) {
+        if (isEquation(unit)) {
+            written();
+            spans.push({ math: { content: equationOf(unit, place) } });
+        } else text += textOfUnit(unit);
+    }
+    written();
+    return spans;
+}
+
+/** A stretch of a story a rewrite replaces, by offsets, the units it writes there, and the command writing them. */
 export interface Rewrite {
     readonly range: { readonly start: number; readonly end: number };
-    readonly text: string;
+    readonly units: readonly string[];
     readonly command: Extract<TextCommand, { replaceText: unknown }>;
 }
 
 /**
- * The edits writing `text`, a paragraph per line, in place of what the
- * stretch `range` of `story` reads, the last first, so each before it stays
- * where it was: a `replaceText` for each stretch of tokens `text` doesn't
- * keep, as {@link changesBetween} finds them, each in the format where it
- * lands, as typing there takes it. What `text` keeps stays as it is, its runs
- * and all they hold, a comment's range or a bookmark; a table or a drawing
- * goes where `text` writes around it, as typing over it does; and a
- * field's result changes whole. None where `text` reads as the range does.
+ * The edits writing `written`, the units of a text, a paragraph per line, in
+ * place of what the stretch `range` of `story` reads, the last first, so each
+ * before it stays where it was: a `replaceText` for each stretch of tokens
+ * `written` doesn't keep, as {@link changesBetween} finds them, each in the
+ * format where it lands, as typing there takes it. What `written` keeps stays
+ * as it is, its runs and all they hold, a comment's range or a bookmark; a
+ * table or a drawing goes where `written` writes around it, as typing over it
+ * does; and a field's result and an equation change whole. None where
+ * `written` reads as the range does.
  */
-export function rewrites(story: TextStory, range: { start: number; end: number }, text: string): Rewrite[] {
+export function rewrites(
+    story: TextStory,
+    range: { start: number; end: number },
+    written: readonly string[],
+): Rewrite[] {
     const units = comparedUnits(story).slice(range.start, range.end);
     // The offset of the unit each character read is in.
-    const owner: number[] = [];
-    units.forEach((unit, index) => {
-        for (let i = 0; i < unit.length; i++) owner.push(range.start + index);
-    });
-    const old = tokensOf(units.join(""));
-    const next = tokensOf(text);
+    const owner = ownersIn(units).map((index) => range.start + index);
+    const nextOwner = ownersIn(written);
+    const old = unitTokens(units);
+    const next = unitTokens(written);
     const changes = changesBetween(
         old.map((token) => token.text),
         next.map((token) => token.text),
@@ -414,22 +492,50 @@ export function rewrites(story: TextStory, range: { start: number; end: number }
     }
     return whole
         .map(({ from, to, nextFrom, nextTo }) => {
-            const written = next
-                .slice(nextFrom, nextTo)
-                .map((token) => token.text)
-                .join("");
+            const wrote =
+                nextFrom < nextTo
+                    ? written.slice(nextOwner[next[nextFrom]!.start], nextOwner[next[nextTo - 1]!.end - 1]! + 1)
+                    : [];
             const start =
                 from < to ? owner[old[from]!.start]! : from > 0 ? owner[old[from - 1]!.end - 1]! + 1 : range.start;
             const end = from < to ? owner[old[to - 1]!.end - 1]! + 1 : start;
             const command = {
                 replaceText: {
                     range: { start: { offset: start }, end: { offset: end } },
-                    fragment: fragmentIn(story, { start, end }, written),
+                    fragment: fragmentIn(story, { start, end }, wrote),
                 },
             };
-            return { range: { start, end }, text: written, command };
+            return { range: { start, end }, units: wrote, command };
         })
         .reverse();
+}
+
+/** The index of the unit of `units` each UTF-16 index of them, one after another, is in. */
+function ownersIn(units: readonly string[]): number[] {
+    return units.flatMap((unit, index) => Array.from({ length: unit.length }, () => index));
+}
+
+/** The tokens of `units`, as {@link tokensOf} finds them in the text between those that stand whole. */
+function unitTokens(units: readonly string[]): Token[] {
+    const tokens: Token[] = [];
+    let [at, text] = [0, ""];
+    const read = () => {
+        for (const token of tokensOf(text)) {
+            tokens.push({ text: token.text, start: at + token.start, end: at + token.end });
+        }
+        [at, text] = [at + text.length, ""];
+    };
+    for (const unit of units) {
+        if (!standsWhole(unit)) {
+            text += unit;
+            continue;
+        }
+        read();
+        tokens.push({ text: unit, start: at, end: at + unit.length });
+        at += unit.length;
+    }
+    read();
+    return tokens;
 }
 
 /** A rewrite as it ran: where its text landed, and how far what follows it moved. */
@@ -442,10 +548,10 @@ export interface Rewritten {
 }
 
 /**
- * Where each character of `text` is, once `rewritten`, in order, wrote it in
- * place of the stretch `range` of `story`: the offset of each of its UTF-16
- * indices, and one more for its end. What the rewrites kept is where it was,
- * moved by those before it.
+ * Where each character of a text is, once `rewritten`, in order, wrote its
+ * units in place of the stretch `range` of `story`: the offset of each of its
+ * UTF-16 indices, its units one after another, and one more for its end. What
+ * the rewrites kept is where it was, moved by those before it.
  */
 export function placesAfter(
     story: TextStory,
@@ -462,8 +568,8 @@ export function placesAfter(
     for (const { rewrite, inserted, moved: by } of rewritten) {
         kept(rewrite.range.start);
         let at = inserted.start + moved;
-        for (const character of rewrite.text) {
-            for (let i = 0; i < character.length; i++) places.push(at);
+        for (const unit of rewrite.units) {
+            for (let i = 0; i < unit.length; i++) places.push(at);
             at++;
         }
         offset = rewrite.range.end;
@@ -475,17 +581,23 @@ export function placesAfter(
 }
 
 /**
- * `text`, a paragraph per line, as a fragment written in place of the
+ * `units`, a paragraph per line, as a fragment written in place of the
  * stretch `range` of `story`, each line in the format of the paragraph in its
  * place, as {@link formatAt} gives it: the first where the stretch starts, a
  * line after in that of the paragraph the stretch has in its place, and the
  * last in its last's, each its character's and its paragraph's. The engine
  * keeps the paragraph at each end of what's replaced, so the first joins the
  * text before and the last the text after. A format's tracked change,
- * someone's record of what it was, isn't the new text's.
+ * someone's record of what it was, isn't the new text's. An equation written
+ * in place of one is set as that was, as the editor replaces one.
  */
-export function fragmentIn(story: TextStory, range: { start: number; end: number }, text: string): TextFragment {
-    if (text === "") return { blocks: [] };
+export function fragmentIn(
+    story: TextStory,
+    range: { start: number; end: number },
+    units: readonly string[],
+): TextFragment {
+    if (units.length === 0) return { blocks: [] };
+    const replaced = range.end === range.start + 1 ? equationAt(story, range.start) : undefined;
     const formats = [
         formatAt(story, range.start),
         ...blocksOf(story)
@@ -494,7 +606,7 @@ export function fragmentIn(story: TextStory, range: { start: number; end: number
             )
             .map(({ start }) => formatAt(story, start.offset)),
     ];
-    const lines = text.split("\n");
+    const lines = linesIn(units);
     return {
         blocks: lines.map((line, index) => {
             const { paragraph, characters } =
@@ -505,7 +617,7 @@ export function fragmentIn(story: TextStory, range: { start: number; end: number
                 paragraph: {
                     properties: unrecorded(paragraph?.properties) ?? { props: [] },
                     end: { mark: { properties: unrecorded(mark) ?? UNFORMATTED } },
-                    spans: line ? [{ regular: { properties: unrecorded(characters) ?? UNFORMATTED, text: line } }] : [],
+                    spans: spansOf(line, unrecorded(characters), lines.length === 1 ? replaced : undefined),
                 },
             };
         }),
@@ -522,7 +634,7 @@ export function spansIn(
     offset: number,
     spans: (characters: TextCharacterProperties) => TextSpan[],
 ): TextFragment {
-    const [block] = fragmentIn(story, { start: offset, end: offset }, " ").blocks;
+    const [block] = fragmentIn(story, { start: offset, end: offset }, [" "]).blocks;
     const { paragraph } = block as Extract<TextBlock, { paragraph: unknown }>;
     const [first] = paragraph.spans as [Extract<TextSpan, { regular: unknown }>];
     return { blocks: [{ paragraph: { ...paragraph, spans: spans(first.regular.properties) } }] };
@@ -607,6 +719,7 @@ interface Walk {
     readonly ends: Map<string, number>;
     readonly blocks: PlacedBlock[];
     readonly drawings: { drawing: TextDrawing; offset: number }[];
+    readonly equations: { content: MathContent; offset: number }[];
     /** The offsets of what a reader sees as more than text: a table, and a drawing no tracked change takes away. */
     readonly objects: number[];
     readonly regulars: Regular[];
@@ -620,6 +733,7 @@ function walking(reading: boolean): Walk {
         ends: new Map(),
         blocks: [],
         drawings: [],
+        equations: [],
         objects: [],
         regulars: [],
         reading,
@@ -703,12 +817,16 @@ function countSpans(spans: readonly TextSpan[], walked: Walk): void {
         const blank = reading && gone;
         if ("regular" in span) {
             const start = units.length;
-            for (const character of span.regular.text) units.push(blank ? "" : character);
+            const { text } = span.regular;
+            for (const character of reading ? textUnits(text) : text) units.push(blank ? "" : character);
             walked.regulars.push({ start, end: units.length, run: span.regular });
         } else if ("break" in span) units.push(blank ? "" : reading && span.break.kind === "page" ? "\f" : "\n");
         else if ("tab" in span) units.push(blank ? "" : "\t");
         else if ("simpleField" in span) units.push(blank ? "" : (span.simpleField.result ?? ""));
-        else if ("commentRangeStart" in span) {
+        else if ("math" in span) {
+            if (span.math.content) walked.equations.push({ content: span.math.content, offset: units.length });
+            units.push(blank ? "" : equationUnit(span.math));
+        } else if ("commentRangeStart" in span) {
             walked.starts.set(span.commentRangeStart.comment, units.length);
             units.push("");
         } else if ("commentRangeEnd" in span) {

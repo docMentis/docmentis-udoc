@@ -1,6 +1,7 @@
 import type { TextStory } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { EQUATION_WRITTEN } from "../../../equation.ts";
 import type { TextRead } from "../../../read.ts";
 import { searchAll, searchInput } from "../../../search.ts";
 import { changedNow, substitutionsOutput } from "../../../settle.ts";
@@ -40,12 +41,21 @@ export function findAndReplaceText<
             "step to undo. Returns how many it replaced, and the paragraphs it changed, as " +
             `${office.reads} gives them now, laid out, and how their text fits its box.`,
         input: searchInput.extend({
-            replacement: z.string().describe("The text to put in place of each match. Empty deletes them."),
+            replacement: z
+                .string()
+                .describe(`The text to put in place of each match. Empty deletes them. ${EQUATION_WRITTEN}`),
             ...office.tracking.input,
         }),
         output: z.object({
             replaced: z.int().min(0).describe("How many matches it replaced."),
-            skipped: z.int().min(1).optional().describe("How many it left as they were, where no `at` reaches."),
+            skipped: z
+                .int()
+                .min(1)
+                .optional()
+                .describe(
+                    "How many it left as they were: where no `at` reaches, or in a part of an equation, which is " +
+                        "only replaced whole.",
+                ),
             texts: z
                 .array(office.text)
                 .describe(
@@ -63,7 +73,7 @@ export function findAndReplaceText<
             substitutions: substitutionsOutput,
             ...office.tracking.output,
         }),
-        errors: ["layout_not_ready"],
+        errors: ["bad_equation", "layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
         run: async (session, input, context) => {
@@ -86,8 +96,8 @@ export function findAndReplaceText<
             >();
             session.beginUndoGroup();
             try {
-                for (const { location } of searchAll(session, search).reverse()) {
-                    const selection = session.searchMatchSelection(location);
+                for (const { location, partial } of searchAll(session, search).reverse()) {
+                    const selection = partial ? undefined : session.searchMatchSelection(location);
                     const address = selection && office.addressOf(session, selection);
                     const at = address && office.textAt(session, address);
                     if (!address || !at?.story) {

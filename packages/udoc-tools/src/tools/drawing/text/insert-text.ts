@@ -70,6 +70,7 @@ export function insertText<
             ...office.errors,
             ...RANGE_ERRORS,
             ...(office.style ? (["no_style"] as const) : []),
+            "bad_equation",
             "layout_not_ready",
         ],
         readOnly: false,

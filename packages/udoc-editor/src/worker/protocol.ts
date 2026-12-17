@@ -1,6 +1,13 @@
 // The requests edit mode sends its render worker beyond the engine's own —
 // answered by the handlers in handlers.ts, sent by `EditClient`.
-import type { PaintFill, SearchMatchLocation, ShapeNode, UDocFragment } from "@docmentis/udoc-wasm";
+import type {
+    MathContent,
+    MathLatexProblem,
+    PaintFill,
+    SearchMatchLocation,
+    ShapeNode,
+    UDocFragment,
+} from "@docmentis/udoc-wasm";
 import type { DocumentLayout } from "@docmentis/udoc-ui/internal";
 
 /**
@@ -135,8 +142,9 @@ export interface RenderFontPreviewRequest {
     size: number;
 }
 
-/** {@link RenderFontPreviewRequest}'s answer: a PNG mask and its CSS box. */
-export interface FontPreviewImage {
+/** {@link RenderFontPreviewRequest}'s answer, and an equation's in an
+ *  {@link EquationReading}: a PNG mask and its CSS box. */
+export interface PreviewImage {
     /** PNG bytes whose alpha channel is the glyph coverage — transferred, like
      *  a thumbnail's pixels, rather than copied. */
     png: ArrayBuffer;
@@ -153,6 +161,34 @@ export interface FontPreviewImage {
      * `-bleed` to line the specimen up with ordinary text at the same em.
      */
     bleed: number;
+}
+
+/**
+ * Read `latex` as an equation and draw it at `size` CSS px to the em — what the
+ * Equation dialog shows as its source is typed. A pure read. Replies with an
+ * {@link EquationReading}.
+ */
+export interface ReadEquationRequest {
+    type: "readEquation";
+    latex: string;
+    size: number;
+}
+
+/** What {@link ReadEquationRequest} read: the equation, as an `insertMath` edit
+ *  takes it, and its picture, `null` where it draws nothing — or what is wrong
+ *  with the source, and where in it as a codepoint offset. */
+export type EquationReading =
+    | { content: MathContent; image: PreviewImage | null }
+    | { problem: MathLatexProblem; at: number };
+
+/**
+ * Read the LaTeX of the equation selected, where the selection is one and may be
+ * replaced by another — what a double-click opens the Equation dialog with. A
+ * pure read of the selection as the requests before it left it. Replies with the
+ * LaTeX, or `null` for any other selection.
+ */
+export interface SelectedEquationRequest {
+    type: "selectedEquation";
 }
 
 /**
@@ -352,6 +388,8 @@ export type EditRequest =
     | LoadedFontFamilyNamesRequest
     | FontFamiliesRequest
     | RenderFontPreviewRequest
+    | ReadEquationRequest
+    | SelectedEquationRequest
     | SlideIdRequest
     | SlideBackgroundRequest
     | ShownFillRequest

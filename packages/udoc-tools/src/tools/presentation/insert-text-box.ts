@@ -1,8 +1,10 @@
 import type { ShapeNode } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
+import { EQUATION_WRITTEN, unitsWritten } from "../../equation.ts";
 import { changedNow, substitutionsOutput } from "../../settle.ts";
 import { slideStep } from "../../steps.ts";
+import { linesIn, spansOf } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 import { minting } from "../drawing/table/office.ts";
 import { type ShapeRead, slideShape, slideShapesRead } from "./read-slides.ts";
@@ -22,22 +24,14 @@ const CHARACTER_WIDTH = 0.5;
 const INSET_SIDE = 7.2;
 const INSET_END = 3.6;
 
-/** `text`'s lines, a paragraph each. */
-function lines(text: string): string[] {
-    return text.replace(/\r\n?/gu, "\n").split("\n");
-}
-
 /**
  * How tall `paragraphs` likely run across `across` points, in the default
  * size: each as many lines as its characters fill, an average character half
  * as wide as it's tall, one line at least.
  */
-function textHeight(paragraphs: readonly string[], across: number): number {
+function textHeight(paragraphs: readonly (readonly string[])[], across: number): number {
     return paragraphs.reduce((height, paragraph) => {
-        const count = Math.max(
-            Math.ceil(([...paragraph].length * CHARACTER_WIDTH * DEFAULT_SIZE) / Math.max(across, 1)),
-            1,
-        );
+        const count = Math.max(Math.ceil((paragraph.length * CHARACTER_WIDTH * DEFAULT_SIZE) / Math.max(across, 1)), 1);
         return height + count * DEFAULT_SIZE * LINE_HEIGHT;
     }, 0);
 }
@@ -57,7 +51,7 @@ export const presentationInsertTextBox = defineTool({
         "fill or an outline.",
     input: z.strictObject({
         at: z.tuple([slideStep]).describe("Where it goes: `[{ slide }]`, the slide's id."),
-        text: z.string().min(1).describe("Its text, a paragraph per line."),
+        text: z.string().min(1).describe(`Its text, a paragraph per line. ${EQUATION_WRITTEN}`),
         x: z.number().optional().describe("How far its left edge is from the slide's, in points."),
         y: z.number().optional().describe("How far its top edge is from the slide's, in points."),
         width: z.number().positive().optional().describe("Its width, in points, which its text wraps at."),
@@ -69,14 +63,14 @@ export const presentationInsertTextBox = defineTool({
         ),
         substitutions: substitutionsOutput,
     }),
-    errors: ["no_slide", "layout_not_ready"],
+    errors: ["no_slide", "bad_equation", "layout_not_ready"],
     readOnly: false,
     docTypes: ["presentation"],
     run: async (session, { at: [step], text, ...box }, context) => {
         slideNamed(session, step.slide);
         const mint = minting(session);
         const [id, story] = [mint(), mint()];
-        const paragraphs = lines(text);
+        const paragraphs = linesIn(unitsWritten(text));
         const slide = slideSizeOf(session);
         const wide = box.width ?? (slide.width * 2) / 3;
         const high = box.height ?? textHeight(paragraphs, wide - 2 * INSET_SIDE) + 2 * INSET_END;
@@ -111,7 +105,7 @@ export const presentationInsertTextBox = defineTool({
                             blocks: paragraphs.map((line) => ({
                                 paragraph: {
                                     properties: { props: [] },
-                                    spans: line ? [{ regular: { properties: { props: [] }, text: line } }] : [],
+                                    spans: spansOf(line),
                                     end: { mark: { properties: { props: [] } } },
                                 },
                             })),

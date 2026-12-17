@@ -2,6 +2,7 @@ import type { RevisionContext, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { execute, inOneStep } from "../../../edit.ts";
+import { EQUATION_WRITTEN, unitsWritten } from "../../../equation.ts";
 import { changedNow } from "../../../settle.ts";
 import { cellsSet } from "../../../table.ts";
 import { defineTool } from "../../../tool.ts";
@@ -69,7 +70,13 @@ export function insertTable<
             rows: z
                 .array(
                     z
-                        .array(z.string().describe("A cell's text, a line per paragraph. Empty for an empty cell."))
+                        .array(
+                            z
+                                .string()
+                                .describe(
+                                    "A cell's text, a line per paragraph. Empty for an empty cell. " + EQUATION_WRITTEN,
+                                ),
+                        )
                         .min(1)
                         .max(most.columns),
                 )
@@ -82,13 +89,15 @@ export function insertTable<
             ...office.tracking.input,
         }),
         output: z.object({ ...tableNow(office).shape, ...office.tracking.output }),
-        errors: [...inserting.errors, "layout_not_ready"],
+        errors: [...inserting.errors, "bad_equation", "layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
         run: async (session, input, context) => {
             const revision = recording(session, context, trackAsked(input));
             const { rows } = input as unknown as { rows: string[][] };
             const columns = Math.max(...rows.map((row) => row.length));
+            // Any equation that doesn't read rejects before there's a table.
+            for (const text of rows.flat()) unitsWritten(text);
             const address = inOneStep(session, () => {
                 const placed = inserting.insert(
                     session,

@@ -24,7 +24,8 @@ import type { EditTools } from "./tools.js";
  * `delete` are the context menu's acts on the selection, and `selectTable` /
  * `tableEdit` its rows over a table, as the Table tab's are, with `deleteTable`
  * the table itself and `toggleTableLook` one of its Style Options;
- * `tableProperties` opens the Table Properties dialog, which edit mode holds.
+ * `tableProperties` opens the Table Properties dialog, which edit mode holds,
+ * and `editEquation` the Equation dialog on the equation selected.
  * `cellAlignAcross` / `cellAlignDown` are the Cell tab's Alignment rows and
  * `cellTurn` its Orientation rows, which read the active cell when run, as a
  * second press of one of Excel's buttons takes it back; `formatCellAlignment`
@@ -58,6 +59,7 @@ export type EditMenuAction =
     | { kind: "deleteTable" }
     | { kind: "toggleTableLook"; flag: keyof TableLook }
     | { kind: "tableProperties" }
+    | { kind: "editEquation" }
     | { kind: "cellAlignAcross"; across: CellAcross }
     | { kind: "cellAlignDown"; down: CellDown }
     | { kind: "cellTurn"; rotation: number }
@@ -167,6 +169,7 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             void turnCellText(host, action.rotation);
             break;
         case "tableProperties":
+        case "editEquation":
         case "formatCellAlignment":
             // The dialogs are edit mode's, which opens them before this is
             // reached.

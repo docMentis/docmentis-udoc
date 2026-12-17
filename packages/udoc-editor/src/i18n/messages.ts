@@ -150,6 +150,8 @@ export interface Messages extends UIMessages {
     "command.insertTable": string;
     /** {columns} × {rows} Table — the size Insert Table's grid points at */
     "command.insertTableSize": string;
+    /** Equation — the button that opens the Equation dialog, and its title */
+    "command.insertEquation": string;
     /** Shapes */
     "command.insertShape": string;
     /** Change Shape */
@@ -510,6 +512,8 @@ export interface Messages extends UIMessages {
     "contextMenu.paste": string;
     /** Delete */
     "contextMenu.delete": string;
+    /** Edit Equation */
+    "contextMenu.editEquation": string;
 
     // Context menu over a table
     /** Row */
@@ -770,6 +774,24 @@ export interface Messages extends UIMessages {
     "table.marginRight": string;
     /** Repeat as header row on each page */
     "table.repeatHeaderRow": string;
+
+    // The Equation dialog
+    /** Type the equation in LaTeX, such as {example}. */
+    "equation.hint": string;
+    /** {latex} isn't supported. — a command */
+    "equation.unknownCommand": string;
+    /** The {latex} environment isn't supported. */
+    "equation.unknownEnvironment": string;
+    /** Nothing closes {latex}. — an opening bracket, as LaTeX writes it */
+    "equation.unclosed": string;
+    /** {latex} isn't expected here. — a character or a command */
+    "equation.unexpected": string;
+    /** {latex} needs an argument. */
+    "equation.missingArgument": string;
+    /** Two {latex} on one base: put braces around the first. — `^` or `_` */
+    "equation.doubleScript": string;
+    /** The equation is nested too deeply. */
+    "equation.tooDeep": string;
 
     // Crop mode and the Image Size dialog
     /** Aspect Ratio */

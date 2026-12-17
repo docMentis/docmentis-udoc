@@ -9,7 +9,7 @@ import type {
 import * as z from "zod";
 
 import { ToolError } from "./error.ts";
-import { blockAt, occurrences, storyEnd, storyUnits } from "./text.ts";
+import { blockAt, equationSaying, occurrences, storyEnd, storyUnits } from "./text.ts";
 
 /**
  * A place in a text, as the engine points at one: how far into the text it
@@ -110,7 +110,8 @@ export interface TextAt {
  *
  * Rejects with a `bad_range` `ToolError` for pointers that aren't in the text,
  * `ambiguous` for a quote said more than once there, `stale` for one moved
- * and not found again, and `no_match` for one the text doesn't say.
+ * and not found again, and `no_match` for one the text doesn't say, or says
+ * only in a part of an equation.
  */
 export function rangeIn(story: TextStory, name: string, given: RangeGiven, marks = false): Range {
     const count = storyUnits(story).length;
@@ -131,6 +132,16 @@ export function rangeIn(story: TextStory, name: string, given: RangeGiven, marks
         // The range as given, where the quote is all of it, keeps its markup.
         if (found.start === start.offset && found.end === end.offset) return { start, end };
         return { start: pointerAt(story, found.start), end: pointerAt(story, found.end) };
+    }
+    if (there.length === 0) {
+        const equation = equationSaying(story, quote, { start: start.offset, end: end.offset });
+        if (equation !== undefined) {
+            throw new ToolError(
+                "no_match",
+                `${capital(name)} says \`${quote}\` only in a part of the equation \`${equation}\`, which is one ` +
+                    "thing in its text: quote all of it, and to change it, write all of the equation it's to be.",
+            );
+        }
     }
     const span =
         given.start !== undefined || given.end !== undefined ? ` between ${start.offset} and ${end.offset}` : "";

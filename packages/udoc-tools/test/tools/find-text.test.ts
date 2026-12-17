@@ -24,6 +24,7 @@ function searching(count: number, next = false): { session: WasmSession; asked: 
         page,
         quads: [],
         context: ["", "Q3", ""],
+        partial: false,
     });
     const session = {
         docType: () => "portable",

@@ -1,6 +1,7 @@
 import * as z from "zod";
 
 import { executeAll } from "../../../edit.ts";
+import { EQUATION_WRITTEN } from "../../../equation.ts";
 import { cellsSet } from "../../../table.ts";
 import { defineTool } from "../../../tool.ts";
 import { recording, trackAsked, trackedBy, type Tracking } from "../../../track.ts";
@@ -29,7 +30,9 @@ export function setTableCells<
                     z.strictObject({
                         row: z.int().min(1).describe("Its row's number."),
                         column: z.int().min(1).describe("Its column's number."),
-                        text: z.string().describe("Its new text, a line per paragraph. Empty clears it."),
+                        text: z
+                            .string()
+                            .describe(`Its new text, a line per paragraph. Empty clears it. ${EQUATION_WRITTEN}`),
                     }),
                 )
                 .min(1)
@@ -37,7 +40,7 @@ export function setTableCells<
             ...office.tracking.input,
         }),
         output: z.object({ ...tableNow(office).shape, ...office.tracking.output }),
-        errors: [...office.errors, "no_cell", "layout_not_ready"],
+        errors: [...office.errors, "no_cell", "bad_equation", "layout_not_ready"],
         readOnly: false,
         docTypes: [office.docType],
         run: async (session, input, context) => {

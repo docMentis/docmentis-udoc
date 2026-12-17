@@ -98,6 +98,7 @@ export type EditCommandId =
     | "slideBackground"
     | "insertImage"
     | "insertTable"
+    | "insertEquation"
     | "insertPageImage"
     | "insertShape"
     | "insertGalleryShape"
@@ -203,7 +204,8 @@ function onWordDocument(caps: SelectionCapabilities): boolean {
  * and the Increase / Decrease Font Size steps, the Bold / Italic / Underline / Strikethrough / Superscript / Subscript
  * toggles, the Scale dropdown, the Text Color / Highlight pickers), then the
  * paragraph half (the Align + Indent dropdown, the Line & Paragraph Spacing
- * dropdown, and the two list split buttons). For the doc types whose text edits
+ * dropdown, and the two list split buttons), then Equation, which puts one in the
+ * text or opens the one selected. For the doc types whose text edits
  * through the shared text engine — a deck's, a word document's, the shapes'
  * over an image; a PDF's text and a spreadsheet's cells don't carry it. A
  * selection in text opens it.
@@ -236,6 +238,7 @@ const TEXT_TAB: EditTab = {
         "lineSpacing",
         "bulletList",
         "numberList",
+        "insertEquation",
     ] satisfies EditCommandId[],
     opensFor: inText,
 };
@@ -251,6 +254,13 @@ const WORDPROCESSING_TEXT_TAB: EditTab = { ...TEXT_TAB, opensOnEntry: true };
 const PRESENTATION_TEXT_TAB: EditTab = {
     ...TEXT_TAB,
     commands: TEXT_TAB.commands.filter((id) => id !== "paragraphStyle" && id !== "widthScale"),
+};
+
+/** The image Text tab — the deck's, for the shapes drawn over an image, without
+ *  Equation: an image's file holds none. */
+const IMAGE_TEXT_TAB: EditTab = {
+    ...PRESENTATION_TEXT_TAB,
+    commands: PRESENTATION_TEXT_TAB.commands.filter((id) => id !== "insertEquation"),
 };
 
 /**
@@ -637,7 +647,7 @@ const WORDPROCESSING_REVIEW_MODE_TABS: readonly EditTab[] = [
 /** The image strip: its own Image, then the Text, Table and Shape tabs of what
  *  is drawn over its pages — a deck's, as they are a slide's shapes and tables —
  *  and its View last. Table goes ahead of Shape, as on a deck. */
-const IMAGE_TABS: readonly EditTab[] = [IMAGE_TAB, PRESENTATION_TEXT_TAB, TABLE_TAB, SHAPE_TAB, editViewTab("image")];
+const IMAGE_TABS: readonly EditTab[] = [IMAGE_TAB, IMAGE_TEXT_TAB, TABLE_TAB, SHAPE_TAB, editViewTab("image")];
 
 /** The spreadsheet strip: its Cell and Text tabs, and its View. */
 const SPREADSHEET_TABS: readonly EditTab[] = [CELL_TAB, SPREADSHEET_TEXT_TAB, editViewTab("spreadsheet")];

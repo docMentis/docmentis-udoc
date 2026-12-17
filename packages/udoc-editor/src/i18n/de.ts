@@ -80,6 +80,7 @@ export const de: EditMessages = {
     "command.insertImage": "Bild",
     "command.insertTable": "Tabelle",
     "command.insertTableSize": "Tabelle {columns} × {rows}",
+    "command.insertEquation": "Formel",
     "command.insertShape": "Formen",
     "command.changeShape": "Form ändern",
     "command.changeLayout": "Layout ändern",
@@ -277,6 +278,7 @@ export const de: EditMessages = {
     "contextMenu.cut": "Ausschneiden",
     "contextMenu.paste": "Einfügen",
     "contextMenu.delete": "Löschen",
+    "contextMenu.editEquation": "Formel bearbeiten",
 
     // Context menu over a table
     "table.row": "Zeile",
@@ -410,6 +412,16 @@ export const de: EditMessages = {
     "table.marginLeft": "Links",
     "table.marginRight": "Rechts",
     "table.repeatHeaderRow": "Als Überschrift auf jeder Seite wiederholen",
+
+    // The Equation dialog
+    "equation.hint": "Geben Sie die Formel in LaTeX ein, zum Beispiel {example}.",
+    "equation.unknownCommand": "{latex} wird nicht unterstützt.",
+    "equation.unknownEnvironment": "Die Umgebung {latex} wird nicht unterstützt.",
+    "equation.unclosed": "{latex} wird nicht geschlossen.",
+    "equation.unexpected": "{latex} ist hier nicht erlaubt.",
+    "equation.missingArgument": "{latex} braucht ein Argument.",
+    "equation.doubleScript": "Zweimal {latex} an einer Basis: Setzen Sie geschweifte Klammern um das erste.",
+    "equation.tooDeep": "Die Formel ist zu tief verschachtelt.",
 
     // Crop mode and the Image Size dialog
     "image.aspectRatio": "Seitenverhältnis",

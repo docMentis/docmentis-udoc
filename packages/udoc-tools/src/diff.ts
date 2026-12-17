@@ -1,3 +1,5 @@
+import { isEquation } from "./equation.ts";
+
 /**
  * Scripts written without spaces between words, whose characters are each a
  * token of their own: a run of them is no word to compare whole.
@@ -117,7 +119,7 @@ function joined(changes: readonly Change[], old: readonly string[]): Change[] {
     return out;
 }
 
-/** Whether `token` is a word, or a character of one in a script written without spaces. */
+/** Whether `token` is a word, a character of one in a script written without spaces, or an equation. */
 function isWord(token: string): boolean {
-    return /[\p{L}\p{N}]/u.test(token);
+    return isEquation(token) || /[\p{L}\p{N}]/u.test(token);
 }

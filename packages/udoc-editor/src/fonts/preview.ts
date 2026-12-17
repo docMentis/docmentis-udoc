@@ -29,7 +29,7 @@
  */
 
 import type { FontSourceType } from "@docmentis/udoc-wasm";
-import type { FontPreviewImage } from "../worker/protocol.js";
+import type { PreviewImage } from "../worker/protocol.js";
 
 /**
  * Families per css2 request. One request per visible window beats one per row,
@@ -61,7 +61,7 @@ export interface FontPreviewLoaderOptions {
      * Resolving `null` means the engine had nothing to draw; the row keeps the
      * plain name.
      */
-    render: (family: string, size: number) => Promise<FontPreviewImage | null>;
+    render: (family: string, size: number) => Promise<PreviewImage | null>;
     /** The em to draw engine specimens at, in CSS px. */
     size: number;
     /**
