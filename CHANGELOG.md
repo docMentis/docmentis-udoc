@@ -37,6 +37,9 @@ listed once, by package. Its major and minor version are those of the
 
 - A tracked change lists the equation it put in or took out, as it reads on a
   line. It listed none.
+- In a Word document, an equation's letters drawn bold or italic by their run's
+  own bold or italic are so, as Word draws them, where the equation's style
+  says upright. They drew upright.
 
 ### udoc-editor
 
