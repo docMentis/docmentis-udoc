@@ -12,10 +12,15 @@ listed once, by package. Its major and minor version are those of the
 
 - An equation copied as plain text, or saved as text, is its LaTeX between `$`s,
   `$\frac{a}{b}$`, or `$$`s on a line of its own. It was a placeholder
-  character. A document saved as HTML has it between `\(` and `\)`, or `\[` and
-  `\]`.
+  character.
 - A Markdown file's equations, `$x^2$` and `$$x^2$$`, open as equations, and save
   back as LaTeX. A price's `$` stays text.
+- An HTML file's equations, its `<math>`, open as equations, those of a page
+  that KaTeX or MathJax drew too, and a document saved as HTML writes each as
+  `<math>`, which browsers draw.
+- An OpenDocument file's formulas open as equations: in their line of text, or
+  as a box of the formula's frame on a slide, a sheet or a page. They drew
+  nothing.
 - Search looks inside equations: for what they read as on a line, `a/b`, or for
   LaTeX, `\frac{a}{b}`. A match in part of an equation selects all of it, with
   `partial: true`, and Replace passes over it.
