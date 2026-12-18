@@ -21,6 +21,8 @@ listed once, by package. Its major and minor version are those of the
 - An OpenDocument file's formulas open as equations: in their line of text, or
   as a box of the formula's frame on a slide, a sheet or a page. They drew
   nothing.
+- An RTF file's equations open as equations. They were pictures, the ones Word
+  saves beside each equation for programs that can't read it.
 - Search looks inside equations: for what they read as on a line, `a/b`, or for
   LaTeX, `\frac{a}{b}`. A match in part of an equation selects all of it, with
   `partial: true`, and Replace passes over it.
