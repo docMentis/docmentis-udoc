@@ -42,6 +42,18 @@ listed once, by package. Its major and minor version are those of the
 - In a Word document, an equation's letters drawn bold or italic by their run's
   own bold or italic are so, as Word draws them, where the equation's style
   says upright. They drew upright.
+- In a Word document, a numbered equation shows its number at the right of the
+  column, a long equation breaks inside its brackets as well as between them, and
+  a highlighted or shaded part of an equation is marked, as Word draws them.
+- A table whose header rows repeat on each page, in a Word 97–2003 document or
+  one kept in compatibility mode for Word 2010 or earlier, runs over its pages as
+  that Word lays it out.
+- A Word 97–2003 document's footers stand where Word puts them, where they were a
+  line too high, a header that fills the top margin no longer pushes the text
+  down a line, and the rule over the footnotes has no empty line under it.
+- An OpenDocument chart that sets no fill of its own is white, as LibreOffice
+  draws it, where a sheet's gridlines showed through, and a line chart whose
+  points stand between the axis's ticks draws them there.
 
 ### udoc-editor
 
