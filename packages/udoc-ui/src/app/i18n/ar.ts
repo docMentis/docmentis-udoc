@@ -32,6 +32,7 @@ export const ar: Messages = {
     "toolbar.showSidePanel": "إظهار اللوحة الجانبية",
     "toolbar.hideSidePanel": "إخفاء اللوحة الجانبية",
     "toolbar.menu": "القائمة",
+    "toolbar.options": "خيارات {label}",
     "toolbar.search": "بحث",
     "toolbar.comments": "تعليقات",
     "toolbar.print": "طباعة",
@@ -74,6 +75,11 @@ export const ar: Messages = {
     "ribbon.more": "مزيد من الأدوات",
     "ribbon.moreTabs": "مزيد من علامات التبويب",
     "ribbon.paintOptions": "خيارات {label}",
+
+    // The rows of a tab's menu, by the group of commands on each
+    "commandGroup.views": "طرق العرض",
+    "commandGroup.scroll": "التمرير",
+    "commandGroup.rotate": "تدوير",
 
     // Ribbon commands, by command id
     "command.undo": "تراجع",

@@ -847,7 +847,7 @@ export function mountUIShell(
     loadingOverlay.mount(bodySlot, store);
 
     // --- mount the chrome ------------------------------------------------
-    const toolbar = createToolbar(i18n, tabsOf);
+    const toolbar = createToolbar(i18n, tabsOf, extension?.commands ?? {});
     toolbar.mount(toolbarSlot, store);
 
     // The ribbon owns the tab strip but renders it anchored to the toolbar's
@@ -5323,6 +5323,7 @@ export function mountUIShell(
             void (standIn ? standIn.print() : print()).catch((error: unknown) =>
                 console.error("udoc: printing failed", error),
             ),
+        onMenuAction: runMenuAction,
     });
 
     // The copy half of the clipboard, in view mode as in edit — a viewer copies

@@ -32,6 +32,7 @@ export const fr: Messages = {
     "toolbar.showSidePanel": "Afficher le panneau latéral",
     "toolbar.hideSidePanel": "Masquer le panneau latéral",
     "toolbar.menu": "Menu",
+    "toolbar.options": "Options : {label}",
     "toolbar.search": "Rechercher",
     "toolbar.comments": "Commentaires",
     "toolbar.print": "Imprimer",
@@ -74,6 +75,11 @@ export const fr: Messages = {
     "ribbon.more": "Plus d'outils",
     "ribbon.moreTabs": "Plus d'onglets",
     "ribbon.paintOptions": "Options : {label}",
+
+    // The rows of a tab's menu, by the group of commands on each
+    "commandGroup.views": "Affichages",
+    "commandGroup.scroll": "Défilement",
+    "commandGroup.rotate": "Rotation",
 
     // Ribbon commands, by command id
     "command.undo": "Annuler",

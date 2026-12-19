@@ -114,7 +114,7 @@ one showed, where a sheet opens at its top.
 
 A word document's two views are planes of viewer 0 as well: its pages, and its
 pageless flow (`PAGELESS_PLANE`). The store's `wordprocessingView` names the
-view chosen, by the host or the View tab, and each word document after opens on
+view chosen, by the host or the View menu, and each word document after opens on
 its plane. It is `null` until one is chosen, and each then opens on the plane
 the engine opens it on, the view it was saved in; `wordprocessingViewOf` reads
 either as the view shown. A worksheet's Normal and Page Layout are two planes of

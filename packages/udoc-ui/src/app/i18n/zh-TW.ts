@@ -32,6 +32,7 @@ export const zhTW: Messages = {
     "toolbar.showSidePanel": "顯示側邊面板",
     "toolbar.hideSidePanel": "隱藏側邊面板",
     "toolbar.menu": "選單",
+    "toolbar.options": "{label}選項",
     "toolbar.search": "搜尋",
     "toolbar.comments": "註解",
     "toolbar.print": "列印",
@@ -74,6 +75,11 @@ export const zhTW: Messages = {
     "ribbon.more": "更多工具",
     "ribbon.moreTabs": "更多索引標籤",
     "ribbon.paintOptions": "{label}選項",
+
+    // The rows of a tab's menu, by the group of commands on each
+    "commandGroup.views": "檢視模式",
+    "commandGroup.scroll": "捲動",
+    "commandGroup.rotate": "旋轉",
 
     // Ribbon commands, by command id
     "command.undo": "復原",

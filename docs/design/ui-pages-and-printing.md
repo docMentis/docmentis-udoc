@@ -38,8 +38,8 @@ sheet, the hidden ones too, when it's left out. Of a deck and a schedule, they t
 
 ## Switching the current plane
 
-Only the view's own settings switch it, from the API or the View tab and the
-sheet tabs, and no call names a plane:
+Only the view's own settings switch it, from the API or the View menu (a
+schedule's View tab) and the sheet tabs, and no call names a plane:
 
 | Doc type   | Switched by                                                                                                                                                           |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

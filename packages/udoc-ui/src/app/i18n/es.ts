@@ -32,6 +32,7 @@ export const es: Messages = {
     "toolbar.showSidePanel": "Mostrar panel lateral",
     "toolbar.hideSidePanel": "Ocultar panel lateral",
     "toolbar.menu": "Menú",
+    "toolbar.options": "Opciones de {label}",
     "toolbar.search": "Buscar",
     "toolbar.comments": "Comentarios",
     "toolbar.print": "Imprimir",
@@ -74,6 +75,11 @@ export const es: Messages = {
     "ribbon.more": "Más herramientas",
     "ribbon.moreTabs": "Más pestañas",
     "ribbon.paintOptions": "Opciones de {label}",
+
+    // The rows of a tab's menu, by the group of commands on each
+    "commandGroup.views": "Vistas",
+    "commandGroup.scroll": "Desplazamiento",
+    "commandGroup.rotate": "Girar",
 
     // Ribbon commands, by command id
     "command.undo": "Deshacer",

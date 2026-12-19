@@ -169,16 +169,15 @@ async function checkpoints(id, before, insert) {
     editor.setMode("edit");
     check("editor: and can't leave it", editor.mode === "view", editor.mode);
 
-    // On the page, what edits isn't offered: the mode switch, and the tabs that need a feature.
+    // On the page, what edits isn't offered: the mode switch, and the tabs that need a feature,
+    // on the ribbon's strip or, as View and Present are, menus in the toolbar.
     const container = document.createElement("div");
     container.style.cssText = "width: 1000px; height: 700px";
     document.body.append(container);
     const shown = await UDocEditor.create(container, licensed);
     const offered = () => ({
         modeSwitch: container.querySelector(".udoc-mode-switch")?.childElementCount ?? 0,
-        tabs: [...container.querySelectorAll(".udoc-ribbon__tab:not(.udoc-ribbon__tab--more)")].map(
-            (tab) => tab.dataset.tab,
-        ),
+        tabs: [...container.querySelectorAll(".udoc-toolbar [data-tab]")].map((tab) => tab.dataset.tab),
     });
     await shown.openRemote(`/documents/${id}/package`);
     const editable = offered();

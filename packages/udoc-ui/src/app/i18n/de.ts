@@ -32,6 +32,7 @@ export const de: Messages = {
     "toolbar.showSidePanel": "Seitenleiste einblenden",
     "toolbar.hideSidePanel": "Seitenleiste ausblenden",
     "toolbar.menu": "Menü",
+    "toolbar.options": "Optionen für {label}",
     "toolbar.search": "Suchen",
     "toolbar.comments": "Kommentare",
     "toolbar.print": "Drucken",
@@ -74,6 +75,11 @@ export const de: Messages = {
     "ribbon.more": "Weitere Werkzeuge",
     "ribbon.moreTabs": "Weitere Registerkarten",
     "ribbon.paintOptions": "Optionen für {label}",
+
+    // The rows of a tab's menu, by the group of commands on each
+    "commandGroup.views": "Ansichten",
+    "commandGroup.scroll": "Bildlauf",
+    "commandGroup.rotate": "Drehen",
 
     // Ribbon commands, by command id
     "command.undo": "Rückgängig",

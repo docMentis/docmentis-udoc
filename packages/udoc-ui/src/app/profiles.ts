@@ -59,7 +59,8 @@ const PORTABLE_ARRANGEMENT: readonly CommandId[] = ["pageLayout", "rotateViewLef
  * and last, a deck's alone, Preview, which plays the slide shown in place,
  * no part of the show.
  * Its commands are never edits, as the View tab's aren't; it stands before
- * it, in view mode and in edit mode.
+ * it, in view mode and in edit mode, as the toolbar's split button before
+ * Search ({@link ToolbarTab.menu}).
  */
 export function presentTab(docType: UDocType): ToolbarTab {
     const preview: readonly CommandId[] = docType === "presentation" ? ["previewSlide"] : [];
@@ -68,6 +69,7 @@ export function presentTab(docType: UDocType): ToolbarTab {
         label: "ribbon.slideShow",
         icon: ICON_TAB_PRESENT,
         commands: ["slideShow", "presenterView", "setUpSlideShow", ...preview],
+        menu: "end",
     };
 }
 
@@ -110,7 +112,8 @@ const EDIT_VIEWS: ReadonlySet<string> = new Set<CommandId>(["slideMasterView"]);
  * them, `edit`'s `guides` (an extension's, edit mode's ruler), then what shows
  * beside the document — a PDF's layers, a deck's notes, a deck's or a word document's formatting
  * marks, a workbook's formula bar, and Hide Comment Markup for an Office
- * document.
+ * document. A menu at the toolbar's left ({@link ToolbarTab.menu}), but a
+ * schedule's, a tab with a band.
  */
 export function viewTab(docType: UDocType, edit?: { guides: readonly string[] }): ToolbarTab {
     const { pages, shows } = VIEW_COMMANDS[docType];
@@ -120,6 +123,9 @@ export function viewTab(docType: UDocType, edit?: { guides: readonly string[] })
         label: "ribbon.view",
         icon: ICON_TAB_VIEW,
         commands: [...shown, ...(edit?.guides ?? []), ...shows],
+        // A schedule's stays a tab: its views, columns and timescale are what a
+        // schedule is read by, changed as it's read.
+        ...(docType !== "project" && { menu: "start" as const }),
     };
 }
 

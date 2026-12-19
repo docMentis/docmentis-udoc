@@ -416,11 +416,11 @@ export function createRibbon(
      *  extension's keys too. */
     const labelOf = (key: string): string => i18n.t(key as MessageKey);
     /** The tab strip `slice` shows, less the tabs its session isn't entitled
-     *  to — and, while a stand-in shows in the document's place, the open tab
-     *  alone. */
+     *  to and those the toolbar shows as menus ({@link ToolbarTab.menu}) — and,
+     *  while a stand-in shows in the document's place, the open tab alone. */
     const tabsIn = (slice: RibbonSlice): readonly ToolbarTab<string>[] =>
         tabsFor(tabsOf(slice.docType, slice.mode), slice.features).filter(
-            (tab) => !slice.standIn || tab.id === slice.activeTab,
+            (tab) => tab.menu === undefined && (!slice.standIn || tab.id === slice.activeTab),
         );
     el.style.display = "none";
 

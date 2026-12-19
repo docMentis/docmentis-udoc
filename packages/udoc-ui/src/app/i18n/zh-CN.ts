@@ -32,6 +32,7 @@ export const zhCN: Messages = {
     "toolbar.showSidePanel": "显示侧边面板",
     "toolbar.hideSidePanel": "隐藏侧边面板",
     "toolbar.menu": "菜单",
+    "toolbar.options": "{label}选项",
     "toolbar.search": "搜索",
     "toolbar.comments": "批注",
     "toolbar.print": "打印",
@@ -74,6 +75,11 @@ export const zhCN: Messages = {
     "ribbon.more": "更多工具",
     "ribbon.moreTabs": "更多选项卡",
     "ribbon.paintOptions": "{label}选项",
+
+    // The rows of a tab's menu, by the group of commands on each
+    "commandGroup.views": "视图模式",
+    "commandGroup.scroll": "滚动",
+    "commandGroup.rotate": "旋转",
 
     // Ribbon commands, by command id
     "command.undo": "撤消",

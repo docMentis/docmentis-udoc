@@ -32,6 +32,7 @@ export const ja: Messages = {
     "toolbar.showSidePanel": "サイドパネルを表示",
     "toolbar.hideSidePanel": "サイドパネルを非表示",
     "toolbar.menu": "メニュー",
+    "toolbar.options": "{label}のオプション",
     "toolbar.search": "検索",
     "toolbar.comments": "コメント",
     "toolbar.print": "印刷",
@@ -74,6 +75,11 @@ export const ja: Messages = {
     "ribbon.more": "その他のツール",
     "ribbon.moreTabs": "その他のタブ",
     "ribbon.paintOptions": "{label}のオプション",
+
+    // The rows of a tab's menu, by the group of commands on each
+    "commandGroup.views": "表示モード",
+    "commandGroup.scroll": "スクロール",
+    "commandGroup.rotate": "回転",
 
     // Ribbon commands, by command id
     "command.undo": "元に戻す",

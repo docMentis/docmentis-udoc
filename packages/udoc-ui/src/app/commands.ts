@@ -137,6 +137,10 @@ import {
     ICON_VIEW_ROTATE_LEFT,
     ICON_VIEW_ROTATE_RIGHT,
     ICON_VIEW_GAPLESS,
+    ICON_VIEW_PAGE_LAYOUT,
+    ICON_VIEW_ROTATE,
+    ICON_VIEW_SCROLLING,
+    ICON_VIEW_VIEWS,
     ICON_LAYERS,
     ICON_FORMATTING_MARKS,
     ICON_HIDE_COMMENTS,
@@ -342,6 +346,8 @@ const whenSheetViews: EnabledWhen = (c) => c.ready && c.sheetViews && !c.cellEnt
  * `toggleRevisionFilter` turns one kind of them on or off.
  * `startSlideShow` plays the presentation from its first slide, or
  * `fromCurrent`, from the slide or page shown.
+ * `command` presses command `id`, a toggle or an action, from the menu of a
+ * tab the toolbar shows as one (`tabMenuItems`); the toolbar presses it.
  * `extension` carries an extension's own intent, which the shell hands back
  * to it (`UIExtension.menuAction`).
  */
@@ -372,18 +378,25 @@ export type MenuAction =
     | { kind: "setGanttTimescale"; unit: TimescaleUnit }
     | { kind: "toggleRevisionFilter"; filter: RevisionFilter }
     | { kind: "startSlideShow"; fromCurrent: boolean }
+    | { kind: "command"; id: string }
     | { kind: "extension"; action: unknown };
 
 /** One entry in a command's dropdown menu (see the `menu` {@link CommandRun}).
- *  An item is either an *action* row (`action` set) or a *submenu* row
- *  (`submenu` set — a fly-out of nested items, e.g. Arrange's Order / Align /
- *  Rotate); exactly one of the two is present. */
+ *  An item is an *action* row (`action` set), a *submenu* row (`submenu` set —
+ *  a fly-out of nested items, e.g. Arrange's Order / Align / Rotate) or a row
+ *  of *segments* (`segments` set); exactly one of the three is present. */
 export interface MenuItem<K extends string = MessageKey> {
     /** The intent dispatched when the item is activated. Absent on a submenu row. */
     action?: MenuAction;
     /** Nested items shown as a fly-out panel beside this row. Absent on an action
      *  row. A submenu row dispatches nothing itself — it opens its children. */
     submenu?: readonly MenuItem<K>[];
+    /** Items side by side on this row, under its label: a setting's choices,
+     *  framed as one segment button, each marked by its `activeWhen` (the View
+     *  menu's Pages and Pageless), or actions as buttons (its Rotate View Left
+     *  and Right). Each shows its glyph, its label its tooltip, or its label
+     *  where it has none. A press keeps the menu open, rebuilt to show it. */
+    segments?: readonly MenuItem<K>[];
     /** Its label: a message of the shell's — udoc-ui's, or an extension's. */
     label: Message<K>;
     /** Set only where the glyph tells this row apart from its neighbours — an
@@ -664,6 +677,22 @@ const PAGE_LAYOUTS: readonly (readonly [LayoutMode, MessageKey, string])[] = [
     ["doublePageOddRight", "pageLayout.coverRight", ICON_VIEW_COVER],
     ["doublePageOddLeft", "pageLayout.coverLeft", ICON_VIEW_COVER_LEFT],
 ];
+
+/** A heading over one row of a tab's menu (`tabMenuItems`): its name, and a
+ *  glyph for the setting it sets, none of its choices', so it repeats none. */
+export interface RowHeading {
+    label: MessageKey;
+    icon: string;
+}
+
+/** The groups of commands a tab's menu sets side by side on one row, by group,
+ *  under a heading: the choices of a setting, and the view's two turns. */
+export const ROW_HEADINGS: Readonly<Record<string, RowHeading>> = {
+    views: { label: "commandGroup.views", icon: ICON_VIEW_VIEWS },
+    scroll: { label: "commandGroup.scroll", icon: ICON_VIEW_SCROLLING },
+    layout: { label: "command.pageLayout", icon: ICON_VIEW_PAGE_LAYOUT },
+    rotate: { label: "commandGroup.rotate", icon: ICON_VIEW_ROTATE },
+};
 
 /** The Page Layout dropdown: one exclusive set, the current layout marked. */
 const PAGE_LAYOUT_MENU: readonly MenuItem[] = PAGE_LAYOUTS.map(([mode, label, icon]) => ({

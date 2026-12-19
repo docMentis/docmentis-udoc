@@ -57,6 +57,8 @@ export interface Messages {
     "toolbar.hideSidePanel": string;
     /** Menu */
     "toolbar.menu": string;
+    /** {label} options — the caret of a split button, as Present's */
+    "toolbar.options": string;
     /** Search */
     "toolbar.search": string;
     /** Comments */
@@ -132,6 +134,14 @@ export interface Messages {
     "ribbon.moreTabs": string;
     /** {label} options */
     "ribbon.paintOptions": string;
+
+    // The rows of a tab's menu, by the group of commands on each
+    /** Views — a heading over a document's views, as Pages and Pageless */
+    "commandGroup.views": string;
+    /** Scrolling — a heading over Single and Continuous */
+    "commandGroup.scroll": string;
+    /** Rotate — a heading over Rotate View Left and Right */
+    "commandGroup.rotate": string;
 
     // Ribbon commands, by command id
     /** Undo */

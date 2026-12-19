@@ -100,6 +100,11 @@ const ICONS = {
     ICON_VIEW_ROTATE_LEFT: "rotate_left",
     ICON_VIEW_ROTATE_RIGHT: "rotate_right",
     ICON_VIEW_GAPLESS: "grid_3x3_off",
+    // The View menu's rows of choices, each by the setting its choices set
+    ICON_VIEW_VIEWS: "preview",
+    ICON_VIEW_SCROLLING: "swap_vert",
+    ICON_VIEW_PAGE_LAYOUT: "view_column_2",
+    ICON_VIEW_ROTATE: "screen_rotation",
     ICON_FORMATTING_MARKS: "format_paragraph",
     ICON_FORMULA_BAR: "function",
     ICON_NOTES: "speaker_notes",

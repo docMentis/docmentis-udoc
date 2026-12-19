@@ -5,7 +5,7 @@
  *
  * It sits beside {@link createMenuController} in spirit: the controller owns a
  * panel's open/close, this owns a panel's *contents*. Both menus render the same
- * three row kinds from the same declarative item trees in `commands.ts`, so a
+ * row kinds from the same declarative item trees in `commands.ts`, so a
  * command's icon, label, divider, enablement, and checked state are written once
  * and read identically wherever the command is offered.
  *
@@ -16,6 +16,7 @@ import type { CommandContext, MenuAction, MenuItem } from "../commands.js";
 import type { Message } from "../i18n/index.js";
 import type { I18n } from "../i18n/index.js";
 import { ICON_CHEVRON_RIGHT } from "../icons.js";
+import { checkSegment, createButton } from "./controls.js";
 
 /** What a built menu needs from its owner. */
 export interface MenuHost {
@@ -38,9 +39,10 @@ export interface MenuHost {
  * per-item enablement, the Align toggle's checked state, and submenu contents
  * reflect the current selection.
  *
- * Handles three row kinds: a submenu row (a fly-out of nested items — Arrange ▸
- * Order / Align / Rotate), a checkable toggle row, and a plain action row. A
- * row whose `shownWhen` is false is left out.
+ * Handles four row kinds: a submenu row (a fly-out of nested items — Arrange ▸
+ * Order / Align / Rotate), a row of segments (the View menu's Pages and
+ * Pageless), a checkable toggle row, and a plain action row. A row whose
+ * `shownWhen` is false is left out, as is a row of segments none of which shows.
  */
 export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<string>[], host: MenuHost): void {
     panel.innerHTML = "";
@@ -50,9 +52,10 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
     // none.
     const shown: { item: MenuItem<string>; divider: boolean }[] = [];
     let divider = false;
+    const showing = (item: MenuItem<string>): boolean => item.shownWhen?.(ctx) ?? true;
     for (const item of items) {
         divider ||= item.separatorBefore === true;
-        if (!(item.shownWhen?.(ctx) ?? true)) continue;
+        if (!showing(item) || (item.segments && !item.segments.some(showing))) continue;
         shown.push({ item, divider: divider && shown.length > 0 });
         divider = false;
     }
@@ -78,6 +81,14 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
     // A row's label — a message of the shell's, whose words speak an
     // extension's keys too.
     const label = (item: MenuItem<string>): string => host.i18n.t(item.label as Message);
+
+    /** Rebuild the panel after `pressed` ran its row, in place, the focus kept
+     *  where it was: a row that keeps the menu open shows what it did. */
+    const rebuild = (pressed: HTMLButtonElement): void => {
+        const at = document.activeElement === pressed ? [...panel.querySelectorAll("button")].indexOf(pressed) : -1;
+        buildMenuInto(panel, items, host);
+        if (at >= 0) panel.querySelectorAll("button")[at]?.focus();
+    };
 
     for (const { item, divider } of shown) {
         const enabled = item.enabledWhen(ctx);
@@ -149,6 +160,40 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
             continue;
         }
 
+        // --- Segment row: its heading, then its items side by side. ---
+        if (item.segments) {
+            const row = document.createElement("div");
+            row.className = "udoc-toolbar__menu-row";
+            row.setAttribute("role", "group");
+            row.setAttribute("aria-label", label(item));
+            if (divider) row.classList.add("udoc-toolbar__menu-item--divider");
+            row.classList.toggle("udoc-toolbar__menu-row--disabled", !enabled);
+            row.innerHTML = `${icon(item)}<span class="udoc-toolbar__menu-label">${label(item)}</span>`;
+            // A setting's choices are one segment button; actions, a group of buttons.
+            const set = item.segments.some((segment) => segment.activeWhen);
+            const cluster = document.createElement("div");
+            cluster.className = set ? "udoc-segment" : "udoc-btn-group";
+            for (const segment of item.segments) {
+                if (!showing(segment)) continue;
+                const text = label(segment);
+                const btn = createButton(segment.icon ? { icon: segment.icon, label: text } : { label: text, text });
+                btn.setAttribute("role", segment.activeWhen ? "menuitemradio" : "menuitem");
+                btn.disabled = !segment.enabledWhen(ctx);
+                if (segment.activeWhen) checkSegment(btn, segment.activeWhen(ctx));
+                btn.addEventListener("mouseenter", closeSub);
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    if (!segment.action) return;
+                    host.action(segment.action);
+                    rebuild(btn);
+                });
+                cluster.appendChild(btn);
+            }
+            row.appendChild(cluster);
+            panel.appendChild(row);
+            continue;
+        }
+
         // --- Action / toggle row. ---
         const btn = document.createElement("button");
         btn.type = "button";
@@ -186,9 +231,17 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
             // A toggle that keeps its panel open rebuilds it so its check (and
             // what it gates) reflect the new state immediately; a plain action
             // dismisses the whole menu.
-            if (item.keepsOpen) buildMenuInto(panel, items, host);
+            if (item.keepsOpen) rebuild(btn);
             else host.close();
         });
         panel.appendChild(btn);
     }
+
+    // The rows' buttons in one column: each row's as wide as the widest, its
+    // buttons sharing the rest, so they line up at both edges. Measured, as
+    // their words are as long as the language makes them; a panel not yet
+    // shown measures none.
+    const clusters = [...panel.querySelectorAll<HTMLElement>(":scope > .udoc-toolbar__menu-row > :last-child")];
+    const widest = Math.max(0, ...clusters.map((cluster) => cluster.offsetWidth));
+    for (const cluster of clusters) cluster.style.minWidth = `${widest}px`;
 }

@@ -32,6 +32,7 @@ export const ru: Messages = {
     "toolbar.showSidePanel": "Показать боковую панель",
     "toolbar.hideSidePanel": "Скрыть боковую панель",
     "toolbar.menu": "Меню",
+    "toolbar.options": "Параметры: {label}",
     "toolbar.search": "Поиск",
     "toolbar.comments": "Комментарии",
     "toolbar.print": "Печать",
@@ -74,6 +75,11 @@ export const ru: Messages = {
     "ribbon.more": "Другие инструменты",
     "ribbon.moreTabs": "Другие вкладки",
     "ribbon.paintOptions": "Параметры: {label}",
+
+    // The rows of a tab's menu, by the group of commands on each
+    "commandGroup.views": "Режимы просмотра",
+    "commandGroup.scroll": "Прокрутка",
+    "commandGroup.rotate": "Поворот",
 
     // Ribbon commands, by command id
     "command.undo": "Отменить",

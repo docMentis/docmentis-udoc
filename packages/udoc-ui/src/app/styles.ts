@@ -4618,6 +4618,36 @@ export const uiStyles = css`
         transform: translateX(11px);
     }
 
+    /* A row of segments (the View menu's Views, Scrolling, Page Layout): its
+   heading where a row's label is, then the segment button or button group flush
+   right, 16px clear of it as a switch is. Not a button itself, so no hover;
+   padded so a 32px button makes it as tall as a row. */
+    .udoc-ui-root .udoc-toolbar__menu-row {
+        display: flex;
+        align-items: center;
+        gap: var(--udoc-btn-gap);
+        padding: 2px 14px;
+        color: var(--udoc-color-on-surface);
+        font-size: var(--udoc-btn-font);
+        white-space: nowrap;
+    }
+    .udoc-ui-root .udoc-toolbar__menu-row.udoc-toolbar__menu-item--divider {
+        padding-top: 6px;
+    }
+    .udoc-ui-root .udoc-toolbar__menu-row > :is(.udoc-segment, .udoc-btn-group) {
+        margin-left: calc(16px - var(--udoc-btn-gap));
+        box-sizing: border-box;
+    }
+    /* As wide as the widest row's (buildMenuInto), its buttons sharing what
+   their own widths leave. */
+    .udoc-ui-root .udoc-toolbar__menu-row > :is(.udoc-segment, .udoc-btn-group) > .udoc-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+    .udoc-ui-root .udoc-toolbar__menu-row--disabled > .udoc-toolbar__menu-label {
+        opacity: var(--udoc-state-disabled-opacity);
+    }
+
     /* Submenu fly-out (Arrange ▸ Order / Align / Rotate). A submenu row is a plain
    menu item with a trailing caret; the .udoc-submenu panel is a nested .udoc-menu
    that opens beside it. The wrap anchors that absolutely-positioned panel. */
@@ -4880,11 +4910,11 @@ export const uiStyles = css`
    floating placement leaves it empty). An empty flex child still draws the
    parent's gap on both sides, which would double the space between the menu
    button and the pointer selector. Re-appears the moment the shell parents the
-   controls in (no longer :empty). Its trailing divider — which fences the
-   docked controls off from the pointer selector — collapses in lockstep, so it
-   shows only alongside them. */
+   controls in (no longer :empty). Its divider after View — which fences the
+   docked controls and View off from the pointer selector — collapses in
+   lockstep, so it shows only alongside them. */
     .udoc-ui-root .udoc-toolbar__view-controls:empty,
-    .udoc-ui-root .udoc-toolbar__view-controls:empty + .udoc-divider {
+    .udoc-ui-root .udoc-toolbar__view-controls:empty ~ .udoc-divider {
         display: none;
     }
 

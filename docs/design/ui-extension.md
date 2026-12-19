@@ -102,6 +102,17 @@ of the tabs before it: the Table tab, where a caret in a cell would otherwise
 open Text. A `contextual` tab shows only the commands the selection can take, as
 an image's Image tab trades its page commands for crop mode's controls.
 
+A `menu` tab isn't on the strip: the toolbar shows it as a menu of its
+commands, a `"start"` one (View, whose settings are of how the window shows the
+document) as a dropdown at the left, after the side-panel button and the page
+and zoom controls docked there, an `"end"` one (Present)
+as a split button before Search whose main part runs the menu's first row, From
+Beginning. `tabMenuItems` makes the commands the rows: a group with a heading in
+`ROW_HEADINGS` (Views, Scrolling, Page Layout, Rotate) one row of segments under
+it, the rows' segments lined up in one column, another toggle a switch, an
+action a row and any other menu its rows in place. A schedule's View tab keeps
+its band: its views, columns and timescale are changed as the schedule is read.
+
 ## Worker
 
 Each product serves its own render worker: udoc-ui's engine worker is a

@@ -1,11 +1,22 @@
 import { on, subscribeSelector, createMenuController } from "../../framework/index.js";
 import type { Store } from "../../framework/index.js";
 import type { Feature, UDocType } from "@docmentis/udoc-wasm";
-import { createButton, createMenuItem, nameButton, nameShortcut } from "./controls.js";
+import {
+    createButton,
+    createDropdownButton,
+    createMenuItem,
+    createSplitButton,
+    nameButton,
+    nameShortcut,
+} from "./controls.js";
+import { buildMenuInto } from "./menuItems.js";
 import type { HistoryOp } from "../../worker/protocol.js";
 import type { Action } from "../actions.js";
-import type { UIState, PanelTab, ThemeMode } from "../state.js";
-import type { I18n } from "../i18n/index.js";
+import type { UIState, PanelTab, ThemeMode, ToolbarTab } from "../state.js";
+import type { I18n, MessageKey } from "../i18n/index.js";
+import { COMMAND_CATALOG, ROW_HEADINGS, commandContext } from "../commands.js";
+import type { CommandDef, MenuAction, MenuItem } from "../commands.js";
+import { tabMenuItems } from "../tab-menu.js";
 import { LEFT_PANEL_TABS, isLeftPanelTab, panelOpenable } from "../state.js";
 import { tabsFor, VIEWING_TAB_IDS } from "../profiles.js";
 import { OFFICE_COMMENT_DOC_TYPES } from "../annotations.js";
@@ -41,6 +52,8 @@ export interface ToolbarCallbacks {
     onPauseCollaboration?: () => void;
     /** Resume co-editing — the people menu's Resume. */
     onResumeCollaboration?: () => void;
+    /** Run a row of a tab's menu (View, Present) that presses no command. */
+    onMenuAction?: (action: MenuAction) => void;
 }
 
 interface ToolbarSlice {
@@ -64,6 +77,10 @@ interface ToolbarSlice {
     docType: UDocType | null;
     mode: string;
     features: readonly Feature[];
+    /** The commands the host disabled: a tab's menu with none other shows not. */
+    disabledCommands: ReadonlySet<string>;
+    /** Whether a stand-in shows in the document's place, when no tab's menu shows. */
+    standIn: boolean;
     ready: boolean;
     canUndo: boolean;
     canRedo: boolean;
@@ -88,6 +105,8 @@ function sliceEqual(a: ToolbarSlice, b: ToolbarSlice): boolean {
         a.docType === b.docType &&
         a.mode === b.mode &&
         a.features === b.features &&
+        a.disabledCommands === b.disabledCommands &&
+        a.standIn === b.standIn &&
         a.ready === b.ready &&
         a.canUndo === b.canUndo &&
         a.canRedo === b.canRedo
@@ -114,6 +133,8 @@ function selectSlice(state: UIState): ToolbarSlice {
         docType: state.docType,
         mode: state.mode,
         features: state.features,
+        disabledCommands: state.disabledCommands,
+        standIn: state.standIn,
         ready: state.status === "ready",
         // Typing into a cell isn't on the history, which waits for its save;
         // nor is anything while a stand-in shows in the document's place.
@@ -133,10 +154,12 @@ function showPanelButton(button: HTMLButtonElement, openable: boolean, open: boo
 /**
  * The top command bar. Two zones with the ribbon's tab strip centered in the
  * space between them:
- * - **left** — `[side panel] [view-controls slot] [divider] [pointer selector]
- *   [undo/redo]`. The view-controls slot (zoom + page nav + view mode) leads the
- *   navigation group, fenced from the pointer selector (select / pan / zoom) by a
- *   divider. The slot holds the shared {@link createViewControls} instance only
+ * - **left** — `[side panel] [view-controls slot] [View] [divider] [pointer
+ *   selector] [undo/redo]`. The view-controls slot (zoom + page nav) leads the
+ *   navigation group, then View, a dropdown for each of the mode's `"start"`
+ *   {@link ToolbarTab.menu} tabs, its commands its rows — the window's
+ *   settings — the group fenced from the pointer selector (select / pan /
+ *   zoom) by a divider. The slot holds the shared {@link createViewControls} instance only
  *   when `viewControlsPlacement` is `top-toolbar` (the shell parents it there);
  *   both the slot and its divider collapse otherwise. Undo/redo (document
  *   history, a different axis) trails the group, and is also the only
@@ -150,12 +173,21 @@ function showPanelButton(button: HTMLButtonElement, openable: boolean, open: boo
  *   ribbon fits them to the slot's width). Empty where the mode has no tabs (the
  *   ribbon hides it).
  * - **right** — the people button while the document is in a collaboration
- *   (who is present, sharing the pointer, pausing co-editing), then Search and
+ *   (who is present, sharing the pointer, pausing co-editing), then a split
+ *   button for each of the mode's `"end"` {@link ToolbarTab.menu} tabs
+ *   (Present), its main part running its menu's first row, then Search and
  *   Comments, each opening its panel and pressed while it is open, then
  *   `modeSlot`, where an extension parents its mode switch, then a single
  *   app-menu dropdown collapsing print / download / theme / fullscreen.
  */
-export function createToolbar(i18n: I18n, tabsOf: TabSource) {
+export function createToolbar(
+    i18n: I18n,
+    tabsOf: TabSource,
+    extensionCommands: Readonly<Record<string, CommandDef<string>>>,
+) {
+    /** The definition of command `id`: the shell's catalog's, else the extension's. */
+    const commandOf = (id: string): CommandDef<string> | undefined =>
+        (COMMAND_CATALOG as Readonly<Record<string, CommandDef>>)[id] ?? extensionCommands[id];
     const el = document.createElement("div");
     el.className = "udoc-toolbar";
     el.setAttribute("role", "toolbar");
@@ -201,9 +233,10 @@ export function createToolbar(i18n: I18n, tabsOf: TabSource) {
     const viewControlsSlot = document.createElement("div");
     viewControlsSlot.className = "udoc-toolbar__view-controls";
 
-    // Fences the docked view controls off from the pointer selector. Collapses
-    // in CSS when the slot is empty (view controls not docked here), so it only
-    // appears alongside them; see the `:empty + .udoc-divider` rule.
+    // Fences the docked view controls, and View after them, off from the
+    // pointer selector. Collapses in CSS when the slot is empty (view controls
+    // not docked here), so it only appears alongside them; see the
+    // `:empty ~ .udoc-divider` rule.
     const viewControlsDivider = document.createElement("div");
     viewControlsDivider.className = "udoc-divider";
 
@@ -369,6 +402,71 @@ export function createToolbar(i18n: I18n, tabsOf: TabSource) {
             appMenuContainer.style.display = items.length > 0 ? "" : "none";
         };
 
+        // --- The mode's tabs shown as menus: View beside the side panel's
+        // button, Present before Search ---
+        /** Run a menu row: the command it presses here, any other intent the shell's. */
+        const runRow = (action: MenuAction): void => {
+            const run = action.kind === "command" ? commandOf(action.id)?.run : undefined;
+            if (run?.kind === "toggle" || run?.kind === "action") run.press(store);
+            else callbacks.onMenuAction?.(action);
+        };
+        /** `tab`'s rows, read from the state now. */
+        const rowsOf = (tab: ToolbarTab<string>): MenuItem<string>[] =>
+            tabMenuItems(tab, commandOf, ROW_HEADINGS, () => store.getState());
+        /** Fill `panel` with `tab`'s rows as it opens. */
+        const fill = (panel: HTMLElement, tab: ToolbarTab<string>, close: () => void): void =>
+            buildMenuInto(panel, rowsOf(tab), {
+                i18n,
+                context: () => commandContext(store.getState()),
+                action: runRow,
+                close,
+            });
+        /** The first row of `tab`'s menu shown now, which a split button's main part runs. */
+        const firstRow = (tab: ToolbarTab<string>): MenuItem<string> | undefined => {
+            const ctx = commandContext(store.getState());
+            return rowsOf(tab).find((row) => row.shownWhen?.(ctx) ?? true);
+        };
+        let tabMenus: { el: HTMLElement; destroy(): void; sync?(): void }[] = [];
+        let tabMenusKey = "";
+        const buildTabMenus = (tabs: readonly ToolbarTab<string>[]): void => {
+            for (const menu of tabMenus) {
+                menu.destroy();
+                menu.el.remove();
+            }
+            tabMenus = tabs.map((tab) => {
+                const label = i18n.t(tab.label as MessageKey);
+                if (tab.menu === "end") {
+                    const split = createSplitButton({
+                        mainLabel: label,
+                        mainIcon: tab.icon,
+                        caretLabel: i18n.t("toolbar.options", { label }),
+                        menuLabel: label,
+                        onOpen: () => fill(split.menu, tab, () => split.controller.close()),
+                    });
+                    split.main.addEventListener("click", () => {
+                        const action = firstRow(tab)?.action;
+                        if (action) runRow(action);
+                    });
+                    split.el.dataset.tab = tab.id;
+                    rightSection.insertBefore(split.el, searchBtn);
+                    // Live as its first row is.
+                    const sync = (): void => {
+                        const first = firstRow(tab);
+                        split.main.disabled = !first?.action || !first.enabledWhen(commandContext(store.getState()));
+                    };
+                    return { el: split.el, destroy: split.destroy, sync };
+                }
+                const dropdown = createDropdownButton(
+                    { icon: tab.icon, label },
+                    { menuLabel: label, onOpen: () => fill(dropdown.menu, tab, () => dropdown.controller.close()) },
+                );
+                dropdown.el.dataset.tab = tab.id;
+                leftSection.insertBefore(dropdown.el, viewControlsDivider);
+                return dropdown;
+            });
+        };
+        unsubEvents.push(() => buildTabMenus([]));
+
         // --- Render ---
         const applyState = (slice: ToolbarSlice) => {
             el.style.display = slice.toolbarVisible ? "" : "none";
@@ -394,6 +492,20 @@ export function createToolbar(i18n: I18n, tabsOf: TabSource) {
                 undoBtn.disabled = !slice.ready || !slice.canUndo;
                 redoBtn.disabled = !slice.ready || !slice.canRedo;
             }
+
+            // A tab's menu, unless every command of it is disabled or a
+            // stand-in shows in the document's place.
+            const menuTabs = slice.standIn
+                ? []
+                : tabsFor(tabsOf(slice.docType, slice.mode), slice.features).filter(
+                      (tab) => tab.menu !== undefined && tab.commands.some((id) => !slice.disabledCommands.has(id)),
+                  );
+            const menusKey = `${slice.docType}:${slice.mode}:${menuTabs.map((tab) => tab.id).join()}`;
+            if (menusKey !== tabMenusKey) {
+                tabMenusKey = menusKey;
+                buildTabMenus(menuTabs);
+            }
+            for (const menu of tabMenus) menu.sync?.();
 
             showPanelButton(searchBtn, slice.searchOpenable, slice.activePanel === "search");
             showPanelButton(commentsBtn, slice.commentsOpenable, slice.activePanel === "comments");

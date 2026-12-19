@@ -21,6 +21,13 @@ listed once, by package. Its major and minor version are those of the
   shows. The ribbon's and the sheet tabs were drawn as folder tabs, and the
   panel's open tab was filled. A coloured sheet's tab is tinted with its colour
   while closed and filled with it while open, the other way round from before.
+- The View and Present tabs left the ribbon, which keeps the tabs that edit
+  the document. View is a menu on the toolbar's left, after the page and zoom controls
+  where they're docked there, each choice
+  (Pages or Pageless, how the pages scroll and pair up) a row of buttons and
+  each setting a switch. Present is a button before Search that starts the
+  show from the beginning, its menu the other ways to start it. A schedule
+  keeps its View tab.
 
 ### udoc-editor
 

@@ -32,6 +32,7 @@ export const ptBR: Messages = {
     "toolbar.showSidePanel": "Mostrar painel lateral",
     "toolbar.hideSidePanel": "Ocultar painel lateral",
     "toolbar.menu": "Menu",
+    "toolbar.options": "Opções de {label}",
     "toolbar.search": "Pesquisar",
     "toolbar.comments": "Comentários",
     "toolbar.print": "Imprimir",
@@ -74,6 +75,11 @@ export const ptBR: Messages = {
     "ribbon.more": "Mais ferramentas",
     "ribbon.moreTabs": "Mais guias",
     "ribbon.paintOptions": "Opções de {label}",
+
+    // The rows of a tab's menu, by the group of commands on each
+    "commandGroup.views": "Modos de exibição",
+    "commandGroup.scroll": "Rolagem",
+    "commandGroup.rotate": "Girar",
 
     // Ribbon commands, by command id
     "command.undo": "Desfazer",
