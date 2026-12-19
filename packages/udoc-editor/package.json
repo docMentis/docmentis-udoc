@@ -1,6 +1,6 @@
 {
     "name": "@docmentis/udoc-editor",
-    "version": "0.9.6",
+    "version": "0.9.7",
     "description": "Embeddable JavaScript document editor for PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), OpenDocument, and more. Native-format editing, tracked changes, real-time and offline collaboration, and document automation.",
     "keywords": [
         "document-editor",
@@ -101,7 +101,7 @@
         "clean": "rm -rf dist"
     },
     "dependencies": {
-        "@docmentis/udoc-ui": "0.9.6",
+        "@docmentis/udoc-ui": "0.9.7",
         "@docmentis/udoc-wasm": "0.9.7"
     },
     "devDependencies": {
