@@ -93,6 +93,6 @@
     },
     "dependencies": {
         "@docmentis/udoc-tools": "0.9.6",
-        "@docmentis/udoc-wasm": "0.9.6"
+        "@docmentis/udoc-wasm": "0.9.7"
     }
 }
