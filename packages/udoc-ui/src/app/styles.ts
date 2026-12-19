@@ -402,7 +402,8 @@ export const uiStyles = css`
     }
 
     /* The panel's tabs, the ribbon's stood on end: plain buttons in a column, the
-   open one marked by a bar on the column's line, beside the panel it opened. */
+   open one marked by a bar against the column's line, beside the panel it
+   opened. */
     .udoc-ui-root .udoc-left-panel__tabs {
         /* How far a tab stands off the line beside it, and off the column's top:
        a 32px tab centred in the 39px the column's 40px leaves inside its line. */
@@ -440,13 +441,13 @@ export const uiStyles = css`
     .udoc-ui-root .udoc-left-panel__tab--selected {
         color: var(--udoc-color-on-surface);
     }
-    /* The open tab's bar: across its lift, over the column's 1px line. */
+    /* The open tab's bar: across its lift, to the column's 1px line. */
     .udoc-ui-root .udoc-left-panel__tab--selected::after {
         content: "";
         position: absolute;
         top: 0;
         bottom: 0;
-        right: calc(-1px - var(--udoc-tab-lift));
+        right: calc(-1 * var(--udoc-tab-lift));
         width: 2px;
         background: var(--udoc-color-primary);
     }
@@ -2121,7 +2122,7 @@ export const uiStyles = css`
         }
 
         /* Panel tab buttons for touch: the column a tab wide inside its line, so
-       the open tab's bar is on the line. */
+       the open tab's bar meets the line. */
         .udoc-ui-root .udoc-left-panel__tabs {
             --udoc-tab-lift: 0px;
             width: 33px;
@@ -4765,7 +4766,7 @@ export const uiStyles = css`
    surface. The shell parents it into the toolbar's tab-strip slot, which takes
    the space between the toolbar's sections and centres the strip in it. The
    slot is as tall as the toolbar's content box, so the strip's foot is the
-   toolbar's bottom line, which the open tab's bar is drawn on; its width,
+   toolbar's bottom line, which the open tab's bar rests on; its width,
    whatever the strip holds, is the room the ribbon fits the tabs to. */
     .udoc-ui-root .udoc-toolbar__tabs-slot {
         display: flex;
@@ -4775,7 +4776,7 @@ export const uiStyles = css`
         justify-content: center;
     }
     /* The tabs are plain buttons, the open one marked by a bar in the primary
-   colour on the toolbar's line beneath it, over the tools it opened. */
+   colour resting on the toolbar's line beneath it, over the tools it opened. */
     .udoc-ui-root .udoc-ribbon__tabs {
         /* What a tab holds its label off its sides by. */
         --udoc-tab-padding: 12px;
@@ -4823,13 +4824,13 @@ export const uiStyles = css`
         color: var(--udoc-color-on-surface);
         font-weight: 500;
     }
-    /* The open tab's bar: down past its lift, over the toolbar's 1px line. */
+    /* The open tab's bar: down across its lift, to the toolbar's 1px line. */
     .udoc-ui-root .udoc-ribbon__tab--selected::after {
         content: "";
         position: absolute;
         left: 0;
         right: 0;
-        bottom: calc(-1px - var(--udoc-tab-lift));
+        bottom: calc(-1 * var(--udoc-tab-lift));
         height: 2px;
         background: var(--udoc-color-primary);
     }
@@ -5046,7 +5047,7 @@ export const uiStyles = css`
     /* =========================================================================
    Sheet tabs — the spreadsheet plane switcher on the status bar's left. Its
    tabs are the ribbon's, flipped: plain buttons, the open one marked by a bar
-   on the status bar's top line, the edge of the sheet it opened.
+   against the status bar's top line, the edge of the sheet it opened.
    ========================================================================= */
     .udoc-ui-root .udoc-sheet-tabs {
         /* How far a tab stands off the line above it: as far as the status bar's
@@ -5168,13 +5169,13 @@ export const uiStyles = css`
         color: var(--udoc-color-on-surface);
         font-weight: 500;
     }
-    /* The open tab's bar: up past its lift, over the status bar's 1px line. */
+    /* The open tab's bar: up across its lift, to the status bar's 1px line. */
     .udoc-ui-root .udoc-sheet-tab--selected::after {
         content: "";
         position: absolute;
         left: 0;
         right: 0;
-        top: calc(-1px - var(--udoc-tab-lift));
+        top: calc(-1 * var(--udoc-tab-lift));
         height: 2px;
         background: var(--udoc-color-primary);
     }
