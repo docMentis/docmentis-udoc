@@ -42,8 +42,9 @@ const OPTION_GROUPS: OptionGroup[] = [
                 kind: "select",
                 id: "ribbonTabStyle",
                 label: "Ribbon Tabs",
-                default: "icon",
+                default: "auto",
                 options: [
+                    { value: "auto", label: "Auto" },
                     { value: "icon", label: "Icons" },
                     { value: "text", label: "Text" },
                 ],

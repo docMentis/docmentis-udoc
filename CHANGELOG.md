@@ -8,6 +8,12 @@ listed once, by package. Its major and minor version are those of the
 
 ### udoc-viewer and udoc-editor
 
+#### Added
+
+- `ribbonTabStyle: "auto"`, now the default, shows the ribbon's tabs by name
+  while they all fit the toolbar and as icons when they don't. It was `"icon"`;
+  pass that to keep the icons in a wide window.
+
 #### Changed
 
 - The ribbon's tabs, the side panel's and a workbook's sheet tabs are plain

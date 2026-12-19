@@ -245,10 +245,11 @@ export interface UDocOptions {
      *  floating for the rest; {@link UDocBase.setViewControlsPlacement}
      *  changes it. */
     viewControlsPlacement?: ViewControlsPlacement | null;
-    /** How the ribbon's tabs show: `"icon"`, each as a glyph with its name in
-     *  the tooltip, which leaves the toolbar more room; or `"text"`, each under
-     *  its name. Default `"icon"`; {@link UDocBase.setRibbonTabStyle} changes
-     *  it. */
+    /** How the ribbon's tabs show: `"auto"`, by name while every tab fits the
+     *  toolbar so and by glyph when not; `"icon"`, each as a glyph with its
+     *  name in the tooltip, which leaves the toolbar more room; or `"text"`,
+     *  each under its name. Default `"auto"`;
+     *  {@link UDocBase.setRibbonTabStyle} changes it. */
     ribbonTabStyle?: RibbonTabStyle;
     /** How every document opens scrolling: `"spread"`, one spread at a time,
      *  or `"continuous"`. Default each doc type's own — one slide at a time for
@@ -2718,9 +2719,10 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
-     * Show the ribbon's tabs as glyphs with their names in the tooltips
-     * (`"icon"`, the default) or by name (`"text"`). The initial value is set at
-     * construction via `ribbonTabStyle`.
+     * Show the ribbon's tabs by name while they fit the toolbar and as glyphs
+     * when not (`"auto"`, the default), always as glyphs with their names in the
+     * tooltips (`"icon"`), or always by name (`"text"`). The initial value is set
+     * at construction via `ribbonTabStyle`.
      */
     setRibbonTabStyle(style: RibbonTabStyle): void {
         this.shell.setRibbonTabStyle(style);

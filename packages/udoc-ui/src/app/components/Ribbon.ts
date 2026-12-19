@@ -429,13 +429,17 @@ export function createRibbon(
 
     // The tab strip (a tablist) — selects the active tab whose tools fill the
     // surface below. The shell parents this into the top toolbar's slot, where
-    // it bottom-anchors and the active tab merges into this surface.
+    // it sits on the toolbar's bottom line, over this surface.
     const tabStrip = document.createElement("div");
     tabStrip.className = "udoc-ribbon__tabs";
     tabStrip.setAttribute("role", "tablist");
     tabStrip.setAttribute("aria-label", i18n.t("ribbon.tabs"));
     // The strip's tabs, in order — on the strip while they fit it.
     const tabButtons: HTMLButtonElement[] = [];
+    // Each tab's glyph and name, of which its button shows one.
+    const tabFaces: { btn: HTMLButtonElement; icon: string; label: string }[] = [];
+    // How the tabs show, as the slice asks.
+    let tabStyle: RibbonTabStyle = "auto";
 
     // The More tab closing the strip while its tabs overrun it, and its menu of
     // the tabs that left it. A row stands in for its tab: pressing it presses
@@ -594,13 +598,35 @@ export function createRibbon(
         rovingTabindex?.refresh();
     };
 
+    /** Show every tab by its glyph, with its name in the tooltip, or by its name. */
+    const faceTabs = (asIcons: boolean): void => {
+        tabStrip.classList.toggle("udoc-ribbon__tabs--icon", asIcons);
+        for (const { btn, icon, label } of tabFaces) {
+            if (asIcons) {
+                btn.innerHTML = icon;
+                nameButton(btn, label);
+            } else {
+                btn.textContent = label;
+                btn.removeAttribute("title");
+                btn.removeAttribute("aria-label");
+            }
+        }
+    };
+
     /** Fit the tabs to the room the toolbar leaves the strip — its slot's
-     *  width. Every tab goes back on the strip; when they overrun the room, the
-     *  More tab closes the strip and tabs leave it from the end until the rest
-     *  fit — all but the open one, whose edge the tool surface hangs from. */
+     *  width. Every tab goes back on the strip, by name under the `"auto"`
+     *  style unless that overruns the room, then by glyph. When they still
+     *  overrun it, the More tab closes the strip and tabs leave it from the end
+     *  until the rest fit — all but the open one, whose tools show below. The
+     *  room is the slot's, never the tabs', so the switch can't feed back on
+     *  itself. */
     const fitTabs = (): void => {
         tabStrip.replaceChildren(...tabButtons);
         const room = tabStrip.parentElement?.clientWidth ?? 0;
+        if (tabStyle === "auto") {
+            faceTabs(false);
+            if (tabStrip.offsetWidth > room) faceTabs(true);
+        }
         if (tabStrip.offsetWidth <= room) {
             tabsMenu.close();
         } else {
@@ -628,22 +654,17 @@ export function createRibbon(
         // --- Tab strip ---
         const buildTabs = (slice: RibbonSlice) => {
             tabButtons.length = 0;
+            tabFaces.length = 0;
+            tabStyle = slice.ribbonTabStyle;
             const tabs = tabsIn(slice);
             tabStrip.style.display = tabs.length > 0 ? "" : "none";
-            const asIcons = slice.ribbonTabStyle === "icon";
-            tabStrip.classList.toggle("udoc-ribbon__tabs--icon", asIcons);
             for (const tab of tabs) {
                 const btn = document.createElement("button");
                 btn.type = "button";
                 btn.className = "udoc-ribbon__tab";
                 btn.setAttribute("role", "tab");
                 btn.dataset.tab = tab.id;
-                if (asIcons) {
-                    btn.innerHTML = tab.icon;
-                    nameButton(btn, labelOf(tab.label));
-                } else {
-                    btn.textContent = labelOf(tab.label);
-                }
+                tabFaces.push({ btn, icon: tab.icon, label: labelOf(tab.label) });
                 const active = tab.id === slice.activeTab;
                 btn.classList.toggle("udoc-ribbon__tab--selected", active);
                 btn.setAttribute("aria-selected", String(active));
@@ -654,6 +675,8 @@ export function createRibbon(
                 );
                 tabButtons.push(btn);
             }
+            // An "auto" strip takes its face from the room, in the fit.
+            if (tabStyle !== "auto") faceTabs(tabStyle === "icon");
             fitTabs();
         };
 

@@ -85,10 +85,11 @@ export type SlideShowFill = "screen" | "window" | "container";
 export type ViewControlsPlacement = "top-toolbar" | "floating" | "status-bar";
 
 /**
- * How the ribbon's tabs show: `"text"`, each under its name; or `"icon"`, each
- * as a glyph with its name in the tooltip, which takes less of the toolbar.
+ * How the ribbon's tabs show: `"text"`, each under its name; `"icon"`, each as
+ * a glyph with its name in the tooltip, which takes less of the toolbar; or
+ * `"auto"`, by name while every tab fits the toolbar so, and by glyph when not.
  */
-export type RibbonTabStyle = "text" | "icon";
+export type RibbonTabStyle = "text" | "icon" | "auto";
 
 // -----------------------------------------------------------------------------
 // Zoom
@@ -1260,7 +1261,8 @@ export interface UIState {
      *  null for the doc type's own (its profile's `viewControlsPlacement`). */
     viewControlsPlacement: ViewControlsPlacement | null;
 
-    /** How the ribbon's tabs show: by name, or by {@link ToolbarTab.icon}. */
+    /** How the ribbon's tabs show: by name, by {@link ToolbarTab.icon}, or by
+     *  name while they fit and by glyph when not. */
     ribbonTabStyle: RibbonTabStyle;
 
     // --- Side panels -----------------------------------------------------
@@ -1533,7 +1535,7 @@ export const initialState: UIState = {
     // it and it self-suppresses in view mode.
     extension: null,
     viewControlsPlacement: null,
-    ribbonTabStyle: "icon",
+    ribbonTabStyle: "auto",
 
     activePanel: null,
     leftPanelWidth: null,
