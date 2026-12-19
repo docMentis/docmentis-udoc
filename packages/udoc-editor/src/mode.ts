@@ -19,7 +19,7 @@ import type { ExtensionMode } from "@docmentis/udoc-ui/internal";
 export type EditorMode = "view" | "edit" | "review";
 
 /** Canonical render order for the mode switcher. */
-export const ALL_MODES: readonly EditorMode[] = ["view", "edit", "review"];
+export const ALL_MODES: readonly EditorMode[] = ["view", "review", "edit"];
 
 /** The feature each mode needs, or null for one every session may use. View's
  *  own edits — a form's fields, a PDF's annotations, a document's comments —

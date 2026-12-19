@@ -22,6 +22,14 @@ listed once, by package. Its major and minor version are those of the
   panel's open tab was filled. A coloured sheet's tab is tinted with its colour
   while closed and filled with it while open, the other way round from before.
 
+### udoc-editor
+
+#### Changed
+
+- The mode switch offers Viewing, Suggesting and Editing, in that order. It
+  offered View, Edit and Review. The modes' ids, `"view"`, `"review"` and
+  `"edit"`, are unchanged.
+
 ## [0.9.7] - 2026-12-18
 
 Built on `@docmentis/udoc-wasm` 0.9.7.

@@ -5,7 +5,7 @@ export const ja: EditMessages = {
     // Modes
     "mode.view": "表示",
     "mode.edit": "編集",
-    "mode.review": "校閲",
+    "mode.review": "提案",
     "mode.viewDescription": "閲覧とコメント",
     "mode.editDescription": "文書を直接編集",
     "mode.reviewDescription": "すべての変更を記録",

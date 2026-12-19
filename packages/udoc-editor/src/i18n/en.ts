@@ -4,9 +4,9 @@ import type { EditMessages } from "./messages.js";
  *  with no pack of its own reads. */
 export const en: EditMessages = {
     // Modes
-    "mode.view": "View",
-    "mode.edit": "Edit",
-    "mode.review": "Review",
+    "mode.view": "Viewing",
+    "mode.edit": "Editing",
+    "mode.review": "Suggesting",
     "mode.viewDescription": "Read and comment",
     "mode.editDescription": "Edit the document directly",
     "mode.reviewDescription": "Track every change you make",

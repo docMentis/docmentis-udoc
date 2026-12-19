@@ -5,7 +5,7 @@ export const zhCN: EditMessages = {
     // Modes
     "mode.view": "查看",
     "mode.edit": "编辑",
-    "mode.review": "审阅",
+    "mode.review": "建议",
     "mode.viewDescription": "阅读和批注",
     "mode.editDescription": "直接编辑文档",
     "mode.reviewDescription": "记录您的每一处更改",

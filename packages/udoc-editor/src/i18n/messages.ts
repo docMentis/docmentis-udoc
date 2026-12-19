@@ -7,11 +7,11 @@ import type { Messages as UIMessages } from "@docmentis/udoc-ui";
  */
 export interface Messages extends UIMessages {
     // Modes
-    /** View */
+    /** Viewing */
     "mode.view": string;
-    /** Edit */
+    /** Editing */
     "mode.edit": string;
-    /** Review */
+    /** Suggesting */
     "mode.review": string;
     /** Read and comment */
     "mode.viewDescription": string;

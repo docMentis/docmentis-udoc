@@ -5,7 +5,7 @@ export const ar: EditMessages = {
     // Modes
     "mode.view": "عرض",
     "mode.edit": "تحرير",
-    "mode.review": "مراجعة",
+    "mode.review": "اقتراح",
     "mode.viewDescription": "القراءة والتعليق",
     "mode.editDescription": "تحرير المستند مباشرةً",
     "mode.reviewDescription": "تعقب كل تغيير تجريه",

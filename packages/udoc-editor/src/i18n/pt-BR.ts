@@ -5,7 +5,7 @@ export const ptBR: EditMessages = {
     // Modes
     "mode.view": "Visualização",
     "mode.edit": "Edição",
-    "mode.review": "Revisão",
+    "mode.review": "Sugestão",
     "mode.viewDescription": "Ler e comentar",
     "mode.editDescription": "Editar o documento diretamente",
     "mode.reviewDescription": "Controlar cada alteração que você fizer",

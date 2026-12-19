@@ -5,7 +5,7 @@ export const ru: EditMessages = {
     // Modes
     "mode.view": "Просмотр",
     "mode.edit": "Редактирование",
-    "mode.review": "Рецензирование",
+    "mode.review": "Предложения",
     "mode.viewDescription": "Чтение и комментирование",
     "mode.editDescription": "Редактирование документа напрямую",
     "mode.reviewDescription": "Отслеживание всех ваших изменений",

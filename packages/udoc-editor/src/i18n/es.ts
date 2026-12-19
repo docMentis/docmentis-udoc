@@ -5,7 +5,7 @@ export const es: EditMessages = {
     // Modes
     "mode.view": "Visualización",
     "mode.edit": "Edición",
-    "mode.review": "Revisión",
+    "mode.review": "Sugerencias",
     "mode.viewDescription": "Leer y comentar",
     "mode.editDescription": "Editar el documento directamente",
     "mode.reviewDescription": "Controlar cada cambio que haga",

@@ -5,7 +5,7 @@ export const zhTW: EditMessages = {
     // Modes
     "mode.view": "檢視",
     "mode.edit": "編輯",
-    "mode.review": "校閱",
+    "mode.review": "建議",
     "mode.viewDescription": "閱讀及註解",
     "mode.editDescription": "直接編輯文件",
     "mode.reviewDescription": "追蹤您的每一項變更",
