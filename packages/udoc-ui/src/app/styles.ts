@@ -401,10 +401,18 @@ export const uiStyles = css`
         border-right: none;
     }
 
+    /* The panel's tabs, the ribbon's stood on end: plain buttons in a column, the
+   open one marked by a bar on the column's line, beside the panel it opened. */
     .udoc-ui-root .udoc-left-panel__tabs {
+        /* How far a tab stands off the line beside it, and off the column's top:
+       a 32px tab centred in the 39px the column's 40px leaves inside its line. */
+        --udoc-tab-lift: 3.5px;
         display: flex;
         flex-direction: column;
+        align-items: center;
+        gap: 4px;
         width: 40px;
+        padding-top: var(--udoc-tab-lift);
         background: var(--udoc-panel-background);
         border-right: 1px solid var(--udoc-color-outline-variant);
     }
@@ -413,23 +421,34 @@ export const uiStyles = css`
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 40px;
-        height: 40px;
+        width: var(--udoc-btn-h);
+        height: var(--udoc-btn-h);
         padding: 0;
         border: none;
+        border-radius: var(--udoc-btn-radius);
         background: transparent;
         color: var(--udoc-color-on-surface-variant);
         cursor: pointer;
+        position: relative;
     }
 
     .udoc-ui-root .udoc-left-panel__tab:hover {
         background-image: linear-gradient(var(--udoc-state-hover) 0 0);
+        color: var(--udoc-color-on-surface);
     }
 
-    /* Fill + ink + hover come from the shared selected rule; the indicator bar is
-   this tab's own. */
     .udoc-ui-root .udoc-left-panel__tab--selected {
-        border-right: 2px solid var(--udoc-color-primary);
+        color: var(--udoc-color-on-surface);
+    }
+    /* The open tab's bar: across its lift, over the column's 1px line. */
+    .udoc-ui-root .udoc-left-panel__tab--selected::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: calc(-1px - var(--udoc-tab-lift));
+        width: 2px;
+        background: var(--udoc-color-primary);
     }
 
     .udoc-ui-root .udoc-left-panel__tab svg {
@@ -1753,14 +1772,14 @@ export const uiStyles = css`
    ink is on-surface whatever the control's resting ink (a 14% tint keeps its
    contrast), so a muted control reads emphasized once selected.
 
-   A control keeps only what is genuinely its own (the panel tab's indicator bar,
-   the thumbnail's ring). Excludes the surface-plane tabs (ribbon / sheet) and the
-   outlined orient toggle, which use other selection idioms. Sits after every
-   per-control rule, so it wins on order over their transparent fills. */
+   A control keeps only what is genuinely its own (the thumbnail's ring).
+   Excludes the tabs (ribbon / sheet / left panel), which mark the open one
+   with a bar, and the outlined orient toggle, which has its own idiom. Sits
+   after every per-control rule, so it wins on order over their transparent
+   fills. */
     .udoc-ui-root
         :is(
             .udoc-zoom-dropdown__item--selected,
-            .udoc-left-panel__tab--selected,
             .udoc-thumbnail-item--selected,
             .udoc-thumbnail-section--selected,
             .udoc-btn--selected,
@@ -2101,15 +2120,12 @@ export const uiStyles = css`
             z-index: 60;
         }
 
-        /* Panel tab buttons for touch */
+        /* Panel tab buttons for touch: the column a tab wide inside its line, so
+       the open tab's bar is on the line. */
         .udoc-ui-root .udoc-left-panel__tabs {
-            width: 32px;
+            --udoc-tab-lift: 0px;
+            width: 33px;
             padding: 8px 0;
-        }
-
-        .udoc-ui-root .udoc-left-panel__tab {
-            width: 32px;
-            height: 32px;
         }
 
         .udoc-ui-root .udoc-left-panel__tab svg {
@@ -4748,10 +4764,9 @@ export const uiStyles = css`
     /* The ribbon's tab strip — selects which tab's tools show in the ribbon's tool
    surface. The shell parents it into the toolbar's tab-strip slot, which takes
    the space between the toolbar's sections and centres the strip in it. The
-   slot is as tall as the toolbar's content box, so the strip's flex-end lands
-   on the toolbar's bottom edge (the bottom-anchor + folder-tab merge geometry
-   below depends on it); its width, whatever the strip holds, is the room the
-   ribbon fits the tabs to. */
+   slot is as tall as the toolbar's content box, so the strip's foot is the
+   toolbar's bottom line, which the open tab's bar is drawn on; its width,
+   whatever the strip holds, is the room the ribbon fits the tabs to. */
     .udoc-ui-root .udoc-toolbar__tabs-slot {
         display: flex;
         flex: 1 1 0;
@@ -4759,148 +4774,64 @@ export const uiStyles = css`
         align-self: stretch;
         justify-content: center;
     }
-    /* Ribbon-style tabs. The strip is outlined as one folder tab: its top edge level
-   with the toolbar's buttons (a 32px button centred in the toolbar's 39px inner
-   height leaves 3.5px), its sides running down to the toolbar's bottom edge and
-   curving out into it. Inside, a closed tab is a borderless rounded button; the
-   open tab is a real tab drawn on the strip's own outline — its top border on
-   the strip's, and at either end its side and corner too — that breaks through
-   the edge into the ribbon's tool surface below. It shares that surface's fill
-   and covers the 1px seam so the two read as one continuous plane, its side
-   borders extending the ribbon's outline up to the strip's. */
+    /* The tabs are plain buttons, the open one marked by a bar in the primary
+   colour on the toolbar's line beneath it, over the tools it opened. */
     .udoc-ui-root .udoc-ribbon__tabs {
-        /* The corners' radius: the top corners' and the bottom fillets' (to the
-       outside of their 1px ring), the strip's and the open tab's alike, so an
-       open end tab's outline lies on the strip's. */
-        --udoc-tab-radius: 8px;
-        /* What a closed tab holds its label off its sides by. */
+        /* What a tab holds its label off its sides by. */
         --udoc-tab-padding: 12px;
+        /* How far a tab stands off the line below it: as far as the toolbar's
+       buttons do (a 32px button centred in its 39px), so it sits level with them. */
+        --udoc-tab-lift: 3.5px;
         display: inline-flex;
-        align-self: flex-end;
-        align-items: flex-start;
-        height: 35.5px;
-        padding: 3px 0 0;
-        border: 1px solid var(--udoc-color-outline-variant);
-        border-bottom: none;
-        border-radius: var(--udoc-tab-radius) var(--udoc-tab-radius) 0 0;
-        position: relative;
+        align-items: flex-end;
+        gap: 4px;
     }
     /* A strip of icon tabs: each a glyph, held closer than a label is. */
     .udoc-ui-root .udoc-ribbon__tabs--icon {
         --udoc-tab-padding: 6px;
     }
-    /* A closed tab: from 7.5px — the strip's top, its border and its 3px top
-   padding — down to 3px above the toolbar's line, the same gap below as above,
-   so its label sits centred in the strip. It is held 4px off its neighbours
-   and 3px off the strip's sides (the 4px less the 1px an end tab spends on the
-   strip's border when open). */
     .udoc-ui-root .udoc-ribbon__tab {
         display: flex;
         align-items: center;
-        height: 28.5px;
-        margin: 0 4px;
+        height: var(--udoc-btn-h);
+        margin-bottom: var(--udoc-tab-lift);
         padding: 0 var(--udoc-tab-padding);
-        border: 1px solid transparent;
-        border-radius: 8px;
+        border: none;
+        border-radius: var(--udoc-btn-radius);
         background: transparent;
         color: var(--udoc-color-on-surface-variant);
-        font-size: 13px;
+        font-size: var(--udoc-btn-font);
         cursor: pointer;
         white-space: nowrap;
         user-select: none;
+        position: relative;
     }
     .udoc-ui-root .udoc-ribbon__tab > svg {
         width: var(--udoc-btn-glyph);
         height: var(--udoc-btn-glyph);
     }
-    .udoc-ui-root .udoc-ribbon__tab:first-child {
-        margin-left: 3px;
+    /* The More tab, closing the strip while tabs don't fit it: a tab holding the
+   more glyph. */
+    .udoc-ui-root .udoc-ribbon__tab--more {
+        padding: 0 var(--udoc-btn-pad-x);
     }
-    .udoc-ui-root .udoc-ribbon__tab:last-child {
-        margin-right: 3px;
-    }
-    /* The More tab, closing the strip while tabs don't fit it: a closed tab
-   holding the more glyph. Always the strip's last, held 4px off the tab before
-   it and 3px off the strip's side — set outright, since inside its dropdown
-   wrapper it is a first child and not a last. */
-    .udoc-ui-root .udoc-ribbon__tab.udoc-ribbon__tab--more {
-        margin: 0 3px 0 4px;
-        padding: 0 4px;
-    }
-    .udoc-ui-root .udoc-ribbon__tab:not(.udoc-ribbon__tab--selected):hover {
+    .udoc-ui-root .udoc-ribbon__tab:hover {
         background-image: linear-gradient(var(--udoc-state-hover) 0 0);
         color: var(--udoc-color-on-surface);
     }
-    /* The open tab: up through the strip's padding onto its top border (3.5px) and
-   down over the toolbar's border (to 40px), the 1px bottom padding over that
-   seam keeping its label centred in the strip with the closed tabs'. Its
-   margins go into its padding instead, so it takes the same width as when
-   closed and no label moves; an end tab's outer margin reaches the strip's side
-   border. */
     .udoc-ui-root .udoc-ribbon__tab--selected {
-        background: var(--udoc-ribbon-background);
-        border-color: var(--udoc-color-outline-variant);
-        border-bottom: none;
-        border-radius: var(--udoc-tab-radius) var(--udoc-tab-radius) 0 0;
         color: var(--udoc-color-on-surface);
         font-weight: 500;
-        height: 36.5px;
-        margin: -4px 0 0;
-        padding: 0 calc(var(--udoc-tab-padding) + 4px) 1px;
-        position: relative;
-        z-index: 1;
     }
-    .udoc-ui-root .udoc-ribbon__tab--selected:first-child {
-        margin-left: -1px;
-    }
-    .udoc-ui-root .udoc-ribbon__tab--selected:last-child {
-        margin-right: -1px;
-    }
-    /* Outward-curving bottom corners, on the strip's outline and on the open tab's,
-   so each flows into the edge below with a rounded fillet instead of a hard
-   inside angle. The tabs, the ribbon and the toolbar share one plane by
-   default (surface-container), so the fillet carries only the 1px border ring —
-   continuing the outline around the curve down to the edge's line — rather than
-   a tonal carve (folder-tab style, marked by the outline rather than a fill
-   step). The open tab ends on the line's bottom, so its fillet covers the line
-   and it opens into the ribbon. The strip ends on the line's top, so its fillet
-   stops 1px short — cut off there, its ring runs into the line, and the line
-   runs on beneath the strip. */
-    .udoc-ui-root .udoc-ribbon__tabs::before,
-    .udoc-ui-root .udoc-ribbon__tabs::after,
-    .udoc-ui-root .udoc-ribbon__tab--selected::before,
+    /* The open tab's bar: down past its lift, over the toolbar's 1px line. */
     .udoc-ui-root .udoc-ribbon__tab--selected::after {
         content: "";
         position: absolute;
-        bottom: 0;
-        width: var(--udoc-tab-radius);
-        height: var(--udoc-tab-radius);
-    }
-    .udoc-ui-root .udoc-ribbon__tabs::before,
-    .udoc-ui-root .udoc-ribbon__tabs::after {
-        height: calc(var(--udoc-tab-radius) - 1px);
-    }
-    .udoc-ui-root .udoc-ribbon__tabs::before,
-    .udoc-ui-root .udoc-ribbon__tab--selected::before {
-        left: calc(-1 * var(--udoc-tab-radius));
-        background: radial-gradient(
-            circle at top left,
-            transparent calc(var(--udoc-tab-radius) - 1px),
-            var(--udoc-color-outline-variant) calc(var(--udoc-tab-radius) - 1px),
-            var(--udoc-color-outline-variant) var(--udoc-tab-radius),
-            var(--udoc-ribbon-background) var(--udoc-tab-radius)
-        );
-    }
-    .udoc-ui-root .udoc-ribbon__tabs::after,
-    .udoc-ui-root .udoc-ribbon__tab--selected::after {
-        right: calc(-1 * var(--udoc-tab-radius));
-        background: radial-gradient(
-            circle at top right,
-            transparent calc(var(--udoc-tab-radius) - 1px),
-            var(--udoc-color-outline-variant) calc(var(--udoc-tab-radius) - 1px),
-            var(--udoc-color-outline-variant) var(--udoc-tab-radius),
-            var(--udoc-ribbon-background) var(--udoc-tab-radius)
-        );
+        left: 0;
+        right: 0;
+        bottom: calc(-1px - var(--udoc-tab-lift));
+        height: 2px;
+        background: var(--udoc-color-primary);
     }
 
     /* Ribbon tool surface (second row) — the active tab's tools, undo/redo at the right. */
@@ -5113,30 +5044,26 @@ export const uiStyles = css`
     }
 
     /* =========================================================================
-   Sheet tabs — the spreadsheet plane switcher on the status bar's left. It is
-   the ribbon tab strip flipped upside down: the bar sits *below* the viewport,
-   so the tabs round their BOTTOM corners and their open edge faces up, and the
-   active tab is filled with the sheet surface (--udoc-bg-surface) so it reads
-   as the active sheet's page flowing down out of the viewport into its label —
-   the mirror of the ribbon's active tab merging into its tool surface.
+   Sheet tabs — the spreadsheet plane switcher on the status bar's left. Its
+   tabs are the ribbon's, flipped: plain buttons, the open one marked by a bar
+   on the status bar's top line, the edge of the sheet it opened.
    ========================================================================= */
     .udoc-ui-root .udoc-sheet-tabs {
+        /* How far a tab stands off the line above it: as far as the status bar's
+       buttons do (a 32px button centred in its 35px), so it sits level with them. */
+        --udoc-tab-lift: 1.5px;
         display: inline-flex;
         align-self: stretch;
-        /* Flipped from the ribbon's flex-end: tabs top-align to the bar's top edge
-       (the viewport boundary), so the active tab merges *up* into the page. */
         align-items: flex-start;
         gap: 2px;
         /* Spanning the room the status bar leaves it, however few its tabs, so
-       the clip at its end falls at the room's end — past a tab that shows
-       whole by the fold fillet's width, which the fit leaves it. */
+       the clip at its end falls at the room's end. */
         flex: 1 1 auto;
         min-width: 0;
         /* Clipped at its end only, where a scrolled strip's tabs run out of room,
-       as Excel's do. On its other sides the clip stands off 8px: an overflow
-       clip there would cut the active tab's lift over the bar's border, its
-       fold fillets (the ::before/::after that extend past the tab, which give
-       it the ribbon's folder-tab join), and a tab's focus ring. */
+       as Excel's do. On its other sides the clip stands off 8px, so it cuts
+       neither the open tab's bar, over the status bar's border, nor a tab's
+       focus ring. */
         clip-path: inset(-8px 0 -8px -8px);
         /* What a dragged tab's drop marker stands in. */
         position: relative;
@@ -5204,23 +5131,20 @@ export const uiStyles = css`
     .udoc-ui-root .udoc-sheet-tab {
         display: flex;
         align-items: center;
-        /* The open tab's, less the 1px it lifts over the bar's border, so
-       every tab's foot is on one line. */
-        height: 33px;
-        padding: 12px;
-        border: 1px solid transparent;
-        /* Flipped from the ribbon tab: the open edge faces up (toward the
-       viewport), and the rounded corners are on the bottom. */
-        border-top: none;
-        border-radius: 0 0 8px 8px;
+        height: var(--udoc-btn-h);
+        margin-top: var(--udoc-tab-lift);
+        padding: 0 12px;
+        border: none;
+        border-radius: var(--udoc-btn-radius);
         background: transparent;
         color: var(--udoc-color-on-surface-variant);
-        font-size: 13px;
+        font-size: var(--udoc-btn-font);
         cursor: pointer;
         white-space: nowrap;
         user-select: none;
+        position: relative;
     }
-    .udoc-ui-root .udoc-sheet-tab:not(.udoc-sheet-tab--selected):hover {
+    .udoc-ui-root .udoc-sheet-tab:hover {
         background-image: linear-gradient(var(--udoc-state-hover) 0 0);
         color: var(--udoc-color-on-surface);
     }
@@ -5241,75 +5165,30 @@ export const uiStyles = css`
         overflow-x: hidden;
     }
     .udoc-ui-root .udoc-sheet-tab--selected {
-        /* The active sheet's own paper flowing down into its label: the canvas
-       background, so the tab reads as a page poking out of the viewport, not a
-       margin gap — the mirror of the ribbon's folder tab, which takes the
-       ribbon's fill instead. */
-        background: var(--udoc-canvas-background);
-        border-color: var(--udoc-color-outline-variant);
         color: var(--udoc-color-on-surface);
         font-weight: 500;
-        /* Lift over the status bar's top border so the tab joins the viewport. */
-        height: 34px;
-        margin-top: -1px;
-        position: relative;
-        z-index: 1;
     }
-    /* Outward-curving top corners so the active tab flows up into the viewport with
-   a rounded fillet (the ribbon's fold, mirrored). The gradient carves a
-   quarter-circle of the sheet surface, and a 1px border-colored ring
-   continues the tab's outline around the curve up to the viewport's edge. */
-    .udoc-ui-root .udoc-sheet-tab--selected::before,
+    /* The open tab's bar: up past its lift, over the status bar's 1px line. */
     .udoc-ui-root .udoc-sheet-tab--selected::after {
         content: "";
         position: absolute;
-        top: 0;
-        width: 7px;
-        height: 7px;
-    }
-    .udoc-ui-root .udoc-sheet-tab--selected::before {
-        left: -7px;
-        background: radial-gradient(
-            circle at bottom left,
-            transparent 6px,
-            var(--udoc-color-outline-variant) 6px,
-            var(--udoc-color-outline-variant) 7px,
-            var(--sheet-tab-top, var(--udoc-canvas-background)) 7px
-        );
-    }
-    .udoc-ui-root .udoc-sheet-tab--selected::after {
-        right: -7px;
-        background: radial-gradient(
-            circle at bottom right,
-            transparent 6px,
-            var(--udoc-color-outline-variant) 6px,
-            var(--udoc-color-outline-variant) 7px,
-            var(--sheet-tab-top, var(--udoc-canvas-background)) 7px
-        );
+        left: 0;
+        right: 0;
+        top: calc(-1px - var(--udoc-tab-lift));
+        height: 2px;
+        background: var(--udoc-color-primary);
     }
     /* A tab its sheet gives a colour (the sheet's tabColor, set on the tab as
    --sheet-tab-color, with --sheet-tab-label the black or white Excel letters
-   it in). Content, not chrome: no role tints it. Unselected, it is filled
-   solid, as Excel's are, and hovering lays the hover overlay over the colour
-   rather than replacing it. */
-    .udoc-ui-root .udoc-sheet-tab--colored:not(.udoc-sheet-tab--selected),
-    .udoc-ui-root .udoc-sheet-tab--colored:not(.udoc-sheet-tab--selected):hover {
-        background: var(--sheet-tab-color);
-        color: var(--sheet-tab-label);
+   it in). Content, not chrome: no role tints it. Closed, it is tinted with its
+   colour; open, it is filled solid, the strongest tab on the strip. Each sets
+   the fill slot only, so hovering lays the overlay over it. */
+    .udoc-ui-root .udoc-sheet-tab--colored {
+        background-color: color-mix(in srgb, var(--sheet-tab-color) 50%, var(--udoc-status-bar-background));
     }
-    .udoc-ui-root .udoc-sheet-tab--colored:not(.udoc-sheet-tab--selected):hover {
-        background-image: linear-gradient(var(--udoc-state-hover) 0 0);
-    }
-    /* Selected, it keeps the page it opens onto and is washed in its colour from
-   there down, as Excel's gradient runs: faint where it meets the viewport,
-   deepest at its foot. Its fold fillets take the faint top, so they and the
-   tab are one shape. */
     .udoc-ui-root .udoc-sheet-tab--colored.udoc-sheet-tab--selected {
-        --sheet-tab-top: color-mix(in srgb, var(--sheet-tab-color) 8%, var(--udoc-canvas-background));
-        background: linear-gradient(
-            var(--sheet-tab-top),
-            color-mix(in srgb, var(--sheet-tab-color) 45%, var(--udoc-canvas-background))
-        );
+        background-color: var(--sheet-tab-color);
+        color: var(--sheet-tab-label);
     }
 
     /* Rubber-band swept over the canvas (above the overlay/selection layers, below

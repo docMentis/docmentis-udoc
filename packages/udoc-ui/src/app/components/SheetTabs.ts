@@ -84,10 +84,6 @@ function sliceEqual(a: SheetTabsSlice, b: SheetTabsSlice): boolean {
     );
 }
 
-/** How far the open tab's fold fillet reaches past its side (styles.ts): a tab
- *  shows whole only when that much room is left after it. */
-const FOLD = 7;
-
 /** The label a tab shows for sheet `index`: the sheet's name, or a `Sheet N`
  *  fallback when the workbook left it unnamed. */
 function planeLabel(names: readonly string[], index: number, i18n: I18n): string {
@@ -169,7 +165,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
     const fit = (reveal: number | null): void => {
         const slot = el.parentElement;
         if (slot === null) return;
-        const end = slot.getBoundingClientRect().right - FOLD;
+        const end = slot.getBoundingClientRect().right;
         const whole = (tab: HTMLElement | undefined): boolean =>
             tab !== undefined && tab.getBoundingClientRect().right <= end;
         const scroll = (to: number): void => {

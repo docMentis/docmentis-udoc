@@ -990,11 +990,9 @@ export function createRibbon(
 
             // Show the tool surface whenever a real tab is active — including a tab
             // showing no commands (a contextual one with none live). An empty tab
-            // keeps its band so the active tab reads as a present, connected folder
-            // tab (its bottom merges into this surface) instead of a detached tab
-            // hanging off the toolbar, and the row doesn't collapse under it. Hidden
-            // only when the toolbar is off or no tab is open (the ribbon folded, or
-            // a mode with no tabs).
+            // keeps its band, so the row doesn't collapse under its bar. Hidden only
+            // when the toolbar is off or no tab is open (the ribbon folded, or a
+            // mode with no tabs).
             const tabs = tabsIn(slice);
             const activeTab = tabs.find((t) => t.id === slice.activeTab);
             const visible = slice.toolbarVisible && activeTab !== undefined;

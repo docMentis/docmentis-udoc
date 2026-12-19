@@ -6,6 +6,16 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-viewer and udoc-editor
+
+#### Changed
+
+- The ribbon's tabs, the side panel's and a workbook's sheet tabs are plain
+  buttons, the open one marked by a bar on the line between it and what it
+  shows. The ribbon's and the sheet tabs were drawn as folder tabs, and the
+  panel's open tab was filled. A coloured sheet's tab is tinted with its colour
+  while closed and filled with it while open, the other way round from before.
+
 ## [0.9.7] - 2026-12-18
 
 Built on `@docmentis/udoc-wasm` 0.9.7.
