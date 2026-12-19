@@ -426,7 +426,8 @@ export const uiStyles = css`
         height: var(--udoc-btn-h);
         padding: 0;
         border: none;
-        border-radius: var(--udoc-btn-radius);
+        /* Square on the bar's side. */
+        border-radius: var(--udoc-btn-radius) 0 0 var(--udoc-btn-radius);
         background: transparent;
         color: var(--udoc-color-on-surface-variant);
         cursor: pointer;
@@ -4828,7 +4829,8 @@ export const uiStyles = css`
         margin-bottom: var(--udoc-tab-lift);
         padding: 0 var(--udoc-tab-padding);
         border: none;
-        border-radius: var(--udoc-btn-radius);
+        /* Square on the bar's side. */
+        border-radius: var(--udoc-btn-radius) var(--udoc-btn-radius) 0 0;
         background: transparent;
         color: var(--udoc-color-on-surface-variant);
         font-size: var(--udoc-btn-font);
@@ -5166,7 +5168,8 @@ export const uiStyles = css`
         margin-top: var(--udoc-tab-lift);
         padding: 0 12px;
         border: none;
-        border-radius: var(--udoc-btn-radius);
+        /* Square on the bar's side. */
+        border-radius: 0 0 var(--udoc-btn-radius) var(--udoc-btn-radius);
         background: transparent;
         color: var(--udoc-color-on-surface-variant);
         font-size: var(--udoc-btn-font);
