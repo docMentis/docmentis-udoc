@@ -27,8 +27,8 @@ listed once, by package. Its major and minor version are those of the
   where they're docked there, each choice
   (Pages or Pageless, how the pages scroll and pair up) a row of buttons and
   each setting a switch. Present is a button before Search that starts the
-  show from the beginning, its menu the other ways to start it. A schedule
-  keeps its View tab.
+  show from the beginning, its menu the other ways to start it. A schedule's
+  View tools always show under the toolbar, with no tab.
 
 ### udoc-editor
 
@@ -37,6 +37,8 @@ listed once, by package. Its major and minor version are those of the
 - The mode switch offers Viewing, Suggesting and Editing, in that order. It
   offered View, Edit and Review. The modes' ids, `"view"`, `"review"` and
   `"edit"`, are unchanged.
+- A schedule opens in Viewing alone, whatever mode is asked for: it has nothing
+  yet to edit, so the mode switch doesn't show for it.
 
 ## [0.9.7] - 2026-12-18
 

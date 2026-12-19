@@ -653,6 +653,10 @@ export interface ToolbarTab<K extends string = MessageKey> {
      *  act on how the document shows, not on what is selected, and are picked
      *  once rather than worked with. */
     menu?: "start" | "end";
+    /** Whether it has no tab on the strip: its tools always show under the
+     *  toolbar, with no tab to open or fold them — a strip's only tab, open on
+     *  entry, as a schedule's View tab is. */
+    tabless?: boolean;
 }
 
 /**

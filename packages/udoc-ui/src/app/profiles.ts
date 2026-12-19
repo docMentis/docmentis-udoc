@@ -113,7 +113,8 @@ const EDIT_VIEWS: ReadonlySet<string> = new Set<CommandId>(["slideMasterView"]);
  * beside the document — a PDF's layers, a deck's notes, a deck's or a word document's formatting
  * marks, a workbook's formula bar, and Hide Comment Markup for an Office
  * document. A menu at the toolbar's left ({@link ToolbarTab.menu}), but a
- * schedule's, a tab with a band.
+ * schedule's, its tools always shown under the toolbar, with no tab
+ * ({@link ToolbarTab.tabless}).
  */
 export function viewTab(docType: UDocType, edit?: { guides: readonly string[] }): ToolbarTab {
     const { pages, shows } = VIEW_COMMANDS[docType];
@@ -123,9 +124,9 @@ export function viewTab(docType: UDocType, edit?: { guides: readonly string[] })
         label: "ribbon.view",
         icon: ICON_TAB_VIEW,
         commands: [...shown, ...(edit?.guides ?? []), ...shows],
-        // A schedule's stays a tab: its views, columns and timescale are what a
-        // schedule is read by, changed as it's read.
-        ...(docType !== "project" && { menu: "start" as const }),
+        // A schedule's tools stay out: its views, columns and timescale are what
+        // a schedule is read by, changed as it's read.
+        ...(docType === "project" ? { tabless: true, opensOnEntry: true } : { menu: "start" as const }),
     };
 }
 
@@ -466,8 +467,8 @@ export const WORDPROCESSING_PROFILE: DocProfile = {
  * The project document type: a schedule from MS Project or P6, shown as its
  * table on the canvas, under its column titles, beside a Gantt pane of its
  * bars on a timescale (`GanttPane`), or in Page Layout as the sheets of
- * paper it prints on. Viewed, not edited: its View tab picks the layout and the
- * baseline the Gantt draws, and its side panels are Search and Details, which
+ * paper it prints on. Viewed, not edited: its View tools, always shown under
+ * the toolbar, pick the layout and the baseline the Gantt draws, and its side panels are Search and Details, which
  * shows the selected row — a schedule has nothing yet to comment on. Its view
  * controls are in the top toolbar, where they cover neither pane: zoom alone
  * over the table, a scrolling grid like a sheet's, its bars floating over it,

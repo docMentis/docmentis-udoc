@@ -10,7 +10,8 @@ import type { ExtensionMode } from "@docmentis/udoc-ui/internal";
  *
  * - `view` — reading: navigation, filling in a form, a PDF's annotations
  *   (its Annotate tab), and a document's comments.
- * - `edit` — full content authoring (Office "select + insert" model).
+ * - `edit` — full content authoring (Office "select + insert" model). Not
+ *   open to a schedule, which is only read: one opens in `view`.
  * - `review` — a Word document's edits, each recorded as a tracked change
  *   under the user's name, which others accept or reject. An edit that can't
  *   be recorded isn't offered. Only a Word document opens in it: another
@@ -30,11 +31,12 @@ const MODE_FEATURES: Record<EditorMode, Feature | null> = {
     review: "editing",
 };
 
-/** The doc types each mode is open to, or null for every one: review records
- *  tracked changes, which only a word document has. */
+/** The doc types each mode is open to, or null for every one: edit to all but
+ *  a schedule, which has nothing yet to edit, and review, which records tracked
+ *  changes, to a word document, which alone has them. */
 const MODE_DOC_TYPES: Record<EditorMode, readonly UDocType[] | null> = {
     view: null,
-    edit: null,
+    edit: ["image", "portable", "presentation", "spreadsheet", "wordprocessing"],
     review: ["wordprocessing"],
 };
 
@@ -57,10 +59,10 @@ export function editsDocument(mode: string): boolean {
 
 /** Edit and review mode, as the shell knows them, in a session `allowed`
  *  these modes: review gives way to edit where it isn't open, if edit is
- *  allowed, else to view. */
+ *  allowed, else to view, as edit does. */
 export function extensionModes(allowed: readonly EditorMode[]): readonly ExtensionMode[] {
     return [
-        { id: "edit", feature: MODE_FEATURES.edit! },
+        { id: "edit", feature: MODE_FEATURES.edit!, docTypes: MODE_DOC_TYPES.edit! },
         {
             id: "review",
             feature: MODE_FEATURES.review!,

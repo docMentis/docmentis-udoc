@@ -394,7 +394,8 @@ function activeTabCommands(
  *   (`SET_TAB`), and keyboard roving. Tabs that overrun the slot's width move
  *   to the menu of a More tab at the strip's end (see `fitTabs`).
  * - The **tool surface** (`el`, the second row), showing the active tab's tools.
- *   Hidden while folded. Insert commands arm a one-shot placement; page edits
+ *   Hidden while folded. A tabless tab ({@link ToolbarTab.tabless}) has no tab
+ *   on the strip: its tools show here with none to fold them. Insert commands arm a one-shot placement; page edits
  *   route through the callbacks. (Undo/redo live in the top toolbar.) Tools
  *   that overrun its width move to the panel of a More button at its trailing
  *   edge (see `flow`).
@@ -656,7 +657,7 @@ export function createRibbon(
             tabButtons.length = 0;
             tabFaces.length = 0;
             tabStyle = slice.ribbonTabStyle;
-            const tabs = tabsIn(slice);
+            const tabs = tabsIn(slice).filter((tab) => !tab.tabless);
             tabStrip.style.display = tabs.length > 0 ? "" : "none";
             for (const tab of tabs) {
                 const btn = document.createElement("button");

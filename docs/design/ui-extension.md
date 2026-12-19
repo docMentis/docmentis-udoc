@@ -110,8 +110,9 @@ as a split button before Search whose main part runs the menu's first row, From
 Beginning. `tabMenuItems` makes the commands the rows: a group with a heading in
 `ROW_HEADINGS` (Views, Scrolling, Page Layout, Rotate) one row of segments under
 it, the rows' segments lined up in one column, another toggle a switch, an
-action a row and any other menu its rows in place. A schedule's View tab keeps
-its band: its views, columns and timescale are changed as the schedule is read.
+action a row and any other menu its rows in place. A schedule's View tab is
+`tabless` instead: its views, columns and timescale are changed as the schedule
+is read, so its tools always show under the toolbar, with no tab to fold them.
 
 ## Worker
 

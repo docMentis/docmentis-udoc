@@ -652,9 +652,6 @@ const IMAGE_TABS: readonly EditTab[] = [IMAGE_TAB, IMAGE_TEXT_TAB, TABLE_TAB, SH
 /** The spreadsheet strip: its Cell and Text tabs, and its View. */
 const SPREADSHEET_TABS: readonly EditTab[] = [CELL_TAB, SPREADSHEET_TEXT_TAB, editViewTab("spreadsheet")];
 
-/** The project strip: a schedule isn't edited yet, so its View tab alone. */
-const PROJECT_TABS: readonly EditTab[] = [editViewTab("project")];
-
 /** The tab strip of a document of `docType` in `mode`, edit or review mode. */
 export function editTabs(docType: UDocType | null, mode: string): readonly EditTab[] {
     if (mode === "review" && docType === "wordprocessing") return WORDPROCESSING_REVIEW_MODE_TABS;
@@ -669,8 +666,6 @@ export function editTabs(docType: UDocType | null, mode: string): readonly EditT
             return IMAGE_TABS;
         case "spreadsheet":
             return SPREADSHEET_TABS;
-        case "project":
-            return PROJECT_TABS;
         default:
             return DEFAULT_TABS;
     }
