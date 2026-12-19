@@ -110,8 +110,8 @@ to set anything up.
 
 You can edit the document there too, while the agent works on it:
 
-1. In the view's toolbar, switch from **View** to **Edit**, or to **Review** to
-   have your changes tracked.
+1. In the view's toolbar, switch from **Viewing** to **Editing**, or to
+   **Suggesting** to have your changes tracked.
 2. Make your changes. The agent is told that you've edited the document, and
    works on it with your changes in it. Undo takes back only your own edits.
 3. Click **Save**, or press Ctrl+S, or Cmd+S on a Mac. The file then has your

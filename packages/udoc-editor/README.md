@@ -14,9 +14,9 @@ The Editor runs directly in the browser on the docMentis Rust/WebAssembly engine
 
 <!-- Absolute URLs, so the screenshots show on npm as well as on GitHub. -->
 <p align="center">
-  <a href="https://www.docmentis.com/demo?mode=edit"><img src="https://raw.githubusercontent.com/docMentis/docmentis-udoc/main/.github/assets/editor-word-review.jpg" width="98%" alt="The docMentis Editor on a Word report in Review mode: a deleted word struck through and an inserted date underlined, each a tracked change under Robin's name, listed in the Revisions panel with accept and reject."></a>
+  <a href="https://www.docmentis.com/demo?mode=edit"><img src="https://raw.githubusercontent.com/docMentis/docmentis-udoc/main/.github/assets/editor-word-review.jpg" width="98%" alt="The docMentis Editor on a Word report in Suggesting mode: a deleted word struck through and an inserted date underlined, each a tracked change under Robin's name, listed in the Revisions panel with accept and reject."></a>
 </p>
-<p align="center"><sub>A Word report revised in Review mode: each edit a native tracked change, to accept or reject. Select it to open the demo.</sub></p>
+<p align="center"><sub>A Word report revised in Suggesting mode: each edit a native tracked change, to accept or reject. Select it to open the demo.</sub></p>
 
 ## Why udoc-editor?
 
@@ -119,7 +119,7 @@ const reviewer = await UDocEditor.create(document.getElementById("editor")!, {
 await reviewer.open("/report.docx");
 ```
 
-In Review mode, Word edits are recorded as native tracked changes. Reviewers can inspect revisions and accept or reject them through the revisions interface. The changes remain in the DOCX file for subsequent review in compatible applications. Only Word documents record tracked changes, so with these options other document types open in view mode.
+In Suggesting mode, `"review"` in code, Word edits are recorded as native tracked changes. Reviewers can inspect revisions and accept or reject them through the revisions interface. The changes remain in the DOCX file for subsequent review in compatible applications. Only Word documents record tracked changes, so with these options other document types open in view mode.
 
 Comments, PDF annotations, and form filling support document interaction and approval workflows as well. Available modes and commands depend on the format. Mode configuration controls what the editor offers, not who may change the document; enforce authorization and write permissions in your own application and storage service.
 
