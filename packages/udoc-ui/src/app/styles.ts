@@ -5211,11 +5211,16 @@ export const uiStyles = css`
     }
     /* A tab its sheet gives a colour (the sheet's tabColor, set on the tab as
    --sheet-tab-color, with --sheet-tab-label the black or white Excel letters
-   it in). Content, not chrome: no role tints it. Closed, it is tinted with its
-   colour; open, it is filled solid, the strongest tab on the strip. Each sets
-   the fill slot only, so hovering lays the overlay over it. */
+   it in). Content, not chrome: no role tints it. Closed, it is tinted with half
+   its colour and lettered in the full-strength ink, not the muted one, which
+   a tint of a dark colour in light mode or a pale one in dark mode would draw
+   too near (the ink past 6:1 on Excel's colours in light mode; in dark mode
+   its yellow and orange come to 2.7 and 3.7:1); open, it is filled solid, the
+   strongest tab on the strip. Each sets the fill slot only, so hovering lays
+   the overlay over it. */
     .udoc-ui-root .udoc-sheet-tab--colored {
         background-color: color-mix(in srgb, var(--sheet-tab-color) 50%, var(--udoc-status-bar-background));
+        color: var(--udoc-color-on-surface);
     }
     .udoc-ui-root .udoc-sheet-tab--colored.udoc-sheet-tab--selected {
         background-color: var(--sheet-tab-color);

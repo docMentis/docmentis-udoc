@@ -20,7 +20,8 @@ listed once, by package. Its major and minor version are those of the
   buttons, the open one marked by a bar on the line between it and what it
   shows. The ribbon's and the sheet tabs were drawn as folder tabs, and the
   panel's open tab was filled. A coloured sheet's tab is tinted with its colour
-  while closed and filled with it while open, the other way round from before.
+  while closed, its name in the full-strength text colour, and filled with it
+  while open, the other way round from before.
 - The View and Present tabs left the ribbon, which keeps the tabs that edit
   the document. View is a menu on the toolbar's left, after the page and zoom controls
   where they're docked there, each choice
