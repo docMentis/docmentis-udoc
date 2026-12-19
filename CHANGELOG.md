@@ -27,9 +27,11 @@ listed once, by package. Its major and minor version are those of the
   LaTeX, `\frac{a}{b}`. A match in part of an equation selects all of it, with
   `partial: true`, and Replace passes over it.
 - On a `@docmentis/udoc-wasm` session, the edit `insertMath` puts an equation at
-  the selection, or in place of the equation selected. `mathFromLatex` reads one
-  from LaTeX, saying what is wrong and where if it doesn't read, `mathLatex`
-  writes it back, and `renderMathPreview` draws one on its own.
+  the selection, or in place of the equation selected, and `convertTypedMath`
+  makes one of each `$…$` that the text an `insertText` just put in closed.
+  `mathFromLatex` reads one from LaTeX, saying what is wrong and where if it
+  doesn't read, `mathLatex` writes it back, and `renderMathPreview` draws one on
+  its own.
 - A selected equation's LaTeX is in the selection's properties, as
   `text.equation`, and a double-click on an equation selects it alone.
 
@@ -49,6 +51,10 @@ listed once, by package. Its major and minor version are those of the
   written in LaTeX in a dialog that shows it as it's typed and says what is wrong
   with it. A double-click on an equation, or Edit Equation in its context menu,
   opens it there to change it.
+- `$x^2$` typed, or pasted as plain text, into a Word document or a presentation
+  becomes an equation once its second `$` is in, and `$$x^2$$` alone on its
+  lines display math. An undo right after gives back what was typed, and a
+  price's `$`s, as in `$5 to $10`, stay text.
 
 ### udoc-tools
 

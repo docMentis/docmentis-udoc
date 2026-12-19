@@ -76,6 +76,7 @@ import { SCROLLBAR_THICKNESS_PX, visibleSpan } from "./components/Scrollbar.js";
 import { cellKeyAction } from "./cell-keys.js";
 import type { CellKeyAction } from "./cell-keys.js";
 import { tabKeyAction } from "./tab-keys.js";
+import { typedMathEdit } from "./typed-math.js";
 import { createRightPanel } from "./components/RightPanel.js";
 import { createTether } from "./components/Tether.js";
 import { applyPoint, boxCorners } from "./components/affine.js";
@@ -4424,9 +4425,10 @@ export function mountUIShell(
     // `annotation` one.
     function insertSelectionText(text: string): Promise<void> {
         let edit: SelectionEdit;
+        const state = store.getState();
         // A workbook types into the cell being typed into, and text on a
         // selected cell begins an entry there, as a typed character does.
-        if (store.getState().docType === "spreadsheet") {
+        if (state.docType === "spreadsheet") {
             if (typingCell()) editCellEntry({ text: { edit: { insertText: { text } } } });
             else beginCellEntry("enter", text);
             return Promise.resolve();
@@ -4434,7 +4436,13 @@ export function mountUIShell(
         if (shapeDocType()) edit = { family: "text", kind: "insertText", text };
         else if (annotationsSelected()) edit = { family: "text", kind: "insertText", text };
         else edit = { family: "object", kind: "insertObjectText", text };
-        return commit(() => client.executeOnSelection(edit));
+        const math = typedMathEdit(text, state.selectionCaps);
+        if (!math) return commit(() => client.executeOnSelection(edit));
+        // Sent with the typing, so no key typed after can come between the two.
+        return commit(async () => {
+            const [, layout] = await Promise.all([client.executeOnSelection(edit), client.executeOnSelection(math)]);
+            return layout;
+        });
     }
 
     function deleteSelectionText(forward: boolean): Promise<void> {

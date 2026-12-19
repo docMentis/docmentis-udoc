@@ -264,6 +264,12 @@ double-click on one and its context menu's Edit Equation do
 - **A double-click opens it after the engine has answered** that the selection
   is an equation. A third press in the meantime selects the paragraph, so it
   calls the opening off (`pressed`).
+- **`$x^2$` typed or pasted becomes one** once its second `$` is in. Typing or a
+  plain paste holding a `$`, where the text takes an equation, sends a
+  `convertTypedMath` edit right after its `insertText`, both posted before
+  either answers, so no key typed after comes between (`app/typed-math.ts`).
+  The engine tells an equation's `$`s from a price's, and its edit is a step
+  of its own, so an undo right after gives back what was typed.
 
 ## Styling
 

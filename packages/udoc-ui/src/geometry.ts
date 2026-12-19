@@ -476,6 +476,7 @@ export function entitledCapabilities(caps: SelectionCapabilities, features: read
 export type TextEditKind =
     | "insertText"
     | "insertMath"
+    | "convertTypedMath"
     | "deleteText"
     | "patchCharacterProperties"
     | "clearCharacterProperties"

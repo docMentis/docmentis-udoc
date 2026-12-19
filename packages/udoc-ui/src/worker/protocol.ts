@@ -2149,6 +2149,12 @@ export type SelectionEdit =
      *  set as that one was, which is how an equation is edited: whole. The caret
      *  lands after it. A Word document's and a deck's text takes one. */
     | { family: "text"; kind: "insertMath"; content: MathContent }
+    /** Text: make an equation of each `$…$` and `$$…$$` that `typed` closed —
+     *  what an `insertText` just put in at the text caret, which must stand right
+     *  before it. A price's `$`s stay text, and the caret stays after what was
+     *  typed. An edit of its own, so an undo right after gives back what was
+     *  typed. A Word document's and a deck's text takes one. */
+    | { family: "text"; kind: "convertTypedMath"; typed: string }
     /** Text: delete at the text caret / range — a range deletes it, a collapsed
      *  caret deletes forward (Delete) or backward (Backspace). */
     | { family: "text"; kind: "deleteText"; forward: boolean }
