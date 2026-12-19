@@ -575,6 +575,9 @@ const MIN_RESIZE = 4;
 /** Pointer travel (CSS px) past which a press becomes a drag, not a click. */
 export const DRAG_THRESHOLD = 3;
 
+/** Factor a marquee-zoom *click* (no rubber-band) steps the zoom by. */
+export const ZOOM_CLICK_STEP = 1.5;
+
 /** How near (CSS px, at any zoom) a dragged selection's side or centre comes
  *  to a line it snaps onto — a page's or another object's side or centre. */
 const SNAP_PX = 6;
@@ -1525,9 +1528,6 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     let hoverHitAt: { x: number; y: number } | null = null;
 
     const wheelPaging = new WheelPaging();
-
-    /** Factor a marquee-zoom *click* (no rubber-band) steps the zoom by. */
-    const ZOOM_CLICK_STEP = 1.5;
 
     function currentViewport(state: UIState): Viewport {
         return {

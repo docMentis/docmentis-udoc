@@ -30,6 +30,13 @@ listed once, by package. Its major and minor version are those of the
   show from the beginning, its menu the other ways to start it. A schedule's
   View tools always show under the toolbar, with no tab.
 
+#### Fixed
+
+- The Pan and Zoom pointer tools work on a schedule's Gantt and usage views,
+  beside its table, where a press under either selected rows. Pan drags them
+  across and the rows up and down. Zoom zooms the timescale in on a click, out
+  with Alt, and fits it to the days a sweep spans.
+
 ### udoc-editor
 
 #### Changed

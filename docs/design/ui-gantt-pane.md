@@ -86,6 +86,11 @@ each view with one. Work is known by the day, so only the tasks' lists Hours.
   a point zoom's. The pane doesn't scroll there itself: until the Gantt lays
   out wider, the engine would clamp a zoom in's scroll to its old width. The
   zoom is one for the Gantt and the hours of work.
+- **The pointer tools work on the pane too.** Under Pan a drag moves it
+  across and the rows of both panes up and down. Under Zoom a click zooms
+  the timescale a step about the point (Alt out), and a sweep fits the days
+  it spans to the pane's width, the first at its left edge (`keepDay` scrolls
+  there): the timescale's zoom, as Ctrl+wheel's, not the view's.
 - **The pane keeps its dates.** It remembers the day at its left edge as the
   reader left it, and goes back to it where a frame paints another there
   (`GanttPane.keepDay`): a switch between the Gantt and the hours of work, which

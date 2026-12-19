@@ -16,7 +16,7 @@ import type { Action } from "../actions.js";
 import type { UIState } from "../state.js";
 import { projectViewOf, renderZoom, timescalePlaneOf, viewDpi } from "../state.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
-import { DRAG_THRESHOLD, createBrandingLink, placeBrandingLink } from "./Canvas.js";
+import { DRAG_THRESHOLD, ZOOM_CLICK_STEP, createBrandingLink, placeBrandingLink } from "./Canvas.js";
 import { GuideBands, scheduleText } from "./GuideBands.js";
 import { ResizeCover } from "./ResizeCover.js";
 import { SCROLLBAR_THICKNESS_PX, createScrollbar, thumbPlacement } from "./Scrollbar.js";
@@ -95,7 +95,10 @@ function timescaleOf(frame: PageViewsFrame): { day: number; x: number; dayWidth:
  * scrolls sideways on its own, and Ctrl+wheel zooms its timescale about the
  * pointer. Going from one view to the other, it keeps its days where they are.
  * A press selects rows as a press on the table does: the table shows them, and
- * the Gantt frames their bars and marks their arrows. A divider between the
+ * the Gantt frames their bars and marks their arrows. Under the pan tool a
+ * drag moves the pane across and the rows up and down; under the zoom tool a
+ * click zooms the timescale in about the point (Alt out), and a sweep fits the
+ * days it spans to the pane's width. A divider between the
  * two, a column of its own, sets how wide the table is. Page Layout, which
  * shows the sheets of paper the schedule prints on, and a view that is a table
  * alone hide the pane and the divider, and the others' Normal brings them back
@@ -146,7 +149,11 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
     selectionHost.className = "udoc-ui__selection";
     const selection = new SelectionLayer(selectionHost);
     selection.setEditable(false);
-    host.append(canvas, selectionHost, track, brandingLink);
+    // The zoom tool's band, as the canvas's.
+    const marquee = document.createElement("div");
+    marquee.className = "udoc-ui__marquee";
+    marquee.style.display = "none";
+    host.append(canvas, selectionHost, marquee, track, brandingLink);
     el.append(bandCorner, bandTop, bandLeft, layers.top, layers.left, host, layers.pane);
     const resizeCover = new ResizeCover(canvas);
 
@@ -196,6 +203,12 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         touch: boolean;
         last: { x: number; y: number } | null;
     } | null = null;
+    // A press of the pan tool, where it last stood, or of the zoom tool, where
+    // it fell, whether Alt zooms out, and whether it has moved past a click.
+    let tool:
+        | { kind: "pan"; pointerId: number; lastX: number; lastY: number }
+        | { kind: "zoom"; pointerId: number; x: number; y: number; alt: boolean; moved: boolean }
+        | null = null;
     // Whether the latest press in the panes was in the Gantt, where its bars
     // are already in sight: the rows it selects don't scroll the pane across.
     // One in the table, or a key, scrolls the focus row's bar into view.
@@ -393,15 +406,76 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         client.project.selectRows({ x: press.x, y: press.y }, to, press.extend, dragging, viewer.index);
     }
 
+    /** The canvas's cursor under the pointer tool: a hand to pan with, a lens
+     *  to zoom with, else the arrow. */
+    function applyCursor(state: UIState): void {
+        const kind = state.pointerMode.kind;
+        canvas.style.cursor = kind === "pan" ? "grab" : kind === "marqueeZoom" ? "zoom-in" : "";
+    }
+
+    /** Show the zoom tool's band between two points, CSS px in the pane. */
+    function showMarquee(x0: number, y0: number, x1: number, y1: number): void {
+        marquee.style.left = `${Math.min(x0, x1)}px`;
+        marquee.style.top = `${Math.min(y0, y1)}px`;
+        marquee.style.width = `${Math.abs(x1 - x0)}px`;
+        marquee.style.height = `${Math.abs(y1 - y0)}px`;
+        marquee.style.display = "block";
+    }
+
+    /** End a press of the zoom tool at `x`: a click zooms the timescale a step
+     *  about it, and a sweep so the days it spans fill the pane, the first of
+     *  them at its left edge. */
+    function commitZoom(g: { x: number; alt: boolean; moved: boolean }, x: number): void {
+        marquee.style.display = "none";
+        if (!g.moved) {
+            zoomTimescale(g.alt ? 1 / ZOOM_CLICK_STEP : ZOOM_CLICK_STEP, x);
+            return;
+        }
+        const left = Math.min(g.x, x);
+        const swept = Math.abs(x - g.x);
+        if (swept < 1 || !frame) return;
+        const first = dayAt(scrollX + left / frame.scale);
+        zoomTimescale(width / swept, left);
+        if (first !== null) day = first;
+    }
+
     const onPressDown = (ev: PointerEvent) => {
         // The bars and the decal's link take their own presses.
-        if (ev.button !== 0 || ev.target !== canvas) return;
+        if (ev.button !== 0 || ev.target !== canvas || !store) return;
         ev.preventDefault();
         const at = local(ev);
-        press = { ...at, pointerId: ev.pointerId, extend: ev.shiftKey, touch: ev.pointerType === "touch", last: null };
+        const mode = store.getState().pointerMode.kind;
+        if (mode === "pan") {
+            tool = { kind: "pan", pointerId: ev.pointerId, lastX: at.x, lastY: at.y };
+            canvas.style.cursor = "grabbing";
+        } else if (mode === "marqueeZoom") {
+            tool = { kind: "zoom", pointerId: ev.pointerId, ...at, alt: ev.altKey, moved: false };
+        } else {
+            press = {
+                ...at,
+                pointerId: ev.pointerId,
+                extend: ev.shiftKey,
+                touch: ev.pointerType === "touch",
+                last: null,
+            };
+        }
         host.setPointerCapture(ev.pointerId);
     };
     const onPressMove = (ev: PointerEvent) => {
+        if (tool && ev.pointerId === tool.pointerId && store) {
+            const at = local(ev);
+            if (tool.kind === "pan") {
+                const perPt = scale(store.getState());
+                scrollTo(scrollX + (tool.lastX - at.x) / perPt);
+                store.dispatch({ type: "SCROLL_BY", dx: 0, dy: (tool.lastY - at.y) / perPt });
+                tool.lastX = at.x;
+                tool.lastY = at.y;
+            } else {
+                if (Math.hypot(at.x - tool.x, at.y - tool.y) >= DRAG_THRESHOLD) tool.moved = true;
+                if (tool.moved) showMarquee(tool.x, tool.y, at.x, at.y);
+            }
+            return;
+        }
         if (!press || ev.pointerId !== press.pointerId) return;
         const at = local(ev);
         if (press.touch) {
@@ -412,12 +486,24 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         selectRows(at, true);
     };
     const onPressUp = (ev: PointerEvent) => {
+        if (tool && ev.pointerId === tool.pointerId) {
+            if (tool.kind === "zoom") commitZoom(tool, local(ev).x);
+            tool = null;
+            if (store) applyCursor(store.getState());
+            return;
+        }
         if (!press || ev.pointerId !== press.pointerId) return;
         // A finger that moved was no tap.
         if (!press.touch || press.last === null) selectRows(local(ev), false);
         press = null;
     };
     const onPressCancel = (ev: PointerEvent) => {
+        if (tool && ev.pointerId === tool.pointerId) {
+            marquee.style.display = "none";
+            tool = null;
+            if (store) applyCursor(store.getState());
+            return;
+        }
         if (!press || ev.pointerId !== press.pointerId) return;
         // A drag streamed as it went; a cancel ends it where it last stood.
         if (!press.touch && press.last) selectRows(press.last, false);
@@ -552,6 +638,14 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         };
         showPlane(s.getState());
         cleanups.push(subscribeSelector(s, planeIn, () => showPlane(s.getState())));
+        applyCursor(s.getState());
+        cleanups.push(
+            subscribeSelector(
+                s,
+                (state) => state.pointerMode,
+                () => applyCursor(s.getState()),
+            ),
+        );
 
         const measure = () => {
             // Hidden, it keeps the size it comes back at.
