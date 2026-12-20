@@ -1,6 +1,6 @@
 // What a package built on udoc-ui adds to the shell, handed to `createAs`. A
 // package that hands none gets the shell as it is.
-import type { Feature, RevisionGroup, SearchMatch, ShapePreview, UDocType } from "@docmentis/udoc-wasm";
+import type { Feature, RevisionGroup, SearchMatch, ShapePreview, TextHyperlink, UDocType } from "@docmentis/udoc-wasm";
 import type { Store } from "./framework/index.js";
 import type { Action } from "./app/actions.js";
 import type { ClipboardCopy } from "./app/clipboard.js";
@@ -220,6 +220,10 @@ export interface UIShellHost {
      *  into the cell being typed into, or beginning an entry in the selected
      *  one. */
     insertSelectionText(text: string): Promise<void>;
+    /** Follow a text run's `link` as a click on it does — a URL through the
+     *  host's `onLinkClick`, else a new browser tab; a bookmark or a slide in
+     *  the document — from the page in view. */
+    followTextLink(link: TextHyperlink): void;
     /** Hand the toolbar's Download and Print to `standIn`, a document shown in
      *  place of the shell's own, as a template's preview is; `null` hands them
      *  back. */

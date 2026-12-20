@@ -33,6 +33,8 @@ import { EditClient } from "./edit-client.js";
 import type { EditHost } from "./edit-client.js";
 import { equationCommand, mountEquations } from "./equation.js";
 import type { Equations } from "./equation.js";
+import { linkCommand, mountLinks } from "./link.js";
+import type { Links } from "./link.js";
 import { createI18n, MESSAGE_PACKS } from "./i18n/index.js";
 import { imageCommands, mountImageSize } from "./image.js";
 import type { ImageSize } from "./image.js";
@@ -276,6 +278,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
     let imageSize: ImageSize | null = null;
     let tableProperties: TableProperties | null = null;
     let equations: Equations | null = null;
+    let links: Links | null = null;
     let cellAlignment: CellAlignment | null = null;
     let pageResize: PageResize | null = null;
     let automationGenerate: AutomationGenerate | null = null;
@@ -662,6 +665,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             }),
             insertTable: insertTableCommand(mountedTools),
             insertEquation: equationCommand(() => equations?.open()),
+            insertLink: linkCommand(() => links?.open()),
             ...pageCommands(
                 () => host,
                 () => pageResize?.open(),
@@ -683,11 +687,13 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
         spacing: (state) => (showPageControls && pageControlsShown(state) ? PAGE_CONTROLS_SPACING : null),
         keydown(e) {
             tools?.crop.keydown(e);
+            links?.keydown(e);
         },
         menuAction(action) {
             const edit = action as EditMenuAction;
             if (edit.kind === "tableProperties") tableProperties?.open();
             else if (edit.kind === "editEquation") equations?.open();
+            else if (edit.kind === "editLink") links?.open();
             else if (edit.kind === "formatCellAlignment") cellAlignment?.open();
             else if (tools) runEditMenuAction(tools, edit);
         },
@@ -738,6 +744,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             imageSize = mountImageSize(mounted, i18n);
             tableProperties = mountTableProperties(mounted, i18n);
             equations = mountEquations(mounted, i18n);
+            links = mountLinks(mounted, i18n);
             cellAlignment = mountCellAlignment(mounted, i18n);
             pageResize = mountPageResize(mounted, i18n);
             automationGenerate = mountGenerate(mounted, i18n, options, wrapper);
@@ -761,6 +768,8 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
                 pageResize = null;
                 equations?.destroy();
                 equations = null;
+                links?.destroy();
+                links = null;
                 tableProperties?.destroy();
                 tableProperties = null;
                 cellAlignment?.destroy();

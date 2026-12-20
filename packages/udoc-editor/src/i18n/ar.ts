@@ -81,6 +81,7 @@ export const ar: EditMessages = {
     "command.insertTable": "جدول",
     "command.insertTableSize": "جدول {columns} × {rows}",
     "command.insertEquation": "معادلة",
+    "command.insertLink": "ارتباط",
     "command.insertShape": "أشكال",
     "command.changeShape": "تغيير الشكل",
     "command.changeLayout": "تغيير التخطيط",
@@ -274,6 +275,10 @@ export const ar: EditMessages = {
     "contextMenu.paste": "لصق",
     "contextMenu.delete": "حذف",
     "contextMenu.editEquation": "تحرير المعادلة",
+    "contextMenu.editLink": "تحرير الارتباط",
+    "contextMenu.openLink": "فتح الارتباط",
+    "contextMenu.copyLink": "نسخ الارتباط",
+    "contextMenu.removeLink": "إزالة الارتباط",
 
     // Context menu over a table
     "table.row": "صف",
@@ -409,6 +414,9 @@ export const ar: EditMessages = {
     "table.repeatHeaderRow": "تكرار كصف رأس في كل صفحة",
 
     // The Equation dialog
+    "link.insert": "إدراج ارتباط",
+    "link.address": "العنوان",
+    "link.invalidAddress": "أدخل عنوان ويب، مثل example.com، أو عنوان بريد إلكتروني.",
     "equation.hint": "اكتب المعادلة بصيغة LaTeX، مثل {example}.",
     "equation.unknownCommand": "{latex} غير مدعوم.",
     "equation.unknownEnvironment": "البيئة {latex} غير مدعومة.",

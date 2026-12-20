@@ -118,6 +118,7 @@ export type { CommandId, ShapeKind, ToolbarTab } from "./app/state.js";
 export { segmentsFor, STROKE_WIDTH as SHAPE_STROKE_WIDTH } from "./app/shapes.js";
 export type { ShapePoint } from "./app/shapes.js";
 export { commandContext, COPY_MENU_ITEM } from "./app/commands.js";
+export { textLinkFollows, textLinkUrl } from "./app/destinations.js";
 export { buildMenuInto } from "./app/components/menuItems.js";
 export type {
     CommandContext,

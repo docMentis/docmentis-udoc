@@ -5351,6 +5351,7 @@ export function mountUIShell(
         deleteSelection,
         runMenuAction,
         insertSelectionText,
+        followTextLink: (link) => followTextLink(link, store.getState().pageIndex),
         setStandIn: (next) => {
             standIn = next;
             store.dispatch({ type: "SET_STAND_IN", standIn: next !== null });

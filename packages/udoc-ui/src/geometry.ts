@@ -481,6 +481,7 @@ export type TextEditKind =
     | "patchCharacterProperties"
     | "clearCharacterProperties"
     | "stepFontSize"
+    | "setLink"
     | "patchParagraphProperties"
     | "clearParagraphProperties"
     | "indentParagraphs"

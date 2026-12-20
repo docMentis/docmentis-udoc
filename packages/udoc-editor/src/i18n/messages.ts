@@ -152,6 +152,8 @@ export interface Messages extends UIMessages {
     "command.insertTableSize": string;
     /** Equation — the button that opens the Equation dialog, and its title */
     "command.insertEquation": string;
+    /** Link — the button and the context menu row that open the Link dialog */
+    "command.insertLink": string;
     /** Shapes */
     "command.insertShape": string;
     /** Change Shape */
@@ -514,6 +516,14 @@ export interface Messages extends UIMessages {
     "contextMenu.delete": string;
     /** Edit Equation */
     "contextMenu.editEquation": string;
+    /** Edit Link — and the Link dialog's title on a link */
+    "contextMenu.editLink": string;
+    /** Open Link */
+    "contextMenu.openLink": string;
+    /** Copy Link — its address */
+    "contextMenu.copyLink": string;
+    /** Remove Link — and the Link dialog's button */
+    "contextMenu.removeLink": string;
 
     // Context menu over a table
     /** Row */
@@ -774,6 +784,14 @@ export interface Messages extends UIMessages {
     "table.marginRight": string;
     /** Repeat as header row on each page */
     "table.repeatHeaderRow": string;
+
+    // The Link dialog
+    /** Insert Link — its title on text with no link */
+    "link.insert": string;
+    /** Address — a web or an email address */
+    "link.address": string;
+    /** Enter a web address, such as example.com, or an email address. */
+    "link.invalidAddress": string;
 
     // The Equation dialog
     /** Type the equation in LaTeX, such as {example}. */

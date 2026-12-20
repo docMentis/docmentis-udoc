@@ -99,6 +99,7 @@ export type EditCommandId =
     | "insertImage"
     | "insertTable"
     | "insertEquation"
+    | "insertLink"
     | "insertPageImage"
     | "insertShape"
     | "insertGalleryShape"
@@ -204,7 +205,8 @@ function onWordDocument(caps: SelectionCapabilities): boolean {
  * and the Increase / Decrease Font Size steps, the Bold / Italic / Underline / Strikethrough / Superscript / Subscript
  * toggles, the Scale dropdown, the Text Color / Highlight pickers), then the
  * paragraph half (the Align + Indent dropdown, the Line & Paragraph Spacing
- * dropdown, and the two list split buttons), then Equation, which puts one in the
+ * dropdown, and the two list split buttons), then Link, which links the text
+ * selected or edits the link it is in, and Equation, which puts one in the
  * text or opens the one selected. For the doc types whose text edits
  * through the shared text engine — a deck's, a word document's, the shapes'
  * over an image; a PDF's text and a spreadsheet's cells don't carry it. A
@@ -238,6 +240,7 @@ const TEXT_TAB: EditTab = {
         "lineSpacing",
         "bulletList",
         "numberList",
+        "insertLink",
         "insertEquation",
     ] satisfies EditCommandId[],
     opensFor: inText,
@@ -257,10 +260,10 @@ const PRESENTATION_TEXT_TAB: EditTab = {
 };
 
 /** The image Text tab — the deck's, for the shapes drawn over an image, without
- *  Equation: an image's file holds none. */
+ *  Link and Equation: an image's file holds neither. */
 const IMAGE_TEXT_TAB: EditTab = {
     ...PRESENTATION_TEXT_TAB,
-    commands: PRESENTATION_TEXT_TAB.commands.filter((id) => id !== "insertEquation"),
+    commands: PRESENTATION_TEXT_TAB.commands.filter((id) => id !== "insertLink" && id !== "insertEquation"),
 };
 
 /**

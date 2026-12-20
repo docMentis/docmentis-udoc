@@ -7,6 +7,7 @@ import { alignCellsAcross, alignCellsDown, turnCellText } from "./cell-format.js
 import type { CellAcross, CellDown } from "./cell-format.js";
 import type { ClipboardOp } from "./context-menu.js";
 import type { CropAspect } from "./crop-box.js";
+import { copyLink, openLink, removeLink } from "./link.js";
 import { settleRevisions } from "./review.js";
 import type { RevisionScope } from "./review.js";
 import { editState, updateEditState } from "./state.js";
@@ -25,7 +26,9 @@ import type { EditTools } from "./tools.js";
  * `tableEdit` its rows over a table, as the Table tab's are, with `deleteTable`
  * the table itself and `toggleTableLook` one of its Style Options;
  * `tableProperties` opens the Table Properties dialog, which edit mode holds,
- * and `editEquation` the Equation dialog on the equation selected.
+ * `editEquation` the Equation dialog on the equation selected, and `editLink`
+ * the Link dialog; `openLink`, `copyLink` and `removeLink` act on the link the
+ * selection is in.
  * `cellAlignAcross` / `cellAlignDown` are the Cell tab's Alignment rows and
  * `cellTurn` its Orientation rows, which read the active cell when run, as a
  * second press of one of Excel's buttons takes it back; `formatCellAlignment`
@@ -60,6 +63,10 @@ export type EditMenuAction =
     | { kind: "toggleTableLook"; flag: keyof TableLook }
     | { kind: "tableProperties" }
     | { kind: "editEquation" }
+    | { kind: "editLink" }
+    | { kind: "openLink" }
+    | { kind: "copyLink" }
+    | { kind: "removeLink" }
     | { kind: "cellAlignAcross"; across: CellAcross }
     | { kind: "cellAlignDown"; down: CellDown }
     | { kind: "cellTurn"; rotation: number }
@@ -168,8 +175,18 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
         case "cellTurn":
             void turnCellText(host, action.rotation);
             break;
+        case "openLink":
+            openLink(host);
+            break;
+        case "copyLink":
+            void copyLink(host);
+            break;
+        case "removeLink":
+            void removeLink(host);
+            break;
         case "tableProperties":
         case "editEquation":
+        case "editLink":
         case "formatCellAlignment":
             // The dialogs are edit mode's, which opens them before this is
             // reached.

@@ -294,6 +294,28 @@ double-click on one and its context menu's Edit Equation do
   The engine tells an equation's `$`s from a price's, and its edit is a step
   of its own, so an undo right after gives back what was typed.
 
+## Links
+
+A link is set in a dialog (`LinkModal`) of its address. The Text tab's Link
+and Ctrl/Cmd+K open it, as a Word document's and a deck's context menu's Link
+and Edit Link do (`udoc-editor/src/link.ts`).
+
+- **It opens on `text.link`**, the link the selection properties fold over the
+  selection, as they fold its other character properties.
+- **OK and Remove Link are one `setLink` edit**, with the link, or `null` to
+  take it off. It is a character format: a caret acts on the link it is in,
+  else the word, so Edit Link at a caret re-targets all of the link. The
+  engine lays a Word document's link style with the link and takes it off
+  with it.
+- **The address is completed as Word and Google Docs complete one**
+  (`link-address.ts`): `https://` before a bare host, `mailto:` before an email
+  address. Anything else is refused, under the field. An address left as it
+  showed keeps the link's target, so a link to a bookmark or a slide keeps it.
+- **A right-click on text off the range selected places the caret there**, as a
+  click does, so the menu's Edit Link, Open Link, Copy Link and Remove Link act
+  on the link clicked. Open Link follows it as a click does, through the shell
+  (`followTextLink`).
+
 ## Styling
 
 Each package ships its own CSS as a single string, injected into one `<style>`

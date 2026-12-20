@@ -81,6 +81,7 @@ export const es: EditMessages = {
     "command.insertTable": "Tabla",
     "command.insertTableSize": "Tabla de {columns} × {rows}",
     "command.insertEquation": "Ecuación",
+    "command.insertLink": "Vínculo",
     "command.insertShape": "Formas",
     "command.changeShape": "Cambiar forma",
     "command.changeLayout": "Cambiar diseño",
@@ -277,6 +278,10 @@ export const es: EditMessages = {
     "contextMenu.paste": "Pegar",
     "contextMenu.delete": "Eliminar",
     "contextMenu.editEquation": "Editar ecuación",
+    "contextMenu.editLink": "Editar vínculo",
+    "contextMenu.openLink": "Abrir vínculo",
+    "contextMenu.copyLink": "Copiar vínculo",
+    "contextMenu.removeLink": "Quitar vínculo",
 
     // Context menu over a table
     "table.row": "Fila",
@@ -412,6 +417,9 @@ export const es: EditMessages = {
     "table.repeatHeaderRow": "Repetir como fila de encabezado en cada página",
 
     // The Equation dialog
+    "link.insert": "Insertar vínculo",
+    "link.address": "Dirección",
+    "link.invalidAddress": "Escriba una dirección web, por ejemplo example.com, o una dirección de correo electrónico.",
     "equation.hint": "Escriba la ecuación en LaTeX, por ejemplo {example}.",
     "equation.unknownCommand": "{latex} no se admite.",
     "equation.unknownEnvironment": "El entorno {latex} no se admite.",

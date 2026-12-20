@@ -7,12 +7,14 @@ import {
     selectionEditKind,
     allowsTextEdit,
     COPY_MENU_ITEM,
+    ICON_COPY,
     ICON_DELETE,
     ICON_TOOL_POINTER,
 } from "@docmentis/udoc-ui/internal";
 import type { EnabledWhen, MenuItem } from "@docmentis/udoc-ui/internal";
 import { cutDeletes } from "./clipboard.js";
 import { whenEquationSelected } from "./equation.js";
+import { whenInLink, whenLinkCopies, whenLinkOpens, whenNotInLink } from "./link.js";
 import type { MessageKey } from "./i18n/index.js";
 import {
     ICON_CUT,
@@ -23,8 +25,11 @@ import {
     ICON_INSERT_COLUMN_RIGHT,
     ICON_INSERT_ROW_ABOVE,
     ICON_INSERT_ROW_BELOW,
+    ICON_LINK,
     ICON_MERGE_CELLS,
+    ICON_OPEN_LINK,
     ICON_PASTE,
+    ICON_REMOVE_LINK,
     ICON_TABLE_PROPERTIES,
     ICON_UNMERGE_CELLS,
 } from "./icons.js";
@@ -67,6 +72,11 @@ const whenCuts: EnabledWhen = (c) =>
  * Edit Equation but on an equation selected. Paste needs a document, not a selection: it reads the system
  * clipboard, which may hold something to paste even when nothing is selected.
  *
+ * Text that can be linked offers Link, as Word's menu does; in a link, Edit
+ * Link, Open Link, Copy Link and Remove Link in its place, as Google Docs'
+ * does. A right-click on text off the range selected has placed the caret
+ * where it landed, so these act on the link clicked.
+ *
  * Paste pastes the object, not merely its text: the copy path carries the
  * fragment in a `text/html` envelope precisely so this row's async clipboard read
  * can recover it (udoc-ui's `clipboard.ts` has the why). Ctrl/Cmd+V is still
@@ -94,6 +104,43 @@ export const CONTEXT_MENU: readonly MenuItem<MessageKey>[] = [
         enabledWhen: whenDeletes,
         shownWhen: whenDeletes,
         separatorBefore: true,
+    },
+    {
+        action: editAction({ kind: "editLink" }),
+        label: "command.insertLink",
+        icon: ICON_LINK,
+        enabledWhen: whenNotInLink,
+        shownWhen: whenNotInLink,
+        separatorBefore: true,
+    },
+    {
+        action: editAction({ kind: "editLink" }),
+        label: "contextMenu.editLink",
+        icon: ICON_LINK,
+        enabledWhen: whenInLink,
+        shownWhen: whenInLink,
+        separatorBefore: true,
+    },
+    {
+        action: editAction({ kind: "openLink" }),
+        label: "contextMenu.openLink",
+        icon: ICON_OPEN_LINK,
+        enabledWhen: whenLinkOpens,
+        shownWhen: whenInLink,
+    },
+    {
+        action: editAction({ kind: "copyLink" }),
+        label: "contextMenu.copyLink",
+        icon: ICON_COPY,
+        enabledWhen: whenLinkCopies,
+        shownWhen: whenInLink,
+    },
+    {
+        action: editAction({ kind: "removeLink" }),
+        label: "contextMenu.removeLink",
+        icon: ICON_REMOVE_LINK,
+        enabledWhen: whenInLink,
+        shownWhen: whenInLink,
     },
     {
         action: editAction({ kind: "editEquation" }),

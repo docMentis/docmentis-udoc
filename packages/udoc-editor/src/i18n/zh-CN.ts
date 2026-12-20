@@ -81,6 +81,7 @@ export const zhCN: EditMessages = {
     "command.insertTable": "表格",
     "command.insertTableSize": "{columns} × {rows} 表格",
     "command.insertEquation": "公式",
+    "command.insertLink": "链接",
     "command.insertShape": "形状",
     "command.changeShape": "更改形状",
     "command.changeLayout": "更改版式",
@@ -274,6 +275,10 @@ export const zhCN: EditMessages = {
     "contextMenu.paste": "粘贴",
     "contextMenu.delete": "删除",
     "contextMenu.editEquation": "编辑公式",
+    "contextMenu.editLink": "编辑链接",
+    "contextMenu.openLink": "打开链接",
+    "contextMenu.copyLink": "复制链接",
+    "contextMenu.removeLink": "删除链接",
 
     // Context menu over a table
     "table.row": "行",
@@ -409,6 +414,9 @@ export const zhCN: EditMessages = {
     "table.repeatHeaderRow": "在各页顶端以标题行形式重复出现",
 
     // The Equation dialog
+    "link.insert": "插入链接",
+    "link.address": "地址",
+    "link.invalidAddress": "请输入网址（如 example.com）或电子邮件地址。",
     "equation.hint": "用 LaTeX 输入公式，例如 {example}。",
     "equation.unknownCommand": "不支持 {latex}。",
     "equation.unknownEnvironment": "不支持 {latex} 环境。",

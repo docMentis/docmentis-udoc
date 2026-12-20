@@ -81,6 +81,7 @@ export const ru: EditMessages = {
     "command.insertTable": "Таблица",
     "command.insertTableSize": "Таблица {columns} × {rows}",
     "command.insertEquation": "Формула",
+    "command.insertLink": "Ссылка",
     "command.insertShape": "Фигуры",
     "command.changeShape": "Изменить фигуру",
     "command.changeLayout": "Изменить макет",
@@ -275,6 +276,10 @@ export const ru: EditMessages = {
     "contextMenu.paste": "Вставить",
     "contextMenu.delete": "Удалить",
     "contextMenu.editEquation": "Изменить формулу",
+    "contextMenu.editLink": "Изменить ссылку",
+    "contextMenu.openLink": "Открыть ссылку",
+    "contextMenu.copyLink": "Копировать ссылку",
+    "contextMenu.removeLink": "Удалить ссылку",
 
     // Context menu over a table
     "table.row": "Строка",
@@ -410,6 +415,9 @@ export const ru: EditMessages = {
     "table.repeatHeaderRow": "Повторять как заголовок на каждой странице",
 
     // The Equation dialog
+    "link.insert": "Вставка ссылки",
+    "link.address": "Адрес",
+    "link.invalidAddress": "Введите веб-адрес, например example.com, или адрес электронной почты.",
     "equation.hint": "Введите формулу в LaTeX, например {example}.",
     "equation.unknownCommand": "{latex} не поддерживается.",
     "equation.unknownEnvironment": "Окружение {latex} не поддерживается.",

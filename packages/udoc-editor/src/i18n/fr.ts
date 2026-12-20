@@ -81,6 +81,7 @@ export const fr: EditMessages = {
     "command.insertTable": "Tableau",
     "command.insertTableSize": "Tableau {columns} × {rows}",
     "command.insertEquation": "Équation",
+    "command.insertLink": "Lien",
     "command.insertShape": "Formes",
     "command.changeShape": "Modifier la forme",
     "command.changeLayout": "Modifier la disposition",
@@ -279,6 +280,10 @@ export const fr: EditMessages = {
     "contextMenu.paste": "Coller",
     "contextMenu.delete": "Supprimer",
     "contextMenu.editEquation": "Modifier l'équation",
+    "contextMenu.editLink": "Modifier le lien",
+    "contextMenu.openLink": "Ouvrir le lien",
+    "contextMenu.copyLink": "Copier le lien",
+    "contextMenu.removeLink": "Supprimer le lien",
 
     // Context menu over a table
     "table.row": "Ligne",
@@ -414,6 +419,9 @@ export const fr: EditMessages = {
     "table.repeatHeaderRow": "Répéter en haut de chaque page en tant que ligne d’en-tête",
 
     // The Equation dialog
+    "link.insert": "Insérer un lien",
+    "link.address": "Adresse",
+    "link.invalidAddress": "Saisissez une adresse web, par exemple example.com, ou une adresse e-mail.",
     "equation.hint": "Saisissez l'équation en LaTeX, par exemple {example}.",
     "equation.unknownCommand": "{latex} n'est pas pris en charge.",
     "equation.unknownEnvironment": "L'environnement {latex} n'est pas pris en charge.",

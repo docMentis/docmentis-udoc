@@ -60,6 +60,21 @@ listed once, by package. Its major and minor version are those of the
 
 ### udoc-editor
 
+#### Added
+
+- Links in a Word document's and a deck's text. Link on the Text tab, or
+  Ctrl/Cmd+K, opens a dialog of the link's address: a web address, completed
+  with `https://` where it has no scheme, or an email address, completed with
+  `mailto:`. It links the text selected, or at a caret the link the caret is
+  in, else the word. A right-click offers Link, and in a link Edit Link, Open
+  Link, Copy Link and Remove Link. A Word document's link takes its Hyperlink
+  style, or the theme's link colour and an underline where it has none. Text
+  typed at a link's end isn't linked. A Word document doesn't offer a link
+  while Track Changes records.
+- A right-click on text outside the range selected puts the caret where it
+  landed, as a click does, so the menu acts on what was clicked. On the range
+  it keeps the range.
+
 #### Changed
 
 - The mode switch offers Viewing, Suggesting and Editing, in that order. It

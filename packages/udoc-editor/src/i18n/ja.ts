@@ -81,6 +81,7 @@ export const ja: EditMessages = {
     "command.insertTable": "表",
     "command.insertTableSize": "{columns} × {rows} の表",
     "command.insertEquation": "数式",
+    "command.insertLink": "リンク",
     "command.insertShape": "図形",
     "command.changeShape": "図形の変更",
     "command.changeLayout": "レイアウトの変更",
@@ -277,6 +278,10 @@ export const ja: EditMessages = {
     "contextMenu.paste": "貼り付け",
     "contextMenu.delete": "削除",
     "contextMenu.editEquation": "数式の編集",
+    "contextMenu.editLink": "リンクの編集",
+    "contextMenu.openLink": "リンクを開く",
+    "contextMenu.copyLink": "リンクのコピー",
+    "contextMenu.removeLink": "リンクの削除",
 
     // Context menu over a table
     "table.row": "行",
@@ -412,6 +417,9 @@ export const ja: EditMessages = {
     "table.repeatHeaderRow": "各ページにタイトル行を表示する",
 
     // The Equation dialog
+    "link.insert": "リンクの挿入",
+    "link.address": "アドレス",
+    "link.invalidAddress": "Web アドレス（例: example.com）またはメール アドレスを入力してください。",
     "equation.hint": "数式を LaTeX で入力します（例: {example}）。",
     "equation.unknownCommand": "{latex} には対応していません。",
     "equation.unknownEnvironment": "{latex} 環境には対応していません。",

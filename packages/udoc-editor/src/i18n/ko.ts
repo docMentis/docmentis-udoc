@@ -81,6 +81,7 @@ export const ko: EditMessages = {
     "command.insertTable": "표",
     "command.insertTableSize": "{columns} × {rows} 표",
     "command.insertEquation": "수식",
+    "command.insertLink": "링크",
     "command.insertShape": "도형",
     "command.changeShape": "도형 변경",
     "command.changeLayout": "레이아웃 변경",
@@ -274,6 +275,10 @@ export const ko: EditMessages = {
     "contextMenu.paste": "붙여넣기",
     "contextMenu.delete": "삭제",
     "contextMenu.editEquation": "수식 편집",
+    "contextMenu.editLink": "링크 편집",
+    "contextMenu.openLink": "링크 열기",
+    "contextMenu.copyLink": "링크 복사",
+    "contextMenu.removeLink": "링크 제거",
 
     // Context menu over a table
     "table.row": "행",
@@ -409,6 +414,9 @@ export const ko: EditMessages = {
     "table.repeatHeaderRow": "각 페이지마다 머리글 행으로 반복",
 
     // The Equation dialog
+    "link.insert": "링크 삽입",
+    "link.address": "주소",
+    "link.invalidAddress": "웹 주소(예: example.com)나 전자 메일 주소를 입력하세요.",
     "equation.hint": "수식을 LaTeX로 입력하세요. 예: {example}",
     "equation.unknownCommand": "{latex}은(는) 지원되지 않습니다.",
     "equation.unknownEnvironment": "{latex} 환경은 지원되지 않습니다.",

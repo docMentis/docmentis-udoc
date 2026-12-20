@@ -14,7 +14,8 @@ Search panel's Replace.
 The shell mounts the extension once its own chrome is built, lending it a
 `UIShellHost`: its root, the toolbar's mode slot, its store and worker client,
 `commit` for an edit, `hold` for the busy hold, whether the selection holds
-annotations, its own delete and typing verbs, the canvas's hidden text input
+annotations, its own delete and typing verbs, following a text link as a click
+does, the canvas's hidden text input
 the clipboard events fire on, the page overlays, the hovered page and the
 selection's keep-out. It lays the extension's `styles` after its own sheet.
 

@@ -81,6 +81,7 @@ export const zhTW: EditMessages = {
     "command.insertTable": "表格",
     "command.insertTableSize": "{columns} × {rows} 表格",
     "command.insertEquation": "方程式",
+    "command.insertLink": "連結",
     "command.insertShape": "圖案",
     "command.changeShape": "變更圖案",
     "command.changeLayout": "變更版面配置",
@@ -274,6 +275,10 @@ export const zhTW: EditMessages = {
     "contextMenu.paste": "貼上",
     "contextMenu.delete": "刪除",
     "contextMenu.editEquation": "編輯方程式",
+    "contextMenu.editLink": "編輯連結",
+    "contextMenu.openLink": "開啟連結",
+    "contextMenu.copyLink": "複製連結",
+    "contextMenu.removeLink": "移除連結",
 
     // Context menu over a table
     "table.row": "列",
@@ -409,6 +414,9 @@ export const zhTW: EditMessages = {
     "table.repeatHeaderRow": "在每頁頂端重複標題列",
 
     // The Equation dialog
+    "link.insert": "插入連結",
+    "link.address": "網址",
+    "link.invalidAddress": "請輸入網址（例如 example.com）或電子郵件地址。",
     "equation.hint": "用 LaTeX 輸入方程式，例如 {example}。",
     "equation.unknownCommand": "不支援 {latex}。",
     "equation.unknownEnvironment": "不支援 {latex} 環境。",

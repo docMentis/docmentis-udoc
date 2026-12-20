@@ -3496,6 +3496,13 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
                 client.selectText({ x, y }, { x, y });
                 tableAnchor = table;
             }
+        } else if (hitText(hit, pressGlobal()) && (inObjectText || !selection.hitLocal(x, y))) {
+            // A right-click on text off the range selected places a caret
+            // where it landed, as Word's and Google Docs' do, so the menu acts
+            // on what was clicked — a link's rows on that link. On the range
+            // it keeps the range for Cut and Copy, and on a picked shape the
+            // shape.
+            if (!selection.hitTextHighlight(x, y)) client.selectText({ x, y }, { x, y });
         } else if (!selection.hitLocal(x, y) && !hitText(hit, pressGlobal())) {
             resolveObjectClick(x, y, "replace");
         }

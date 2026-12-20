@@ -81,6 +81,7 @@ export const ptBR: EditMessages = {
     "command.insertTable": "Tabela",
     "command.insertTableSize": "Tabela {columns} × {rows}",
     "command.insertEquation": "Equação",
+    "command.insertLink": "Link",
     "command.insertShape": "Formas",
     "command.changeShape": "Alterar Forma",
     "command.changeLayout": "Alterar Layout",
@@ -275,6 +276,10 @@ export const ptBR: EditMessages = {
     "contextMenu.paste": "Colar",
     "contextMenu.delete": "Excluir",
     "contextMenu.editEquation": "Editar Equação",
+    "contextMenu.editLink": "Editar Link",
+    "contextMenu.openLink": "Abrir Link",
+    "contextMenu.copyLink": "Copiar Link",
+    "contextMenu.removeLink": "Remover Link",
 
     // Context menu over a table
     "table.row": "Linha",
@@ -410,6 +415,9 @@ export const ptBR: EditMessages = {
     "table.repeatHeaderRow": "Repetir como linha de cabeçalho em cada página",
 
     // The Equation dialog
+    "link.insert": "Inserir Link",
+    "link.address": "Endereço",
+    "link.invalidAddress": "Digite um endereço da Web, como example.com, ou um endereço de email.",
     "equation.hint": "Digite a equação em LaTeX, por exemplo {example}.",
     "equation.unknownCommand": "{latex} não é compatível.",
     "equation.unknownEnvironment": "O ambiente {latex} não é compatível.",
