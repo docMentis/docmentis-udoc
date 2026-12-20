@@ -32,7 +32,6 @@ export const fr: Messages = {
     "toolbar.showSidePanel": "Afficher le panneau latéral",
     "toolbar.hideSidePanel": "Masquer le panneau latéral",
     "toolbar.menu": "Menu",
-    "toolbar.options": "Options : {label}",
     "toolbar.search": "Rechercher",
     "toolbar.comments": "Commentaires",
     "toolbar.print": "Imprimer",

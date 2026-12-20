@@ -32,7 +32,6 @@ export const ko: Messages = {
     "toolbar.showSidePanel": "사이드 패널 표시",
     "toolbar.hideSidePanel": "사이드 패널 숨기기",
     "toolbar.menu": "메뉴",
-    "toolbar.options": "{label} 옵션",
     "toolbar.search": "검색",
     "toolbar.comments": "메모",
     "toolbar.print": "인쇄",

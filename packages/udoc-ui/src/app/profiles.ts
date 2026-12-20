@@ -59,8 +59,8 @@ const PORTABLE_ARRANGEMENT: readonly CommandId[] = ["pageLayout", "rotateViewLef
  * and last, a deck's alone, Preview, which plays the slide shown in place,
  * no part of the show.
  * Its commands are never edits, as the View tab's aren't; it stands before
- * it, in view mode and in edit mode, as the toolbar's split button before
- * Search ({@link ToolbarTab.menu}).
+ * it, in view mode and in edit mode, as the toolbar's dropdown before View's
+ * ({@link ToolbarTab.menu}).
  */
 export function presentTab(docType: UDocType): ToolbarTab {
     const preview: readonly CommandId[] = docType === "presentation" ? ["previewSlide"] : [];
@@ -69,7 +69,7 @@ export function presentTab(docType: UDocType): ToolbarTab {
         label: "ribbon.slideShow",
         icon: ICON_TAB_PRESENT,
         commands: ["slideShow", "presenterView", "setUpSlideShow", ...preview],
-        menu: "end",
+        menu: true,
     };
 }
 
@@ -112,7 +112,8 @@ const EDIT_VIEWS: ReadonlySet<string> = new Set<CommandId>(["slideMasterView"]);
  * them, `edit`'s `guides` (an extension's, edit mode's ruler), then what shows
  * beside the document — a PDF's layers, a deck's notes, a deck's or a word document's formatting
  * marks, a workbook's formula bar, and Hide Comment Markup for an Office
- * document. A menu at the toolbar's left ({@link ToolbarTab.menu}), but a
+ * document. A menu on the toolbar's right, after Present's
+ * ({@link ToolbarTab.menu}), but a
  * schedule's, its tools always shown under the toolbar, with no tab
  * ({@link ToolbarTab.tabless}).
  */
@@ -126,7 +127,7 @@ export function viewTab(docType: UDocType, edit?: { guides: readonly string[] })
         commands: [...shown, ...(edit?.guides ?? []), ...shows],
         // A schedule's tools stay out: its views, columns and timescale are what
         // a schedule is read by, changed as it's read.
-        ...(docType === "project" ? { tabless: true, opensOnEntry: true } : { menu: "start" as const }),
+        ...(docType === "project" ? { tabless: true, opensOnEntry: true } : { menu: true }),
     };
 }
 

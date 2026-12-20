@@ -32,7 +32,6 @@ export const ja: Messages = {
     "toolbar.showSidePanel": "サイドパネルを表示",
     "toolbar.hideSidePanel": "サイドパネルを非表示",
     "toolbar.menu": "メニュー",
-    "toolbar.options": "{label}のオプション",
     "toolbar.search": "検索",
     "toolbar.comments": "コメント",
     "toolbar.print": "印刷",

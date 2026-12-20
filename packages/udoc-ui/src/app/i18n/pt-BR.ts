@@ -32,7 +32,6 @@ export const ptBR: Messages = {
     "toolbar.showSidePanel": "Mostrar painel lateral",
     "toolbar.hideSidePanel": "Ocultar painel lateral",
     "toolbar.menu": "Menu",
-    "toolbar.options": "Opções de {label}",
     "toolbar.search": "Pesquisar",
     "toolbar.comments": "Comentários",
     "toolbar.print": "Imprimir",

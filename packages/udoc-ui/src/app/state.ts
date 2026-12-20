@@ -644,15 +644,13 @@ export interface ToolbarTab<K extends string = MessageKey> {
     /** The commands the tab shows with their labels beside their icons, where
      *  other tabs show them as icons alone — the Review tab's New Comment. */
     labeled?: readonly string[];
-    /** Where the toolbar shows the tab as a menu of its commands, off the
-     *  strip: `"start"`, a dropdown at the left, after the side-panel button and the
-     *  page and zoom controls docked there, as the View
-     *  tab is, its settings of how the window shows the document; `"end"`, a
-     *  split button before Search whose main part runs the menu's first row,
-     *  as the Present tab is, its show started From Beginning. Their commands
-     *  act on how the document shows, not on what is selected, and are picked
-     *  once rather than worked with. */
-    menu?: "start" | "end";
+    /** Whether the toolbar shows the tab as a dropdown of its commands, off the
+     *  strip, on its right before Search, in the order of the tabs: the
+     *  Present tab, the ways to start its show, then the View tab, its
+     *  settings of how the window shows the document. Their commands act on
+     *  how the document shows, not on what is selected, and are picked once
+     *  rather than worked with. */
+    menu?: boolean;
     /** Whether it has no tab on the strip: its tools always show under the
      *  toolbar, with no tab to open or fold them — a strip's only tab, open on
      *  entry, as a schedule's View tab is. */

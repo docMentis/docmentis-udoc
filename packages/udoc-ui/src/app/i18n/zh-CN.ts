@@ -32,7 +32,6 @@ export const zhCN: Messages = {
     "toolbar.showSidePanel": "显示侧边面板",
     "toolbar.hideSidePanel": "隐藏侧边面板",
     "toolbar.menu": "菜单",
-    "toolbar.options": "{label}选项",
     "toolbar.search": "搜索",
     "toolbar.comments": "批注",
     "toolbar.print": "打印",

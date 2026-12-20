@@ -421,7 +421,7 @@ export function createRibbon(
      *  while a stand-in shows in the document's place, the open tab alone. */
     const tabsIn = (slice: RibbonSlice): readonly ToolbarTab<string>[] =>
         tabsFor(tabsOf(slice.docType, slice.mode), slice.features).filter(
-            (tab) => tab.menu === undefined && (!slice.standIn || tab.id === slice.activeTab),
+            (tab) => !tab.menu && (!slice.standIn || tab.id === slice.activeTab),
         );
     el.style.display = "none";
 

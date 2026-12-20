@@ -32,7 +32,6 @@ export const zhTW: Messages = {
     "toolbar.showSidePanel": "顯示側邊面板",
     "toolbar.hideSidePanel": "隱藏側邊面板",
     "toolbar.menu": "選單",
-    "toolbar.options": "{label}選項",
     "toolbar.search": "搜尋",
     "toolbar.comments": "註解",
     "toolbar.print": "列印",

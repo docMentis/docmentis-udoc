@@ -32,7 +32,6 @@ export const de: Messages = {
     "toolbar.showSidePanel": "Seitenleiste einblenden",
     "toolbar.hideSidePanel": "Seitenleiste ausblenden",
     "toolbar.menu": "Menü",
-    "toolbar.options": "Optionen für {label}",
     "toolbar.search": "Suchen",
     "toolbar.comments": "Kommentare",
     "toolbar.print": "Drucken",

@@ -57,8 +57,6 @@ export interface Messages {
     "toolbar.hideSidePanel": string;
     /** Menu */
     "toolbar.menu": string;
-    /** {label} options — the caret of a split button, as Present's */
-    "toolbar.options": string;
     /** Search */
     "toolbar.search": string;
     /** Comments */

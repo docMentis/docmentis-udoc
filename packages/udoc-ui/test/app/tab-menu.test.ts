@@ -89,7 +89,7 @@ const tab = (commands: string[]): ToolbarTab<string> => ({
     label: "ribbon.view",
     icon: "<view/>",
     commands,
-    menu: "start",
+    menu: true,
 });
 const VIEW = tab([
     "singleScroll",

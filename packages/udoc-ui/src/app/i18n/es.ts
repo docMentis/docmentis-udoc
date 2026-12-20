@@ -32,7 +32,6 @@ export const es: Messages = {
     "toolbar.showSidePanel": "Mostrar panel lateral",
     "toolbar.hideSidePanel": "Ocultar panel lateral",
     "toolbar.menu": "Menú",
-    "toolbar.options": "Opciones de {label}",
     "toolbar.search": "Buscar",
     "toolbar.comments": "Comentarios",
     "toolbar.print": "Imprimir",

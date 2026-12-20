@@ -32,7 +32,6 @@ export const ru: Messages = {
     "toolbar.showSidePanel": "Показать боковую панель",
     "toolbar.hideSidePanel": "Скрыть боковую панель",
     "toolbar.menu": "Меню",
-    "toolbar.options": "Параметры: {label}",
     "toolbar.search": "Поиск",
     "toolbar.comments": "Комментарии",
     "toolbar.print": "Печать",

@@ -5,9 +5,9 @@ import {
     createButton,
     createDropdownButton,
     createMenuItem,
-    createSplitButton,
     nameButton,
     nameShortcut,
+    type DropdownButton,
 } from "./controls.js";
 import { buildMenuInto } from "./menuItems.js";
 import type { HistoryOp } from "../../worker/protocol.js";
@@ -154,13 +154,12 @@ function showPanelButton(button: HTMLButtonElement, openable: boolean, open: boo
 /**
  * The top command bar. Two zones with the ribbon's tab strip centered in the
  * space between them:
- * - **left** — `[side panel] [view-controls slot] [View] [divider] [pointer
+ * - **left** — `[side panel] [view-controls slot] [divider] [pointer
  *   selector] [undo/redo]`. The view-controls slot (zoom + page nav) leads the
- *   navigation group, then View, a dropdown for each of the mode's `"start"`
- *   {@link ToolbarTab.menu} tabs, its commands its rows — the window's
- *   settings — the group fenced from the pointer selector (select / pan /
- *   zoom) by a divider. The slot holds the shared {@link createViewControls} instance only
- *   when `viewControlsPlacement` is `top-toolbar` (the shell parents it there);
+ *   navigation group, fenced from the pointer selector (select / pan / zoom)
+ *   by a divider. The slot holds the shared {@link createViewControls}
+ *   instance only when `viewControlsPlacement` is `top-toolbar` (the shell
+ *   parents it there);
  *   both the slot and its divider collapse otherwise. Undo/redo (document
  *   history, a different axis) trails the group, and is also the only
  *   mode-dependent element here — it shows only where the session may edit:
@@ -173,9 +172,10 @@ function showPanelButton(button: HTMLButtonElement, openable: boolean, open: boo
  *   ribbon fits them to the slot's width). Empty where the mode has no tabs (the
  *   ribbon hides it).
  * - **right** — the people button while the document is in a collaboration
- *   (who is present, sharing the pointer, pausing co-editing), then a split
- *   button for each of the mode's `"end"` {@link ToolbarTab.menu} tabs
- *   (Present), its main part running its menu's first row, then Search and
+ *   (who is present, sharing the pointer, pausing co-editing), then a
+ *   dropdown for each of the mode's {@link ToolbarTab.menu} tabs, its commands
+ *   its rows, in the order of the tabs — Present, the ways to start the show,
+ *   then View, the window's settings for the document — then Search and
  *   Comments, each opening its panel and pressed while it is open, then
  *   `modeSlot`, where an extension parents its mode switch, then a single
  *   app-menu dropdown collapsing print / download / theme / fullscreen.
@@ -233,10 +233,9 @@ export function createToolbar(
     const viewControlsSlot = document.createElement("div");
     viewControlsSlot.className = "udoc-toolbar__view-controls";
 
-    // Fences the docked view controls, and View after them, off from the
-    // pointer selector. Collapses in CSS when the slot is empty (view controls
-    // not docked here), so it only appears alongside them; see the
-    // `:empty ~ .udoc-divider` rule.
+    // Fences the docked view controls off from the pointer selector. Collapses
+    // in CSS when the slot is empty (view controls not docked here), so it only
+    // appears alongside them; see the `:empty ~ .udoc-divider` rule.
     const viewControlsDivider = document.createElement("div");
     viewControlsDivider.className = "udoc-divider";
 
@@ -402,8 +401,7 @@ export function createToolbar(
             appMenuContainer.style.display = items.length > 0 ? "" : "none";
         };
 
-        // --- The mode's tabs shown as menus: View beside the side panel's
-        // button, Present before Search ---
+        // --- The mode's tabs shown as menus, before Search: Present, then View ---
         /** Run a menu row: the command it presses here, any other intent the shell's. */
         const runRow = (action: MenuAction): void => {
             const run = action.kind === "command" ? commandOf(action.id)?.run : undefined;
@@ -421,12 +419,7 @@ export function createToolbar(
                 action: runRow,
                 close,
             });
-        /** The first row of `tab`'s menu shown now, which a split button's main part runs. */
-        const firstRow = (tab: ToolbarTab<string>): MenuItem<string> | undefined => {
-            const ctx = commandContext(store.getState());
-            return rowsOf(tab).find((row) => row.shownWhen?.(ctx) ?? true);
-        };
-        let tabMenus: { el: HTMLElement; destroy(): void; sync?(): void }[] = [];
+        let tabMenus: DropdownButton[] = [];
         let tabMenusKey = "";
         const buildTabMenus = (tabs: readonly ToolbarTab<string>[]): void => {
             for (const menu of tabMenus) {
@@ -435,33 +428,12 @@ export function createToolbar(
             }
             tabMenus = tabs.map((tab) => {
                 const label = i18n.t(tab.label as MessageKey);
-                if (tab.menu === "end") {
-                    const split = createSplitButton({
-                        mainLabel: label,
-                        mainIcon: tab.icon,
-                        caretLabel: i18n.t("toolbar.options", { label }),
-                        menuLabel: label,
-                        onOpen: () => fill(split.menu, tab, () => split.controller.close()),
-                    });
-                    split.main.addEventListener("click", () => {
-                        const action = firstRow(tab)?.action;
-                        if (action) runRow(action);
-                    });
-                    split.el.dataset.tab = tab.id;
-                    rightSection.insertBefore(split.el, searchBtn);
-                    // Live as its first row is.
-                    const sync = (): void => {
-                        const first = firstRow(tab);
-                        split.main.disabled = !first?.action || !first.enabledWhen(commandContext(store.getState()));
-                    };
-                    return { el: split.el, destroy: split.destroy, sync };
-                }
                 const dropdown = createDropdownButton(
                     { icon: tab.icon, label },
                     { menuLabel: label, onOpen: () => fill(dropdown.menu, tab, () => dropdown.controller.close()) },
                 );
                 dropdown.el.dataset.tab = tab.id;
-                leftSection.insertBefore(dropdown.el, viewControlsDivider);
+                rightSection.insertBefore(dropdown.el, searchBtn);
                 return dropdown;
             });
         };
@@ -498,14 +470,13 @@ export function createToolbar(
             const menuTabs = slice.standIn
                 ? []
                 : tabsFor(tabsOf(slice.docType, slice.mode), slice.features).filter(
-                      (tab) => tab.menu !== undefined && tab.commands.some((id) => !slice.disabledCommands.has(id)),
+                      (tab) => tab.menu && tab.commands.some((id) => !slice.disabledCommands.has(id)),
                   );
             const menusKey = `${slice.docType}:${slice.mode}:${menuTabs.map((tab) => tab.id).join()}`;
             if (menusKey !== tabMenusKey) {
                 tabMenusKey = menusKey;
                 buildTabMenus(menuTabs);
             }
-            for (const menu of tabMenus) menu.sync?.();
 
             showPanelButton(searchBtn, slice.searchOpenable, slice.activePanel === "search");
             showPanelButton(commentsBtn, slice.commentsOpenable, slice.activePanel === "comments");

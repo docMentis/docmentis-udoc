@@ -32,7 +32,6 @@ export const ar: Messages = {
     "toolbar.showSidePanel": "إظهار اللوحة الجانبية",
     "toolbar.hideSidePanel": "إخفاء اللوحة الجانبية",
     "toolbar.menu": "القائمة",
-    "toolbar.options": "خيارات {label}",
     "toolbar.search": "بحث",
     "toolbar.comments": "تعليقات",
     "toolbar.print": "طباعة",
