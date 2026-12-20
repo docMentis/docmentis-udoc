@@ -418,6 +418,7 @@ export const ja: EditMessages = {
 
     // The Equation dialog
     "link.insert": "リンクの挿入",
+    "link.text": "表示文字列",
     "link.address": "アドレス",
     "link.invalidAddress": "Web アドレス（例: example.com）またはメール アドレスを入力してください。",
     "equation.hint": "数式を LaTeX で入力します（例: {example}）。",

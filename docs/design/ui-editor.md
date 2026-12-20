@@ -296,17 +296,22 @@ double-click on one and its context menu's Edit Equation do
 
 ## Links
 
-A link is set in a dialog (`LinkModal`) of its address. The Text tab's Link
-and Ctrl/Cmd+K open it, as a Word document's and a deck's context menu's Link
-and Edit Link do (`udoc-editor/src/link.ts`).
+A link is set in a dialog (`LinkModal`) of its text and address. The Text
+tab's Link and Ctrl/Cmd+K open it, as a Word document's and a deck's context
+menu's Link and Edit Link do (`udoc-editor/src/link.ts`).
 
 - **It opens on `text.link`**, the link the selection properties fold over the
-  selection, as they fold its other character properties.
+  selection, as they fold its other character properties, and on
+  `text.linkText`, the text selected or the link's a caret is in, which the doc
+  type fills in as it does `text.equation`.
 - **OK and Remove Link are one `setLink` edit**, with the link, or `null` to
   take it off. It is a character format: a caret acts on the link it is in,
-  else the word, so Edit Link at a caret re-targets all of the link. The
-  engine lays a Word document's link style with the link and takes it off
-  with it.
+  so Edit Link at a caret re-targets all of the link. The engine lays a Word
+  document's link style with the link and takes it off with it.
+- **Text changed in the dialog goes with the edit** as its `text`, which
+  replaces what the link is set on. At a caret in no link it goes in there,
+  and with none typed the address does, as in Google Docs. Text left as it
+  showed isn't sent, so the text keeps its formatting.
 - **The address is completed as Word and Google Docs complete one**
   (`link-address.ts`): `https://` before a bare host, `mailto:` before an email
   address. Anything else is refused, under the field. An address left as it

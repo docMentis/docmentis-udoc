@@ -2389,10 +2389,12 @@ export type SelectionEdit =
     /** Text: link the selection to `link` — Insert Link and Edit Link — or
      *  with `link` null take the link off: Remove Link. A character format: a
      *  range is kept, and a caret acts on the link it is in, else the current
-     *  word. A word document's text takes its Hyperlink style with a link, or
-     *  the theme's link color and an underline. Granted in a Word document's
-     *  text and a deck's, but not while Track Changes records. */
-    | { family: "text"; kind: "setLink"; link: TextHyperlink | null }
+     *  word. With `text`, that text replaces what the link is set on, linked,
+     *  and at a caret in no link goes in there. A word document's text takes
+     *  its Hyperlink style with a link, or the theme's link color and an
+     *  underline. Granted in a Word document's text and a deck's, but not
+     *  while Track Changes records. */
+    | { family: "text"; kind: "setLink"; link: TextHyperlink | null; text?: string }
     // Text paragraph formatting — the Text tab's paragraph controls (align /
     // line and paragraph spacing / the two list toggles). Their unit is the
     // paragraphs the selection *touches*, not the spans it covers, so unlike the

@@ -415,6 +415,7 @@ export const ar: EditMessages = {
 
     // The Equation dialog
     "link.insert": "إدراج ارتباط",
+    "link.text": "النص المراد عرضه",
     "link.address": "العنوان",
     "link.invalidAddress": "أدخل عنوان ويب، مثل example.com، أو عنوان بريد إلكتروني.",
     "equation.hint": "اكتب المعادلة بصيغة LaTeX، مثل {example}.",

@@ -63,10 +63,11 @@ listed once, by package. Its major and minor version are those of the
 #### Added
 
 - Links in a Word document's and a deck's text. Link on the Text tab, or
-  Ctrl/Cmd+K, opens a dialog of the link's address: a web address, completed
-  with `https://` where it has no scheme, or an email address, completed with
-  `mailto:`. It links the text selected, or at a caret the link the caret is
-  in, else the word. A right-click offers Link, and in a link Edit Link, Open
+  Ctrl/Cmd+K, opens a dialog of the link's text and address: a web address,
+  completed with `https://` where it has no scheme, or an email address,
+  completed with `mailto:`. It links the text selected, or at a caret the link
+  the caret is in; text typed in it replaces that text, and at a caret in no
+  link goes in there, the address where no text is typed. A right-click offers Link, and in a link Edit Link, Open
   Link, Copy Link and Remove Link. A Word document's link takes its Hyperlink
   style, or the theme's link colour and an underline where it has none. Text
   typed at a link's end isn't linked. A Word document doesn't offer a link

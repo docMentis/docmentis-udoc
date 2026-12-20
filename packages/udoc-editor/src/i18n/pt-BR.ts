@@ -416,6 +416,7 @@ export const ptBR: EditMessages = {
 
     // The Equation dialog
     "link.insert": "Inserir Link",
+    "link.text": "Texto para exibição",
     "link.address": "Endereço",
     "link.invalidAddress": "Digite um endereço da Web, como example.com, ou um endereço de email.",
     "equation.hint": "Digite a equação em LaTeX, por exemplo {example}.",

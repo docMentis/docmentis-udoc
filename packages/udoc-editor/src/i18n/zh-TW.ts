@@ -415,6 +415,7 @@ export const zhTW: EditMessages = {
 
     // The Equation dialog
     "link.insert": "插入連結",
+    "link.text": "要顯示的文字",
     "link.address": "網址",
     "link.invalidAddress": "請輸入網址（例如 example.com）或電子郵件地址。",
     "equation.hint": "用 LaTeX 輸入方程式，例如 {example}。",

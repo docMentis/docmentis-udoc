@@ -415,6 +415,7 @@ export const ko: EditMessages = {
 
     // The Equation dialog
     "link.insert": "링크 삽입",
+    "link.text": "표시할 텍스트",
     "link.address": "주소",
     "link.invalidAddress": "웹 주소(예: example.com)나 전자 메일 주소를 입력하세요.",
     "equation.hint": "수식을 LaTeX로 입력하세요. 예: {example}",

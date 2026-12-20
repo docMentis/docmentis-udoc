@@ -416,6 +416,7 @@ export const ru: EditMessages = {
 
     // The Equation dialog
     "link.insert": "Вставка ссылки",
+    "link.text": "Отображаемый текст",
     "link.address": "Адрес",
     "link.invalidAddress": "Введите веб-адрес, например example.com, или адрес электронной почты.",
     "equation.hint": "Введите формулу в LaTeX, например {example}.",

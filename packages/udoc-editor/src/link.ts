@@ -2,7 +2,8 @@
 // tab's Link, Ctrl/Cmd+K and the context menu's Link and Edit Link — and the rows
 // that act on the link the selection is in: Open Link, Copy Link and Remove
 // Link. A link set or taken off is one edit, `setLink`, a character format: at a
-// caret it acts on the link the caret is in, else the word.
+// caret it acts on the link the caret is in. Text typed in the dialog replaces
+// what the link is set on, and at a caret in no link goes in there.
 
 import {
     allowsTextEdit,
@@ -74,13 +75,18 @@ export function mountLinks(host: EditHost, i18n: I18n): Links {
     modal.mount(host.root);
     const open = (): void => {
         const link = selectedLink(host);
+        const shown = drawingProperties(editState(host.store.getState()).selectionProperties)?.text.linkText;
         modal.open({
+            text: shown ?? "",
             address: shownAddress(link?.target),
             linked: link !== undefined,
-            set(address) {
+            set(address, text) {
                 const next = linkFor(address, link);
                 if (next === null) return false;
-                void setLink(host, next);
+                // Text left as it was keeps the text; at a caret in no link,
+                // the link shows its address where no text is typed.
+                const typed = shown === undefined && text === "" ? address.trim() : text;
+                void setLink(host, next, typed === (shown ?? "") || typed === "" ? undefined : typed);
                 return true;
             },
             remove: () => void removeLink(host),
@@ -99,9 +105,17 @@ export function mountLinks(host: EditHost, i18n: I18n): Links {
     };
 }
 
-/** Link the selection to `link`. */
-function setLink(host: EditHost, link: TextHyperlink): Promise<void> {
-    return host.commit(() => host.client.executeOnSelection({ family: "text", kind: "setLink", link }));
+/** Link the selection to `link`, showing `text` in place of the text it is
+ *  set on where given. */
+function setLink(host: EditHost, link: TextHyperlink, text: string | undefined): Promise<void> {
+    return host.commit(() =>
+        host.client.executeOnSelection({
+            family: "text",
+            kind: "setLink",
+            link,
+            ...(text === undefined ? {} : { text }),
+        }),
+    );
 }
 
 /** Take off the link the selection is in — Remove Link. */

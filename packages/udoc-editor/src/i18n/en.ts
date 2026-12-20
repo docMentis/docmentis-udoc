@@ -416,6 +416,7 @@ export const en: EditMessages = {
 
     // The Equation dialog
     "link.insert": "Insert Link",
+    "link.text": "Text to display",
     "link.address": "Address",
     "link.invalidAddress": "Enter a web address, such as example.com, or an email address.",
     "equation.hint": "Type the equation in LaTeX, such as {example}.",

@@ -788,6 +788,8 @@ export interface Messages extends UIMessages {
     // The Link dialog
     /** Insert Link — its title on text with no link */
     "link.insert": string;
+    /** Text to display — the text the link shows */
+    "link.text": string;
     /** Address — a web or an email address */
     "link.address": string;
     /** Enter a web address, such as example.com, or an email address. */

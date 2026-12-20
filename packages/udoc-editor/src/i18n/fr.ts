@@ -420,6 +420,7 @@ export const fr: EditMessages = {
 
     // The Equation dialog
     "link.insert": "Insérer un lien",
+    "link.text": "Texte à afficher",
     "link.address": "Adresse",
     "link.invalidAddress": "Saisissez une adresse web, par exemple example.com, ou une adresse e-mail.",
     "equation.hint": "Saisissez l'équation en LaTeX, par exemple {example}.",

@@ -415,6 +415,7 @@ export const zhCN: EditMessages = {
 
     // The Equation dialog
     "link.insert": "插入链接",
+    "link.text": "要显示的文字",
     "link.address": "地址",
     "link.invalidAddress": "请输入网址（如 example.com）或电子邮件地址。",
     "equation.hint": "用 LaTeX 输入公式，例如 {example}。",
