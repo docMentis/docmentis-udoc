@@ -802,6 +802,10 @@ function instanceFormatOf(format: FileFormat): FileFormat {
         otp: "pptx",
         otg: "pptx",
         ots: "xlsx",
+        // An iWork template's, which is never written, likewise.
+        template: "docx",
+        kth: "pptx",
+        nmbtemplate: "xlsx",
     };
     return made[format] ?? format;
 }

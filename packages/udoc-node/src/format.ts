@@ -26,6 +26,8 @@ const FILE_FORMATS = {
     odt: true,
     ott: true,
     fodt: true,
+    pages: true,
+    template: true,
     pptx: true,
     pptm: true,
     potx: true,
@@ -41,6 +43,8 @@ const FILE_FORMATS = {
     odg: true,
     otg: true,
     fodg: true,
+    key: true,
+    kth: true,
     xlsx: true,
     xlsm: true,
     xltx: true,
@@ -50,6 +54,8 @@ const FILE_FORMATS = {
     ods: true,
     ots: true,
     fods: true,
+    numbers: true,
+    nmbtemplate: true,
     csv: true,
     tsv: true,
     psv: true,
@@ -77,9 +83,10 @@ export function isFileFormat(value: string): value is FileFormat {
  * The format `path`'s extension names when the bytes can't say it: a CSV's, a
  * TSV's, a PSV's, a text file's, a Markdown file's or an email's, which have no
  * signature to detect, an HTML file's, which needn't open with the
- * `<!DOCTYPE html>` or `<html>` one is detected by, or a PowerPoint 97–2003
- * template's or slide show's, which hold what a `.ppt` does. `undefined` for
- * any other file.
+ * `<!DOCTYPE html>` or `<html>` one is detected by, a PowerPoint 97–2003
+ * template's or slide show's, which hold what a `.ppt` does, or a Pages or
+ * Numbers template's or a Keynote theme's, which hold what the app's document
+ * does. `undefined` for any other file.
  */
 export function signaturelessFormat(path: string): FileFormat | undefined {
     switch (extension(path)) {
@@ -104,6 +111,12 @@ export function signaturelessFormat(path: string): FileFormat | undefined {
             return "pot";
         case "pps":
             return "pps";
+        case "template":
+            return "template";
+        case "nmbtemplate":
+            return "nmbtemplate";
+        case "kth":
+            return "kth";
         default:
             return undefined;
     }

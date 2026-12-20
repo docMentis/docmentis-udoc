@@ -195,9 +195,10 @@ export function sourceName(source: OpenSource): string | undefined {
  * The format `name`'s extension names when the bytes can't say it: a CSV's, a
  * TSV's, a PSV's, a text file's, a Markdown file's or an email's, which have no
  * signature for the engine to detect, an HTML file's, which needn't open
- * with the `<!DOCTYPE html>` or `<html>` the engine detects one by, or a
- * PowerPoint 97–2003 template's or slide show's, which hold what a `.ppt` does.
- * `undefined` for any other name, and for none.
+ * with the `<!DOCTYPE html>` or `<html>` the engine detects one by, a
+ * PowerPoint 97–2003 template's or slide show's, which hold what a `.ppt` does,
+ * or a Pages or Numbers template's or a Keynote theme's, which hold what the
+ * app's document does. `undefined` for any other name, and for none.
  */
 export function signaturelessFormat(name: string | undefined): FileFormat | undefined {
     switch (/\.([^.]+)$/.exec(name ?? "")?.[1]?.toLowerCase()) {
@@ -222,6 +223,12 @@ export function signaturelessFormat(name: string | undefined): FileFormat | unde
             return "pot";
         case "pps":
             return "pps";
+        case "template":
+            return "template";
+        case "nmbtemplate":
+            return "nmbtemplate";
+        case "kth":
+            return "kth";
         default:
             return undefined;
     }
@@ -251,9 +258,10 @@ export function csvPreviewLines(bytes: Uint8Array): string[] {
  * The format a changed document in `format` downloads as: its own, else the
  * Office format of its doc type where its own can't hold the change — a Word,
  * Excel or PowerPoint 97–2003 file, an RTF one or an OpenDocument one, which
- * isn't written yet, a template as a template and a slide show as a slide
- * show, or text, which keeps no comments or formatting. An OpenDocument
- * drawing opens as a presentation, so it downloads as one.
+ * isn't written yet, a Pages, Numbers or Keynote one, which is never written,
+ * a template as a template and a slide show as a slide show, or text, which
+ * keeps no comments or formatting. An OpenDocument drawing opens as a
+ * presentation, so it downloads as one.
  */
 export function changedFormat(format: FileFormat): FileFormat {
     return CHANGED_FORMATS[format] ?? format;
@@ -270,6 +278,8 @@ const CHANGED_FORMATS: Partial<Record<FileFormat, FileFormat>> = {
     odt: "docx",
     ott: "dotx",
     fodt: "docx",
+    pages: "docx",
+    template: "dotx",
     ppt: "pptx",
     pot: "potx",
     pps: "ppsx",
@@ -279,11 +289,15 @@ const CHANGED_FORMATS: Partial<Record<FileFormat, FileFormat>> = {
     odg: "pptx",
     otg: "potx",
     fodg: "pptx",
+    key: "pptx",
+    kth: "potx",
     xls: "xlsx",
     xlt: "xltx",
     ods: "xlsx",
     ots: "xltx",
     fods: "xlsx",
+    numbers: "xlsx",
+    nmbtemplate: "xltx",
     csv: "xlsx",
     tsv: "xlsx",
     psv: "xlsx",
@@ -319,6 +333,9 @@ const MEDIA_TYPES: Record<FileFormat, string> = {
     odt: "application/vnd.oasis.opendocument.text",
     ott: "application/vnd.oasis.opendocument.text-template",
     fodt: "application/vnd.oasis.opendocument.text-flat-xml",
+    pages: "application/vnd.apple.pages",
+    // An iWork template has no media type of its own.
+    template: "application/octet-stream",
     pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     pptm: "application/vnd.ms-powerpoint.presentation.macroEnabled.12",
     potx: "application/vnd.openxmlformats-officedocument.presentationml.template",
@@ -334,6 +351,8 @@ const MEDIA_TYPES: Record<FileFormat, string> = {
     odg: "application/vnd.oasis.opendocument.graphics",
     otg: "application/vnd.oasis.opendocument.graphics-template",
     fodg: "application/vnd.oasis.opendocument.graphics-flat-xml",
+    key: "application/vnd.apple.keynote",
+    kth: "application/octet-stream",
     xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     xlsm: "application/vnd.ms-excel.sheet.macroEnabled.12",
     xltx: "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
@@ -343,6 +362,8 @@ const MEDIA_TYPES: Record<FileFormat, string> = {
     ods: "application/vnd.oasis.opendocument.spreadsheet",
     ots: "application/vnd.oasis.opendocument.spreadsheet-template",
     fods: "application/vnd.oasis.opendocument.spreadsheet-flat-xml",
+    numbers: "application/vnd.apple.numbers",
+    nmbtemplate: "application/octet-stream",
     csv: "text/csv",
     tsv: "text/tab-separated-values",
     // A PSV has no media type of its own.

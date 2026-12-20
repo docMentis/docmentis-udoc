@@ -49,9 +49,11 @@ export interface GenerateOptions {
      *  `"potm"`, `"pot"`) as a presentation's (`"pptx"`, `"pptm"`, `"pptx"`),
      *  a Word template's (`"dotx"`, `"dotm"`, `"dot"`) as a document's
      *  (`"docx"`, `"docm"`, `"docx"`), and an OpenDocument template's
-     *  (`"ott"`, `"otp"`, `"otg"`, `"ots"`), which isn't written yet, as the
-     *  Office document of its doc type (`"docx"`, `"pptx"`, `"pptx"`,
-     *  `"xlsx"`). */
+     *  (`"ott"`, `"otp"`, `"otg"`, `"ots"`), which isn't written yet, and a
+     *  Pages or Numbers template's or a Keynote theme's (`"template"`,
+     *  `"nmbtemplate"`, `"kth"`), which is never written, as the Office
+     *  document of its doc type (`"docx"`, `"pptx"`, `"pptx"`, `"xlsx"`;
+     *  `"docx"`, `"xlsx"`, `"pptx"`). */
     format?: FileFormat;
 }
 
