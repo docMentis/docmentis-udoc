@@ -91,8 +91,8 @@ const HEADER_LEFT = 44;
 
 /** A schedule's band thickness in CSS px: two timescale tiers, and the
  *  column titles beside them as tall, so a row stands at one height in both
- *  panes. */
-const SCHEDULE_TOP = 36;
+ *  panes — as tall as a side panel's header, so its line meets theirs. */
+const SCHEDULE_TOP = 40;
 
 /** What a schedule's bands write, in the UI's language. */
 export interface ScheduleText {

@@ -118,7 +118,7 @@ each view with one. Work is known by the day, so only the tasks' lists Hours.
 The canvas's top band shows the table's `columns` guide (the profile's
 `guide: "columns"`), and the Gantt pane's band shows the `timescale` guide.
 The worker sends each viewer the guide of the plane it shows. Both bands are
-36 px tall, with no left band.
+40 px tall, as a side panel's header is, with no left band.
 
 - **Column titles** come from i18n (`schedule.column*`), by each column's
   field, but for a custom field's, which the guide titles with the field's

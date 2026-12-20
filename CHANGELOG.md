@@ -28,7 +28,9 @@ listed once, by package. Its major and minor version are those of the
   (Pages or Pageless, how the pages scroll and pair up) a row of buttons and
   each setting a switch. Present is a button before Search that starts the
   show from the beginning, its menu the other ways to start it. A schedule's
-  View tools always show under the toolbar, with no tab.
+  View tools always show under the toolbar, with no tab, and its column titles
+  and timescale are 40px tall, as a side panel's header is, where they were
+  36px.
 
 #### Fixed
 
