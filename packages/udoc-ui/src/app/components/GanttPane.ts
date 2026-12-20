@@ -400,10 +400,11 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
     }
 
-    /** Select the rows from the press to `to`, in the Gantt's viewer. */
-    function selectRows(to: { x: number; y: number }, dragging: boolean): void {
+    /** Select the rows from the press to `to`, in the Gantt's viewer: a click,
+     *  let go where it fell, lets go of the row that is the whole selection. */
+    function selectRows(to: { x: number; y: number }, dragging: boolean, click = false): void {
         if (!press) return;
-        client.project.selectRows({ x: press.x, y: press.y }, to, press.extend, dragging, viewer.index);
+        client.project.selectRows({ x: press.x, y: press.y }, to, press.extend, dragging, click, viewer.index);
     }
 
     /** The canvas's cursor under the pointer tool: a hand to pan with, a lens
@@ -478,12 +479,10 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
         }
         if (!press || ev.pointerId !== press.pointerId) return;
         const at = local(ev);
-        if (press.touch) {
-            if (Math.hypot(at.x - press.x, at.y - press.y) >= DRAG_THRESHOLD) press.last = at;
-            return;
-        }
+        // Within the threshold it's still a click, which its release asserts.
+        if (press.last === null && Math.hypot(at.x - press.x, at.y - press.y) < DRAG_THRESHOLD) return;
         press.last = at;
-        selectRows(at, true);
+        if (!press.touch) selectRows(at, true);
     };
     const onPressUp = (ev: PointerEvent) => {
         if (tool && ev.pointerId === tool.pointerId) {
@@ -493,8 +492,8 @@ export function createGanttPane(i18n: I18n, client: WorkerClient) {
             return;
         }
         if (!press || ev.pointerId !== press.pointerId) return;
-        // A finger that moved was no tap.
-        if (!press.touch || press.last === null) selectRows(local(ev), false);
+        // A finger that moved was no tap; a press that didn't is a click.
+        if (!press.touch || press.last === null) selectRows(local(ev), false, press.last === null);
         press = null;
     };
     const onPressCancel = (ev: PointerEvent) => {

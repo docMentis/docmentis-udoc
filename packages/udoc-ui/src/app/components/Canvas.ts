@@ -3043,16 +3043,22 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
 
     /** Select the cells — or in a schedule, the rows — from the press at
      *  `start` to `(x, y)`, holding the selection's anchor where `extend`;
-     *  `dragging` marks a drag's step. */
+     *  `dragging` marks a drag's step, and `click` a press let go where it
+     *  fell, which in a schedule lets go of the row that is the whole
+     *  selection. */
     function selectBlock(
         start: { x: number; y: number },
         x: number,
         y: number,
         extend: boolean,
         dragging = false,
+        click = false,
     ): void {
-        if (store?.getState().docType === "project") client.project.selectRows(start, { x, y }, extend, dragging);
-        else client.selectSheetCells(start, { x, y }, { extend }, dragging);
+        if (store?.getState().docType === "project") {
+            client.project.selectRows(start, { x, y }, extend, dragging, click);
+        } else {
+            client.selectSheetCells(start, { x, y }, { extend }, dragging);
+        }
     }
 
     function runTap(tap: TapAction, x: number, y: number): void {
@@ -3063,7 +3069,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             else if (!tap.selects) client.clearSelection();
             else client.selectText({ x, y }, { x, y }, { granularity: tap.granularity, global: tap.global });
         } else if (tap.kind === "cell") {
-            selectBlock({ x, y }, x, y, false);
+            selectBlock({ x, y }, x, y, false, false, true);
         } else {
             resolveClick(x, y, tap.mode, false);
         }
@@ -4194,6 +4200,9 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             }
             if (gesture.kind === "cellSelect") {
                 if (Math.hypot(x - gesture.startX, y - gesture.startY) >= DRAG_THRESHOLD) gesture.moved = true;
+                // Until then it's a click, which its release asserts: a step
+                // here would select a schedule's row the click then lets go of.
+                if (!gesture.moved) return;
                 // Stream the block: anchor the active cell at the press, focus the
                 // cell under the pointer. The grid selection rectangle (fill +
                 // border) is the feedback — no marquee band.
@@ -4404,7 +4413,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         if (g.kind === "cellSelect") {
             // A click sets the active cell; a drag already streamed the block on
             // move. Assert the final anchor (active) → focus block.
-            selectBlock({ x: g.startX, y: g.startY }, x, y, g.extend);
+            selectBlock({ x: g.startX, y: g.startY }, x, y, g.extend, false, !g.moved);
             return;
         }
         if (g.moving) {

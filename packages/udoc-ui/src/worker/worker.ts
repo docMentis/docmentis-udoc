@@ -3249,6 +3249,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                         msg.focus.x,
                         msg.focus.y,
                         msg.extend,
+                        msg.click === true,
                     );
                     emitSelection(true, msg.viewer === VIEWER ? geometry : undefined, msg.dragging);
                 }

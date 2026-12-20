@@ -1807,7 +1807,8 @@ export interface SetProjectBaselineRequest {
  * table's pane or the one beside it: a click passes one point twice. With `extend`
  * (Shift) the selection keeps its anchor and only its focus moves. Presence
  * only, like {@link SelectCellsRequest}; `dragging` marks a step of a drag,
- * as there.
+ * as there, and `click` a press let go where it fell, which lets go of the
+ * row that is the whole selection.
  */
 export interface SelectProjectRowsRequest {
     type: "selectProjectRows";
@@ -1816,6 +1817,7 @@ export interface SelectProjectRowsRequest {
     focus: { x: number; y: number };
     extend: boolean;
     dragging?: boolean;
+    click?: boolean;
 }
 
 /**

@@ -1996,17 +1996,20 @@ export class WorkerClient {
          * `viewer`, the table's pane (the session's own) or the one beside it: a
          * click passes one point twice. With `extend` (Shift) the selection
          * keeps its anchor and only its focus moves; a press off the rows
-         * clears it. `dragging` marks a drag's step. Geometry arrives via
-         * {@link onSelection}. Fire-and-forget.
+         * clears it. `dragging` marks a drag's step, and `click` a press let
+         * go where it fell: one on the row that is the whole selection, without
+         * `extend`, clears it. Geometry arrives via {@link onSelection}.
+         * Fire-and-forget.
          */
         selectRows: (
             anchor: { x: number; y: number },
             focus: { x: number; y: number },
             extend: boolean,
             dragging = false,
+            click = false,
             viewer = MAIN_VIEWER,
         ): void => {
-            this.#post({ type: "selectProjectRows", viewer, anchor, focus, extend, dragging });
+            this.#post({ type: "selectProjectRows", viewer, anchor, focus, extend, dragging, click });
         },
 
         /**

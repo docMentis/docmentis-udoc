@@ -1219,9 +1219,14 @@ export function mountUIShell(
      *  up or down a row, or with Ctrl or Cmd to the first or the last, Shift
      *  extending the run from its anchor; Left collapsing the selected rows,
      *  and Right expanding them. In the network diagram and the calendar
-     *  each moves to the next task its way. */
+     *  each moves to the next task its way. Escape lets go of the rows
+     *  selected, where any are. */
     function rowKey(ev: KeyboardEvent): boolean {
         const state = store.getState();
+        if (ev.key === "Escape" && state.focusRowCells.length > 0) {
+            clearSelection();
+            return true;
+        }
         // The sheets of paper it prints on scroll: rows are picked in Normal.
         if (state.status !== "ready" || showsPaper(state) || ev.altKey) return false;
         const view = projectViewOf(state);

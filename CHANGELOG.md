@@ -13,6 +13,9 @@ listed once, by package. Its major and minor version are those of the
 - `ribbonTabStyle: "auto"`, now the default, shows the ribbon's tabs by name
   while they all fit the toolbar and as icons when they don't. It was `"icon"`;
   pass that to keep the icons in a wide window.
+- A click on a schedule's selected row, in its table or the Gantt beside it,
+  clears the selection, as Escape on the rows does. A click on one row of a
+  run still selects that row alone.
 
 #### Changed
 

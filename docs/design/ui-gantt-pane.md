@@ -151,7 +151,12 @@ The worker sends each viewer the guide of the plane it shows. Both bands are
   `client.project.selectRows` with the pane's viewer: a click its row, a
   drag the rows it crosses, Shift the run from its anchor. In the table it is
   the canvas's `cellSelect` gesture, as on a sheet's grid; the Gantt pane
-  takes its own presses. A finger selects on a tap. A schedule can't be
+  takes its own presses. A finger selects on a tap.
+- **A click on the row that is the whole selection lets it go**, as Escape on
+  the rows does. The pane marks a press let go where it fell `click`, and the
+  engine clears the selection where the click would select it unchanged. A
+  press only drags past `DRAG_THRESHOLD`: a step below it would select the
+  row first, and the click would then let it go. A schedule can't be
   edited, so a press in edit mode, co-editing included, takes view mode's
   path.
 - **Each pane draws the run** with a `SelectionLayer` of its own, the
