@@ -5836,11 +5836,20 @@ export const uiStyles = css`
         width: 124px;
         height: 20px;
     }
+    /* The wordmark in the brand's colours, the ones the engine paints the
+   "Powered by docMentis" mark in, theme for theme: slate "doc" and indigo
+   "Mentis". Not the UI's own, which a host themes. */
     .udoc-ui-root .udoc-loading__doc {
-        fill: var(--udoc-color-on-surface);
+        fill: #0f172a;
     }
     .udoc-ui-root .udoc-loading__mentis {
-        fill: var(--udoc-color-primary);
+        fill: #4f46e5;
+    }
+    .udoc-ui-root.udoc-ui-dark .udoc-loading__doc {
+        fill: #e2e8f0;
+    }
+    .udoc-ui-root.udoc-ui-dark .udoc-loading__mentis {
+        fill: #818cf8;
     }
     .udoc-ui-root .udoc-loading__track {
         width: 200px;

@@ -43,6 +43,9 @@ listed once, by package. Its major and minor version are those of the
   own. Each used to fetch and compile the binary itself, so where the
   browser's cache couldn't keep it, as in a private window, every new viewer
   downloaded it again, and opening a document in a fresh viewer took seconds.
+- The loading overlay's wordmark is in the brand's colours, a slate "doc" and
+  an indigo "Mentis", as the "Powered by docMentis" mark is, in either theme.
+  It was in the UI's greys.
 
 #### Fixed
 
