@@ -113,11 +113,13 @@ import type {
     Viewport,
 } from "../geometry.js";
 
-/** Load + initialize the WASM module from a resolved glue/binary URL pair. */
+/** Start the worker's engine on the binary of one resolved candidate, compiled by the page. */
 export interface InitRequest {
     type: "init";
-    /** URL of the `.wasm` binary, for the glue the worker is bundled with. */
-    wasmUrl: string;
+    /** The `.wasm` binary, compiled once for the page (see engine-module.ts):
+     *  the glue the worker is bundled with instantiates it, an engine of the
+     *  worker's own, with no fetch and no compile. */
+    module: WebAssembly.Module;
     /** Where the format wasms are, beside that binary: each loaded the first
      *  time a document opens or saves in a format the main wasm leaves out. */
     formatWasms: FormatWasmLocation;

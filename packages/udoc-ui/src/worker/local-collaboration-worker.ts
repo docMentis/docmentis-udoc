@@ -55,7 +55,7 @@ async function handle(msg: LocalServiceRequestEnvelope): Promise<void> {
     try {
         switch (msg.type) {
             case "init": {
-                await initEngine({ module_or_path: msg.wasmUrl });
+                await initEngine({ module_or_path: msg.module });
                 fonts = msg.fonts;
                 formatWasms = msg.formatWasms;
                 reply(id, undefined);

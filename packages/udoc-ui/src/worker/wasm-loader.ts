@@ -3,8 +3,9 @@
 // that `@docmentis/udoc-wasm` ships. The glue that runs the binary is not
 // among them — every worker is bundled with it (see
 // local-collaboration-worker-source.ts) — so only these are located, on the
-// main thread, and handed to the worker as one candidate after another until a
-// binary loads.
+// main thread, and tried as one candidate after another until a binary loads:
+// the binary compiled on the main thread, once for the page (engine-module.ts),
+// and the rest handed to the worker with it.
 //
 // The candidate list is the battle-tested fix from the previous generation
 // (docmentis-udoc-viewer): across environments — Vite pre-bundling,

@@ -8,7 +8,8 @@
 // The worker is a classic script (an IIFE), which a blob starts in every
 // browser, module workers or not. `import.meta.url` is defined away: a blob has
 // none, and the one use left in the bundle — the glue's default binary URL —
-// never runs, since every candidate names its binary (worker/wasm-loader.ts).
+// never runs, since every `init` hands the glue its binary, compiled by the
+// page (worker/engine-module.ts).
 import { build } from "esbuild";
 import { rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

@@ -32,6 +32,11 @@ listed once, by package. Its major and minor version are those of the
   schedule's View tools always show under the toolbar, with no tab, and its
   column titles and timescale are 40px tall, as a side panel's header is,
   where they were 36px.
+- A page fetches and compiles the engine once, however many viewers, editors
+  and local collaboration services it starts; each still runs an engine of its
+  own. Each used to fetch and compile the binary itself, so where the
+  browser's cache couldn't keep it, as in a private window, every new viewer
+  downloaded it again, and opening a document in a fresh viewer took seconds.
 
 #### Fixed
 

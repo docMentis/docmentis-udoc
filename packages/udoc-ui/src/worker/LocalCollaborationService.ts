@@ -3,6 +3,7 @@ import type { UDocErrorCode } from "@docmentis/udoc-wasm/error";
 
 import type { Channel, ChannelEvents } from "../app/collaboration.js";
 import { signaturelessFormat } from "../app/source.js";
+import { holdEngine } from "./engine-module.js";
 import type { LocalServiceDocument, LocalServiceOutbound, LocalServiceRequest } from "./protocol.js";
 import { sessionConfigOf } from "./WorkerClient.js";
 import type { Wrapper } from "./WorkerClient.js";
@@ -95,6 +96,8 @@ export class LocalCollaborationService {
     /** The holds taken and not yet released — clients joined, connected or paused. */
     #holds = 0;
     #ended = false;
+    /** Releases the compiled engine the worker runs on, once it has taken it. */
+    #releaseEngine: (() => void) | undefined;
 
     private constructor(worker: Worker, onEnd: () => void) {
         this.#worker = worker;
@@ -138,6 +141,7 @@ export class LocalCollaborationService {
             );
         } catch (error) {
             worker.terminate();
+            service.#releaseEngine?.();
             throw error;
         }
         return service;
@@ -215,20 +219,28 @@ export class LocalCollaborationService {
         };
     }
 
-    /** Try each candidate in turn until one loads in the worker. */
+    /**
+     * Try each candidate in turn until one loads in the worker, its binary
+     * compiled once for the page (see engine-module.ts).
+     */
     async #init(candidates: WasmCandidate[]): Promise<void> {
         let lastError: unknown;
         for (const candidate of candidates) {
+            // A worker that has failed takes no binary: fetch no more of them.
+            if (this.#ended) break;
+            const engine = holdEngine(candidate.wasmUrl);
             try {
                 await this.#send({
                     type: "init",
-                    wasmUrl: candidate.wasmUrl,
+                    module: await engine.module,
                     formatWasms: candidate.formatWasms,
                     fonts: candidate.fonts,
                     geography: candidate.geography,
                 });
+                this.#releaseEngine = engine.release;
                 return;
             } catch (err) {
+                engine.release();
                 lastError = err;
             }
         }
@@ -259,6 +271,7 @@ export class LocalCollaborationService {
         this.#ended = true;
         this.#onEnd();
         this.#worker.terminate();
+        this.#releaseEngine?.();
         for (const { reject } of this.#pending.values())
             reject(new UDocError(code, `the local collaboration service ended: ${reason}`));
         this.#pending.clear();

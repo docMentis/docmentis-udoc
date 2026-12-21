@@ -84,6 +84,7 @@ import type {
 } from "@docmentis/udoc-wasm";
 import { UDocError } from "@docmentis/udoc-wasm/error";
 import type { ToolContext, ToolDefinition, ToolListOptions } from "@docmentis/udoc-tools";
+import { holdEngine } from "./engine-module.js";
 import type {
     AnchorShift,
     BindingEntry,
@@ -345,6 +346,8 @@ export class WorkerClient {
     /** Why the worker never started, once that's known: every request rejects
      *  with it, as nothing will answer. */
     #notStarted: UDocError | undefined;
+    /** Releases the compiled engine the worker runs on, once it has taken it. */
+    #releaseEngine: (() => void) | undefined;
     /** What each session is started with. Fixed for the client's life — a
      *  license change means a new client. */
     readonly #config: SessionConfig;
@@ -449,7 +452,8 @@ export class WorkerClient {
      * OffscreenCanvas (Safari < 16.4, old iOS WebViews). The WASM artifacts are
      * located by trying a candidate URL list (explicit host → `import.meta.url`
      * → CDN) until one initializes — the fix for "wasm not found" across
-     * bundlers/hosts.
+     * bundlers/hosts. The binary is compiled once for the page and the worker
+     * given the module (see engine-module.ts).
      */
     static async create(
         options: CreateClientOptions,
@@ -470,12 +474,20 @@ export class WorkerClient {
 
         let lastError: unknown;
         for (const candidate of candidates) {
+            // A worker that never started takes no binary: fetch no more of them.
+            if (client.#notStarted) {
+                lastError = client.#notStarted;
+                break;
+            }
+            const engine = holdEngine(candidate.wasmUrl);
             try {
-                await client.#init(candidate);
+                await client.#init(candidate, await engine.module);
+                client.#releaseEngine = engine.release;
                 // Sent as `registerFonts` sends them, before anything can open.
                 if (options.fonts) client.registerFonts(options.fonts);
                 return client;
             } catch (err) {
+                engine.release();
                 lastError = err;
             }
         }
@@ -2744,15 +2756,16 @@ export class WorkerClient {
         this.invalidateThumbnails();
         this.#failAll(hushTeardown(new UDocError("invalidRequest", "worker destroyed")));
         this.#worker.terminate();
+        this.#releaseEngine?.();
     }
 
     // --- internals --------------------------------------------------------
 
-    /** Load + initialize WASM from one resolved candidate (used by `create`). */
-    #init(candidate: WasmCandidate): Promise<void> {
+    /** Start the worker's engine on `module`, the binary of one resolved candidate, compiled (used by `create`). */
+    #init(candidate: WasmCandidate, module: WebAssembly.Module): Promise<void> {
         return this.#send({
             type: "init",
-            wasmUrl: candidate.wasmUrl,
+            module,
             formatWasms: candidate.formatWasms,
             fonts: candidate.fonts,
             geography: candidate.geography,

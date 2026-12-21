@@ -172,7 +172,18 @@ _state_ stays in the shell's pure reducer; Rust receives the clamped values.
   against unless `cdnUrl` says otherwise — until one `init` succeeds. This is
   the fix, inherited from `docmentis-udoc-viewer`, for "wasm not found" across
   bundlers/hosts; it also survives content-hashed asset names because the
-  resolved `.wasm` URL is passed explicitly to the glue's `init`.
+  resolved `.wasm` URL is fetched explicitly.
+- **One compiled binary per page.** The page fetches and compiles a candidate's
+  binary itself, once, and posts the `WebAssembly.Module` to every worker it
+  starts, each render worker and each local collaboration service's
+  (`engine-module.ts`). Each worker's glue instantiates it, an engine of its
+  own with its own memory, so a worker still starts clean and frees everything
+  when it stops; only the fetch and the compile are shared. Without that, a
+  browser whose cache can't keep the binary, such as a private window's, which
+  is held in memory, downloaded it for every worker: each document the demo
+  switches to, and each of Co-edit's editors. The module is kept while a worker
+  holds it and for a minute after the last lets go, for a host that replaces
+  one viewer with another.
 - **Serialized messages.** The worker processes one message at a time, so
   `open`/`close` can't interleave with a render (and a future async GPU render
   path can't trigger a concurrent `&mut self` borrow on the `WasmSession`).

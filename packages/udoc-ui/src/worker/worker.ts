@@ -1877,7 +1877,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
         const msg = request as WorkerRequestEnvelope;
         switch (msg.type) {
             case "init": {
-                await initEngine({ module_or_path: msg.wasmUrl });
+                await initEngine({ module_or_path: msg.module });
                 fonts = msg.fonts;
                 geography = msg.geography;
                 formatWasms = msg.formatWasms;
