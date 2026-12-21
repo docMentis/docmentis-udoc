@@ -321,8 +321,8 @@ without the password, and a session over it can't write to the original. So the
 server keeps the file's bytes and its password while it's open, and saves by
 opening those again, merging in every edit since the import, and saving that.
 The ids an import mints are the same each time, so the edits fit. Word,
-PowerPoint, Excel and OpenDocument files keep their password. The engine can't
-save over a PDF that needs one.
+PowerPoint, Excel, OpenDocument, Pages, Numbers and Keynote files keep their
+password. The engine can't save over a PDF that needs one.
 
 **A udoc package** can't be imported, as udoc-server takes it for a document
 already imported. So a `.udoc` file is saved as its own format in a session of

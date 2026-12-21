@@ -121,8 +121,9 @@ a note says so, to its modern Office equivalent.
     Pages' doesn't. A page-layout document opens as Pages' own Word export
     writes it: each page's text boxes, shapes and pictures placed on that
     page, and its linked text boxes linked. Its comments open, and its tracked
-    changes show as tracked. A document protected by a password doesn't open
-    yet.
+    changes show as tracked. A document protected by a password opens once
+    its password is given, and saves as `.docx` protected by the same
+    password.
 15. A Numbers spreadsheet saves as `.xlsx` and a template as `.xltx`, not in
     its own format. Each table opens as a sheet of its own, named as Numbers'
     own Excel export names it, and laid out as Excel lays it out. A sheet's
@@ -132,12 +133,14 @@ a note says so, to its modern Office equivalent.
     and a formula Excel can't express keeps its saved value. A table's
     categories, conditional highlighting and pop-up menus don't open yet, and a
     slider, stepper or star rating shows its value, not the control. A
-    spreadsheet protected by a password doesn't open yet.
+    spreadsheet protected by a password opens once its password is given, and
+    saves as `.xlsx` protected by the same password.
 16. A Keynote presentation saves as `.pptx` and a theme as `.potx`, not in its
     own format; a theme's master slides open as its layouts. Its presenter
     notes and comments open. Its transitions and builds don't play yet, and a
     movie or a sound shows its poster frame and doesn't play. A presentation
-    protected by a password doesn't open yet.
+    protected by a password opens once its password is given, and saves as
+    `.pptx` protected by the same password.
 
 [Extension documents](./extension-documents) describes the video, audio and web formats, and how to add your own.
 

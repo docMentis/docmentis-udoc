@@ -273,11 +273,12 @@ export class UDocSession {
 
     /**
      * Whether the document needs a password before it can be read — a PDF
-     * encrypted with a user password, or a DOCX, an XLSX or a PPTX encrypted
-     * with one. Until {@link authenticate} unlocks it, every other call
-     * rejects. {@link docType} and {@link sourceFormat} are already known,
-     * except for an encrypted DOCX, XLSX or PPTX opened with no format: they
-     * are known once it is unlocked.
+     * encrypted with a user password, or a Word, PowerPoint, Excel,
+     * OpenDocument, Pages, Numbers or Keynote file encrypted with one. Until
+     * {@link authenticate} unlocks it, every other call rejects.
+     * {@link docType} and {@link sourceFormat} are already known, except for
+     * an encrypted DOCX, XLSX, PPTX, Pages document or Numbers spreadsheet
+     * opened with no format: they are known once it is unlocked.
      */
     get needsPassword(): boolean {
         return this.#opened?.needsPassword ?? false;
@@ -295,13 +296,16 @@ export class UDocSession {
 
     /**
      * Unlock the document, which {@link needsPassword needs a password}, with
-     * `password` — a PDF's user or owner password, or a DOCX's, an XLSX's or a
-     * PPTX's password. Resolves `true` once it is open, and `false` when
-     * `password` is refused, the document waiting for another: try as often
-     * as it takes. Not a second open — no further permit is spent.
+     * `password` — a PDF's user or owner password, or the password of a Word,
+     * PowerPoint, Excel, OpenDocument, Pages, Numbers or Keynote file.
+     * Resolves `true` once it is open, and `false` when `password` is
+     * refused, the document waiting for another: try as often as it takes.
+     * Not a second open — no further permit is spent.
      *
      * A DOCX, an XLSX or a PPTX opens decrypted, and a save of it in its own
-     * format is encrypted again, under the same password.
+     * format is encrypted again, under the same password. A 97–2003,
+     * OpenDocument, Pages, Numbers or Keynote file saves as `.docx`, `.xlsx`
+     * or `.pptx` encrypted under it too.
      */
     async authenticate(password: string): Promise<boolean> {
         const opened = await this.#call((id) => ({ id, type: "authenticate", password }));

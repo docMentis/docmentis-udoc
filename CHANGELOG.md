@@ -19,8 +19,10 @@ listed once, by package. Its major and minor version are those of the
   `.xltx`); and a Keynote presentation (`.key`, a theme `.kth`) as a
   PowerPoint presentation, saving as `.pptx` (a theme as `.potx`). Their
   tables, charts, comments and presenter notes open. A file protected by a
-  password doesn't open yet, nor does one from iWork '09 or earlier, and a
-  presentation's transitions and builds don't play yet.
+  password opens once its password is given, and saves as `.docx`, `.xlsx`
+  or `.pptx` protected by the same password. A file from iWork '09 or
+  earlier doesn't open, and a presentation's transitions and builds don't
+  play yet.
 
 ### udoc-viewer and udoc-editor
 

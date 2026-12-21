@@ -214,7 +214,7 @@ A document whose text already holds tags such as `{{customer}}` becomes a templa
 
 ## Passwords, fonts and watermarks
 
-**Protected documents.** A PDF, or a Word, PowerPoint or Excel file, protected by a password opens waiting for it. Check `session.needsPassword` and call `await session.authenticate(password)` with an authorized password before processing. Authentication returns a boolean; handle failure before proceeding. A Word, PowerPoint or Excel file opened with no format has no `docType` or `sourceFormat` until it is unlocked, and saves in its own format protected by the same password. A Word 97–2003, PowerPoint 97–2003 or Excel 97–2003 file, or an OpenDocument file, protected by a password opens waiting for it too, and saves as `.docx`, `.pptx` or `.xlsx` protected by the same password.
+**Protected documents.** A PDF, or a Word, PowerPoint or Excel file, protected by a password opens waiting for it. Check `session.needsPassword` and call `await session.authenticate(password)` with an authorized password before processing. Authentication returns a boolean; handle failure before proceeding. A Word, PowerPoint or Excel file opened with no format has no `docType` or `sourceFormat` until it is unlocked, and saves in its own format protected by the same password. A Word 97–2003, PowerPoint 97–2003 or Excel 97–2003 file, an OpenDocument file, or a Pages, Numbers or Keynote file, protected by a password opens waiting for it too, and saves as `.docx`, `.pptx` or `.xlsx` protected by the same password. A Pages or Numbers file opened with no format has no `docType` or `sourceFormat` until it is unlocked.
 
 **Custom fonts.** Supply brand fonts or other licensed fonts to the engine so they are available to all of its sessions:
 

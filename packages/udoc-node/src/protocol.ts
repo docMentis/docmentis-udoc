@@ -133,9 +133,10 @@ export type WorkerRequest =
  */
 export interface Opened {
     /**
-     * Absent only while a DOCX, an XLSX or a PPTX encrypted with a password,
-     * opened with no format, waits for its password: until it is decrypted,
-     * its bytes don't say which it is.
+     * Absent only while a DOCX, an XLSX, a PPTX, a Pages document or a
+     * Numbers spreadsheet encrypted with a password, opened with no format,
+     * waits for its password: until it is decrypted, its bytes don't say
+     * which it is.
      */
     docType?: UDocType;
     /** Absent for a package that recorded none, or a document with no doc type yet. */
