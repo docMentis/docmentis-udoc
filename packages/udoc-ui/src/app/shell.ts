@@ -838,8 +838,9 @@ export function mountUIShell(
     // What covers the document area while a document opens: the wordmark and
     // how far the open has got. The body only — the toolbar, ribbon and status
     // bar show from mount on, and covering them later would flash them. The
-    // one `createAs` put over the container while the UI started, taken over.
-    loadingOverlay.mount(bodySlot, store);
+    // one `createAs` put over the container while the UI started, taken over:
+    // that one covers the whole UI until the first open is over.
+    loadingOverlay.mount(bodySlot, layout, store);
 
     // --- mount the chrome ------------------------------------------------
     const toolbar = createToolbar(i18n, tabsOf, extension?.commands ?? {});

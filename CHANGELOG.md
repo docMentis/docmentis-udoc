@@ -17,8 +17,9 @@ listed once, by package. Its major and minor version are those of the
   clears the selection, as Escape on the rows does. A click on one row of a
   run still selects that row alone.
 - The loading overlay covers a viewer's or an editor's container while it
-  starts, its bar running over "Preparing…". On a first visit the engine
-  takes longer to load than any document, and nothing showed until it had.
+  starts, its bar running over "Preparing…", and on through the document
+  opened as it starts, toolbar included. On a first visit the engine takes
+  longer to load than any document, and nothing showed until it had.
 - `preload()` fetches and compiles the engine as a page loads, ahead of its
   first viewer or editor, given the `wasm` option they will be created with:
   `UDocViewer.preload()`, `UDocEditor.preload()`. The page keeps it.

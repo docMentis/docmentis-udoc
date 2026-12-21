@@ -5819,7 +5819,10 @@ export const uiStyles = css`
    the viewport) while a document opens: the wordmark and one bar. Its z-index
    holds inside the body's stacking context, over the panels and the viewport;
    the body as a whole sits under the dialogs (z 100), since a protected
-   document asks for its password while it is still opening. === */
+   document asks for its password while it is still opening. On the first load
+   it covers the whole root instead, while the UI starts and its first open
+   runs: the same z-index sets it over the header slots (z 10 to 60) and still
+   under the dialogs. === */
     .udoc-ui-root .udoc-loading {
         position: absolute;
         inset: 0;

@@ -5,7 +5,9 @@
 // Before that, it covers the whole container while the UI starts — the engine
 // fetched and compiled, which on a first visit takes longer than any open — as
 // there is no UI yet to show. The shell takes it over as it mounts, still up,
-// for the open its host starts as `create` resolves.
+// for the open its host starts as `create` resolves, and it covers the whole UI
+// until that open is over: the first load keeps one shape, and the toolbar
+// shows with the document.
 //
 // Nothing is drawn for the first {@link SHOW_AFTER_MS}, the legacy viewer's
 // delay: most opens are over by then, and an overlay that flashes for a moment
@@ -88,6 +90,8 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
     let startRoot: HTMLElement | null = null;
     /** The frame the shell, taking it over, waits for its host's first open until. */
     let firstOpen: number | null = null;
+    /** Where it covers an open once the first is over: the UI's body. */
+    let body: HTMLElement | null = null;
 
     /** Show it, or keep it shown, as `shows` says. */
     function show(): void {
@@ -121,6 +125,7 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
             showTimer = null;
             el.style.display = "none";
             el.setAttribute("aria-busy", "false");
+            if (body && el.parentElement !== body) body.append(el);
             return;
         }
         showSoon();
@@ -161,11 +166,13 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
          * Mount on the UI's body — the panels and the viewport — drawn from
          * `store`. Taken over from {@link start}, it stays as it is until the
          * next frame, for the open its host starts as `create` resolves: up,
-         * or its delay running, rather than going and coming back.
+         * or its delay running, rather than going and coming back. And it
+         * covers `root`, the whole UI, until that open is over.
          */
-        mount(parent: HTMLElement, store: Store<UIState, Action>): void {
+        mount(uiBody: HTMLElement, root: HTMLElement, store: Store<UIState, Action>): void {
             const started = startRoot !== null;
-            parent.append(el);
+            body = uiBody;
+            (started ? root : uiBody).append(el);
             startRoot?.remove();
             startRoot = null;
             unsubscribe = subscribeSelector(store, selectSlice, render, { equality: shallowEqual });

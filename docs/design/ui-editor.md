@@ -189,7 +189,9 @@ _state_ stays in the shell's pure reducer; Rust receives the clamped values.
   any open, and the UI mounts only once a worker runs it, so `createAs` puts
   the loading overlay over the container meanwhile, in a root of its own with
   the UI's styles, and the shell takes it over as it mounts. It stays as it is
-  until the next frame, for the open the host starts as `create` resolves. Its
+  until the next frame, for the open the host starts as `create` resolves, and
+  covers the whole UI, toolbar included, until that open is over, so the first
+  load keeps one shape; later opens cover the body alone. Its
   bar runs with no size: the engine's would only raise questions. Whether a
   license backs the host, which decides whether the overlay and its wordmark
   may hide, is the engine's word once an open starts its session, and a
