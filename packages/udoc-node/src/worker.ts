@@ -13,7 +13,6 @@ import type { MessagePort } from "node:worker_threads";
 import {
     UDocError,
     createFontFetchMemory,
-    detectFormat,
     fetchFontBinaries,
     initSync,
     officeCompatibleFontsAt,
@@ -117,7 +116,7 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 for (const bytes of await officeCompatibleFonts()) session.registerLocalFont(bytes);
                 if (request.type === "open") {
                     // A format the main wasm leaves out opens in its format wasm.
-                    await addFormatWasmFor(session, request.format ?? detectFormat(request.bytes), readFormatWasm);
+                    await addFormatWasmFor(session, request.format ?? request.bytes, readFormatWasm);
                     session.open(request.bytes, {
                         format: request.format ?? null,
                         delimiter: request.delimiter ?? null,

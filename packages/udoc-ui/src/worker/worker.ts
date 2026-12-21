@@ -56,7 +56,6 @@ import type {
 } from "./protocol.js";
 import initEngine, {
     createFontFetchMemory,
-    detectFormat,
     fetchFontBinaries,
     guessCsvDelimiter,
     startSession,
@@ -2077,7 +2076,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 // added — and loaded, the first time — before anything else of
                 // the open happens.
                 if (msg.type === "open") {
-                    await addFormatWasmFor(session, msg.format ?? detectFormat(new Uint8Array(msg.bytes)), (name) =>
+                    await addFormatWasmFor(session, msg.format ?? new Uint8Array(msg.bytes), (name) =>
                         formatWasmUrl(formatWasms, name),
                     );
                 }
