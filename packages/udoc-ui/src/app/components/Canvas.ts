@@ -428,8 +428,8 @@ export interface CanvasHooks {
      *  `row`. Without it, the client does. */
     toggleRow?: (row: ProjectRowId) => void;
     /** Tab at a text caret or in a table, outside a workbook — on to the next
-     *  cell, or a tab typed — taken before the hidden text input edits with
-     *  it; answers whether it was taken. */
+     *  cell, or a tab typed — and Shift+Enter, a line break typed, taken before
+     *  the hidden text input edits with it; answers whether it was taken. */
     textKey?: (ev: KeyboardEvent) => boolean;
     /** Text typed on a workbook's selected cell, which begins an entry in it
      *  in place of what it holds. */

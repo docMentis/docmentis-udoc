@@ -423,7 +423,8 @@ export type SelectionEditKind =
     | "insertComment"
     | "createWorksheet"
     | "createTable"
-    | "insertPicture";
+    | "insertPicture"
+    | "insertBreak";
 
 /** `edit`'s capability name: `family.kind`, or its kind where it has no family. */
 export function selectionEditKind(edit: SelectionEdit): SelectionEditKind {

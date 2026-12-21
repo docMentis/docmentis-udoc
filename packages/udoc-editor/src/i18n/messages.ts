@@ -154,6 +154,12 @@ export interface Messages extends UIMessages {
     "command.insertEquation": string;
     /** Link — the button and the context menu row that open the Link dialog */
     "command.insertLink": string;
+    /** Breaks — a word document's menu of page and column breaks */
+    "command.insertBreak": string;
+    /** Page Break — the Breaks menu's row, Ctrl/Cmd+Enter */
+    "command.pageBreak": string;
+    /** Column Break — the Breaks menu's row, Ctrl/Cmd+Shift+Enter */
+    "command.columnBreak": string;
     /** Shapes */
     "command.insertShape": string;
     /** Change Shape */

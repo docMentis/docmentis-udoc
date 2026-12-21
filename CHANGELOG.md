@@ -76,6 +76,11 @@ listed once, by package. Its major and minor version are those of the
   the picture at the caret, in the line, at its own size scaled down to fit
   the width of the text it's in and the height of the page's. A selection is
   replaced. It's one undo step with its image.
+- Page and column breaks in a Word document. Breaks on the Text tab offers Page
+  Break and Column Break, and Ctrl/Cmd+Enter and Ctrl/Cmd+Shift+Enter put them
+  in, as in Word: at the caret in the body's text, ending the paragraph there,
+  so the text after it starts the next page or column. Track Changes records
+  them.
 - A right-click on text outside the range selected puts the caret where it
   landed, as a click does, so the menu acts on what was clicked. On the range
   it keeps the range.
@@ -87,6 +92,12 @@ listed once, by package. Its major and minor version are those of the
   `"edit"`, are unchanged.
 - A schedule opens in Viewing alone, whatever mode is asked for: it has nothing
   yet to edit, so the mode switch doesn't show for it.
+
+#### Fixed
+
+- Shift+Enter breaks the line within its paragraph in a Word document's and a
+  deck's text, as in Word and PowerPoint. It started a new paragraph, as Enter
+  does.
 
 ### udoc-demo
 

@@ -3,10 +3,10 @@
 // gallery's on a deck's slides, from its Slide and Shape tabs, and over an image's
 // pages, from its Image and Shape tabs — and Text Box beside them, on a PDF's page
 // a page object; and Image on a slide deck, a PDF's page or at a caret in a word
-// document's text, asked for and inserted at once, and a deck's Insert Table on
-// its slide. A shape paints with what was
-// last specified (`PaintMemory`), else its document's default: a deck's theme, or
-// docMentis's colors on a PDF or an image.
+// document's text, asked for and inserted at once, a deck's Insert Table on its
+// slide, and a word document's page and column breaks. A shape paints with what
+// was last specified (`PaintMemory`), else its document's default: a deck's
+// theme, or docMentis's colors on a PDF or an image.
 import {
     ICON_SUBTOOL_ARROW,
     ICON_SUBTOOL_ELLIPSE,
@@ -15,15 +15,33 @@ import {
     ICON_SUBTOOL_TEXTBOX,
     SHAPE_STROKE_WIDTH,
     allowsEdit,
+    commandContext,
     segmentsFor,
 } from "@docmentis/udoc-ui/internal";
-import type { CommandContext, CommandDef, PickerOption, ShapeKind, ShapePoint } from "@docmentis/udoc-ui/internal";
-import type { StagedImage, Affine, GraphicsObject, Rect, ShapePreview, Size } from "@docmentis/udoc-wasm";
+import type {
+    CommandContext,
+    CommandDef,
+    EnabledWhen,
+    MenuItem,
+    PickerOption,
+    ShapeKind,
+    ShapePoint,
+} from "@docmentis/udoc-ui/internal";
+import type {
+    StagedImage,
+    Affine,
+    GraphicsObject,
+    Rect,
+    ShapePreview,
+    Size,
+    TextBreakKind,
+} from "@docmentis/udoc-wasm";
 import { DOCMENTIS_FILL, DOCMENTIS_LINE } from "./docmentis-theme.js";
 import type { EditHost } from "./edit-client.js";
 import { EditCommand } from "./edit-command.js";
 import type { MessageKey } from "./i18n/index.js";
-import { ICON_INSERT_IMAGE, ICON_SHAPES } from "./icons.js";
+import { ICON_INSERT_BREAK, ICON_INSERT_IMAGE, ICON_SHAPES } from "./icons.js";
+import { editAction } from "./menu-action.js";
 import { markupPreview, placeMarkup, placeMarkupTextBox } from "./image.js";
 import { newTableIds, slideTable } from "./markup.js";
 import { galleryShape, PREVIEW_NODE_ID, PREVIEW_STORY_ID, SHAPE_GALLERY } from "./shape-gallery.js";
@@ -591,11 +609,53 @@ export function overImage(c: CommandContext): boolean {
     return c.ready && c.docType === "image" && editStateOf(c).pageTakesMarkup && editStateOf(c).cropping === null;
 }
 
+/** Whether a page or column break goes in at the selection: in a word
+ *  document's body text, where a table does. */
+const whenBreak: EnabledWhen = (c) => allowsEdit(c.selection, "insertBreak");
+
+/** Put a break of `breakKind` at the caret in a word document's body, ending
+ *  its paragraph there — Word's Page Break and Column Break. One undo step. */
+export function insertBreak(host: EditHost, breakKind: TextBreakKind): Promise<void> {
+    return host.commit(() => host.client.executeOnSelection({ kind: "insertBreak", breakKind }));
+}
+
+/** The break `e` inserts: Ctrl/Cmd+Enter a page break, and with Shift a column
+ *  break, Word's keys. */
+function breakKeyKind(e: KeyboardEvent): TextBreakKind | null {
+    if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.altKey) return null;
+    return e.shiftKey ? "column" : "page";
+}
+
+/** A key pressed in the shell: Word's break keys insert their break where one
+ *  goes in. */
+export function breakKeydown(host: EditHost, e: KeyboardEvent): void {
+    const breakKind = breakKeyKind(e);
+    if (e.defaultPrevented || breakKind === null) return;
+    if (!whenBreak(commandContext(host.store.getState()))) return;
+    e.preventDefault();
+    void insertBreak(host, breakKind);
+}
+
+/** The Breaks menu's rows, Word's Page and Column. */
+const BREAK_MENU: readonly MenuItem<MessageKey>[] = [
+    {
+        action: editAction({ kind: "insertBreak", breakKind: "page" }),
+        label: "command.pageBreak",
+        enabledWhen: whenBreak,
+    },
+    {
+        action: editAction({ kind: "insertBreak", breakKind: "column" }),
+        label: "command.columnBreak",
+        enabledWhen: whenBreak,
+    },
+];
+
 /** The commands that put things on a page or a slide. Image asks for its file
  *  with `pickImage` — live on a deck's slides, which it inserts onto: not on
  *  its notes pages, where its Text Box and Shapes are grey too — and at a caret
  *  in a word document's text, where it goes in the line. A PDF's Text Box and
- *  Shapes place page objects, and its Image puts one on the current page. */
+ *  Shapes place page objects, and its Image puts one on the current page.
+ *  Breaks offers a word document's page and column breaks. */
 export function insertCommands(pickImage: () => void): Readonly<Record<string, CommandDef<MessageKey>>> {
     return {
         insertImage: {
@@ -605,6 +665,14 @@ export function insertCommands(pickImage: () => void): Readonly<Record<string, C
             group: "insert",
             run: { kind: "action", press: pickImage },
             enabledWhen: (c) => onSlide(c) || allowsEdit(c.selection, "insertPicture"),
+        },
+        insertBreak: {
+            id: "insertBreak",
+            label: "command.insertBreak",
+            icon: ICON_INSERT_BREAK,
+            group: "insert",
+            run: { kind: "menu", menu: BREAK_MENU },
+            enabledWhen: whenBreak,
         },
         insertPageImage: {
             id: "insertPageImage",

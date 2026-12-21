@@ -64,6 +64,7 @@ import type {
     TableSelectionEdit,
     TextBindingId,
     TextBodyProperties,
+    TextBreakKind,
     TextCharacterProperties,
     TextCharacterPropertyKey,
     TextHyperlink,
@@ -2130,6 +2131,11 @@ export type SelectionEdit =
      *  text it's in and the page's — replacing a range, with the caret after
      *  it: Insert Picture, recorded under Track Changes. */
     | { kind: "insertPicture"; image: ImageId }
+    /** Word: insert a break of `breakKind`, a page or column break, at the
+     *  caret in a section's body, ending its paragraph there, with the caret
+     *  at the start of the next: Page Break and Column Break, recorded under
+     *  Track Changes. */
+    | { kind: "insertBreak"; breakKind: TextBreakKind }
     /** PDF: set the box the text caret is in to `frame`, in page-local points
      *  (a ruler's margin edges). The engine's
      *  corner-to-corner rect. */
@@ -2152,8 +2158,9 @@ export type SelectionEdit =
      *  runs' — or with null turn a path's outline off. */
     | { family: "object"; kind: "setObjectStrokingStyle"; style: StrokingStyle | null }
     /** Text: insert text at the text caret / range — typing, an IME commit, a
-     *  paste. Newlines split paragraphs (Enter is `text: "\n"`); the caret lands
-     *  after the insertion — a slide shape's text, a doc body, a free text. */
+     *  paste. Newlines split paragraphs (Enter is `text: "\n"`), and a vertical
+     *  tab breaks the line (Shift+Enter is `text: "\v"`); the caret lands after
+     *  the insertion — a slide shape's text, a doc body, a free text. */
     | { family: "text"; kind: "insertText"; text: string }
     /** Text: insert the equation `content` at the text caret / range, in the size
      *  and colors of the text there — or in place of the equation the range is,

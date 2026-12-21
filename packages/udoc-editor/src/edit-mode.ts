@@ -38,7 +38,7 @@ import type { Links } from "./link.js";
 import { createI18n, MESSAGE_PACKS } from "./i18n/index.js";
 import { imageCommands, mountImageSize } from "./image.js";
 import type { ImageSize } from "./image.js";
-import { insertCommands, insertImage, pickImage, place, placedShape, placePreview } from "./insert.js";
+import { breakKeydown, insertCommands, insertImage, pickImage, place, placedShape, placePreview } from "./insert.js";
 import { insertTableCommand } from "./insert-table.js";
 import { runEditMenuAction } from "./menu-action.js";
 import type { EditMenuAction } from "./menu-action.js";
@@ -688,6 +688,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
         keydown(e) {
             tools?.crop.keydown(e);
             links?.keydown(e);
+            if (host) breakKeydown(host, e);
         },
         menuAction(action) {
             const edit = action as EditMenuAction;

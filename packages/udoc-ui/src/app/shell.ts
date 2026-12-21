@@ -1249,16 +1249,22 @@ export function mountUIShell(
      * Tab at a text caret or in a table — the keys Word and PowerPoint take
      * (see `tab-keys`): on to the next cell or back to the one before, past the
      * last adding a row; a tab typed into the text, with Ctrl or Alt in a cell.
-     * Only where text holds shapes' text — a deck's, a word document's, an
-     * image's drawings — and only while editing. Answers whether it took the
-     * key.
+     * And Shift+Enter, which breaks the line within its paragraph, as theirs
+     * does. Only where text holds shapes' text — a deck's, a word document's,
+     * an image's drawings — and only while editing. Answers whether it took
+     * the key.
      */
     function textKey(ev: KeyboardEvent): boolean {
         const state = store.getState();
         if (state.status !== "ready" || state.mode === VIEW_MODE || !shapeDocType()) return false;
+        const typing = allowsTextEdit(state.selectionCaps, "insertText");
+        if (ev.key === "Enter" && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey && typing) {
+            void insertSelectionText("\v");
+            return true;
+        }
         const action = tabKeyAction(ev, {
             inTable: allowsTableEdit(state.selectionCaps, "createRows"),
-            typing: allowsTextEdit(state.selectionCaps, "insertText"),
+            typing,
         });
         if (action === null) return false;
         if (action === "insertTab") void insertSelectionText("\t");

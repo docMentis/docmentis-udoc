@@ -100,8 +100,13 @@ const ICONS = {
 
     // A deck's Slide tab
     ICON_CHANGE_LAYOUT: "team_dashboard",
+    ICON_SLIDE_BACKGROUND: "wallpaper",
     ICON_INSERT_IMAGE: { mdi: "image-plus-outline" },
     ICON_EQUATION: { mdi: "pi" },
+    ICON_LINK: "link",
+    ICON_OPEN_LINK: "open_in_new",
+    ICON_REMOVE_LINK: "link_off",
+    ICON_INSERT_BREAK: "insert_page_break",
     ICON_SHAPES: "shapes",
 
     // Shape tab
