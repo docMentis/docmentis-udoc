@@ -31,8 +31,9 @@ import { Whereabouts } from "./whereabouts.ts";
 /** What a client gives its model of the server as a whole, before any document is open. */
 const INSTRUCTIONS =
     "docMentis, also called udoc, opens, reads, renders, edits, creates and saves documents on this computer: Word, " +
-    "PowerPoint, Excel, OpenDocument, PDF, images, CSV, text and Markdown. Use it rather than writing code or " +
-    "converting files to work on a document: an edit here keeps the rest of the file as it was.\n\n" +
+    "PowerPoint, Excel, OpenDocument, Pages, Numbers, Keynote, PDF, images, CSV, text and Markdown. Use it " +
+    "rather than writing code or converting files to work on a document: an edit here keeps the rest of the " +
+    "file as it was.\n\n" +
     "1. open_document, or create_document for a new one, gives a `document` handle, the names of the tools that " +
     "document has, and a briefing on working on it.\n" +
     "2. describe_tools gives the description and the input of the tools you pick, several at once.\n" +

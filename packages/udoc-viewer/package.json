@@ -1,7 +1,7 @@
 {
     "name": "@docmentis/udoc-viewer",
     "version": "0.9.7",
-    "description": "Universal JavaScript document viewer for PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), OpenDocument, and 70+ formats. High-fidelity client-side rendering, rich interaction, annotation, comments, form filling, and presentation.",
+    "description": "Universal JavaScript document viewer for PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), OpenDocument, Pages, Numbers, Keynote, and 80+ formats. High-fidelity client-side rendering, rich interaction, annotation, comments, form filling, and presentation.",
     "keywords": [
         "document-viewer",
         "pdf-viewer",
@@ -31,6 +31,10 @@
         "doc",
         "xls",
         "ppt",
+        "iwork",
+        "pages",
+        "numbers",
+        "keynote",
         "rtf",
         "hls",
         "dash",

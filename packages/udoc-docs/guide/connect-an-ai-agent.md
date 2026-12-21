@@ -174,8 +174,8 @@ To have it add a picture, say where the picture's file is: "Put
 the path, and the server reads the file.
 
 [Supported formats](/guide/supported-formats) lists the other documents that
-open, such as OpenDocument and Office 97–2003 files, and the format each saves
-in. Video, audio and web content don't open here, and a project schedule opens
+open, such as OpenDocument, Office 97–2003, Pages, Numbers and Keynote files,
+and the format each saves in. Video, audio and web content don't open here, and a project schedule opens
 but the agent can't read it yet.
 
 ## Your files

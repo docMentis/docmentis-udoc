@@ -6,7 +6,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/@docmentis/udoc-cli)](https://www.npmjs.com/package/@docmentis/udoc-cli)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](https://github.com/docMentis/docmentis-udoc)
 
-Convert Office documents to PDF, render pages as PNG or SVG, convert between compatible file formats, and inspect document page counts with a single command-line tool. Work with PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), their 97–2003 files, OpenDocument, email, images, and more, 50+ document formats in all, in your terminal, shell scripts, and CI pipelines.
+Convert Office documents to PDF, render pages as PNG or SVG, convert between compatible file formats, and inspect document page counts with a single command-line tool. Work with PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), their 97–2003 files, OpenDocument, Pages, Numbers, Keynote, email, images, and more, 60+ document formats in all, in your terminal, shell scripts, and CI pipelines.
 
 The `udoc` command uses the same high-fidelity Rust/WebAssembly document engine as the docMentis Viewer, Editor, and Node.js package. It runs on its own: no browser, no udoc-server, and no separate document rendering service.
 
@@ -55,7 +55,7 @@ udoc --help
 
 ## Why udoc-cli?
 
-- **One tool, many document formats.** Use the same commands for PDFs, Office documents old and new, OpenDocument files, text, tabular data, and images instead of maintaining a separate conversion tool for each format.
+- **One tool, many document formats.** Use the same commands for PDFs, Office documents old and new, OpenDocument files, Pages, Numbers and Keynote files, text, tabular data, and images instead of maintaining a separate conversion tool for each format.
 - **High-fidelity output.** Use the same document layout and rendering engine that powers the interactive docMentis products.
 - **Easy to automate.** Compose commands with ordinary shell scripts, scheduled jobs, build pipelines, and existing automation tools.
 - **Flexible output.** Generate PDF documents, raster previews, vector images, and supported native or related document formats.
@@ -159,7 +159,7 @@ udoc save report.docx --out report.html
 | Image                                   | Its own format                                             |
 | Project schedule                        | Its own format, unedited                                   |
 
-A CSV, TSV, or PSV saved from a workbook holds its first sheet. An Excel 97–2003 `.xls` saves as `.xlsx`, not `.xls`, a PowerPoint 97–2003 `.ppt` as `.pptx`, not `.ppt`, and a Word 97–2003 `.doc` as `.docx`, not `.doc`. An OpenDocument spreadsheet `.ods` saves as `.xlsx`, a text document `.odt` as `.docx`, and a presentation `.odp` or a drawing `.odg` as `.pptx`, not in their own format.
+A CSV, TSV, or PSV saved from a workbook holds its first sheet. An Excel 97–2003 `.xls` saves as `.xlsx`, not `.xls`, a PowerPoint 97–2003 `.ppt` as `.pptx`, not `.ppt`, and a Word 97–2003 `.doc` as `.docx`, not `.doc`. An OpenDocument spreadsheet `.ods` saves as `.xlsx`, a text document `.odt` as `.docx`, and a presentation `.odp` or a drawing `.odg` as `.pptx`, not in their own format. A Numbers spreadsheet `.numbers` saves as `.xlsx`, a Pages document `.pages` as `.docx`, and a Keynote presentation `.key` as `.pptx`; no iWork format is written.
 
 `save` and `export` have different purposes. Saving writes a document representation; exporting to PDF renders its laid-out pages. The CLI is not an arbitrary converter between unrelated document types: `udoc save report.docx --out report.pdf` fails, and `udoc export` makes the PDF.
 
@@ -256,20 +256,20 @@ For high-throughput services or repeated operations on the same open document, c
 
 ## Supported formats
 
-| Document type     | Common input formats                                                         |
-| ----------------- | ---------------------------------------------------------------------------- |
-| PDF               | `.pdf`                                                                       |
-| Word              | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.rtf`, `.odt`                   |
-| PowerPoint        | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`, `.ppt`, `.odp`, `.odg` |
-| Excel             | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.ods`                           |
-| Text and markup   | `.txt`, `.md`, `.markdown`, `.html`, `.htm`                                  |
-| Email             | `.eml`                                                                       |
-| Tabular data      | `.csv`, `.tsv`, `.tab`, `.psv`                                               |
-| Project schedules | `.mpp`, `.xer`, `.xml`                                                       |
-| Raster images     | `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.tif`, `.tiff`, `.webp`            |
-| Vector graphics   | `.svg`, `.emf`, `.wmf`                                                       |
+| Document type     | Common input formats                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| PDF               | `.pdf`                                                                               |
+| Word              | `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.rtf`, `.odt`, `.pages`                 |
+| PowerPoint        | `.pptx`, `.pptm`, `.potx`, `.potm`, `.ppsx`, `.ppsm`, `.ppt`, `.odp`, `.odg`, `.key` |
+| Excel             | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`, `.ods`, `.numbers`                       |
+| Text and markup   | `.txt`, `.md`, `.markdown`, `.html`, `.htm`                                          |
+| Email             | `.eml`                                                                               |
+| Tabular data      | `.csv`, `.tsv`, `.tab`, `.psv`                                                       |
+| Project schedules | `.mpp`, `.xer`, `.xml`                                                               |
+| Raster images     | `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.tif`, `.tiff`, `.webp`                    |
+| Vector graphics   | `.svg`, `.emf`, `.wmf`                                                               |
 
-The format is read from the file's bytes, except for text, Markdown, HTML, email, and tabular data files, which go by their extension.
+The format is read from the file's bytes, except for text, Markdown, HTML, email, and tabular data files, which go by their extension. A Pages template `.template`, a Numbers template `.nmbtemplate` and a Keynote theme `.kth` open too, each told from its app's document by its extension.
 
 The CLI processes native document formats, not the interactive Viewer’s video, audio, web, and third-party extension documents. Input support does not imply that every format can be saved back or converted to every other format. For example, email can be saved as a word-processing representation, not as a new EML message. udoc opens macro-enabled documents but never runs their macros.
 

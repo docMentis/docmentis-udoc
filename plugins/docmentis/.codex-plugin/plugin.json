@@ -11,7 +11,7 @@
     "interface": {
         "displayName": "docMentis",
         "shortDescription": "Edit Word, PowerPoint, Excel, and PDF files",
-        "longDescription": "ChatGPT opens, edits, and creates documents on your computer with docMentis, and you work on them too, in an editor beside the chat. It opens Word, PowerPoint, Excel, OpenDocument, and PDF files. It needs Node.js 22.18 or later.",
+        "longDescription": "ChatGPT opens, edits, and creates documents on your computer with docMentis, and you work on them too, in an editor beside the chat. It opens Word, PowerPoint, Excel, OpenDocument, Pages, Numbers, Keynote, and PDF files. It needs Node.js 22.18 or later.",
         "developerName": "docMentis",
         "category": "Productivity",
         "capabilities": ["Interactive", "Read", "Write"],

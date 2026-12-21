@@ -4,11 +4,11 @@ description: See which formats the docMentis viewer and editor open in the brows
 
 # Supported formats
 
-docMentis opens 70+ formats: PDF, Word, PowerPoint and Excel files, their
-97–2003 binary files, OpenDocument files and the rest of the documents below,
-and video, audio and web content through extension documents. Edits save back
-to the original format, or where a note says so, to its modern Office
-equivalent.
+docMentis opens 80+ formats: PDF, Word, PowerPoint and Excel files, their
+97–2003 binary files, OpenDocument files, Apple's Pages, Numbers and Keynote
+files and the rest of the documents below, and video, audio and web content
+through extension documents. Edits save back to the original format, or where
+a note says so, to its modern Office equivalent.
 
 | Format                      | Extension                                                                                                 | View | Edit | Export                  |
 | --------------------------- | --------------------------------------------------------------------------------------------------------- | ---- | ---- | ----------------------- |
@@ -28,6 +28,9 @@ equivalent.
 | OpenDocument Spreadsheet    | `.ods`, `.ots`, `.fods`                                                                                   | ✓    | ✓¹¹  | PDF,&nbsp;SVG,&nbsp;PNG |
 | OpenDocument Presentation   | `.odp`, `.otp`, `.fodp`                                                                                   | ✓    | ✓¹²  | PDF,&nbsp;SVG,&nbsp;PNG |
 | OpenDocument Drawing        | `.odg`, `.otg`, `.fodg`                                                                                   | ✓    | ✓¹²  | PDF,&nbsp;SVG,&nbsp;PNG |
+| Pages                       | `.pages`, `.template`                                                                                     | ✓    | ✓¹⁴  | PDF,&nbsp;SVG,&nbsp;PNG |
+| Numbers                     | `.numbers`, `.nmbtemplate`                                                                                | ✓    | ✓¹⁵  | PDF,&nbsp;SVG,&nbsp;PNG |
+| Keynote                     | `.key`, `.kth`                                                                                            | ✓    | ✓¹⁶  | PDF,&nbsp;SVG,&nbsp;PNG |
 | CSV                         | `.csv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | TSV                         | `.tsv`, `.tab`                                                                                            | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
 | PSV                         | `.psv`                                                                                                    | ✓    | ✓    | PDF,&nbsp;SVG,&nbsp;PNG |
@@ -113,6 +116,28 @@ equivalent.
     that Project 2007 or later protected with a password to open. A schedule
     saves as a `.udoc` file, and unedited as its own file, but can't be
     edited yet.
+14. A Pages document saves as `.docx` and a template as `.dotx`, not in its
+    own format. It is laid out as Word lays it out, so a page can break where
+    Pages' doesn't. A page-layout document opens as Pages' own Word export
+    writes it: each page's text boxes, shapes and pictures placed on that
+    page, and its linked text boxes linked. Its comments open, and its tracked
+    changes show as tracked. A document protected by a password doesn't open
+    yet.
+15. A Numbers spreadsheet saves as `.xlsx` and a template as `.xltx`, not in
+    its own format. Each table opens as a sheet of its own, named as Numbers'
+    own Excel export names it, and laid out as Excel lays it out. A sheet's
+    charts, shapes and pictures stand around its only table, where they stood
+    on the canvas, or beside several tables on a sheet of their own. A chart
+    keeps the values the file saved and doesn't follow edits to its table yet,
+    and a formula Excel can't express keeps its saved value. A table's
+    categories, conditional highlighting and pop-up menus don't open yet, and a
+    slider, stepper or star rating shows its value, not the control. A
+    spreadsheet protected by a password doesn't open yet.
+16. A Keynote presentation saves as `.pptx` and a theme as `.potx`, not in its
+    own format; a theme's master slides open as its layouts. Its presenter
+    notes and comments open. Its transitions and builds don't play yet, and a
+    movie or a sound shows its poster frame and doesn't play. A presentation
+    protected by a password doesn't open yet.
 
 [Extension documents](./extension-documents) describes the video, audio and web formats, and how to add your own.
 
@@ -133,3 +158,4 @@ needs them to last across an upgrade.
 
 - HEIC, AVIF, ICO, TGA, PPM, HDR, EXR and QOI images.
 - MKV, AVI and WMV video.
+- Pages, Numbers and Keynote files from iWork '09 or earlier.

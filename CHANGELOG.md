@@ -6,6 +6,22 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Added
+
+- Apple's Pages, Numbers and Keynote files open, from the apps since 2013,
+  and save in the matching Office format: a Pages document (`.pages`, a
+  template `.template`) as a Word document, laid out as Word lays it out,
+  saving as `.docx` (a template as `.dotx`); a Numbers spreadsheet (`.numbers`,
+  a template `.nmbtemplate`) as an Excel workbook, a sheet to each table, as
+  Numbers' own Excel export makes it, saving as `.xlsx` (a template as
+  `.xltx`); and a Keynote presentation (`.key`, a theme `.kth`) as a
+  PowerPoint presentation, saving as `.pptx` (a theme as `.potx`). Their
+  tables, charts, comments and presenter notes open. A file protected by a
+  password doesn't open yet, nor does one from iWork '09 or earlier, and a
+  presentation's transitions and builds don't play yet.
+
 ### udoc-viewer and udoc-editor
 
 #### Added

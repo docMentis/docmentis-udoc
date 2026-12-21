@@ -4,7 +4,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@docmentis/udoc-viewer)](https://www.npmjs.com/package/@docmentis/udoc-viewer) [![npm downloads](https://img.shields.io/npm/dm/@docmentis/udoc-viewer)](https://www.npmjs.com/package/@docmentis/udoc-viewer) [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](https://github.com/docMentis/docmentis-udoc)
 
-Embed a high-fidelity JavaScript document viewer for PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), their 97–2003 files, OpenDocument, email, images, video, and more, with support for **70+ formats**. Give users rich document interaction, not just a preview: search and select text, annotate, comment, fill forms, and present slides without leaving your application.
+Embed a high-fidelity JavaScript document viewer for PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), their 97–2003 files, OpenDocument, Pages, Numbers, Keynote, email, images, video, and more, with support for **80+ formats**. Give users rich document interaction, not just a preview: search and select text, annotate, comment, fill forms, and present slides without leaving your application.
 
 The Viewer runs directly in the browser, powered by the docMentis Rust/WebAssembly document engine. No dedicated document processing server, Microsoft Office, or LibreOffice installation is required.
 
@@ -25,7 +25,7 @@ The Viewer runs directly in the browser, powered by the docMentis Rust/WebAssemb
 ## Why udoc-viewer?
 
 - **One viewer for many formats.** Integrate a single component instead of maintaining separate PDF, Office, image, and media viewers.
-- **High-fidelity rendering.** A purpose-built document model, layout and rendering engine handles PDF, Office formats old and new, and OpenDocument without wrapping PDF.js, PDFium, or LibreOffice.
+- **High-fidelity rendering.** A purpose-built document model, layout and rendering engine handles PDF, Office formats old and new, OpenDocument, and Apple's iWork without wrapping PDF.js, PDFium, or LibreOffice.
 - **Rich interaction out of the box.** Give users a complete reading, annotation, commenting, form-filling, and presentation experience, rather than building document UI from scratch.
 - **PowerPoint presentation, not just slide previews.** Play slide transitions and animations, including Morph, and use a separate presenter view.
 - **Client-side document processing.** Document processing runs in the browser in a web worker. Your application decides where files are stored and shared.
@@ -78,6 +78,7 @@ No commercial license key is needed to get started. Free mode needs an internet 
 | Excel                    | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`                                                   | Worksheets, chartsheets, recalculated formulas and conditional formatting                                                                                                                                           |
 | Office 97–2003           | `.doc`, `.dot`, `.ppt`, `.pot`, `.pps`, `.xls`, `.xlt`                               | Word, PowerPoint and Excel binary files, read natively, with no conversion step                                                                                                                                     |
 | OpenDocument             | `.odt`, `.ods`, `.odp`, `.odg`, their templates and flat XML files                   | Text documents, spreadsheets, presentations and drawings, laid out as Office lays them out                                                                                                                          |
+| iWork                    | `.pages`, `.numbers`, `.key`, their templates and Keynote themes                     | Pages documents, Numbers spreadsheets, a sheet to each table, and Keynote presentations, laid out as Office lays them out                                                                                           |
 | Text and email           | `.txt`, `.md`, `.html`, `.eml`                                                       | Text documents, rich content and email previews                                                                                                                                                                     |
 | Delimited data           | `.csv`, `.tsv`, `.psv`                                                               | Spreadsheet-style viewing                                                                                                                                                                                           |
 | Project schedules        | `.mpp`, `.xer`, `.xml`                                                               | A task table beside a Gantt chart, with baselines and critical paths, a resource table, the hours of work over time of the tasks and the resources, in numbers or as a histogram, a network diagram, and a calendar |
@@ -86,7 +87,7 @@ No commercial license key is needed to get started. Free mode needs an internet 
 
 Native document formats are processed by the docMentis engine. Media and web integrations use the Viewer's extension mechanism; they do not necessarily support the same document APIs or export capabilities. You can also integrate your own document types and viewers.
 
-Password-protected PDFs, Word, PowerPoint and Excel files, 97–2003 ones too, and OpenDocument files are supported. Office 97–2003, RTF and OpenDocument files save in the matching modern Office format. Microsoft Project and Primavera P6 schedules open view only.
+Password-protected PDFs, Word, PowerPoint and Excel files, 97–2003 ones too, and OpenDocument files are supported. Office 97–2003, RTF, OpenDocument and iWork files save in the matching modern Office format. Microsoft Project and Primavera P6 schedules open view only.
 
 See the [complete supported-format matrix](https://www.docmentis.com/docs/guide/supported-formats) and [extension API guide](https://www.docmentis.com/docs/guide/extension-documents) for details.
 

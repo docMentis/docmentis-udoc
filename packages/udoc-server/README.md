@@ -344,7 +344,7 @@ For deployment, configure upload limits, session pooling and idle timeouts as ap
 
 ## Supported formats
 
-The Server processes the 50+ native document formats of the shared document engine: PDF; Word, PowerPoint, and Excel documents, their 97–2003 binary files included; RTF; OpenDocument text documents, spreadsheets, presentations, and drawings; compatible text and tabular formats; email; images; and Microsoft Project and Primavera P6 schedules, which open view only. Office 97–2003, RTF, and OpenDocument files save in the matching modern Office format. Support for opening, rendering, editing and saving differs by format.
+The Server processes the 60+ native document formats of the shared document engine: PDF; Word, PowerPoint, and Excel documents, their 97–2003 binary files included; RTF; OpenDocument text documents, spreadsheets, presentations, and drawings; Pages documents, Numbers spreadsheets, and Keynote presentations; compatible text and tabular formats; email; images; and Microsoft Project and Primavera P6 schedules, which open view only. Office 97–2003, RTF, OpenDocument, and iWork files save in the matching modern Office format. Support for opening, rendering, editing and saving differs by format.
 
 Browser-only video, audio, web and custom viewer extensions are not server-side document formats. See the [supported formats guide](https://www.docmentis.com/docs/guide/supported-formats) for details.
 

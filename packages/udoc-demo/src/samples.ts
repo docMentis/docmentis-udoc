@@ -128,6 +128,8 @@ export function findSample(file: string | null): SampleDoc | undefined {
 
 export const FILE_ACCEPT =
     ".pdf,.pptx,.pptm,.potx,.potm,.ppsx,.ppsm,.ppt,.pot,.pps,.odp,.otp,.fodp,.odg,.otg,.fodg,.docx,.docm,.dotx,.dotm,.doc,.dot,.rtf,.odt,.ott,.fodt,.txt,.md,.markdown,.html,.htm,.eml,.xlsx,.xlsm,.xltx,.xltm,.xls,.xlt,.ods,.ots,.fods,.csv,.tsv,.tab,.psv,.svg,.jpg,.jpeg,.png,.gif,.bmp,.tiff,.tif,.webp,.ico," +
+    // Pages, Keynote and Numbers, and their templates and themes.
+    ".pages,.template,.key,.kth,.numbers,.nmbtemplate," +
     // Schedules: MS Project's MPP and MSPDI (.xml), and P6's XER and PMXML (.xml).
     ".mpp,.xer,.xml," +
     // The media document's files.

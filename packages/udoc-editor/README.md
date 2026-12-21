@@ -4,7 +4,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@docmentis/udoc-editor)](https://www.npmjs.com/package/@docmentis/udoc-editor) [![npm downloads](https://img.shields.io/npm/dm/@docmentis/udoc-editor)](https://www.npmjs.com/package/@docmentis/udoc-editor) [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](https://github.com/docMentis/docmentis-udoc)
 
-Embed a high-fidelity JavaScript document editor for PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), their 97–2003 files, OpenDocument, and more. Edit, review, and collaborate on documents without leaving your application. Save changes in the original format while preserving untouched document content, or a 97–2003 or OpenDocument file in its modern Office equivalent.
+Embed a high-fidelity JavaScript document editor for PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), their 97–2003 files, OpenDocument, Pages, Numbers, Keynote, and more. Edit, review, and collaborate on documents without leaving your application. Save changes in the original format while preserving untouched document content, or a 97–2003, OpenDocument or iWork file in its modern Office equivalent.
 
 The Editor runs directly in the browser on the docMentis Rust/WebAssembly engine. It includes a complete document viewer, supports real-time and offline collaboration, and turns Word documents and PowerPoint presentations into data-driven templates. No dedicated document processing server is required for local viewing and editing.
 
@@ -88,8 +88,9 @@ The Editor is designed for focused revisions of existing documents, not as a rep
 | Images                               | Crop, resize, rotate, and add text or graphical content, which is flattened into the image when saved.                                                               |
 | Text and tabular formats             | Work with Markdown, plain text, HTML, CSV, TSV, and PSV using the tools available for each format.                                                                   |
 | Office 97–2003, RTF and OpenDocument | Edit `.doc`, `.rtf`, `.odt`, `.xls`, `.ods`, `.ppt`, `.odp`, and `.odg` files with the Word, Excel, and PowerPoint tools; they save as `.docx`, `.xlsx`, or `.pptx`. |
+| iWork                                | Edit Pages `.pages`, Numbers `.numbers`, and Keynote `.key` files with the Word, Excel, and PowerPoint tools; they save as `.docx`, `.xlsx`, or `.pptx`.             |
 
-The Editor also inherits the Viewer experience: high-fidelity viewing, text search and selection, navigation, comments, and presentation capabilities. The Viewer and Editor support **70+ formats** for opening or displaying documents and extended content; not all of these formats support native editing or saving.
+The Editor also inherits the Viewer experience: high-fidelity viewing, text search and selection, navigation, comments, and presentation capabilities. The Viewer and Editor support **80+ formats** for opening or displaying documents and extended content; not all of these formats support native editing or saving.
 
 See [Supported formats](https://www.docmentis.com/docs/guide/supported-formats) for the full list and format-specific capabilities.
 

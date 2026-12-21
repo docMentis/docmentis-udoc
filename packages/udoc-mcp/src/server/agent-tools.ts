@@ -220,11 +220,11 @@ export function agentTools(documents: Documents, views: Views, sources: AgentSou
             {
                 title: "Open document",
                 description:
-                    "Opens a document from a file, to read or edit: Word, PowerPoint, Excel, OpenDocument, a PDF, an " +
-                    "image, a CSV, text or Markdown. Gives its `document` handle, which the other tools take, its type, " +
-                    "the names of the tools that read and edit it, the guides there are, and a briefing on working on " +
-                    "it. A file open already, or left with edits that weren't saved, gives the same document, with its " +
-                    "edits.",
+                    "Opens a document from a file, to read or edit: Word, PowerPoint, Excel, OpenDocument, Pages, " +
+                    "Numbers, Keynote, a PDF, an image, a CSV, text or Markdown. Gives its `document` handle, which the " +
+                    "other tools take, its type, the names of the tools that read and edit it, the guides there are, " +
+                    "and a briefing on working on it. A file open already, or left with edits that weren't saved, gives " +
+                    "the same document, with its edits.",
                 shape: {
                     path: z
                         .string()

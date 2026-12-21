@@ -56,12 +56,14 @@ const REACHES_LOOPBACK = { "openai/ui": { permissions: { loopbackNetwork: {} } }
 /**
  * The files the app opens for the person in place of ChatGPT's own preview, from
  * a file's card in the chat (docs/design/tools-mcp-app.md): the documents of an
- * office, not the pictures and the text it shows as well itself.
+ * office, not the pictures and the text it shows as well itself. Not a Pages
+ * template's `.template`, which other programs' files are named too.
  */
 const OPENS = [
-    ...[".docx", ".docm", ".dotx", ".dotm", ".doc", ".dot", ".rtf", ".odt", ".ott", ".fodt"],
+    ...[".docx", ".docm", ".dotx", ".dotm", ".doc", ".dot", ".rtf", ".odt", ".ott", ".fodt", ".pages"],
     ...[".pptx", ".pptm", ".potx", ".potm", ".ppsx", ".ppsm", ".ppt", ".pot", ".pps", ".odp", ".otp", ".fodp"],
-    ...[".xlsx", ".xlsm", ".xltx", ".xltm", ".xls", ".xlt", ".ods", ".ots", ".fods"],
+    ...[".key", ".kth"],
+    ...[".xlsx", ".xlsm", ".xltx", ".xltm", ".xls", ".xlt", ".ods", ".ots", ".fods", ".numbers", ".nmbtemplate"],
     ".pdf",
 ];
 

@@ -6,9 +6,9 @@ description: Install the docMentis udoc viewer or editor, show a document in you
 
 Show documents in your web page with `@docmentis/udoc-viewer`, or let people
 edit them too with `@docmentis/udoc-editor`. Both open PDF, Word, PowerPoint and
-Excel files, their 97–2003 ones too, OpenDocument files, images, video and 70+
-formats in all, render them in the browser, and work with any framework or
-none.
+Excel files, their 97–2003 ones too, OpenDocument files, Pages, Numbers and
+Keynote files, images, video and 80+ formats in all, render them in the
+browser, and work with any framework or none.
 
 ## Install
 

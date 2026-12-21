@@ -6,7 +6,7 @@
 
 Render document pages, convert Word and PowerPoint files to PDF, edit native documents, and generate documents from data-driven templates — directly in your Node.js application.
 
-Work with PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), their 97–2003 files, OpenDocument, email, images, and more, 50+ document formats in all, through the same high-fidelity Rust/WebAssembly document engine that powers the docMentis Viewer and Editor. No browser, headless Chromium, Microsoft Office, or LibreOffice installation is required for native document processing.
+Work with PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), their 97–2003 files, OpenDocument, Pages, Numbers, Keynote, email, images, and more, 60+ document formats in all, through the same high-fidelity Rust/WebAssembly document engine that powers the docMentis Viewer and Editor. No browser, headless Chromium, Microsoft Office, or LibreOffice installation is required for native document processing.
 
 **Open-source package. Free-to-use engine. Commercial applications included.**
 
@@ -14,7 +14,7 @@ Work with PDF, Word (DOCX), PowerPoint (PPTX), Excel (XLSX), their 97–2003 fil
 
 ## Why udoc-node?
 
-- **One engine, many formats.** Use a single API for native PDF, Office, OpenDocument, text, email, and image processing instead of integrating a different conversion library for every format.
+- **One engine, many formats.** Use a single API for native PDF, Office, OpenDocument, iWork, text, email, and image processing instead of integrating a different conversion library for every format.
 - **Consistent rendering across your application.** The browser Viewer and your Node.js services share the same layout and rendering engine. With equivalent fonts and settings, backend previews and browser views can use the same document interpretation.
 - **More than conversion.** Modify supported documents through typed commands, then save them in their native formats.
 - **Preserve untouched content.** Use delta saving for Office documents and incremental saving for PDF when the original file is available.
@@ -84,12 +84,13 @@ The Node package processes the native document formats supported by the shared e
 | Excel                 | `.xlsx`, `.xlsm`, `.xltx`, `.xltm`                                 |
 | Office 97–2003        | `.doc`, `.dot`, `.ppt`, `.pot`, `.pps`, `.xls`, `.xlt`             |
 | OpenDocument          | `.odt`, `.ods`, `.odp`, `.odg`, their templates and flat XML files |
+| iWork                 | `.pages`, `.numbers`, `.key`, their templates and Keynote themes   |
 | Text and tabular data | `.txt`, `.md`, `.html`, `.csv`, `.tsv`, `.psv`                     |
 | Email                 | `.eml`                                                             |
 | Project schedules     | `.mpp`, `.xer`, `.xml`                                             |
 | Images and graphics   | JPEG, PNG, GIF, BMP, TIFF, WebP, SVG, EMF, WMF                     |
 
-These are 50+ document formats. The docMentis ecosystem supports 70+, adding browser-side media and web extensions, which are not native Node processing formats. Editing, native saving and export capabilities vary by format. An Excel 97–2003 `.xls` or an OpenDocument spreadsheet `.ods` opens and saves as `.xlsx`, a PowerPoint 97–2003 `.ppt`, an OpenDocument presentation `.odp` or drawing `.odg` as `.pptx`, and a Word 97–2003 `.doc`, an RTF file or an OpenDocument text `.odt` as `.docx`. A Microsoft Project or Primavera P6 schedule opens view only, and saves as a udoc package, or unedited as its own file.
+These are 60+ document formats. The docMentis ecosystem supports 80+, adding browser-side media and web extensions, which are not native Node processing formats. Editing, native saving and export capabilities vary by format. An Excel 97–2003 `.xls`, an OpenDocument spreadsheet `.ods` or a Numbers spreadsheet `.numbers` opens and saves as `.xlsx`, a PowerPoint 97–2003 `.ppt`, an OpenDocument presentation `.odp` or drawing `.odg` or a Keynote presentation `.key` as `.pptx`, and a Word 97–2003 `.doc`, an RTF file, an OpenDocument text `.odt` or a Pages document `.pages` as `.docx`. A Microsoft Project or Primavera P6 schedule opens view only, and saves as a udoc package, or unedited as its own file.
 
 See [Supported formats](https://www.docmentis.com/docs/guide/supported-formats) and the [Node API reference](https://www.docmentis.com/docs/api/udoc-node) for details.
 
