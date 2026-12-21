@@ -20,9 +20,9 @@ listed once, by package. Its major and minor version are those of the
   PowerPoint presentation, saving as `.pptx` (a theme as `.potx`). Their
   tables, charts, comments and presenter notes open. A file protected by a
   password opens once its password is given, and saves as `.docx`, `.xlsx`
-  or `.pptx` protected by the same password. A file from iWork '09 or
-  earlier doesn't open, and a presentation's transitions and builds don't
-  play yet.
+  or `.pptx` protected by the same password. A presentation's transitions
+  and builds play, each as PowerPoint's nearest effect, but for a bounce,
+  flip or pop action. A file from iWork '09 or earlier doesn't open.
 
 ### udoc-viewer and udoc-editor
 

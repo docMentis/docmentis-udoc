@@ -137,8 +137,9 @@ a note says so, to its modern Office equivalent.
     saves as `.xlsx` protected by the same password.
 16. A Keynote presentation saves as `.pptx` and a theme as `.potx`, not in its
     own format; a theme's master slides open as its layouts. Its presenter
-    notes and comments open. Its transitions and builds don't play yet, and a
-    movie or a sound shows its poster frame and doesn't play. A presentation
+    notes and comments open. Its transitions and builds play, each as
+    PowerPoint's nearest effect, but for a bounce, flip or pop action; a movie
+    or a sound shows its poster frame and doesn't play. A presentation
     protected by a password opens once its password is given, and saves as
     `.pptx` protected by the same password.
 
