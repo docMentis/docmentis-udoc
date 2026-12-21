@@ -94,7 +94,7 @@ import { commentPopup } from "./components/CommentPopup.js";
 import { formFieldInput } from "./components/FormFieldInput.js";
 import { mediaPlayers } from "./components/MediaPlayer.js";
 import { createBusyModal } from "./components/BusyModal.js";
-import { createLoadingOverlay } from "./components/LoadingOverlay.js";
+import type { LoadingOverlay } from "./components/LoadingOverlay.js";
 import { createLicenseNotice, isRefusal } from "./components/LicenseNotice.js";
 import { createSlideShow } from "./components/SlideShow.js";
 import { hasScreensApi, readScreens, watchScreensPermission } from "./screens.js";
@@ -626,13 +626,15 @@ function quadBounds(quad: SearchQuad): { x0: number; y0: number; x1: number; y1:
  *
  * The chrome was adopted from `docmentis-udoc-viewer` so the two share a look
  * and feel; the slot structure (toolbar / ribbon / body{left, viewport,
- * right}) mirrors `mountViewerShell`.
+ * right}) mirrors `mountViewerShell`. `loadingOverlay` is the one `createAs`
+ * built, up over `root` while the UI started, if it has one.
  */
 export function mountUIShell(
     root: HTMLElement | null,
     client: WorkerClient,
     shellOptions: UIShellOptions,
     extension: UIExtension | null,
+    loadingOverlay: LoadingOverlay,
 ): UIShell {
     // No root: headless. The UI is built and driven as ever, its canvas and its
     // state with it, but mounted nowhere, so nobody sees it or answers it. A
@@ -835,15 +837,8 @@ export function mountUIShell(
 
     // What covers the document area while a document opens: the wordmark and
     // how far the open has got. The body only — the toolbar, ribbon and status
-    // bar show from mount on, and covering them later would flash them. It
-    // carries the brand, so the host's `showLoadingOverlay: false` holds only
-    // under a license; and it drops the wordmark where the license hides the
-    // decal, so `hideAttribution` leaves no mark anywhere.
-    const loadingOverlay = createLoadingOverlay(
-        i18n,
-        () => shellOptions.showLoadingOverlay !== false || client.entitlements?.licensed !== true,
-        () => client.entitlements?.attributionHidden !== true,
-    );
+    // bar show from mount on, and covering them later would flash them. The
+    // one `createAs` put over the container while the UI started, taken over.
     loadingOverlay.mount(bodySlot, store);
 
     // --- mount the chrome ------------------------------------------------

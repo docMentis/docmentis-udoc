@@ -652,6 +652,7 @@ export const de: Messages = {
     "busy.preparingSlide": "Folie {page} von {count} wird vorbereitet…",
 
     // Loading overlay
+    "loading.preparing": "Wird vorbereitet…",
     "loading.opening": "Wird geöffnet…",
     "loading.downloading": "Wird heruntergeladen…",
     "loading.progress": "{loaded} / {total} MB",

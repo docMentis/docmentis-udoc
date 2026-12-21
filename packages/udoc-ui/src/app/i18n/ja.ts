@@ -648,6 +648,7 @@ export const ja: Messages = {
     "busy.preparingSlide": "{count}枚中{page}枚目のスライドを準備中…",
 
     // Loading overlay
+    "loading.preparing": "準備しています…",
     "loading.opening": "開いています…",
     "loading.downloading": "ダウンロード中…",
     "loading.progress": "{loaded} / {total} MB",

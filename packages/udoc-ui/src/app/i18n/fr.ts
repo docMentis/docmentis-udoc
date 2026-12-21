@@ -654,6 +654,7 @@ export const fr: Messages = {
     "busy.preparingSlide": "Préparation de la diapositive {page} sur {count}…",
 
     // Loading overlay
+    "loading.preparing": "Préparation…",
     "loading.opening": "Ouverture…",
     "loading.downloading": "Téléchargement…",
     "loading.progress": "{loaded} / {total} Mo",

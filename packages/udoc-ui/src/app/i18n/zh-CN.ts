@@ -646,6 +646,7 @@ export const zhCN: Messages = {
     "busy.preparingSlide": "正在准备第 {page} 张幻灯片，共 {count} 张…",
 
     // Loading overlay
+    "loading.preparing": "正在准备…",
     "loading.opening": "正在打开…",
     "loading.downloading": "正在下载…",
     "loading.progress": "{loaded} / {total} MB",

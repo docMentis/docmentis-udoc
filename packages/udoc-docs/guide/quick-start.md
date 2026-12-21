@@ -79,6 +79,15 @@ server and point `wasm.baseUrl` at that folder:
 
 <<< @/snippets/quick-start/self-hosted-engine.ts
 
+The binary is much the largest of these, and on a first visit the viewer shows
+its loading overlay while it fetches it. A page that knows it will show a
+document can fetch it sooner, as the page loads, with
+[`preload`](/api/Common/classes/UDocBase#preload), given the same `wasm` option
+as `create`. Every viewer and editor the page creates after that starts without
+fetching it:
+
+<<< @/snippets/quick-start/preload.ts
+
 ## Browser support
 
 Chrome and Edge 91, Firefox 105, and Safari 16.4 (iOS 16.4) or later. The engine

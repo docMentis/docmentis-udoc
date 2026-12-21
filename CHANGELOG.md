@@ -16,6 +16,12 @@ listed once, by package. Its major and minor version are those of the
 - A click on a schedule's selected row, in its table or the Gantt beside it,
   clears the selection, as Escape on the rows does. A click on one row of a
   run still selects that row alone.
+- The loading overlay covers a viewer's or an editor's container while it
+  starts, its bar running over "Preparing…". On a first visit the engine
+  takes longer to load than any document, and nothing showed until it had.
+- `preload()` fetches and compiles the engine as a page loads, ahead of its
+  first viewer or editor, given the `wasm` option they will be created with:
+  `UDocViewer.preload()`, `UDocEditor.preload()`. The page keeps it.
 
 #### Changed
 
@@ -44,6 +50,9 @@ listed once, by package. Its major and minor version are those of the
   beside its table, where a press under either selected rows. Pan drags them
   across and the rows up and down. Zoom zooms the timescale in on a click, out
   with Alt, and fits it to the days a sweep spans.
+- With a license, `showLoadingOverlay: false` and `hideAttribution` hold from
+  the first open on. Where the engine took over 300ms to check the license,
+  that open showed the overlay, wordmark and all.
 
 ### udoc-editor
 
@@ -54,6 +63,14 @@ listed once, by package. Its major and minor version are those of the
   `"edit"`, are unchanged.
 - A schedule opens in Viewing alone, whatever mode is asked for: it has nothing
   yet to edit, so the mode switch doesn't show for it.
+
+### udoc-demo
+
+#### Changed
+
+- A sample opens from its address, which the viewer or the editor
+  downloads, its loading overlay showing how far. The demo used to download
+  it first, with nothing on screen until it had.
 
 ## [0.9.7] - 2026-12-18
 
@@ -542,12 +559,6 @@ Built on `@docmentis/udoc-wasm` 0.9.5.
   Construction, a made-up project, as a Primavera P6 XER and as Microsoft
   Project XML. Its 70 tasks are shown part way through, the foundations
   behind their baseline, with resources, costs, float and custom fields.
-
-#### Changed
-
-- A sample opens from its address, which the viewer or the editor
-  downloads, its loading overlay showing how far. The demo used to download
-  it first, with nothing on screen until it had.
 
 ## [0.9.4] - 2026-12-15
 

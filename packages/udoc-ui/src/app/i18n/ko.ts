@@ -648,6 +648,7 @@ export const ko: Messages = {
     "busy.preparingSlide": "슬라이드 {count}개 중 {page}번째 준비 중…",
 
     // Loading overlay
+    "loading.preparing": "준비 중…",
     "loading.opening": "여는 중…",
     "loading.downloading": "다운로드 중…",
     "loading.progress": "{loaded} / {total} MB",

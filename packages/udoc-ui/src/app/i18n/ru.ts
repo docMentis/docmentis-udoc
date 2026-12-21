@@ -660,6 +660,7 @@ export const ru: Messages = {
     "busy.preparingSlide": "Подготовка слайда {page} из {count}…",
 
     // Loading overlay
+    "loading.preparing": "Подготовка…",
     "loading.opening": "Открытие…",
     "loading.downloading": "Загрузка…",
     "loading.progress": "{loaded} / {total} МБ",

@@ -1288,6 +1288,8 @@ export interface Messages {
     "busy.preparingSlide": string;
 
     // Loading overlay
+    /** Preparing… — while the UI starts, before it opens anything */
+    "loading.preparing": string;
     /** Opening… */
     "loading.opening": string;
     /** Downloading… */

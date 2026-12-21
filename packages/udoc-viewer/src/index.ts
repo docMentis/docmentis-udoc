@@ -31,9 +31,10 @@ export class UDocViewer extends UDocBase {
 
     /**
      * Create a viewer mounted into `container`. Spawns the render worker and
-     * loads the WASM (async), then mounts the UI. Rejects with an
-     * `unsupported` `UDocError` on runtimes without OffscreenCanvas-in-worker
-     * support.
+     * loads the WASM (async), the loading overlay covering the container
+     * meanwhile, then mounts the UI; {@link preload} loads the WASM sooner.
+     * Rejects with an `unsupported` `UDocError` on runtimes without
+     * OffscreenCanvas-in-worker support.
      *
      * With `null` for `container` the viewer is headless: it puts nothing on
      * the page, and you drive it by its calls alone, to render, export, search

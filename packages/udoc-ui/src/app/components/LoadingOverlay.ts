@@ -2,12 +2,18 @@
 // The toolbar, ribbon and status bar stay: they show from mount on, before any
 // open, and covering them once the open has run a while would flash them.
 //
+// Before that, it covers the whole container while the UI starts — the engine
+// fetched and compiled, which on a first visit takes longer than any open — as
+// there is no UI yet to show. The shell takes it over as it mounts, still up,
+// for the open its host starts as `create` resolves.
+//
 // Nothing is drawn for the first {@link SHOW_AFTER_MS}, the legacy viewer's
 // delay: most opens are over by then, and an overlay that flashes for a moment
 // reads worse than none. Past it, the docMentis wordmark and one bar — filling
 // with the bytes read while the size is known, running without a percentage
-// while it isn't, or while the engine opens what was read. One indicator, never
-// a spinner beside a bar.
+// while it isn't, while the engine opens what was read, or while the UI starts,
+// with no size: the engine's would only raise questions. One indicator, never a
+// spinner beside a bar.
 //
 // It carries the brand, so a host hides it (`showLoadingOverlay: false`) only
 // under a license, as the canvas decal is. Where the license hides the decal
@@ -18,8 +24,10 @@
 import { subscribeSelector, shallowEqual } from "../../framework/index.js";
 import type { Store } from "../../framework/index.js";
 import type { Action } from "../actions.js";
-import type { UIState } from "../state.js";
+import type { ThemeMode, UIState } from "../state.js";
 import type { I18n } from "../i18n/index.js";
+import type { LoadingOverlayShows } from "../loading-overlay-shows.js";
+import { uiStyles } from "../styles.js";
 
 /** How long an open runs before the overlay shows — the legacy viewer's delay. */
 const SHOW_AFTER_MS = 300;
@@ -44,14 +52,15 @@ function megabytes(bytes: number, locale: string): string {
     );
 }
 
+/** The loading overlay {@link createLoadingOverlay} builds. */
+export type LoadingOverlay = ReturnType<typeof createLoadingOverlay>;
+
 /**
- * Build the loading overlay. `shown` says whether it may show at all — the
- * host's `showLoadingOverlay`, which only a license may turn off — and
- * `showWordmark` whether it carries the docMentis wordmark, which only a
- * license's hidden attribution takes away. Both are asked each time an open
- * has run long enough.
+ * Build the loading overlay. `shows` says whether it may show at all, and
+ * whether with the docMentis wordmark ({@link loadingOverlayShows}): asked once
+ * it has run long enough, and again each time it moves on while it shows.
  */
-export function createLoadingOverlay(i18n: I18n, shown: () => boolean, showWordmark: () => boolean) {
+export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShows) {
     const el = document.createElement("div");
     el.className = "udoc-loading";
     el.style.display = "none";
@@ -75,6 +84,36 @@ export function createLoadingOverlay(i18n: I18n, shown: () => boolean, showWordm
 
     let showTimer: ReturnType<typeof setTimeout> | null = null;
     let unsubscribe: (() => void) | null = null;
+    /** The root it covers the container from while the UI starts, until the shell takes it over. */
+    let startRoot: HTMLElement | null = null;
+    /** The frame the shell, taking it over, waits for its host's first open until. */
+    let firstOpen: number | null = null;
+
+    /** Show it, or keep it shown, as `shows` says. */
+    function show(): void {
+        const { overlay, wordmark } = shows();
+        if (!overlay) return;
+        logo.style.display = wordmark ? "" : "none";
+        el.style.display = "";
+        el.setAttribute("aria-busy", "true");
+    }
+
+    /** Show it once it has run {@link SHOW_AFTER_MS} — or, showing, keep it as `shows` now says. */
+    function showSoon(): void {
+        if (showTimer !== null) return;
+        if (el.style.display !== "none") return show();
+        showTimer = setTimeout(() => {
+            showTimer = null;
+            show();
+        }, SHOW_AFTER_MS);
+    }
+
+    /** The bar running, with no percentage, over `message`. */
+    function running(message: "loading.preparing" | "loading.downloading" | "loading.opening"): void {
+        fill.classList.add("udoc-loading__fill--running");
+        fill.style.width = "";
+        label.textContent = i18n.t(message);
+    }
 
     function render(slice: LoadingSlice): void {
         if (!slice.loading) {
@@ -84,15 +123,7 @@ export function createLoadingOverlay(i18n: I18n, shown: () => boolean, showWordm
             el.setAttribute("aria-busy", "false");
             return;
         }
-        if (el.style.display === "none" && showTimer === null) {
-            showTimer = setTimeout(() => {
-                showTimer = null;
-                if (!shown()) return;
-                logo.style.display = showWordmark() ? "" : "none";
-                el.style.display = "";
-                el.setAttribute("aria-busy", "true");
-            }, SHOW_AFTER_MS);
-        }
+        showSoon();
         const { progress } = slice;
         if (progress && progress.total > 0) {
             const percent = Math.min(100, Math.round((progress.loaded / progress.total) * 100));
@@ -103,24 +134,56 @@ export function createLoadingOverlay(i18n: I18n, shown: () => boolean, showWordm
                 total: megabytes(progress.total, i18n.locale),
             });
         } else {
-            fill.classList.add("udoc-loading__fill--running");
-            fill.style.width = "";
-            label.textContent = i18n.t(progress ? "loading.downloading" : "loading.opening");
+            running(progress ? "loading.downloading" : "loading.opening");
         }
     }
 
     return {
         el,
-        /** Mount on the UI's body — the panels and the viewport — drawn from `store`. */
+        /**
+         * Cover `container` while the UI starts, before it has a body or a
+         * store, in `theme`: a root of its own, with the UI's styles. The shell
+         * takes it over as it mounts.
+         */
+        start(container: HTMLElement, theme: ThemeMode = "light"): void {
+            const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+            startRoot = document.createElement("div");
+            startRoot.className = dark ? "udoc-ui-root udoc-ui-dark" : "udoc-ui-root";
+            startRoot.style.colorScheme = dark ? "dark" : "light";
+            const style = document.createElement("style");
+            style.textContent = uiStyles;
+            startRoot.append(style, el);
+            container.append(startRoot);
+            running("loading.preparing");
+            showSoon();
+        },
+        /**
+         * Mount on the UI's body — the panels and the viewport — drawn from
+         * `store`. Taken over from {@link start}, it stays as it is until the
+         * next frame, for the open its host starts as `create` resolves: up,
+         * or its delay running, rather than going and coming back.
+         */
         mount(parent: HTMLElement, store: Store<UIState, Action>): void {
+            const started = startRoot !== null;
             parent.append(el);
+            startRoot?.remove();
+            startRoot = null;
             unsubscribe = subscribeSelector(store, selectSlice, render, { equality: shallowEqual });
-            render(selectSlice(store.getState()));
+            if (started && store.getState().status !== "loading") {
+                firstOpen = requestAnimationFrame(() => {
+                    firstOpen = null;
+                    render(selectSlice(store.getState()));
+                });
+            } else {
+                render(selectSlice(store.getState()));
+            }
         },
         destroy(): void {
             if (showTimer !== null) clearTimeout(showTimer);
+            if (firstOpen !== null) cancelAnimationFrame(firstOpen);
             unsubscribe?.();
             el.remove();
+            startRoot?.remove();
         },
     };
 }

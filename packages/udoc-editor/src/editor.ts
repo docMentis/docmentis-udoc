@@ -112,8 +112,10 @@ export class UDocEditor extends UDocBase<UDocEditorEvents> {
 
     /**
      * Create an editor mounted into `container`. Spawns the render worker and loads
-     * the WASM (async), then mounts the UI. Rejects with an `unsupported`
-     * `UDocError` on runtimes without OffscreenCanvas-in-worker support.
+     * the WASM (async), the loading overlay covering the container meanwhile,
+     * then mounts the UI; {@link preload} loads the WASM sooner. Rejects with
+     * an `unsupported` `UDocError` on runtimes without OffscreenCanvas-in-worker
+     * support.
      *
      * With `null` for `container` the editor is headless: it puts nothing on
      * the page, and you drive it by its calls alone, to change, render, export

@@ -646,6 +646,7 @@ export const zhTW: Messages = {
     "busy.preparingSlide": "正在準備第 {page} 張投影片，共 {count} 張…",
 
     // Loading overlay
+    "loading.preparing": "正在準備…",
     "loading.opening": "正在開啟…",
     "loading.downloading": "正在下載…",
     "loading.progress": "{loaded} / {total} MB",

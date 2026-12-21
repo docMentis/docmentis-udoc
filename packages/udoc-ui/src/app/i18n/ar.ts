@@ -666,6 +666,7 @@ export const ar: Messages = {
     "busy.preparingSlide": "جارٍ تحضير الشريحة {page} من {count}…",
 
     // Loading overlay
+    "loading.preparing": "جارٍ التحضير…",
     "loading.opening": "جارٍ الفتح…",
     "loading.downloading": "جارٍ التنزيل…",
     "loading.progress": "{loaded} / {total} ميغابايت",

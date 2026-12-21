@@ -654,6 +654,7 @@ export const ptBR: Messages = {
     "busy.preparingSlide": "Preparando slide {page} de {count}…",
 
     // Loading overlay
+    "loading.preparing": "Preparando…",
     "loading.opening": "Abrindo…",
     "loading.downloading": "Baixando…",
     "loading.progress": "{loaded} / {total} MB",

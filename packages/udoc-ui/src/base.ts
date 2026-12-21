@@ -5,6 +5,9 @@ import type { UIExtension } from "./extension.js";
 import { UDocError } from "@docmentis/udoc-wasm/error";
 import type { ToolContext, ToolDefinition, ToolInput, ToolListOptions, ToolOutput } from "@docmentis/udoc-tools";
 import { mountUIShell } from "./app/shell.js";
+import { createLoadingOverlay } from "./app/components/LoadingOverlay.js";
+import { loadingOverlayShows } from "./app/loading-overlay-shows.js";
+import { createI18n, MESSAGE_PACKS } from "./app/i18n/index.js";
 import type { UIShell } from "./app/shell.js";
 import type { RemoteCheckpointResponse } from "./app/remote.js";
 import type { AnnotationPatch } from "./app/annotation-patch.js";
@@ -147,9 +150,10 @@ export interface UDocOptions {
     showCommentMarkup?: boolean;
     /** Cover the document area while a document opens — the docMentis wordmark,
      *  unless {@link hideAttribution} takes it away, and how far the open has
-     *  got — once it has taken 300ms; the toolbar
-     *  stays as it is. `false` is honored
-     *  only with a license, as the logo is the brand. Default `true`. */
+     *  got — once it has taken 300ms; the toolbar stays as it is. Before that,
+     *  the same covers the container while the UI starts, the engine loading.
+     *  `false` is honored only with a license, as the logo is the brand.
+     *  Default `true`. */
     showLoadingOverlay?: boolean;
     /** The side panel open at start — not one hidden by the options above, or
      *  by its side's. Default `null`, none; {@link UDocBase.openPanel} and
@@ -769,15 +773,27 @@ export async function createAs<T, X extends UIExtension | null>(
     extend: () => X,
     construct: (shell: UIShell, extension: X) => T,
 ): Promise<T> {
-    const client = await WorkerClient.create(options, wrapper, startWorker);
-    const extension = extend();
-    // The deprecated `revisionView` stands in for `revisionDisplay` it names.
-    const shellOptions =
-        options.revisionDisplay === undefined && options.revisionView !== undefined
-            ? { ...options, revisionDisplay: options.revisionView }
-            : options;
-    const shell = mountUIShell(container, client, shellOptions, extension);
-    return construct(shell, extension);
+    // The loading overlay covers the container while the engine starts, which
+    // on a first visit takes longer than any open, and the shell takes it over.
+    let client: WorkerClient | null = null;
+    const loadingOverlay = createLoadingOverlay(createI18n(MESSAGE_PACKS, options.locale, options.translations), () =>
+        loadingOverlayShows(options, client?.entitlements ?? null),
+    );
+    if (container) loadingOverlay.start(container, options.theme);
+    try {
+        client = await WorkerClient.create(options, wrapper, startWorker);
+        const extension = extend();
+        // The deprecated `revisionView` stands in for `revisionDisplay` it names.
+        const shellOptions =
+            options.revisionDisplay === undefined && options.revisionView !== undefined
+                ? { ...options, revisionDisplay: options.revisionView }
+                : options;
+        const shell = mountUIShell(container, client, shellOptions, extension, loadingOverlay);
+        return construct(shell, extension);
+    } catch (error) {
+        loadingOverlay.destroy();
+        throw error;
+    }
 }
 
 /**
@@ -796,6 +812,19 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     readonly #unsubscribes: Array<() => void> = [];
     /** The pages on screen as of the last painted frame. */
     #visiblePages: readonly VisiblePage[] = NO_VISIBLE_PAGES;
+
+    /**
+     * Fetch and compile the engine now, ahead of the first viewer or editor,
+     * so that it starts without waiting for it: call it as the page loads,
+     * with the `wasm` option they will be created with. The engine is kept for
+     * the page's life, and every viewer and editor on the page shares it.
+     * Resolves once it is ready, or once it has failed to load, which `create`
+     * then reports. Does nothing in a browser `create` rejects as
+     * `unsupported`.
+     */
+    static preload(options: Pick<UDocOptions, "wasm"> = {}): Promise<void> {
+        return WorkerClient.preload(options);
+    }
 
     protected constructor(shell: UIShell) {
         this.shell = shell;

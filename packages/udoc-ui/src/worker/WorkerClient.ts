@@ -2759,6 +2759,25 @@ export class WorkerClient {
         this.#releaseEngine?.();
     }
 
+    /**
+     * Fetch and compile the engine now, for clients still to come, and hold it
+     * for the page's life (see engine-module.ts): the first candidate that
+     * compiles. Nothing on a runtime {@link create} refuses. Resolves once it
+     * has compiled, or every candidate has failed, which `create` reports.
+     */
+    static async preload(options: { wasm?: WasmLocateOptions }): Promise<void> {
+        if (!isSupported()) return;
+        for (const candidate of await resolveWasmCandidates(options.wasm)) {
+            const engine = holdEngine(candidate.wasmUrl);
+            try {
+                await engine.module;
+                return;
+            } catch {
+                engine.release();
+            }
+        }
+    }
+
     // --- internals --------------------------------------------------------
 
     /** Start the worker's engine on `module`, the binary of one resolved candidate, compiled (used by `create`). */
