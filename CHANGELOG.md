@@ -18,7 +18,8 @@ listed once, by package. Its major and minor version are those of the
   Numbers' own Excel export makes it, saving as `.xlsx` (a template as
   `.xltx`); and a Keynote presentation (`.key`, a theme `.kth`) as a
   PowerPoint presentation, saving as `.pptx` (a theme as `.potx`). Their
-  tables, charts, comments and presenter notes open. A file protected by a
+  tables, charts, comments and presenter notes open, and a spreadsheet's
+  conditional highlighting and pop-up menus. A file protected by a
   password opens once its password is given, and saves as `.docx`, `.xlsx`
   or `.pptx` protected by the same password. A presentation's transitions
   and builds play, each as PowerPoint's nearest effect, but for a bounce,

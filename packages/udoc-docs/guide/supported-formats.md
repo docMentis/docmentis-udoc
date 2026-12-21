@@ -130,11 +130,13 @@ a note says so, to its modern Office equivalent.
     charts, shapes and pictures stand around its only table, where they stood
     on the canvas, or beside several tables on a sheet of their own. A chart
     keeps the values the file saved and doesn't follow edits to its table yet,
-    and a formula Excel can't express keeps its saved value. A table's
-    categories, conditional highlighting and pop-up menus don't open yet, and a
-    slider, stepper or star rating shows its value, not the control. A
-    spreadsheet protected by a password opens once its password is given, and
-    saves as `.xlsx` protected by the same password.
+    and a formula Excel can't express keeps its saved value. Conditional
+    highlighting opens as conditional formatting, but for a rule counting in
+    quarters, and a pop-up menu as a list of allowed values. A table's
+    categories don't open yet, and a slider, stepper or star rating shows its
+    value, not the control. A spreadsheet protected by a password opens once
+    its password is given, and saves as `.xlsx` protected by the same
+    password.
 16. A Keynote presentation saves as `.pptx` and a theme as `.potx`, not in its
     own format; a theme's master slides open as its layouts. Its presenter
     notes and comments open. Its transitions and builds play, each as
