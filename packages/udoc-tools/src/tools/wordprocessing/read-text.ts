@@ -64,9 +64,7 @@ import { gridOf, type MergeRead } from "../../table.ts";
 import { defineTool } from "../../tool.ts";
 import {
     READ_TEXT_ERRORS,
-    type RangeEnd,
     type ReadTextPath,
-    rangeEnd,
     readTextAt,
     readTextPath,
     type EditTextPath,
@@ -343,21 +341,16 @@ export const wordprocessingReadText = defineTool({
         "style, read_text_properties and read_shape_properties give. Others may be editing as you read, which moves what follows their edit, so an edit quotes " +
         "what it means to change.",
     input: z.strictObject({
-        at: readTextPath
-            .optional()
-            .describe("The path to the text to read. Absent for the body, from its first section."),
+        at: readTextPath.optional().describe("The path to the text to read. Absent for the body."),
         start: pointer
             .optional()
             .describe(
                 "Where to start in it: the read starts with the block it's in. A read's `next`, a match's or a " +
                     "heading's part's `start`. Absent for its start.",
             ),
-        end: rangeEnd
+        end: pointer
             .optional()
-            .describe(
-                "Where to stop: the read ends with the block it's in. Absent for the text's end: in the body, the " +
-                    "last section's.",
-            ),
+            .describe("Where to stop: the read ends with the block it's in. Absent for the text's end."),
         pages: z
             .strictObject({
                 from: z.int().min(1).describe("The first page, counting from 1."),
@@ -372,14 +365,12 @@ export const wordprocessingReadText = defineTool({
             ),
     }),
     output: z.object({
-        texts: z
-            .array(wordText)
-            .describe("Each text read, in order: one, or in the body each section's the read runs through."),
+        texts: z.array(wordText).describe("The text read: one."),
         next: z
             .object({
                 at: readTextPath,
                 start: pointer,
-                end: rangeEnd.optional().describe("The read's `end`, where it had one: `pages` gives one."),
+                end: pointer.optional().describe("The read's `end`, where it had one: `pages` gives one."),
             })
             .optional()
             .describe(
@@ -397,8 +388,8 @@ export const wordprocessingReadText = defineTool({
         const { at, runs, from, to, end } = rangeRead(session, range);
         const [step] = at;
         // The body's text is laid out, and the cells and text boxes in it.
-        const layout = "section" in step ? (range.layout ?? (await laidOut())) : undefined;
-        const reader = new Reader(session, "section" in step, layout);
+        const layout = "body" in step ? (range.layout ?? (await laidOut())) : undefined;
+        const reader = new Reader(session, "body" in step, layout);
         // The fonts the layout stood others in for, where it was read.
         const standIns = layout ? substitutionsOf(session) : {};
         const texts: WordTextRead[] = [];
@@ -411,7 +402,7 @@ export const wordprocessingReadText = defineTool({
             const { laid, fit } = reader.laidAt(run.at);
             const text = (blocks: BlockRead[]): WordTextRead =>
                 fit ? { at: run.at, fit, blocks } : { at: run.at, blocks };
-            // The read starts with the block `start` is in, a later section's with its first.
+            // The read starts with the block `start` is in.
             const opening = first ? placed.findIndex((candidate) => reaches(candidate, from)) : 0;
             const blocks: BlockRead[] = [];
             for (const [i, candidate] of placed.entries()) {
@@ -437,38 +428,24 @@ export const wordprocessingReadText = defineTool({
 });
 
 /**
- * What a read of `range` runs through: the path to the text it starts in, the
- * body's first section's where `range` gives none; each text, the body's
- * sections from that one to the one `end` names; where it starts in the
- * first and ends in the last; and the `end` a later read of the rest takes,
- * its section named. Rejects with a `bad_range` `ToolError` for an `end`
- * naming a section where `at` isn't a section's body, or a range out of its
- * texts or backwards, and as the path does.
+ * What a read of `range` runs through: the path to the text it's in, the
+ * body's where `range` gives none; the text, none where the path reaches no
+ * story; where it starts and ends in it; and the `end` a later read of the
+ * rest takes. Rejects with a `bad_range` `ToolError` for a range out of the
+ * text or backwards, and as the path does.
  */
 export function rangeRead(
     session: WasmSession,
-    range: { at?: ReadTextPath | undefined; start?: PointerGiven | undefined; end?: RangeEnd | undefined },
-): { at: ReadTextPath; runs: Run[]; from: number; to: number | undefined; end: RangeEnd | undefined } {
-    const sections = session.wordprocessing.model.root.sectionIds();
-    const at: ReadTextPath = range.at ?? [{ section: sections[0]! }];
-    // An `end` naming no section is in `at`'s text: in the body, its section's.
-    const [step] = at;
-    const body = at.length === 1 && "section" in step ? step.section : undefined;
-    const last = range.end?.section ?? (range.end ? body : undefined);
-    if (range.end?.section !== undefined && body === undefined) {
-        throw new ToolError(
-            "bad_range",
-            "`end` names a section only where `at` is a section's body, `[{ section }]`: a range of any other " +
-                "text ends in it.",
-        );
-    }
-    const runs = runsOf(session, sections, at, readTextAt(session, at), last);
+    range: { at?: ReadTextPath | undefined; start?: PointerGiven | undefined; end?: PointerGiven | undefined },
+): { at: ReadTextPath; runs: Run[]; from: number; to: number | undefined; end: PointerGiven | undefined } {
+    const at: ReadTextPath = range.at ?? [{ body: true }];
+    const { story, name } = readTextAt(session, at);
+    const runs: Run[] = story ? [{ at, story, name }] : [];
     const from = range.start?.offset ?? 0;
     const to = range.end?.offset;
     checkRange(runs, from, to);
-    // A later read goes on to the same end, its section named, as `at` moves on.
-    const end: RangeEnd | undefined =
-        to === undefined ? undefined : last ? { offset: to, section: last } : { offset: to };
+    // A later read goes on to the same end, as `at` moves on.
+    const end = to === undefined ? undefined : { offset: to };
     return { at, runs, from, to, end };
 }
 
@@ -476,7 +453,7 @@ export function rangeRead(
 interface Range {
     at?: ReadTextPath | undefined;
     start?: PointerGiven | undefined;
-    end?: RangeEnd | undefined;
+    end?: PointerGiven | undefined;
     layout?: BodyLayout | undefined;
 }
 
@@ -505,12 +482,7 @@ function pagesRange(
         throw new ToolError("bad_range", `\`pages\` runs from ${from} back to ${to}: give \`to\` past \`from\`.`);
     const held = layout.pages(from, to);
     if (!held) return undefined;
-    return {
-        at: [{ section: held.start.section }],
-        start: { offset: held.start.offset },
-        end: { offset: held.end.offset, section: held.end.section },
-        layout,
-    };
+    return { at: [{ body: true }], start: { offset: held.start }, end: { offset: held.end }, layout };
 }
 
 /**
@@ -544,40 +516,6 @@ export interface Run {
     readonly at: ReadTextPath;
     readonly story: TextStory;
     readonly name: string;
-}
-
-/**
- * The texts a read of `story`, at `at` and called `name`, runs through: it
- * alone, or in the body every section's from its own to `last`'s, the body's
- * last where that's absent. Rejects with a `bad_range` `ToolError` for a
- * `last` before `at`'s section, and `no_section` for one there isn't.
- */
-function runsOf(
-    session: WasmSession,
-    sections: readonly string[],
-    at: ReadTextPath,
-    { story, name }: { story: TextStory | undefined; name: string },
-    last: string | undefined,
-): Run[] {
-    const [first] = at;
-    const body = at.length === 1 && "section" in first;
-    if (!story) return [];
-    if (!body) return [{ at, story, name }];
-    const from = sections.indexOf(first.section);
-    const to = last === undefined ? sections.length - 1 : sections.indexOf(last);
-    if (to < 0) {
-        throw new ToolError("no_section", `The document has no section with the id ${last}: get_structure gives them.`);
-    }
-    if (to < from) {
-        throw new ToolError(
-            "bad_range",
-            `\`end\`'s section ${last} comes before \`at\`'s, ${first.section}: a range runs on to a later one.`,
-        );
-    }
-    return sections.slice(from, to + 1).flatMap((section): Run[] => {
-        const text = section === first.section ? story : session.wordprocessing.model.root.section(section).story();
-        return text ? [{ at: [{ section }], story: text, name: `section ${section}'s text` }] : [];
-    });
 }
 
 /**
@@ -685,7 +623,7 @@ export function wordShapesAreas(
     at: EditTextPath,
     ids: readonly string[],
 ): ShapeArea[] | undefined {
-    if (at.length > 1 || !("section" in at[0])) return undefined;
+    if (at.length > 1 || !("body" in at[0])) return undefined;
     const { story } = editTextAt(session, at);
     const reader = readerAt(session, at);
     return ids.map((id) => {
@@ -708,7 +646,7 @@ export function wordDrawingsRead(session: WasmSession, at: ReadTextPath, ids: re
 
 /** A reader of the text `at` reaches, with the body's layout where it's the body's or in it. */
 function readerAt(session: WasmSession, at: ReadTextPath): Reader {
-    const body = "section" in at[0];
+    const body = "body" in at[0];
     return new Reader(session, body, body ? new BodyLayout(session) : undefined);
 }
 
@@ -767,10 +705,7 @@ class Reader {
             const { table } = block.table;
             // The body's own tables are where the layout finds one by its slot.
             const [step] = at;
-            const pieces =
-                at.length === 1 && laid && "section" in step
-                    ? this.#layout?.table(step.section, start.offset)
-                    : undefined;
+            const pieces = at.length === 1 && laid && "body" in step ? this.#layout?.table(start.offset) : undefined;
             const cells = cellsRead(table, table.id, at, (cell, path, ref) =>
                 this.properties(cell, path, pieces && cellLaid(pieces, ref)),
             );
@@ -805,28 +740,26 @@ class Reader {
 
     /**
      * How the text `at` reaches is laid out, and how it fits its box where
-     * it's a text box's: a section's body, a cell of a table in it or a text
+     * it's a text box's: the body's, a cell of a table in it or a text
      * box in it, as the body's layout lays them out. Nothing for other text:
      * a header's, a footer's, a note's, or one deeper in.
      */
     laidAt(at: ReadTextPath): { laid?: LaidOutText<number>; fit?: Fit } {
         const [first, step, ...deeper] = at;
-        if (!this.#layout || !("section" in first) || deeper.length > 0) return {};
-        const { section } = first;
-        if (step === undefined) return { laid: this.#layout.text(section) };
-        const story = this.#session.wordprocessing.model.root.section(section).story();
-        if (!story) return {};
+        if (!this.#layout || !("body" in first) || deeper.length > 0) return {};
+        if (step === undefined) return { laid: this.#layout.text() };
+        const story = this.#session.wordprocessing.model.root.body();
         if ("table" in step) {
             const placed = blocksOf(story).find(({ block }) => "table" in block && block.table.table.id === step.table);
             if (!placed || !("table" in placed.block)) return {};
             const grid = gridOf(placed.block.table.table, "", "");
             const [row, column] = [grid.rows[step.row - 1], grid.columns[step.column - 1]];
             if (!row || column === undefined) return {};
-            const pieces = this.#layout.table(section, placed.start.offset);
+            const pieces = this.#layout.table(placed.start.offset);
             return { laid: cellLaid(pieces, { row: row.id, column }) };
         }
         const slot = this.#slotsOf(story).get(step.drawing);
-        const drawing = slot !== undefined ? this.#layout.drawing(section, slot) : undefined;
+        const drawing = slot !== undefined ? this.#layout.drawing(slot) : undefined;
         const body = drawing?.shapes.textBody(step.shape);
         const fit = fitOf(body);
         return body && drawing ? { laid: boxLaid(drawing, step.shape, body), ...(fit ? { fit } : {}) } : {};
@@ -837,10 +770,10 @@ class Reader {
         const { block, start, end } = placed;
         const [step] = at;
         // The body's own blocks are where the layout finds a drawing or a table by its slot.
-        const section = at.length === 1 && "section" in step && laid ? step.section : undefined;
+        const inBody = at.length === 1 && "body" in step && laid !== undefined;
         if ("table" in block) {
             const { table } = block.table;
-            const pieces = section !== undefined ? this.#layout?.table(section, start.offset) : undefined;
+            const pieces = inBody ? this.#layout?.table(start.offset) : undefined;
             const cells = cellsRead(table, table.id, at, (cell, path, ref) =>
                 this.text(cell, path, pieces && cellLaid(pieces, ref)),
             );
@@ -865,8 +798,8 @@ class Reader {
         // The number the document gives, which a tracked change doesn't double, as the layout does.
         const number = this.#numbers?.get(placeKey({ story: story.id, offset: start.offset }));
         const drawings = drawingsIn(paragraph.spans).map((drawing) => {
-            const slot = section !== undefined ? this.#slotsOf(story).get(drawing.id) : undefined;
-            return this.#drawing(drawing, at, slot !== undefined ? this.#layout?.drawing(section!, slot) : undefined);
+            const slot = inBody ? this.#slotsOf(story).get(drawing.id) : undefined;
+            return this.#drawing(drawing, at, slot !== undefined ? this.#layout?.drawing(slot) : undefined);
         });
         // A note's own references, which it can't have, are left out.
         const noted = "footnote" in step || "endnote" in step ? [] : this.#notes(notes);
@@ -889,8 +822,7 @@ class Reader {
         const drawing = drawingsOf(story).find((placed) => placed.drawing.id === id);
         if (!drawing) return undefined;
         const [step] = at;
-        const section = at.length === 1 && "section" in step ? step.section : undefined;
-        const laid = section !== undefined ? this.#layout?.drawing(section, drawing.offset) : undefined;
+        const laid = at.length === 1 && "body" in step ? this.#layout?.drawing(drawing.offset) : undefined;
         return this.#drawing(drawing.drawing, at, laid);
     }
 
@@ -905,8 +837,7 @@ class Reader {
         if (!found) return undefined;
         const { placed, node, whole } = found;
         const [first] = at;
-        const laid =
-            at.length === 1 && "section" in first ? this.#layout?.drawing(first.section, placed.offset) : undefined;
+        const laid = at.length === 1 && "body" in first ? this.#layout?.drawing(placed.offset) : undefined;
         return {
             ...shapePropertiesOf(node, laid?.shapes, this.#reading.colors),
             id,
@@ -923,10 +854,7 @@ class Reader {
         const found = drawnShapeIn(story, id);
         if (!found) return undefined;
         const [first] = at;
-        const laid =
-            at.length === 1 && "section" in first
-                ? this.#layout?.drawing(first.section, found.placed.offset)
-                : undefined;
+        const laid = at.length === 1 && "body" in first ? this.#layout?.drawing(found.placed.offset) : undefined;
         const shape = shapeIdOf(found.node);
         const [placement, ink] = [laid?.shapes.placement(shape), laid?.shapes.ink(shape)];
         return laid && placement && ink ? { id, n: laid.page, rect: lifted(ink, placement[1]) } : { id };

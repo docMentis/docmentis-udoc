@@ -3,14 +3,14 @@ import * as z from "zod";
 
 import { range, rangeIn } from "../../address.ts";
 import { execute } from "../../edit.ts";
-import { sectionStep, tableInText } from "../../steps.ts";
+import { bodyStep, tableInText } from "../../steps.ts";
 import { blocksOf } from "../../text.ts";
 import { WORD_TRACKING } from "../../track.ts";
 import type { TableInserting } from "../drawing/table/insert-table.ts";
 import { type NewTable, newTable } from "../drawing/table/new-table.ts";
 import { type OfficeTable, minting } from "../drawing/table/office.ts";
 import { RANGE_ERRORS, rangeGivenIn } from "../drawing/text/office.ts";
-import { DELETING_TABLE, EDIT_TEXT_ERRORS, editTextAt, editTextPath } from "./address.ts";
+import { DELETING_TABLE, EDIT_TEXT_ERRORS, editTextAt, editTextPath, sectionAt } from "./address.ts";
 import { type DrawnShapeRead, type WordTableRead, drawnShape, wordTable, wordTableRead } from "./read-text.ts";
 import { textWidth } from "./room.ts";
 import { wordprocessingText } from "./text.ts";
@@ -55,24 +55,22 @@ export const wordprocessingTable = {
     typeof WORD_TRACKING
 >;
 
-/** Where a new table goes in a Word document: a place in a section's body, as insert_text takes one. */
+/** Where a new table goes in a Word document: a place in the body, as insert_text takes one. */
 const place = {
-    at: z
-        .tuple([sectionStep])
-        .describe("Where it goes: `[{ section }]`, a section's body, by the id read_text and get_structure give."),
+    at: z.tuple([bodyStep]).describe("Where it goes: `[{ body: true }]`, the body."),
     ...range,
     before: z.boolean().default(false).describe("At the start of the text meant, rather than at its end."),
 };
 
 /**
- * How a Word document puts a new table in a section's body: the table its
+ * How a Word document puts a new table in the body: the table its
  * Insert Table makes, at a place in the text, splitting the paragraph there
  * as Insert Table does.
  */
 export const wordprocessingTableInserting = {
     place,
     where:
-        "into a section's body, as Word's Insert Table puts one: at the end of the text meant, or at its start with " +
+        "into the body, as Word's Insert Table puts one: at the end of the text meant, or at its start with " +
         "`before`; at the end of the body where none is meant. At the start of a paragraph or a table it goes " +
         "before it; anywhere else the paragraph splits there, the table between its halves. Its columns share the " +
         "text's width alike, in the document's Table Grid style, or a single line on every edge where it has none, " +
@@ -82,13 +80,13 @@ export const wordprocessingTableInserting = {
         columns: 63,
         said: "At most 63 columns, as Word allows, and 1000 rows a call: insert_table_rows inserts more.",
     },
-    errors: ["no_section", ...RANGE_ERRORS],
+    errors: RANGE_ERRORS,
     insert: (session, input, rows, columns, revision) => {
-        const [{ section }] = input.at;
-        const at = editTextAt(session, [{ section }]);
+        const at = editTextAt(session, [{ body: true }]);
         const story = at.story!;
         const found = rangeIn(story, at.name, rangeGivenIn(input));
         const there = input.before ? found.start : found.end;
+        const section = sectionAt(session, there.offset);
         const table = newTable(insertTable(session, section, rows, columns), minting(session));
         // As Insert Table: at a block's start the table goes before it, and
         // elsewhere the paragraph splits, its first half keeping a mark.
@@ -100,9 +98,9 @@ export const wordprocessingTableInserting = {
             at.edit({ replaceText: { range: { start: there, end: there }, fragment: { blocks } } }),
             revision,
         );
-        return { at: [{ section }], table: table.id };
+        return { at: [{ body: true }], table: table.id };
     },
-} as const satisfies TableInserting<typeof place, "no_section" | (typeof RANGE_ERRORS)[number], typeof address>;
+} as const satisfies TableInserting<typeof place, (typeof RANGE_ERRORS)[number], typeof address>;
 
 /** An empty paragraph, ending in a mark of its own or open, as a fragment splitting a paragraph brings either side. */
 function paragraph(marked: boolean): TextBlock {
@@ -119,12 +117,12 @@ function paragraph(marked: boolean): TextBlock {
 const TABLE_GRID = "TableGrid";
 
 /**
- * The table Word's Insert Table makes in `section`'s body: its columns
+ * The table Word's Insert Table makes in section `section`, counting from 0: its columns
  * sharing the text's width alike, each cell as wide as its column, in Table
  * Grid or, where the document has no such style, its rule, a single half
  * point line, on every edge; the header row, first column and banded rows on.
  */
-function insertTable(session: WasmSession, section: string, rows: number, columns: number): NewTable {
+function insertTable(session: WasmSession, section: number, rows: number, columns: number): NewTable {
     const width = textWidth(session, section) / columns;
     const grid = session.wordprocessing.model.styles.dump().table.some(({ id }) => id === TABLE_GRID);
     const rule = (): TableBorder => ({

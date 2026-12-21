@@ -55,9 +55,9 @@ function coded(kind: TextComplexFieldKind, instruction: string) {
 const address = { at: editTextPath };
 
 /**
- * How a Word document names its texts for the text tools: a section's body, a
+ * How a Word document names its texts for the text tools: the body's, a
  * header's or a footer's text, a table cell's in it, or a shape's in a drawing
- * in it, and so on, a level a step. A section's body is too much to replace or
+ * in it, and so on, a level a step. The body's text is too much to replace or
  * delete whole, and its paragraphs have styles.
  */
 export const wordprocessingText = {
@@ -80,7 +80,7 @@ export const wordprocessingText = {
     unlaid:
         "the tools find the body's text laid out, its table cells' and its text boxes', no deeper, and a text box's " +
         "only where the layout places it. render_pages renders the pages whole.",
-    whole: ({ at }) => at.length > 1 || !("section" in at[0]),
+    whole: ({ at }) => at.length > 1 || !("body" in at[0]),
     style: paragraphStyle,
     fields: {
         page: { said: "the number of the page it's on, Word's PAGE", spans: coded("page", " PAGE ") },

@@ -161,10 +161,10 @@ function hitTarget(hit: UDocHit): Pick<LinkAnnotation, "action" | "destination">
     return action ? { action, destination: null } : null;
 }
 
-/** What a word-processing hit picked in its flow's story, whichever flow — a
- *  section's body, or a header / footer band — the point landed in. */
+/** What a word-processing hit picked in its flow's story, whichever flow — the
+ *  body, or a header / footer band — the point landed in. */
 function flowTextHit(hit: WordprocessingHit): TextHit {
-    return "section" in hit ? hit.section.text : "header" in hit ? hit.header.text : hit.footer.text;
+    return "body" in hit ? hit.body.text : "header" in hit ? hit.header.text : hit.footer.text;
 }
 
 /** Whether a story's hit ends on a caret — walked down the path it reports,

@@ -75,7 +75,7 @@ const FORMATS = {
     wordprocessing: {
         format: "docx",
         strategy: "delta",
-        edits: [(s, ids) => typeAt(s, ids, 40, "CCC"), (s, ids) => typeAt(s, ids, 80, "DDD")],
+        edits: [(s) => typeAt(s, 40, "CCC"), (s) => typeAt(s, 80, "DDD")],
         shown: (entries) => (holding(entries, "CCC") > 0 ? 1 : 0) + (holding(entries, "DDD") > 0 ? 1 : 0),
     },
     spreadsheet: {
@@ -94,11 +94,10 @@ const createSlide = (s) =>
     run(s, "createSlide", { presentation: { editSlide: { command: { createSlide: { index: 0 } } } } });
 const insertSheet = (s, name) =>
     run(s, "createWorksheet", { spreadsheet: { editWorkbook: { command: { createWorksheet: { index: 0, name } } } } });
-const typeAt = (s, { story }, at, text) =>
+const typeAt = (s, at, text) =>
     run(s, "typing", {
         wordprocessing: {
-            editSectionText: {
-                story,
+            editBodyText: {
                 command: {
                     replaceText: {
                         range: { start: { offset: at }, end: { offset: at } },

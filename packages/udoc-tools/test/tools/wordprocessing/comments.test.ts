@@ -1,9 +1,9 @@
 /**
  * The comment tools in a Word document: `list_comments` lists threads in the
- * order of the text they're on, through the sections and the tables' cells,
+ * order of the text they're on, through the body and the tables' cells,
  * each with its replies, the text it's on quoted with its address, resolved
- * ones left out unless asked for; `insert_comment` opens a thread on text in a
- * section, a cell or a text box, signed with the agent's name;
+ * ones left out unless asked for; `insert_comment` opens a thread on text in
+ * the body, a cell or a text box, signed with the agent's name;
  * `insert_comment_reply` and `set_comment_status` act on a reply's thread;
  * `delete_comments` refuses ids the document hasn't; and, live, threads added
  * to the demo's sample document, on a paragraph's words and a cell's,
@@ -18,7 +18,7 @@ import { callTool } from "../../../src/call.ts";
 import type { ToolOutput } from "../../../src/catalog.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, documentSession, executing, firstSection, paragraph, story } from "../../model.ts";
+import { VERSION, bodyRead, documentSession, executing, paragraph, sectionBreak, story } from "../../model.ts";
 
 /** The threads Word's `list_comments` lists, by their text, as presentations' aren't by slide nor workbooks' by sheet. */
 type Threads = Exclude<ToolOutput<"list_comments">["threads"][number], { n: number } | { sheet: string }>[];
@@ -46,22 +46,20 @@ const COMMENTS = [
 ];
 
 /**
- * A stand-in Word document with `COMMENTS`. Section `section0` holds `Launch
- * in 2021`, `2021` commented on, from 11 to 15 between the marks; a table at
- * 17 whose one cell's `Cell` is commented on; and `End`. Section `section1`
- * holds `Second`, commented on.
+ * A stand-in Word document with `COMMENTS`. Its body holds `Launch in 2021`,
+ * `2021` commented on, from 11 to 15 between the marks; a table at 17 whose
+ * one cell's `Cell` is commented on; `End`, ending a section; and `Second`,
+ * commented on, from 23 to 29.
  */
 function document() {
     const cell = { id: "table", columns: [{ id: "c0" }], rows: [{ regular: { id: "r0", cells: [] as unknown[] } }] };
     cell.rows[0]!.regular.cells.push({ regular: { body: { content: { story: story(marked("onCell", "Cell")) } } } });
     const session = documentSession(
         [
-            [
-                paragraph([{ regular: { text: "Launch in " } }, ...marked("onYear", "2021")] as TextSpan[]),
-                { table: { table: cell } } as unknown as TextBlock,
-                paragraph("End"),
-            ],
-            [paragraph(marked("onSecond", "Second"))],
+            paragraph([{ regular: { text: "Launch in " } }, ...marked("onYear", "2021")] as TextSpan[]),
+            { table: { table: cell } } as unknown as TextBlock,
+            sectionBreak("End"),
+            paragraph(marked("onSecond", "Second")),
         ],
         [],
         COMMENTS,
@@ -96,7 +94,7 @@ test("threads are listed in the order of their text, with replies, quote and add
     });
     const onYear = {
         ...said("onYear", "Was it 2021?", "2026-12-07T10:00:00Z"),
-        at: [{ section: "section0" }],
+        at: [{ body: true }],
         start: { offset: 11 },
         end: { offset: 15 },
         quote: "2021",
@@ -104,9 +102,9 @@ test("threads are listed in the order of their text, with replies, quote and add
     };
     const onSecond = {
         ...said("onSecond", "Earlier, but later in the text", "2026-12-07T09:00:00Z"),
-        at: [{ section: "section1" }],
-        start: { offset: 1 },
-        end: { offset: 7 },
+        at: [{ body: true }],
+        start: { offset: 23 },
+        end: { offset: 29 },
         quote: "Second",
         replies: [],
     };
@@ -118,7 +116,7 @@ test("threads are listed in the order of their text, with replies, quote and add
     const onCell = {
         ...said("onCell", "Cell?"),
         resolved: true,
-        at: [{ section: "section0" }, { table: "table", row: 1, column: 1 }],
+        at: [{ body: true }, { table: "table", row: 1, column: 1 }],
         start: { offset: 1 },
         end: { offset: 5 },
         quote: "Cell",
@@ -130,18 +128,18 @@ test("threads are listed in the order of their text, with replies, quote and add
     });
 });
 
-test("a comment goes on text in a section, by its range or its quote, or a cell's, signed by the agent", async () => {
+test("a comment goes on text in the body, by its range or its quote, or a cell's, signed by the agent", async () => {
     const { session, commands } = document();
     const added = [
-        await callTool(session, "insert_comment", { at: [{ section: "section0" }], quote: "Launch", text: "Hi" }),
+        await callTool(session, "insert_comment", { at: [{ body: true }], quote: "Launch", text: "Hi" }),
         await callTool(
             session,
             "insert_comment",
-            { at: [{ section: "section0" }], start: { offset: 0 }, end: { offset: 6 }, text: "a <b>\nc" },
+            { at: [{ body: true }], start: { offset: 0 }, end: { offset: 6 }, text: "a <b>\nc" },
             { agentName: "Claude" },
         ),
         await callTool(session, "insert_comment", {
-            at: [{ section: "section0" }, { table: "table", row: 1, column: 1 }],
+            at: [{ body: true }, { table: "table", row: 1, column: 1 }],
             text: "All",
         }),
     ];
@@ -160,8 +158,8 @@ test("a comment goes on text in a section, by its range or its quote, or a cell'
             return [insertComment.story, insertComment.range, insertComment.comment.author, insertComment.comment.body];
         }),
         [
-            ["section0-story", launch, { name: "AI" }, xhtml("<p>Hi</p>")],
-            ["section0-story", launch, { name: "Claude" }, xhtml("<p>a &lt;b&gt;</p><p>c</p>")],
+            ["body", launch, { name: "AI" }, xhtml("<p>Hi</p>")],
+            ["body", launch, { name: "Claude" }, xhtml("<p>a &lt;b&gt;</p><p>c</p>")],
             // A cell's text all, its comment's marks among it.
             ["story", { start: { offset: 0 }, end: { offset: 6 } }, { name: "AI" }, xhtml("<p>All</p>")],
         ],
@@ -212,19 +210,14 @@ test("what isn't there is refused before anything is edited", async () => {
         });
     };
     await refused(
-        callTool(session, "insert_comment", { at: [{ section: "section0" }], text: "?" }),
+        callTool(session, "insert_comment", { at: [{ body: true }], text: "?" }),
         "bad_range",
         /^Give the `start` and `end` of the text it's on, or its `quote`/u,
     );
     await refused(
-        callTool(session, "insert_comment", { at: [{ section: "section0" }], quote: "2022", text: "?" }),
+        callTool(session, "insert_comment", { at: [{ body: true }], quote: "2022", text: "?" }),
         "no_match",
-        /^Section section0's text doesn't say `2022`/u,
-    );
-    await refused(
-        callTool(session, "insert_comment", { at: [{ section: "x" }], quote: "a", text: "?" }),
-        "no_section",
-        /id x/u,
+        /^The body's text doesn't say `2022`/u,
     );
     await refused(
         callTool(session, "insert_comment_reply", { comment: "x", text: "?" }),
@@ -242,18 +235,18 @@ test("what isn't there is refused before anything is edited", async () => {
 
 test("live: threads on words and on a cell added, answered, resolved and deleted, then undone", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const { section, blocks } = await firstSection(session);
+        const { blocks } = await bodyRead(session);
         const paragraph = blocks.find(({ text }) => text?.startsWith("The Artemis program represents"))!;
         const grid = blocks.find(({ kind }) => kind === "table")!;
         const claude = { agentName: "Claude" };
         const onWords = await callTool(
             session,
             "insert_comment",
-            { at: [{ section }], start: paragraph.start, end: paragraph.end, quote: "return humans", text: "Crew?" },
+            { at: [{ body: true }], start: paragraph.start, end: paragraph.end, quote: "return humans", text: "Crew?" },
             claude,
         );
         const onCell = await callTool(session, "insert_comment", {
-            at: [{ section }, { table: grid.table!, row: 3, column: 1 }],
+            at: [{ body: true }, { table: grid.table!, row: 3, column: 1 }],
             text: "Date?",
         });
         const reply = await callTool(session, "insert_comment_reply", { comment: onWords.id, text: "Yes" });
@@ -303,7 +296,7 @@ test("live: threads on words and on a cell added, answered, resolved and deleted
             [onCell.id],
         );
         // The comment's marks don't change what the text reads.
-        const read = (await firstSection(session)).blocks;
+        const read = (await bodyRead(session)).blocks;
         assert.equal(read.find(({ start }) => start.offset === paragraph.start.offset)?.text, paragraph.text);
 
         assert.deepEqual(await callTool(session, "delete_comments", { comments: [onWords.id, onCell.id] }), {
@@ -316,34 +309,11 @@ test("live: threads on words and on a cell added, answered, resolved and deleted
     });
 });
 
-test("live: a comment between two places in the body, in document order, then undone", live, async () => {
-    await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const { section, blocks } = await firstSection(session);
-        const paragraph = blocks.find(({ text }) => text?.startsWith("The Artemis program represents"))!;
-        const start = { section, offset: paragraph.start.offset };
-        const end = { section, offset: paragraph.start.offset + 11 };
-        const between = (input: object) => callTool(session, "insert_comment_between", input as never);
-        await assert.rejects(
-            between({ start: end, end: start, text: "x" }),
-            (error: unknown) => error instanceof ToolError && error.code === "bad_range",
-        );
-        await assert.rejects(
-            between({ start, end: { section: "nowhere", offset: 0 }, text: "x" }),
-            (error: unknown) => error instanceof ToolError && error.code === "no_section",
-        );
-        const { id } = await between({ start, end, text: "Which program?" });
-        const [thread] = (await callTool(session, "list_comments", {})).threads as Threads;
-        assert.deepEqual([thread?.id, thread?.text, thread?.quote], [id, "Which program?", "The Artemis"]);
-        await callTool(session, "undo", {});
-        assert.deepEqual((await callTool(session, "list_comments", {})).threads, []);
-    });
-});
-
 test("live: a comment taken off its text, put on other text, and by its two ends, then undone", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const { section, blocks } = await firstSection(session);
+        const { blocks } = await bodyRead(session);
         const paragraph = blocks.find(({ text }) => text?.startsWith("The Artemis program represents"))!;
-        const at: [{ section: string }] = [{ section }];
+        const at: [{ body: true }] = [{ body: true }];
         const { id } = await callTool(session, "insert_comment", {
             at,
             start: paragraph.start,

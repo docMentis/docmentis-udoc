@@ -13,9 +13,9 @@ import { test } from "node:test";
 import type { Affine, Rect, TextBlock, TextSpan } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
-import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
+import type { BodyTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { live, withSample } from "../../live.ts";
-import { type Rendered, VERSION, documentSession, firstSection, paragraph, shape } from "../../model.ts";
+import { type Rendered, VERSION, documentSession, bodyRead, paragraph, shape } from "../../model.ts";
 
 /** The transform that moves a space `x` across and `y` down. */
 const move = (x: number, y: number): Affine => ({
@@ -34,17 +34,20 @@ const rect = (x0: number, y0: number, x1: number, y1: number): Rect => ({ x0, y0
 const image = (n: number) =>
     ({ type: "image", mimeType: "image/png", data: btoa(String.fromCharCode(n - 1)) }) as const;
 
-const at = [{ section: "section0" }] as SectionTextPath;
+const at = [{ body: true }] as BodyTextPath;
 
 test("the body renders a page at a time, cropped to its paragraphs' lines, 10 pages a call, then where to go on", async () => {
     const rendered: Rendered[] = [];
     // Twelve pages of a paragraph each, `ab` and its end: page k holds offsets 3k to 3k + 3, at the margin's corner.
-    const session = documentSession([Array.from({ length: 12 }, () => paragraph("ab"))], [], [], {
-        pages: Array.from({ length: 12 }, (_, k) => [
-            { section: "section0", start: 3 * k, end: 3 * k + 3, transform: move(72, 72) },
-        ]),
-        rendered,
-    });
+    const session = documentSession(
+        Array.from({ length: 12 }, () => paragraph("ab")),
+        [],
+        [],
+        {
+            pages: Array.from({ length: 12 }, (_, k) => [{ start: 3 * k, end: 3 * k + 3, transform: move(72, 72) }]),
+            rendered,
+        },
+    );
     // Each page's one line, a point square at (72, 72), and 12 points around it.
     const page = (n: number) => ({ n, rect: { x: 60, y: 60, width: 25, height: 25 }, scale: 8, image: image(n) });
     const first = await callTool(session, "render_text", { at });
@@ -74,11 +77,10 @@ test("a drawing is cropped to what it paints where it stands on its page; one pl
             spans: [drawing("box", shape("t", "Text Box 1", { text: ["Box text"] })), drawing("pic", picture)],
         },
     } as unknown as TextBlock;
-    const session = documentSession([[drawn]], [], [], {
+    const session = documentSession([drawn], [], [], {
         pages: [
             [
                 {
-                    section: "section0",
                     start: 0,
                     end: 10,
                     transform: move(72, 72),
@@ -105,7 +107,7 @@ test("a drawing is cropped to what it paints where it stands on its page; one pl
     });
     assert.deepEqual(rendered, [[0, 8, rect(158, 158, 236, 206)]]);
     // The picture holds no text; the text box's text, in a drawing the layout places nowhere, has no lines to show.
-    const unplaced = documentSession([[drawn]], [], [], { pages: [[{ section: "section0", start: 0, end: 10 }]] });
+    const unplaced = documentSession([drawn], [], [], { pages: [[{ start: 0, end: 10 }]] });
     await assert.rejects(callTool(unplaced, "render_text", { at: [...at, { drawing: "box", shape: "t" }] }), {
         code: "not_laid_out",
         message: /^Shape t's text isn't laid out: the tools find the body's text laid out/u,
@@ -114,8 +116,8 @@ test("a drawing is cropped to what it paints where it stands on its page; one pl
 
 test("live: a heading, a table, a cell and the pictures, each as it shows on its page", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const { section, blocks } = await firstSection(session);
-        const sectionAt = [{ section }] as SectionTextPath;
+        const { blocks } = await bodyRead(session);
+        const sectionAt = [{ body: true }] as BodyTextPath;
         const table = blocks.find((block) => block.kind === "table")!;
         const heading = blocks.find((block) => block.kind === "paragraph" && block.text)!;
         for (const block of [heading, table]) {
@@ -138,7 +140,7 @@ test("live: a heading, a table, a cell and the pictures, each as it shows on its
             start: table.start,
             end: table.end,
         });
-        const cell = await callTool(session, "render_text", { at: table.cells![2]![2]!.at as SectionTextPath });
+        const cell = await callTool(session, "render_text", { at: table.cells![2]![2]!.at as BodyTextPath });
         assert.ok("pages" in tableShown && "pages" in cell);
         const [whole, part] = [tableShown.pages[0]!.rect, cell.pages[0]!.rect];
         assert.ok(part.x >= whole.x && part.y >= whole.y && part.x + part.width <= whole.x + whole.width);

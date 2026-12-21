@@ -139,7 +139,7 @@ const PARTS = {
                 await sleep(200);
                 await tab.page.mouse.dblclick(490, y, { delay: 40 });
                 await sleep(700);
-                const { text } = (await person(document))?.selected?.documentText ?? {};
+                const { text } = (await person(document))?.selected?.bodyText?.selection?.range ?? {};
                 if (text) return text;
             }
             return undefined;

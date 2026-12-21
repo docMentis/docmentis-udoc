@@ -15,7 +15,7 @@ import { controlRangesIn, readUnits } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 import { recording, trackAsked, trackedBy, WORD_TRACKING } from "../../track.ts";
 import { RANGE_ERRORS, rangeGivenIn } from "../drawing/text/office.ts";
-import { SECTION_TEXT_ERRORS, type SectionTextPath, sectionTextAt, sectionTextPath, textsIn } from "./address.ts";
+import { BODY_TEXT_ERRORS, type BodyTextPath, bodyTextAt, bodyTextPath, textsInBody } from "./address.ts";
 
 const LOCKS = ["unlocked", "controlLocked", "contentLocked", "both"] as const satisfies readonly ContentControlLock[];
 
@@ -39,7 +39,7 @@ const controlListed = z.object({
     level: z
         .enum(["block", "span"])
         .describe("Whether it holds whole paragraphs and tables, `block`, or text within a paragraph, `span`."),
-    at: sectionTextPath.describe("The path to the text it's in, as the editing tools take it."),
+    at: bodyTextPath.describe("The path to the text it's in, as the editing tools take it."),
     start: pointer.describe("Where what it holds starts."),
     end: pointer.describe("Where it ends."),
     quote: z.string().describe("The text it holds."),
@@ -49,30 +49,25 @@ type ControlListed = z.output<typeof controlListed>;
 
 /** Every content control in the document's body texts, in the order of their text. */
 function controlsOf(session: WasmSession): (ControlListed & { story: TextStory })[] {
-    const { model } = session.wordprocessing;
     const listed: (ControlListed & { story: TextStory })[] = [];
-    for (const section of model.root.sectionIds()) {
-        const body = model.root.section(section).story();
-        if (!body) continue;
-        for (const { at, story } of textsIn(body, [{ section }])) {
-            const ranges = controlRangesIn(story);
-            if (ranges.size === 0) continue;
-            const units = readUnits(story);
-            for (const { control, start, end, level } of ranges.values()) {
-                listed.push({
-                    id: control.id,
-                    kind: kindName(control.kind),
-                    ...(control.alias !== undefined ? { title: control.alias } : {}),
-                    ...(control.tag !== undefined ? { tag: control.tag } : {}),
-                    ...(control.lock !== undefined && control.lock !== "unlocked" ? { lock: control.lock } : {}),
-                    level,
-                    at,
-                    start: { offset: start },
-                    end: { offset: end },
-                    quote: units.slice(start, end).join(""),
-                    story,
-                });
-            }
+    for (const { at, story } of textsInBody(session)) {
+        const ranges = controlRangesIn(story);
+        if (ranges.size === 0) continue;
+        const units = readUnits(story);
+        for (const { control, start, end, level } of ranges.values()) {
+            listed.push({
+                id: control.id,
+                kind: kindName(control.kind),
+                ...(control.alias !== undefined ? { title: control.alias } : {}),
+                ...(control.tag !== undefined ? { tag: control.tag } : {}),
+                ...(control.lock !== undefined && control.lock !== "unlocked" ? { lock: control.lock } : {}),
+                level,
+                at,
+                start: { offset: start },
+                end: { offset: end },
+                quote: units.slice(start, end).join(""),
+                story,
+            });
         }
     }
     return listed;
@@ -159,19 +154,19 @@ function wrap<Name extends string>(name: Name, level: "block" | "span") {
             (blocks ? "wrap_spans wraps text within a paragraph." : "wrap_blocks wraps whole paragraphs.") +
             " Returns the control, as list_content_controls gives it.",
         input: z.strictObject({
-            at: sectionTextPath,
+            at: bodyTextPath,
             ...range,
             control: controlGiven.describe("What the control is. Absent for a rich text one, untitled."),
             ...WORD_TRACKING.input,
         }),
         output: z.object({ control: controlListed, ...WORD_TRACKING.output }),
-        errors: [...SECTION_TEXT_ERRORS, ...RANGE_ERRORS],
+        errors: [...BODY_TEXT_ERRORS, ...RANGE_ERRORS],
         readOnly: false,
         docTypes: ["wordprocessing"],
         run: async (session, input, context) => {
-            const { at, control } = input as { at: SectionTextPath; control: z.output<typeof controlGiven> };
+            const { at, control } = input as { at: BodyTextPath; control: z.output<typeof controlGiven> };
             const revision = recording(session, context, trackAsked(input));
-            const text = sectionTextAt(session, at);
+            const text = bodyTextAt(session, at);
             if (!text.story) throw new ToolError("no_text", `${capital(text.name)} is empty.`);
             const found = rangeIn(text.story, text.name, rangeGivenIn(input));
             const id = session.mintId();
@@ -210,7 +205,7 @@ export const wordprocessingUnwrap = defineTool({
         const { control: id } = input as { control: string };
         const revision = recording(session, context, trackAsked(input));
         const { at } = controlNamed(session, id);
-        execute(session, sectionTextAt(session, at).edit({ unwrapMarkup: { id } }), revision);
+        execute(session, bodyTextAt(session, at).edit({ unwrapMarkup: { id } }), revision);
         return trackedBy(WORD_TRACKING, revision);
     },
 });
@@ -256,7 +251,7 @@ export const wordprocessingSetMarkup = defineTool({
         if (tag === null) delete control.tag;
         else if (tag !== undefined) control.tag = tag;
         if (lock !== undefined) control.lock = lock;
-        execute(session, sectionTextAt(session, at).edit({ setMarkup: { id, markup: { contentControl: control } } }));
+        execute(session, bodyTextAt(session, at).edit({ setMarkup: { id, markup: { contentControl: control } } }));
         return { control: answered(controlNamed(session, id)) };
     },
 });

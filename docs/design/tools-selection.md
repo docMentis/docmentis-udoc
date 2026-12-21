@@ -21,7 +21,7 @@ the editing tools taking the path its levels give ([Tools Addresses](tools-addre
 ## Why it changes
 
 The engine's selection is typed and nested. Each doc type's selection is a
-tagged union; below a slide, a section or a page it reuses the drawing
+tagged union; below a slide, the body or a page it reuses the drawing
 sub-domains' selections (shape, table, text), each naming its own root by id,
 and the nesting is the path to what is selected. What `get_editor_state`
 reported before this had no such type:
@@ -68,10 +68,9 @@ ShapeSelection = | { shapes:     [{ id, name }], text? }
 Presentation   = | { slides: [{ id, number }] }
                  | { slideSections: [{ name, slides: [{ id, number }] }] }
                  | { shapes: { slide: { id, number }, notes?, selection: ShapeSelection } }
-Word           = | { sectionText: { section, selection: TextSelection } }
-                 | { headerText:  { section, header, pages: kind, selection: TextSelection } }
-                 | { footerText:  { section, footer, pages: kind, selection: TextSelection } }
-                 | { documentText: { start: {section, offset}, end: {section, offset}, text } }
+Word           = | { bodyText:   { selection: TextSelection } }
+                 | { headerText: { section, header, pages: kind, selection: TextSelection } }
+                 | { footerText: { section, footer, pages: kind, selection: TextSelection } }
 Spreadsheet    = | { cells: { sheet, ranges: ["B2:D9"], active: "B3", typing? } }
                  | { drawings: { sheet, count } }
 PDF            = | { pages: [number] }
@@ -87,7 +86,7 @@ Image          = | { pages: [number] }
 A caret in cell 2, 1 of a table nested in cell 3, 2 of a Word table:
 
 ```
-{ "sectionText": { "section": "9f…", "selection":
+{ "bodyText": { "selection":
   { "table": { "table": "4a…", "selection":
     { "cellText": { "row": 3, "column": 2, "selection":
       { "table": { "table": "c7…", "selection":
@@ -96,8 +95,9 @@ A caret in cell 2, 1 of a table nested in cell 3, 2 of a Word table:
 ```
 
 A header or footer is told by its id, as `get_structure` gives it and
-`read_text` takes it, with which pages it's on (`default`, `first`, `even`)
-and what's selected in it.
+`read_text` takes it, with the section it's selected in, by its number from
+1, which pages it's on (`default`, `first`, `even`) and what's selected in
+it.
 
 Two variants say less than the engine holds, for want of a read:
 
@@ -114,7 +114,7 @@ Two variants say less than the engine holds, for want of a read:
    a path the same way at every level. A flat object of optional fields is never
    used: it lets the agent read an impossible combination.
 2. **Ids for what holds things, positions inside them.** Slides, shapes,
-   sections, tables and drawings go by id, which a collaborator's edit doesn't
+   headers, tables and drawings go by id, which a collaborator's edit doesn't
    change; inside them, cells go by row and column and text by offset, as the
    reads give them and as an agent thinks of them. That is how a text's address
    works already: a story by id, offsets in it. A workbook keeps its own
@@ -149,7 +149,7 @@ can be both reported and edited. The address is step 2's design:
 ## What it costs
 
 `get_editor_state` stays quick. It reads only what the selection names: the
-slide's shape tree, the section's story, the table, the sheet, a PDF page's
+slide's shape tree, the body's story, the table, the sheet, a PDF page's
 annotation. Page numbers come from page ids, with no layout. It waits for
 everything its answer depends on, and nothing else. The text someone selects in
 the editor they share with the agent is on pages laid out already. A

@@ -69,7 +69,7 @@ export function deleteText<
             if (!partOf(given) && !office.whole(address)) {
                 throw new ToolError(
                     "bad_range",
-                    `Give the \`start\` and \`end\` of the text to delete, or its \`quote\`: ${at.name} is all of its body.`,
+                    `Give the \`start\` and \`end\` of the text to delete, or its \`quote\`, rather than all of ${at.name}.`,
                 );
             }
             const story = storyOf(at, "there's nothing to delete.");

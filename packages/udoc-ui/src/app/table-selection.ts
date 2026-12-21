@@ -25,9 +25,9 @@ export function wordTableSelection(selection: UDocSelection): UDocSelection | nu
     if (!("wordprocessing" in selection)) return null;
     const word = selection.wordprocessing;
     if (typeof word !== "object") return null;
-    if ("sectionText" in word) {
-        const slot = tableSlotSelection(word.sectionText.selection);
-        return slot && { wordprocessing: { sectionText: { ...word.sectionText, selection: slot } } };
+    if ("bodyText" in word) {
+        const slot = tableSlotSelection(word.bodyText.selection);
+        return slot && { wordprocessing: { bodyText: { selection: slot } } };
     }
     if ("headerText" in word) {
         const slot = tableSlotSelection(word.headerText.selection);

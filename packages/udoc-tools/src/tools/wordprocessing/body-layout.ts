@@ -6,22 +6,14 @@ import { type Laid, LaidOutText, type ShapesLayout, type TableLayout } from "../
 import { VIEWER } from "../../search.ts";
 import { WHOLE } from "./pages.ts";
 
-/** A page's body frame: a page's worth of a section's text. */
+/** A page's body frame: a page's worth of the body's text. */
 interface Frame {
     /** The page it's on, counting from 0, and which of the page's bodies it is, in flow order. */
     readonly page: number;
     readonly body: number;
-    /** The id of the section whose text it holds. */
-    readonly section: string;
-    /** Where its stretch of the section's text starts, and where the page after takes the text up. */
+    /** Where its stretch of the body's text starts, and where the page after takes the text up. */
     readonly start: number;
     readonly end: number;
-}
-
-/** Where a stretch of the body starts or ends: in a section's text. */
-export interface BodyPlace {
-    readonly section: string;
-    readonly offset: number;
 }
 
 /** A piece of a table in the body as laid out: the page it's on, counting from 1, and the transform onto it, where known. */
@@ -42,7 +34,7 @@ export interface DrawingLayout {
 
 /**
  * A Word document's body as the view it shows in lays it out on its pages,
- * Pageless view on one: which page frames hold each section's text, and the drawings and tables in them,
+ * Pageless view on one: which page frames hold its text, and the drawings and tables in them,
  * which the shared reads in `laid-out.ts` read as any doc type's. What's
  * Word's own is pages: each frame is known by its page, counting from 1. The
  * document is laid out whole first.
@@ -54,7 +46,7 @@ export class BodyLayout {
     /** The plane its pages are on. */
     readonly #plane: number;
     readonly #frames: Frame[] = [];
-    readonly #texts = new Map<string, LaidOutText<number>>();
+    #text: LaidOutText<number> | undefined;
 
     constructor(session: WasmSession) {
         this.#session = session;
@@ -64,45 +56,38 @@ export class BodyLayout {
         this.pageCount = plane.pageCount() ?? 0;
         for (let page = 0; page < this.pageCount; page++) {
             const on = plane.page(page);
-            for (let body = 0; ; body++) {
-                const section = on.body(body).section();
-                if (section === undefined) break;
+            for (let body = 0; on.body(body).section() !== undefined; body++) {
                 const { frame } = on.body(body);
                 const [start, end] = [frame.startBoundary.offset(), frame.endBoundary.offset()];
-                if (start !== undefined && end !== undefined) this.#frames.push({ page, body, section, start, end });
+                if (start !== undefined && end !== undefined) this.#frames.push({ page, body, start, end });
             }
         }
     }
 
-    /** Section `section`'s text as laid out: a frame a page, each known by its page. */
-    text(section: string): LaidOutText<number> {
-        let text = this.#texts.get(section);
-        if (!text) {
-            const frames = this.#frames
-                .filter((frame) => frame.section === section)
-                .map(
-                    (frame): Laid<number> => ({
-                        frame: this.#frame(frame),
-                        tag: frame.page + 1,
-                        from: frame.start,
-                        to: frame.end,
-                        // A body frame stands on its page.
-                        onto: () => IDENTITY,
-                    }),
-                );
-            text = new LaidOutText(frames);
-            this.#texts.set(section, text);
-        }
-        return text;
+    /** The body's text as laid out: a frame a page, each known by its page. */
+    text(): LaidOutText<number> {
+        this.#text ??= new LaidOutText(
+            this.#frames.map(
+                (frame): Laid<number> => ({
+                    frame: this.#frame(frame),
+                    tag: frame.page + 1,
+                    from: frame.start,
+                    to: frame.end,
+                    // A body frame stands on its page.
+                    onto: () => IDENTITY,
+                }),
+            ),
+        );
+        return this.#text;
     }
 
     /**
-     * The drawing anchored at `slot` in section `section`'s text as laid out:
-     * its page, and its shapes, each placed on the page. Undefined for one the
+     * The drawing anchored at `slot` in the body's text as laid out: its
+     * page, and its shapes, each placed on the page. Undefined for one the
      * layout places nowhere.
      */
-    drawing(section: string, slot: number): DrawingLayout | undefined {
-        for (const frame of this.#holding(section, slot)) {
+    drawing(slot: number): DrawingLayout | undefined {
+        for (const frame of this.#holding(slot)) {
             const laid = this.#frame(frame);
             const drawing = laid.drawingAt(slot);
             const stands = drawing.transform();
@@ -128,13 +113,13 @@ export class BodyLayout {
     }
 
     /**
-     * The pieces of the table at `slot` in section `section`'s text as laid
-     * out, one for each page and column it runs through, each known by its
-     * page, and with the transform that lifts it onto its page where that's
-     * known: what a cell's text is laid out in.
+     * The pieces of the table at `slot` in the body's text as laid out, one
+     * for each page and column it runs through, each known by its page, and
+     * with the transform that lifts it onto its page where that's known: what
+     * a cell's text is laid out in.
      */
-    table(section: string, slot: number): TablePiece[] {
-        return this.#holding(section, slot).flatMap((frame) => {
+    table(slot: number): TablePiece[] {
+        return this.#holding(slot).flatMap((frame) => {
             const laid = this.#frame(frame);
             const pieces = laid.tablePieces(slot);
             return Array.from({ length: pieces.count() }, (_, n) => ({
@@ -154,7 +139,7 @@ export class BodyLayout {
      * where it starts and where it ends. Undefined for pages that hold none,
      * blank ones. Rejects with a `no_page` `ToolError` for a page there isn't.
      */
-    pages(from: number, to: number): { start: BodyPlace; end: BodyPlace } | undefined {
+    pages(from: number, to: number): { start: number; end: number } | undefined {
         if (from > this.pageCount || to > this.pageCount) {
             throw new ToolError(
                 "no_page",
@@ -164,15 +149,12 @@ export class BodyLayout {
         const on = this.#frames.filter(({ page }) => page >= from - 1 && page <= to - 1);
         const [first, last] = [on[0], on.at(-1)];
         if (!first || !last) return undefined;
-        return {
-            start: { section: first.section, offset: first.start },
-            end: { section: last.section, offset: last.end },
-        };
+        return { start: first.start, end: last.end };
     }
 
-    /** The frames of section `section`'s text that may hold `slot`. */
-    #holding(section: string, slot: number): Frame[] {
-        return this.#frames.filter((frame) => frame.section === section && frame.start <= slot && frame.end >= slot);
+    /** The frames of the body's text that may hold `slot`. */
+    #holding(slot: number): Frame[] {
+        return this.#frames.filter((frame) => frame.start <= slot && frame.end >= slot);
     }
 
     /** `frame`'s reads. */

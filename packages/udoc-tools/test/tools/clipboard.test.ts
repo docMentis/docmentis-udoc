@@ -17,7 +17,7 @@ import { callTool } from "../../src/call.ts";
 import { columnName, placeOf } from "../../src/tools/spreadsheet/a1.ts";
 import { wordprocessingText } from "../../src/tools/wordprocessing/text.ts";
 import { live, withSample } from "../live.ts";
-import { VERSION, firstSection } from "../model.ts";
+import { VERSION, bodyRead } from "../model.ts";
 
 /** The engine's id for a cell, as the stand-in gives it: its A1 row number and column letters. */
 function ref(address: string): { row: string; column: string } {
@@ -159,8 +159,8 @@ test(
     live,
     async () => {
         await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-            const { section, blocks } = await firstSection(session);
-            const at = [{ section }] as [{ section: string }];
+            const { blocks } = await bodyRead(session);
+            const at = [{ body: true }] as [{ body: true }];
             const heading = blocks.find(({ text }) => text === "2.1 Background")!;
             const figure = blocks.find(({ text }) => text?.startsWith("Figure 1."))!;
             const after = blocks.find(({ text }) => text?.startsWith("Authorized under"))!;
@@ -169,8 +169,7 @@ test(
             const caret = after.start.offset + 5;
             session.setSelection(0, {
                 wordprocessing: {
-                    sectionText: {
-                        section,
+                    bodyText: {
                         selection: { range: { story, anchor: { offset: caret }, focus: { offset: caret } } },
                     },
                 },
@@ -183,8 +182,7 @@ test(
             const pasted = await callTool(session, "paste_at", { text: { at, start: place, end: place } });
             const went = "2.1 Background".length + 1;
             assert.deepEqual(pasted.pasted, {
-                sectionText: {
-                    section,
+                bodyText: {
                     selection: {
                         range: {
                             start: { offset: place.offset + went },
@@ -194,13 +192,12 @@ test(
                     },
                 },
             });
-            const now = (await firstSection(session)).blocks;
+            const now = (await bodyRead(session)).blocks;
             const landed = now.find(({ start }) => start.offset === place.offset)!;
             assert.equal(landed.text, "2.1 Background");
             assert.equal(landed.style, "heading 2");
             assert.deepEqual(await selectedNow(session), {
-                sectionText: {
-                    section,
+                bodyText: {
                     selection: { range: { start: { offset: caret + went }, end: { offset: caret + went }, text: "" } },
                 },
             });
@@ -212,14 +209,14 @@ test(
             await callTool(session, "paste_at", {
                 cells: { at, table: table.table!, from: { row: 3, column: 1 }, to: { row: 3, column: 1 } },
             });
-            const rows = (await firstSection(session)).blocks.find(({ table: id }) => id === table.table)!.cells!;
+            const rows = (await bodyRead(session)).blocks.find(({ table: id }) => id === table.table)!.cells!;
             const texts = (row: number) =>
                 rows[row - 1]!.slice(0, 2).map(({ blocks: cell }) => (cell[0] as { text?: string }).text);
             assert.deepEqual(texts(3), texts(2));
 
             const picture = now.find(({ drawings }) => drawings?.length)!;
             const pictures = () =>
-                firstSection(session).then(({ blocks: all }) => all.flatMap(({ drawings }) => drawings ?? []));
+                bodyRead(session).then(({ blocks: all }) => all.flatMap(({ drawings }) => drawings ?? []));
             const was = (await pictures()).length;
             await callTool(session, "copy_of", { shapes: { at, shapes: [picture.drawings![0]!.id] } });
             await callTool(session, "paste_at", { text: { at, start: place, end: place } });
@@ -227,7 +224,7 @@ test(
 
             for (let step = 0; step < 3; step++) await callTool(session, "undo", {});
             assert.deepEqual(
-                (await firstSection(session)).blocks.map(({ text }) => text),
+                (await bodyRead(session)).blocks.map(({ text }) => text),
                 blocks.map(({ text }) => text),
             );
         });

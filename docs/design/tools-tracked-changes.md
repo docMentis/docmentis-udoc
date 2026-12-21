@@ -43,7 +43,7 @@ All of it is built (the engine's Wordprocessing Revisions):
   range and puts the new text after it.
 - **Listing and settling.** `wordprocessing.revisions()` lists the changes
   the way Word's Reviewing pane groups them, each group with its record
-  `ids`. It covers each section's body, its tables and its text boxes, which
+  `ids`. It covers the body, its tables and its text boxes, which
   are exactly what the editing tools reach. `acceptRevisions` and
   `rejectRevisions` settle records by id, and `acceptAllRevisions` and
   `rejectAllRevisions` settle all of them.

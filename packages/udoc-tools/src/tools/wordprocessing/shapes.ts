@@ -140,10 +140,10 @@ function wordPlacing(session: WasmSession, at: EditTextPath, id: string): Placin
         "it's hidden, or in a drawing in a table cell or a text box, which isn't laid out where the tools find it";
     const parent = groups.at(-1);
     const [first] = at;
-    if (at.length > 1 || !("section" in first) || !parent) {
+    if (at.length > 1 || !("body" in first) || !parent) {
         return { node, groups, laid: { shape: undefined, frame: undefined }, page, nowhere };
     }
-    const laid = new BodyLayout(session).drawing(first.section, placed.offset);
+    const laid = new BodyLayout(session).drawing(placed.offset);
     return {
         node,
         groups,

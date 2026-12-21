@@ -19,7 +19,7 @@ import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import { newTable } from "../../../src/tools/drawing/table/new-table.ts";
 import { minting } from "../../../src/tools/drawing/table/office.ts";
-import { type SectionTextPath, sectionTextAt } from "../../../src/tools/wordprocessing/address.ts";
+import { type BodyTextPath, bodyTextAt } from "../../../src/tools/wordprocessing/address.ts";
 import { drawingsOf } from "../../../src/text.ts";
 import { BodyLayout } from "../../../src/tools/wordprocessing/body-layout.ts";
 import type { WordTableRead } from "../../../src/tools/wordprocessing/read-text.ts";
@@ -31,7 +31,7 @@ import {
     VERSION,
     documentSession,
     executing,
-    firstSection,
+    bodyRead,
     paragraph,
     said,
     table,
@@ -52,23 +52,21 @@ function document() {
             ]),
         },
     } as unknown as TextBlock;
-    return executing(documentSession([[paragraph("Intro"), tabled, paragraph("End")]]));
+    return executing(documentSession([paragraph("Intro"), tabled, paragraph("End")]));
 }
 
-/** The table commands each of `commands` runs on the table at 6 in section `section0`. */
+/** The table commands each of `commands` runs on the table at 6 in the body. */
 function tableEdits(commands: UDocCommand[]): unknown[] {
     return commands.map((command) => {
-        const { story, command: edit } = (
-            command as { wordprocessing: { editSectionText: { story: string; command: unknown } } }
-        ).wordprocessing.editSectionText;
-        assert.equal(story, "section0-story");
+        const { command: edit } = (command as { wordprocessing: { editBodyText: { command: unknown } } }).wordprocessing
+            .editBodyText;
         const { offset, command: onTable } = (edit as { editTable: { offset: number; command: unknown } }).editTable;
         assert.equal(offset, 6);
         return onTable;
     });
 }
 
-const at = { at: [{ section: "section0" }] as SectionTextPath, table: "table" };
+const at = { at: [{ body: true }] as BodyTextPath, table: "table" };
 
 test("a Word table's cells are set, its rows and columns inserted and deleted, as a slide's are", async () => {
     const { session, commands, steps } = document();
@@ -86,9 +84,7 @@ test("a Word table's cells are set, its rows and columns inserted and deleted, a
             ["A", "B"],
             ["C", "D"],
         ].map((row, r) =>
-            row.map((text, c) =>
-                textRead([{ section: "section0" }, { table: "table", row: r + 1, column: c + 1 }], [text]),
-            ),
+            row.map((text, c) => textRead([{ body: true }, { table: "table", row: r + 1, column: c + 1 }], [text])),
         ),
     });
     assert.equal(version, VERSION);
@@ -159,7 +155,7 @@ test("a Word table's cells' properties are patched, a page property too", async 
     ]);
 });
 
-test("a section, a table or a row there isn't is refused, and nothing is edited", async () => {
+test("a table or a row there isn't is refused, and nothing is edited", async () => {
     const { session, commands } = document();
     const refused = async (call: Promise<unknown>, code: string, message: RegExp) => {
         await assert.rejects(call, (error: unknown) => {
@@ -170,14 +166,9 @@ test("a section, a table or a row there isn't is refused, and nothing is edited"
         });
     };
     await refused(
-        callTool(session, "insert_table_rows", { at: [{ section: "section9" }], table: "table" }),
-        "no_section",
-        /no section with the id section9/u,
-    );
-    await refused(
-        callTool(session, "insert_table_columns", { at: [{ section: "section0" }], table: "x" }),
+        callTool(session, "insert_table_columns", { at: [{ body: true }], table: "x" }),
         "no_table",
-        /^Section section0's text has no table with the id x/u,
+        /^The body's text has no table with the id x/u,
     );
     await refused(
         callTool(session, "delete_table_rows", { ...at, rows: [2, 1] }),
@@ -232,7 +223,7 @@ test("a Word table's look is set over the one it shows: its own, its style's, or
         };
         const tabled = { table: { table: { ...grid, properties } } } as unknown as TextBlock;
         const parts = styles ? { styles } : {};
-        const { session, commands } = executing(documentSession([[paragraph("Intro"), tabled]], [], [], parts));
+        const { session, commands } = executing(documentSession([paragraph("Intro"), tabled], [], [], parts));
         await callTool(session, "patch_table_properties", { ...at, look: { lastRow: true } });
         const [edit] = tableEdits(commands) as { patchTableProperties: { properties: { look: object } } }[];
         return edit!.patchTableProperties.properties.look;
@@ -268,22 +259,22 @@ test("a Word table's merged cells are read beside its cells", async () => {
     Object.assign(first!.regular, { horizontal: { origin: 2 } });
     Object.assign(second!.regular, { horizontal: "merged" });
     const tabled = { table: { table: grid } } as unknown as TextBlock;
-    const session = documentSession([[paragraph("Intro"), tabled]]);
-    const { blocks } = await firstSection(session);
+    const session = documentSession([paragraph("Intro"), tabled]);
+    const { blocks } = await bodyRead(session);
     assert.deepEqual((blocks[1] as WordTableRead).merges, [{ row: 1, column: 1, rows: 1, columns: 2 }]);
     assert.equal("merges" in blocks[0]!, false);
 });
 
 /**
- * Stand-in section `section0` holding `Intro`, from 0 to 5, and `End`, from 6
+ * Stand-in the body holding `Intro`, from 0 to 5, and `End`, from 6
  * to 9, with `parts` beside it, which takes a table inserted into it after
  * `Intro`, at 6.
  */
 function insertingInto(parts: DocumentParts = {}) {
     const blocks = [paragraph("Intro"), paragraph("End")];
-    const { session, commands, steps } = executing(documentSession([blocks], [], [], parts), (command) => {
-        const { command: edit } = (command as { wordprocessing: { editSectionText: { command: object } } })
-            .wordprocessing.editSectionText;
+    const { session, commands, steps } = executing(documentSession(blocks, [], [], parts), (command) => {
+        const { command: edit } = (command as { wordprocessing: { editBodyText: { command: object } } }).wordprocessing
+            .editBodyText;
         if (!("replaceText" in edit)) return undefined;
         const { fragment } = (edit as { replaceText: { fragment: { blocks: TextBlock[] } } }).replaceText;
         const tabled = fragment.blocks.find((block) => "table" in block);
@@ -316,13 +307,11 @@ function emptyCell(story: string, width: number) {
     };
 }
 
-/** The text command each of `commands` runs on section `section0`'s body. */
+/** The text command each of `commands` runs on the body. */
 function inBody(commands: UDocCommand[]): Record<string, Record<string, unknown>>[] {
     return commands.map((command) => {
-        const { story, command: edit } = (
-            command as { wordprocessing: { editSectionText: { story: string; command: unknown } } }
-        ).wordprocessing.editSectionText;
-        assert.equal(story, "section0-story");
+        const { command: edit } = (command as { wordprocessing: { editBodyText: { command: unknown } } }).wordprocessing
+            .editBodyText;
         return edit as Record<string, Record<string, unknown>>;
     });
 }
@@ -330,7 +319,7 @@ function inBody(commands: UDocCommand[]): Record<string, Record<string, unknown>
 test("at a paragraph's start a table goes before it, its cells filled, as one step", async () => {
     const { session, commands, steps } = insertingInto();
     const { table: read } = (await callTool(session, "insert_table", {
-        at: [{ section: "section0" }],
+        at: [{ body: true }],
         quote: "End",
         before: true,
         rows: [["Name", "Role"]],
@@ -421,7 +410,7 @@ test("elsewhere a table splits the paragraph, the text before it keeping a mark,
         } as unknown as SectionProperties,
     });
     const answer = (await callTool(session, "insert_table", {
-        at: [{ section: "section0" }],
+        at: [{ body: true }],
         quote: "Intro",
         rows: [["x"]],
         track: true,
@@ -456,14 +445,10 @@ test("elsewhere a table splits the paragraph, the text before it keeping a mark,
     assert.match(JSON.stringify(fills[0]), /"author":"AI"/u);
 });
 
-test("a table goes only into a section there is, and as text there is", async () => {
+test("a table goes only as text there is", async () => {
     const { session, commands } = insertingInto();
     await assert.rejects(
-        callTool(session, "insert_table", { at: [{ section: "section9" }], rows: [["x"]] }),
-        (error: unknown) => error instanceof ToolError && error.code === "no_section",
-    );
-    await assert.rejects(
-        callTool(session, "insert_table", { at: [{ section: "section0" }], quote: "Nowhere", rows: [["x"]] }),
+        callTool(session, "insert_table", { at: [{ body: true }], quote: "Nowhere", rows: [["x"]] }),
         (error: unknown) => error instanceof ToolError && error.code === "no_match",
     );
     assert.deepEqual(commands, []);
@@ -471,14 +456,13 @@ test("a table goes only into a section there is, and as text there is", async ()
 
 test("live: a Word table filled, grown, formatted and shrunk, each one step, then undone", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const read = async () => await firstSection(session);
+        const read = async () => await bodyRead(session);
         const was = await read();
-        const { section } = was;
         const texts = (cells: { blocks: object[] }[][]) => cells.map((row) => row.map(said));
         const cellsOf = async () => (await read()).blocks.find((block) => block.table === "0-2a")!.cells!;
         const before = texts(await cellsOf());
         assert.deepEqual([before.length, before[0]!.length], [6, 4]);
-        const at = { at: [{ section }] as SectionTextPath, table: "0-2a" };
+        const at = { at: [{ body: true }] as BodyTextPath, table: "0-2a" };
 
         await callTool(session, "set_table_cells", { ...at, cells: [{ row: 2, column: 1, text: "Artemis I" }] });
         await callTool(session, "insert_table_rows", { ...at, row: 2 });
@@ -504,16 +488,15 @@ test(
     live,
     async () => {
         await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-            const { section } = await firstSection(session);
             const read = async (offset = 0) =>
-                (await callTool(session, "read_text", { at: [{ section }], start: { offset } })).texts[0]!
+                (await callTool(session, "read_text", { at: [{ body: true }], start: { offset } })).texts[0]!
                     .blocks as AnyBlock[];
             const was = [await read(), await read(7000)];
             const texts = (cells: { blocks: object[] }[][]) => cells.map((row) => row.map(said));
 
             // At the end of the body, as Insert Table there: after its last paragraph, an empty one after it.
             const { table: ended } = (await callTool(session, "insert_table", {
-                at: [{ section }],
+                at: [{ body: true }],
                 rows: [
                     ["Milestone", "Date"],
                     ["Artemis II", "2026"],
@@ -535,7 +518,7 @@ test(
 
             // At a heading's start, before it, suggested: its rows marked inserted.
             const tracked = (await callTool(session, "insert_table", {
-                at: [{ section }],
+                at: [{ body: true }],
                 quote: "1. Executive Summary",
                 before: true,
                 rows: [["Risk", "Owner"]],
@@ -567,15 +550,15 @@ test(
     live,
     async () => {
         await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-            const { section, blocks } = await firstSection(session);
-            const read = async () => (await firstSection(session)).blocks;
+            const { blocks } = await bodyRead(session);
+            const read = async () => (await bodyRead(session)).blocks;
             const was = await read();
             const { start } = blocks.find((block) => (block as WordTableRead).table === "0-2a") as WordTableRead;
-            const on = { at: [{ section }] as SectionTextPath, table: "0-2a" };
+            const on = { at: [{ body: true }] as BodyTextPath, table: "0-2a" };
             // A column's width as laid out: its cell's in the table's second row.
             const widthOf = (column: number) => {
                 const { rows, columns } = wordprocessingTable.tableAt(session, on);
-                const [piece] = new BodyLayout(session).table(section, start.offset);
+                const [piece] = new BodyLayout(session).table(start.offset);
                 const box = piece!.table.cellRect({ row: rows[1]!.id, column: columns[column - 1]! })!;
                 return box.x1 - box.x0;
             };
@@ -662,9 +645,8 @@ test(
     liveCase(GROUPED),
     async () => {
         await withCase(GROUPED, async (session) => {
-            const { section } = await firstSection(session);
-            const at = [{ section }] as SectionTextPath;
-            const story = () => session.wordprocessing.model.root.section(section).story()!;
+            const at = [{ body: true }] as BodyTextPath;
+            const story = () => session.wordprocessing.model.root.body();
             const was = story();
             // The group drawing, and a table shape put in its group as pasting a slide's table puts one.
             const placed = drawingsOf(was).find(({ drawing }) => "group" in drawing.tree.root)!;
@@ -689,7 +671,7 @@ test(
                 },
             } as ShapeNode;
             session.execute(
-                sectionTextAt(session, at).edit({
+                bodyTextAt(session, at).edit({
                     editDrawing: {
                         offset: placed.offset,
                         command: {
@@ -700,12 +682,12 @@ test(
             );
 
             // read_text gives its cells, each by the path the text tools take.
-            const drawn = (await firstSection(session)).blocks
+            const drawn = (await bodyRead(session)).blocks
                 .flatMap((block) => block.drawings ?? [])
                 .find((drawing) => drawing.id === placed.drawing.id)!;
             const shape = drawn.shapes!.find((one) => one.id === id)!;
             assert.equal(shape.kind, "table");
-            const cell = [...at, { table: id, row: 1, column: 2 }] as SectionTextPath;
+            const cell = [...at, { table: id, row: 1, column: 2 }] as BodyTextPath;
             assert.deepEqual(shape.cells![0]![1]!.at, cell);
 
             const grown = await callTool(session, "insert_table_rows", { at, table: id, count: 2 });

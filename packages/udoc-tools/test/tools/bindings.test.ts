@@ -18,9 +18,7 @@ const WORD = "docx/nasa-artemis-status-report.docx";
 const DECK = "pptx/james-webb-space-telescope.pptx";
 
 /** The path to the Word sample's body. */
-function bodyOf(session: WasmSession): [{ section: string }] {
-    return [{ section: session.wordprocessing.model.root.sectionIds()[0]! }];
-}
+const BODY: [{ body: true }] = [{ body: true }];
 
 /** The text of the blocks of the Word sample's body from `start` to `end`. */
 async function textOf(session: WasmSession, start: number, end: number): Promise<string[]> {
@@ -41,7 +39,7 @@ async function refusal(call: Promise<unknown>): Promise<{ code: string; message:
 
 test("a plain document's tags are checked, refused while tracked, and made a template", live, async () => {
     await withSample(WORD, async (session) => {
-        const at = bodyOf(session);
+        const at = BODY;
         // The title, `Lunar Exploration Status Report`, at 22 to 53.
         const title = { at, start: { offset: 22 }, end: { offset: 53 } };
         await callTool(session, "replace_text", {
@@ -86,7 +84,7 @@ test("a plain document's tags are checked, refused while tracked, and made a tem
 
 test("a template's text is bound, bound anew, given sample data and unbound", live, async () => {
     await withSample(WORD, async (session) => {
-        const at = bodyOf(session);
+        const at = BODY;
         const bind = (input: object) => callTool(session, "bind_text", input as never);
         assert.equal((await refusal(bind({ places: [{ at, quote: "Lunar", tag: "{{x}}" }] }))).code, "not_template");
         await callTool(session, "make_template", {});
@@ -190,7 +188,7 @@ test("a template's text is bound, bound anew, given sample data and unbound", li
 
 test("an instance is filled again from new data, what it lacks and what's unused said", live, async () => {
     await withSample(WORD, async (session) => {
-        const at = bodyOf(session);
+        const at = BODY;
         await callTool(session, "make_template", {});
         await callTool(session, "bind_text", {
             places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{report.subject}}" }],
@@ -220,7 +218,7 @@ test("an instance is filled again from new data, what it lacks and what's unused
 
 test("a table's rows are bound, read, listed, bound anew and unbound", live, async () => {
     await withSample(WORD, async (session) => {
-        const at = bodyOf(session);
+        const at = BODY;
         await callTool(session, "make_template", {});
         const { texts } = await callTool(session, "read_text", {});
         const table = texts[0]!.blocks.find((block) => block.kind === "table")!;
@@ -359,7 +357,7 @@ test("a deck's shapes and slides are bound, read, listed, bound anew and unbound
 
 test("the selection says the binding places it's in, outermost first", live, async () => {
     await withSample(WORD, async (session) => {
-        const at = bodyOf(session);
+        const at = BODY;
         await callTool(session, "make_template", {});
         const { bound } = await callTool(session, "bind_text", {
             places: [
@@ -373,20 +371,14 @@ test("the selection says the binding places it's in, outermost first", live, asy
                 },
             ],
         });
-        const story = session.wordprocessing.model.root.section(at[0].section).story()!;
+        const story = session.wordprocessing.model.root.body();
         const caret = { offset: bound[0]!.start!.offset + 2 };
         session.setSelection(0, {
-            wordprocessing: {
-                sectionText: {
-                    section: at[0].section,
-                    selection: { range: { story: story.id, anchor: caret, focus: caret } },
-                },
-            },
+            wordprocessing: { bodyText: { selection: { range: { story: story.id, anchor: caret, focus: caret } } } },
         });
         const state = await callTool(session, "get_editor_state", {}, { mode: "shared" });
-        const { selected } = (state as { editor: { selected: { sectionText: { selection: { range: object } } } } })
-            .editor;
-        assert.deepEqual((selected.sectionText.selection.range as { bindings?: string[] }).bindings, [
+        const { selected } = (state as { editor: { selected: { bodyText: { selection: { range: object } } } } }).editor;
+        assert.deepEqual((selected.bodyText.selection.range as { bindings?: string[] }).bindings, [
             "{{#choose report.kind}}",
             '{{:when "public"}}',
         ]);
@@ -395,7 +387,7 @@ test("the selection says the binding places it's in, outermost first", live, asy
 
 test("a tracked bind deletes what a variable covers, its placeholder inserted", live, async () => {
     await withSample(WORD, async (session) => {
-        const at = bodyOf(session);
+        const at = BODY;
         await callTool(session, "make_template", {});
         const bound = await callTool(session, "bind_text", {
             places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{report.subject}}" }],
@@ -423,7 +415,7 @@ test("a tracked bind deletes what a variable covers, its placeholder inserted", 
 
 test("a choice's options are added, written and deleted, in text, rows and slides", live, async () => {
     await withSample(WORD, async (session) => {
-        const at = bodyOf(session);
+        const at = BODY;
         await callTool(session, "make_template", {});
         const { bound } = await callTool(session, "bind_text", {
             places: [
@@ -557,7 +549,7 @@ test("a choice's options are added, written and deleted, in text, rows and slide
 test("a tracked bind around text is a change of its own, listed and settled alone", live, async () => {
     for (const settle of ["accept", "reject"] as const) {
         await withSample(WORD, async (session) => {
-            const at = bodyOf(session);
+            const at = BODY;
             await callTool(session, "make_template", {});
             const { bound } = await callTool(session, "bind_text", {
                 places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{#if lunar}}" }],
@@ -578,7 +570,7 @@ test("a tracked bind around text is a change of its own, listed and settled alon
         });
     }
     await withSample(WORD, async (session) => {
-        const at = bodyOf(session);
+        const at = BODY;
         await callTool(session, "make_template", {});
         const { bound } = await callTool(session, "bind_text", {
             places: [{ at, start: { offset: 22 }, end: { offset: 53 }, quote: "Lunar", tag: "{{#if lunar}}" }],

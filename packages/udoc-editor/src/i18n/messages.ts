@@ -160,6 +160,14 @@ export interface Messages extends UIMessages {
     "command.pageBreak": string;
     /** Column Break — the Breaks menu's row, Ctrl/Cmd+Shift+Enter */
     "command.columnBreak": string;
+    /** Section Break (Next Page) — the Breaks menu's row */
+    "command.sectionBreakNextPage": string;
+    /** Section Break (Continuous) — the Breaks menu's row */
+    "command.sectionBreakContinuous": string;
+    /** Section Break (Even Page) — the Breaks menu's row */
+    "command.sectionBreakEvenPage": string;
+    /** Section Break (Odd Page) — the Breaks menu's row */
+    "command.sectionBreakOddPage": string;
     /** Shapes */
     "command.insertShape": string;
     /** Change Shape */

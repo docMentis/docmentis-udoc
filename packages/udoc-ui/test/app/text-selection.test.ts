@@ -23,8 +23,11 @@ test("a PDF's text, in one object or across several, is text; its objects, annot
 });
 
 test("any of a word document's selections is text", () => {
-    assert.equal(isTextSelection(sel({ wordprocessing: { documentText: { anchor: {}, focus: {} } } })), true);
-    assert.equal(isTextSelection(sel({ wordprocessing: { sectionText: { section: "0-1", selection: {} } } })), true);
+    assert.equal(isTextSelection(sel({ wordprocessing: { bodyText: { selection: {} } } })), true);
+    assert.equal(
+        isTextSelection(sel({ wordprocessing: { headerText: { section: 0, header: "0-1", selection: {} } } })),
+        true,
+    );
     assert.equal(isTextSelection(sel({ wordprocessing: "none" })), false);
 });
 

@@ -424,7 +424,8 @@ export type SelectionEditKind =
     | "createWorksheet"
     | "createTable"
     | "insertPicture"
-    | "insertBreak";
+    | "insertBreak"
+    | "insertSectionBreak";
 
 /** `edit`'s capability name: `family.kind`, or its kind where it has no family. */
 export function selectionEditKind(edit: SelectionEdit): SelectionEditKind {

@@ -167,18 +167,18 @@ const REVIEWS = {
                 },
             },
         ],
-        meanwhile(s, ids) {
+        meanwhile(s) {
             run(s, "delete the doomed comment's text", {
-                wordprocessing: { editSectionText: { story: ids.story, command: replaceText(55, 75, "") } },
+                wordprocessing: { editBodyText: { command: replaceText(55, 75, "") } },
             });
             run(s, "type before the moving comment's text", {
-                wordprocessing: { editSectionText: { story: ids.story, command: replaceText(0, 0, "NEW TEXT ") } },
+                wordprocessing: { editBodyText: { command: replaceText(0, 0, "NEW TEXT ") } },
             });
         },
         /** The text its marks bracket. */
         async place(base, id, comment) {
             const entries = await unzip(await served(base, id));
-            return bracketed(J(entries, named(entries, /^parts\/document_\d/)[0]).sections[0].story, comment);
+            return bracketed(J(entries, named(entries, /^parts\/document_\d/)[0]).body, comment);
         },
         /** Kept, where its text was: its marks together. */
         deletedHolds: (place) => place === "",

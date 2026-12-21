@@ -15,7 +15,7 @@ import type { Affine } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../src/call.ts";
 import type { SlideTextPath } from "../../src/tools/presentation/address.ts";
-import type { SectionTextPath } from "../../src/tools/wordprocessing/address.ts";
+import type { BodyTextPath } from "../../src/tools/wordprocessing/address.ts";
 import {
     VERSION,
     documentSession,
@@ -158,21 +158,21 @@ test("a shape edit answers with the shapes, each where it stands and how its tex
 test("in a Word document, the paragraphs an edit changed come with the pages they're on", async () => {
     // `Intro` from 0 and the bullet `Item` from 6 on page 1, `End` from 11 on page 2.
     const { session } = executing(
-        documentSession([[paragraph("Intro"), paragraph("Item"), paragraph("End")]], [], [], {
+        documentSession([paragraph("Intro"), paragraph("Item"), paragraph("End")], [], [], {
             pages: [
-                [{ section: "section0", start: 0, end: 11, lines: [0, 6], labels: { 6: "• " }, levels: { 6: 1 } }],
-                [{ section: "section0", start: 11, end: 15, lines: [11] }],
+                [{ start: 0, end: 11, lines: [0, 6], labels: { 6: "• " }, levels: { 6: 1 } }],
+                [{ start: 11, end: 15, lines: [11] }],
             ],
         }),
     );
-    const section = [{ section: "section0" }] as SectionTextPath;
+    const section = [{ body: true }] as BodyTextPath;
     const { text } = await callTool(session, "patch_paragraph_properties", {
         at: section,
         start: { offset: 6 },
         end: { offset: 14 },
         align: "center",
     });
-    const [, item, end] = textRead(section, ["Intro", "Item", "End"], "", "section0-story").blocks as object[];
+    const [, item, end] = textRead(section, ["Intro", "Item", "End"], "", "body").blocks as object[];
     assert.deepEqual(text, {
         at: section,
         blocks: [

@@ -2,14 +2,13 @@ import type { Comment, TextStoryPointer, WasmSession } from "@docmentis/udoc-was
 import * as z from "zod";
 
 import { capital, pointer, range, rangeIn } from "../../address.ts";
-import { draft, madeAt } from "../../comments.ts";
+import { madeAt } from "../../comments.ts";
 import { partOf } from "../../edit.ts";
 import { ToolError } from "../../error.ts";
 import { commentedRanges, readUnits } from "../../text.ts";
-import { defineTool } from "../../tool.ts";
-import { commentIds, type CommentsAt, type OfficeComments } from "../drawing/comment/office.ts";
+import { type CommentsAt, type OfficeComments } from "../drawing/comment/office.ts";
 import { RANGE_ERRORS, rangeGivenIn } from "../drawing/text/office.ts";
-import { SECTION_TEXT_ERRORS, type SectionTextPath, sectionTextAt, sectionTextPath, textsIn } from "./address.ts";
+import { BODY_TEXT_ERRORS, type BodyTextPath, bodyTextAt, bodyTextPath, textsInBody } from "./address.ts";
 
 /** The document's comments, every reply among them: none for a document without. */
 function documentComments(session: WasmSession): Comment[] {
@@ -18,8 +17,8 @@ function documentComments(session: WasmSession): Comment[] {
 
 /** Where a comment's marks are: the path to the text they're in, where that is, and what they bracket. */
 interface Marked {
-    at: SectionTextPath;
-    /** The order of the section, then of the text in it, a level each, then of the place in that. */
+    at: BodyTextPath;
+    /** The order of the text in the body, a level each, then of the place in that. */
     order: readonly number[];
     start: TextStoryPointer;
     end: TextStoryPointer;
@@ -28,7 +27,7 @@ interface Marked {
 
 /** What a thread `list_comments` lists is on: text, by the path to it. */
 const on = {
-    at: sectionTextPath
+    at: bodyTextPath
         .optional()
         .describe("The path to the text it's on, as the editing tools take it. Absent for a header's or a footer's."),
     start: pointer.optional().describe("Where the text it's on starts."),
@@ -37,7 +36,7 @@ const on = {
 };
 
 /** What a comment is on: text, by the path to it. */
-const anchor = { at: sectionTextPath, ...range };
+const anchor = { at: bodyTextPath, ...range };
 
 /**
  * A Word document's comments, as the comment tools act on them: the
@@ -57,13 +56,13 @@ export const wordprocessingComments = {
     }),
 
     anchor,
-    anchorErrors: [...SECTION_TEXT_ERRORS, ...RANGE_ERRORS],
+    anchorErrors: [...BODY_TEXT_ERRORS, ...RANGE_ERRORS],
     commenting:
         "on text between `start` and `end`, or that `quote` says, in the text `at` reaches, as read_text or " +
         "find_text gives it.",
     inserting: (session, input) => {
-        const { at } = input as { at: SectionTextPath };
-        const text = sectionTextAt(session, at);
+        const { at } = input as { at: BodyTextPath };
+        const text = bodyTextAt(session, at);
         const given = rangeGivenIn(input);
         if (at.length === 1 && !partOf(given)) {
             throw new ToolError("bad_range", "Give the `start` and `end` of the text it's on, or its `quote`.");
@@ -80,23 +79,18 @@ export const wordprocessingComments = {
     threads: (session) => {
         const comments = documentComments(session);
         const marked = new Map<string, Marked>();
-        const { model } = session.wordprocessing;
-        for (const [index, section] of model.root.sectionIds().entries()) {
-            const body = model.root.section(section).story();
-            if (!body) continue;
-            for (const { at, story, order: place } of textsIn(body, [{ section }])) {
-                const ranges = commentedRanges(story);
-                if (ranges.size === 0) continue;
-                const units = readUnits(story);
-                for (const [id, { start, end }] of ranges) {
-                    marked.set(id, {
-                        at,
-                        order: [index, ...place, start],
-                        start: { offset: start },
-                        end: { offset: end },
-                        quote: units.slice(start, end).join(""),
-                    });
-                }
+        for (const { at, story, order: place } of textsInBody(session)) {
+            const ranges = commentedRanges(story);
+            if (ranges.size === 0) continue;
+            const units = readUnits(story);
+            for (const [id, { start, end }] of ranges) {
+                marked.set(id, {
+                    at,
+                    order: [...place, start],
+                    start: { offset: start },
+                    end: { offset: end },
+                    quote: units.slice(start, end).join(""),
+                });
             }
         }
         const opening = comments
@@ -115,7 +109,7 @@ export const wordprocessingComments = {
     Record<never, never>,
     never,
     typeof anchor,
-    (typeof SECTION_TEXT_ERRORS)[number] | (typeof RANGE_ERRORS)[number],
+    (typeof BODY_TEXT_ERRORS)[number] | (typeof RANGE_ERRORS)[number],
     typeof on
 >;
 
@@ -132,67 +126,3 @@ function order(a: Marked | undefined, b: Marked | undefined): number {
     }
     return a.order.length - b.order.length;
 }
-
-/** One end of text a comment between sections is on: a section, and an offset in its body. */
-const endpoint = z.strictObject({
-    section: z.string().describe("The section's id, as get_structure gives it."),
-    offset: z
-        .int()
-        .min(0)
-        .describe("Where in its body text, as read_text gives offsets in `at: [{ section }]`'s text."),
-});
-
-/** A comment thread opened on body text running across sections: the engine's `insertCommentBetween`. */
-export const wordprocessingInsertCommentBetween = defineTool({
-    name: "insert_comment_between",
-    description:
-        "Leaves a comment, as one step to undo, signed with your name, on the body text from `start` to `end`, " +
-        "which may stand in two sections, every section between them covered: for text in one, insert_comment " +
-        "takes its range or its quote. Leave one when you're asked to comment. Returns its id.",
-    input: z.strictObject({
-        start: endpoint.describe("Where the text it's on starts."),
-        end: endpoint.describe("Where it ends: in the same section, or one after it."),
-        text: z.string().min(1).describe("What it says, a line per paragraph."),
-    }),
-    output: z.object({ id: z.string().describe("The comment's id.") }),
-    errors: ["no_section", "bad_range"],
-    readOnly: false,
-    docTypes: ["wordprocessing"],
-    run: async (session, input, context) => {
-        const { start, end, text } = input as {
-            start: { section: string; offset: number };
-            end: { section: string; offset: number };
-            text: string;
-        };
-        const { model } = session.wordprocessing;
-        const sections = model.root.sectionIds();
-        const ends = [start, end].map(({ section, offset }) => {
-            const index = sections.indexOf(section);
-            const story = index < 0 ? undefined : model.root.section(section).story();
-            if (!story) {
-                throw new ToolError(
-                    "no_section",
-                    `The document has no section with the id ${section} holding text: get_structure gives them.`,
-                );
-            }
-            const units = readUnits(story).length;
-            if (offset > units) {
-                throw new ToolError(
-                    "bad_range",
-                    `Section ${section}'s body text ends at ${units}, before ${offset}: read_text gives its offsets.`,
-                );
-            }
-            return { index, endpoint: { section, story: story.id, pos: offset } };
-        });
-        const [from, to] = ends as [(typeof ends)[number], (typeof ends)[number]];
-        if (from.index > to.index || (from.index === to.index && from.endpoint.pos > to.endpoint.pos)) {
-            throw new ToolError("bad_range", "`end` comes before `start`: give them in the document's order.");
-        }
-        const comment = draft(session, context, text);
-        const outcome = session.execute({
-            wordprocessing: { insertCommentBetween: { start: from.endpoint, end: to.endpoint, comment } },
-        });
-        if (commentIds(outcome, "commentsInserted").length === 0) throw new Error("The engine wrote no comment.");
-        return { id: comment.id };
-    },
-});

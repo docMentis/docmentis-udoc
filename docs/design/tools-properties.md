@@ -45,7 +45,7 @@ this one look different" each need what a text or a shape has, and why.
 One tool in a presentation and a Word document, defined once as the text
 tools are. It takes their `at` and range, `start`, `end` or `quote`, so it
 reads any text they edit, as they name it: a slide's shape, cell or speaker
-notes; a Word section's body, a cell or a text box in it. Given no range, it
+notes; a Word document's body, a cell or a text box in it. Given no range, it
 reads all of the text.
 
 It answers `{ text: { at, blocks }, next }`. A paragraph is

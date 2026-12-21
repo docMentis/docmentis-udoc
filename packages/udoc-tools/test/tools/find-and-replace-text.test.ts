@@ -164,16 +164,13 @@ test("no match replaces nothing", async () => {
     assert.deepEqual(commands, []);
 });
 
-test("a Word document's matches are replaced in the section's text they're in", async () => {
-    const stand = executing(documentSession([[bold("Q3 then Q3")]]));
+test("a Word document's matches are replaced in the body's text they're in", async () => {
+    const stand = executing(documentSession([bold("Q3 then Q3")]));
     const select = (start: number, end: number): UDocSelection =>
         ({
             wordprocessing: {
-                sectionText: {
-                    section: "section0",
-                    selection: {
-                        range: { story: "section0-story", anchor: { offset: start }, focus: { offset: end } },
-                    },
+                bodyText: {
+                    selection: { range: { story: "body", anchor: { offset: start }, focus: { offset: end } } },
                 },
             },
         }) as UDocSelection;
@@ -182,9 +179,7 @@ test("a Word document's matches are replaced in the section's text they're in", 
         replaced: 1,
         version: VERSION,
     });
-    assert.deepEqual(stand.commands, [
-        { wordprocessing: { editSectionText: { story: "section0-story", command: replaced(8, 10, bold("Q4")) } } },
-    ]);
+    assert.deepEqual(stand.commands, [{ wordprocessing: { editBodyText: { command: replaced(8, 10, bold("Q4")) } } }]);
 });
 
 test("live: a Word document's every match is replaced, and one undo puts them back", live, async () => {

@@ -188,10 +188,6 @@ function usage(
             if (style && "styleRef" in style) add(runs, style.styleRef);
         }
     };
-    const { root } = session.wordprocessing.model;
-    for (const section of root.sectionIds()) {
-        const story = root.section(section).story();
-        if (story) count(story);
-    }
+    count(session.wordprocessing.model.root.body());
     return { paragraphs, runs };
 }

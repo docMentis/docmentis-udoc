@@ -159,7 +159,7 @@ import {
     wordprocessingInsertCommentRangeEnd,
     wordprocessingInsertCommentRangeStart,
 } from "./tools/wordprocessing/comment-ranges.ts";
-import { wordprocessingComments, wordprocessingInsertCommentBetween } from "./tools/wordprocessing/comments.ts";
+import { wordprocessingComments } from "./tools/wordprocessing/comments.ts";
 import {
     wordprocessingListContentControls,
     wordprocessingSetMarkup,
@@ -299,7 +299,6 @@ const CATALOG = [
     spreadsheetUnmergeSheetCells,
     ...commentTools(presentationComments),
     ...commentTools(wordprocessingComments),
-    wordprocessingInsertCommentBetween,
     wordprocessingInsertCommentRange,
     wordprocessingInsertCommentRangeStart,
     wordprocessingInsertCommentRangeEnd,

@@ -12,11 +12,11 @@ import { automationRead, automationSaid } from "../../automation.ts";
 import { VIEWER } from "../../search.ts";
 import { settled, substitutionsOf, substitutionsOutput } from "../../settle.ts";
 import { kindOf as shapeKindOf } from "../../shapes.ts";
-import { sectionStep } from "../../steps.ts";
+import { bodyStep } from "../../steps.ts";
 import { cellStoriesOf } from "../../table.ts";
 import { drawingsIn, flowOf } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
-import { type RangeEnd, rangeEnd } from "./address.ts";
+import { sectionEnds } from "./address.ts";
 import { type BodyParagraph, bodyParagraphs } from "./order.ts";
 import { WHOLE } from "./pages.ts";
 
@@ -50,22 +50,22 @@ export interface Heading {
     headings?: Heading[] | undefined;
 }
 
-/** A heading's part: the range of the body from it to the next heading as high or higher. */
+/** A part of the body: a heading's, from it to the next heading as high or higher, or a section's. */
 interface Part {
-    at: [{ section: string }];
+    at: [{ body: true }];
     start: PointerGiven;
-    end?: RangeEnd | undefined;
+    end?: PointerGiven | undefined;
 }
 
 const part = z
     .object({
-        at: z.tuple([sectionStep]).describe("The path to the section's body it starts in."),
+        at: z.tuple([bodyStep]).describe("The path to the body."),
         start: pointer.describe("Where it starts: the heading's, or the table's it's in."),
-        end: rangeEnd
+        end: pointer
             .optional()
             .describe(
-                "Where it ends: where the next heading as high or higher starts, or the table it's in, naming its " +
-                    "section where that's a later one. Absent for the body's end.",
+                "Where it ends: where the next heading as high or higher starts, or the table it's in. Absent for " +
+                    "the body's end.",
             ),
     })
     .describe(
@@ -107,8 +107,8 @@ export const wordprocessingGetStructure = defineTool({
     name: "get_structure",
     description:
         "Gives the document's structure without its content: how many pages it has; every section of its body " +
-        "in order, by number and id, with how it starts, its pages' size, margins and columns, and the headers " +
-        "and footers it names, by id; its headings as the Navigation pane lists them, as a tree, each with its " +
+        "in order, by number, with its part of the body, how it starts, its pages' size, margins and columns, " +
+        "and the headers and footers it names, by id; its headings as the Navigation pane lists them, as a tree, each with its " +
         "page and its part, the range of what's under it, which read_text reads; how many tables, pictures, charts, other drawings, comments and revisions, its tracked changes, it holds; and " +
         "whether it's a template, or an instance made from one. Call it first, to find your way around and " +
         'decide what to read. People say "section 3.2" for a heading and what\'s under it, not for a Word ' +
@@ -130,8 +130,24 @@ export const wordprocessingGetStructure = defineTool({
             .describe("Present where even pages have a header and footer of their own: Different Odd & Even Pages."),
         sections: z.array(
             z.object({
-                n: z.int().min(1).describe("Its number, counting from 1."),
-                section: z.string().describe("Its id, as `at`'s `{ section }` step takes it."),
+                n: z
+                    .int()
+                    .min(1)
+                    .describe(
+                        "Its number, counting from 1, as set_section_page_margins, create_header and create_footer " +
+                            "take it.",
+                    ),
+                part: z
+                    .object({
+                        at: z.tuple([bodyStep]).describe("The path to the body."),
+                        start: pointer.describe("Where it starts."),
+                        end: pointer
+                            .optional()
+                            .describe("Where it ends: past the paragraph mark ending it. Absent for the body's end."),
+                    })
+                    .describe(
+                        "Its part of the body, as read_text takes a range, its `at`, `start` and `end` as they are.",
+                    ),
                 start: z
                     .enum(["nextPage", "continuous", "evenPage", "oddPage", "nextColumn"])
                     .describe(
@@ -196,12 +212,16 @@ export const wordprocessingGetStructure = defineTool({
         });
         const sections = [];
         const body: BodyCounts = { tables: 0, pictures: 0, charts: 0, shapes: 0 };
-        for (const [index, section] of model.root.sectionIds().entries()) {
-            const properties = model.root.section(section).properties();
+        const ends = sectionEnds(session);
+        for (const [index, end] of ends.entries()) {
+            const properties = model.root.section(index).properties();
             if (!properties) continue;
-            sections.push({ n: index + 1, section, ...told(properties) });
-            countIn(model.root.section(section).story()?.blocks ?? [], body);
+            const start = { offset: index === 0 ? 0 : ends[index - 1]! };
+            const last = index === ends.length - 1;
+            const part = { at: [{ body: true }] as [{ body: true }], start, ...(last ? {} : { end: { offset: end } }) };
+            sections.push({ n: index + 1, part, ...told(properties) });
         }
+        countIn(model.root.body().blocks, body);
         const comments = model.comments.dump()?.comments ?? [];
         return {
             pages,
@@ -280,14 +300,13 @@ function headingsOf(
 /**
  * The part of the heading paragraph `heading` starts, to paragraph `next`'s
  * start or the body's end, each by its place in `paragraphs`: from the block
- * of its section's body each is in. Undefined for a heading not there.
+ * of the body each is in. Undefined for a heading not there.
  */
 function partOf(paragraphs: readonly BodyParagraph[], heading: number, next: number | undefined): Part | undefined {
     const from = paragraphs[heading];
     if (!from) return undefined;
     const to = next === undefined ? undefined : paragraphs[next];
-    const end = to && (to.section === from.section ? { ...to.top } : { ...to.top, section: to.section });
-    return { at: [{ section: from.section }], start: from.top, ...(end ? { end } : {}) };
+    return { at: [{ body: true }], start: from.top, ...(to ? { end: { ...to.top } } : {}) };
 }
 
 /** Add the tables and drawings `blocks` hold, those in their tables' cells too, to `counts`. */

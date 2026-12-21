@@ -4,11 +4,11 @@ How the udoc-tools editing tools are told where to act, and how the reads give
 it: step 2 of the plan in [Tools Selection](tools-selection.md).
 
 Status: implemented.
-[Headers, footers, notes and the body across sections](#headers-footers-notes-and-the-body-across-sections):
+[Headers, footers, notes and sections](#headers-footers-notes-and-sections):
 the reads take every first step, and the editing tools a header's and a
 footer's too, the engine editing them by `EditHeaderText` and
 `EditFooterText`. A note's text is read alone; `paste_at`, `insert_comment`,
-`list_comments` and the binding tools keep to the sections' text.
+`list_comments` and the binding tools keep to the body's text.
 
 ## What it follows
 
@@ -40,10 +40,10 @@ level of the command the tool runs:
 
 ```
 Presentation   [ {slide} or {notes},  then {shape} or {table, row, column} ]
-Word           [ {section},  then any of {table, row, column}, {drawing, shape} ]
+Word           [ {body},  then any of {table, row, column}, {drawing, shape} ]
 
 {slide}, {notes}         a slide, or its speaker notes, by the slide's id   editShape's container
-{section}                a section's body, by its id                        editSectionText
+{body}                   the body, every section's text, `{ body: true }`   editBodyText
 {table, row, column}     a cell of the table, by its id, in what the        editTable or editShapeTable,
                          step before reaches; its row and column from 1     then editCellText
 {shape}                  a shape's text, by its id, a group's too           editShapeText
@@ -75,7 +75,7 @@ Word           [ {section},  then any of {table, row, column}, {drawing, shape} 
 Replacing `Q3` in cell 2, 1 of a table in cell 3, 2 of a Word table:
 
 ```
-{ "at": [{ "section": "9f…" }, { "table": "4a…", "row": 3, "column": 2 }, { "table": "c7…", "row": 2, "column": 1 }],
+{ "at": [{ "body": true }, { "table": "4a…", "row": 3, "column": 2 }, { "table": "c7…", "row": 2, "column": 1 }],
   "quote": "Q3", "paragraphs": [{ "text": "Q4" }] }
 ```
 
@@ -96,7 +96,7 @@ Replacing `Q3` in cell 2, 1 of a table in cell 3, 2 of a Word table:
   its quote. `find_and_replace_text` resolves a match by the same steps, so it
   reaches every match `find_text` gives an `at` for.
 - `read_text` and `read_slides` give every text as `{ at, blocks }`, each
-  block with its `start` and `end` in it: a Word section's body, a header, a
+  block with its `start` and `end` in it: a Word document's body, a header, a
   note, a cell, a text box, a group's shapes' too; a slide shape's, a slide
   table cell's and the speaker notes' ([Tools Reads](tools-reads.md)). The
   steps to anything they give are the levels they nest it in, a cell's row
@@ -131,24 +131,23 @@ the rarer way to an address.
   their resolvers and the tellers of steps from an engine selection, for a
   search match's, are in `packages/udoc-tools/src/steps.ts`; each doc type's
   `address.ts` folds its path through them.
-- The error codes stay (`no_slide`, `no_shape`, `no_section`, `no_table`,
-  `no_cell`, `no_drawing`, `no_text`), with a message naming the step.
+- The error codes stay (`no_slide`, `no_shape`, `no_table`, `no_cell`,
+  `no_drawing`, `no_text`), with a message naming the step.
 - Workbooks and PDFs are unchanged: cells go by sheet and A1, pages by number.
 - Both doc types changed at once, every tool and read, so no doc type has two
   forms.
 
-## Headers, footers, notes and the body across sections
+## Headers, footers, notes and sections
 
 [Tools Inspection](tools-inspection.md)'s `read_text` reads any text of a Word
-document by the address the editing tools take. Two things the address
-doesn't reach yet: a header's, a footer's or a note's text, and a range of
-the body that runs on across sections. Each takes a form the engine and a
-selection already have.
+document by the address the editing tools take: the body's, and a header's,
+a footer's or a note's, each a first step of its own. Each takes a form the
+engine and a selection already have.
 
 ### First steps
 
 ```
-Word   [ {section} or {header} or {footer} or {footnote} or {endnote},
+Word   [ {body} or {header} or {footer} or {footnote} or {endnote},
          then any of {table, row, column}, {drawing, shape} ]
 
 {header}, {footer}       a header's or a footer's text, by its own id     its story
@@ -165,10 +164,10 @@ Word   [ {section} or {header} or {footer} or {footnote} or {endnote},
    `read_text` shows a note where it's referenced, `[^3]`, and its text after
    the block, with its `at`.
 3. **The rules above hold.** Each is a first step, found in the document as
-   `{section}` is, and the steps after it are a section's: a table's cell, a
+   `{body}` is, and the steps after it are the body's: a table's cell, a
    drawing's shape. `get_editor_state` tells a header's or a footer's text by
    its id, beside which pages it's on, and what's selected in it, so its
-   levels give the step, as a section's do.
+   levels give the step, as the body's do.
 4. **A read alone may leave `at` out**, for the body from its start. Every
    tool that changes text still takes one.
 5. The errors are `no_header`, `no_footer` and `no_note`, naming the step.
@@ -182,40 +181,38 @@ footer, the engine pasting only where the selection's caret is laid out.
 by the engine's `CreateHeader` and `CreateFooter`, and answer with the id
 these steps take.
 
-### The body across sections
+### Sections
 
-6. **A range of the body may end in a later section.** `end` names the
-   section it's in, `{ section, offset }`, as `get_editor_state` already tells
-   a selection across sections (`documentText`), and as the engine's
-   `insertCommentBetween` takes one. It's the one place a range leaves the
-   text `at` reaches: only where `at` is a section's body at its top level,
-   `[{ section }]`, and only to a section after it.
-7. **The tools that read or show a range take it**: `read_text`,
-   `render_text` and `read_text_properties`; and `insert_comment`, a comment's
-   range being `insertCommentBetween`'s. The tools that change text keep to
-   one text, as the engine edits one story at a time: their `end` takes no
-   `section`, and their schema refuses one.
+6. **The body is one text**, every section's in order, as the engine holds
+   it: a section ends at the paragraph mark holding its properties, the last
+   at the body's end (the engine's Wordprocessing Section Breaks design). A
+   range runs across a section break as it runs across any paragraph's end,
+   so every tool that takes a range of the body takes one across sections,
+   the tools that change text too.
+7. **A section goes by its number**, from 1, in the order `get_structure`
+   lists them, each with its part of the body as a range. The section tools,
+   `set_section_page_margins`, `create_header` and `create_footer`, take
+   `section`; `get_editor_state` tells a header's or a footer's text with the
+   section it's selected in. No path takes a section: it holds no text of
+   its own.
 8. **Every range a tool gives is one every tool takes, as given.** A block
-   of `read_text`, a match of `find_text`, a heading's part in
+   of `read_text`, a match of `find_text`, a heading's part and a section's in
    `get_structure` and a comment's anchor in `list_comments` are each `at`,
-   `start` and `end`, `end` naming its section where the range runs on, and
-   pass to any tool that takes a range as they are. `next`, where a read
-   stopped short, is `at` and `start`.
+   `start` and `end`, and pass to any tool that takes a range as they are.
+   `next`, where a read stopped short, is `at` and `start`.
 
 Heading 3.2's part, running into the landscape section a wide table starts:
 
 ```
-{ "at": [{ "section": "9f…" }], "start": { "offset": 1204 }, "end": { "section": "b2…", "offset": 310 } }
+{ "at": [{ "body": true }], "start": { "offset": 1204 }, "end": { "offset": 1830 } }
 ```
 
 ### What it changes
 
-- `read_document` goes, and its `from` and `next`, `{ section, start }`, with
-  it: `read_text` takes `at` and `start`.
+- `read_document` goes, and its `from` and `next` with it: `read_text` takes
+  `at` and `start`.
 - `find_text` gives `at` for a match in a header, a footer or a note, where it
   gives none today.
-- `list_comments` gives an anchor across sections with `end` naming its
-  section.
 - `get_editor_state` tells a header's or a footer's text by its id, and what's
   selected in it, instead of by which pages it's on alone.
 - A Word path's schema grows by four variants of its first step, in each tool
@@ -224,9 +221,8 @@ Heading 3.2's part, running into the landscape section a wide table starts:
 
 Built so far, for the reads: the first steps in `read_text`; `find_text`'s
 `at` for a header's or a footer's match, the engine's search walking no
-note's text, so none for a note; `get_editor_state`'s header and footer by id,
-with the pages they're on; and `end` naming its section in `read_text` and in a
-heading's part. `list_comments` and `insert_comment` keep to one section's text.
+note's text, so none for a note; and `get_editor_state`'s header and footer
+by id, with the pages they're on.
 
 ## Open questions
 

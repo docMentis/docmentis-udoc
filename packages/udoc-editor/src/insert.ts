@@ -33,6 +33,7 @@ import type {
     GraphicsObject,
     Rect,
     ShapePreview,
+    SectionStart,
     Size,
     TextBreakKind,
 } from "@docmentis/udoc-wasm";
@@ -636,7 +637,28 @@ export function breakKeydown(host: EditHost, e: KeyboardEvent): void {
     void insertBreak(host, breakKind);
 }
 
-/** The Breaks menu's rows, Word's Page and Column. */
+/** Whether a section break goes in at the selection: where a page break does. */
+const whenSectionBreak: EnabledWhen = (c) => allowsEdit(c.selection, "insertSectionBreak");
+
+/** Put a section break at the caret in a word document's body, ending its
+ *  paragraph there and its section with it, the next starting as `start`
+ *  says — Word's Section Breaks. One undo step. */
+export function insertSectionBreak(host: EditHost, start: SectionStart): Promise<void> {
+    return host.commit(() => host.client.executeOnSelection({ kind: "insertSectionBreak", start }));
+}
+
+/** A Breaks menu row inserting a section break starting as `start` says. */
+function sectionBreakRow(start: SectionStart, label: MessageKey, separatorBefore = false): MenuItem<MessageKey> {
+    return {
+        action: editAction({ kind: "insertSectionBreak", start }),
+        label,
+        enabledWhen: whenSectionBreak,
+        separatorBefore,
+    };
+}
+
+/** The Breaks menu's rows, Word's: Page and Column, then its four section
+ *  breaks. */
 const BREAK_MENU: readonly MenuItem<MessageKey>[] = [
     {
         action: editAction({ kind: "insertBreak", breakKind: "page" }),
@@ -648,6 +670,10 @@ const BREAK_MENU: readonly MenuItem<MessageKey>[] = [
         label: "command.columnBreak",
         enabledWhen: whenBreak,
     },
+    sectionBreakRow("nextPage", "command.sectionBreakNextPage", true),
+    sectionBreakRow("continuous", "command.sectionBreakContinuous"),
+    sectionBreakRow("evenPage", "command.sectionBreakEvenPage"),
+    sectionBreakRow("oddPage", "command.sectionBreakOddPage"),
 ];
 
 /** The commands that put things on a page or a slide. Image asks for its file
@@ -655,7 +681,7 @@ const BREAK_MENU: readonly MenuItem<MessageKey>[] = [
  *  its notes pages, where its Text Box and Shapes are grey too — and at a caret
  *  in a word document's text, where it goes in the line. A PDF's Text Box and
  *  Shapes place page objects, and its Image puts one on the current page.
- *  Breaks offers a word document's page and column breaks. */
+ *  Breaks offers a word document's page, column and section breaks. */
 export function insertCommands(pickImage: () => void): Readonly<Record<string, CommandDef<MessageKey>>> {
     return {
         insertImage: {

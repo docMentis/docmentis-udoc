@@ -7,22 +7,17 @@ import { ToolError } from "../../error.ts";
 import { commentedRange, commentMarksIn, readUnits } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
 import { RANGE_ERRORS, rangeGivenIn } from "../drawing/text/office.ts";
-import { SECTION_TEXT_ERRORS, type SectionTextPath, sectionTextAt, sectionTextPath, textsIn } from "./address.ts";
+import { BODY_TEXT_ERRORS, type BodyTextPath, bodyTextAt, bodyTextPath, textsInBody } from "./address.ts";
 
 /** The field naming the comment whose marks a tool writes. */
 const comment = z.string().describe("The comment's id, as list_comments gives it.");
 
 /** Where comment `id`'s marks are in the document's body texts: each text holding one, and which. */
-function marksOf(session: WasmSession, id: string): { at: SectionTextPath; start: boolean; end: boolean }[] {
-    const { model } = session.wordprocessing;
-    const found: { at: SectionTextPath; start: boolean; end: boolean }[] = [];
-    for (const section of model.root.sectionIds()) {
-        const body = model.root.section(section).story();
-        if (!body) continue;
-        for (const { at, story } of textsIn(body, [{ section }])) {
-            const { starts, ends } = commentMarksIn(story);
-            if (starts.has(id) || ends.has(id)) found.push({ at, start: starts.has(id), end: ends.has(id) });
-        }
+function marksOf(session: WasmSession, id: string): { at: BodyTextPath; start: boolean; end: boolean }[] {
+    const found: { at: BodyTextPath; start: boolean; end: boolean }[] = [];
+    for (const { at, story } of textsInBody(session)) {
+        const { starts, ends } = commentMarksIn(story);
+        if (starts.has(id) || ends.has(id)) found.push({ at, start: starts.has(id), end: ends.has(id) });
     }
     return found;
 }
@@ -44,15 +39,15 @@ function hasMark(id: string, which: string): ToolError {
 }
 
 /** The text comment `id`'s marks bracket in the text `at` reaches, as list_comments quotes it. */
-function quoteOf(session: WasmSession, at: SectionTextPath, id: string): string {
-    const story = sectionTextAt(session, at).story;
+function quoteOf(session: WasmSession, at: BodyTextPath, id: string): string {
+    const story = bodyTextAt(session, at).story;
     const marked = story && commentedRange(story, id);
     return story && marked ? readUnits(story).slice(marked.start, marked.end).join("") : "";
 }
 
 /** `command`, on the text `at` reaches. */
-function onText(session: WasmSession, at: SectionTextPath, command: TextCommand): UDocCommand {
-    return sectionTextAt(session, at).edit(command);
+function onText(session: WasmSession, at: BodyTextPath, command: TextCommand): UDocCommand {
+    return bodyTextAt(session, at).edit(command);
 }
 
 /** A comment's range put around text: the engine's `insertCommentRange`. */
@@ -60,19 +55,19 @@ export const wordprocessingInsertCommentRange = defineTool({
     name: "insert_comment_range",
     description:
         "Puts a comment of a Word document on text, as one step to undo: its marks around the text between " +
-        "`start` and `end`, or that `quote` says, in the text `at` reaches, a section's body or a cell's, as " +
+        "`start` and `end`, or that `quote` says, in the text `at` reaches, the body's or a cell's, as " +
         "read_text or find_text gives it. For a comment on no text, as one whose text was deleted is, or one " +
         "delete_comment_range took off its text to move it. insert_comment opens a new thread.",
-    input: z.strictObject({ at: sectionTextPath, ...range, comment }),
+    input: z.strictObject({ at: bodyTextPath, ...range, comment }),
     output: z.object({ quote: z.string().describe("The text it's on now.") }),
-    errors: [...SECTION_TEXT_ERRORS, ...RANGE_ERRORS, "no_comment", "has_range"],
+    errors: [...BODY_TEXT_ERRORS, ...RANGE_ERRORS, "no_comment", "has_range"],
     readOnly: false,
     docTypes: ["wordprocessing"],
     run: async (session, input) => {
-        const { at, comment: id } = input as { at: SectionTextPath; comment: string };
+        const { at, comment: id } = input as { at: BodyTextPath; comment: string };
         commentNamed(session, id);
         if (marksOf(session, id).length > 0) throw hasMark(id, "marks");
-        const text = sectionTextAt(session, at);
+        const text = bodyTextAt(session, at);
         if (!text.story) throw new ToolError("no_text", `${capital(text.name)} is empty.`);
         const found = rangeIn(text.story, text.name, rangeGivenIn(input));
         executeAll(session, [onText(session, at, { insertCommentRange: { range: found, comment: id } })]);
@@ -82,7 +77,7 @@ export const wordprocessingInsertCommentRange = defineTool({
 
 /** The fields of a tool that writes one of a comment's marks: where, and whose. */
 const marking = {
-    at: sectionTextPath,
+    at: bodyTextPath,
     offset: z.int().min(0).describe("Where the mark goes in that text, as read_text gives offsets."),
     comment,
 };
@@ -93,20 +88,20 @@ function insertCommentRangeMark<Name extends string>(name: Name, which: "start" 
     return defineTool({
         name,
         description:
-            `Puts the ${which} of a Word document's comment's range at a place in text, as one step to undo, a ` +
-            `section's body or a cell's: for a range whose ${other} stands in another text, which ` +
+            `Puts the ${which} of a Word document's comment's range at a place in text, as one step to undo, the ` +
+            `body's or a cell's: for a range whose ${other} stands in another text, which ` +
             `insert_comment_range_${other} puts there. For a range in one text, insert_comment_range puts both. ` +
             `A comment whose range has its ${which} already is refused: delete_comment_range takes its marks out.`,
         input: z.strictObject(marking),
         output: z.object({}),
-        errors: [...SECTION_TEXT_ERRORS, "bad_range", "no_comment", "has_range"],
+        errors: [...BODY_TEXT_ERRORS, "bad_range", "no_comment", "has_range"],
         readOnly: false,
         docTypes: ["wordprocessing"],
         run: async (session, input) => {
-            const { at, offset, comment: id } = input as { at: SectionTextPath; offset: number; comment: string };
+            const { at, offset, comment: id } = input as { at: BodyTextPath; offset: number; comment: string };
             commentNamed(session, id);
             if (marksOf(session, id).some((marks) => marks[which])) throw hasMark(id, which);
-            const text = sectionTextAt(session, at);
+            const text = bodyTextAt(session, at);
             if (!text.story) throw new ToolError("no_text", `${capital(text.name)} is empty.`);
             const units = readUnits(text.story).length;
             if (offset > units) {

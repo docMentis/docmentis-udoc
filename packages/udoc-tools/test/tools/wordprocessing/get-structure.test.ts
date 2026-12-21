@@ -32,11 +32,12 @@ import { VERSION } from "../../model.ts";
 
 type Structure = z.output<typeof wordprocessingGetStructure.output> & Versioned;
 
-/** What a stand-in Word document holds besides its sections' properties. */
+/** What a stand-in Word document holds. */
 interface StandInDocument {
-    sections?: Record<string, Partial<SectionProperties>>;
-    /** Each section's body, by its id: none for an empty one. */
-    bodies?: Record<string, TextBlock[]>;
+    /** Each section's properties, in order. */
+    sections?: Partial<SectionProperties>[];
+    /** The body's blocks, a paragraph whose mark holds a section ending one: none for an empty one. */
+    body?: TextBlock[];
     evenAndOddHeaders?: boolean;
     outline?: WordprocessingOutlineItem[];
     /** The page each paragraph starts on, from 0, by its place in the reading order: none for hidden. */
@@ -52,15 +53,15 @@ interface StandInDocument {
  * scopes its pages were laid out on, in turn. It shows on plane `shown`.
  */
 function wordSession(document: StandInDocument = {}, shown = 0): { session: WasmSession; laid: unknown[] } {
-    const sections = document.sections ?? {};
+    const sections = document.sections ?? [];
     const laid: unknown[] = [];
     const wordprocessing = {
         model: {
             root: {
-                sectionIds: () => Object.keys(sections),
-                section: (id: string) => ({
-                    properties: () => section(sections[id]!),
-                    story: () => ({ id: `${id}-story`, blocks: document.bodies?.[id] ?? [] }),
+                body: () => ({ id: "body", blocks: document.body ?? [] }),
+                sectionCount: () => sections.length,
+                section: (index: number) => ({
+                    properties: () => sections[index] && section(sections[index]),
                 }),
             },
             settings: { evenAndOddHeaders: () => document.evenAndOddHeaders ?? false },
@@ -137,14 +138,20 @@ const table = (...cells: TextBlock[][]): TextBlock =>
 /** A paragraph saying `text`. */
 const saying = (text: string): TextBlock => paragraph({ regular: { text } } as TextSpan);
 
+/** A paragraph saying `text` whose mark ends a section. */
+const ending = (text: string): TextBlock =>
+    ({ paragraph: { end: { mark: { section: {} } }, spans: [{ regular: { text } }] } }) as unknown as TextBlock;
+
 async function structureOf(session: WasmSession, context: ToolContext = {}): Promise<Structure> {
     return (await callTool(session, "get_structure", {}, context)) as Structure;
 }
 
-test("each section with how it starts, its pages, and the headers and footers it names by id", async () => {
+test("each section with its part of the body, how it starts, its pages, and the headers and footers it names by id", async () => {
+    // The first section ends past "In a" and its mark, at 5.
     const { session } = wordSession({
-        sections: {
-            a: {
+        body: [ending("In a"), saying("In b")],
+        sections: [
+            {
                 pageSize: { width: 612, height: 792 },
                 pageMargins: { top: 72, right: 54, bottom: 72, left: 54, header: 36, footer: 36 },
                 headers: [
@@ -154,13 +161,13 @@ test("each section with how it starts, its pages, and the headers and footers it
                 footers: [{ kind: "default", id: "f1" }],
                 titlePage: true,
             },
-            // b names an even header alone: its default header and footer are a's, linked to the section before.
-            b: {
+            // The second names an even header alone: its default header and footer are the first's, linked to it.
+            {
                 start: "continuous",
                 columns: { count: 2, spacing: 36, equalWidth: true, columns: [], separator: false },
                 headers: [{ kind: "even", id: "h3" }],
             },
-        },
+        ],
         evenAndOddHeaders: true,
         pages: 4,
     });
@@ -170,7 +177,7 @@ test("each section with how it starts, its pages, and the headers and footers it
     assert.deepEqual(sections, [
         {
             n: 1,
-            section: "a",
+            part: { at: [{ body: true }], start: { offset: 0 }, end: { offset: 5 } },
             start: "nextPage",
             page: { width: 612, height: 792 },
             margins: { top: 72, right: 54, bottom: 72, left: 54 },
@@ -178,7 +185,13 @@ test("each section with how it starts, its pages, and the headers and footers it
             headers: { default: "h1", first: "h2" },
             footers: { default: "f1" },
         },
-        { n: 2, section: "b", start: "continuous", columns: 2, headers: { even: "h3" } },
+        {
+            n: 2,
+            part: { at: [{ body: true }], start: { offset: 5 } },
+            start: "continuous",
+            columns: 2,
+            headers: { even: "h3" },
+        },
     ]);
 });
 
@@ -201,29 +214,34 @@ test("the headings as a tree, as the outline has them, each with the page it sta
     ]);
 });
 
-test("a heading's part runs to the next heading as high or higher, into a later section, from a cell's table", async () => {
-    // `1 Scope` runs from 0 to 7 and `text` from 8 to 12 in `a`, the table is at 13; `2 Plan` is at 0 in `b`.
+test("a heading's part runs to the next heading as high or higher, across sections, from a cell's table", async () => {
+    // `1 Scope` runs from 0 to 7 and `text` from 8 to 12, the table is at 13, and `end`, ending the first
+    // section, from 14 to 17; `2 Plan` is at 18, in the second.
     const { session } = wordSession({
-        sections: { a: {}, b: {} },
-        bodies: {
-            a: [saying("1 Scope"), saying("text"), table([saying("1.1 In a cell")])],
-            b: [saying("2 Plan"), saying("x")],
-        },
-        outline: [item("1 Scope", 0, [item("1.1 In a cell", 2)]), item("2 Plan", 3), item("Gone", 9)],
+        sections: [{}, {}],
+        body: [
+            saying("1 Scope"),
+            saying("text"),
+            table([saying("1.1 In a cell")]),
+            ending("end"),
+            saying("2 Plan"),
+            saying("x"),
+        ],
+        outline: [item("1 Scope", 0, [item("1.1 In a cell", 2)]), item("2 Plan", 4), item("Gone", 9)],
     });
     assert.deepEqual((await structureOf(session)).headings, [
         {
             title: "1 Scope",
-            part: { at: [{ section: "a" }], start: { offset: 0 }, end: { section: "b", offset: 0 } },
+            part: { at: [{ body: true }], start: { offset: 0 }, end: { offset: 18 } },
             headings: [
                 {
                     title: "1.1 In a cell",
-                    part: { at: [{ section: "a" }], start: { offset: 13 }, end: { section: "b", offset: 0 } },
+                    part: { at: [{ body: true }], start: { offset: 13 }, end: { offset: 18 } },
                 },
             ],
         },
         // The next heading's paragraph isn't found, so its part runs to the end.
-        { title: "2 Plan", part: { at: [{ section: "b" }], start: { offset: 0 } } },
+        { title: "2 Plan", part: { at: [{ body: true }], start: { offset: 18 } } },
         { title: "Gone" },
     ]);
 });
@@ -234,20 +252,16 @@ test("how many tables, drawings, comment threads and tracked changes it holds, i
     const diagram = drawing({ graphicFrame: { graphic: { diagram: {} } } } as unknown as ShapeNode);
     const shape = drawing({ shape: {} } as ShapeNode);
     const { session } = wordSession({
-        sections: { a: {}, b: {} },
-        bodies: {
-            a: [
-                paragraph(picture, shape),
-                // A table nested in a cell counts, and so do the drawings in its cells.
-                table([paragraph(chart)], [table([paragraph(picture)])]),
-            ],
-            b: [
-                paragraph(diagram),
-                // A drawing a tracked change deletes isn't counted.
-                paragraph({ revision: { revision: { deletion: {} }, spans: [picture] } } as unknown as TextSpan),
-                { control: { control: { id: "cc1" }, blocks: [table([])] } } as unknown as TextBlock,
-            ],
-        },
+        sections: [{}],
+        body: [
+            paragraph(picture, shape),
+            // A table nested in a cell counts, and so do the drawings in its cells.
+            table([paragraph(chart)], [table([paragraph(picture)])]),
+            paragraph(diagram),
+            // A drawing a tracked change deletes isn't counted.
+            paragraph({ revision: { revision: { deletion: {} }, spans: [picture] } } as unknown as TextSpan),
+            { control: { control: { id: "cc1" }, blocks: [table([])] } } as unknown as TextBlock,
+        ],
         comments: [{ id: "c1" }, { id: "c2", replyTo: "c1" }, { id: "c3" }],
         revisions: 4,
     });
@@ -299,11 +313,10 @@ test("a Word template says so, with its id and whether it holds sample data", as
 test("live: the sample document's pages, sections and headings, and it made a template", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
         const structure = await structureOf(session);
-        const ids = session.wordprocessing.model.root.sectionIds();
         assert.deepEqual(structure.sections, [
             {
                 n: 1,
-                section: ids[0],
+                part: { at: [{ body: true }], start: { offset: 0 } },
                 start: "nextPage",
                 page: { width: 612, height: 792 },
                 margins: { top: 70.85, right: 70.85, bottom: 56.7, left: 70.85 },

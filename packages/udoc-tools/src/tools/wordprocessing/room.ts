@@ -3,7 +3,8 @@ import type { WasmSession } from "@docmentis/udoc-wasm";
 import type { Size } from "../../picture.ts";
 import { type PathText, type TextStep, shapeNodeIn, stepFrom, tableInText, treeInText } from "../../steps.ts";
 import { cellTextWidth } from "../../table.ts";
-import { DELETING_TABLE, type EditTextPath, editTextAt, sectionNaming } from "./address.ts";
+import { blocksOf, drawingsOf } from "../../text.ts";
+import { DELETING_TABLE, type EditTextPath, editTextAt, sectionAt, sectionNaming } from "./address.ts";
 
 /** Word's page where a section gives none: US Letter, with 1" margins. */
 const PAGE = { width: 612, height: 792, margin: 72 };
@@ -15,16 +16,17 @@ const CELL_MARGIN = 5.4;
 const INSET = { side: 7.2, end: 3.6 };
 
 /**
- * How wide `section`'s text runs, in points: its page's width less its left
- * and right margins, Word's US Letter and 1" margins where it gives none,
- * and one column's width where it sets its text in more.
+ * How wide section `section`'s text runs, counting from 0, in points: its
+ * page's width less its left and right margins, Word's US Letter and 1"
+ * margins where it gives none, and one column's width where it sets its text
+ * in more.
  */
-export function textWidth(session: WasmSession, section: string): number {
+export function textWidth(session: WasmSession, section: number): number {
     return Math.max(sectionRoom(session, section).width, 1);
 }
 
-/** One column of `section`'s text on one page: how wide, and how high. */
-function sectionRoom(session: WasmSession, section: string): Size {
+/** One column of section `section`'s text on one page: how wide, and how high. */
+function sectionRoom(session: WasmSession, section: number): Size {
     const { pageSize, pageMargins, columns } = session.wordprocessing.model.root.section(section).properties() ?? {};
     const across =
         (pageSize?.width ?? PAGE.width) - (pageMargins?.left ?? PAGE.margin) - (pageMargins?.right ?? PAGE.margin);
@@ -38,18 +40,20 @@ function sectionRoom(session: WasmSession, section: string): Size {
 }
 
 /**
- * The room a picture has in the text `at` reaches, in points: as wide as its
- * lines run, and as high as its page's text, or its box where the box keeps
- * its height. A cell is as wide as the columns it spans, and a shape's text as
- * its box, each less its margins; one that says no width takes the room of the
- * text it's in. A header or a footer takes that of the first section showing
- * it. Rejects as `editTextAt` does.
+ * The room a picture at `offset` in the text `at` reaches has, in points: as
+ * wide as its lines run, and as high as its page's text, or its box where the
+ * box keeps its height. The body's text takes the room of the section it's
+ * in there, and a cell or a shape's text that of the section its table or
+ * drawing is in. A cell is as wide as the columns it spans, and a shape's text
+ * as its box, each less its margins; one that says no width takes the room of
+ * the text it's in. A header or a footer takes that of the first section
+ * showing it. Rejects as `editTextAt` does.
  */
-export function roomAt(session: WasmSession, at: EditTextPath): Size {
+export function roomAt(session: WasmSession, at: EditTextPath, offset: number): Size {
     const [first, ...steps] = at;
     const section =
-        "section" in first
-            ? first.section
+        "body" in first
+            ? sectionAt(session, slotOf(session, steps[0]) ?? offset)
             : "header" in first
               ? sectionNaming(session, "headers", first.header)
               : sectionNaming(session, "footers", first.footer);
@@ -60,6 +64,17 @@ export function roomAt(session: WasmSession, at: EditTextPath): Size {
         text = stepFrom(text, step, DELETING_TABLE);
     }
     return { width: Math.max(room.width, 1), height: Math.max(room.height, 1) };
+}
+
+/** Where in the body the table or drawing `step` reaches into stands. Undefined for no step, or one not there. */
+function slotOf(session: WasmSession, step: TextStep | undefined): number | undefined {
+    if (step === undefined) return undefined;
+    const body = session.wordprocessing.model.root.body();
+    if ("table" in step) {
+        return blocksOf(body).find(({ block }) => "table" in block && block.table.table.id === step.table)?.start
+            .offset;
+    }
+    return drawingsOf(body).find(({ drawing }) => drawing.id === step.drawing)?.offset;
 }
 
 /** The room in the text `step` reaches from `text`, whose own is `room`. */

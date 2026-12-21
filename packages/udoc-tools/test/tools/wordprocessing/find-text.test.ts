@@ -55,11 +55,9 @@ function searching(selections: (UDocSelection | undefined)[]): WasmSession {
     );
     const session = documentSession(
         [
-            [
-                paragraph("Q3 results"),
-                { table: { table: outer } } as unknown as TextBlock,
-                paragraph([textBox("box", "In Q3")]),
-            ],
+            paragraph("Q3 results"),
+            { table: { table: outer } } as unknown as TextBlock,
+            paragraph([textBox("box", "In Q3")]),
         ],
         [],
         [],
@@ -79,14 +77,14 @@ function searching(selections: (UDocSelection | undefined)[]): WasmSession {
     });
 }
 
-/** `selection` in section `section0`'s text, as the engine makes it of a match. */
-function inSection(selection: unknown): UDocSelection {
-    return { wordprocessing: { sectionText: { section: "section0", selection } } } as UDocSelection;
+/** `selection` in the body's text, as the engine makes it of a match. */
+function inBody(selection: unknown): UDocSelection {
+    return { wordprocessing: { bodyText: { selection } } } as UDocSelection;
 }
 
-/** `selection` in the text of cell 2, 1 of the table at 11 in section `section0`. */
+/** `selection` in the text of cell 2, 1 of the table at 11 in the body. */
 function inCell(selection: unknown): UDocSelection {
-    return inSection({
+    return inBody({
         table: {
             story: "s",
             offset: 11,
@@ -98,15 +96,15 @@ function inCell(selection: unknown): UDocSelection {
 test("a match comes with the path to its text, a step a level, a header's by its id; none for what's selected whole", async () => {
     // `Q3 results` runs from 0 to 10, the table is at 11, and the text box at 12.
     const session = searching([
-        inSection(range(2, 0)),
-        inSection({
+        inBody(range(2, 0)),
+        inBody({
             table: {
                 story: "s",
                 offset: 11,
                 table: { cellText: { table: "table", cell: { row: "r1", column: "c0" }, text: range(0, 2) } },
             },
         }),
-        inSection({ drawing: { story: "s", offset: 12, shape: { shapeText: ["t", range(3, 5)] } } }),
+        inBody({ drawing: { story: "s", offset: 12, shape: { shapeText: ["t", range(3, 5)] } } }),
         inCell({
             table: {
                 story: "s",
@@ -116,7 +114,7 @@ test("a match comes with the path to its text, a step a level, a header's by its
         }),
         inCell({ drawing: { story: "s", offset: 4, shape: { shapeText: ["t", range(0, 2)] } } }),
         // A cell selected whole, and a drawing that's gone.
-        inSection({
+        inBody({
             table: {
                 story: "s",
                 offset: 11,
@@ -125,9 +123,9 @@ test("a match comes with the path to its text, a step a level, a header's by its
                 },
             },
         }),
-        inSection({ drawing: { story: "s", offset: 13, shape: { shapeText: ["t", range(0, 2)] } } }),
+        inBody({ drawing: { story: "s", offset: 13, shape: { shapeText: ["t", range(0, 2)] } } }),
         {
-            wordprocessing: { headerText: { section: "section0", header: "h", selection: range(0, 2) } },
+            wordprocessing: { headerText: { section: 0, header: "h", selection: range(0, 2) } },
         } as UDocSelection,
         undefined,
     ]);
@@ -138,17 +136,17 @@ test("a match comes with the path to its text, a step a level, a header's by its
     const source = "udoc:text?story=s&start=0&end=2&page=2";
     const cell = { table: "table", row: 2, column: 1 };
     assert.deepEqual(matches, [
-        { ...said, at: [{ section: "section0" }], ...at, source },
-        { ...said, at: [{ section: "section0" }, cell], ...at, source },
+        { ...said, at: [{ body: true }], ...at, source },
+        { ...said, at: [{ body: true }, cell], ...at, source },
         {
             ...said,
-            at: [{ section: "section0" }, { drawing: "box", shape: "t" }],
+            at: [{ body: true }, { drawing: "box", shape: "t" }],
             start: { offset: 3 },
             end: { offset: 5 },
             source: "udoc:text?story=s&start=3&end=5&page=2",
         },
-        { ...said, at: [{ section: "section0" }, cell, { table: "inner", row: 1, column: 1 }], ...at, source },
-        { ...said, at: [{ section: "section0" }, cell, { drawing: "celled", shape: "t" }], ...at, source },
+        { ...said, at: [{ body: true }, cell, { table: "inner", row: 1, column: 1 }], ...at, source },
+        { ...said, at: [{ body: true }, cell, { drawing: "celled", shape: "t" }], ...at, source },
         { ...said, source: "udoc:text?page=2" },
         { ...said, source },
         // A header's text, by the header's id, which read_text takes.

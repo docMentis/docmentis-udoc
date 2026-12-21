@@ -444,12 +444,11 @@ export const DOCUMENTS = {
     wordprocessing: {
         file: "docx/nasa-artemis-status-report.docx",
         ids(e) {
-            const d = J(e, named(e, /^parts\/document_/)[0]);
-            return {
-                story: d.sections[0].story.id,
-                section: d.sections[0].id,
-                margins: d.sections[0].properties?.pageMargins ?? null,
-            };
+            const { body } = J(e, named(e, /^parts\/document_/)[0]);
+            // The first section's properties: on the first mark ending one, else the body's, its only one's.
+            const first = body.blocks.find((block) => block.paragraph?.end?.mark?.section);
+            const properties = first?.paragraph.end.mark.section ?? body.section;
+            return { story: body.id, section: 0, margins: properties?.pageMargins ?? null };
         },
         first(s, { section, margins }) {
             if (margins)
@@ -459,19 +458,18 @@ export const DOCUMENTS = {
                     },
                 });
         },
-        one(s, { story }, round) {
+        one(s, _, round) {
             run(s, "C typing", {
-                wordprocessing: { editSectionText: { story, command: insertText(40 + round * 100, "CCC") } },
+                wordprocessing: { editBodyText: { command: insertText(40 + round * 100, "CCC") } },
             });
         },
-        two(s, { story }, round) {
+        two(s, _, round) {
             run(s, "D typing", {
-                wordprocessing: { editSectionText: { story, command: insertText(80 + round * 100, "DDD") } },
+                wordprocessing: { editBodyText: { command: insertText(80 + round * 100, "DDD") } },
             });
             run(s, "D italic", {
                 wordprocessing: {
-                    editSectionText: {
-                        story,
+                    editBodyText: {
                         command: {
                             patchCharacterProperties: {
                                 range: { start: 90 + round * 100, end: 95 + round * 100 },

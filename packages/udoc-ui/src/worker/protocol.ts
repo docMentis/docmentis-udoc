@@ -52,6 +52,7 @@ import type {
     SearchMatchLocation,
     SearchQuad,
     SearchOptions,
+    SectionStart,
     SessionConfig,
     ShapeBinding,
     SlideBindingId,
@@ -2136,6 +2137,12 @@ export type SelectionEdit =
      *  at the start of the next: Page Break and Column Break, recorded under
      *  Track Changes. */
     | { kind: "insertBreak"; breakKind: TextBreakKind }
+    /** Word: insert a section break at the caret in the body, ending its
+     *  paragraph on a copy of the caret's section, the section after it
+     *  starting as `start` says, with the caret at the start of the next:
+     *  Word's Next Page, Continuous, Even Page and Odd Page section breaks.
+     *  One undo step. */
+    | { kind: "insertSectionBreak"; start: SectionStart }
     /** PDF: set the box the text caret is in to `frame`, in page-local points
      *  (a ruler's margin edges). The engine's
      *  corner-to-corner rect. */

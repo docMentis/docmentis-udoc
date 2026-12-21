@@ -113,7 +113,7 @@ export const wordprocessingPaste = defineTool({
     run: async (session, input, context) => {
         const [name, given] = oneOf(input, ["text", "cells"], "where to paste");
         const [first] = (given as { at: EditTextPath }).at;
-        if (!("section" in first)) {
+        if (!("body" in first)) {
             throw new ToolError(
                 "not_pasted",
                 "paste_at doesn't paste in a header or a footer yet: insert_text and replace_text write in its " +

@@ -434,10 +434,10 @@ export async function presentationStructure(session: WasmSession): Promise<Prese
     return (await callTool(session, "get_structure", {})) as PresentationStructure;
 }
 
-/** The first section of the body of the Word document `session` is on, as read_text reads it: its id and its blocks. */
-export async function firstSection(session: WasmSession) {
+/** The body of the Word document `session` is on, as read_text reads it: its blocks. */
+export async function bodyRead(session: WasmSession) {
     const [first] = (await callTool(session, "read_text", {})).texts;
-    return { section: (first!.at[0] as { section: string }).section, blocks: first!.blocks as AnyBlock[] };
+    return { blocks: first!.blocks as AnyBlock[] };
 }
 
 /** A block of a Word document's text, as read_text gives it. */
@@ -454,6 +454,17 @@ export function paragraph(text: string | TextSpan[], style?: string): TextBlock 
         paragraph: {
             properties: { props: style ? [{ styleRef: style }] : [] },
             spans: typeof text === "string" ? [{ regular: { text } }] : text,
+        },
+    } as unknown as TextBlock;
+}
+
+/** A paragraph of `text` whose mark ends a section, a section break, as the engine holds one. */
+export function sectionBreak(text: string): TextBlock {
+    return {
+        paragraph: {
+            properties: { props: [] },
+            end: { mark: { properties: { props: [] }, section: {} } },
+            spans: [{ regular: { text } }],
         },
     } as unknown as TextBlock;
 }
@@ -488,10 +499,8 @@ export interface DocumentParts {
     readonly revisions?: RevisionGroup[];
 }
 
-/** A page's body frame, as the stand-in lays it out: a stretch of a section's text, and what it shows of it. */
+/** A page's body frame, as the stand-in lays it out: a stretch of the body's text, and what it shows of it. */
 export interface StandInBody {
-    /** The id of the section whose text it holds. */
-    readonly section: string;
     /** Where its stretch starts, and where the page after takes the text up. */
     readonly start: number;
     readonly end: number;
@@ -572,7 +581,7 @@ function wordLayout(pages: readonly StandInBody[][], onLayout?: () => void) {
             page: (page: number) => ({
                 body: (body: number) => {
                     const laid = pages[page]?.[body];
-                    return { section: () => laid?.section, frame: laid && frame(laid) };
+                    return { section: () => (laid ? 0 : undefined), frame: laid && frame(laid) };
                 },
             }),
         }),
@@ -582,13 +591,13 @@ function wordLayout(pages: readonly StandInBody[][], onLayout?: () => void) {
 const IDENTITY: Affine = { scaleX: 1, skewY: 0, skewX: 0, scaleY: 1, translateX: 0, translateY: 0 };
 
 /**
- * A stand-in session on a Word document whose body's sections hold
- * `sections`' blocks, in order, with `styles` its paragraph styles,
- * `comments` its comments and `parts` its headers, footers, notes and list
- * labels, which mints ids `id1`….
+ * A stand-in session on a Word document whose body holds `body`'s blocks, a
+ * paragraph whose mark holds a section ending one, with `styles` its
+ * paragraph styles, `comments` its comments and `parts` its headers, footers,
+ * notes and list labels, which mints ids `id1`….
  */
 export function documentSession(
-    sections: TextBlock[][],
+    body: TextBlock[],
     styles: ParagraphStyleSummary[] = [],
     comments: Comment[] = [],
     parts: DocumentParts = {},
@@ -600,15 +609,19 @@ export function documentSession(
             return blocks && { id: `${kind}-${id}-story`, blocks };
         },
     });
+    // A section ends at each mark holding one, short of the body's last paragraph, whose own ends the body's.
+    const breaks = body
+        .slice(0, -1)
+        .filter(
+            (block) =>
+                "paragraph" in block && typeof block.paragraph.end === "object" && block.paragraph.end.mark.section,
+        );
     const model = {
         root: {
-            sectionIds: () => sections.map((_, index) => `section${index}`),
-            section: (id: string) => ({
-                story: () => {
-                    const blocks = sections[Number(id.replace("section", ""))];
-                    return blocks && { id: `${id}-story`, blocks };
-                },
-                properties: () => parts.sectionProperties,
+            body: () => ({ id: "body", blocks: body }),
+            sectionCount: () => breaks.length + 1,
+            section: (index: number) => ({
+                properties: () => (index <= breaks.length ? parts.sectionProperties : undefined),
             }),
         },
         header: part(parts.headers, "header"),

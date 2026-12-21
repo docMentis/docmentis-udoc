@@ -20,7 +20,7 @@ import type { ToolContext } from "../../../src/tool.ts";
 import type { EditTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { roomAt } from "../../../src/tools/wordprocessing/room.ts";
 import { live, withSample } from "../../live.ts";
-import { type DocumentParts, documentSession, firstSection, paragraph, shape, table } from "../../model.ts";
+import { type DocumentParts, documentSession, paragraph, shape, table } from "../../model.ts";
 import { READING } from "../../pictures.ts";
 
 const PAGE = {
@@ -36,14 +36,14 @@ async function inserted(session: WasmSession, input: object, context: ToolContex
     return answer;
 }
 
-/** The room at `at` in a stand-in document of `blocks`, whose section has `properties`. */
+/** The room at the start of `at` in a stand-in document of `blocks`, whose section has `properties`. */
 function room(at: EditTextPath, blocks: TextBlock[] = [paragraph("Text")], properties: object = PAGE) {
     const parts = { headers: { h: [paragraph("Header")] }, sectionProperties: properties } as DocumentParts;
-    return roomAt(documentSession([blocks], [], [], parts), at);
+    return roomAt(documentSession(blocks, [], [], parts), at, 0);
 }
 
 test("a picture has the room between the page's margins, or in one column", () => {
-    const at: EditTextPath = [{ section: "section0" }];
+    const at: EditTextPath = [{ body: true }];
     assert.deepEqual(room(at), { width: 400, height: 600 });
     assert.deepEqual(room([{ header: "h" }]), { width: 400, height: 600 });
     assert.deepEqual(room(at, undefined, { ...PAGE, columns: { count: 2, spacing: 20 } }), { width: 190, height: 600 });
@@ -58,7 +58,7 @@ test("in a cell it has the columns the cell spans, less its margins", () => {
     cells[1]!.regular["horizontal"] = { origin: 2 };
     cells[1]!.regular["properties"] = { margins: { left: 10 } };
     const blocks = [{ table: { table: grid } } as unknown as TextBlock, paragraph("After")];
-    const cell = (column: number): EditTextPath => [{ section: "section0" }, { table: grid.id, row: 1, column }];
+    const cell = (column: number): EditTextPath => [{ body: true }, { table: grid.id, row: 1, column }];
     assert.equal(room(cell(1), blocks).width.toFixed(1), "89.2", "Word's margins where none are given");
     assert.equal(room(cell(2), blocks).width.toFixed(1), "124.6", "both columns it spans, less its own margin");
     grid.properties = { defaultMargins: { left: 5, right: 5 } };
@@ -74,7 +74,7 @@ test("in a text box it has the box less its insets, as high as the page where th
     box.shape.properties = { transform: { offset: { x: 0, y: 0 }, extents: { width: 200, height: 100 } } };
     const drawing = { drawing: { id: "box", extents: { width: 200, height: 100 }, tree: { root: box } } };
     const blocks = [paragraph([drawing] as never)];
-    const at: EditTextPath = [{ section: "section0" }, { drawing: "box", shape: "t" }];
+    const at: EditTextPath = [{ body: true }, { drawing: "box", shape: "t" }];
     const { width, height } = room(at, blocks);
     assert.deepEqual([width.toFixed(1), height.toFixed(1)], ["185.6", "92.8"]);
     box.shape.textBody.properties = { insetLeft: 0, insetRight: 0, autoFit: "shape" };
@@ -83,9 +83,8 @@ test("in a text box it has the box less its insets, as high as the page where th
 
 test("live: pictures in a line, in paragraphs of their own, in a cell and a header, then undone", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const { section } = await firstSection(session);
-        const at: EditTextPath = [{ section }];
-        const story = () => session.wordprocessing.model.root.section(section).story()!;
+        const at: EditTextPath = [{ body: true }];
+        const story = () => session.wordprocessing.model.root.body();
         const was = story();
         const insert = async (input: object, where: EditTextPath = at) =>
             await inserted(session, { at: where, picture: { path: "four.png" }, ...input });
@@ -129,7 +128,7 @@ test("live: pictures in a line, in paragraphs of their own, in a cell and a head
         const cell = await insert({ picture: { path: "logo.svg" } }, [...at, { table: first.id, row: 1, column: 1 }]);
         assert.ok(cell.drawing.width! <= first.columns[0]!.width, JSON.stringify(cell.drawing));
 
-        const { header } = await callTool(session, "create_header", { section });
+        const { header } = await callTool(session, "create_header", { section: 1 });
         const logo = await insert({ picture: { path: "logo.svg" }, height: 18 }, [{ header }]);
         assert.deepEqual([logo.drawing.width, logo.drawing.height, logo.start.offset], [36, 18, 0]);
 
@@ -147,8 +146,7 @@ test(
     live,
     async () => {
         await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-            const { section } = await firstSection(session);
-            const at: EditTextPath = [{ section }];
+            const at: EditTextPath = [{ body: true }];
             const read = async () =>
                 (await callTool(session, "read_text", { at, start: { offset: 2200 }, end: { offset: 2400 } })).texts;
             const was = await read();

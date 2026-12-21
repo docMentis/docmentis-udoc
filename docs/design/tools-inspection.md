@@ -185,9 +185,9 @@ anything it can edit by the same address.
   comment's anchor in list_comments are each `at`, `start` and `end`, and pass
   to read_text, render_text, read_text_properties or an edit as they are.
   `next`, where a read stopped short, is `at` and `start`.
-- Headers, footers and notes take first steps of their own, and a range in
-  the body can run on across sections: both in
-  [Tools Addresses](tools-addresses.md#headers-footers-notes-and-the-body-across-sections).
+- Headers, footers and notes take first steps of their own, beside the
+  body's, and a section goes by its number: both in
+  [Tools Addresses](tools-addresses.md#headers-footers-notes-and-sections).
 
 ### Which facets a tool gives
 
@@ -230,7 +230,8 @@ anything it can edit by the same address.
 
 ### Word
 
-- **get_structure**: each section's page setup, and its headers and footers
+- **get_structure**: each section by its number from 1, with its part of the
+  body as the range read_text takes, its page setup, and its headers and footers
   by id as the file names them, a section naming none going on with the one
   before's, so the agent sees which sections share one; the headings as a
   tree, each with its page and its part, from it to the next heading as high
@@ -240,10 +241,10 @@ anything it can edit by the same address.
 - **read_text**: any text of the document, a range of it, or the text on
   some pages. It replaces read_document.
     - It takes `at`, `start` and `end`, as the editing tools do: `at` absent
-      for the body, `start` absent for its start, `end` absent for its end. In
-      the body, a read runs on across sections, as the text reads, and `end`
-      may be in a later section, naming it: `{ section, offset }`. Or it
-      takes `pages`, `from` and `to`, for the text on those pages.
+      for the body, `start` absent for its start, `end` absent for its end.
+      The body is one text, every section's, so a read runs on across
+      sections as the text reads. Or it takes `pages`, `from` and `to`, for
+      the text on those pages.
     - It gives each paragraph and table with its `at`, `start` and `end`, its
       style and its page; a list item's label as shown (`3.2`, `a)`); a
       field's result; tracked changes as markup, with who made each and when,

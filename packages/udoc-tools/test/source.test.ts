@@ -39,8 +39,7 @@ test("a selection's text range is found however deep, in order; none where it se
     // A Word document's table cell: the range is the cell's, not the body's around it.
     const cell = {
         wordprocessing: {
-            sectionText: {
-                section: "s0",
+            bodyText: {
                 selection: {
                     table: {
                         story: "body",

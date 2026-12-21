@@ -1,13 +1,13 @@
 // The menu rows edit mode adds carry an intent of its own, which the shell hands
 // back to edit mode (`UIExtension.menuAction`).
-import type { TableLook, TableSelectionEdit, TextBreakKind } from "@docmentis/udoc-wasm";
+import type { SectionStart, TableLook, TableSelectionEdit, TextBreakKind } from "@docmentis/udoc-wasm";
 import { tableEdit } from "@docmentis/udoc-ui/internal";
 import type { AlignEdge, EditAxis, MenuAction, TextParagraphAlign, ZOrder } from "@docmentis/udoc-ui/internal";
 import { alignCellsAcross, alignCellsDown, turnCellText } from "./cell-format.js";
 import type { CellAcross, CellDown } from "./cell-format.js";
 import type { ClipboardOp } from "./context-menu.js";
 import type { CropAspect } from "./crop-box.js";
-import { insertBreak } from "./insert.js";
+import { insertBreak, insertSectionBreak } from "./insert.js";
 import { copyLink, openLink, removeLink } from "./link.js";
 import { settleRevisions } from "./review.js";
 import type { RevisionScope } from "./review.js";
@@ -35,8 +35,8 @@ import type { EditTools } from "./tools.js";
  * second press of one of Excel's buttons takes it back; `formatCellAlignment`
  * opens the Format Cell Alignment dialog, which edit mode holds.
  * `cropAspect` is crop mode's Aspect Ratio dropdown. `settleRevisions` is the
- * Review tab's Accept and Reject menus' rows, and `insertBreak` a word
- * document's Breaks menu's.
+ * Review tab's Accept and Reject menus' rows, and `insertBreak` and
+ * `insertSectionBreak` a word document's Breaks menu's.
  *
  * The first five are the paragraph menus' rows. `indent` carries a *step*, not
  * a measure: an indent is relative per paragraph — a selection spanning two
@@ -75,7 +75,8 @@ export type EditMenuAction =
     | { kind: "formatCellAlignment" }
     | { kind: "cropAspect"; aspect: CropAspect }
     | { kind: "settleRevisions"; accept: boolean; scope: RevisionScope }
-    | { kind: "insertBreak"; breakKind: TextBreakKind };
+    | { kind: "insertBreak"; breakKind: TextBreakKind }
+    | { kind: "insertSectionBreak"; start: SectionStart };
 
 /** `action` as a shell {@link MenuAction}: carried as the extension's own. */
 export function editAction(action: EditMenuAction): MenuAction {
@@ -189,6 +190,9 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             break;
         case "insertBreak":
             void insertBreak(host, action.breakKind);
+            break;
+        case "insertSectionBreak":
+            void insertSectionBreak(host, action.start);
             break;
         case "tableProperties":
         case "editEquation":

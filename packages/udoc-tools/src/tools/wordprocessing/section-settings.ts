@@ -1,4 +1,4 @@
-import type { PageMargins, UDocCommand } from "@docmentis/udoc-wasm";
+import type { SectionPageMargins, SectionProperties, UDocCommand, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { execute } from "../../edit.ts";
@@ -17,7 +17,26 @@ const MARGINS = {
     left: "Left of it, from the page's left edge.",
     header: "The header's top, from the page's top edge.",
     footer: "The footer's bottom, from the page's bottom edge.",
-} as const satisfies Record<keyof PageMargins, string>;
+} as const satisfies Record<keyof SectionPageMargins, string>;
+
+/** Which section a tool sets: its number, counting from 1. */
+const sectionNumber = z.int().min(1).describe("The section's number, counting from 1, as get_structure gives it.");
+
+/**
+ * The properties of section `section`, counting from 1. Rejects with a
+ * `no_section` `ToolError` for a section there isn't.
+ */
+function sectionProperties(session: WasmSession, section: number): SectionProperties {
+    const { root } = session.wordprocessing.model;
+    const properties = root.section(section - 1).properties();
+    if (!properties) {
+        throw new ToolError(
+            "no_section",
+            `The document has no section ${section}: it has ${root.sectionCount()}, as get_structure gives them.`,
+        );
+    }
+    return properties;
+}
 
 /** A section's page margins set, those not given kept: the engine's `setSectionPageMargins`. */
 export const wordprocessingSetSectionPageMargins = defineTool({
@@ -28,10 +47,10 @@ export const wordprocessingSetSectionPageMargins = defineTool({
         "section's margins. Returns the section's margins after.",
     input: z
         .strictObject({
-            section: z.string().describe("The section's id, as get_structure gives it."),
+            section: sectionNumber,
             ...(Object.fromEntries(
                 Object.entries(MARGINS).map(([key, said]) => [key, margin.optional().describe(said)]),
-            ) as Record<keyof PageMargins, z.ZodOptional<typeof margin>>),
+            ) as Record<keyof SectionPageMargins, z.ZodOptional<typeof margin>>),
             ...WORD_TRACKING.input,
         })
         .refine((given: object) => Object.keys(MARGINS).some((key) => key in given), {
@@ -41,7 +60,7 @@ export const wordprocessingSetSectionPageMargins = defineTool({
         margins: z
             .object(
                 Object.fromEntries(Object.keys(MARGINS).map((key) => [key, z.number()])) as Record<
-                    keyof PageMargins,
+                    keyof SectionPageMargins,
                     z.ZodNumber
                 >,
             )
@@ -57,19 +76,13 @@ export const wordprocessingSetSectionPageMargins = defineTool({
             section,
             track: _track,
             ...given
-        } = input as { section: string; track?: boolean } & Partial<PageMargins>;
-        const properties = session.wordprocessing.model.root.section(section).properties();
-        if (!properties) {
-            throw new ToolError(
-                "no_section",
-                `The document has no section with the id ${section}: get_structure gives them.`,
-            );
-        }
+        } = input as { section: number; track?: boolean } & Partial<SectionPageMargins>;
+        const properties = sectionProperties(session, section);
         // Word's own where the file states none: an inch each side, half an inch to the header and footer.
         const was = properties.pageMargins ?? { top: 72, right: 72, bottom: 72, left: 72, header: 36, footer: 36 };
-        const margins: PageMargins = { ...was, ...given };
-        execute(session, { wordprocessing: { setSectionPageMargins: { section, margins } } }, revision);
-        const now = session.wordprocessing.model.root.section(section).properties()?.pageMargins ?? margins;
+        const margins: SectionPageMargins = { ...was, ...given };
+        execute(session, { wordprocessing: { setSectionPageMargins: { section: section - 1, margins } } }, revision);
+        const now = session.wordprocessing.model.root.section(section - 1).properties()?.pageMargins ?? margins;
         return { margins: now, ...trackedBy(WORD_TRACKING, revision) } as never;
     },
 });
@@ -123,7 +136,7 @@ function createBand<Band extends "header" | "footer">(band: Band) {
             `after it that show the section's show this one. get_structure gives each section's own ${band}s by ` +
             `slot. Returns the ${band}'s id.`,
         input: z.strictObject({
-            section: z.string().describe("The section's id, as get_structure gives it."),
+            section: sectionNumber,
             slot: SLOT,
         }),
         output: z.object({
@@ -133,13 +146,7 @@ function createBand<Band extends "header" | "footer">(band: Band) {
         readOnly: false,
         docTypes: ["wordprocessing"],
         run: async (session, { section, slot }) => {
-            const properties = session.wordprocessing.model.root.section(section).properties();
-            if (!properties) {
-                throw new ToolError(
-                    "no_section",
-                    `The document has no section with the id ${section}: get_structure gives them.`,
-                );
-            }
+            const properties = sectionProperties(session, section);
             const held = (band === "header" ? properties.headers : properties.footers).find(
                 ({ kind }) => kind === slot,
             );
@@ -150,7 +157,9 @@ function createBand<Band extends "header" | "footer">(band: Band) {
                         `tools edit it at \`at: [{ ${band}: "${held.id}" }]\`.`,
                 );
             }
-            const outcome = session.execute({ wordprocessing: { [command]: { section, kind: slot } } } as UDocCommand);
+            const outcome = session.execute({
+                wordprocessing: { [command]: { section: section - 1, kind: slot } },
+            } as UDocCommand);
             const made =
                 outcome && "wordprocessing" in outcome
                     ? (outcome.wordprocessing as Record<string, { header?: string; footer?: string } | undefined>)

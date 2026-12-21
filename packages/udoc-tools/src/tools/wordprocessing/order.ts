@@ -9,34 +9,27 @@ import { blocksOf } from "../../text.ts";
  * list label do.
  */
 export interface BodyParagraph {
-    /** The id of the section whose body it's in. */
-    readonly section: string;
-    /** The id of the story it's in: the section's body, or a cell's of a table in it. */
+    /** The id of the story it's in: the body, or a cell's of a table in it. */
     readonly story: string;
     /** Where it starts in that story. */
     readonly offset: number;
-    /** Where the block of the section's body it's in starts: its own start, or the table's it's in. */
+    /** Where the block of the body it's in starts: its own start, or the table's it's in. */
     readonly top: TextStoryPointer;
 }
 
 /**
  * The paragraphs of the body of the document `session` has open, in the
- * engine's reading order, each at the index the engine names it by: section
- * by section, a table's paragraphs in place of it, cell by cell, row by row,
- * the cells a merge covers skipped. A text box's paragraphs aren't the
- * body's.
+ * engine's reading order, each at the index the engine names it by: a
+ * table's paragraphs in place of it, cell by cell, row by row, the cells a
+ * merge covers skipped. A text box's paragraphs aren't the body's.
  */
 export function bodyParagraphs(session: WasmSession): BodyParagraph[] {
-    const { root } = session.wordprocessing.model;
+    const story = session.wordprocessing.model.root.body();
     const paragraphs: BodyParagraph[] = [];
-    for (const section of root.sectionIds()) {
-        const story = root.section(section).story();
-        if (!story) continue;
-        for (const { block, start } of blocksOf(story)) walk(block, story, start.offset, { section, top: start });
-    }
+    for (const { block, start } of blocksOf(story)) walk(block, story, start.offset, { top: start });
     return paragraphs;
 
-    function walk(block: TextBlock, story: TextStory, offset: number, at: { section: string; top: TextStoryPointer }) {
+    function walk(block: TextBlock, story: TextStory, offset: number, at: { top: TextStoryPointer }) {
         if ("paragraph" in block) {
             paragraphs.push({ ...at, story: story.id, offset });
             return;

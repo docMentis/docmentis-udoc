@@ -21,7 +21,7 @@ import { bundledWasmUrl } from "@docmentis/udoc-wasm/meta-url";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
-import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
+import type { BodyTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { live, withSample } from "../../live.ts";
 import {
     type DocumentParts,
@@ -29,8 +29,9 @@ import {
     documentSession,
     editOnly,
     executing,
-    firstSection,
+    bodyRead,
     paragraph,
+    sectionBreak,
     shape,
     slidesSession,
     table,
@@ -42,7 +43,7 @@ initSync({ module: readFileSync(new URL(bundledWasmUrl)) });
 /** A minute, as a tracked change is dated: local time with its offset from UTC. */
 const MINUTE = /^\d{4}-\d\d-\d\dT\d\d:\d\d:00(?:Z|[+-]\d\d:\d\d)$/u;
 
-const body = [{ section: "section0" }] as SectionTextPath;
+const body = [{ body: true }] as BodyTextPath;
 
 /** A drawing `id` of `node`, in the text. */
 function drawing(id: string, node: unknown): TextSpan {
@@ -50,28 +51,26 @@ function drawing(id: string, node: unknown): TextSpan {
 }
 
 /**
- * A stand-in Word document with `parts`, executing nothing. Section
- * `section0` holds `Hello world`, from 0 to 11; a table at 12, rows `r0`,
- * `r1` and columns `c0`, `c1`; and `End.`, from 13 to 17. Section `section1`
- * holds a paragraph with text box `box`, whose shape is `t`, at 0.
+ * A stand-in Word document with `parts`, executing nothing. Its body holds
+ * `Hello world`, from 0 to 11; a table at 12, rows `r0`, `r1` and columns
+ * `c0`, `c1`; `End.`, from 13 to 17, ending a section; and a paragraph with
+ * text box `box`, whose shape is `t`, at 18.
  */
 function documentOf(parts: DocumentParts = {}) {
     return executing(
         documentSession(
             [
-                [
-                    paragraph("Hello world"),
-                    {
-                        table: {
-                            table: table([
-                                ["A", "B"],
-                                ["C", "D"],
-                            ]),
-                        },
-                    } as unknown as TextBlock,
-                    paragraph("End."),
-                ],
-                [paragraph([drawing("box", shape("t", "Text Box 1", { text: ["Box text"], line: null }))])],
+                paragraph("Hello world"),
+                {
+                    table: {
+                        table: table([
+                            ["A", "B"],
+                            ["C", "D"],
+                        ]),
+                    },
+                } as unknown as TextBlock,
+                sectionBreak("End."),
+                paragraph([drawing("box", shape("t", "Text Box 1", { text: ["Box text"], line: null }))]),
             ],
             [],
             [],
@@ -91,10 +90,10 @@ function revisionOf(command: UDocCommand | undefined): { author: string; date: s
     return undefined;
 }
 
-/** The command `command` runs on section `section0`'s text. */
+/** The command `command` runs on the body's text. */
 function inBody(command: UDocCommand | undefined): Record<string, unknown> {
-    return (command as { wordprocessing: { editSectionText: { command: Record<string, unknown> } } }).wordprocessing
-        .editSectionText.command;
+    return (command as { wordprocessing: { editBodyText: { command: Record<string, unknown> } } }).wordprocessing
+        .editBodyText.command;
 }
 
 /** Whether `answer`, an edit's, says it's a tracked change. */
@@ -191,12 +190,7 @@ test("while the editor tracks revisions, every edit is a revision, `track` or no
     for (const [tool, input] of formats) {
         assert.equal(trackedIn(await callTool(session, tool, { at: body, table: "table", ...input }, context)), true);
     }
-    const deleted = await callTool(
-        session,
-        "delete_shapes",
-        { at: [{ section: "section1" }], shapes: ["box"] },
-        context,
-    );
+    const deleted = await callTool(session, "delete_shapes", { at: body, shapes: ["box"] }, context);
     assert.deepEqual(editOnly(deleted), { deleted: 1, tracked: true, version: VERSION });
     assert.deepEqual(
         commands.map((command) => revisionOf(command)?.author),
@@ -211,7 +205,7 @@ test("while the editor tracks revisions, a tool no revision can record refuses, 
             `^Your edits here are revisions, tracked changes, and none can record this one \\(\`${kind}\`\\), so nothing changed`,
             "u",
         );
-    const box = { at: [{ section: "section1" }] as SectionTextPath, drawings: ["box"] };
+    const box = { at: body, drawings: ["box"] };
     const boxShape = { at: box.at, shapes: ["box"] };
     await refused(
         callTool(session, "insert_table_columns", { at: body, table: "table" }),
@@ -320,7 +314,7 @@ function record(id: string, author: string) {
 
 /**
  * A stand-in Word document with tracked changes, and the engine's list of
- * them. Section `section0` holds `Hello big world`, `big ` Claude's
+ * them. Its body holds `Hello big world`, `big ` Claude's
  * insertion `i1`, from 0 to 15; `Old text`, `Old ` Dana's deletion `d1`, from
  * 16 to 24; a table at 25 whose second row is Claude's insertion `r1`, its
  * cells' text in it too; and `End.`, from 26 to 30.
@@ -351,19 +345,17 @@ function documentWithChanges() {
     return executing(
         documentSession(
             [
-                [
-                    paragraph([
-                        { regular: { text: "Hello " } },
-                        revision("insertion", "i1", "Claude", "big "),
-                        { regular: { text: "world" } },
-                    ] as unknown as TextSpan[]),
-                    paragraph([
-                        revision("deletion", "d1", "Dana", "Old "),
-                        { regular: { text: "text" } },
-                    ] as unknown as TextSpan[]),
-                    { table: { table: rows } } as unknown as TextBlock,
-                    paragraph("End."),
-                ],
+                paragraph([
+                    { regular: { text: "Hello " } },
+                    revision("insertion", "i1", "Claude", "big "),
+                    { regular: { text: "world" } },
+                ] as unknown as TextSpan[]),
+                paragraph([
+                    revision("deletion", "d1", "Dana", "Old "),
+                    { regular: { text: "text" } },
+                ] as unknown as TextSpan[]),
+                { table: { table: rows } } as unknown as TextBlock,
+                paragraph("End."),
             ],
             [],
             [],
@@ -456,8 +448,8 @@ test(
     async () => {
         await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
             const context = { agentName: "Claude" };
-            const was = await firstSection(session);
-            const at = [{ section: was.section }] as SectionTextPath;
+            const was = await bodyRead(session);
+            const at = body;
             const paragraph = was.blocks.find(({ text }) => text?.startsWith("The Artemis program represents"))!;
             const rewritten = paragraph.text!.replace("return humans", "bring astronauts back");
             const answer = await callTool(
@@ -500,7 +492,7 @@ test(
                 context,
             );
             assert.equal(rejected.settled, 2);
-            assert.deepEqual(await firstSection(session), was);
+            assert.deepEqual(await bodyRead(session), was);
 
             // With Track Changes on, each edit is tracked, and one it can't record refused.
             session.wordprocessing.setTrackRevisions(true);

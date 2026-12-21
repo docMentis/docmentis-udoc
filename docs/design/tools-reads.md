@@ -11,7 +11,7 @@ it is, and adds beside it what only its doc type has. The selection
 Status: built in `read_slides`, `read_text`, the edit tools' answers and a
 workbook's drawings in `get_structure`, with the layout's facts wherever the
 read lays its text out: a slide's shapes, their text and their tables' cells;
-a Word section's body, its tables' cells, and its drawings, their shapes and
+a Word document's body, its tables' cells, and its drawings, their shapes and
 their text. A Word header's, footer's and note's text, a drawing in a cell or
 a text box, and a slide's speaker notes aren't laid out yet: the engine
 doesn't expose their layout.
@@ -35,7 +35,7 @@ learned each read's shape on its own.
 ## Text
 
 A text, a story, is `{ at, blocks }`: the path to it, which the editing tools
-take, and its paragraphs and tables in reading order. A Word section's body, a
+take, and its paragraphs and tables in reading order. A Word document's body, a
 header, a footer, a note, a cell and a text box are each one; so are a slide
 shape's text, a slide table's cell and the speaker notes.
 

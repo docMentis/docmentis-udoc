@@ -16,7 +16,7 @@ import { regularRowsOf } from "../../table.ts";
 import { blocksOf, indexAt, type PlacedBlock, type RecordPlace, recordOf, recordsIn } from "../../text.ts";
 import { type ToolContext, defineTool } from "../../tool.ts";
 import { shortenedAll } from "../drawing/text/office.ts";
-import { EDIT_TEXT_ERRORS, type EditTextPath, editTextPath, rangeEnd, textsIn } from "./address.ts";
+import { EDIT_TEXT_ERRORS, type EditTextPath, editTextPath, textsIn } from "./address.ts";
 import { bodyParagraphs } from "./order.ts";
 import { type WordTextRead, rangeRead, wordText, wordTextRead } from "./read-text.ts";
 
@@ -79,7 +79,7 @@ type RevisionSaid = z.output<typeof revision>;
 
 /**
  * Where a revision's record is: the path to the text it's in, the
- * order of the section, then of the text in it a level each, as `textsIn`
+ * order of the body, header or footer, then of the text in it a level each, as `textsIn`
  * gives it, and a table's place after for a row's or a cell's record; where
  * it is in that text; and a row's and a cell's numbers.
  */
@@ -106,13 +106,11 @@ export const wordprocessingListRevisions = defineTool({
         "those starting in the blocks a range takes in, as read_text reads a range; and one person's alone with " +
         "`author`. On a long list it stops short to keep its answer short, and `next` says where to go on.",
     input: z.strictObject({
-        at: editTextPath
-            .optional()
-            .describe("The path to the text to list them in. Absent for the body, from its first section."),
+        at: editTextPath.optional().describe("The path to the text to list them in. Absent for the body."),
         start: pointer
             .optional()
             .describe("Where to start in it: the list starts with the block it's in. Absent for its start."),
-        end: rangeEnd
+        end: pointer
             .optional()
             .describe("Where to stop: the list ends with the block it's in. Absent for the text's end."),
         author: z.string().optional().describe("Whose revisions to list, by the name one gives. Absent for all."),
@@ -120,7 +118,7 @@ export const wordprocessingListRevisions = defineTool({
     output: z.object({
         revisions: z.array(revision).describe("Each revision, in reading order. Empty where there's none."),
         next: z
-            .object({ at: editTextPath, start: pointer, end: rangeEnd.optional() })
+            .object({ at: editTextPath, start: pointer, end: pointer.optional() })
             .optional()
             .describe(
                 "Where to go on, where this stopped short to keep its answer short: list again with it, as it is.",
@@ -343,8 +341,8 @@ function changedTexts(
 }
 
 /**
- * Where each revision's records in the body are, by their id: in a
- * section's text, a cell's or a text box's, and a row's or a cell's in the
+ * Where each revision's records in the body are, by their id: in the
+ * body's text, a cell's or a text box's, and a row's or a cell's in the
  * text its table is in. One id can be in several: a row's deletion is its
  * cells' text's too.
  */
@@ -386,21 +384,15 @@ function placesOf(session: WasmSession): Map<string, Place[]> {
 
 /**
  * The document's texts, each with the first step of the path to it: the
- * sections' bodies in order, then the headers and the footers the sections
- * name, each once, in the order the sections name them, as Word's list of
- * revisions goes.
+ * body, then the headers and the footers the sections name, each once, in
+ * the order the sections name them, as Word's list of revisions goes.
  */
 function storiesOf(session: WasmSession): { first: EditTextPath[0]; story: TextStory }[] {
     const { model } = session.wordprocessing;
     const { root } = model;
-    const sections = root.sectionIds();
-    const stories: { first: EditTextPath[0]; story: TextStory }[] = [];
-    for (const section of sections) {
-        const story = root.section(section).story();
-        if (story) stories.push({ first: { section }, story });
-    }
+    const stories: { first: EditTextPath[0]; story: TextStory }[] = [{ first: { body: true }, story: root.body() }];
     const seen = new Set<string>();
-    for (const section of sections) {
+    for (let section = 0; section < root.sectionCount(); section++) {
         const properties = root.section(section).properties();
         for (const { id } of properties?.headers ?? []) {
             const story = seen.has(id) ? undefined : model.header(id).story();

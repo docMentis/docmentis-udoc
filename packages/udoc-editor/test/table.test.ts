@@ -95,14 +95,11 @@ const CARET: TextSelection = { range: { story: "cell", anchor: { offset: 0 }, fo
 
 test("Delete Table in a word document selects the one position the table takes", () => {
     const selection: UDocSelection = {
-        wordprocessing: { sectionText: { section: "s", selection: caretInCell("body", 4, CARET) } },
+        wordprocessing: { bodyText: { selection: caretInCell("body", 4, CARET) } },
     };
     assert.deepEqual(wordTableSelection(selection), {
         wordprocessing: {
-            sectionText: {
-                section: "s",
-                selection: { range: { story: "body", anchor: { offset: 4 }, focus: { offset: 5 } } },
-            },
+            bodyText: { selection: { range: { story: "body", anchor: { offset: 4 }, focus: { offset: 5 } } } },
         },
     });
 });

@@ -1,6 +1,6 @@
 /**
  * `read_text` in a Word document: any text of it by its address, the body's
- * section by section in reading order, each block where it is in its text,
+ * in reading order, each block where it is in its text,
  * each paragraph with its style, its list label and its text, tracked changes
  * as markup and notes' marks where they're referenced, the notes after their
  * block; each table with its cells, each a text with its `at`, read alike;
@@ -8,8 +8,8 @@
  * read alike; the body's text, its cells' and its text boxes', laid out as a
  * slide's is: each block's pages, a list item's level and bullet, a
  * paragraph's lines, a text box's fit and a drawing's box on its page; a range,
- * from the block `start` is in to the one `end` is in, into a later section's
- * body, or the text on `pages`; a header's, a footer's and a note's text;
+ * from the block `start` is in to the one `end` is in, across a section
+ * break, or the text on `pages`; a header's, a footer's and a note's text;
  * stopping short at its size limit, saying where to go on; and, live, the
  * corpus' documents, a heading's part as get_structure gives it, the list
  * labels each paragraph shows, and each block's page.
@@ -31,7 +31,16 @@ import { readText } from "../../../src/text.ts";
 import type { wordprocessingGetStructure } from "../../../src/tools/wordprocessing/get-structure.ts";
 import { live, withSample } from "../../live.ts";
 import type { WordTextRead } from "../../../src/tools/wordprocessing/read-text.ts";
-import { type DocumentParts, VERSION, documentSession, paragraph, shape, table, textRead } from "../../model.ts";
+import {
+    type DocumentParts,
+    VERSION,
+    documentSession,
+    paragraph,
+    sectionBreak,
+    shape,
+    table,
+    textRead,
+} from "../../model.ts";
 
 const STYLES = [
     { id: "Normal", name: "Normal", default: true, inGallery: true },
@@ -73,12 +82,15 @@ function textOf(block: Block | undefined): string {
     return block?.kind === "paragraph" ? block.text : "";
 }
 
-/** The text of each block of each text `read` gives, by its path's first step's id. */
+/** The text of each block of each text `read` gives, by its path's first step: `body`, or its id. */
 function texts(read: { texts: WordTextRead[] }): [string, string[]][] {
-    return read.texts.map(({ at, blocks }) => [Object.values(at[0] as Record<string, string>)[0]!, blocks.map(textOf)]);
+    return read.texts.map(({ at, blocks }) => [
+        "body" in at[0] ? "body" : Object.values(at[0] as Record<string, string>)[0]!,
+        blocks.map(textOf),
+    ]);
 }
 
-test("a document's paragraphs and tables are told in reading order, section by section, each where it is", async () => {
+test("a document's paragraphs and tables are told in reading order, each where it is", async () => {
     // Cell 2, 2 holds a table of its own and a text box, read as the body's are.
     const outer = table([
         ["Mission", "Status"],
@@ -91,46 +103,41 @@ test("a document's paragraphs and tables are told in reading order, section by s
     const floating = { floating: { wrap: { square: { side: "both" } }, behindDocument: false } };
     const session = documentSession(
         [
-            [
-                paragraph("Status Report", "Heading1"),
-                paragraph("Plain", "Normal"),
-                paragraph(""),
-                paragraph([
-                    { regular: { text: "Was " } },
-                    { revision: { revision: { deletion: {} }, spans: [{ regular: { text: "late" } }] } },
-                    { revision: { revision: { insertion: {} }, spans: [{ regular: { text: "on time" } }] } },
-                    { break: { kind: "page" } },
-                ] as unknown as TextSpan[]),
-                {
-                    control: { control: { id: "control" }, blocks: [paragraph("Launch", "ListBullet")] },
-                } as unknown as TextBlock,
-            ],
-            [
-                { table: { table: outer } } as unknown as TextBlock,
-                paragraph(
-                    [
-                        drawing("d1", picture("p1", "Picture 1", " The rocket "), 200, 400),
-                        { regular: { text: "Figure 1" } },
-                        drawing("d2", shape("t1", "Text Box 2", { text: ["Callout", "two"] }), 100, 50.5, floating),
-                    ] as TextSpan[],
-                    "Caption",
-                ),
-            ],
+            paragraph("Status Report", "Heading1"),
+            paragraph("Plain", "Normal"),
+            paragraph(""),
+            paragraph([
+                { regular: { text: "Was " } },
+                { revision: { revision: { deletion: {} }, spans: [{ regular: { text: "late" } }] } },
+                { revision: { revision: { insertion: {} }, spans: [{ regular: { text: "on time" } }] } },
+                { break: { kind: "page" } },
+            ] as unknown as TextSpan[]),
+            {
+                control: { control: { id: "control" }, blocks: [paragraph("Launch", "ListBullet")] },
+            } as unknown as TextBlock,
+            { table: { table: outer } } as unknown as TextBlock,
+            paragraph(
+                [
+                    drawing("d1", picture("p1", "Picture 1", " The rocket "), 200, 400),
+                    { regular: { text: "Figure 1" } },
+                    drawing("d2", shape("t1", "Text Box 2", { text: ["Callout", "two"] }), 100, 50.5, floating),
+                ] as TextSpan[],
+                "Caption",
+            ),
         ],
         STYLES,
     );
     const at = (offset: number, markup?: string) => (markup ? { offset, markup } : { offset });
-    // Where a paragraph's text is: its section's story, and the range of it.
-    const source = (section: string, start: number, end: number) =>
-        `udoc:text?story=${section}-story&start=${start}&end=${end}`;
+    // Where a paragraph's text is: the body's story, and the range of it.
+    const source = (start: number, end: number) => `udoc:text?story=body&start=${start}&end=${end}`;
     // A cell's and a text box's text is read as any is, in its own story, which the test's all call `story`.
-    const body = [{ section: "section1" }];
+    const body = [{ body: true }];
     const outerCell = (row: number, column: number) => [...body, { table: "table", row, column }];
     const inCell = (offset: number, end: number) => `udoc:text?story=story&start=${offset}&end=${end}`;
     assert.deepEqual(await callTool(session, "read_text", {}), {
         texts: [
             {
-                at: [{ section: "section0" }],
+                at: [{ body: true }],
                 blocks: [
                     {
                         kind: "paragraph",
@@ -138,7 +145,7 @@ test("a document's paragraphs and tables are told in reading order, section by s
                         end: at(13),
                         style: "heading 1",
                         text: "Status Report",
-                        source: source("section0", 0, 13),
+                        source: source(0, 13),
                     },
                     // The default style isn't said; a style the document doesn't list is named by its id.
                     {
@@ -146,16 +153,16 @@ test("a document's paragraphs and tables are told in reading order, section by s
                         start: at(14),
                         end: at(19),
                         text: "Plain",
-                        source: source("section0", 14, 19),
+                        source: source(14, 19),
                     },
-                    { kind: "paragraph", start: at(20), end: at(20), text: "", source: source("section0", 20, 20) },
+                    { kind: "paragraph", start: at(20), end: at(20), text: "", source: source(20, 20) },
                     // Text deleted still counts, as the engine counts: `Was `, `late`, `on time` and the break.
                     {
                         kind: "paragraph",
                         start: at(21),
                         end: at(37),
                         text: "Was <del>late</del><ins>on time</ins>\f",
-                        source: source("section0", 21, 37),
+                        source: source(21, 37),
                     },
                     {
                         kind: "paragraph",
@@ -163,17 +170,12 @@ test("a document's paragraphs and tables are told in reading order, section by s
                         end: at(44, "control"),
                         style: "List Bullet",
                         text: "Launch",
-                        source: source("section0", 38, 44),
+                        source: source(38, 44),
                     },
-                ],
-            },
-            {
-                at: body,
-                blocks: [
                     {
                         kind: "table",
-                        start: at(0),
-                        end: at(1),
+                        start: at(45),
+                        end: at(46),
                         table: "table",
                         cells: [
                             [textRead(outerCell(1, 1), ["Mission"]), textRead(outerCell(1, 2), ["Status"])],
@@ -232,11 +234,11 @@ test("a document's paragraphs and tables are told in reading order, section by s
                     },
                     {
                         kind: "paragraph",
-                        start: at(1),
-                        end: at(11),
+                        start: at(46),
+                        end: at(56),
                         style: "Caption",
                         text: "Figure 1",
-                        source: source("section1", 1, 11),
+                        source: source(46, 56),
                         drawings: [
                             {
                                 id: "d1",
@@ -291,7 +293,7 @@ test("tracked changes read as markup, by who and when, each run of like changes 
             end: { mark: { properties: { props: [] }, revisions: [{ insertion: ann }] } },
         },
     } as unknown as TextBlock;
-    const session = documentSession([[changed, paragraph("Next")]]);
+    const session = documentSession([changed, paragraph("Next")]);
     const [first] = (await callTool(session, "read_text", {})).texts[0]!.blocks;
     const by = 'by="Ann" date="2026-11-06T00:00:00Z"';
     assert.equal(
@@ -300,10 +302,7 @@ test("tracked changes read as markup, by who and when, each run of like changes 
             `<del moved by="Bo">A</del><ins moved by="Bo">B</ins><ins ${by}>¶</ins>`,
     );
     // A quote is the text with its changes made.
-    assert.equal(
-        readText(session.wordprocessing.model.root.section("section0").story()!).split("\n")[0],
-        "Was on time. B",
-    );
+    assert.equal(readText(session.wordprocessing.model.root.body()).split("\n")[0], "Was on time. B");
 });
 
 test("a note shows where it's referenced, and its text after its block, which its `at` reads", async () => {
@@ -312,16 +311,14 @@ test("a note shows where it's referenced, and its text after its block, which it
     });
     const session = documentSession(
         [
-            [
-                paragraph([
-                    { regular: { text: "Claim" } },
-                    reference("footnote", "n1"),
-                    { regular: { text: " and more" } },
-                    reference("endnote", "e1"),
-                    // A note referenced twice is told once.
-                    reference("footnote", "n1"),
-                ] as unknown as TextSpan[]),
-            ],
+            paragraph([
+                { regular: { text: "Claim" } },
+                reference("footnote", "n1"),
+                { regular: { text: " and more" } },
+                reference("endnote", "e1"),
+                // A note referenced twice is told once.
+                reference("footnote", "n1"),
+            ] as unknown as TextSpan[]),
         ],
         [],
         [],
@@ -357,7 +354,7 @@ test("a note shows where it's referenced, and its text after its block, which it
 });
 
 test("a header's and a footer's text is read by its id", async () => {
-    const session = documentSession([[paragraph("Body")]], [], [], {
+    const session = documentSession([paragraph("Body")], [], [], {
         headers: { h1: [paragraph("Confidential")] },
         footers: { f1: [paragraph("Page")] },
         // The body's label shows on the body's paragraph alone.
@@ -408,8 +405,10 @@ test("a list item's label is the one the engine gives its paragraph, a cell's to
     };
     const session = documentSession(
         [
-            [paragraph("Intro"), paragraph("First"), { table: { table: grid } } as unknown as TextBlock],
-            [paragraph("After")],
+            paragraph("Intro"),
+            sectionBreak("First"),
+            { table: { table: grid } } as unknown as TextBlock,
+            paragraph("After"),
         ],
         [],
         [],
@@ -419,10 +418,10 @@ test("a list item's label is the one the engine gives its paragraph, a cell's to
     const labels = read.texts.map(({ blocks }) =>
         blocks.map((block) => (block.kind === "paragraph" ? (block.label ?? null) : null)),
     );
-    assert.deepEqual(labels, [[null, "1.", null], ["2."]]);
+    assert.deepEqual(labels, [[null, "1.", null, "2."]]);
     const label = async (row: number, column: number) =>
         (
-            await callTool(session, "read_text", { at: [{ section: "section0" }, { table: "table", row, column }] })
+            await callTool(session, "read_text", { at: [{ body: true }, { table: "table", row, column }] })
         ).texts[0]!.blocks.flatMap((block) => (block.kind === "paragraph" ? [block.label] : []))[0];
     assert.equal(await label(1, 1), "a)");
     assert.equal(await label(1, 2), undefined);
@@ -430,81 +429,52 @@ test("a list item's label is the one the engine gives its paragraph, a cell's to
     assert.equal(await label(2, 2), undefined);
 });
 
-test("a range reads from the block `start` is in to the one `end` is in, into a later section's body", async () => {
-    // `a` runs from 0 to 1, `b` from 2 to 3, `c` from 4 to 5; `d` and `e` from 0 and 2; `f` from 0.
-    const session = documentSession([
-        ["a", "b", "c"].map((text) => paragraph(text)),
-        ["d", "e"].map((text) => paragraph(text)),
-        [paragraph("f")],
-    ]);
+test("a range reads from the block `start` is in to the one `end` is in, across a section break", async () => {
+    // `a` runs from 0 to 1, `b` from 2 to 3, `c`, ending a section, from 4 to 5; `d` from 6 to 7.
+    const session = documentSession([paragraph("a"), paragraph("b"), sectionBreak("c"), paragraph("d")]);
     const read = async (input: object) => texts(await callTool(session, "read_text", input));
-    const at = [{ section: "section0" }];
-    assert.deepEqual(await read({ at, start: { offset: 3 } }), [
-        ["section0", ["b", "c"]],
-        ["section1", ["d", "e"]],
-        ["section2", ["f"]],
-    ]);
-    assert.deepEqual(await read({ at: [{ section: "section1" }] }), [
-        ["section1", ["d", "e"]],
-        ["section2", ["f"]],
-    ]);
+    const at = [{ body: true }];
+    assert.deepEqual(await read({ at, start: { offset: 3 } }), [["body", ["b", "c", "d"]]]);
     // The block `end` is at the start of reads none of it, but for the one the read starts with.
-    assert.deepEqual(await read({ at, start: { offset: 2 }, end: { offset: 3 } }), [["section0", ["b"]]]);
-    assert.deepEqual(await read({ at, start: { offset: 2 }, end: { offset: 4 } }), [["section0", ["b"]]]);
-    assert.deepEqual(await read({ at, start: { offset: 4 }, end: { offset: 4 } }), [["section0", ["c"]]]);
-    assert.deepEqual(await read({ at, start: { offset: 3 }, end: { section: "section1", offset: 2 } }), [
-        ["section0", ["b", "c"]],
-        ["section1", ["d"]],
-    ]);
-    assert.deepEqual(await read({ at, start: { offset: 4 }, end: { section: "section2", offset: 0 } }), [
-        ["section0", ["c"]],
-        ["section1", ["d", "e"]],
-    ]);
+    assert.deepEqual(await read({ at, start: { offset: 2 }, end: { offset: 3 } }), [["body", ["b"]]]);
+    assert.deepEqual(await read({ at, start: { offset: 2 }, end: { offset: 4 } }), [["body", ["b"]]]);
+    assert.deepEqual(await read({ at, start: { offset: 4 }, end: { offset: 4 } }), [["body", ["c"]]]);
+    assert.deepEqual(await read({ at, start: { offset: 3 }, end: { offset: 7 } }), [["body", ["b", "c", "d"]]]);
+    assert.deepEqual(await read({ at, start: { offset: 4 }, end: { offset: 6 } }), [["body", ["c"]]]);
     const refused = async (input: object, code: string, message?: RegExp) =>
         await assert.rejects(callTool(session, "read_text", input), message ? { code, message } : { code });
     await refused(
         { at, start: { offset: 99 } },
         "bad_range",
-        /^`start`, 99, isn't in section section0's text, which runs from 0 to 6\./u,
+        /^`start`, 99, isn't in the body's text, which runs from 0 to 8\./u,
     );
-    await refused({ at, end: { offset: 7 } }, "bad_range", /^`end`, 7, isn't in/u);
+    await refused({ at, end: { offset: 9 } }, "bad_range", /^`end`, 9, isn't in/u);
     await refused({ at, start: { offset: 4 }, end: { offset: 2 } }, "bad_range", /^`start`, 4, is past `end`, 2\./u);
-    await refused(
-        { at: [{ section: "section1" }], end: { section: "section0", offset: 0 } },
-        "bad_range",
-        /comes before/u,
-    );
-    await refused({ at, end: { section: "x", offset: 0 } }, "no_section");
-    await refused({ at: [{ section: "x" }] }, "no_section");
-    await refused(
-        { at: [{ header: "h" }], end: { section: "section1", offset: 0 } },
-        "bad_range",
-        /only where `at` is a section's body/u,
-    );
+    // A section is no step of a path, nor of a range's end.
+    await refused({ at: [{ section: "x" }] }, "invalidRequest");
+    await refused({ at, end: { section: "x", offset: 0 } }, "invalidRequest");
 });
 
 /**
  * A body laid out on four pages: `Intro` from 0 to 5 and the bullet `Item`
  * from 6 to 10 on page 1; `Runs on`, with a text box saying `Note` at 18,
  * from 11 to 19, running on to page 2 at 15; a table at 20, its cell a
- * bullet, and `End` from 21 to 24 on page 2; page 3 blank; and the next
- * section's `Next` on page 4.
+ * bullet, and `End`, ending a section, from 21 to 24 on page 2; page 3
+ * blank; and the next section's `Next` from 25 to 29 on page 4.
  */
 function laidOutSession(more: DocumentParts = {}) {
     const grid = table([["c"]]);
     return documentSession(
         [
-            [
-                paragraph("Intro"),
-                paragraph("Item", "ListBullet"),
-                paragraph([
-                    { regular: { text: "Runs on" } } as TextSpan,
-                    drawing("d1", shape("p1", "Text Box 1", { text: ["Note"] }), 100, 50),
-                ]),
-                { table: { table: grid } } as unknown as TextBlock,
-                paragraph("End"),
-            ],
-            [paragraph("Next")],
+            paragraph("Intro"),
+            paragraph("Item", "ListBullet"),
+            paragraph([
+                { regular: { text: "Runs on" } } as TextSpan,
+                drawing("d1", shape("p1", "Text Box 1", { text: ["Note"] }), 100, 50),
+            ]),
+            { table: { table: grid } } as unknown as TextBlock,
+            sectionBreak("End"),
+            paragraph("Next"),
         ],
         STYLES,
         [],
@@ -514,7 +484,6 @@ function laidOutSession(more: DocumentParts = {}) {
             pages: [
                 [
                     {
-                        section: "section0",
                         start: 0,
                         end: 15,
                         lines: [0, 6, 11],
@@ -524,7 +493,6 @@ function laidOutSession(more: DocumentParts = {}) {
                 ],
                 [
                     {
-                        section: "section0",
                         start: 15,
                         end: 25,
                         lines: [15, 21],
@@ -546,7 +514,7 @@ function laidOutSession(more: DocumentParts = {}) {
                     },
                 ],
                 [],
-                [{ section: "section1", start: 0, end: 5 }],
+                [{ start: 25, end: 30 }],
             ],
             ...more,
         },
@@ -591,7 +559,7 @@ test("the body's blocks come with their pages, a list item's level and bullet, i
     ]);
     assert.deepEqual([box!.page, box!.x, box!.y, box!.width, box!.height], [2, 82, 92, 100, 50]);
     const boxText = {
-        at: [{ section: "section0" }, { drawing: "d1", shape: "p1" }] as ReadTextPath,
+        at: [{ body: true }, { drawing: "d1", shape: "p1" }] as ReadTextPath,
         fit: { height: 14, room: 40 },
         blocks: [{ kind: "paragraph", page: 2, label: "a.", lines: 2, text: "Note" }],
     };
@@ -610,7 +578,7 @@ test("the body's blocks come with their pages, a list item's level and bullet, i
     assert.deepEqual(brief(box!.text!), boxText);
     // A cell's text shows on its page, with its level and bullet, as the body's does.
     const cellText = {
-        at: [{ section: "section0" }, { table: "table", row: 1, column: 1 }] as ReadTextPath,
+        at: [{ body: true }, { table: "table", row: 1, column: 1 }] as ReadTextPath,
         fit: undefined,
         blocks: [{ kind: "paragraph", page: 2, level: 2, label: "–", lines: undefined, text: "c" }],
     };
@@ -636,7 +604,7 @@ test("the body is laid out whole, and again as each font it asks for arrives, be
     assert.deepEqual(read.substitutions, [{ font: "Brand Sans", with: "Arial", sameMetrics: false }]);
     // A header's text isn't laid out, and says nothing of the fonts.
     laid = 0;
-    const header = documentSession([[paragraph("a")]], [], [], {
+    const header = documentSession([paragraph("a")], [], [], {
         headers: { h: [paragraph("Title")] },
         onLayout: () => laid++,
         standIns: [{ family: "Brand Sans", with: "Arial", sameMetrics: false }],
@@ -648,14 +616,11 @@ test("the body is laid out whole, and again as each font it asks for arrives, be
 test("`pages` reads the body's text on those pages, from the block the first starts in", async () => {
     const session = laidOutSession();
     const read = async (input: object) => texts(await callTool(session, "read_text", input));
-    assert.deepEqual(await read({ pages: { from: 1 } }), [["section0", ["Intro", "Item", "Runs on"]]]);
+    assert.deepEqual(await read({ pages: { from: 1 } }), [["body", ["Intro", "Item", "Runs on"]]]);
     // A paragraph from the page before, where it runs on.
-    assert.deepEqual(await read({ pages: { from: 2 } }), [["section0", ["Runs on", "", "End"]]]);
+    assert.deepEqual(await read({ pages: { from: 2 } }), [["body", ["Runs on", "", "End"]]]);
     assert.deepEqual(await read({ pages: { from: 3 } }), []);
-    assert.deepEqual(await read({ pages: { from: 2, to: 4 } }), [
-        ["section0", ["Runs on", "", "End"]],
-        ["section1", ["Next"]],
-    ]);
+    assert.deepEqual(await read({ pages: { from: 2, to: 4 } }), [["body", ["Runs on", "", "End", "Next"]]]);
     const refused = async (input: object, code: string, message?: RegExp) =>
         await assert.rejects(callTool(session, "read_text", input), message ? { code, message } : { code });
     await refused({ pages: { from: 5 } }, "no_page", /^Page 5 isn't in the document, which has 4 pages\./u);
@@ -665,34 +630,27 @@ test("`pages` reads the body's text on those pages, from the block the first sta
 
 test("a long document is read short of its size limit, saying where to go on", async () => {
     const long = "x".repeat(25_000);
-    const session = documentSession([
-        [long, long].map((text) => paragraph(text)),
-        [long, "y"].map((text) => paragraph(text)),
-    ]);
+    const session = documentSession([paragraph(long), sectionBreak(long), paragraph(long), paragraph("y")]);
     const first = await callTool(session, "read_text", {});
     assert.deepEqual(
         first.texts.map(({ at, blocks }) => [at, blocks.length]),
-        [[[{ section: "section0" }], 2]],
+        [[[{ body: true }], 2]],
     );
-    assert.deepEqual(first.next, { at: [{ section: "section1" }], start: { offset: 0 } });
+    assert.deepEqual(first.next, { at: [{ body: true }], start: { offset: 50_002 } });
     const rest = await callTool(session, "read_text", { ...first.next! });
-    assert.deepEqual(texts(rest), [["section1", [long, "y"]]]);
+    assert.deepEqual(texts(rest), [["body", [long, "y"]]]);
     assert.equal(rest.next, undefined);
     // Always one block, however large.
-    const huge = documentSession([[paragraph("y".repeat(70_000)), paragraph("z")]]);
+    const huge = documentSession([paragraph("y".repeat(70_000)), paragraph("z")]);
     const alone = await callTool(huge, "read_text", {});
     assert.deepEqual(
         alone.texts.map(({ blocks }) => blocks.length),
         [1],
     );
-    assert.deepEqual(alone.next, { at: [{ section: "section0" }], start: { offset: 70_001 } });
-    // A read to an end goes on to it, its section named.
+    assert.deepEqual(alone.next, { at: [{ body: true }], start: { offset: 70_001 } });
+    // A read to an end goes on to it.
     const ended = await callTool(huge, "read_text", { end: { offset: 70_002 } });
-    assert.deepEqual(ended.next, {
-        at: [{ section: "section0" }],
-        start: { offset: 70_001 },
-        end: { offset: 70_002, section: "section0" },
-    });
+    assert.deepEqual(ended.next, { at: [{ body: true }], start: { offset: 70_001 }, end: { offset: 70_002 } });
 });
 
 /** The text of each block of `read`'s, one after another. */
@@ -780,7 +738,7 @@ test("live: the body's paragraphs are walked in the engine's reading order, cell
             // The engine names no paragraph of the body past those the walk finds: the next is a header's, or none.
             const after = session.searchMatchSelection({ start: [paragraphs.length, 0], end: [paragraphs.length, 0] });
             const next = after && "wordprocessing" in after ? after.wordprocessing : "none";
-            assert.ok(next === "none" || !("sectionText" in next), `${name}: ${JSON.stringify(next)}`);
+            assert.ok(next === "none" || !("bodyText" in next), `${name}: ${JSON.stringify(next)}`);
         });
     }
 });

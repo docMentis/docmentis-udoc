@@ -1,20 +1,22 @@
-import type { UDocSelection, HeaderFooterKind, WasmSession, WordprocessingSelection } from "@docmentis/udoc-wasm";
+import type {
+    SectionHeaderFooterKind,
+    UDocSelection,
+    WasmSession,
+    WordprocessingSelection,
+} from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { editorState, editorStateDescription, editorStateOutput } from "../../editor-state.ts";
-import { cut, excerpt, tellText, textSelection } from "../../selection.ts";
-import { readUnits } from "../../text.ts";
+import { tellText, textSelection } from "../../selection.ts";
 import { defineTool } from "../../tool.ts";
 
 /** Which pages a header or footer is on, as get_structure names them. */
-const KINDS = ["default", "first", "even"] as const satisfies readonly HeaderFooterKind[];
+const KINDS = ["default", "first", "even"] as const satisfies readonly SectionHeaderFooterKind[];
 
-const section = z.string().describe("The section's id: `at`'s `{ section }`.");
-
-const endpoint = z.object({
-    section,
-    offset: z.int().min(0).describe("How far into the section's text it is, as `start` and `end` count."),
-});
+const section = z
+    .int()
+    .min(1)
+    .describe("The number of the section whose pages it's on, counting from 1, as get_structure gives it.");
 
 const kind = (which: string) =>
     z
@@ -27,9 +29,7 @@ const kind = (which: string) =>
 /** What's selected, as get_editor_state tells it. */
 export const selected = z.union([
     z.object({
-        sectionText: z
-            .object({ section, selection: textSelection })
-            .describe("What's selected in a section's text, its body's."),
+        bodyText: z.object({ selection: textSelection }).describe("What's selected in the body's text."),
     }),
     z.object({
         headerText: z
@@ -51,15 +51,6 @@ export const selected = z.union([
             })
             .describe("What's selected in a footer's text."),
     }),
-    z.object({
-        documentText: z
-            .object({
-                start: endpoint.describe("Where it starts."),
-                end: endpoint.describe("Where it ends, in a later section."),
-                text: z.string().describe(`The text selected, ${excerpt}.`),
-            })
-            .describe("Text across sections, from one's text into a later one's."),
-    }),
 ]);
 
 /** The one doc type this `get_editor_state` is for. */
@@ -70,11 +61,11 @@ export const wordprocessingGetEditorState = defineTool({
     name: "get_editor_state",
     description:
         editorStateDescription(
-            "the page they're on and what they've selected, nested as the editor holds it: text in a section, a " +
-                "header or a footer, or across sections; in a section's text a range of it, or what's selected in a " +
+            "the page they're on and what they've selected, nested as the editor holds it: text in the body, a " +
+                "header or a footer; in the body's text a range of it, or what's selected in a " +
                 "table or a drawing it holds, a cell's text or a text box's, say, and so on down. Each level is named " +
                 "by id, and the innermost has the text selected. The levels on the way down give the steps of `at` " +
-                "the editing tools and read_text take: the `section` as `{ section }`, or a header's or a footer's id " +
+                "the editing tools and read_text take: the body's text as `{ body: true }`, or a header's or a footer's id " +
                 "as `{ header }` or `{ footer }`, then a table's id with the " +
                 "cell's `row` and `column` as `{ table, row, column }`, or a drawing's with the id of the shape in it " +
                 "as `{ drawing, shape }`, and so on; the range's `start` and `end` go beside it. " +
@@ -129,20 +120,17 @@ function tell(session: WasmSession, selection: WordprocessingSelection): z.outpu
         const pages = kindOf(session, "headers", header);
         const story = session.wordprocessing.model.header(header).story();
         const told = story && tellText(story, inside);
-        return pages && told && { headerText: { section, header, pages, selection: told } };
+        return pages && told && { headerText: { section: section + 1, header, pages, selection: told } };
     }
     if ("footerText" in selection) {
         const { section, footer, selection: inside } = selection.footerText;
         const pages = kindOf(session, "footers", footer);
         const story = session.wordprocessing.model.footer(footer).story();
         const told = story && tellText(story, inside);
-        return pages && told && { footerText: { section, footer, pages, selection: told } };
+        return pages && told && { footerText: { section: section + 1, footer, pages, selection: told } };
     }
-    if ("documentText" in selection) return across(session, selection.documentText);
-    const { section, selection: inside } = selection.sectionText;
-    const body = session.wordprocessing.model.root.section(section).story();
-    const told = body && tellText(body, inside);
-    return told && { sectionText: { section, selection: told } };
+    const told = tellText(session.wordprocessing.model.root.body(), selection.bodyText.selection);
+    return told && { bodyText: { selection: told } };
 }
 
 /**
@@ -150,9 +138,9 @@ function tell(session: WasmSession, selection: WordprocessingSelection): z.outpu
  * one before the section it shows in, where that section takes its previous
  * one's.
  */
-function kindOf(session: WasmSession, which: "headers" | "footers", id: string): HeaderFooterKind | undefined {
+function kindOf(session: WasmSession, which: "headers" | "footers", id: string): SectionHeaderFooterKind | undefined {
     const { root } = session.wordprocessing.model;
-    for (const section of root.sectionIds()) {
+    for (let section = 0; section < root.sectionCount(); section++) {
         const ref = root
             .section(section)
             .properties()
@@ -160,38 +148,6 @@ function kindOf(session: WasmSession, which: "headers" | "footers", id: string):
         if (ref) return ref.kind;
     }
     return undefined;
-}
-
-/**
- * Text across sections, told by its ends, in order, and the text between them,
- * section by section, as a reader reads it. Undefined where a section it's in
- * is gone.
- */
-function across(
-    session: WasmSession,
-    { anchor, focus }: { anchor: { section: string; pos: number }; focus: { section: string; pos: number } },
-): z.output<typeof selected> | undefined {
-    const { model } = session.wordprocessing;
-    const ids = model.root.sectionIds();
-    if (!ids.includes(anchor.section) || !ids.includes(focus.section)) return undefined;
-    const [first, last] = [anchor, focus].sort(
-        (a, b) => ids.indexOf(a.section) - ids.indexOf(b.section) || a.pos - b.pos,
-    ) as [typeof anchor, typeof focus];
-    const parts = [];
-    for (let index = ids.indexOf(first.section); index <= ids.indexOf(last.section); index++) {
-        const id = ids[index]!;
-        const units = readUnits(model.root.section(id).story() ?? { id, blocks: [] });
-        const from = id === first.section ? first.pos : 0;
-        const to = id === last.section ? last.pos : units.length;
-        parts.push(units.slice(from, to).join(""));
-    }
-    return {
-        documentText: {
-            start: { section: first.section, offset: first.pos },
-            end: { section: last.section, offset: last.pos },
-            text: cut(parts.join("")),
-        },
-    };
 }
 
 /** What `selection` selects, told as get_editor_state tells it. Undefined for nothing, and what's gone. */

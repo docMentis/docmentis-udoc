@@ -80,7 +80,7 @@ export const wordprocessingInsertPicture = defineTool({
         const image = staged(session, file);
         const mint = minting(session);
         const [id, shape] = [mint(), mint()];
-        const extents = pictureSize(image.size, roomAt(session, path), { width, height });
+        const extents = pictureSize(image.size, roomAt(session, path, place.offset), { width, height });
         const drawing: TextDrawing = {
             id,
             extents,

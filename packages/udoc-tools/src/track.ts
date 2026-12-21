@@ -141,9 +141,8 @@ export function recorded(command: UDocCommand, revision: RevisionContext): UDocC
 }
 
 function wordRecorded(command: WordprocessingCommand, revision: RevisionContext): WordprocessingCommand {
-    if ("editSectionText" in command) {
-        const { story, command: text } = command.editSectionText;
-        return { editSectionText: { story, command: textRecorded(text, revision) } };
+    if ("editBodyText" in command) {
+        return { editBodyText: { command: textRecorded(command.editBodyText.command, revision) } };
     }
     if ("editHeaderText" in command) {
         const { header, command: text } = command.editHeaderText;

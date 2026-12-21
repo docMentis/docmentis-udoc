@@ -11,13 +11,13 @@ import { test } from "node:test";
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
 import { live, withSample } from "../../live.ts";
-import { firstSection } from "../../model.ts";
+import { bodyRead } from "../../model.ts";
 
 test("live: content controls wrapped, listed, set, tracked and unwrapped, then undone", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const { section, blocks } = await firstSection(session);
-        const at: [{ section: string }] = [{ section }];
-        const was = session.wordprocessing.model.root.section(section).story();
+        const { blocks } = await bodyRead(session);
+        const at: [{ body: true }] = [{ body: true }];
+        const was = session.wordprocessing.model.root.body();
         const paragraph = blocks.find(({ text }) => text?.startsWith("The Artemis program represents"))!;
         assert.deepEqual((await callTool(session, "list_content_controls", {})).controls, []);
 
@@ -65,10 +65,10 @@ test("live: content controls wrapped, listed, set, tracked and unwrapped, then u
         });
         await callTool(session, "unwrap_markup", { control: span.id });
         assert.deepEqual((await callTool(session, "list_content_controls", {})).controls, []);
-        const text = (await firstSection(session)).blocks.find(({ start }) => start.offset === paragraph.start.offset);
+        const text = (await bodyRead(session)).blocks.find(({ start }) => start.offset === paragraph.start.offset);
         assert.equal(text?.text, paragraph.text);
 
         for (let i = 0; i < 5; i++) await callTool(session, "undo", {});
-        assert.deepEqual(session.wordprocessing.model.root.section(section).story(), was);
+        assert.deepEqual(session.wordprocessing.model.root.body(), was);
     });
 });

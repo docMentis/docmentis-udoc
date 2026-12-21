@@ -27,10 +27,10 @@ import { blocksOf, bodyStory, drawingsOf } from "./text.ts";
  * briefing and each tool's `at` say what they are.
  */
 
-/** A Word document's section: its body's text. Always a path's first step there. */
-export const sectionStep = z.strictObject({ section: z.string() });
+/** A Word document's body: its text, every section's. A path's first step there. */
+export const bodyStep = z.strictObject({ body: z.literal(true) });
 
-/** A Word document's header, by its own id: its text. A read's path's first step, in place of a section. */
+/** A Word document's header, by its own id: its text. A read's path's first step, in place of the body. */
 export const headerStep = z.strictObject({ header: z.string() });
 
 /** A Word document's footer, by its own id: its text. */
@@ -57,7 +57,7 @@ export const cellStep = z.strictObject({ table: z.string(), row: z.int().min(1),
 /** A shape's text in a drawing, the drawing by its id in the text the step before reaches. */
 export const drawingStep = z.strictObject({ drawing: z.string(), shape: z.string() });
 
-export type SectionStep = z.output<typeof sectionStep>;
+export type BodyStep = z.output<typeof bodyStep>;
 export type HeaderStep = z.output<typeof headerStep>;
 export type FooterStep = z.output<typeof footerStep>;
 export type FootnoteStep = z.output<typeof footnoteStep>;

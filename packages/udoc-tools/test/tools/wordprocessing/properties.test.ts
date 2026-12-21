@@ -101,13 +101,11 @@ const THEME = {
 test("styles come by name, each with what it sets in the patch tools' vocabulary and how much text is in it", async () => {
     const session = documentSession(
         [
-            [
-                paragraph([regular("Results")], "Heading1"),
-                paragraph([regular("Revenue "), regular("grew", { styleRef: "Strong" })]),
-                paragraph([regular("Q3")], "ListNumber"),
-                tableIn("Heading1"),
-                paragraph([]),
-            ],
+            paragraph([regular("Results")], "Heading1"),
+            paragraph([regular("Revenue "), regular("grew", { styleRef: "Strong" })]),
+            paragraph([regular("Q3")], "ListNumber"),
+            tableIn("Heading1"),
+            paragraph([]),
         ],
         [
             { id: "Normal", name: "Normal", default: true, inGallery: true },
@@ -152,7 +150,7 @@ test(
     live,
     async () => {
         await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-            const at = [{ section: session.wordprocessing.model.root.sectionIds()[0]! }] as [{ section: string }];
+            const at: [{ body: true }] = [{ body: true }];
             const styles = await callTool(session, "list_styles", {});
             const heading = styles.styles.find(({ name }) => name === "heading 1")!;
             assert.ok(heading.used! > 0);
@@ -189,7 +187,7 @@ test(
                 cells: { at: unknown; blocks: unknown[] }[][];
             };
             const cell = grid.cells[1]![0]!;
-            const alone = await callTool(session, "read_text_properties", { at: cell.at as [{ section: string }] });
+            const alone = await callTool(session, "read_text_properties", { at: cell.at as [{ body: true }] });
             assert.ok("text" in alone);
             assert.deepEqual(alone.text.blocks, cell.blocks);
 

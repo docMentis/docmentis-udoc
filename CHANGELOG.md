@@ -81,6 +81,11 @@ listed once, by package. Its major and minor version are those of the
   in, as in Word: at the caret in the body's text, ending the paragraph there,
   so the text after it starts the next page or column. Track Changes records
   them.
+- Section breaks in a Word document. Breaks on the Text tab offers Section
+  Break (Next Page), (Continuous), (Even Page) and (Odd Page), as in Word: at
+  the caret in the body's text, ending the paragraph and its section there, the
+  next section starting as the row says. Both keep the page setup, headers and
+  footers of the section they were split from. It's one undo step.
 - A right-click on text outside the range selected puts the caret where it
   landed, as a click does, so the menu acts on what was clicked. On the range
   it keeps the range.
@@ -98,6 +103,25 @@ listed once, by package. Its major and minor version are those of the
 - Shift+Enter breaks the line within its paragraph in a Word document's and a
   deck's text, as in Word and PowerPoint. It started a new paragraph, as Enter
   does.
+
+### udoc-tools
+
+#### Changed
+
+- A Word document's body is one text, every section's, as the engine now holds
+  it. A path's first step to it is `{ body: true }`, which takes the place of
+  `{ section: id }`, and a range runs across a section break as it runs across
+  a paragraph's end, so `end` no longer names a section. `get_structure` lists
+  each section by its number, `n`, from 1, with its part of the body as a
+  range, and no id; `set_section_page_margins`, `create_header` and
+  `create_footer` take that number as `section`, and `get_editor_state` tells a
+  header's or a footer's text with it. A collaborator's selection in the body is
+  `bodyText`, and one across sections is no longer told apart.
+
+#### Removed
+
+- `insert_comment_between`: `insert_comment` puts a comment on a range across
+  sections, which is now one range of the body.
 
 ### udoc-demo
 

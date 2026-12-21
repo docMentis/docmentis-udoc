@@ -93,7 +93,7 @@ export interface OfficeText<
     readonly unlaid: string;
     /**
      * Whether a tool given no range of the text `address` names takes all of
-     * it: not a Word section's, which is all of its body.
+     * it: not a Word document's body, which is all of its text.
      */
     whole(address: z.output<z.ZodObject<Address>>): boolean;
     /**

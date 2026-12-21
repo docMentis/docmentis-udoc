@@ -132,9 +132,8 @@ for (const [version, mode] of [
         // A Word document in its blank file's own styles.
         const report = await call("create_document", { format: "docx" });
         const reportTool = on(report.document);
-        const { sections } = await reportTool("get_structure", {}, "read_document");
         const written = await reportTool("insert_text", {
-            at: [{ section: sections[0].section }],
+            at: [{ body: true }],
             paragraphs: [
                 { text: "Status", style: "Title" },
                 { text: "Risks", style: "heading 1" },

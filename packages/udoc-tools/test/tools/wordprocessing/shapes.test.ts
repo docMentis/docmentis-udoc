@@ -19,9 +19,9 @@ import { bundledWasmUrl } from "@docmentis/udoc-wasm/meta-url";
 import { callTool } from "../../../src/call.ts";
 import { blocksOf, drawingsOf } from "../../../src/text.ts";
 import { ToolError } from "../../../src/error.ts";
-import type { SectionTextPath } from "../../../src/tools/wordprocessing/address.ts";
+import type { BodyTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { live, liveCase, withCase, withSample } from "../../live.ts";
-import { VERSION, documentSession, executing, firstSection, group, paragraph, shape } from "../../model.ts";
+import { VERSION, documentSession, executing, bodyRead, group, paragraph, shape } from "../../model.ts";
 
 // A preset's definition is the engine's, read with no session.
 initSync({ module: readFileSync(new URL(bundledWasmUrl)) });
@@ -47,16 +47,14 @@ function document() {
             ],
         },
     } as unknown as TextBlock;
-    return executing(documentSession([[drawn, paragraph("After")]]));
+    return executing(documentSession([drawn, paragraph("After")]));
 }
 
-/** The text commands each of `commands` runs on section `section0`'s text. */
+/** The text commands each of `commands` runs on the body's text. */
 function edits(commands: UDocCommand[]): unknown[] {
     return commands.map((command) => {
-        const { story, command: edit } = (
-            command as { wordprocessing: { editSectionText: { story: string; command: unknown } } }
-        ).wordprocessing.editSectionText;
-        assert.equal(story, "section0-story");
+        const { command: edit } = (command as { wordprocessing: { editBodyText: { command: unknown } } }).wordprocessing
+            .editBodyText;
         return edit;
     });
 }
@@ -66,7 +64,7 @@ function onDrawing(offset: number, command: unknown): unknown {
     return { editDrawing: { offset, command: { editShape: { command } } } };
 }
 
-const at = { at: [{ section: "section0" }] as SectionTextPath };
+const at = { at: [{ body: true }] as BodyTextPath };
 
 test("each drawing's tree takes its own command, all one step", async () => {
     const { session, commands, steps } = document();
@@ -129,7 +127,7 @@ test("drawings are deleted with the text each is in, the last first, as one step
     assert.equal(steps.length, 1);
 });
 
-test("a section or a drawing there isn't, or a picture's text, is refused, naming it, and nothing is edited", async () => {
+test("a drawing there isn't, or a picture's text, is refused, naming it, and nothing is edited", async () => {
     const { session, commands } = document();
     const refused = async (call: Promise<unknown>, code: string, message: RegExp) => {
         await assert.rejects(call, (error: unknown) => {
@@ -142,12 +140,7 @@ test("a section or a drawing there isn't, or a picture's text, is refused, namin
     await refused(
         callTool(session, "delete_shapes", { ...at, shapes: ["box", "x", "y"] }),
         "no_shape",
-        /^Section section0's text has no drawing or shape with the id x, y\.$/u,
-    );
-    await refused(
-        callTool(session, "set_shape_hidden", { at: [{ section: "section9" }], shapes: ["box"], hidden: true }),
-        "no_section",
-        /section9/u,
+        /^The body's text has no drawing or shape with the id x, y\.$/u,
     );
     await refused(
         callTool(session, "patch_shape_text_body_properties", { ...at, shapes: ["box", "pic"], wrap: true }),
@@ -169,7 +162,7 @@ test("shapes in a drawing's group take their drawing's command, by their own ids
             ],
         },
     } as unknown as TextBlock;
-    const { session, commands, steps } = executing(documentSession([[grouped]]));
+    const { session, commands, steps } = executing(documentSession([grouped]));
     await callTool(session, "rotate_shapes", { ...at, shapes: ["a", "b"], angle: 90 });
     await callTool(session, "reorder_shapes", { ...at, shapes: ["a"], order: "front" });
     await callTool(session, "set_shape_fill", { ...at, shapes: ["b"], fill: "accent1" });
@@ -189,13 +182,11 @@ test("shapes in a drawing's group take their drawing's command, by their own ids
 
 test("live: a picture outlined, cropped to an ellipse and hidden, another deleted, then undone", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const read = async () => await firstSection(session);
+        const read = async () => await bodyRead(session);
         const was = await read();
-        const { section } = was;
         const drawings = () =>
             session.wordprocessing.model.root
-                .section(section)
-                .story()!
+                .body()
                 .blocks.flatMap((block) => ("paragraph" in block ? block.paragraph.spans : []))
                 .flatMap((span) => ("drawing" in span ? [span.drawing] : []));
         const tree = (id: string) => {
@@ -206,22 +197,22 @@ test("live: a picture outlined, cropped to an ellipse and hidden, another delete
         const [first, second] = drawings().map(({ id }) => id) as [string, string];
 
         await callTool(session, "set_shape_line", {
-            at: [{ section }],
+            at: [{ body: true }],
             shapes: [first],
             color: "#1F4E79",
             width: 2,
         });
-        await callTool(session, "set_shape_geometry", { at: [{ section }], shapes: [first], geometry: "ellipse" });
-        const properties = await callTool(session, "read_shape_properties", { at: [{ section }], shapes: [first] });
+        await callTool(session, "set_shape_geometry", { at: [{ body: true }], shapes: [first], geometry: "ellipse" });
+        const properties = await callTool(session, "read_shape_properties", { at: [{ body: true }], shapes: [first] });
         assert.ok("shapes" in properties);
         assert.equal(properties.shapes[0]!.geometry, "ellipse");
-        await callTool(session, "set_shape_hidden", { at: [{ section }], shapes: [first], hidden: true });
+        await callTool(session, "set_shape_hidden", { at: [{ body: true }], shapes: [first], hidden: true });
         assert.deepEqual(
             [tree(first).properties.line?.width, tree(first).properties.line?.fill, tree(first).nonVisual.hidden],
             [2, { solid: { base: { sRgb: { r: 0x1f, g: 0x4e, b: 0x79 } }, transforms: [] } }, true],
         );
         assert.deepEqual(tree(first).properties.geometry, { preset: { preset: "ellipse", adjustValues: [] } });
-        assert.deepEqual(await callTool(session, "delete_shapes", { at: [{ section }], shapes: [second] }), {
+        assert.deepEqual(await callTool(session, "delete_shapes", { at: [{ body: true }], shapes: [second] }), {
             deleted: 1,
             version: session.frontier(),
         });
@@ -236,13 +227,12 @@ test("live: a picture outlined, cropped to an ellipse and hidden, another delete
 
 test("live: a picture turned, flipped and its outline tuned, then undone", live, async () => {
     await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-        const { section } = await firstSection(session);
-        const story = () => session.wordprocessing.model.root.section(section).story()!;
+        const story = () => session.wordprocessing.model.root.body();
         const [first] = story()
             .blocks.flatMap((block) => ("paragraph" in block ? block.paragraph.spans : []))
             .flatMap((span) => ("drawing" in span ? [span.drawing.id] : []));
         const was = story();
-        const on = { at: [{ section }] as SectionTextPath, shapes: [first!] };
+        const on = { at: [{ body: true }] as BodyTextPath, shapes: [first!] };
         const turned = await callTool(session, "rotate_shapes", { ...on, angle: 15 });
         assert.ok("drawings" in turned);
         assert.equal(turned.drawings[0]!.rotation, 15);
@@ -268,13 +258,12 @@ test(
     live,
     async () => {
         await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-            const { section } = await firstSection(session);
-            const story = () => session.wordprocessing.model.root.section(section).story()!;
+            const story = () => session.wordprocessing.model.root.body();
             const [first] = story()
                 .blocks.flatMap((block) => ("paragraph" in block ? block.paragraph.spans : []))
                 .flatMap((span) => ("drawing" in span ? [span.drawing.id] : []));
             const was = story();
-            const on = { at: [{ section }] as SectionTextPath, drawings: [first!] };
+            const on = { at: [{ body: true }] as BodyTextPath, drawings: [first!] };
             const settings = async () => {
                 const answer = await callTool(session, "read_shape_properties", { at: on.at, shapes: on.drawings });
                 assert.ok("shapes" in answer);
@@ -344,12 +333,11 @@ test(
     live,
     async () => {
         await withSample("docx/nasa-artemis-status-report.docx", async (session) => {
-            const { section } = await firstSection(session);
-            const story = () => session.wordprocessing.model.root.section(section).story()!;
+            const story = () => session.wordprocessing.model.root.body();
             const was = story();
             const [first] = drawingsOf(was);
             const id = first!.drawing.id;
-            const on = { at: [{ section }] as SectionTextPath, drawings: [id] };
+            const on = { at: [{ body: true }] as BodyTextPath, drawings: [id] };
             const slot = () => drawingsOf(story()).find(({ drawing }) => drawing.id === id)!.offset;
             // The start of a paragraph well past the drawing's.
             const starts = blocksOf(was)
@@ -404,12 +392,11 @@ test(
     liveCase(GROUPED),
     async () => {
         await withCase(GROUPED, async (session) => {
-            const { section } = await firstSection(session);
-            const at = [{ section }] as SectionTextPath;
-            const story = () => session.wordprocessing.model.root.section(section).story()!;
+            const at = [{ body: true }] as BodyTextPath;
+            const story = () => session.wordprocessing.model.root.body();
             const was = story();
             const group = async () => {
-                const { blocks } = await firstSection(session);
+                const { blocks } = await bodyRead(session);
                 const found = blocks.flatMap((block) => block.drawings ?? []).find(({ kind }) => kind === "group")!;
                 return { id: found.id, shapes: found.shapes! };
             };
