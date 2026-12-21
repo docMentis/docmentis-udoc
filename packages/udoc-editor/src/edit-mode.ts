@@ -68,6 +68,8 @@ import { mountTableProperties } from "./table-properties.js";
 import type { TableProperties } from "./table-properties.js";
 import { mountCellAlignment } from "./cell-alignment.js";
 import type { CellAlignment } from "./cell-alignment.js";
+import { mountParagraph } from "./paragraph.js";
+import type { Paragraph } from "./paragraph.js";
 import { editTabs } from "./tabs.js";
 import { createEditTools } from "./tools.js";
 import type { EditTools } from "./tools.js";
@@ -280,6 +282,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
     let equations: Equations | null = null;
     let links: Links | null = null;
     let cellAlignment: CellAlignment | null = null;
+    let paragraph: Paragraph | null = null;
     let pageResize: PageResize | null = null;
     let automationGenerate: AutomationGenerate | null = null;
     let bindingPlaces: BindingPlaces | null = null;
@@ -696,6 +699,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             else if (edit.kind === "editEquation") equations?.open();
             else if (edit.kind === "editLink") links?.open();
             else if (edit.kind === "formatCellAlignment") cellAlignment?.open();
+            else if (edit.kind === "formatParagraph") paragraph?.open();
             else if (tools) runEditMenuAction(tools, edit);
         },
         // Edit mode's acts on the selection, a table's rows added over one and a
@@ -747,6 +751,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             equations = mountEquations(mounted, i18n);
             links = mountLinks(mounted, i18n);
             cellAlignment = mountCellAlignment(mounted, i18n);
+            paragraph = mountParagraph(mounted, i18n);
             pageResize = mountPageResize(mounted, i18n);
             automationGenerate = mountGenerate(mounted, i18n, options, wrapper);
             bindingPlacePopover = createBindingPlacePopover(i18n);
@@ -775,6 +780,8 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
                 tableProperties = null;
                 cellAlignment?.destroy();
                 cellAlignment = null;
+                paragraph?.destroy();
+                paragraph = null;
                 imageSize?.destroy();
                 imageSize = null;
                 slideLayouts?.destroy();

@@ -27,8 +27,9 @@ import type { EditTools } from "./tools.js";
  * `tableEdit` its rows over a table, as the Table tab's are, with `deleteTable`
  * the table itself and `toggleTableLook` one of its Style Options;
  * `tableProperties` opens the Table Properties dialog, which edit mode holds,
- * `editEquation` the Equation dialog on the equation selected, and `editLink`
- * the Link dialog; `openLink`, `copyLink` and `removeLink` act on the link the
+ * `editEquation` the Equation dialog on the equation selected, `editLink`
+ * the Link dialog, and `formatParagraph` the Paragraph dialog on the
+ * paragraphs the selection touches; `openLink`, `copyLink` and `removeLink` act on the link the
  * selection is in.
  * `cellAlignAcross` / `cellAlignDown` are the Cell tab's Alignment rows and
  * `cellTurn` its Orientation rows, which read the active cell when run, as a
@@ -38,7 +39,7 @@ import type { EditTools } from "./tools.js";
  * Review tab's Accept and Reject menus' rows, and `insertBreak` and
  * `insertSectionBreak` a word document's Breaks menu's.
  *
- * The first five are the paragraph menus' rows. `indent` carries a *step*, not
+ * The first six are the paragraph menus' rows. `indent` carries a *step*, not
  * a measure: an indent is relative per paragraph — a selection spanning two
  * levels keeps their offset instead of flattening to one — so the engine owns
  * what one step means (the list level of a listed paragraph, the left indent of
@@ -50,6 +51,7 @@ export type EditMenuAction =
     | { kind: "indent"; delta: number }
     | { kind: "lineSpacing"; lines: number }
     | { kind: "paragraphSpace"; edge: ParagraphSpaceEdge }
+    | { kind: "formatParagraph" }
     | { kind: "reorder"; order: ZOrder }
     | { kind: "align"; edge: AlignEdge }
     | { kind: "alignToPage" }
@@ -198,6 +200,7 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
         case "editEquation":
         case "editLink":
         case "formatCellAlignment":
+        case "formatParagraph":
             // The dialogs are edit mode's, which opens them before this is
             // reached.
             break;

@@ -258,7 +258,7 @@ export const PARAGRAPH_ALIGN_MENU: readonly MenuItem<MessageKey>[] = [
 
 /** The line-spacing multiples the spacing menu offers — the Word / Google Docs
  *  set. A paragraph spaced in *points* matches none of them and marks nothing;
- *  the exact measure belongs in the (later) Paragraph dialog. */
+ *  the exact measure is the Paragraph dialog's. */
 const LINE_SPACINGS: readonly number[] = [1, 1.15, 1.5, 2];
 
 /** The gap the Space Before / After switches turn *on*, in points — Word's own
@@ -297,7 +297,9 @@ export const WIDTH_SCALE_MENU: readonly MenuItem<MessageKey>[] = WIDTH_SCALES.ma
 
 /**
  * The Line & Paragraph Spacing dropdown: the line-spacing multiples as one
- * exclusive set, then the space-above / space-below switches below a divider.
+ * exclusive set, then the space-above / space-below switches below a divider,
+ * then Line Spacing Options, which opens the Paragraph dialog on the exact
+ * measures, as Word's and PowerPoint's do.
  *
  * The two halves are one control because they are one question asked at two
  * scales — the gap *inside* a paragraph and the gaps *around* it. The switches
@@ -320,6 +322,12 @@ export const LINE_SPACING_MENU: readonly MenuItem<MessageKey>[] = [
         label: "paragraph.spaceAfter",
         enabledWhen: whenParagraphFormat,
         checked: (c) => (editStateOf(c).selectionText.spaceAfter ?? 0) > 0,
+    },
+    {
+        action: editAction({ kind: "formatParagraph" }),
+        label: "paragraph.lineSpacingOptions",
+        enabledWhen: whenParagraphFormat,
+        separatorBefore: true,
     },
 ];
 

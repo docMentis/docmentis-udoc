@@ -424,6 +424,8 @@ export interface Messages extends UIMessages {
     "paragraph.spaceBefore": string;
     /** Space After Paragraph */
     "paragraph.spaceAfter": string;
+    /** Line Spacing Options */
+    "paragraph.lineSpacingOptions": string;
 
     // Bullet and numbering galleries, by style id
     /** Filled Round Bullets */
@@ -532,6 +534,8 @@ export interface Messages extends UIMessages {
     "contextMenu.editEquation": string;
     /** Edit Link — and the Link dialog's title on a link */
     "contextMenu.editLink": string;
+    /** Paragraph — the Paragraph dialog */
+    "contextMenu.paragraph": string;
     /** Open Link */
     "contextMenu.openLink": string;
     /** Copy Link — its address */
@@ -684,6 +688,74 @@ export interface Messages extends UIMessages {
     "cellAlignment.leftToRight": string;
     /** Right-to-Left */
     "cellAlignment.rightToLeft": string;
+
+    // The Paragraph dialog
+    /** Paragraph */
+    "paragraphDialog.title": string;
+    /** General */
+    "paragraphDialog.general": string;
+    /** Alignment */
+    "paragraphDialog.alignment": string;
+    /** Left */
+    "paragraphDialog.alignLeft": string;
+    /** Centered */
+    "paragraphDialog.alignCenter": string;
+    /** Right */
+    "paragraphDialog.alignRight": string;
+    /** Justified */
+    "paragraphDialog.alignJustify": string;
+    /** Distributed */
+    "paragraphDialog.alignDistributed": string;
+    /** Indentation */
+    "paragraphDialog.indentation": string;
+    /** Left */
+    "paragraphDialog.indentLeft": string;
+    /** Right */
+    "paragraphDialog.indentRight": string;
+    /** Before text */
+    "paragraphDialog.beforeText": string;
+    /** Special */
+    "paragraphDialog.special": string;
+    /** (none) */
+    "paragraphDialog.none": string;
+    /** First line */
+    "paragraphDialog.firstLine": string;
+    /** Hanging */
+    "paragraphDialog.hanging": string;
+    /** By */
+    "paragraphDialog.by": string;
+    /** Mirror indents */
+    "paragraphDialog.mirrorIndents": string;
+    /** Spacing */
+    "paragraphDialog.spacing": string;
+    /** Before */
+    "paragraphDialog.before": string;
+    /** After */
+    "paragraphDialog.after": string;
+    /** Line spacing */
+    "paragraphDialog.lineSpacing": string;
+    /** 1.5 lines */
+    "paragraphDialog.onePointFiveLines": string;
+    /** At least */
+    "paragraphDialog.atLeast": string;
+    /** Exactly */
+    "paragraphDialog.exactly": string;
+    /** Multiple */
+    "paragraphDialog.multiple": string;
+    /** At */
+    "paragraphDialog.at": string;
+    /** Don't add space between paragraphs of the same style */
+    "paragraphDialog.contextualSpacing": string;
+    /** Pagination */
+    "paragraphDialog.pagination": string;
+    /** Widow/Orphan control */
+    "paragraphDialog.widowControl": string;
+    /** Keep with next */
+    "paragraphDialog.keepWithNext": string;
+    /** Keep lines together */
+    "paragraphDialog.keepLinesTogether": string;
+    /** Page break before */
+    "paragraphDialog.pageBreakBefore": string;
 
     // The Table tab's dropdowns, whose buttons show only an icon
     /** Select Row */

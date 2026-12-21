@@ -86,6 +86,16 @@ listed once, by package. Its major and minor version are those of the
   the caret in the body's text, ending the paragraph and its section there, the
   next section starting as the row says. Both keep the page setup, headers and
   footers of the section they were split from. It's one undo step.
+- A Paragraph dialog for text in a Word document, a deck or a shape, as in
+  Word and PowerPoint: Line Spacing Options at the foot of the Line & Paragraph
+  Spacing dropdown opens it, and so does Paragraph in the right-click menu over
+  text. It sets the paragraphs' alignment, left indent, first-line or hanging
+  indent, space before and after in points, and line spacing (Single, 1.5
+  lines, Double, Exactly or Multiple). In a Word document it also sets the
+  right indent, At least spacing, mirror indents, no space between paragraphs
+  of the same style, and Widow/Orphan control, Keep with next, Keep lines
+  together and Page break before. A field the paragraphs disagree on opens
+  blank and, left so, changes nothing.
 - A right-click on text outside the range selected puts the caret where it
   landed, as a click does, so the menu acts on what was clicked. On the range
   it keeps the range.

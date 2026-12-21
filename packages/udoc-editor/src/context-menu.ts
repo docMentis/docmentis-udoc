@@ -25,6 +25,7 @@ import {
     ICON_INSERT_COLUMN_RIGHT,
     ICON_INSERT_ROW_ABOVE,
     ICON_INSERT_ROW_BELOW,
+    ICON_LINE_SPACING,
     ICON_LINK,
     ICON_MERGE_CELLS,
     ICON_OPEN_LINK,
@@ -34,6 +35,7 @@ import {
     ICON_UNMERGE_CELLS,
 } from "./icons.js";
 import { editAction } from "./menu-action.js";
+import { whenParagraphFormat } from "./text-format.js";
 import { TABLE_DELETE_MENU, TABLE_INSERT_MENU, TABLE_SELECT_MENU, whenTableEdit } from "./table.js";
 
 /** A clipboard operation of edit mode's on the current selection / caret — a
@@ -72,7 +74,9 @@ const whenCuts: EnabledWhen = (c) =>
  * Edit Equation but on an equation selected. Paste needs a document, not a selection: it reads the system
  * clipboard, which may hold something to paste even when nothing is selected.
  *
- * Text that can be linked offers Link, as Word's menu does; in a link, Edit
+ * Text offers Paragraph, the Paragraph dialog on the paragraphs the selection
+ * touches, as Word's and PowerPoint's menus do. Text that can be linked offers
+ * Link, as Word's menu does; in a link, Edit
  * Link, Open Link, Copy Link and Remove Link in its place, as Google Docs'
  * does. A right-click on text off the range selected has placed the caret
  * where it landed, so these act on the link clicked.
@@ -103,6 +107,14 @@ export const CONTEXT_MENU: readonly MenuItem<MessageKey>[] = [
         icon: ICON_DELETE,
         enabledWhen: whenDeletes,
         shownWhen: whenDeletes,
+        separatorBefore: true,
+    },
+    {
+        action: editAction({ kind: "formatParagraph" }),
+        label: "contextMenu.paragraph",
+        icon: ICON_LINE_SPACING,
+        enabledWhen: whenParagraphFormat,
+        shownWhen: whenParagraphFormat,
         separatorBefore: true,
     },
     {

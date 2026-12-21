@@ -215,8 +215,9 @@ function onWordDocument(caps: SelectionCapabilities): boolean {
  *
  * The paragraph controls stay a **short** band on purpose: four entries, each
  * dropping its long tail into its own menu. The exact measures — indents and
- * spacing in points, first-line vs hanging, borders and shading, the pagination
- * keeps — belong in a Paragraph dialog, not in toolbar width.
+ * spacing in points, first-line vs hanging, the pagination keeps — are the
+ * Paragraph dialog's, which the spacing menu's Line Spacing Options opens, not
+ * toolbar width's.
  */
 const TEXT_TAB: EditTab = {
     id: "text",
