@@ -543,6 +543,12 @@ Built on `@docmentis/udoc-wasm` 0.9.5.
   Project XML. Its 70 tasks are shown part way through, the foundations
   behind their baseline, with resources, costs, float and custom fields.
 
+#### Changed
+
+- A sample opens from its address, which the viewer or the editor
+  downloads, its loading overlay showing how far. The demo used to download
+  it first, with nothing on screen until it had.
+
 ## [0.9.4] - 2026-12-15
 
 Built on `@docmentis/udoc-wasm` 0.9.4.

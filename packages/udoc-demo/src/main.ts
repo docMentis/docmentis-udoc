@@ -314,29 +314,20 @@ async function setMode(mode: Mode): Promise<void> {
     await stage.setMode(mode);
 }
 
-async function fetchBytes(path: string): Promise<Uint8Array> {
-    const res = await fetch(path);
-    if (!res.ok) throw new Error(`fetch ${path} → ${res.status}`);
-    return new Uint8Array(await res.arrayBuffer());
-}
-
 async function openSample(doc: SampleDoc): Promise<void> {
     // Named by its file, not its title: the name is what a download saves.
     const name = sampleFile(doc);
-    const asked = `sample=${name}`;
-    shownDoc = asked;
+    shownDoc = `sample=${name}`;
     sidebar.setActiveDoc(doc.path);
     try {
-        // An online video streams from its site's address, where the viewer
-        // or the editor reaches it.
-        if (doc.slug !== undefined) {
-            await stage.openDoc({ name, source: doc.path, viewOnly: true });
-            return;
-        }
-        const bytes = await fetchBytes(doc.path);
-        // Another document was asked for while this one downloaded.
-        if (shownDoc !== asked) return;
-        await stage.openDoc({ name, source: bytes, ...(doc.slideShow && { slideShow: true }) });
+        // By its address: the viewer or the editor downloads it, its loading
+        // overlay showing how far, and an online video streams from its site.
+        await stage.openDoc({
+            name,
+            source: doc.path,
+            ...(doc.slug !== undefined && { viewOnly: true }),
+            ...(doc.slideShow && { slideShow: true }),
+        });
     } catch (err) {
         console.error("udoc: failed to open sample", err);
         showError(`Could not load "${doc.name}".`);
