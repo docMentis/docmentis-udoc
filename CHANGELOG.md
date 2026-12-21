@@ -96,6 +96,13 @@ listed once, by package. Its major and minor version are those of the
   of the same style, and Widow/Orphan control, Keep with next, Keep lines
   together and Page break before. A field the paragraphs disagree on opens
   blank and, left so, changes nothing.
+- A Page Setup dialog for a Word document's sections. Page Setup on the Text
+  tab, after Breaks, opens it on the section the caret is in: its margins, its
+  orientation and paper size (Letter, Legal, Tabloid, A3, A4, A5 or a width
+  and height of its own), in inches, millimetres or points, where it starts
+  (Continuous, New column, New page, Even page or Odd page), Different first
+  page, and how far its header and footer stand from the page's edges. It's
+  one undo step, and Track Changes records it.
 - A right-click on text outside the range selected puts the caret where it
   landed, as a click does, so the menu acts on what was clicked. On the range
   it keeps the range.

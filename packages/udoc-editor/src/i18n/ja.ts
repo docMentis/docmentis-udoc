@@ -400,6 +400,25 @@ export const ja: EditMessages = {
     "paragraphDialog.keepLinesTogether": "段落を分割しない",
     "paragraphDialog.pageBreakBefore": "段落前で改ページする",
 
+    // The Page Setup dialog
+    "pageSetup.title": "ページ設定",
+    "pageSetup.margins": "余白",
+    "pageSetup.top": "上",
+    "pageSetup.bottom": "下",
+    "pageSetup.left": "左",
+    "pageSetup.right": "右",
+    "pageSetup.orientation": "印刷の向き",
+    "pageSetup.paper": "用紙",
+    "pageSetup.sectionStart": "セクションの開始位置",
+    "pageSetup.startContinuous": "現在の位置から開始",
+    "pageSetup.startNewColumn": "新しい段",
+    "pageSetup.startNewPage": "次のページから開始",
+    "pageSetup.startEvenPage": "偶数ページから開始",
+    "pageSetup.startOddPage": "奇数ページから開始",
+    "pageSetup.differentFirstPage": "先頭ページのみ別指定",
+    "pageSetup.headerFromEdge": "ヘッダーの端からの距離",
+    "pageSetup.footerFromEdge": "フッターの端からの距離",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "行の選択",
     "table.selectColumn": "列の選択",

@@ -53,6 +53,22 @@ test("a word document holds its section and its drawing families by newtypes", (
         taggedSelectionEdit({ family: "section", kind: "patchSectionPageMargins", left: 72 }, "wordprocessing"),
         { wordprocessing: { section: { patchSectionPageMargins: { left: 72 } } } },
     );
+    assert.deepEqual(
+        taggedSelectionEdit(
+            {
+                family: "section",
+                kind: "patchSectionProperties",
+                pageSize: { width: 792, height: 612 },
+                titlePage: true,
+            },
+            "wordprocessing",
+        ),
+        {
+            wordprocessing: {
+                section: { patchSectionProperties: { pageSize: { width: 792, height: 612 }, titlePage: true } },
+            },
+        },
+    );
     assert.deepEqual(taggedSelectionEdit({ family: "text", kind: "deleteText", forward: true }, "wordprocessing"), {
         wordprocessing: { common: { text: { deleteText: { forward: true } } } },
     });

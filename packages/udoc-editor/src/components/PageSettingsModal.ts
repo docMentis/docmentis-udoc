@@ -6,33 +6,34 @@
 //
 // Storeless and imperative: mounted once and reused across pages. `open(ctx)`
 // seeds it with a page's current size and the callback that turns an Apply into a
-// page edit; it owns no document state of its own.
+// page edit; it owns no document state of its own. Its paper sizes and units are
+// a word document's Page Setup's too.
 
 import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n, MessageKey } from "../i18n/index.js";
 
 /** The unit the width/height fields are shown and entered in. */
-type Unit = "in" | "mm" | "pt";
+export type Unit = "in" | "mm" | "pt";
 
 /** Document points per unit — points are the engine's native page unit. */
-const PT_PER_UNIT: Record<Unit, number> = {
+export const PT_PER_UNIT: Record<Unit, number> = {
     in: 72,
     mm: 72 / 25.4,
     pt: 1,
 };
 
 /** Decimal places shown per unit (points are whole). */
-const UNIT_DECIMALS: Record<Unit, number> = { in: 2, mm: 1, pt: 0 };
+export const UNIT_DECIMALS: Record<Unit, number> = { in: 2, mm: 1, pt: 0 };
 
 /** What the unit dropdown calls each unit. */
-const UNIT_LABELS: Record<Unit, MessageKey> = {
+export const UNIT_LABELS: Record<Unit, MessageKey> = {
     in: "pageSettings.inches",
     mm: "pageSettings.millimeters",
     pt: "pageSettings.points",
 };
 
 /** A named page size, in points, portrait (height ≥ width). */
-interface Preset {
+export interface Preset {
     name: string;
     label: MessageKey;
     width: number;
@@ -40,7 +41,7 @@ interface Preset {
 }
 
 /** The common page sizes offered in the preset dropdown. */
-const PRESETS: Preset[] = [
+export const PRESETS: Preset[] = [
     { name: "Letter", label: "pageSize.letter", width: 612, height: 792 },
     { name: "Legal", label: "pageSize.legal", width: 612, height: 1008 },
     { name: "Tabloid", label: "pageSize.tabloid", width: 792, height: 1224 },
@@ -50,7 +51,7 @@ const PRESETS: Preset[] = [
 ];
 
 /** Two sizes count as the same preset within half a point either way. */
-const MATCH_TOLERANCE = 0.5;
+export const MATCH_TOLERANCE = 0.5;
 
 /** What `open` needs: the page being edited and how to apply changes to it. */
 export interface PageSettingsContext {
@@ -75,7 +76,7 @@ function parseLen(text: string, unit: Unit): number | null {
 }
 
 /** The preset matching `width` × `height` (either orientation), or null. */
-function matchPreset(width: number, height: number): Preset | null {
+export function matchPreset(width: number, height: number): Preset | null {
     const near = (a: number, b: number) => Math.abs(a - b) <= MATCH_TOLERANCE;
     return (
         PRESETS.find(

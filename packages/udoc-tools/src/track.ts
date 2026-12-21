@@ -242,7 +242,7 @@ function recordable<Command>() {
     ): ReadonlySet<string> => new Set<string>(kinds);
 }
 
-const WORD_RECORDS = recordable<WordprocessingCommand>()(["setSectionPageMargins"]);
+const WORD_RECORDS = recordable<WordprocessingCommand>()(["setSectionPageMargins", "setSectionProperties"]);
 
 const TEXT_RECORDS = recordable<TextCommand>()([
     "replaceText",

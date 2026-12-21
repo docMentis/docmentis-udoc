@@ -52,6 +52,8 @@ import type {
     SearchMatchLocation,
     SearchQuad,
     SearchOptions,
+    SectionPageMargins,
+    SectionPageSize,
     SectionStart,
     SessionConfig,
     ShapeBinding,
@@ -2118,6 +2120,18 @@ export type SelectionEdit =
           top?: number;
           right?: number;
           bottom?: number;
+      }
+    /** Word: patch the page setup of the section the caret is in — Page
+     *  Setup's paper, margins with the header and footer offsets, where the
+     *  section starts and its own first page: the facets given set whole, the
+     *  rest as they stand. */
+    | {
+          family: "section";
+          kind: "patchSectionProperties";
+          pageSize?: SectionPageSize;
+          pageMargins?: SectionPageMargins;
+          start?: SectionStart;
+          titlePage?: boolean;
       }
     /** Word, a deck, a sheet: open a thread with `comment` on what is selected —
      *  a document's text, a slide's text, shape or slide, a sheet's active cell

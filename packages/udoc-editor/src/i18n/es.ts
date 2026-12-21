@@ -400,6 +400,25 @@ export const es: EditMessages = {
     "paragraphDialog.keepLinesTogether": "Conservar líneas juntas",
     "paragraphDialog.pageBreakBefore": "Salto de página anterior",
 
+    // The Page Setup dialog
+    "pageSetup.title": "Configurar página",
+    "pageSetup.margins": "Márgenes",
+    "pageSetup.top": "Superior",
+    "pageSetup.bottom": "Inferior",
+    "pageSetup.left": "Izquierdo",
+    "pageSetup.right": "Derecho",
+    "pageSetup.orientation": "Orientación",
+    "pageSetup.paper": "Papel",
+    "pageSetup.sectionStart": "Empezar sección",
+    "pageSetup.startContinuous": "Continua",
+    "pageSetup.startNewColumn": "Nueva columna",
+    "pageSetup.startNewPage": "Nueva página",
+    "pageSetup.startEvenPage": "Página par",
+    "pageSetup.startOddPage": "Página impar",
+    "pageSetup.differentFirstPage": "Primera página diferente",
+    "pageSetup.headerFromEdge": "Encabezado desde el borde",
+    "pageSetup.footerFromEdge": "Pie de página desde el borde",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Seleccionar fila",
     "table.selectColumn": "Seleccionar columna",

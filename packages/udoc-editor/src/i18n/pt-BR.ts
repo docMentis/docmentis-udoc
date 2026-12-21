@@ -398,6 +398,25 @@ export const ptBR: EditMessages = {
     "paragraphDialog.keepLinesTogether": "Manter linhas juntas",
     "paragraphDialog.pageBreakBefore": "Quebrar página antes",
 
+    // The Page Setup dialog
+    "pageSetup.title": "Configurar Página",
+    "pageSetup.margins": "Margens",
+    "pageSetup.top": "Superior",
+    "pageSetup.bottom": "Inferior",
+    "pageSetup.left": "Esquerda",
+    "pageSetup.right": "Direita",
+    "pageSetup.orientation": "Orientação",
+    "pageSetup.paper": "Papel",
+    "pageSetup.sectionStart": "Início da seção",
+    "pageSetup.startContinuous": "Contínuo",
+    "pageSetup.startNewColumn": "Nova coluna",
+    "pageSetup.startNewPage": "Nova página",
+    "pageSetup.startEvenPage": "Página par",
+    "pageSetup.startOddPage": "Página ímpar",
+    "pageSetup.differentFirstPage": "Primeira página diferente",
+    "pageSetup.headerFromEdge": "Cabeçalho a partir da borda",
+    "pageSetup.footerFromEdge": "Rodapé a partir da borda",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Selecionar Linha",
     "table.selectColumn": "Selecionar Coluna",

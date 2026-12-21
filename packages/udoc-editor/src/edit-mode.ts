@@ -68,6 +68,8 @@ import { mountTableProperties } from "./table-properties.js";
 import type { TableProperties } from "./table-properties.js";
 import { mountCellAlignment } from "./cell-alignment.js";
 import type { CellAlignment } from "./cell-alignment.js";
+import { mountPageSetup, pageSetupCommand } from "./page-setup.js";
+import type { PageSetup } from "./page-setup.js";
 import { mountParagraph } from "./paragraph.js";
 import type { Paragraph } from "./paragraph.js";
 import { editTabs } from "./tabs.js";
@@ -283,6 +285,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
     let links: Links | null = null;
     let cellAlignment: CellAlignment | null = null;
     let paragraph: Paragraph | null = null;
+    let pageSetup: PageSetup | null = null;
     let pageResize: PageResize | null = null;
     let automationGenerate: AutomationGenerate | null = null;
     let bindingPlaces: BindingPlaces | null = null;
@@ -669,6 +672,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             insertTable: insertTableCommand(mountedTools),
             insertEquation: equationCommand(() => equations?.open()),
             insertLink: linkCommand(() => links?.open()),
+            pageSetup: pageSetupCommand(() => pageSetup?.open()),
             ...pageCommands(
                 () => host,
                 () => pageResize?.open(),
@@ -752,6 +756,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             links = mountLinks(mounted, i18n);
             cellAlignment = mountCellAlignment(mounted, i18n);
             paragraph = mountParagraph(mounted, i18n);
+            pageSetup = mountPageSetup(mounted, i18n);
             pageResize = mountPageResize(mounted, i18n);
             automationGenerate = mountGenerate(mounted, i18n, options, wrapper);
             bindingPlacePopover = createBindingPlacePopover(i18n);
@@ -782,6 +787,8 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
                 cellAlignment = null;
                 paragraph?.destroy();
                 paragraph = null;
+                pageSetup?.destroy();
+                pageSetup = null;
                 imageSize?.destroy();
                 imageSize = null;
                 slideLayouts?.destroy();

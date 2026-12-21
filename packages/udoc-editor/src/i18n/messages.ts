@@ -757,6 +757,42 @@ export interface Messages extends UIMessages {
     /** Page break before */
     "paragraphDialog.pageBreakBefore": string;
 
+    // The Page Setup dialog, the caret's section's
+    /** Page Setup */
+    "pageSetup.title": string;
+    /** Margins */
+    "pageSetup.margins": string;
+    /** Top */
+    "pageSetup.top": string;
+    /** Bottom */
+    "pageSetup.bottom": string;
+    /** Left */
+    "pageSetup.left": string;
+    /** Right */
+    "pageSetup.right": string;
+    /** Orientation */
+    "pageSetup.orientation": string;
+    /** Paper */
+    "pageSetup.paper": string;
+    /** Section start */
+    "pageSetup.sectionStart": string;
+    /** Continuous */
+    "pageSetup.startContinuous": string;
+    /** New column */
+    "pageSetup.startNewColumn": string;
+    /** New page */
+    "pageSetup.startNewPage": string;
+    /** Even page */
+    "pageSetup.startEvenPage": string;
+    /** Odd page */
+    "pageSetup.startOddPage": string;
+    /** Different first page */
+    "pageSetup.differentFirstPage": string;
+    /** Header from edge */
+    "pageSetup.headerFromEdge": string;
+    /** Footer from edge */
+    "pageSetup.footerFromEdge": string;
+
     // The Table tab's dropdowns, whose buttons show only an icon
     /** Select Row */
     "table.selectRow": string;

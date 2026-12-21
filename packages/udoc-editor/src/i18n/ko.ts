@@ -397,6 +397,25 @@ export const ko: EditMessages = {
     "paragraphDialog.keepLinesTogether": "현재 단락을 나누지 않음",
     "paragraphDialog.pageBreakBefore": "단락 앞에서 페이지 나누기",
 
+    // The Page Setup dialog
+    "pageSetup.title": "페이지 설정",
+    "pageSetup.margins": "여백",
+    "pageSetup.top": "위쪽",
+    "pageSetup.bottom": "아래쪽",
+    "pageSetup.left": "왼쪽",
+    "pageSetup.right": "오른쪽",
+    "pageSetup.orientation": "용지 방향",
+    "pageSetup.paper": "용지",
+    "pageSetup.sectionStart": "구역 시작",
+    "pageSetup.startContinuous": "이어서",
+    "pageSetup.startNewColumn": "새 단",
+    "pageSetup.startNewPage": "새 페이지",
+    "pageSetup.startEvenPage": "짝수 페이지",
+    "pageSetup.startOddPage": "홀수 페이지",
+    "pageSetup.differentFirstPage": "첫 페이지를 다르게 지정",
+    "pageSetup.headerFromEdge": "머리글 가장자리로부터",
+    "pageSetup.footerFromEdge": "바닥글 가장자리로부터",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "행 선택",
     "table.selectColumn": "열 선택",

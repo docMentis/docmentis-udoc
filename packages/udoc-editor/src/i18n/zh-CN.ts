@@ -397,6 +397,25 @@ export const zhCN: EditMessages = {
     "paragraphDialog.keepLinesTogether": "段中不分页",
     "paragraphDialog.pageBreakBefore": "段前分页",
 
+    // The Page Setup dialog
+    "pageSetup.title": "页面设置",
+    "pageSetup.margins": "页边距",
+    "pageSetup.top": "上",
+    "pageSetup.bottom": "下",
+    "pageSetup.left": "左",
+    "pageSetup.right": "右",
+    "pageSetup.orientation": "纸张方向",
+    "pageSetup.paper": "纸张",
+    "pageSetup.sectionStart": "节的起始位置",
+    "pageSetup.startContinuous": "连续本页",
+    "pageSetup.startNewColumn": "新建栏",
+    "pageSetup.startNewPage": "新建页",
+    "pageSetup.startEvenPage": "偶数页",
+    "pageSetup.startOddPage": "奇数页",
+    "pageSetup.differentFirstPage": "首页不同",
+    "pageSetup.headerFromEdge": "页眉距边界",
+    "pageSetup.footerFromEdge": "页脚距边界",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "选择行",
     "table.selectColumn": "选择列",

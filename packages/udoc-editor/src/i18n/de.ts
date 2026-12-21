@@ -402,6 +402,25 @@ export const de: EditMessages = {
     "paragraphDialog.keepLinesTogether": "Diesen Absatz zusammenhalten",
     "paragraphDialog.pageBreakBefore": "Seitenumbruch oberhalb",
 
+    // The Page Setup dialog
+    "pageSetup.title": "Seite einrichten",
+    "pageSetup.margins": "Seitenränder",
+    "pageSetup.top": "Oben",
+    "pageSetup.bottom": "Unten",
+    "pageSetup.left": "Links",
+    "pageSetup.right": "Rechts",
+    "pageSetup.orientation": "Ausrichtung",
+    "pageSetup.paper": "Papier",
+    "pageSetup.sectionStart": "Abschnittsbeginn",
+    "pageSetup.startContinuous": "Fortlaufend",
+    "pageSetup.startNewColumn": "Neue Spalte",
+    "pageSetup.startNewPage": "Neue Seite",
+    "pageSetup.startEvenPage": "Gerade Seite",
+    "pageSetup.startOddPage": "Ungerade Seite",
+    "pageSetup.differentFirstPage": "Erste Seite anders",
+    "pageSetup.headerFromEdge": "Kopfzeile vom Rand",
+    "pageSetup.footerFromEdge": "Fußzeile vom Rand",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Zeile auswählen",
     "table.selectColumn": "Spalte auswählen",

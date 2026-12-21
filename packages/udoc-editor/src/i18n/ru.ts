@@ -398,6 +398,25 @@ export const ru: EditMessages = {
     "paragraphDialog.keepLinesTogether": "Не разрывать абзац",
     "paragraphDialog.pageBreakBefore": "С новой страницы",
 
+    // The Page Setup dialog
+    "pageSetup.title": "Параметры страницы",
+    "pageSetup.margins": "Поля",
+    "pageSetup.top": "Верхнее",
+    "pageSetup.bottom": "Нижнее",
+    "pageSetup.left": "Левое",
+    "pageSetup.right": "Правое",
+    "pageSetup.orientation": "Ориентация",
+    "pageSetup.paper": "Бумага",
+    "pageSetup.sectionStart": "Начало раздела",
+    "pageSetup.startContinuous": "На текущей странице",
+    "pageSetup.startNewColumn": "В новой колонке",
+    "pageSetup.startNewPage": "Со следующей страницы",
+    "pageSetup.startEvenPage": "С четной страницы",
+    "pageSetup.startOddPage": "С нечетной страницы",
+    "pageSetup.differentFirstPage": "Различать колонтитулы первой страницы",
+    "pageSetup.headerFromEdge": "Верхний колонтитул от края",
+    "pageSetup.footerFromEdge": "Нижний колонтитул от края",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Выделить строку",
     "table.selectColumn": "Выделить столбец",

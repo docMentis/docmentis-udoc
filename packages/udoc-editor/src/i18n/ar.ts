@@ -397,6 +397,25 @@ export const ar: EditMessages = {
     "paragraphDialog.keepLinesTogether": "إبقاء الأسطر معاً",
     "paragraphDialog.pageBreakBefore": "فاصل صفحات قبل",
 
+    // The Page Setup dialog
+    "pageSetup.title": "إعداد الصفحة",
+    "pageSetup.margins": "الهوامش",
+    "pageSetup.top": "أعلى",
+    "pageSetup.bottom": "أسفل",
+    "pageSetup.left": "يسار",
+    "pageSetup.right": "يمين",
+    "pageSetup.orientation": "الاتجاه",
+    "pageSetup.paper": "الورق",
+    "pageSetup.sectionStart": "بداية المقطع",
+    "pageSetup.startContinuous": "متصل",
+    "pageSetup.startNewColumn": "عمود جديد",
+    "pageSetup.startNewPage": "صفحة جديدة",
+    "pageSetup.startEvenPage": "صفحة زوجية",
+    "pageSetup.startOddPage": "صفحة فردية",
+    "pageSetup.differentFirstPage": "صفحة أولى مختلفة",
+    "pageSetup.headerFromEdge": "الرأس من الحافة",
+    "pageSetup.footerFromEdge": "التذييل من الحافة",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "تحديد الصف",
     "table.selectColumn": "تحديد العمود",
