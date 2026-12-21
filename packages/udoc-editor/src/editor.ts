@@ -199,11 +199,13 @@ export class UDocEditor extends UDocBase<UDocEditorEvents> {
      * Insert the image file `bytes` as a picture on the current slide or PDF
      * page, centred and scaled down to fit, then selected — what the Image
      * button of a deck's Slide tab or a PDF's Page tab does with the file it asks
-     * for. `contentType` is the file's MIME type (`image/png`, …); an empty one is
-     * read from the bytes' own signature, which a PDF always reads. One
-     * committing edit (one undo step). The image never enters the CRDT: it
-     * reaches a peer through {@link opaquePartsSince}. Rejects for a document
-     * that's neither a presentation nor a PDF, or bytes no codec reads.
+     * for — or, in a word document, at the caret, in the line, scaled down to
+     * fit it, as its Text tab's Image does. `contentType` is the file's MIME
+     * type (`image/png`, …); an empty one is read from the bytes' own
+     * signature, which a PDF always reads. One committing edit (one undo
+     * step). The image never enters the CRDT: it reaches a peer through
+     * {@link opaquePartsSince}. Rejects for bytes no codec reads, and does
+     * nothing in a document that's no presentation, PDF or word document.
      */
     insertImage(bytes: Uint8Array, contentType: string): Promise<void> {
         return this.#editMode.insertImage(bytes, contentType);

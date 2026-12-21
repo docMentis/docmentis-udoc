@@ -29,6 +29,7 @@ import type {
     GridFill,
     GridFont,
     GridNumberFormat,
+    ImageId,
     MathContent,
     NonstrokingStyle,
     PageExportFormat,
@@ -2124,6 +2125,11 @@ export type SelectionEdit =
      *  body, splitting the paragraph there, with the caret in its first cell —
      *  Insert Table, recorded under Track Changes. */
     | { kind: "createTable"; rows: number; columns: number }
+    /** Word: insert a picture of the staged `image` at the caret in a
+     *  section's text, in the line — at its own size, scaled down to fit the
+     *  text it's in and the page's — replacing a range, with the caret after
+     *  it: Insert Picture, recorded under Track Changes. */
+    | { kind: "insertPicture"; image: ImageId }
     /** PDF: set the box the text caret is in to `frame`, in page-local points
      *  (a ruler's margin edges). The engine's
      *  corner-to-corner rect. */

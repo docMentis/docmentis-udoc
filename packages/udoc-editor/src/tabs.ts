@@ -247,8 +247,13 @@ const TEXT_TAB: EditTab = {
 };
 
 /** The wordprocessing Text tab — {@link TEXT_TAB}, which its strip opens on: a word
- *  document is edited as text. */
-const WORDPROCESSING_TEXT_TAB: EditTab = { ...TEXT_TAB, opensOnEntry: true };
+ *  document is edited as text. Image goes before Link, a picture in the line at
+ *  the caret, as Word's Insert tab has Pictures before Link. */
+const WORDPROCESSING_TEXT_TAB: EditTab = {
+    ...TEXT_TAB,
+    commands: TEXT_TAB.commands.flatMap((id) => (id === "insertLink" ? ["insertImage" as const, id] : [id])),
+    opensOnEntry: true,
+};
 
 /** The presentation Text tab — {@link TEXT_TAB} without the controls a deck has
  *  no use for: the style picker (a slide's paragraphs inherit by outline level,
@@ -296,8 +301,9 @@ const SHAPE_TAB: EditTab = {
 };
 
 /** The wordprocessing Shape tab — {@link SHAPE_TAB} without Text Box and the
- *  gallery's shapes: nothing places a drawing in a word document's flow yet,
- *  and the tab drops them rather than greying them for good. */
+ *  gallery's shapes: nothing places a drawn shape in a word document's flow
+ *  yet, only a picture, from its Text tab, and the tab drops them rather than
+ *  greying them for good. */
 const WORDPROCESSING_SHAPE_TAB: EditTab = {
     ...SHAPE_TAB,
     commands: SHAPE_TAB.commands.filter((id) => id !== "insertTextBox" && id !== "insertGalleryShape"),

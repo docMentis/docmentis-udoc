@@ -2,8 +2,9 @@
 // out: Shapes — a PDF's four as page objects, from its Page and Object tabs, the
 // gallery's on a deck's slides, from its Slide and Shape tabs, and over an image's
 // pages, from its Image and Shape tabs — and Text Box beside them, on a PDF's page
-// a page object; and Image on a slide deck or a PDF's page, asked for and inserted
-// at once, and a deck's Insert Table on its slide. A shape paints with what was
+// a page object; and Image on a slide deck, a PDF's page or at a caret in a word
+// document's text, asked for and inserted at once, and a deck's Insert Table on
+// its slide. A shape paints with what was
 // last specified (`PaintMemory`), else its document's default: a deck's theme, or
 // docMentis's colors on a PDF or an image.
 import {
@@ -13,6 +14,7 @@ import {
     ICON_SUBTOOL_RECTANGLE,
     ICON_SUBTOOL_TEXTBOX,
     SHAPE_STROKE_WIDTH,
+    allowsEdit,
     segmentsFor,
 } from "@docmentis/udoc-ui/internal";
 import type { CommandContext, CommandDef, PickerOption, ShapeKind, ShapePoint } from "@docmentis/udoc-ui/internal";
@@ -508,12 +510,21 @@ function imageObject(image: StagedImage, box: Rect, turns: number): GraphicsObje
  * Insert the image file `bytes` as a picture on the current slide or page, at its
  * own size, scaled down to fit and centred, then selected: one committing edit,
  * which brings the image in. A page shown turned has the picture turned back, so
- * it reads upright. A no-op with neither a deck nor a PDF open.
+ * it reads upright. In a word document it goes in at the caret, in the line,
+ * scaled down to fit the text it's in, with the caret after it. A no-op with no
+ * deck, PDF or word document open.
  */
 export async function insertImage(host: EditHost, bytes: Uint8Array, contentType: string): Promise<void> {
     const state = host.store.getState();
     if (state.status !== "ready") return;
     const page = state.pageIndex;
+    if (state.docType === "wordprocessing") {
+        await host.commit(async () => {
+            const image = await host.edit.stageImage(bytes, contentType);
+            return host.client.executeOnSelection({ kind: "insertPicture", image: image.id });
+        });
+        return;
+    }
     if (state.docType === "presentation") {
         const [slide, size, id] = await Promise.all([
             host.edit.slideId(page),
@@ -582,8 +593,9 @@ export function overImage(c: CommandContext): boolean {
 
 /** The commands that put things on a page or a slide. Image asks for its file
  *  with `pickImage` — live on a deck's slides, which it inserts onto: not on
- *  its notes pages, where its Text Box and Shapes are grey too. A PDF's Text Box
- *  and Shapes place page objects, and its Image puts one on the current page. */
+ *  its notes pages, where its Text Box and Shapes are grey too — and at a caret
+ *  in a word document's text, where it goes in the line. A PDF's Text Box and
+ *  Shapes place page objects, and its Image puts one on the current page. */
 export function insertCommands(pickImage: () => void): Readonly<Record<string, CommandDef<MessageKey>>> {
     return {
         insertImage: {
@@ -592,7 +604,7 @@ export function insertCommands(pickImage: () => void): Readonly<Record<string, C
             icon: ICON_INSERT_IMAGE,
             group: "insert",
             run: { kind: "action", press: pickImage },
-            enabledWhen: onSlide,
+            enabledWhen: (c) => onSlide(c) || allowsEdit(c.selection, "insertPicture"),
         },
         insertPageImage: {
             id: "insertPageImage",

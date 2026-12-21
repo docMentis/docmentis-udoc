@@ -67,11 +67,15 @@ listed once, by package. Its major and minor version are those of the
   completed with `https://` where it has no scheme, or an email address,
   completed with `mailto:`. It links the text selected, or at a caret the link
   the caret is in; text typed in it replaces that text, and at a caret in no
-  link goes in there, the address where no text is typed. A right-click offers Link, and in a link Edit Link, Open
-  Link, Copy Link and Remove Link. A Word document's link takes its Hyperlink
-  style, or the theme's link colour and an underline where it has none. Text
-  typed at a link's end isn't linked. A Word document doesn't offer a link
-  while Track Changes records.
+  link goes in there, the address where no text is typed. A right-click offers
+  Link, and in a link Edit Link, Open Link, Copy Link and Remove Link. A Word
+  document's link takes its Hyperlink style, or the theme's link colour and an
+  underline where it has none. Text typed at a link's end isn't linked. A Word
+  document doesn't offer a link while Track Changes records.
+- Pictures in a Word document. Image on the Text tab, and `insertImage`, put
+  the picture at the caret, in the line, at its own size scaled down to fit
+  the width of the text it's in and the height of the page's. A selection is
+  replaced. It's one undo step with its image.
 - A right-click on text outside the range selected puts the caret where it
   landed, as a click does, so the menu acts on what was clicked. On the range
   it keeps the range.
