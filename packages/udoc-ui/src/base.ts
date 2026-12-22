@@ -1616,9 +1616,12 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * stay valid; an OOXML document writes its modified parts over the
      * original; an image rewrites. A format that can't hold the change saves as
      * the Office format of its kind, its name's extension changed with it: a
-     * Word 97–2003 document, a text, Markdown, HTML or email file as `.docx`;
-     * an Excel 97–2003 workbook, a CSV, TSV or PSV file as `.xlsx`; a
-     * PowerPoint 97–2003 presentation as `.pptx`. A document opened from a
+     * Word 97–2003, RTF, OpenDocument or Pages document, a text, Markdown,
+     * HTML or email file as `.docx`; an Excel 97–2003 workbook, an
+     * OpenDocument or Numbers spreadsheet, a CSV, TSV or PSV file as `.xlsx`;
+     * a PowerPoint 97–2003, OpenDocument or Keynote presentation or an
+     * OpenDocument drawing as `.pptx`; and a template or a Keynote theme as
+     * the Office template of its kind. A document opened from a
      * package is saved, and one opened with {@link openRemote} asks its server
      * for the copy ({@link requestRemoteCopy}). What is being typed into a cell
      * is saved in the workbook first. Rejects as {@link saveToBytes} does, and

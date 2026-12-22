@@ -6,7 +6,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/@docmentis/udoc-mcp)](https://www.npmjs.com/package/@docmentis/udoc-mcp)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](https://github.com/docMentis/docmentis-udoc)
 
-An [MCP](https://modelcontextprotocol.io) server with which an AI agent opens, reads, sees, edits, creates, and saves documents on your computer: Word, PowerPoint, Excel, PDF, images, and more. It runs the same document engine as the docMentis Viewer and Editor, so the agent edits the file itself, as an editor does, and what it doesn't touch stays as it was.
+An [MCP](https://modelcontextprotocol.io) server with which an AI agent opens, reads, sees, edits, creates, and saves documents on your computer: Word, PowerPoint, Excel, PDF, images, and more. It opens OpenDocument, Pages, Numbers, and Keynote files too, and saves them as Word, PowerPoint, or Excel files. It runs the same document engine as the docMentis Viewer and Editor, so the agent edits the file itself, as an editor does, and what it doesn't touch stays as it was.
 
 - **You work on it too.** In a client that shows [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), such as Claude Desktop, the document opens beside the conversation in the docMentis Editor. Watch the agent's edits as it makes them, and make your own. In any other client, such as Claude Code, ask to see the document, and you get a link that opens it in your browser.
 - **It sees what it makes.** The agent renders pages, slides, and cells as pictures, and checks how its work looks before it saves.

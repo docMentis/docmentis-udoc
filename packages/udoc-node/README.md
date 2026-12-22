@@ -50,7 +50,7 @@ try {
 node convert.mjs
 ```
 
-That's it. The engine detects the source format from the supplied bytes. Plain text, Markdown, CSV, TSV, PSV and email files have no signature to detect, so name their format: `udoc.open(bytes, { format: "csv" })`. Free mode needs an internet connection. Each time a document opens, the engine activates automatically with a free permit from docMentis and reports usage. No document content is sent.
+That's it. The engine detects the source format from the supplied bytes. Plain text, Markdown, CSV, TSV, PSV and email files have no signature to detect, so name their format: `udoc.open(bytes, { format: "csv" })`. Name a Pages or Numbers template's or a Keynote theme's too (`"template"`, `"nmbtemplate"`, `"kth"`), or it opens as the app's document. Free mode needs an internet connection. Each time a document opens, the engine activates automatically with a free permit from docMentis and reports usage. No document content is sent.
 
 ## Requirements
 
