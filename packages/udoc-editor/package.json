@@ -106,7 +106,7 @@
     },
     "dependencies": {
         "@docmentis/udoc-ui": "0.9.8",
-        "@docmentis/udoc-wasm": "0.9.8"
+        "@docmentis/udoc-wasm": "0.9.9"
     },
     "devDependencies": {
         "esbuild": "^0.25.12"

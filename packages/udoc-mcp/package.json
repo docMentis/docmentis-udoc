@@ -70,7 +70,7 @@
     "dependencies": {
         "@docmentis/udoc-node": "0.9.8",
         "@docmentis/udoc-server": "0.9.8",
-        "@docmentis/udoc-wasm": "0.9.8",
+        "@docmentis/udoc-wasm": "0.9.9",
         "@modelcontextprotocol/server": "^2.5.0",
         "zod": "^4.6.7"
     },
