@@ -1,6 +1,6 @@
 {
     "name": "@docmentis/udoc-node",
-    "version": "0.9.7",
+    "version": "0.9.8",
     "description": "High-fidelity document processing SDK for Node.js. Convert Office, OpenDocument and iWork files to PDF, render pages as PNG or SVG, edit native documents, and generate Word and PowerPoint documents from data-driven templates.",
     "keywords": [
         "document-processing",
@@ -96,7 +96,7 @@
         "clean": "rm -rf dist"
     },
     "dependencies": {
-        "@docmentis/udoc-tools": "0.9.7",
+        "@docmentis/udoc-tools": "0.9.8",
         "@docmentis/udoc-wasm": "0.9.8"
     }
 }
