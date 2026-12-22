@@ -162,9 +162,12 @@ function hitTarget(hit: UDocHit): Pick<LinkAnnotation, "action" | "destination">
 }
 
 /** What a word-processing hit picked in its flow's story, whichever flow — the
- *  body, or a header / footer band — the point landed in. */
+ *  body, a header / footer band, or a footnote / endnote — the point landed in. */
 function flowTextHit(hit: WordprocessingHit): TextHit {
-    return "body" in hit ? hit.body.text : "header" in hit ? hit.header.text : hit.footer.text;
+    if ("body" in hit) return hit.body.text;
+    if ("header" in hit) return hit.header.text;
+    if ("footer" in hit) return hit.footer.text;
+    return "footnote" in hit ? hit.footnote.text : hit.endnote.text;
 }
 
 /** Whether a story's hit ends on a caret — walked down the path it reports,

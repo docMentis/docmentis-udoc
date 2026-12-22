@@ -802,8 +802,9 @@ export function closeHeaderFooter(host: EditHost): void {
 
 /** What edit mode keeps of `selection`, the engine's, with its `properties`:
  *  the header or footer of a word document it is in, linked to the section
- *  above's where its section, which `properties` read, names it not; and the
- *  body selection to go back to, which a selection in the body replaces. */
+ *  above's where its section, which `properties` read, names it not, and none
+ *  for a footnote's or an endnote's; and the body selection to go back to,
+ *  which a selection in the body replaces. */
 export function headerFooterState(
     selection: UDocSelection | null,
     properties: UDocSelectionProperties | null,
@@ -813,6 +814,7 @@ export function headerFooterState(
     }
     const word = selection.wordprocessing;
     if ("bodyText" in word) return { headerFooter: null, bodySelection: selection };
+    if ("footnoteText" in word || "endnoteText" in word) return { headerFooter: null };
     const section = properties && "wordprocessing" in properties ? properties.wordprocessing.section : undefined;
     if ("headerText" in word) {
         const own = section?.headers.some((held) => held.id === word.headerText.header) ?? true;

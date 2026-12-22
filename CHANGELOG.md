@@ -74,6 +74,10 @@ listed once, by package. Its major and minor version are those of the
   offered while recording. Page Setup's Different odd and even gives the
   document's even pages a header and footer of their own. Each is one undo
   step.
+- A click in a Word document's footnote or endnote puts the caret in it, as in
+  Word, and a click in the body goes back. In it, typing, deleting, pasting
+  and formatting edit it, and a footnote's area grows up the page with its
+  text.
 
 #### Changed
 

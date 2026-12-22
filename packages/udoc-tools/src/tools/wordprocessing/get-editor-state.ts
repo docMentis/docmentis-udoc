@@ -112,9 +112,10 @@ export const wordprocessingGetEditorState = defineTool({
     }),
 });
 
-/** A selection, told level by level. Undefined for none, and where what it names is gone. */
+/** A selection, told level by level. Undefined for none, for one in a footnote or an endnote, which the tools
+ *  don't reach, and where what it names is gone. */
 function tell(session: WasmSession, selection: WordprocessingSelection): z.output<typeof selected> | undefined {
-    if (selection === "none") return undefined;
+    if (selection === "none" || "footnoteText" in selection || "endnoteText" in selection) return undefined;
     if ("headerText" in selection) {
         const { section, header, selection: inside } = selection.headerText;
         const pages = kindOf(session, "headers", header);
