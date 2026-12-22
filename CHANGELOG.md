@@ -56,6 +56,15 @@ listed once, by package. Its major and minor version are those of the
 - The Shading menu of a slide's table sets the color's opacity, and More Fill
   Options… gives cells a gradient, a pattern or a picture.
 - A slide's text color takes an opacity, from its menu.
+- Headers and footers in a Word document, as in Word. A double-click in a
+  page's top or bottom margin puts the caret in the header or footer that page
+  shows, and Header and Footer on the Text tab, after Page Setup, do so on the
+  current page. Where the page shows none, it makes one, empty, which every
+  section with none shows; that's one undo step. In it, typing, deleting,
+  pasting and formatting edit it, and Page Setup sets its section. A
+  double-click in the body leaves it, at the click; Escape, and Close Header
+  and Footer on the Text tab while the caret is in one, return the caret to
+  where it was in the body.
 
 #### Changed
 

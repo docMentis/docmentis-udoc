@@ -4,7 +4,8 @@
 // pages, from its Image and Shape tabs — and Text Box beside them, on a PDF's page
 // a page object; and Image on a slide deck, a PDF's page or at a caret in a word
 // document's text, asked for and inserted at once, a deck's Insert Table on its
-// slide, and a word document's page and column breaks. A shape paints with what
+// slide, a word document's page and column breaks, and its pages' headers and
+// footers. A shape paints with what
 // was last specified (`PaintMemory`), else its document's default: a deck's
 // theme, or docMentis's colors on a PDF or an image.
 import {
@@ -15,8 +16,11 @@ import {
     ICON_SUBTOOL_TEXTBOX,
     SHAPE_STROKE_WIDTH,
     allowsEdit,
+    applyPoint,
     commandContext,
+    pageViewportAffine,
     segmentsFor,
+    showsPageless,
 } from "@docmentis/udoc-ui/internal";
 import type {
     CommandContext,
@@ -36,12 +40,20 @@ import type {
     SectionStart,
     Size,
     TextBreakKind,
+    UDocSelection,
 } from "@docmentis/udoc-wasm";
 import { DOCMENTIS_FILL, DOCMENTIS_LINE } from "./docmentis-theme.js";
 import type { EditHost } from "./edit-client.js";
 import { EditCommand } from "./edit-command.js";
 import type { MessageKey } from "./i18n/index.js";
-import { ICON_INSERT_BREAK, ICON_INSERT_IMAGE, ICON_SHAPES } from "./icons.js";
+import {
+    ICON_BORDER_BOTTOM,
+    ICON_BORDER_TOP,
+    ICON_INSERT_BREAK,
+    ICON_INSERT_IMAGE,
+    ICON_REJECT_REVISIONS,
+    ICON_SHAPES,
+} from "./icons.js";
 import { editAction } from "./menu-action.js";
 import { markupPreview, placeMarkup, placeMarkupTextBox } from "./image.js";
 import { newTableIds, slideTable } from "./markup.js";
@@ -51,7 +63,8 @@ import { specifiedPaint, specifiedPortablePaint } from "./paint.js";
 import type { PaintMemory } from "./paint.js";
 import { slidePicture, slideShape, slideShapeColors, slideTextBox } from "./slide-shape.js";
 import type { SlideShapePaint } from "./slide-shape.js";
-import { editStateOf } from "./state.js";
+import { editState, editStateOf } from "./state.js";
+import type { EditState } from "./state.js";
 import type { TableSize } from "./table-picker.js";
 
 /** A large insert index that clamps to "on top" in the engine. */
@@ -731,6 +744,102 @@ export function insertCommands(pickImage: () => void): Readonly<Record<string, C
             group: "insert",
             run: { kind: "armGallery", sections: SHAPE_GALLERY },
             enabledWhen: (c) => onSlide(c) || overImage(c),
+        },
+    };
+}
+
+/** How far inside a page's top or bottom edge Header and Footer press, in
+ *  points: in the margin whatever its size, as a double-click there is. */
+const BAND_EDGE = 2;
+
+/** Whether a word document shows a page whose header and footer can be edited:
+ *  open, in edit mode's tabs. Its pageless view shows neither, which Header and
+ *  Footer find when pressed. */
+const whenPageBands: EnabledWhen = (c) => c.ready && c.docType === "wordprocessing";
+
+/** Whether a word document's caret is in a header or a footer. */
+const whenInHeaderFooter: EnabledWhen = (c) => c.ready && editStateOf(c).inHeaderFooter;
+
+/** Edit the current page's header or footer, `band`, as a double-click in its
+ *  top or bottom margin does — the one it shows, or one made where it shows
+ *  none, which is an undo step — and type there. Word's Header and Footer. */
+export function editPageBand(host: EditHost, band: "header" | "footer"): void {
+    const state = host.store.getState();
+    if (showsPageless(state)) return;
+    const shown = host.pageView(state.pageIndex);
+    if (!shown) return;
+    const { view, scale } = shown;
+    const turned = view.rotation % 2 === 1;
+    const width = (turned ? view.height : view.width) / scale;
+    const height = (turned ? view.width : view.height) / scale;
+    const y = band === "header" ? BAND_EDGE : height - BAND_EDGE;
+    const at = applyPoint(pageViewportAffine(view, scale), width / 2, y);
+    host.client.selectText(at, at, { granularity: "word" });
+    host.focusClipboardSink();
+}
+
+/** Leave the header or footer the caret is in for the body, where the caret
+ *  was before it went in — Word's Close Header and Footer, and Escape. */
+export function closeHeaderFooter(host: EditHost): void {
+    const { bodySelection } = editState(host.store.getState());
+    host.client.setSelection(bodySelection ?? { wordprocessing: "none" });
+    host.focusClipboardSink();
+}
+
+/** What edit mode keeps of `selection`, the engine's: whether it is in a word
+ *  document's header or footer, and the body selection to go back to, which
+ *  a selection in the body replaces. */
+export function headerFooterState(
+    selection: UDocSelection | null,
+): Pick<EditState, "inHeaderFooter"> & Partial<Pick<EditState, "bodySelection">> {
+    if (selection === null || !("wordprocessing" in selection) || selection.wordprocessing === "none") {
+        return { inHeaderFooter: false };
+    }
+    if ("bodyText" in selection.wordprocessing) return { inHeaderFooter: false, bodySelection: selection };
+    return { inHeaderFooter: true };
+}
+
+/** A key pressed in the shell: Escape leaves the header or footer the caret is
+ *  in for the body, as Word's does. */
+export function headerFooterKeydown(host: EditHost, e: KeyboardEvent): void {
+    if (e.defaultPrevented || e.key !== "Escape" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (!editState(host.store.getState()).inHeaderFooter) return;
+    e.preventDefault();
+    closeHeaderFooter(host);
+}
+
+/** A word document's Header and Footer, over `host` once edit mode is mounted,
+ *  and Close Header and Footer, shown while the caret is in one. */
+export function headerFooterCommands(host: () => EditHost | null): Readonly<Record<string, CommandDef<MessageKey>>> {
+    const press = (run: (host: EditHost) => void) => () => {
+        const mounted = host();
+        if (mounted) run(mounted);
+    };
+    return {
+        insertHeader: {
+            id: "insertHeader",
+            label: "command.insertHeader",
+            icon: ICON_BORDER_TOP,
+            group: "insert",
+            run: { kind: "action", press: press((mounted) => editPageBand(mounted, "header")) },
+            enabledWhen: whenPageBands,
+        },
+        insertFooter: {
+            id: "insertFooter",
+            label: "command.insertFooter",
+            icon: ICON_BORDER_BOTTOM,
+            group: "insert",
+            run: { kind: "action", press: press((mounted) => editPageBand(mounted, "footer")) },
+            enabledWhen: whenPageBands,
+        },
+        closeHeaderFooter: {
+            id: "closeHeaderFooter",
+            label: "command.closeHeaderFooter",
+            icon: ICON_REJECT_REVISIONS,
+            group: "insert",
+            run: { kind: "action", press: press(closeHeaderFooter) },
+            shownWhen: whenInHeaderFooter,
+            enabledWhen: whenInHeaderFooter,
         },
     };
 }

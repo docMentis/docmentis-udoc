@@ -2591,6 +2591,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 if (session) {
                     const v = msg.viewer ?? VIEWER;
                     const before = session.viewState(VIEWER)[5] ?? -1;
+                    const frontier = session.frontier();
                     const geometry = session.selectText(
                         v,
                         msg.anchor.x,
@@ -2605,9 +2606,10 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                     emitSelection(true, v === VIEWER ? geometry : undefined, msg.dragging);
                     refreshChrome(session, before);
                     // An edit-mode press into a deck's notes not written yet
-                    // writes them — an undo step, which composes and paints
-                    // again.
-                    if (v !== VIEWER) {
+                    // writes them, and a double-click in a word document's
+                    // margin showing no header or footer makes one — an undo
+                    // step, which composes and paints again.
+                    if (v !== VIEWER || session.frontier() !== frontier) {
                         emitHistory();
                         scheduleFrame();
                     }

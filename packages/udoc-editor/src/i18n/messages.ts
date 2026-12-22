@@ -168,6 +168,14 @@ export interface Messages extends UIMessages {
     "command.sectionBreakEvenPage": string;
     /** Section Break (Odd Page) — the Breaks menu's row */
     "command.sectionBreakOddPage": string;
+    /** Header — a word document's button editing the current page's header,
+     *  making one where it shows none */
+    "command.insertHeader": string;
+    /** Footer — the footer twin of Header */
+    "command.insertFooter": string;
+    /** Close Header and Footer — the button, while the caret is in a header or
+     *  a footer, taking it back to the body */
+    "command.closeHeaderFooter": string;
     /** Shapes */
     "command.insertShape": string;
     /** Change Shape */

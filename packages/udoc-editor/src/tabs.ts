@@ -103,6 +103,9 @@ export type EditCommandId =
     | "insertLink"
     | "insertBreak"
     | "pageSetup"
+    | "insertHeader"
+    | "insertFooter"
+    | "closeHeaderFooter"
     | "insertPageImage"
     | "insertShape"
     | "insertGalleryShape"
@@ -253,15 +256,24 @@ const TEXT_TAB: EditTab = {
 /** The wordprocessing Text tab — {@link TEXT_TAB}, which its strip opens on: a word
  *  document is edited as text. Image goes before Link, a picture in the line at
  *  the caret, as Word's Insert tab has Pictures before Link, and Breaks after
- *  Equation, a page or column break at the caret, then Page Setup, last, the
- *  caret's section's, which Word's Layout tab has beside its Breaks. */
+ *  Equation, a page or column break at the caret, then Page Setup, the caret's
+ *  section's, which Word's Layout tab has beside its Breaks, and last Header and
+ *  Footer, the current page's, as Word's Insert tab has them, with Close Header
+ *  and Footer showing while the caret is in one. */
 const WORDPROCESSING_TEXT_TAB: EditTab = {
     ...TEXT_TAB,
     commands: TEXT_TAB.commands.flatMap((id) =>
         id === "insertLink"
             ? ["insertImage" as const, id]
             : id === "insertEquation"
-              ? [id, "insertBreak" as const, "pageSetup" as const]
+              ? [
+                    id,
+                    "insertBreak" as const,
+                    "pageSetup" as const,
+                    "insertHeader" as const,
+                    "insertFooter" as const,
+                    "closeHeaderFooter" as const,
+                ]
               : [id],
     ),
     opensOnEntry: true,

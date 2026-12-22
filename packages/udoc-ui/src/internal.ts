@@ -55,6 +55,7 @@ export type {
     SelectionExtent,
     SelectionPlacement,
 } from "./app/components/SelectionLayer.js";
+export { pageViewportAffine } from "./app/components/SelectionLayer.js";
 export { applyPoint, fromComponents, invert } from "./app/components/affine.js";
 export type { Affine } from "./app/components/affine.js";
 export { buildOpacityInput } from "./app/components/ColorPicker.js";
@@ -116,7 +117,7 @@ export type {
     ZOrder,
 } from "./worker/protocol.js";
 export { ANNOTATE_TAB, arrangementFor, presentTab, profileFor, REVIEW_TAB, viewTab } from "./app/profiles.js";
-export { VIEW_MODE } from "./app/state.js";
+export { showsPageless, VIEW_MODE } from "./app/state.js";
 export type { CommandId, ShapeKind, ToolbarTab } from "./app/state.js";
 export { segmentsFor, STROKE_WIDTH as SHAPE_STROKE_WIDTH } from "./app/shapes.js";
 export type { ShapePoint } from "./app/shapes.js";

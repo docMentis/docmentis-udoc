@@ -4,6 +4,7 @@ import type {
     FontFamilySummary,
     PaintLine,
     ParagraphStyleSummary,
+    UDocSelection,
     UDocSelectionProperties,
 } from "@docmentis/udoc-wasm";
 import { EMPTY_SELECTION_PAINT, EMPTY_SELECTION_TEXT_FORMAT } from "@docmentis/udoc-ui/internal";
@@ -111,6 +112,17 @@ export interface EditState {
      */
     selectionProperties: UDocSelectionProperties | null;
 
+    /** Whether a word document's caret is in a header or a footer — what shows
+     *  Close Header and Footer. */
+    inHeaderFooter: boolean;
+
+    /**
+     * The selection a word document's caret last held in its body, which
+     * closing a header or a footer sets back, as Word returns to where the
+     * caret was. Null before one, and with no document open.
+     */
+    bodySelection: UDocSelection | null;
+
     /**
      * Whether the current page of an image takes what the Image tab
      * draws: false for an animated or a vector page, and for any other doc
@@ -162,6 +174,8 @@ export const INITIAL_EDIT_STATE: EditState = {
     selectionRuler: EMPTY_SELECTION_RULER,
     selectionLine: null,
     selectionProperties: null,
+    inHeaderFooter: false,
+    bodySelection: null,
     pageTakesMarkup: false,
     cropping: null,
     allowedModes: ALL_MODES,
