@@ -14,6 +14,9 @@ listed once, by package. Its major and minor version are those of the
   new built-in minifier wrote an assignment to `void 0` into the packages'
   code, so the page stopped on "Invalid left-hand side in assignment" before
   the engine loaded.
+- `create(null)` outside a browser, as in Node or server-side rendering,
+  rejects with a `UDocError` whose `code` is `"unsupported"` again. In 0.9.8
+  it threw a `ReferenceError`, "document is not defined".
 
 ## [0.9.8] - 2026-12-21
 

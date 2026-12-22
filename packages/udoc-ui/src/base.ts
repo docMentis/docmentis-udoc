@@ -6,6 +6,7 @@ import { UDocError } from "@docmentis/udoc-wasm/error";
 import type { ToolContext, ToolDefinition, ToolInput, ToolListOptions, ToolOutput } from "@docmentis/udoc-tools";
 import { mountUIShell } from "./app/shell.js";
 import { createLoadingOverlay } from "./app/components/LoadingOverlay.js";
+import type { LoadingOverlay } from "./app/components/LoadingOverlay.js";
 import { loadingOverlayShows } from "./app/loading-overlay-shows.js";
 import { createI18n, MESSAGE_PACKS } from "./app/i18n/index.js";
 import type { UIShell } from "./app/shell.js";
@@ -775,13 +776,21 @@ export async function createAs<T, X extends UIExtension | null>(
 ): Promise<T> {
     // The loading overlay covers the container while the engine starts, which
     // on a first visit takes longer than any open, and the shell takes it over.
+    // With no container it waits for the engine: the runtime may have no DOM,
+    // which WorkerClient.create rejects as `unsupported`.
     let client: WorkerClient | null = null;
-    const loadingOverlay = createLoadingOverlay(createI18n(MESSAGE_PACKS, options.locale, options.translations), () =>
-        loadingOverlayShows(options, client?.entitlements ?? null),
-    );
-    if (container) loadingOverlay.start(container, options.theme);
+    const createOverlay = () =>
+        createLoadingOverlay(createI18n(MESSAGE_PACKS, options.locale, options.translations), () =>
+            loadingOverlayShows(options, client?.entitlements ?? null),
+        );
+    let loadingOverlay: LoadingOverlay | null = null;
+    if (container) {
+        loadingOverlay = createOverlay();
+        loadingOverlay.start(container, options.theme);
+    }
     try {
         client = await WorkerClient.create(options, wrapper, startWorker);
+        loadingOverlay ??= createOverlay();
         const extension = extend();
         // The deprecated `revisionView` stands in for `revisionDisplay` it names.
         const shellOptions =
@@ -791,7 +800,7 @@ export async function createAs<T, X extends UIExtension | null>(
         const shell = mountUIShell(container, client, shellOptions, extension, loadingOverlay);
         return construct(shell, extension);
     } catch (error) {
-        loadingOverlay.destroy();
+        loadingOverlay?.destroy();
         throw error;
     }
 }
