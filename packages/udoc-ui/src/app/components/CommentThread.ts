@@ -204,7 +204,7 @@ export function createCommentThread(i18n: I18n, callbacks: CommentThreadCallback
     });
     threadReply.el.style.setProperty("--udoc-comment-depth", "1");
     function showRow(): void {
-        shown(answer, !settled && !replying);
+        setShown(answer, !settled && !replying);
     }
     function stopReplying(): void {
         if (!replying) return;
@@ -300,7 +300,7 @@ export function createCommentThread(i18n: I18n, callbacks: CommentThreadCallback
         layOut();
 
         const replies = countReplies(thread);
-        shown(count, !open && replies > 0);
+        setShown(count, !open && replies > 0);
         count.textContent = i18n.plural("comment.replies", replies);
     }
 
@@ -437,14 +437,14 @@ function createEntry(i18n: I18n, callbacks: CommentThreadCallbacks, layOut: () =
         if (text.contentEditable !== contentEditable) text.contentEditable = contentEditable;
         text.dataset.placeholder = editing ? i18n.t("comment.placeholder") : "";
         const holding = held !== null && held.shown && !editing;
-        shown(actions, locked || writable || answerable || deletable || holding || editing);
-        shown(lock, locked);
-        if (held) shown(held.actions, holding);
-        shown(answer, answerable && !editing && !replying);
-        shown(edit, writable && !editing);
-        shown(remove, deletable && !editing);
-        shown(cancel, editing);
-        shown(save, editing);
+        setShown(actions, locked || writable || answerable || deletable || holding || editing);
+        setShown(lock, locked);
+        if (held) setShown(held.actions, holding);
+        setShown(answer, answerable && !editing && !replying);
+        setShown(edit, writable && !editing);
+        setShown(remove, deletable && !editing);
+        setShown(cancel, editing);
+        setShown(save, editing);
     };
     const startEditing = (): void => {
         if (!current || !writable) return;
@@ -529,7 +529,7 @@ function createEntry(i18n: I18n, callbacks: CommentThreadCallbacks, layOut: () =
             reply.clear();
         }
         const subtype = comment.kind === null ? undefined : KINDS[comment.kind];
-        shown(kind, subtype !== undefined);
+        setShown(kind, subtype !== undefined);
         kind.innerHTML = subtype?.icon ?? "";
         const kindLabel = subtype ? i18n.t(subtype.label) : "";
         if (!subtype?.icon) kind.textContent = kindLabel;
@@ -538,7 +538,7 @@ function createEntry(i18n: I18n, callbacks: CommentThreadCallbacks, layOut: () =
         showDate(date, parseDateTime(comment.created ?? ""), i18n.locale);
         // The thread's settled status, at its head; a PDF comment has none.
         const heads = office?.head?.status ?? null;
-        shown(status, heads !== null);
+        setShown(status, heads !== null);
         status.textContent = heads ? i18n.t(STATUSES[heads]) : "";
         const says = i18n.t(position && contents ? LOCKS.both : position ? LOCKS.locked : LOCKS.contents);
         lock.title = says;
@@ -662,7 +662,7 @@ function wireField(text: HTMLElement, on: { active: () => boolean; commit: () =>
 
 /** Show `el` or not — by its display, which a class's own can't override as
  *  it would `hidden`. */
-function shown(el: HTMLElement, on: boolean): void {
+function setShown(el: HTMLElement, on: boolean): void {
     el.style.display = on ? "" : "none";
 }
 

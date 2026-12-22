@@ -6,6 +6,15 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-viewer and udoc-editor
+
+#### Fixed
+
+- An app built for production with webpack 5.114 or later loads. webpack's
+  new built-in minifier wrote an assignment to `void 0` into the packages'
+  code, so the page stopped on "Invalid left-hand side in assignment" before
+  the engine loaded.
+
 ## [0.9.8] - 2026-12-21
 
 Built on `@docmentis/udoc-wasm` 0.9.8.
