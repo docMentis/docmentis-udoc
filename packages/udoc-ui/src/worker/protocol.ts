@@ -2168,6 +2168,14 @@ export type SelectionEdit =
      *  Word's Next Page, Continuous, Even Page and Odd Page section breaks.
      *  One undo step. */
     | { kind: "insertSectionBreak"; start: SectionStart }
+    /** Word: insert a footnote at the caret in the body — the note made,
+     *  numbered, its reference at the caret — with the caret in the note, past
+     *  its number and a space: Insert Footnote. Its reference is recorded under
+     *  Track Changes. One undo step. */
+    | { kind: "insertFootnote" }
+    /** Word: insert an endnote at the caret in the body, as
+     *  `insertFootnote` inserts a footnote: Insert Endnote. */
+    | { kind: "insertEndnote" }
     /** Word: empty the header or footer the caret is in — Remove Header and
      *  Remove Footer — with the caret at its start. Every section that shows
      *  it shows it empty. One undo step. */

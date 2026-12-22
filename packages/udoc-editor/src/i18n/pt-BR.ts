@@ -93,6 +93,8 @@ export const ptBR: EditMessages = {
     "command.insertFooter": "Rodapé",
     "command.closeHeaderFooter": "Fechar Cabeçalho e Rodapé",
     "command.insertPageNumber": "Número de Página",
+    "command.insertFootnote": "Nota de Rodapé",
+    "command.insertEndnote": "Nota de Fim",
     "command.removeHeader": "Remover Cabeçalho",
     "command.removeFooter": "Remover Rodapé",
     "command.linkToPrevious": "Vincular ao Anterior",

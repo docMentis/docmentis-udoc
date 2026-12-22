@@ -93,6 +93,8 @@ export const ar: EditMessages = {
     "command.insertFooter": "تذييل الصفحة",
     "command.closeHeaderFooter": "إغلاق الرأس والتذييل",
     "command.insertPageNumber": "رقم الصفحة",
+    "command.insertFootnote": "حاشية سفلية",
+    "command.insertEndnote": "تعليق ختامي",
     "command.removeHeader": "إزالة الرأس",
     "command.removeFooter": "إزالة التذييل",
     "command.linkToPrevious": "ارتباط بالسابق",

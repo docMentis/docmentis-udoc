@@ -93,6 +93,8 @@ export const zhTW: EditMessages = {
     "command.insertFooter": "頁尾",
     "command.closeHeaderFooter": "關閉頁首及頁尾",
     "command.insertPageNumber": "頁碼",
+    "command.insertFootnote": "註腳",
+    "command.insertEndnote": "章節附註",
     "command.removeHeader": "移除頁首",
     "command.removeFooter": "移除頁尾",
     "command.linkToPrevious": "連結到前一節",

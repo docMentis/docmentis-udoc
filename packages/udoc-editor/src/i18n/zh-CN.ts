@@ -93,6 +93,8 @@ export const zhCN: EditMessages = {
     "command.insertFooter": "页脚",
     "command.closeHeaderFooter": "关闭页眉和页脚",
     "command.insertPageNumber": "页码",
+    "command.insertFootnote": "脚注",
+    "command.insertEndnote": "尾注",
     "command.removeHeader": "删除页眉",
     "command.removeFooter": "删除页脚",
     "command.linkToPrevious": "链接到前一节",

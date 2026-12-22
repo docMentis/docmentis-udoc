@@ -93,6 +93,8 @@ export const de: EditMessages = {
     "command.insertFooter": "Fußzeile",
     "command.closeHeaderFooter": "Kopf- und Fußzeile schließen",
     "command.insertPageNumber": "Seitenzahl",
+    "command.insertFootnote": "Fußnote",
+    "command.insertEndnote": "Endnote",
     "command.removeHeader": "Kopfzeile entfernen",
     "command.removeFooter": "Fußzeile entfernen",
     "command.linkToPrevious": "Mit vorheriger verknüpfen",

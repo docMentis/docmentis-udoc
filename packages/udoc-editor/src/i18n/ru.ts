@@ -93,6 +93,8 @@ export const ru: EditMessages = {
     "command.insertFooter": "Нижний колонтитул",
     "command.closeHeaderFooter": "Закрыть окно колонтитулов",
     "command.insertPageNumber": "Номер страницы",
+    "command.insertFootnote": "Сноска",
+    "command.insertEndnote": "Концевая сноска",
     "command.removeHeader": "Удалить верхний колонтитул",
     "command.removeFooter": "Удалить нижний колонтитул",
     "command.linkToPrevious": "Как в предыдущем разделе",

@@ -93,6 +93,8 @@ export const es: EditMessages = {
     "command.insertFooter": "Pie de página",
     "command.closeHeaderFooter": "Cerrar encabezado y pie de página",
     "command.insertPageNumber": "Número de página",
+    "command.insertFootnote": "Nota al pie",
+    "command.insertEndnote": "Nota al final",
     "command.removeHeader": "Quitar encabezado",
     "command.removeFooter": "Quitar pie de página",
     "command.linkToPrevious": "Vincular al anterior",

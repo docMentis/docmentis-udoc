@@ -177,6 +177,8 @@ export interface Messages extends UIMessages {
      *  a footer, taking it back to the body */
     "command.closeHeaderFooter": string;
     "command.insertPageNumber": string;
+    "command.insertFootnote": string;
+    "command.insertEndnote": string;
     "command.removeHeader": string;
     "command.removeFooter": string;
     "command.linkToPrevious": string;

@@ -106,6 +106,8 @@ export type EditCommandId =
     | "insertHeader"
     | "insertFooter"
     | "insertPageNumber"
+    | "insertFootnote"
+    | "insertEndnote"
     | "removeHeader"
     | "removeFooter"
     | "linkToPrevious"
@@ -263,7 +265,8 @@ const TEXT_TAB: EditTab = {
  *  Equation, a page or column break at the caret, then Page Setup, the caret's
  *  section's, which Word's Layout tab has beside its Breaks, and last Header,
  *  Footer and Page Number, the current page's, as Word's Insert tab has them,
- *  with Remove Header or Remove Footer, Link to Previous and Close Header and
+ *  Footnote and Endnote, as Word's References tab has them, with Remove
+ *  Header or Remove Footer, Link to Previous and Close Header and
  *  Footer showing while the caret is in one, as Word's Header & Footer tab
  *  has them. */
 const WORDPROCESSING_TEXT_TAB: EditTab = {
@@ -279,6 +282,8 @@ const WORDPROCESSING_TEXT_TAB: EditTab = {
                     "insertHeader" as const,
                     "insertFooter" as const,
                     "insertPageNumber" as const,
+                    "insertFootnote" as const,
+                    "insertEndnote" as const,
                     "removeHeader" as const,
                     "removeFooter" as const,
                     "linkToPrevious" as const,

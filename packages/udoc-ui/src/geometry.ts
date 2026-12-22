@@ -426,6 +426,8 @@ export type SelectionEditKind =
     | "insertPicture"
     | "insertBreak"
     | "insertSectionBreak"
+    | "insertFootnote"
+    | "insertEndnote"
     | "removeHeaderFooter";
 
 /** `edit`'s capability name: `family.kind`, or its kind where it has no family. */

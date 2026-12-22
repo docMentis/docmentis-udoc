@@ -93,6 +93,8 @@ export const ja: EditMessages = {
     "command.insertFooter": "フッター",
     "command.closeHeaderFooter": "ヘッダーとフッターを閉じる",
     "command.insertPageNumber": "ページ番号",
+    "command.insertFootnote": "脚注",
+    "command.insertEndnote": "文末脚注",
     "command.removeHeader": "ヘッダーの削除",
     "command.removeFooter": "フッターの削除",
     "command.linkToPrevious": "前と同じヘッダー/フッター",

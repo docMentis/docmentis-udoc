@@ -78,6 +78,12 @@ listed once, by package. Its major and minor version are those of the
   Word, and a click in the body goes back. In it, typing, deleting, pasting
   and formatting edit it, and a footnote's area grows up the page with its
   text.
+- Footnote and Endnote on a Word document's Text tab, after Page Number, put a
+  numbered note's reference at the caret and the caret in the note, as Word's
+  Insert Footnote and Insert Endnote do; the document's first makes its notes
+  part. It's one undo step, and Track Changes records the reference. Deleting
+  a reference takes its note out of the saved file; pasting a copied one pastes
+  a copy of its note.
 
 #### Changed
 

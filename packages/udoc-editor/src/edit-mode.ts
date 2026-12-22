@@ -43,6 +43,7 @@ import {
     headerFooterKeydown,
     headerFooterState,
     insertCommands,
+    noteCommands,
     insertImage,
     pickImage,
     place,
@@ -687,6 +688,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             insertLink: linkCommand(() => links?.open()),
             pageSetup: pageSetupCommand(() => pageSetup?.open()),
             ...headerFooterCommands(() => host),
+            ...noteCommands(() => host),
             ...pageCommands(
                 () => host,
                 () => pageResize?.open(),

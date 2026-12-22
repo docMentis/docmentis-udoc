@@ -94,6 +94,8 @@ export const en: EditMessages = {
     "command.insertFooter": "Footer",
     "command.closeHeaderFooter": "Close Header and Footer",
     "command.insertPageNumber": "Page Number",
+    "command.insertFootnote": "Footnote",
+    "command.insertEndnote": "Endnote",
     "command.removeHeader": "Remove Header",
     "command.removeFooter": "Remove Footer",
     "command.linkToPrevious": "Link to Previous",

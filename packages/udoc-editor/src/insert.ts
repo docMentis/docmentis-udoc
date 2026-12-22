@@ -58,6 +58,7 @@ import {
     ICON_NUMBER_FORMAT,
     ICON_REJECT_REVISIONS,
     ICON_SHAPES,
+    ICON_SUPERSCRIPT,
 } from "./icons.js";
 import { editAction } from "./menu-action.js";
 import { markupPreview, placeMarkup, placeMarkupTextBox } from "./image.js";
@@ -843,6 +844,36 @@ export function removeHeaderFooter(host: EditHost): Promise<void> {
  *  step. */
 export function setLinkToPrevious(host: EditHost, linked: boolean): Promise<void> {
     return host.commit(() => host.client.executeOnSelection({ family: "section", kind: "setLinkToPrevious", linked }));
+}
+
+/** Put a footnote or an endnote at the caret in a word document's body, with
+ *  the caret in the note, past its number and a space — Word's Insert
+ *  Footnote and Insert Endnote. One undo step. */
+export function insertNote(host: EditHost, kind: "insertFootnote" | "insertEndnote"): Promise<void> {
+    return host.commit(() => host.client.executeOnSelection({ kind }));
+}
+
+/** A word document's Footnote and Endnote, over `host` once edit mode is
+ *  mounted: live where a page break goes in, the body's text. */
+export function noteCommands(host: () => EditHost | null): Readonly<Record<string, CommandDef<MessageKey>>> {
+    const command = (kind: "insertFootnote" | "insertEndnote", label: MessageKey): CommandDef<MessageKey> => ({
+        id: kind,
+        label,
+        icon: ICON_SUPERSCRIPT,
+        group: "insert",
+        run: {
+            kind: "action",
+            press: () => {
+                const mounted = host();
+                if (mounted) void insertNote(mounted, kind);
+            },
+        },
+        enabledWhen: (c) => allowsEdit(c.selection, kind),
+    });
+    return {
+        insertFootnote: command("insertFootnote", "command.insertFootnote"),
+        insertEndnote: command("insertEndnote", "command.insertEndnote"),
+    };
 }
 
 /** A key pressed in the shell: Escape leaves the header or footer the caret is

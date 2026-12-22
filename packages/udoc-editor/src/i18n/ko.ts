@@ -93,6 +93,8 @@ export const ko: EditMessages = {
     "command.insertFooter": "바닥글",
     "command.closeHeaderFooter": "머리글/바닥글 닫기",
     "command.insertPageNumber": "페이지 번호",
+    "command.insertFootnote": "각주",
+    "command.insertEndnote": "미주",
     "command.removeHeader": "머리글 제거",
     "command.removeFooter": "바닥글 제거",
     "command.linkToPrevious": "이전 머리글에 연결",
