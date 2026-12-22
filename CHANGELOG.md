@@ -30,6 +30,25 @@ listed once, by package. Its major and minor version are those of the
   comments open without their dates or replies. An '09 file protected by a
   password doesn't open, nor a file from iWork '08 or earlier.
 
+#### Fixed
+
+- A presentation's shape in PowerPoint 97–2003's 3-D, in a `.ppt` or a
+  `.pptx`, is lit and put in perspective as PowerPoint draws it, a wireframe
+  as its edges alone, and its text stays flat over the solid. Its faces and
+  sides took the wrong shade, some of them black.
+- Text in a presentation spaced wider than single lines up as PowerPoint sets
+  it, a centred title included. Its lines sat lower, the further the wider the
+  spacing.
+- A presentation's table takes the deck's and its cell's own default text
+  styles, as PowerPoint does, kerning included, where a header's word such as
+  "Approval" could break in two.
+- A document's columns balanced before a continuous section break keep the
+  split a column break makes in them. Their lines overlapped, and the rest of
+  the document didn't show.
+- A word too wide for the gap beside a picture that text wraps tightly around
+  moves on whole, past the picture or to the next line, where it broke inside
+  the word.
+
 ### udoc-viewer and udoc-editor
 
 #### Added
@@ -110,6 +129,11 @@ listed once, by package. Its major and minor version are those of the
   the caret in the body's text, ending the paragraph and its section there, the
   next section starting as the row says. Both keep the page setup, headers and
   footers of the section they were split from. It's one undo step.
+- Backspace or Delete across a section break in a Word document takes it out,
+  as in Word: its two sections join, keeping the setup of the one after, in one
+  undo step. Track Changes records it; accepting joins the sections and
+  rejecting keeps both. A break on a paragraph of its own goes with a Backspace
+  after it.
 - A Paragraph dialog for text in a Word document, a deck or a shape, as in
   Word and PowerPoint: Line Spacing Options at the foot of the Line & Paragraph
   Spacing dropdown opens it, and so does Paragraph in the right-click menu over
