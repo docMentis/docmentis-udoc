@@ -24,11 +24,11 @@ listed once, by package. Its major and minor version are those of the
   or `.pptx` protected by the same password. A presentation's transitions
   and builds play, each as PowerPoint's nearest effect, but for a bounce,
   flip or pop action. A file from iWork '09 opens too, as today's apps open
-  it, its tables and charts included and a presentation's transitions and
-  builds, but not one protected by a password. Its comments and tracked
-  changes don't open yet, nor a Pages document's text wrap, the objects a
-  section repeats on each page and the pictures placed on a page. A file
-  from iWork '08 or earlier doesn't open.
+  it: its tables, charts, comments and tracked changes, a Pages document's
+  text wrap, the objects a section repeats on each page and the pictures
+  placed on a page, and a presentation's transitions and builds. Its
+  comments open without their dates or replies. An '09 file protected by a
+  password doesn't open, nor a file from iWork '08 or earlier.
 
 ### udoc-viewer and udoc-editor
 

@@ -123,9 +123,8 @@ a note says so, to its modern Office equivalent.
     page, and its linked text boxes linked. Its comments open, and its tracked
     changes show as tracked. A document protected by a password opens once
     its password is given, and saves as `.docx` protected by the same
-    password. A document from Pages '09 opens too, but for its text wrap,
-    the objects a section repeats on each page, the pictures placed on a
-    page, and its comments and tracked changes.
+    password. A document from Pages '09 opens too, its comments and tracked
+    changes included, a comment without its date or replies.
 15. A Numbers spreadsheet saves as `.xlsx` and a template as `.xltx`, not in
     its own format. Each table opens as a sheet of its own, named as Numbers'
     own Excel export names it, and laid out as Excel lays it out. A sheet's
@@ -138,8 +137,8 @@ a note says so, to its modern Office equivalent.
     categories don't open yet, and a slider, stepper or star rating shows its
     value, not the control. A spreadsheet protected by a password opens once
     its password is given, and saves as `.xlsx` protected by the same
-    password. A spreadsheet from Numbers '09 opens too, but for its
-    comments.
+    password. A spreadsheet from Numbers '09 opens too, its comments
+    included, each without its date.
 16. A Keynote presentation saves as `.pptx` and a theme as `.potx`, not in its
     own format; a theme's master slides open as its layouts. Its presenter
     notes and comments open. Its transitions and builds play, each as
@@ -147,7 +146,8 @@ a note says so, to its modern Office equivalent.
     or a sound shows its poster frame and doesn't play. A presentation
     protected by a password opens once its password is given, and saves as
     `.pptx` protected by the same password. A presentation from Keynote '09
-    opens too, its transitions and builds included, but for its comments.
+    opens too, its transitions and builds included, and its sticky notes as
+    comments.
 
 [Extension documents](./extension-documents) describes the video, audio and web formats, and how to add your own.
 
