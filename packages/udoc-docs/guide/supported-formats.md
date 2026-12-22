@@ -147,7 +147,7 @@ a note says so, to its modern Office equivalent.
     or a sound shows its poster frame and doesn't play. A presentation
     protected by a password opens once its password is given, and saves as
     `.pptx` protected by the same password. A presentation from Keynote '09
-    opens too, but for its transitions, builds and comments.
+    opens too, its transitions and builds included, but for its comments.
 
 [Extension documents](./extension-documents) describes the video, audio and web formats, and how to add your own.
 
