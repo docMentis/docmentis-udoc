@@ -92,6 +92,10 @@ export const ko: EditMessages = {
     "command.insertHeader": "머리글",
     "command.insertFooter": "바닥글",
     "command.closeHeaderFooter": "머리글/바닥글 닫기",
+    "command.insertPageNumber": "페이지 번호",
+    "command.removeHeader": "머리글 제거",
+    "command.removeFooter": "바닥글 제거",
+    "command.linkToPrevious": "이전 머리글에 연결",
     "command.insertShape": "도형",
     "command.changeShape": "도형 변경",
     "command.changeLayout": "레이아웃 변경",
@@ -448,6 +452,7 @@ export const ko: EditMessages = {
     "pageSetup.startEvenPage": "짝수 페이지",
     "pageSetup.startOddPage": "홀수 페이지",
     "pageSetup.differentFirstPage": "첫 페이지를 다르게 지정",
+    "pageSetup.differentOddEven": "짝수와 홀수 페이지를 다르게 지정",
     "pageSetup.headerFromEdge": "머리글 가장자리로부터",
     "pageSetup.footerFromEdge": "바닥글 가장자리로부터",
 

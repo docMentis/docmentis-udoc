@@ -92,6 +92,10 @@ export const es: EditMessages = {
     "command.insertHeader": "Encabezado",
     "command.insertFooter": "Pie de página",
     "command.closeHeaderFooter": "Cerrar encabezado y pie de página",
+    "command.insertPageNumber": "Número de página",
+    "command.removeHeader": "Quitar encabezado",
+    "command.removeFooter": "Quitar pie de página",
+    "command.linkToPrevious": "Vincular al anterior",
     "command.insertShape": "Formas",
     "command.changeShape": "Cambiar forma",
     "command.changeLayout": "Cambiar diseño",
@@ -449,6 +453,7 @@ export const es: EditMessages = {
     "pageSetup.startEvenPage": "Página par",
     "pageSetup.startOddPage": "Página impar",
     "pageSetup.differentFirstPage": "Primera página diferente",
+    "pageSetup.differentOddEven": "Pares e impares diferentes",
     "pageSetup.headerFromEdge": "Encabezado desde el borde",
     "pageSetup.footerFromEdge": "Pie de página desde el borde",
 

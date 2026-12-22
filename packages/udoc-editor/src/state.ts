@@ -112,9 +112,11 @@ export interface EditState {
      */
     selectionProperties: UDocSelectionProperties | null;
 
-    /** Whether a word document's caret is in a header or a footer — what shows
-     *  Close Header and Footer. */
-    inHeaderFooter: boolean;
+    /** The header or footer a word document's caret is in — what shows Close
+     *  Header and Footer, Remove Header or Remove Footer, and Link to Previous
+     *  — and whether its section shows the one of the section above, naming
+     *  none of its own: Link to Previous on. Null with the caret elsewhere. */
+    headerFooter: { band: "header" | "footer"; linked: boolean } | null;
 
     /**
      * The selection a word document's caret last held in its body, which
@@ -174,7 +176,7 @@ export const INITIAL_EDIT_STATE: EditState = {
     selectionRuler: EMPTY_SELECTION_RULER,
     selectionLine: null,
     selectionProperties: null,
-    inHeaderFooter: false,
+    headerFooter: null,
     bodySelection: null,
     pageTakesMarkup: false,
     cropping: null,

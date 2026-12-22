@@ -92,6 +92,10 @@ export const ptBR: EditMessages = {
     "command.insertHeader": "Cabeçalho",
     "command.insertFooter": "Rodapé",
     "command.closeHeaderFooter": "Fechar Cabeçalho e Rodapé",
+    "command.insertPageNumber": "Número de Página",
+    "command.removeHeader": "Remover Cabeçalho",
+    "command.removeFooter": "Remover Rodapé",
+    "command.linkToPrevious": "Vincular ao Anterior",
     "command.insertShape": "Formas",
     "command.changeShape": "Alterar Forma",
     "command.changeLayout": "Alterar Layout",
@@ -449,6 +453,7 @@ export const ptBR: EditMessages = {
     "pageSetup.startEvenPage": "Página par",
     "pageSetup.startOddPage": "Página ímpar",
     "pageSetup.differentFirstPage": "Primeira página diferente",
+    "pageSetup.differentOddEven": "Páginas pares e ímpares diferentes",
     "pageSetup.headerFromEdge": "Cabeçalho a partir da borda",
     "pageSetup.footerFromEdge": "Rodapé a partir da borda",
 

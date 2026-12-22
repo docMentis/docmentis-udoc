@@ -65,6 +65,15 @@ listed once, by package. Its major and minor version are those of the
   double-click in the body leaves it, at the click; Escape, and Close Header
   and Footer on the Text tab while the caret is in one, return the caret to
   where it was in the body.
+- Page Number on a Word document's Text tab puts a page number at the caret,
+  each page showing its own. While the caret is in a header or a footer, the
+  Text tab shows Remove Header or Remove Footer, which empties it, and Link to
+  Previous, in any section but the first: turned off, the section gets a header
+  of its own, a copy of the one it showed; turned on, it shows the section
+  above's again. Track Changes doesn't record Link to Previous, so it isn't
+  offered while recording. Page Setup's Different odd and even gives the
+  document's even pages a header and footer of their own. Each is one undo
+  step.
 
 #### Changed
 

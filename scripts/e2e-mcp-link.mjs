@@ -91,7 +91,10 @@ async function openLink(url) {
         live: () => until(() => page.locator("#viewer[data-ready]").count(), 200),
         notes: (text) => until(async () => (await page.locator("#note").textContent()) === text),
         /** Resolves with whether it's on page `number`, in about six seconds. */
-        isOn: (number) => until(async () => (await page.getByLabel("Page number").inputValue()) === String(number)),
+        isOn: (number) =>
+            until(
+                async () => (await page.getByRole("textbox", { name: "Page number" }).inputValue()) === String(number),
+            ),
         modes: page.getByRole("button", { name: /^Editor Mode/ }),
         edit: async () => {
             await page.getByRole("button", { name: /^Editor Mode/ }).click();

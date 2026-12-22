@@ -201,6 +201,13 @@ export function createPageSetupModal(i18n: I18n) {
     const firstPageLabel = document.createElement("span");
     firstPageLabel.textContent = i18n.t("pageSetup.differentFirstPage");
     firstPage.append(firstPageInput, firstPageLabel);
+    const oddEven = document.createElement("label");
+    oddEven.className = "udoc-page-modal__check";
+    const oddEvenInput = document.createElement("input");
+    oddEvenInput.type = "checkbox";
+    const oddEvenLabel = document.createElement("span");
+    oddEvenLabel.textContent = i18n.t("pageSetup.differentOddEven");
+    oddEven.append(oddEvenInput, oddEvenLabel);
 
     body.append(
         row(i18n.t("pageSettings.units"), unitSelect),
@@ -213,6 +220,7 @@ export function createPageSetupModal(i18n: I18n) {
         dims([field("pageSettings.width", "width"), field("pageSettings.height", "height")], unitLabel()),
         groupHeading(i18n.t("pageSettings.layout")),
         row(i18n.t("pageSetup.sectionStart"), startSelect),
+        oddEven,
         firstPage,
         dims([field("pageSetup.headerFromEdge", "header"), field("pageSetup.footerFromEdge", "footer")], unitLabel()),
     );
@@ -370,6 +378,7 @@ export function createPageSetupModal(i18n: I18n) {
             },
             start: startSelect.value as SectionStart,
             titlePage: firstPageInput.checked,
+            evenAndOddHeaders: oddEvenInput.checked,
         };
     }
 
@@ -397,6 +406,7 @@ export function createPageSetupModal(i18n: I18n) {
         points.footer = seed.pageMargins.footer;
         startSelect.value = seed.start;
         firstPageInput.checked = seed.titlePage;
+        oddEvenInput.checked = seed.evenAndOddHeaders;
         render();
         isOpen = true;
         el.style.display = "";

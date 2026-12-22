@@ -176,6 +176,10 @@ export interface Messages extends UIMessages {
     /** Close Header and Footer — the button, while the caret is in a header or
      *  a footer, taking it back to the body */
     "command.closeHeaderFooter": string;
+    "command.insertPageNumber": string;
+    "command.removeHeader": string;
+    "command.removeFooter": string;
+    "command.linkToPrevious": string;
     /** Shapes */
     "command.insertShape": string;
     /** Change Shape */
@@ -862,6 +866,7 @@ export interface Messages extends UIMessages {
     "pageSetup.startOddPage": string;
     /** Different first page */
     "pageSetup.differentFirstPage": string;
+    "pageSetup.differentOddEven": string;
     /** Header from edge */
     "pageSetup.headerFromEdge": string;
     /** Footer from edge */

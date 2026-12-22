@@ -92,6 +92,10 @@ export const ja: EditMessages = {
     "command.insertHeader": "ヘッダー",
     "command.insertFooter": "フッター",
     "command.closeHeaderFooter": "ヘッダーとフッターを閉じる",
+    "command.insertPageNumber": "ページ番号",
+    "command.removeHeader": "ヘッダーの削除",
+    "command.removeFooter": "フッターの削除",
+    "command.linkToPrevious": "前と同じヘッダー/フッター",
     "command.insertShape": "図形",
     "command.changeShape": "図形の変更",
     "command.changeLayout": "レイアウトの変更",
@@ -448,6 +452,7 @@ export const ja: EditMessages = {
     "pageSetup.startEvenPage": "偶数ページから開始",
     "pageSetup.startOddPage": "奇数ページから開始",
     "pageSetup.differentFirstPage": "先頭ページのみ別指定",
+    "pageSetup.differentOddEven": "奇数/偶数ページ別指定",
     "pageSetup.headerFromEdge": "ヘッダーの端からの距離",
     "pageSetup.footerFromEdge": "フッターの端からの距離",
 

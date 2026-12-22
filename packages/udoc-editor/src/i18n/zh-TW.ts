@@ -92,6 +92,10 @@ export const zhTW: EditMessages = {
     "command.insertHeader": "頁首",
     "command.insertFooter": "頁尾",
     "command.closeHeaderFooter": "關閉頁首及頁尾",
+    "command.insertPageNumber": "頁碼",
+    "command.removeHeader": "移除頁首",
+    "command.removeFooter": "移除頁尾",
+    "command.linkToPrevious": "連結到前一節",
     "command.insertShape": "圖案",
     "command.changeShape": "變更圖案",
     "command.changeLayout": "變更版面配置",
@@ -448,6 +452,7 @@ export const zhTW: EditMessages = {
     "pageSetup.startEvenPage": "偶數頁",
     "pageSetup.startOddPage": "奇數頁",
     "pageSetup.differentFirstPage": "第一頁不同",
+    "pageSetup.differentOddEven": "奇偶頁不同",
     "pageSetup.headerFromEdge": "頁首距離邊緣",
     "pageSetup.footerFromEdge": "頁尾距離邊緣",
 

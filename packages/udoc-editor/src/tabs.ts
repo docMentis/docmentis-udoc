@@ -105,6 +105,10 @@ export type EditCommandId =
     | "pageSetup"
     | "insertHeader"
     | "insertFooter"
+    | "insertPageNumber"
+    | "removeHeader"
+    | "removeFooter"
+    | "linkToPrevious"
     | "closeHeaderFooter"
     | "insertPageImage"
     | "insertShape"
@@ -257,9 +261,11 @@ const TEXT_TAB: EditTab = {
  *  document is edited as text. Image goes before Link, a picture in the line at
  *  the caret, as Word's Insert tab has Pictures before Link, and Breaks after
  *  Equation, a page or column break at the caret, then Page Setup, the caret's
- *  section's, which Word's Layout tab has beside its Breaks, and last Header and
- *  Footer, the current page's, as Word's Insert tab has them, with Close Header
- *  and Footer showing while the caret is in one. */
+ *  section's, which Word's Layout tab has beside its Breaks, and last Header,
+ *  Footer and Page Number, the current page's, as Word's Insert tab has them,
+ *  with Remove Header or Remove Footer, Link to Previous and Close Header and
+ *  Footer showing while the caret is in one, as Word's Header & Footer tab
+ *  has them. */
 const WORDPROCESSING_TEXT_TAB: EditTab = {
     ...TEXT_TAB,
     commands: TEXT_TAB.commands.flatMap((id) =>
@@ -272,6 +278,10 @@ const WORDPROCESSING_TEXT_TAB: EditTab = {
                     "pageSetup" as const,
                     "insertHeader" as const,
                     "insertFooter" as const,
+                    "insertPageNumber" as const,
+                    "removeHeader" as const,
+                    "removeFooter" as const,
+                    "linkToPrevious" as const,
                     "closeHeaderFooter" as const,
                 ]
               : [id],

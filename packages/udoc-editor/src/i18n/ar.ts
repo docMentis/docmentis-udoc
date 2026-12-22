@@ -92,6 +92,10 @@ export const ar: EditMessages = {
     "command.insertHeader": "رأس الصفحة",
     "command.insertFooter": "تذييل الصفحة",
     "command.closeHeaderFooter": "إغلاق الرأس والتذييل",
+    "command.insertPageNumber": "رقم الصفحة",
+    "command.removeHeader": "إزالة الرأس",
+    "command.removeFooter": "إزالة التذييل",
+    "command.linkToPrevious": "ارتباط بالسابق",
     "command.insertShape": "أشكال",
     "command.changeShape": "تغيير الشكل",
     "command.changeLayout": "تغيير التخطيط",
@@ -448,6 +452,7 @@ export const ar: EditMessages = {
     "pageSetup.startEvenPage": "صفحة زوجية",
     "pageSetup.startOddPage": "صفحة فردية",
     "pageSetup.differentFirstPage": "صفحة أولى مختلفة",
+    "pageSetup.differentOddEven": "صفحات فردية وزوجية مختلفة",
     "pageSetup.headerFromEdge": "الرأس من الحافة",
     "pageSetup.footerFromEdge": "التذييل من الحافة",
 

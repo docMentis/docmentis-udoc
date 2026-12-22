@@ -425,7 +425,8 @@ export type SelectionEditKind =
     | "createTable"
     | "insertPicture"
     | "insertBreak"
-    | "insertSectionBreak";
+    | "insertSectionBreak"
+    | "removeHeaderFooter";
 
 /** `edit`'s capability name: `family.kind`, or its kind where it has no family. */
 export function selectionEditKind(edit: SelectionEdit): SelectionEditKind {
@@ -480,6 +481,7 @@ export type TextEditKind =
     | "insertText"
     | "insertMath"
     | "convertTypedMath"
+    | "insertSimpleField"
     | "deleteText"
     | "patchCharacterProperties"
     | "clearCharacterProperties"

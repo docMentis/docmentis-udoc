@@ -92,6 +92,10 @@ export const ru: EditMessages = {
     "command.insertHeader": "Верхний колонтитул",
     "command.insertFooter": "Нижний колонтитул",
     "command.closeHeaderFooter": "Закрыть окно колонтитулов",
+    "command.insertPageNumber": "Номер страницы",
+    "command.removeHeader": "Удалить верхний колонтитул",
+    "command.removeFooter": "Удалить нижний колонтитул",
+    "command.linkToPrevious": "Как в предыдущем разделе",
     "command.insertShape": "Фигуры",
     "command.changeShape": "Изменить фигуру",
     "command.changeLayout": "Изменить макет",
@@ -448,6 +452,7 @@ export const ru: EditMessages = {
     "pageSetup.startEvenPage": "С четной страницы",
     "pageSetup.startOddPage": "С нечетной страницы",
     "pageSetup.differentFirstPage": "Различать колонтитулы первой страницы",
+    "pageSetup.differentOddEven": "Различать колонтитулы четных и нечетных страниц",
     "pageSetup.headerFromEdge": "Верхний колонтитул от края",
     "pageSetup.footerFromEdge": "Нижний колонтитул от края",
 

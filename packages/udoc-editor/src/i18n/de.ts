@@ -92,6 +92,10 @@ export const de: EditMessages = {
     "command.insertHeader": "Kopfzeile",
     "command.insertFooter": "Fußzeile",
     "command.closeHeaderFooter": "Kopf- und Fußzeile schließen",
+    "command.insertPageNumber": "Seitenzahl",
+    "command.removeHeader": "Kopfzeile entfernen",
+    "command.removeFooter": "Fußzeile entfernen",
+    "command.linkToPrevious": "Mit vorheriger verknüpfen",
     "command.insertShape": "Formen",
     "command.changeShape": "Form ändern",
     "command.changeLayout": "Layout ändern",
@@ -449,6 +453,7 @@ export const de: EditMessages = {
     "pageSetup.startEvenPage": "Gerade Seite",
     "pageSetup.startOddPage": "Ungerade Seite",
     "pageSetup.differentFirstPage": "Erste Seite anders",
+    "pageSetup.differentOddEven": "Gerade/ungerade anders",
     "pageSetup.headerFromEdge": "Kopfzeile vom Rand",
     "pageSetup.footerFromEdge": "Fußzeile vom Rand",
 

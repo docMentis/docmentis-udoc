@@ -169,7 +169,7 @@ function mountDocumentState(host: EditHost): () => void {
                         loadedFontFamilyNames: [],
                         paragraphStyles: [],
                         pageTakesMarkup: false,
-                        inHeaderFooter: false,
+                        headerFooter: null,
                         bodySelection: null,
                     });
                 }
@@ -222,7 +222,7 @@ function mountDocumentState(host: EditHost): () => void {
                 selectionRuler: selectionRuler(state.properties),
                 selectionLine: selectionLine(state.properties),
                 selectionProperties: state.properties,
-                ...headerFooterState(state.selection),
+                ...headerFooterState(state.selection, state.properties),
             }),
         ),
     ];

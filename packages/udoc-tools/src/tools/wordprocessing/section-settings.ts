@@ -129,12 +129,13 @@ function createBand<Band extends "header" | "footer">(band: Band) {
         name: `create_${band}` as `create_${Band}`,
         description:
             `Gives a section of a Word document a ${band} of its own, as one step to undo, as Word's Edit ` +
-            `${band === "header" ? "Header" : "Footer"} makes one: an empty paragraph in Word's ${band} style, ` +
-            `where the document defines it. insert_text and the other text, table and shape tools edit it at ` +
-            `\`at: [{ ${band}: id }]\`, and the section's pages show it. Where the section showed the ${band} of ` +
-            `a section before it, it shows its own after, as turning off Link to Previous does, and the sections ` +
-            `after it that show the section's show this one. get_structure gives each section's own ${band}s by ` +
-            `slot. Returns the ${band}'s id.`,
+            `${band === "header" ? "Header" : "Footer"} makes one. insert_text and the other text, table and ` +
+            `shape tools edit it at \`at: [{ ${band}: id }]\`, and the section's pages show it. Where the ` +
+            `section showed the ${band} of a section before it, it shows its own after, a copy of that one, as ` +
+            `turning off Link to Previous does, and the sections after it that show the section's show this ` +
+            `one; where it showed none, its own is an empty paragraph in Word's ${band} style, where the ` +
+            `document defines it. get_structure gives each section's own ${band}s by slot. Returns the ` +
+            `${band}'s id.`,
         input: z.strictObject({
             section: sectionNumber,
             slot: SLOT,

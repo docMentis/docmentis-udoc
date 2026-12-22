@@ -1,7 +1,13 @@
 // The Page Setup dialog's pure half, which touches neither the DOM nor the
-// engine: what it opens on, and the section edit its OK sends for the section
-// the caret is in.
-import type { SectionPageMargins, SectionPageSize, SectionProperties, SectionStart } from "@docmentis/udoc-wasm";
+// engine: what it opens on, and what its OK sends — the section edit for the
+// section the caret is in, and the document's setting of odd and even pages.
+import type {
+    SectionPageMargins,
+    SectionPageSize,
+    SectionProperties,
+    SectionStart,
+    UDocCommand,
+} from "@docmentis/udoc-wasm";
 import type { SelectionEdit } from "@docmentis/udoc-ui/internal";
 
 /** The section's page setup as the dialog shows it, measures in points. */
@@ -14,6 +20,9 @@ export interface PageSetupValues {
     /** Different first page: the first page takes the first-page header and
      *  footer. */
     titlePage: boolean;
+    /** Different odd and even: the document's even pages take the even header
+     *  and footer, every section's. */
+    evenAndOddHeaders: boolean;
 }
 
 /** US Letter, portrait: what a section lays out on where it states no paper,
@@ -25,13 +34,15 @@ const DEFAULT_PAGE_SIZE: SectionPageSize = { width: 612, height: 792 };
 const DEFAULT_PAGE_MARGINS: SectionPageMargins = { top: 72, right: 72, bottom: 72, left: 72, header: 36, footer: 36 };
 
 /** The dialog's opening values for `section`, the caret's section as the
- *  selection reads it — its paper and margins those it lays out with. */
-export function pageSetupSeed(section: SectionProperties): PageSetupValues {
+ *  selection reads it — its paper and margins those it lays out with — and
+ *  the document's `evenAndOddHeaders`, as it reads that. */
+export function pageSetupSeed(section: SectionProperties, evenAndOddHeaders: boolean): PageSetupValues {
     return {
         pageSize: { ...(section.pageSize ?? DEFAULT_PAGE_SIZE) },
         pageMargins: { ...(section.pageMargins ?? DEFAULT_PAGE_MARGINS) },
         start: section.start,
         titlePage: section.titlePage,
+        evenAndOddHeaders,
     };
 }
 
@@ -61,4 +72,12 @@ export function pageSetupEdit(seed: PageSetupValues, values: PageSetupValues): S
     if (values.start !== seed.start) edit.start = values.start;
     if (values.titlePage !== seed.titlePage) edit.titlePage = values.titlePage;
     return Object.keys(edit).length > 2 ? edit : null;
+}
+
+/** The command OK sends for Different odd and even in `values` against
+ *  `seed`, a setting of the document's rather than the section's. `null`
+ *  where it didn't change. */
+export function pageSetupSetting(seed: PageSetupValues, values: PageSetupValues): UDocCommand | null {
+    if (values.evenAndOddHeaders === seed.evenAndOddHeaders) return null;
+    return { wordprocessing: { setEvenAndOddHeaders: { evenAndOddHeaders: values.evenAndOddHeaders } } };
 }

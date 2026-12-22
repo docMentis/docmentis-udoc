@@ -92,6 +92,10 @@ export const zhCN: EditMessages = {
     "command.insertHeader": "页眉",
     "command.insertFooter": "页脚",
     "command.closeHeaderFooter": "关闭页眉和页脚",
+    "command.insertPageNumber": "页码",
+    "command.removeHeader": "删除页眉",
+    "command.removeFooter": "删除页脚",
+    "command.linkToPrevious": "链接到前一节",
     "command.insertShape": "形状",
     "command.changeShape": "更改形状",
     "command.changeLayout": "更改版式",
@@ -448,6 +452,7 @@ export const zhCN: EditMessages = {
     "pageSetup.startEvenPage": "偶数页",
     "pageSetup.startOddPage": "奇数页",
     "pageSetup.differentFirstPage": "首页不同",
+    "pageSetup.differentOddEven": "奇偶页不同",
     "pageSetup.headerFromEdge": "页眉距边界",
     "pageSetup.footerFromEdge": "页脚距边界",
 

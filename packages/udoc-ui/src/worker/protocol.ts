@@ -73,6 +73,7 @@ import type {
     TextCharacterPropertyKey,
     TextHyperlink,
     TextParagraphProperties,
+    TextSimpleFieldKind,
     TextParagraphPropertyKey,
     PresentationPrintSetup,
     ProjectCostFormat,
@@ -2138,6 +2139,11 @@ export type SelectionEdit =
           start?: SectionStart;
           titlePage?: boolean;
       }
+    /** Word: link the section of the header or footer the caret is in to the
+     *  previous section's, dropping its own (`linked`), or give it its own
+     *  copy of what it showed — Link to Previous — with the caret at the start
+     *  of the one it shows then. Any section but the first. */
+    | { family: "section"; kind: "setLinkToPrevious"; linked: boolean }
     /** Word, a deck, a sheet: open a thread with `comment` on what is selected —
      *  a document's text, a slide's text, shape or slide, a sheet's active cell
      *  — where the capabilities read grants `insertComment`. */
@@ -2162,6 +2168,10 @@ export type SelectionEdit =
      *  Word's Next Page, Continuous, Even Page and Odd Page section breaks.
      *  One undo step. */
     | { kind: "insertSectionBreak"; start: SectionStart }
+    /** Word: empty the header or footer the caret is in — Remove Header and
+     *  Remove Footer — with the caret at its start. Every section that shows
+     *  it shows it empty. One undo step. */
+    | { kind: "removeHeaderFooter" }
     /** PDF: set the box the text caret is in to `frame`, in page-local points
      *  (a ruler's margin edges). The engine's
      *  corner-to-corner rect. */
@@ -2193,6 +2203,11 @@ export type SelectionEdit =
      *  set as that one was, which is how an equation is edited: whole. The caret
      *  lands after it. A Word document's and a deck's text takes one. */
     | { family: "text"; kind: "insertMath"; content: MathContent }
+    /** Text: insert a field of `field` at the text caret / range — `page`, the
+     *  number of the page it shows on — in the formatting of the text there,
+     *  with the caret after it: Page Number. A Word document's text takes
+     *  one. */
+    | { family: "text"; kind: "insertSimpleField"; field: TextSimpleFieldKind }
     /** Text: make an equation of each `$…$` and `$$…$$` that `typed` closed —
      *  what an `insertText` just put in at the text caret, which must stand right
      *  before it. A price's `$`s stay text, and the caret stays after what was

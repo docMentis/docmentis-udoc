@@ -9,6 +9,7 @@
 // was last specified (`PaintMemory`), else its document's default: a deck's
 // theme, or docMentis's colors on a PDF or an image.
 import {
+    ICON_DELETE,
     ICON_SUBTOOL_ARROW,
     ICON_SUBTOOL_ELLIPSE,
     ICON_SUBTOOL_LINE,
@@ -16,6 +17,7 @@ import {
     ICON_SUBTOOL_TEXTBOX,
     SHAPE_STROKE_WIDTH,
     allowsEdit,
+    allowsTextEdit,
     applyPoint,
     commandContext,
     pageViewportAffine,
@@ -41,6 +43,7 @@ import type {
     Size,
     TextBreakKind,
     UDocSelection,
+    UDocSelectionProperties,
 } from "@docmentis/udoc-wasm";
 import { DOCMENTIS_FILL, DOCMENTIS_LINE } from "./docmentis-theme.js";
 import type { EditHost } from "./edit-client.js";
@@ -51,6 +54,8 @@ import {
     ICON_BORDER_TOP,
     ICON_INSERT_BREAK,
     ICON_INSERT_IMAGE,
+    ICON_LINK,
+    ICON_NUMBER_FORMAT,
     ICON_REJECT_REVISIONS,
     ICON_SHAPES,
 } from "./icons.js";
@@ -758,7 +763,16 @@ const BAND_EDGE = 2;
 const whenPageBands: EnabledWhen = (c) => c.ready && c.docType === "wordprocessing";
 
 /** Whether a word document's caret is in a header or a footer. */
-const whenInHeaderFooter: EnabledWhen = (c) => c.ready && editStateOf(c).inHeaderFooter;
+const whenInHeaderFooter: EnabledWhen = (c) => c.ready && editStateOf(c).headerFooter !== null;
+
+/** Whether a word document's caret is in a header, or in a footer, `band`. */
+const whenIn =
+    (band: "header" | "footer"): EnabledWhen =>
+    (c) =>
+        c.ready && editStateOf(c).headerFooter?.band === band;
+
+/** Whether a page number goes in at the selection: wherever text is typed. */
+const whenPageNumber: EnabledWhen = (c) => allowsTextEdit(c.selection, "insertSimpleField");
 
 /** Edit the current page's header or footer, `band`, as a double-click in its
  *  top or bottom margin does — the one it shows, or one made where it shows
@@ -786,30 +800,61 @@ export function closeHeaderFooter(host: EditHost): void {
     host.focusClipboardSink();
 }
 
-/** What edit mode keeps of `selection`, the engine's: whether it is in a word
- *  document's header or footer, and the body selection to go back to, which
- *  a selection in the body replaces. */
+/** What edit mode keeps of `selection`, the engine's, with its `properties`:
+ *  the header or footer of a word document it is in, linked to the section
+ *  above's where its section, which `properties` read, names it not; and the
+ *  body selection to go back to, which a selection in the body replaces. */
 export function headerFooterState(
     selection: UDocSelection | null,
-): Pick<EditState, "inHeaderFooter"> & Partial<Pick<EditState, "bodySelection">> {
+    properties: UDocSelectionProperties | null,
+): Pick<EditState, "headerFooter"> & Partial<Pick<EditState, "bodySelection">> {
     if (selection === null || !("wordprocessing" in selection) || selection.wordprocessing === "none") {
-        return { inHeaderFooter: false };
+        return { headerFooter: null };
     }
-    if ("bodyText" in selection.wordprocessing) return { inHeaderFooter: false, bodySelection: selection };
-    return { inHeaderFooter: true };
+    const word = selection.wordprocessing;
+    if ("bodyText" in word) return { headerFooter: null, bodySelection: selection };
+    const section = properties && "wordprocessing" in properties ? properties.wordprocessing.section : undefined;
+    if ("headerText" in word) {
+        const own = section?.headers.some((held) => held.id === word.headerText.header) ?? true;
+        return { headerFooter: { band: "header", linked: !own } };
+    }
+    const own = section?.footers.some((held) => held.id === word.footerText.footer) ?? true;
+    return { headerFooter: { band: "footer", linked: !own } };
+}
+
+/** Put a page number at the caret: a page field, which each page shows its
+ *  own number in — Word's Page Number. One undo step. */
+export function insertPageNumber(host: EditHost): Promise<void> {
+    return host.commit(() =>
+        host.client.executeOnSelection({ family: "text", kind: "insertSimpleField", field: "page" }),
+    );
+}
+
+/** Empty the header or footer the caret is in — Word's Remove Header and
+ *  Remove Footer. One undo step. */
+export function removeHeaderFooter(host: EditHost): Promise<void> {
+    return host.commit(() => host.client.executeOnSelection({ kind: "removeHeaderFooter" }));
+}
+
+/** Link the header or footer the caret is in to the section above's, or
+ *  unlink it, a copy of what it showed — Word's Link to Previous. One undo
+ *  step. */
+export function setLinkToPrevious(host: EditHost, linked: boolean): Promise<void> {
+    return host.commit(() => host.client.executeOnSelection({ family: "section", kind: "setLinkToPrevious", linked }));
 }
 
 /** A key pressed in the shell: Escape leaves the header or footer the caret is
  *  in for the body, as Word's does. */
 export function headerFooterKeydown(host: EditHost, e: KeyboardEvent): void {
     if (e.defaultPrevented || e.key !== "Escape" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-    if (!editState(host.store.getState()).inHeaderFooter) return;
+    if (editState(host.store.getState()).headerFooter === null) return;
     e.preventDefault();
     closeHeaderFooter(host);
 }
 
-/** A word document's Header and Footer, over `host` once edit mode is mounted,
- *  and Close Header and Footer, shown while the caret is in one. */
+/** A word document's Header, Footer and Page Number, over `host` once edit
+ *  mode is mounted; and Remove Header or Remove Footer, Link to Previous and
+ *  Close Header and Footer, shown while the caret is in one. */
 export function headerFooterCommands(host: () => EditHost | null): Readonly<Record<string, CommandDef<MessageKey>>> {
     const press = (run: (host: EditHost) => void) => () => {
         const mounted = host();
@@ -831,6 +876,48 @@ export function headerFooterCommands(host: () => EditHost | null): Readonly<Reco
             group: "insert",
             run: { kind: "action", press: press((mounted) => editPageBand(mounted, "footer")) },
             enabledWhen: whenPageBands,
+        },
+        insertPageNumber: {
+            id: "insertPageNumber",
+            label: "command.insertPageNumber",
+            icon: ICON_NUMBER_FORMAT,
+            group: "insert",
+            run: { kind: "action", press: press((mounted) => void insertPageNumber(mounted)) },
+            enabledWhen: whenPageNumber,
+        },
+        removeHeader: {
+            id: "removeHeader",
+            label: "command.removeHeader",
+            icon: ICON_DELETE,
+            group: "insert",
+            run: { kind: "action", press: press((mounted) => void removeHeaderFooter(mounted)) },
+            shownWhen: whenIn("header"),
+            enabledWhen: (c) => allowsEdit(c.selection, "removeHeaderFooter"),
+        },
+        removeFooter: {
+            id: "removeFooter",
+            label: "command.removeFooter",
+            icon: ICON_DELETE,
+            group: "insert",
+            run: { kind: "action", press: press((mounted) => void removeHeaderFooter(mounted)) },
+            shownWhen: whenIn("footer"),
+            enabledWhen: (c) => allowsEdit(c.selection, "removeHeaderFooter"),
+        },
+        linkToPrevious: {
+            id: "linkToPrevious",
+            label: "command.linkToPrevious",
+            icon: ICON_LINK,
+            group: "insert",
+            run: {
+                kind: "toggle",
+                pressed: (state) => editState(state).headerFooter?.linked ?? false,
+                press: press((mounted) => {
+                    const linked = editState(mounted.store.getState()).headerFooter?.linked ?? false;
+                    void setLinkToPrevious(mounted, !linked);
+                }),
+            },
+            shownWhen: whenInHeaderFooter,
+            enabledWhen: (c) => allowsEdit(c.selection, "section.setLinkToPrevious"),
         },
         closeHeaderFooter: {
             id: "closeHeaderFooter",
