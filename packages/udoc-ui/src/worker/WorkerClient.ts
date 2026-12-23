@@ -2095,6 +2095,15 @@ export class WorkerClient {
             this.#send({ type: "revisionGeometry", plane, page }) as Promise<RevisionGeometry[]>,
 
         /**
+         * The box page `page` of `plane`'s body takes, page-local — what the
+         * editor dims while a caret edits a header or footer: its section's
+         * page body as laid out, under the header and over the footer. Null
+         * for a page not composed and a blank page. A pure read.
+         */
+        bodyBox: (plane: number, page: number): Promise<PageRect | null> =>
+            this.#send({ type: "bodyBox", plane, page }) as Promise<PageRect | null>,
+
+        /**
          * The ids of the records of the tracked changes the selection touches
          * — what Accept This Change settles — by which a review pane marks the
          * groups of {@link revisions} holding them. A pure read.

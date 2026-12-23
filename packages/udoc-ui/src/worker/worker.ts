@@ -2496,6 +2496,17 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 );
                 break;
             }
+            case "bodyBox": {
+                // A read of the pages composed; null with no open / non-word doc.
+                reply(
+                    id,
+                    safeRead(
+                        () => session?.wordprocessing.layout.plane(msg.plane).page(msg.page).bodyBox() ?? null,
+                        null,
+                    ),
+                );
+                break;
+            }
             case "selectionRevisionIds": {
                 // None with no open / non-word doc.
                 reply(

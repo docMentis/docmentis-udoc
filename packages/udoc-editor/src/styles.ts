@@ -1462,6 +1462,13 @@ export const editorStyles = css`
         min-height: 0;
     }
 
+    /* A word document's body dimmed (udoc:body-dim) while the caret is in a
+       header or footer, as Word's is: a wash in the page's white over the
+       page's body box, under the selection, taking no press. */
+    .udoc-ui-root .udoc-body-dim {
+        background: rgb(255 255 255 / 0.5);
+    }
+
     /* A template's binding places (udoc:binding-places), in the page's colours
        whatever the theme, an indigo, darker for the binding place the caret
        is in: brackets, a [ and a ] around a binding place within a paragraph

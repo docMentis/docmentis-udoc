@@ -1311,6 +1311,20 @@ export interface RevisionGeometryRequest {
 export type RevisionGeometryReply = RevisionGeometry[];
 
 /**
+ * Read the box page `page` of `plane`'s body takes, page-local — what the
+ * editor dims while a caret edits a header or footer. A pure read; null for a
+ * page not composed, a blank page, and outside a word document.
+ */
+export interface BodyBoxRequest {
+    type: "bodyBox";
+    plane: number;
+    page: number;
+}
+
+/** A {@link BodyBoxRequest}'s answer. */
+export type BodyBoxReply = PageRect | null;
+
+/**
  * Read the ids of the records of the tracked changes the selection touches —
  * what Accept This Change settles — by which the Revisions panel marks the
  * cards holding them. Replies with none outside a word document's text.
@@ -3092,6 +3106,7 @@ export type WorkerRequest =
     | WordprocessingOutlineRequest
     | RevisionGroupsRequest
     | RevisionGeometryRequest
+    | BodyBoxRequest
     | SelectionRevisionIdsRequest
     | SearchRequest
     | SetPageSubsetRequest

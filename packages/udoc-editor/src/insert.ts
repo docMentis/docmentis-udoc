@@ -23,6 +23,7 @@ import {
     pageViewportAffine,
     segmentsFor,
     showsPageless,
+    subscribeSelector,
 } from "@docmentis/udoc-ui/internal";
 import type {
     CommandContext,
@@ -33,6 +34,7 @@ import type {
     ShapeKind,
     ShapePoint,
 } from "@docmentis/udoc-ui/internal";
+import type { OverlayItem, OverlaySource, PageRect, PageView } from "@docmentis/udoc-ui";
 import type {
     StagedImage,
     Affine,
@@ -799,6 +801,118 @@ export function closeHeaderFooter(host: EditHost): void {
     const { bodySelection } = editState(host.store.getState());
     host.client.setSelection(bodySelection ?? { wordprocessing: "none" });
     host.focusClipboardSink();
+}
+
+/** The overlay a word document's body is dimmed under while the caret is in
+ *  a header or footer. */
+const BODY_DIM_OVERLAY = "udoc:body-dim";
+
+/** Dim each shown page's body while `host`'s caret is in a header or footer,
+ *  as Word does: a white wash over the box the engine reads the page's body
+ *  in, under the selection, so the header and footer stand out at full
+ *  strength. Read for each shown page while the caret is in one, kept by plane
+ *  and page, and read again when the document or its fonts change, as a
+ *  header growing pushes the body down. None on the pageless view, which
+ *  shows no header or footer. Returns the teardown. */
+export function mountBodyDim(host: EditHost): () => void {
+    const { client, store } = host;
+    let views: readonly PageView[] = [];
+    let read = new Map<string, PageRect | null>();
+    let generation = 0;
+
+    const dimmed = (): boolean => {
+        const state = store.getState();
+        return editState(state).headerFooter !== null && !showsPageless(state);
+    };
+
+    const source: OverlaySource = ({ views, scale }) => {
+        if (!dimmed()) return [];
+        const plane = store.getState().currentPlane;
+        const out: OverlayItem[] = [];
+        for (const view of views) {
+            const box = read.get(`${plane}:${view.index}`);
+            if (!box) continue;
+            const at = pageViewportAffine(view, scale);
+            const a = applyPoint(at, box.x0, box.y0);
+            const b = applyPoint(at, box.x1, box.y1);
+            const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
+            const [width, height] = [Math.abs(b.x - a.x), Math.abs(b.y - a.y)];
+            out.push({
+                key: String(view.index),
+                x,
+                y,
+                create: () => {
+                    const el = document.createElement("div");
+                    el.className = "udoc-body-dim";
+                    el.setAttribute("aria-hidden", "true");
+                    return el;
+                },
+                update: (el) => {
+                    el.style.width = `${width}px`;
+                    el.style.height = `${height}px`;
+                },
+            });
+        }
+        return out;
+    };
+
+    function draw(): void {
+        host.setOverlay(BODY_DIM_OVERLAY, source);
+    }
+
+    function ask(): void {
+        if (!dimmed()) return;
+        const plane = store.getState().currentPlane;
+        for (const { index } of views) {
+            const key = `${plane}:${index}`;
+            if (read.has(key)) continue;
+            read.set(key, null);
+            const asked = generation;
+            void client.wordprocessing.bodyBox(plane, index).then((box) => {
+                if (asked !== generation) return;
+                read.set(key, box);
+                draw();
+            });
+        }
+    }
+
+    // A change can move every page's body: the pages shown are read again,
+    // keeping what they showed until the new land.
+    function readAgain(): void {
+        const shown = read;
+        generation += 1;
+        read = new Map();
+        ask();
+        for (const [key, box] of shown) if (read.has(key) && read.get(key) === null) read.set(key, box);
+    }
+
+    const unsubs = [
+        client.onPageViews((frame) => {
+            views = frame.views;
+            ask();
+        }),
+        client.onDocumentChanged(readAgain),
+        client.onFontsRefreshed(readAgain),
+        subscribeSelector(
+            store,
+            (s) => s.docGeneration,
+            () => {
+                generation += 1;
+                read = new Map();
+            },
+        ),
+        // In or out of a header or footer, or the view made pageless or not.
+        subscribeSelector(store, dimmed, () => {
+            ask();
+            draw();
+        }),
+    ];
+    draw();
+
+    return () => {
+        for (const unsub of unsubs) unsub();
+        host.removeOverlay(BODY_DIM_OVERLAY);
+    };
 }
 
 /** What edit mode keeps of `selection`, the engine's, with its `properties`:

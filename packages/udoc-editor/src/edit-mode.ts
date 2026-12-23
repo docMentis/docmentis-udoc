@@ -45,6 +45,7 @@ import {
     insertCommands,
     noteCommands,
     insertImage,
+    mountBodyDim,
     pickImage,
     place,
     placedShape,
@@ -765,6 +766,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             const unmountDocumentState = mountDocumentState(mounted);
             const unmountEditingView = mountEditingView(mounted);
             const unmountTrackRevisions = mountTrackRevisions(mounted);
+            const unmountBodyDim = mountBodyDim(mounted);
             const unmountRuler = ruler.mount(mounted);
             const unmountPageControls = showPageControls ? mountPageControls(mounted, i18n) : null;
             slideLayouts = mountSlideLayouts(mounted, i18n);
@@ -820,6 +822,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
                 unmountPageControls?.();
                 unmountRuler();
                 unmountTrackRevisions();
+                unmountBodyDim();
                 unmountEditingView();
                 unmountDocumentState();
                 tools?.clipboard.destroy();
