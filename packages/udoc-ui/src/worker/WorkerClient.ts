@@ -2104,6 +2104,25 @@ export class WorkerClient {
             this.#send({ type: "bodyBox", plane, page }) as Promise<PageRect | null>,
 
         /**
+         * The box of the header page `page` of `plane` paints, page-local —
+         * what the editor tags the header by while a caret edits a header
+         * or footer: its frame at its section's text width, from its top down
+         * to its content's bottom. Null for a page not composed and one
+         * painting no header. A pure read.
+         */
+        headerBox: (plane: number, page: number): Promise<PageRect | null> =>
+            this.#send({ type: "headerBox", plane, page }) as Promise<PageRect | null>,
+
+        /**
+         * The box of the footer page `page` of `plane` paints, page-local —
+         * what the editor tags the footer by: from its top, which its
+         * content pushes up, down to its content's bottom. Null for a page not
+         * composed and one painting no footer. A pure read.
+         */
+        footerBox: (plane: number, page: number): Promise<PageRect | null> =>
+            this.#send({ type: "footerBox", plane, page }) as Promise<PageRect | null>,
+
+        /**
          * The ids of the records of the tracked changes the selection touches
          * — what Accept This Change settles — by which a review pane marks the
          * groups of {@link revisions} holding them. A pure read.

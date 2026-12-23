@@ -1462,11 +1462,39 @@ export const editorStyles = css`
         min-height: 0;
     }
 
-    /* A word document's body dimmed (udoc:body-dim) while the caret is in a
-       header or footer, as Word's is: a wash in the page's white over the
-       page's body box, under the selection, taking no press. */
+    /* A word document's header and footer while the caret is in one
+       (udoc:header-footer), as Word shows them: the body dimmed, a wash in
+       the page's white over its body box; a solid line across the page at
+       the body box's top and bottom, its edge with the header and with the
+       footer; and a tag naming each in the middle of the left margin, the
+       header's under its line and the footer's over it, in the page's
+       colours whatever the theme. Under the selection, taking no press. */
+    .udoc-ui-root {
+        --udoc-canvas-band-mark: #5b7bb0;
+    }
     .udoc-ui-root .udoc-body-dim {
         background: rgb(255 255 255 / 0.5);
+    }
+    .udoc-ui-root .udoc-band-line {
+        height: 0;
+        border-top: 1px solid var(--udoc-canvas-band-mark);
+        transform-origin: 0 0;
+    }
+    .udoc-ui-root .udoc-band-tag {
+        padding: 1px 6px;
+        background: var(--udoc-canvas-band-mark);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 16px;
+        white-space: nowrap;
+        transform-origin: 0 0;
+    }
+    .udoc-ui-root .udoc-band-tag--header {
+        border-radius: 0 0 3px 3px;
+    }
+    .udoc-ui-root .udoc-band-tag--footer {
+        border-radius: 3px 3px 0 0;
     }
 
     /* A template's binding places (udoc:binding-places), in the page's colours

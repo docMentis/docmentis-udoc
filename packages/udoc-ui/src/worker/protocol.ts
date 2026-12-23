@@ -1325,6 +1325,36 @@ export interface BodyBoxRequest {
 export type BodyBoxReply = PageRect | null;
 
 /**
+ * Read the box of the header page `page` of `plane` paints, page-local — what
+ * the editor tags the header by while a caret edits a header or footer. A pure
+ * read; null for a page not composed, one painting no header, and outside a
+ * word document.
+ */
+export interface HeaderBoxRequest {
+    type: "headerBox";
+    plane: number;
+    page: number;
+}
+
+/** A {@link HeaderBoxRequest}'s answer. */
+export type HeaderBoxReply = PageRect | null;
+
+/**
+ * Read the box of the footer page `page` of `plane` paints, page-local — what
+ * the editor tags the footer by while a caret edits a header or footer. A pure
+ * read; null for a page not composed, one painting no footer, and outside a
+ * word document.
+ */
+export interface FooterBoxRequest {
+    type: "footerBox";
+    plane: number;
+    page: number;
+}
+
+/** A {@link FooterBoxRequest}'s answer. */
+export type FooterBoxReply = PageRect | null;
+
+/**
  * Read the ids of the records of the tracked changes the selection touches —
  * what Accept This Change settles — by which the Revisions panel marks the
  * cards holding them. Replies with none outside a word document's text.
@@ -3107,6 +3137,8 @@ export type WorkerRequest =
     | RevisionGroupsRequest
     | RevisionGeometryRequest
     | BodyBoxRequest
+    | HeaderBoxRequest
+    | FooterBoxRequest
     | SelectionRevisionIdsRequest
     | SearchRequest
     | SetPageSubsetRequest

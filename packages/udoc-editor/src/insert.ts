@@ -50,7 +50,7 @@ import type {
 import { DOCMENTIS_FILL, DOCMENTIS_LINE } from "./docmentis-theme.js";
 import type { EditHost } from "./edit-client.js";
 import { EditCommand } from "./edit-command.js";
-import type { MessageKey } from "./i18n/index.js";
+import type { I18n, MessageKey } from "./i18n/index.js";
 import {
     ICON_BORDER_BOTTOM,
     ICON_BORDER_TOP,
@@ -803,96 +803,197 @@ export function closeHeaderFooter(host: EditHost): void {
     host.focusClipboardSink();
 }
 
-/** The overlay a word document's body is dimmed under while the caret is in
- *  a header or footer. */
-const BODY_DIM_OVERLAY = "udoc:body-dim";
+/** The overlay a word document's body is dimmed under, and its header and
+ *  footer marked on, while the caret is in a header or footer. */
+const HEADER_FOOTER_OVERLAY = "udoc:header-footer";
 
-/** Dim each shown page's body while `host`'s caret is in a header or footer,
- *  as Word does: a white wash over the box the engine reads the page's body
- *  in, under the selection, so the header and footer stand out at full
- *  strength. Read for each shown page while the caret is in one, kept by plane
- *  and page, and read again when the document or its fonts change, as a
- *  header growing pushes the body down. None on the pageless view, which
- *  shows no header or footer. Returns the teardown. */
-export function mountBodyDim(host: EditHost): () => void {
+/** The boxes the engine reads a page's body, header and footer in, page-local
+ *  — null where the page paints none. */
+interface PageBands {
+    body: PageRect | null;
+    header: PageRect | null;
+    footer: PageRect | null;
+}
+
+/** Show each shown page as Word does while `host`'s caret is in a header or
+ *  footer: its body dimmed, a white wash over the box the engine reads it in,
+ *  so the header and footer stand out at full strength, and a solid line
+ *  across the page at the body's top where it paints a header and at its
+ *  bottom where it paints a footer, each tagged in the middle of the left
+ *  margin, the header's under its line and the footer's over it.
+ *  Under the selection, taking no press. Read for each shown page while the
+ *  caret is in one, kept by plane and page, and read again when the document
+ *  or its fonts change, as a header growing pushes the body down. None on the
+ *  pageless view, which shows no header or footer. Returns the teardown. */
+export function mountHeaderFooterView(host: EditHost, i18n: I18n): () => void {
     const { client, store } = host;
     let views: readonly PageView[] = [];
-    let read = new Map<string, PageRect | null>();
+    let read = new Map<string, PageBands | null>();
     let generation = 0;
+    // An undo step was taken since the last frame: the frame after it, which
+    // composes it, is read again.
+    let stepped = false;
 
-    const dimmed = (): boolean => {
+    const shown = (): boolean => {
         const state = store.getState();
         return editState(state).headerFooter !== null && !showsPageless(state);
     };
 
     const source: OverlaySource = ({ views, scale }) => {
-        if (!dimmed()) return [];
+        if (!shown()) return [];
         const plane = store.getState().currentPlane;
         const out: OverlayItem[] = [];
         for (const view of views) {
-            const box = read.get(`${plane}:${view.index}`);
-            if (!box) continue;
+            const bands = read.get(`${plane}:${view.index}`);
+            if (!bands) continue;
             const at = pageViewportAffine(view, scale);
-            const a = applyPoint(at, box.x0, box.y0);
-            const b = applyPoint(at, box.x1, box.y1);
-            const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
-            const [width, height] = [Math.abs(b.x - a.x), Math.abs(b.y - a.y)];
-            out.push({
-                key: String(view.index),
-                x,
-                y,
-                create: () => {
-                    const el = document.createElement("div");
-                    el.className = "udoc-body-dim";
-                    el.setAttribute("aria-hidden", "true");
-                    return el;
-                },
-                update: (el) => {
-                    el.style.width = `${width}px`;
-                    el.style.height = `${height}px`;
-                },
-            });
+            const place = (x: number, y: number) => applyPoint(at, x, y);
+            if (bands.body) out.push(bodyDim(view.index, place, bands.body));
+            // The page's own width, as it's laid out, whatever turn it's shown at.
+            const width = (view.rotation % 2 === 1 ? view.height : view.width) / scale;
+            const turn = view.rotation * 90;
+            // Each line at the body's edge, where the dimmed body begins; on a
+            // blank page, which has no body, at the band's own.
+            const { body, header, footer } = bands;
+            if (header) {
+                const y = body?.y0 ?? header.y1;
+                out.push(...bandMarks("header", view.index, place, turn, width * scale, header.x0 / 2, y));
+            }
+            if (footer) {
+                const y = body?.y1 ?? footer.y0;
+                out.push(...bandMarks("footer", view.index, place, turn, width * scale, footer.x0 / 2, y));
+            }
         }
         return out;
     };
 
+    /** The wash over page `index`'s body `box`, its corners `place`d in the
+     *  viewport. */
+    function bodyDim(
+        index: number,
+        place: (x: number, y: number) => { x: number; y: number },
+        box: PageRect,
+    ): OverlayItem {
+        const a = place(box.x0, box.y0);
+        const b = place(box.x1, box.y1);
+        const [width, height] = [Math.abs(b.x - a.x), Math.abs(b.y - a.y)];
+        return {
+            key: `dim:${index}`,
+            x: Math.min(a.x, b.x),
+            y: Math.min(a.y, b.y),
+            create: () => {
+                const el = document.createElement("div");
+                el.className = "udoc-body-dim";
+                el.setAttribute("aria-hidden", "true");
+                return el;
+            },
+            update: (el) => {
+                el.style.width = `${width}px`;
+                el.style.height = `${height}px`;
+            },
+        };
+    }
+
+    /** `band`'s line across page `index` at page-local `y`, `length` px long,
+     *  and its tag on it centered at page-local `x`, each `place`d in the viewport and
+     *  turned `turn` degrees with the page. */
+    function bandMarks(
+        band: "header" | "footer",
+        index: number,
+        place: (x: number, y: number) => { x: number; y: number },
+        turn: number,
+        length: number,
+        x: number,
+        y: number,
+    ): OverlayItem[] {
+        const start = place(0, y);
+        const tag = place(x, y);
+        const label = i18n.t(band === "header" ? "command.insertHeader" : "command.insertFooter");
+        return [
+            {
+                key: `${band}:${index}`,
+                x: start.x,
+                y: start.y,
+                create: () => {
+                    const el = document.createElement("div");
+                    el.className = "udoc-band-line";
+                    el.setAttribute("aria-hidden", "true");
+                    return el;
+                },
+                update: (el) => {
+                    el.style.width = `${length}px`;
+                    el.style.transform = `rotate(${turn}deg)`;
+                },
+            },
+            {
+                key: `${band}-tag:${index}`,
+                x: tag.x,
+                y: tag.y,
+                create: () => {
+                    const el = document.createElement("div");
+                    el.className = `udoc-band-tag udoc-band-tag--${band}`;
+                    el.setAttribute("aria-hidden", "true");
+                    return el;
+                },
+                update: (el) => {
+                    el.textContent = label;
+                    // Centered on `x`; the footer's tag stands over its line.
+                    el.style.transform = `rotate(${turn}deg) translate(-50%, ${band === "footer" ? "-100%" : "0"})`;
+                },
+            },
+        ];
+    }
+
     function draw(): void {
-        host.setOverlay(BODY_DIM_OVERLAY, source);
+        host.setOverlay(HEADER_FOOTER_OVERLAY, source);
     }
 
     function ask(): void {
-        if (!dimmed()) return;
+        if (!shown()) return;
         const plane = store.getState().currentPlane;
+        const { wordprocessing } = client;
         for (const { index } of views) {
             const key = `${plane}:${index}`;
             if (read.has(key)) continue;
             read.set(key, null);
             const asked = generation;
-            void client.wordprocessing.bodyBox(plane, index).then((box) => {
+            void Promise.all([
+                wordprocessing.bodyBox(plane, index),
+                wordprocessing.headerBox(plane, index),
+                wordprocessing.footerBox(plane, index),
+            ]).then(([body, header, footer]) => {
                 if (asked !== generation) return;
-                read.set(key, box);
+                read.set(key, { body, header, footer });
                 draw();
             });
         }
     }
 
-    // A change can move every page's body: the pages shown are read again,
-    // keeping what they showed until the new land.
+    // A change can move every page's body and bands: the pages shown are read
+    // again, keeping what they showed until the new land.
     function readAgain(): void {
-        const shown = read;
+        const before = read;
         generation += 1;
         read = new Map();
         ask();
-        for (const [key, box] of shown) if (read.has(key) && read.get(key) === null) read.set(key, box);
+        for (const [key, bands] of before) if (read.has(key) && read.get(key) === null) read.set(key, bands);
     }
 
     const unsubs = [
         client.onPageViews((frame) => {
             views = frame.views;
-            ask();
+            if (!stepped) return ask();
+            stepped = false;
+            readAgain();
         }),
         client.onDocumentChanged(readAgain),
         client.onFontsRefreshed(readAgain),
+        // A header or footer a double-click in an empty margin makes, or
+        // Header and Footer, is an undo step taken by a gesture, which isn't
+        // heard as a document change, and composed on the frame after it.
+        client.onHistory(() => {
+            stepped = true;
+        }),
         subscribeSelector(
             store,
             (s) => s.docGeneration,
@@ -902,7 +1003,7 @@ export function mountBodyDim(host: EditHost): () => void {
             },
         ),
         // In or out of a header or footer, or the view made pageless or not.
-        subscribeSelector(store, dimmed, () => {
+        subscribeSelector(store, shown, () => {
             ask();
             draw();
         }),
@@ -911,7 +1012,7 @@ export function mountBodyDim(host: EditHost): () => void {
 
     return () => {
         for (const unsub of unsubs) unsub();
-        host.removeOverlay(BODY_DIM_OVERLAY);
+        host.removeOverlay(HEADER_FOOTER_OVERLAY);
     };
 }
 

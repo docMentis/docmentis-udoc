@@ -65,7 +65,8 @@ listed once, by package. Its major and minor version are those of the
   double-click in the body leaves it, at the click; Escape, and Close Header
   and Footer on the Text tab while the caret is in one, return the caret to
   where it was in the body. While the caret is in a header or footer, the
-  body shows dimmed, as in Word.
+  body shows dimmed, and a line tagged Header or Footer marks each page's
+  header and footer, as in Word.
 - Page Number on a Word document's Text tab puts a page number at the caret,
   each page showing its own. While the caret is in a header or a footer, the
   Text tab shows Remove Header or Remove Footer, which empties it, and Link to
