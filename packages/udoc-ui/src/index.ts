@@ -6,6 +6,7 @@ export { UDocBase } from "./base.js";
 export type {
     DownloadOptions,
     EventHandler,
+    ExportPageOptions,
     OpenOptions,
     RenderPageOptions,
     SaveOptions,

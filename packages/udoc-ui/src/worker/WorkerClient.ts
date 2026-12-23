@@ -2362,10 +2362,20 @@ export class WorkerClient {
         return new Uint8Array(buffer);
     }
 
-    /** Export page `page` (0-based) on `plane` as `format`, composing it first where it isn't yet. */
-    async exportPageToBytes(plane: number, page: number, format: PageExportFormat): Promise<Uint8Array> {
-        const buffer = (await this.#send({ type: "exportPageToBytes", plane, index: page, format })) as ArrayBuffer;
-        return new Uint8Array(buffer);
+    /** Export page `page` (0-based) on `plane`, or `rect` of it, as `format`, composing it first where it isn't yet. */
+    async exportPageToBytes(
+        plane: number,
+        page: number,
+        format: PageExportFormat,
+        rect?: PageRect,
+    ): Promise<Uint8Array> {
+        const request = { type: "exportPageToBytes", plane, index: page, format, rect } as const;
+        return new Uint8Array((await this.#send(request)) as ArrayBuffer);
+    }
+
+    /** The plane that going to sheet `sheet` (0-based) would show, the sheet loaded first where it isn't yet. */
+    async sheetPlane(sheet: number): Promise<number> {
+        return (await this.#send({ type: "sheetPlane", sheet })) as number;
     }
 
     /**

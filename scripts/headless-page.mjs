@@ -2,7 +2,7 @@
 // each created with `null` for its container, on one document of each kind.
 // A check that gets no answer fails rather than stalls: waiting on a person
 // who isn't there is the way a headless UI goes wrong.
-/* global createImageBitmap, document, KeyboardEvent, window */
+/* global createImageBitmap, document, KeyboardEvent, OffscreenCanvas, window */
 import { UDocEditor } from "@docmentis/udoc-editor";
 import { UDocViewer } from "@docmentis/udoc-viewer";
 
@@ -125,6 +125,24 @@ async function read(path) {
 }
 
 const same = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[i]);
+
+/** The pixels of `bytes`, a PNG, or of its part at `x`, `y`. */
+async function pixels(bytes, x = 0, y = 0, width, height) {
+    const image = await createImageBitmap(new Blob([bytes]));
+    const canvas = new OffscreenCanvas(width ?? image.width, height ?? image.height);
+    const context = canvas.getContext("2d");
+    context.drawImage(image, -x, -y);
+    return context.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+/** Whether `rect` of the page `ui` shows exports as the part of the whole page at `x`, `y` does. */
+async function exportsPart(ui, rect, x, y) {
+    const part = await pixels(await ui.exportPageToBytes(0, { png: { scale: 1 } }, { rect }));
+    const whole = await ui.exportPageToBytes(0, { png: { scale: 1 } });
+    const there = await pixels(whole, x, y, part.width, part.height);
+    // A turned page's edges round a level apart.
+    return part.data.every((level, i) => Math.abs(level - there.data[i]) <= 1);
+}
 
 const startsWith = (bytes, text) => new TextDecoder().decode(bytes.subarray(0, text.length)) === text;
 
@@ -288,8 +306,69 @@ async function workbook(Class, label) {
         const { width, height } = await ui.renderPage(0);
         expect(width === exported.width && height === exported.height, `rendered ${width}x${height}`);
     });
+    await check(`${label} workbook: a part of a sheet exports, past the part in use too`, async () => {
+        expect(await exportsPart(ui, { x0: 40, y0: 60, x1: 240, y1: 160 }, 40, 60), "not that part of the sheet");
+        const { width, height } = await pixels(await ui.exportPageToBytes(0, { png: { scale: 1 } }));
+        const past = { x0: 0, y0: 0, x1: width + 50, y1: height + 50 };
+        const grown = await pixels(await ui.exportPageToBytes(0, { png: { scale: 1 } }, { rect: past }));
+        expect(grown.width === width + 50 && grown.height === height + 50, `${grown.width}x${grown.height}`);
+        const empty = { rect: { x0: 5, y0: 5, x1: 5, y1: 9 } };
+        await rejectsWith(ui.exportPageToBytes(0, { png: { scale: 1 } }, empty), "invalidRequest");
+        await rejectsWith(ui.exportPageToBytes(0, "svg", { rect: past }), "invalidRequest");
+    });
+    await check(`${label} workbook: a hidden sheet draws, and stays hidden`, async () => {
+        const made = await UDocEditor.create(null, licensed);
+        await made.open(await read(WORKBOOK), { filename: "schedule.xlsx" });
+        const { spreadsheet: created } = await made.execute({
+            spreadsheet: { editWorkbook: { command: { createWorksheet: { index: 1, name: "Added" } } } },
+        });
+        const { ids } = created.workbookEdited.outcome.sheetsInserted;
+        // A width of its own, so that no other sheet draws alike.
+        const command = { resizeColumns: { first: 0, last: 0, width: { points: 200 } } };
+        await made.execute({ spreadsheet: { editWorksheet: { sheet: ids[0], command } } });
+        await made.goToSheet(1);
+        const shown = await made.exportPageToBytes(0, { png: { scale: 1 } });
+        await made.goToSheet(0);
+        await made.execute({
+            spreadsheet: { editWorkbook: { command: { setSheetState: { ids, state: "hidden" } } } },
+        });
+        const other = await Class.create(null, licensed);
+        await other.open(await made.saveToBytes(), { filename: "hidden.xlsx" });
+        made.destroy();
+        await rejectsWith(other.goToSheet(1), undefined);
+        const hidden = await other.exportPageToBytes(0, { png: { scale: 1 } }, { sheet: 1 });
+        expect(same(hidden, shown), `${hidden.length} bytes, where it gave ${shown.length} shown`);
+        const { width } = await other.renderPage(0, { sheet: 1 });
+        expect(width === (await pixels(shown)).width, `rendered ${width} wide`);
+        expect(other.currentSheet === 0, `the sheet shown is ${other.currentSheet}`);
+        await rejectsWith(other.renderPage(1, { sheet: 1 }), undefined);
+        await rejectsWith(other.renderPage(0, { sheet: 2 }), "invalidRequest");
+        await rejectsWith(other.exportPageToBytes(0, "svg", { sheet: -1 }), "invalidRequest");
+        other.destroy();
+    });
     await check(`${label} workbook: search`, async () => {
         expect((await ui.search("a")).length > 0, "no matches");
+    });
+    ui.destroy();
+}
+
+/** A part of a page is named in the page's own space, whatever turn it shows at. */
+async function turnedPage(Class, label) {
+    const ui = await Class.create(null, licensed);
+    await check(`${label} PDF: a part of a page exports however the page is turned`, async () => {
+        // Its page is whole points, so a turn moves it by whole pixels.
+        await ui.open(await read(SHORT_PDF), { filename: "short.pdf" });
+        const { width, height } = await ui.renderPage(0);
+        const rect = { x0: 100, y0: 150, x1: 300, y1: 250 };
+        for (const [turn, x, y] of [
+            [0, rect.x0, rect.y0],
+            [90, height - rect.y1, rect.x0],
+            [180, width - rect.x1, height - rect.y1],
+            [270, rect.y0, width - rect.x1],
+        ]) {
+            ui.setPageRotation(turn);
+            expect(await exportsPart(ui, rect, x, y), `another part, turned ${turn}`);
+        }
     });
     ui.destroy();
 }
@@ -749,6 +828,7 @@ window.runHeadless = async (options) => {
         ["editor", UDocEditor],
     ]) {
         for (const sample of PAGED) await pagedDocument(Class, label, sample);
+        await turnedPage(Class, label);
         await workbook(Class, label);
         await paper(Class, label);
         await image(Class, label);

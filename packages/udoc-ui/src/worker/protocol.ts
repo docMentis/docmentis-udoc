@@ -100,6 +100,7 @@ import type {
     Guide,
     LayoutMode,
     PageGap,
+    PageRect,
     Peer,
     PeerPointer,
     PeerSelectionGeometry,
@@ -2670,14 +2671,25 @@ export interface ExportToBytesRequest extends PrintedBy {
 }
 
 /**
- * Export page `index` (0-based) on `plane` as `format`, the page composed
- * already. Replies with the bytes (an `ArrayBuffer`).
+ * Export page `index` (0-based) on `plane` as `format`, or `rect` of it, in the
+ * page's own space. Replies with the bytes (an `ArrayBuffer`).
  */
 export interface ExportPageToBytesRequest {
     type: "exportPageToBytes";
     plane: number;
     index: number;
     format: PageExportFormat;
+    rect?: PageRect | undefined;
+}
+
+/**
+ * The plane that going to sheet `sheet` of the open workbook would show: the one
+ * it was last shown on, else the one its file opens it on, which loading it
+ * tells. Replies with it.
+ */
+export interface SheetPlaneRequest {
+    type: "sheetPlane";
+    sheet: number;
 }
 
 /**
@@ -3122,6 +3134,7 @@ export type WorkerRequest =
     | SaveToPackageRequest
     | ExportToBytesRequest
     | ExportPageToBytesRequest
+    | SheetPlaneRequest
     | SetUserInfoRequest
     | SetWatermarksRequest
     | PresenceRequest

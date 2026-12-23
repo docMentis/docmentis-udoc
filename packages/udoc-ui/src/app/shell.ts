@@ -201,7 +201,7 @@ import type {
     ExtensionDocumentViewer,
     ExtensionDocumentOpenRequest,
 } from "./extension-documents.js";
-import type { DownloadOptions, OpenOptions, SaveOptions, SavePackageOptions } from "../base.js";
+import type { DownloadOptions, ExportPageOptions, OpenOptions, SaveOptions, SavePackageOptions } from "../base.js";
 import { uiStyles } from "./styles.js";
 import { createPageAnnotations } from "./page-annotations.js";
 import { canonicalLocale, createI18n, MESSAGE_PACKS } from "./i18n/index.js";
@@ -363,12 +363,12 @@ export interface UIShell {
     setPrintSetup: (setup: PrintSetup) => Promise<void>;
     /** Subscribe to the prints {@link print} hands the browser's print dialog — the toolbar's too — with each one's page count; returns the unsubscribe. */
     onPrint: (listener: (pageCount: number) => void) => () => void;
-    /** Render page index `page` (0-based) of the current plane at `scale` image pixels per point, composing it first if it isn't yet. */
-    renderPage: (page: number, scale: number) => Promise<ImageBitmap>;
+    /** Render page index `page` (0-based) of the current plane, or of sheet `sheet`, at `scale` image pixels per point, composing it first if it isn't yet. */
+    renderPage: (page: number, scale: number, sheet?: number) => Promise<ImageBitmap>;
     /** Export the open document as `format` — a rendering of the pages it prints on, fixed and one-way — composing every page first. */
     exportToBytes: (format: ExportFormat, options?: ExportOptions) => Promise<Uint8Array>;
-    /** Export page index `page` (0-based) of the current plane as `format`, a PNG at a scale or an SVG, composing it first if it isn't yet. */
-    exportPageToBytes: (page: number, format: PageExportFormat) => Promise<Uint8Array>;
+    /** Export page index `page` (0-based) of the current plane, or of `options.sheet`, as `format`, a PNG at a scale or an SVG, composing it first if it isn't yet. */
+    exportPageToBytes: (page: number, format: PageExportFormat, options?: ExportPageOptions) => Promise<Uint8Array>;
     /** The host's page annotations: legacy's calls, over the model (page-annotations.ts). */
     pageAnnotations: PageAnnotations;
     /** Subscribe to the annotation events, with legacy's payloads; returns the unsubscribe. */
@@ -4610,12 +4610,29 @@ export function mountUIShell(
         }
     }
 
-    async function renderPage(page: number, scale: number): Promise<ImageBitmap> {
-        const { status, currentPlane } = store.getState();
-        if (status !== "ready") throw new Error("renderPage: there is no open document to render");
+    /**
+     * The plane `method` draws page `page` of — the one shown, or the one that
+     * going to sheet `sheet` would show — once it's known to have the page.
+     */
+    async function planeToDraw(method: string, page: number, sheet: number | undefined): Promise<number> {
+        const { currentPlane, sheetPlanes } = store.getState();
+        if (sheet !== undefined && !(sheet in sheetPlanes)) {
+            throw new UDocError(
+                "invalidRequest",
+                `${method}: there is no sheet at index ${sheet}, of ${sheetPlanes.length}`,
+            );
+        }
+        const plane = sheet === undefined ? currentPlane : await client.sheetPlane(sheet);
+        if (plane === currentPlane) await composeThrough(method, page);
+        // A sheet's grid is one page, and its paper what it prints on.
+        else checkPage(method, page, plane < sheetPlanes.length ? 1 : await client.printPageCount(plane));
+        return plane;
+    }
+
+    async function renderPage(page: number, scale: number, sheet?: number): Promise<ImageBitmap> {
+        if (store.getState().status !== "ready") throw new Error("renderPage: there is no open document to render");
         if (!(scale > 0)) throw new Error(`renderPage: scale ${scale} is not a positive number`);
-        await composeThrough("renderPage", page);
-        return client.renderPagePreview(currentPlane, page, scale);
+        return client.renderPagePreview(await planeToDraw("renderPage", page, sheet), page, scale);
     }
 
     /**
@@ -4646,16 +4663,21 @@ export function mountUIShell(
         return bytes;
     }
 
-    async function exportPageToBytes(page: number, format: PageExportFormat): Promise<Uint8Array> {
-        const { status, currentPlane } = store.getState();
-        if (status !== "ready") throw new Error("exportPageToBytes: there is no open document to export");
+    async function exportPageToBytes(
+        page: number,
+        format: PageExportFormat,
+        { sheet, rect }: ExportPageOptions = {},
+    ): Promise<Uint8Array> {
+        if (store.getState().status !== "ready") {
+            throw new Error("exportPageToBytes: there is no open document to export");
+        }
         if (format !== "svg" && !(format.png.scale > 0)) {
             throw new Error(`exportPageToBytes: scale ${format.png.scale} is not a positive number`);
         }
         let bytes!: Uint8Array;
         await composeSettled(async () => {
-            await composeThrough("exportPageToBytes", page);
-            bytes = await client.exportPageToBytes(currentPlane, page, format);
+            const plane = await planeToDraw("exportPageToBytes", page, sheet);
+            bytes = await client.exportPageToBytes(plane, page, format, rect);
         });
         return bytes;
     }

@@ -53,9 +53,14 @@ Going to a search match or a comment on another sheet shows that sheet, which
 switches it too.
 
 So to draw a page of another view, a host shows that view first, and the page
-calls follow. They take no `view`, `plane` or `sheet` of their own: no call that
-reads a page does, and plane numbers change, as a worksheet's paper got a plane
-of its own.
+calls follow. They take no `view` or `plane` of their own: no call that reads a
+page does, and plane numbers change, as a worksheet's paper got a plane of its
+own.
+
+A sheet is the exception, because a hidden one can't be shown first: `renderPage`
+and `exportPageToBytes` take a `sheet`, and draw it in the view `goToSheet` would
+show it in. The sheet on screen stays. `goToSheet` still rejects for a hidden
+sheet, as Excel shows one only once unhidden.
 
 Nothing about printing switches the current plane: the view named to a print and
 [the print setup](#the-print-setup) pick what prints, not what shows.
@@ -64,6 +69,10 @@ Nothing about printing switches the current plane: the view named to a print and
 
 - **`renderPage` draws a grid's used area**, as `exportPageToBytes` does: the
   whole grid is too large for an image.
+- **`exportPageToBytes` takes a `rect`**, a `PageRect`, in the page's own space as
+  every rect in the API is. The engine takes one as the page shows, so the worker
+  turns it (`shownRect` in `worker.ts`). `renderPage` takes none: the engine's
+  unencoded render draws whole pages only.
 - **`print` waits for fonts** as the exports do, so it and a PDF break pages
   alike (`composeSettled` in `shell.ts`).
 - **`print`'s `pages` count the pages printed**, through all the sheets that

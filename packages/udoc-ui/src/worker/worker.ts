@@ -18,6 +18,7 @@ import type {
     DocumentLayout,
     Fit,
     Peer,
+    PageRect,
     PeerPointer,
     PlaneInfo,
     Rect,
@@ -1705,6 +1706,23 @@ function dropThumbnails(): void {
  */
 function rasterPage(s: WasmSession, plane: number, index: number, scale: number, ephemeral: boolean): ThumbnailResult {
     return rasterOf(s.renderPageToRgba(plane, index, scale, ephemeral));
+}
+
+/**
+ * `rect` of page `index` on `plane`, in the page's own space, where the page
+ * shows it: turned as the page is, from its top left, as the engine exports one.
+ */
+function shownRect(s: WasmSession, plane: number, index: number, rect: PageRect): PageRect {
+    // The pages the viewer turns are those it shows.
+    if (plane !== s.currentPlane(VIEWER)) return rect;
+    // It places a page, turned, once the page is composed.
+    composeThrough(s, index, index);
+    const [a = 1, b = 0, c = 0, d = 1] = s.pageToContent(VIEWER, index);
+    const { width, height } = s.pageDisplaySize(plane, index);
+    // A quarter turn's axes: one that runs backward runs from the far edge.
+    const x = [rect.x0 * a + rect.y0 * c, rect.x1 * a + rect.y1 * c].map((at) => (a + c < 0 ? width + at : at));
+    const y = [rect.x0 * b + rect.y0 * d, rect.x1 * b + rect.y1 * d].map((at) => (b + d < 0 ? height + at : at));
+    return { x0: Math.min(...x), y0: Math.min(...y), x1: Math.max(...x), y1: Math.max(...y) };
 }
 
 /**
@@ -3568,8 +3586,18 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             }
             case "exportPageToBytes": {
                 if (!session) throw new Error("engine worker: exportPageToBytes before open");
-                const buffer = session.exportPageToBytes(msg.plane, msg.index, msg.format).slice().buffer;
+                const { plane, index, format, rect } = msg;
+                const bytes = rect
+                    ? session.exportPageRectToBytes(plane, index, format, shownRect(session, plane, index, rect))
+                    : session.exportPageToBytes(plane, index, format);
+                const buffer = bytes.slice().buffer;
                 reply(id, buffer, undefined, [buffer]);
+                break;
+            }
+            case "sheetPlane": {
+                if (!session) throw new Error("engine worker: sheetPlane before open");
+                loadSheetOnce(session, msg.sheet);
+                reply(id, session.spreadsheet.sheetPlane(VIEWER, msg.sheet) ?? msg.sheet);
                 break;
             }
             case "setUserInfo": {

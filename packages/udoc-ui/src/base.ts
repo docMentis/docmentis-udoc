@@ -386,6 +386,22 @@ export interface RenderPageOptions {
     /** Image pixels per document point: `1` renders at 72 DPI, `2` at 144.
      *  Default `1`. */
     scale?: number;
+    /** The sheet of the open workbook to render a page of, a 0-based index as
+     *  {@link UDocBase.sheets} lists it, hidden ones too: in the view
+     *  {@link UDocBase.goToSheet} would show it in, without showing it. Default
+     *  the sheet on screen. */
+    sheet?: number;
+}
+
+/** Options for {@link UDocBase.exportPageToBytes}. Every field is optional; each says its default. */
+export interface ExportPageOptions {
+    /** The sheet of the open workbook to export a page of, as
+     *  {@link RenderPageOptions.sheet} names it. Default the sheet on screen. */
+    sheet?: number;
+    /** The part of the page to export, as a PNG only: a worksheet's grid runs
+     *  from cell A1, and may be cut past the part of it in use. A page too large
+     *  for an image exports a part at a time. Default the whole page. */
+    rect?: PageRect;
 }
 
 /** Options for {@link UDocBase.open}. Every field is optional; each says its default. */
@@ -1708,17 +1724,18 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      *
      * The page is one of those on screen, which {@link pageCount} counts: in a
      * deck's Notes Page or Slide Master view, that view's; of a workbook, the
-     * current sheet's, whose grid draws the part of it in use; of a schedule, the
+     * current sheet's, or those of the `sheet` named, hidden or not, whose grid
+     * draws the part of it in use; of a schedule, the
      * table of its view shown, or in Page Layout, its sheets of paper. A Word
      * document's Pageless view is one page as tall as its text, which can be too
      * tall for an image, of 65,535 pixels at the most: show its pages first
      * ({@link setWordprocessingView}). Rejects with no document open, one without
-     * pages, or a page past its last.
+     * pages, a page past its last, or a sheet there isn't.
      */
     renderPage(page: number, options: RenderPageOptions = {}): Promise<ImageBitmap> {
         const left = this.#leftOut("renderPage", page);
         if (left) return Promise.reject(left);
-        return this.shell.renderPage(page, options.scale ?? 1);
+        return this.shell.renderPage(page, options.scale ?? 1, options.sheet);
     }
 
     /**
@@ -1744,13 +1761,15 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * one of those on screen, as {@link renderPage}'s is, and like it, this
      * renders off the viewport, and composes a page not yet composed first;
      * unlike it, it fetches the fonts the page names first, so none is drawn in a
-     * stand-in. Rejects with no document open, a page past its last, or a
-     * `scale` that isn't a positive number.
+     * stand-in. {@link ExportPageOptions} names another sheet of a workbook, or a
+     * part of the page. Rejects with no document open, a page past its last, a
+     * sheet there isn't, a `scale` that isn't a positive number, or a `rect` of no
+     * area or of an SVG.
      */
-    exportPageToBytes(page: number, format: PageExportFormat): Promise<Uint8Array> {
+    exportPageToBytes(page: number, format: PageExportFormat, options: ExportPageOptions = {}): Promise<Uint8Array> {
         const left = this.#leftOut("exportPageToBytes", page);
         if (left) return Promise.reject(left);
-        return this.shell.exportPageToBytes(page, format);
+        return this.shell.exportPageToBytes(page, format, options);
     }
 
     /**

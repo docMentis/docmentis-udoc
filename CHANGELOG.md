@@ -8,6 +8,14 @@ listed once, by package. Its major and minor version are those of the
 
 ### udoc-viewer and udoc-editor
 
+#### Added
+
+- `renderPage()` and `exportPageToBytes()` take a `sheet`, the 0-based index of
+  the sheet of a workbook to draw, without showing it. A hidden sheet draws too,
+  which `goToSheet()` rejects for.
+- `exportPageToBytes()` takes a `rect`, the part of the page to export as a PNG,
+  in the page's own space. A sheet too large for an image exports in parts.
+
 #### Fixed
 
 - `exportPageToBytes()`, `exportToBytes()` and `print()` wait for the fonts
