@@ -19,6 +19,9 @@ listed once, by package. Its major and minor version are those of the
   the top of the page, unseen.
 - A Word document's text in columns with a footnote, above a section going on on
   the same page, no longer loses the rest of the document.
+- A Word document's endnotes going on onto another page stand there under the
+  document's continuation separator, as in Word. The page opened with no line
+  over them.
 
 ### udoc-viewer and udoc-editor
 
