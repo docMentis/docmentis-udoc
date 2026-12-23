@@ -41,6 +41,8 @@ import type {
     GraphicsObject,
     Rect,
     ShapePreview,
+    SectionHeaderFooterKind,
+    SectionProperties,
     SectionStart,
     Size,
     TextBreakKind,
@@ -808,19 +810,60 @@ export function closeHeaderFooter(host: EditHost): void {
 const HEADER_FOOTER_OVERLAY = "udoc:header-footer";
 
 /** The boxes the engine reads a page's body, header and footer in, page-local
- *  — null where the page paints none. */
+ *  — null where the page paints none; the section whose header and footer it
+ *  paints and the slot it takes there; how many sections the document has;
+ *  and that section's properties, which name the bands it has of its own. */
 interface PageBands {
     body: PageRect | null;
     header: PageRect | null;
     footer: PageRect | null;
+    slot: [number, SectionHeaderFooterKind] | null;
+    sections: number;
+    section: SectionProperties | null;
+}
+
+/** What a page's `band` is tagged, as Word tags it: by the slot it fills of
+ *  its section — First Page, Even Page, and Odd Page where the document has
+ *  `evenAndOdd` headers, plain Header or Footer otherwise — with the section's
+ *  number where the document has more than one. */
+function bandTag(
+    i18n: I18n,
+    band: "header" | "footer",
+    [section, kind]: [number, SectionHeaderFooterKind],
+    evenAndOdd: boolean,
+    sections: number,
+): string {
+    const header = band === "header";
+    const name =
+        kind === "first"
+            ? i18n.t(header ? "bandTag.firstPageHeader" : "bandTag.firstPageFooter")
+            : kind === "even"
+              ? i18n.t(header ? "bandTag.evenPageHeader" : "bandTag.evenPageFooter")
+              : evenAndOdd
+                ? i18n.t(header ? "bandTag.oddPageHeader" : "bandTag.oddPageFooter")
+                : i18n.t(header ? "command.insertHeader" : "command.insertFooter");
+    return sections > 1 ? i18n.t("bandTag.section", { band: name, section: String(section + 1) }) : name;
+}
+
+/** Whether a page's `band` is the section above's, Word's Same as Previous:
+ *  its section, past the first, names none of its own in the slot it fills. */
+function sameAsPrevious(
+    band: "header" | "footer",
+    [section, kind]: [number, SectionHeaderFooterKind],
+    properties: SectionProperties | null,
+): boolean {
+    if (section === 0 || properties === null) return false;
+    return !(band === "header" ? properties.headers : properties.footers).some((held) => held.kind === kind);
 }
 
 /** Show each shown page as Word does while `host`'s caret is in a header or
  *  footer: its body dimmed, a white wash over the box the engine reads it in,
  *  so the header and footer stand out at full strength, and a solid line
  *  across the page at the body's top where it paints a header and at its
- *  bottom where it paints a footer, each tagged in the middle of the left
- *  margin, the header's under its line and the footer's over it.
+ *  bottom where it paints a footer, each tagged in the middle of the page,
+ *  the header's under its line and the footer's over it, by the slot
+ *  it fills ({@link bandTag}), and in the middle of the right margin Same as
+ *  Previous where it is the section above's.
  *  Under the selection, taking no press. Read for each shown page while the
  *  caret is in one, kept by plane and page, and read again when the document
  *  or its fonts change, as a header growing pushes the body down. None on the
@@ -830,9 +873,6 @@ export function mountHeaderFooterView(host: EditHost, i18n: I18n): () => void {
     let views: readonly PageView[] = [];
     let read = new Map<string, PageBands | null>();
     let generation = 0;
-    // An undo step was taken since the last frame: the frame after it, which
-    // composes it, is read again.
-    let stepped = false;
 
     const shown = (): boolean => {
         const state = store.getState();
@@ -854,18 +894,29 @@ export function mountHeaderFooterView(host: EditHost, i18n: I18n): () => void {
             const turn = view.rotation * 90;
             // Each line at the body's edge, where the dimmed body begins; on a
             // blank page, which has no body, at the band's own.
-            const { body, header, footer } = bands;
-            if (header) {
-                const y = body?.y0 ?? header.y1;
-                out.push(...bandMarks("header", view.index, place, turn, width * scale, header.x0 / 2, y));
-            }
-            if (footer) {
-                const y = body?.y1 ?? footer.y0;
-                out.push(...bandMarks("footer", view.index, place, turn, width * scale, footer.x0 / 2, y));
-            }
+            const { body, header, footer, slot } = bands;
+            const marks = (band: "header" | "footer", box: PageRect, y: number): OverlayItem[] => {
+                const label = slot
+                    ? bandTag(i18n, band, slot, evenAndOdd(), bands.sections)
+                    : i18n.t(band === "header" ? "command.insertHeader" : "command.insertFooter");
+                const tags = [{ key: "", x: width / 2, label }];
+                if (slot && sameAsPrevious(band, slot, bands.section)) {
+                    tags.push({ key: "-same", x: (box.x1 + width) / 2, label: i18n.t("bandTag.sameAsPrevious") });
+                }
+                return bandMarks(band, view.index, place, turn, width * scale, y, tags);
+            };
+            if (header) out.push(...marks("header", header, body?.y0 ?? header.y1));
+            if (footer) out.push(...marks("footer", footer, body?.y1 ?? footer.y0));
         }
         return out;
     };
+
+    /** Whether the document has different odd and even headers, as the
+     *  caret's properties read it. */
+    function evenAndOdd(): boolean {
+        const properties = editState(store.getState()).selectionProperties;
+        return (properties && "wordprocessing" in properties && properties.wordprocessing.evenAndOddHeaders) || false;
+    }
 
     /** The wash over page `index`'s body `box`, its corners `place`d in the
      *  viewport. */
@@ -895,20 +946,18 @@ export function mountHeaderFooterView(host: EditHost, i18n: I18n): () => void {
     }
 
     /** `band`'s line across page `index` at page-local `y`, `length` px long,
-     *  and its tag on it centered at page-local `x`, each `place`d in the viewport and
-     *  turned `turn` degrees with the page. */
+     *  and its `tags` on it, each centered at its page-local `x`, each
+     *  `place`d in the viewport and turned `turn` degrees with the page. */
     function bandMarks(
         band: "header" | "footer",
         index: number,
         place: (x: number, y: number) => { x: number; y: number },
         turn: number,
         length: number,
-        x: number,
         y: number,
+        tags: readonly { key: string; x: number; label: string }[],
     ): OverlayItem[] {
         const start = place(0, y);
-        const tag = place(x, y);
-        const label = i18n.t(band === "header" ? "command.insertHeader" : "command.insertFooter");
         return [
             {
                 key: `${band}:${index}`,
@@ -925,22 +974,25 @@ export function mountHeaderFooterView(host: EditHost, i18n: I18n): () => void {
                     el.style.transform = `rotate(${turn}deg)`;
                 },
             },
-            {
-                key: `${band}-tag:${index}`,
-                x: tag.x,
-                y: tag.y,
-                create: () => {
-                    const el = document.createElement("div");
-                    el.className = `udoc-band-tag udoc-band-tag--${band}`;
-                    el.setAttribute("aria-hidden", "true");
-                    return el;
-                },
-                update: (el) => {
-                    el.textContent = label;
-                    // Centered on `x`; the footer's tag stands over its line.
-                    el.style.transform = `rotate(${turn}deg) translate(-50%, ${band === "footer" ? "-100%" : "0"})`;
-                },
-            },
+            ...tags.map(({ key, x, label }): OverlayItem => {
+                const tag = place(x, y);
+                return {
+                    key: `${band}-tag${key}:${index}`,
+                    x: tag.x,
+                    y: tag.y,
+                    create: () => {
+                        const el = document.createElement("div");
+                        el.className = `udoc-band-tag udoc-band-tag--${band}`;
+                        el.setAttribute("aria-hidden", "true");
+                        return el;
+                    },
+                    update: (el) => {
+                        el.textContent = label;
+                        // Centered on `x`; the footer's tag stands over its line.
+                        el.style.transform = `rotate(${turn}deg) translate(-50%, ${band === "footer" ? "-100%" : "0"})`;
+                    },
+                };
+            }),
         ];
     }
 
@@ -961,11 +1013,18 @@ export function mountHeaderFooterView(host: EditHost, i18n: I18n): () => void {
                 wordprocessing.bodyBox(plane, index),
                 wordprocessing.headerBox(plane, index),
                 wordprocessing.footerBox(plane, index),
-            ]).then(([body, header, footer]) => {
-                if (asked !== generation) return;
-                read.set(key, { body, header, footer });
-                draw();
-            });
+                wordprocessing.pageSlot(plane, index),
+                wordprocessing.sectionCount(),
+            ])
+                .then(async ([body, header, footer, slot, sections]) => {
+                    const section = slot ? await wordprocessing.sectionProperties(slot[0]) : null;
+                    return { body, header, footer, slot, sections, section };
+                })
+                .then((bands) => {
+                    if (asked !== generation) return;
+                    read.set(key, bands);
+                    draw();
+                });
         }
     }
 
@@ -982,18 +1041,10 @@ export function mountHeaderFooterView(host: EditHost, i18n: I18n): () => void {
     const unsubs = [
         client.onPageViews((frame) => {
             views = frame.views;
-            if (!stepped) return ask();
-            stepped = false;
-            readAgain();
+            ask();
         }),
         client.onDocumentChanged(readAgain),
         client.onFontsRefreshed(readAgain),
-        // A header or footer a double-click in an empty margin makes, or
-        // Header and Footer, is an undo step taken by a gesture, which isn't
-        // heard as a document change, and composed on the frame after it.
-        client.onHistory(() => {
-            stepped = true;
-        }),
         subscribeSelector(
             store,
             (s) => s.docGeneration,
@@ -1007,6 +1058,8 @@ export function mountHeaderFooterView(host: EditHost, i18n: I18n): () => void {
             ask();
             draw();
         }),
+        // Different odd and even pages turned on or off names the odd pages'.
+        subscribeSelector(store, evenAndOdd, draw),
     ];
     draw();
 

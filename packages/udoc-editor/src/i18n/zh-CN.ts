@@ -329,6 +329,8 @@ export const zhCN: EditMessages = {
     "contextMenu.openLink": "打开链接",
     "contextMenu.copyLink": "复制链接",
     "contextMenu.removeLink": "删除链接",
+    "contextMenu.convertToEndnote": "转换为尾注",
+    "contextMenu.convertToFootnote": "转换为脚注",
 
     // Context menu over a table
     "table.row": "行",
@@ -470,6 +472,24 @@ export const zhCN: EditMessages = {
     "noteOptions.continuous": "连续",
     "noteOptions.restartEachSection": "每节重新编号",
     "noteOptions.restartEachPage": "每页重新编号",
+    "noteOptions.endOfSection": "节的结尾",
+    "noteOptions.endOfDocument": "文档结尾",
+    "noteOptions.convertNotes": "转换注释",
+    "noteOptions.convert": "转换",
+    "noteOptions.convertNone": "无",
+    "noteOptions.footnotesToEndnotes": "脚注全部转换成尾注",
+    "noteOptions.endnotesToFootnotes": "尾注全部转换成脚注",
+    "noteOptions.swapNotes": "脚注和尾注相互转换",
+
+    // The tags on a word document's header and footer, while the caret is in one
+    "bandTag.firstPageHeader": "首页页眉",
+    "bandTag.firstPageFooter": "首页页脚",
+    "bandTag.evenPageHeader": "偶数页页眉",
+    "bandTag.evenPageFooter": "偶数页页脚",
+    "bandTag.oddPageHeader": "奇数页页眉",
+    "bandTag.oddPageFooter": "奇数页页脚",
+    "bandTag.section": "{band} -第 {section} 节-",
+    "bandTag.sameAsPrevious": "与上一节相同",
 
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "选择行",

@@ -330,6 +330,8 @@ export const fr: EditMessages = {
     "contextMenu.openLink": "Ouvrir le lien",
     "contextMenu.copyLink": "Copier le lien",
     "contextMenu.removeLink": "Supprimer le lien",
+    "contextMenu.convertToEndnote": "Convertir en note de fin",
+    "contextMenu.convertToFootnote": "Convertir en note de bas de page",
 
     // Context menu over a table
     "table.row": "Ligne",
@@ -471,6 +473,24 @@ export const fr: EditMessages = {
     "noteOptions.continuous": "Continue",
     "noteOptions.restartEachSection": "Recommencer à chaque section",
     "noteOptions.restartEachPage": "Recommencer à chaque page",
+    "noteOptions.endOfSection": "Fin de section",
+    "noteOptions.endOfDocument": "Fin de document",
+    "noteOptions.convertNotes": "Convertir les notes",
+    "noteOptions.convert": "Convertir",
+    "noteOptions.convertNone": "Aucune",
+    "noteOptions.footnotesToEndnotes": "Toutes les notes de bas de page en notes de fin",
+    "noteOptions.endnotesToFootnotes": "Toutes les notes de fin en notes de bas de page",
+    "noteOptions.swapNotes": "Permuter notes de bas de page et notes de fin",
+
+    // The tags on a word document's header and footer, while the caret is in one
+    "bandTag.firstPageHeader": "En-tête de la première page",
+    "bandTag.firstPageFooter": "Pied de page de la première page",
+    "bandTag.evenPageHeader": "En-tête de page paire",
+    "bandTag.evenPageFooter": "Pied de page de page paire",
+    "bandTag.oddPageHeader": "En-tête de page impaire",
+    "bandTag.oddPageFooter": "Pied de page de page impaire",
+    "bandTag.section": "{band} -Section {section}-",
+    "bandTag.sameAsPrevious": "Identique au précédent",
 
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Sélectionner la ligne",

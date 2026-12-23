@@ -68,7 +68,10 @@ import type {
     SearchContinuation,
     SearchMatchLocation,
     SearchOptions,
+    SectionHeaderFooterKind,
+    SectionProperties,
     SessionConfig,
+    TextNoteRef,
     SlideMasterSummary,
     SlideShowInput,
     ProjectCostFormat,
@@ -2123,6 +2126,36 @@ export class WorkerClient {
             this.#send({ type: "footerBox", plane, page }) as Promise<PageRect | null>,
 
         /**
+         * The section whose header and footer page `page` of `plane` paints,
+         * and the slot it takes there — what the editor names a band by while
+         * a caret edits a header or footer: First Page Header, Even Page
+         * Footer, a section's number. The section above's on a blank page an
+         * odd or even page break spends. Null for a page not composed. A pure
+         * read.
+         */
+        pageSlot: (plane: number, page: number): Promise<[number, SectionHeaderFooterKind] | null> =>
+            this.#send({ type: "pageSlot", plane, page }) as Promise<[number, SectionHeaderFooterKind] | null>,
+
+        /** How many sections the document's body holds. A pure read. */
+        sectionCount: (): Promise<number> => this.#send({ type: "sectionCount" }) as Promise<number>,
+
+        /**
+         * The properties of section `section` of the document's body: its page
+         * setup, and the headers and footers it names of its own, where it
+         * shows none of the section above's. Null past its last section. A
+         * pure read.
+         */
+        sectionProperties: (section: number): Promise<SectionProperties | null> =>
+            this.#send({ type: "sectionProperties", section }) as Promise<SectionProperties | null>,
+
+        /**
+         * The note references in the document's body, its tables' cells' with
+         * them, in reading order: each one's kind and the note it names — what
+         * the editor converts notes by. A pure read.
+         */
+        noteRefs: (): Promise<TextNoteRef[]> => this.#send({ type: "noteRefs" }) as Promise<TextNoteRef[]>,
+
+        /**
          * The ids of the records of the tracked changes the selection touches
          * — what Accept This Change settles — by which a review pane marks the
          * groups of {@link revisions} holding them. A pure read.
@@ -2711,7 +2744,9 @@ export class WorkerClient {
     /**
      * Subscribe to changes of the document — an open, an edit, an undo or redo,
      * a merge — heard as the request that makes one is sent, so a read the
-     * listener sends queues behind it in the worker and sees the change.
+     * listener sends queues behind it in the worker and sees the change; and a
+     * select that made one, a word document's header or footer a double-click
+     * made, heard once it has.
      * Returns an unsubscribe function.
      */
     onDocumentChanged(listener: () => void): () => void {
@@ -2899,6 +2934,12 @@ export class WorkerClient {
                     for (const listener of this.#peerPointersListeners) listener(msg.pointers);
                     return;
                 case "history": {
+                    // A select's step the host sent as no edit: dropped and
+                    // heard here, as `#send` does an edit's.
+                    if (msg.bySelect) {
+                        this.invalidateThumbnails();
+                        for (const listener of this.#documentChangedListeners) listener();
+                    }
                     const state: HistoryState = { canUndo: msg.canUndo, canRedo: msg.canRedo };
                     for (const listener of this.#historyListeners) listener(state);
                     return;

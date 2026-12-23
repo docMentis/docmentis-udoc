@@ -998,11 +998,12 @@ function emitPeerPointers(): void {
  * open (all-false), any committing edit (page edit, object move, undo, redo),
  * and a merge. Both false without a session.
  */
-function emitHistory(): void {
+function emitHistory(bySelect = false): void {
     scope.postMessage({
         type: "history",
         canUndo: session?.canUndo() ?? false,
         canRedo: session?.canRedo() ?? false,
+        ...(bySelect && { bySelect }),
     });
 }
 
@@ -2529,6 +2530,38 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 );
                 break;
             }
+            case "pageSlot": {
+                // A read of the pages composed; null with no open / non-word doc.
+                reply(
+                    id,
+                    safeRead(() => session?.wordprocessing.layout.plane(msg.plane).page(msg.page).slot() ?? null, null),
+                );
+                break;
+            }
+            case "sectionCount": {
+                // A read of the model; 0 with no open / non-word doc.
+                reply(
+                    id,
+                    safeRead(() => session?.wordprocessing.model.root.sectionCount() ?? 0, 0),
+                );
+                break;
+            }
+            case "noteRefs": {
+                // A read of the model; none with no open / non-word doc.
+                reply(
+                    id,
+                    safeRead(() => session?.wordprocessing.model.root.noteRefs() ?? [], []),
+                );
+                break;
+            }
+            case "sectionProperties": {
+                // A read of the model; null with no open / non-word doc.
+                reply(
+                    id,
+                    safeRead(() => session?.wordprocessing.model.root.section(msg.section).properties() ?? null, null),
+                );
+                break;
+            }
             case "selectionRevisionIds": {
                 // None with no open / non-word doc.
                 reply(
@@ -2641,9 +2674,11 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                     // An edit-mode press into a deck's notes not written yet
                     // writes them, and a double-click in a word document's
                     // margin showing no header or footer makes one — an undo
-                    // step, which composes and paints again.
-                    if (v !== VIEWER || session.frontier() !== frontier) {
-                        emitHistory();
+                    // step, which composes and paints again, and which the
+                    // host hears of as a change.
+                    const stepped = session.frontier() !== frontier;
+                    if (v !== VIEWER || stepped) {
+                        emitHistory(stepped);
                         scheduleFrame();
                     }
                 }

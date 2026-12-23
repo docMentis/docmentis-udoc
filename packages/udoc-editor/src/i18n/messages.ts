@@ -622,6 +622,10 @@ export interface Messages extends UIMessages {
     "contextMenu.copyLink": string;
     /** Remove Link — and the Link dialog's button */
     "contextMenu.removeLink": string;
+    /** Convert to Endnote — on a footnote */
+    "contextMenu.convertToEndnote": string;
+    /** Convert to Footnote — on an endnote */
+    "contextMenu.convertToFootnote": string;
 
     // Context menu over a table
     /** Row */
@@ -899,6 +903,40 @@ export interface Messages extends UIMessages {
     "noteOptions.restartEachSection": string;
     /** Restart each page */
     "noteOptions.restartEachPage": string;
+    /** End of section — where the document's endnotes stand */
+    "noteOptions.endOfSection": string;
+    /** End of document */
+    "noteOptions.endOfDocument": string;
+    /** Convert Notes */
+    "noteOptions.convertNotes": string;
+    /** Convert — which notes OK makes again as the other kind */
+    "noteOptions.convert": string;
+    /** None */
+    "noteOptions.convertNone": string;
+    /** All footnotes to endnotes */
+    "noteOptions.footnotesToEndnotes": string;
+    /** All endnotes to footnotes */
+    "noteOptions.endnotesToFootnotes": string;
+    /** Swap footnotes and endnotes */
+    "noteOptions.swapNotes": string;
+
+    // The tags on a word document's header and footer, while the caret is in one
+    /** First Page Header */
+    "bandTag.firstPageHeader": string;
+    /** First Page Footer */
+    "bandTag.firstPageFooter": string;
+    /** Even Page Header */
+    "bandTag.evenPageHeader": string;
+    /** Even Page Footer */
+    "bandTag.evenPageFooter": string;
+    /** Odd Page Header */
+    "bandTag.oddPageHeader": string;
+    /** Odd Page Footer */
+    "bandTag.oddPageFooter": string;
+    /** {band} -Section {section}- — a band's tag, `band` one of the above or Header / Footer, where the document has more than one section */
+    "bandTag.section": string;
+    /** Same as Previous — the tag at the right of a band its section shows from the section above */
+    "bandTag.sameAsPrevious": string;
 
     // The Table tab's dropdowns, whose buttons show only an icon
     /** Select Row */

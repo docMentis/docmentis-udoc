@@ -329,6 +329,8 @@ export const ko: EditMessages = {
     "contextMenu.openLink": "링크 열기",
     "contextMenu.copyLink": "링크 복사",
     "contextMenu.removeLink": "링크 제거",
+    "contextMenu.convertToEndnote": "미주로 변환",
+    "contextMenu.convertToFootnote": "각주로 변환",
 
     // Context menu over a table
     "table.row": "행",
@@ -470,6 +472,24 @@ export const ko: EditMessages = {
     "noteOptions.continuous": "계속",
     "noteOptions.restartEachSection": "구역마다 새로 매기기",
     "noteOptions.restartEachPage": "페이지마다 새로 매기기",
+    "noteOptions.endOfSection": "구역의 끝",
+    "noteOptions.endOfDocument": "문서의 끝",
+    "noteOptions.convertNotes": "메모 변환",
+    "noteOptions.convert": "변환",
+    "noteOptions.convertNone": "없음",
+    "noteOptions.footnotesToEndnotes": "모든 각주를 미주로",
+    "noteOptions.endnotesToFootnotes": "모든 미주를 각주로",
+    "noteOptions.swapNotes": "각주와 미주 바꾸기",
+
+    // The tags on a word document's header and footer, while the caret is in one
+    "bandTag.firstPageHeader": "첫 페이지 머리글",
+    "bandTag.firstPageFooter": "첫 페이지 바닥글",
+    "bandTag.evenPageHeader": "짝수 페이지 머리글",
+    "bandTag.evenPageFooter": "짝수 페이지 바닥글",
+    "bandTag.oddPageHeader": "홀수 페이지 머리글",
+    "bandTag.oddPageFooter": "홀수 페이지 바닥글",
+    "bandTag.section": "{band} -구역 {section}-",
+    "bandTag.sameAsPrevious": "이전과 같음",
 
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "행 선택",

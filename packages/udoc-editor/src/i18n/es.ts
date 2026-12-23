@@ -330,6 +330,8 @@ export const es: EditMessages = {
     "contextMenu.openLink": "Abrir vínculo",
     "contextMenu.copyLink": "Copiar vínculo",
     "contextMenu.removeLink": "Quitar vínculo",
+    "contextMenu.convertToEndnote": "Convertir en nota al final",
+    "contextMenu.convertToFootnote": "Convertir en nota al pie",
 
     // Context menu over a table
     "table.row": "Fila",
@@ -471,6 +473,24 @@ export const es: EditMessages = {
     "noteOptions.continuous": "Continua",
     "noteOptions.restartEachSection": "Reiniciar en cada sección",
     "noteOptions.restartEachPage": "Reiniciar en cada página",
+    "noteOptions.endOfSection": "Final de la sección",
+    "noteOptions.endOfDocument": "Final del documento",
+    "noteOptions.convertNotes": "Convertir notas",
+    "noteOptions.convert": "Convertir",
+    "noteOptions.convertNone": "Ninguna",
+    "noteOptions.footnotesToEndnotes": "Todas las notas al pie en notas al final",
+    "noteOptions.endnotesToFootnotes": "Todas las notas al final en notas al pie",
+    "noteOptions.swapNotes": "Intercambiar notas al pie y notas al final",
+
+    // The tags on a word document's header and footer, while the caret is in one
+    "bandTag.firstPageHeader": "Encabezado de primera página",
+    "bandTag.firstPageFooter": "Pie de página de primera página",
+    "bandTag.evenPageHeader": "Encabezado de página par",
+    "bandTag.evenPageFooter": "Pie de página de página par",
+    "bandTag.oddPageHeader": "Encabezado de página impar",
+    "bandTag.oddPageFooter": "Pie de página de página impar",
+    "bandTag.section": "{band} -Sección {section}-",
+    "bandTag.sameAsPrevious": "Igual que el anterior",
 
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Seleccionar fila",

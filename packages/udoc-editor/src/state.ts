@@ -4,6 +4,8 @@ import type {
     FontFamilySummary,
     PaintLine,
     ParagraphStyleSummary,
+    TextNoteId,
+    TextNoteKind,
     UDocSelection,
     UDocSelectionProperties,
 } from "@docmentis/udoc-wasm";
@@ -118,6 +120,11 @@ export interface EditState {
      *  none of its own: Link to Previous on. Null with the caret elsewhere. */
     headerFooter: { band: "header" | "footer"; linked: boolean } | null;
 
+    /** The footnote or endnote a word document's caret is in — what a
+     *  right-click's Convert to Endnote or Convert to Footnote converts. Null
+     *  with the caret elsewhere. */
+    note: { kind: TextNoteKind; note: TextNoteId } | null;
+
     /**
      * The selection a word document's caret last held in its body, which
      * closing a header or a footer sets back, as Word returns to where the
@@ -177,6 +184,7 @@ export const INITIAL_EDIT_STATE: EditState = {
     selectionLine: null,
     selectionProperties: null,
     headerFooter: null,
+    note: null,
     bodySelection: null,
     pageTakesMarkup: false,
     cropping: null,

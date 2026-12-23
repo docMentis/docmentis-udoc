@@ -329,6 +329,8 @@ export const ja: EditMessages = {
     "contextMenu.openLink": "リンクを開く",
     "contextMenu.copyLink": "リンクのコピー",
     "contextMenu.removeLink": "リンクの削除",
+    "contextMenu.convertToEndnote": "文末脚注に変換",
+    "contextMenu.convertToFootnote": "脚注に変換",
 
     // Context menu over a table
     "table.row": "行",
@@ -470,6 +472,24 @@ export const ja: EditMessages = {
     "noteOptions.continuous": "連続",
     "noteOptions.restartEachSection": "セクションごとに振り直し",
     "noteOptions.restartEachPage": "ページごとに振り直し",
+    "noteOptions.endOfSection": "セクションの最後",
+    "noteOptions.endOfDocument": "文書の最後",
+    "noteOptions.convertNotes": "注の変換",
+    "noteOptions.convert": "変換",
+    "noteOptions.convertNone": "なし",
+    "noteOptions.footnotesToEndnotes": "すべての脚注を文末脚注に",
+    "noteOptions.endnotesToFootnotes": "すべての文末脚注を脚注に",
+    "noteOptions.swapNotes": "脚注と文末脚注を入れ替える",
+
+    // The tags on a word document's header and footer, while the caret is in one
+    "bandTag.firstPageHeader": "1 ページ目のヘッダー",
+    "bandTag.firstPageFooter": "1 ページ目のフッター",
+    "bandTag.evenPageHeader": "偶数ページのヘッダー",
+    "bandTag.evenPageFooter": "偶数ページのフッター",
+    "bandTag.oddPageHeader": "奇数ページのヘッダー",
+    "bandTag.oddPageFooter": "奇数ページのフッター",
+    "bandTag.section": "{band} -セクション {section}-",
+    "bandTag.sameAsPrevious": "前と同じ",
 
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "行の選択",

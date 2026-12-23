@@ -55,8 +55,10 @@ import type {
     SearchOptions,
     SectionEndnoteProperties,
     SectionFootnoteProperties,
+    SectionHeaderFooterKind,
     SectionPageMargins,
     SectionPageSize,
+    SectionProperties,
     SectionStart,
     SessionConfig,
     ShapeBinding,
@@ -74,6 +76,7 @@ import type {
     TextCharacterProperties,
     TextCharacterPropertyKey,
     TextHyperlink,
+    TextNoteRef,
     TextParagraphProperties,
     TextSimpleFieldKind,
     TextParagraphPropertyKey,
@@ -1353,6 +1356,57 @@ export interface FooterBoxRequest {
 
 /** A {@link FooterBoxRequest}'s answer. */
 export type FooterBoxReply = PageRect | null;
+
+/**
+ * Read the section whose header and footer page `page` of `plane` paints, and
+ * the slot it takes there — what the editor names a band by while a caret
+ * edits a header or footer. A pure read; null for a page not composed and
+ * outside a word document.
+ */
+export interface PageSlotRequest {
+    type: "pageSlot";
+    plane: number;
+    page: number;
+}
+
+/** A {@link PageSlotRequest}'s answer. */
+export type PageSlotReply = [number, SectionHeaderFooterKind] | null;
+
+/**
+ * Read how many sections a word document's body holds. A pure read; 0 outside
+ * a word document.
+ */
+export interface SectionCountRequest {
+    type: "sectionCount";
+}
+
+/** A {@link SectionCountRequest}'s answer. */
+export type SectionCountReply = number;
+
+/**
+ * Read the properties of section `section` of a word document's body: its
+ * page setup, and the headers and footers it names of its own. A pure read;
+ * null past its last section and outside a word document.
+ */
+export interface SectionPropertiesRequest {
+    type: "sectionProperties";
+    section: number;
+}
+
+/** A {@link SectionPropertiesRequest}'s answer. */
+export type SectionPropertiesReply = SectionProperties | null;
+
+/**
+ * Read the note references in a word document's body, its tables' cells'
+ * with them, in reading order: each one's kind and the note it names, what
+ * the editor converts notes by. A pure read; none outside a word document.
+ */
+export interface NoteRefsRequest {
+    type: "noteRefs";
+}
+
+/** A {@link NoteRefsRequest}'s answer. */
+export type NoteRefsReply = TextNoteRef[];
 
 /**
  * Read the ids of the records of the tracked changes the selection touches —
@@ -3142,6 +3196,10 @@ export type WorkerRequest =
     | BodyBoxRequest
     | HeaderBoxRequest
     | FooterBoxRequest
+    | PageSlotRequest
+    | SectionCountRequest
+    | SectionPropertiesRequest
+    | NoteRefsRequest
     | SelectionRevisionIdsRequest
     | SearchRequest
     | SetPageSubsetRequest
@@ -3452,6 +3510,11 @@ export interface HistoryReport {
     type: "history";
     canUndo: boolean;
     canRedo: boolean;
+    /** A select made the step, which the host sent as no edit: a press into a
+     *  deck's notes not written yet, a double-click in a word document's
+     *  margin showing no header or footer. The host hears of the change here,
+     *  as it does of an edit as it sends it. */
+    bySelect?: boolean;
 }
 
 /**

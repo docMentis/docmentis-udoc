@@ -329,6 +329,8 @@ export const ar: EditMessages = {
     "contextMenu.openLink": "فتح الارتباط",
     "contextMenu.copyLink": "نسخ الارتباط",
     "contextMenu.removeLink": "إزالة الارتباط",
+    "contextMenu.convertToEndnote": "تحويل إلى تعليق ختامي",
+    "contextMenu.convertToFootnote": "تحويل إلى حاشية سفلية",
 
     // Context menu over a table
     "table.row": "صف",
@@ -470,6 +472,24 @@ export const ar: EditMessages = {
     "noteOptions.continuous": "مستمر",
     "noteOptions.restartEachSection": "إعادة البدء في كل مقطع",
     "noteOptions.restartEachPage": "إعادة البدء في كل صفحة",
+    "noteOptions.endOfSection": "نهاية المقطع",
+    "noteOptions.endOfDocument": "نهاية المستند",
+    "noteOptions.convertNotes": "تحويل الملاحظات",
+    "noteOptions.convert": "تحويل",
+    "noteOptions.convertNone": "بلا",
+    "noteOptions.footnotesToEndnotes": "كافة الحواشي السفلية إلى تعليقات ختامية",
+    "noteOptions.endnotesToFootnotes": "كافة التعليقات الختامية إلى حواشٍ سفلية",
+    "noteOptions.swapNotes": "تبديل الحواشي السفلية والتعليقات الختامية",
+
+    // The tags on a word document's header and footer, while the caret is in one
+    "bandTag.firstPageHeader": "رأس الصفحة الأولى",
+    "bandTag.firstPageFooter": "تذييل الصفحة الأولى",
+    "bandTag.evenPageHeader": "رأس الصفحة الزوجية",
+    "bandTag.evenPageFooter": "تذييل الصفحة الزوجية",
+    "bandTag.oddPageHeader": "رأس الصفحة الفردية",
+    "bandTag.oddPageFooter": "تذييل الصفحة الفردية",
+    "bandTag.section": "{band} -المقطع {section}-",
+    "bandTag.sameAsPrevious": "مثل السابق",
 
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "تحديد الصف",

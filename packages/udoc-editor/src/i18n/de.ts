@@ -330,6 +330,8 @@ export const de: EditMessages = {
     "contextMenu.openLink": "Link öffnen",
     "contextMenu.copyLink": "Link kopieren",
     "contextMenu.removeLink": "Link entfernen",
+    "contextMenu.convertToEndnote": "In Endnote umwandeln",
+    "contextMenu.convertToFootnote": "In Fußnote umwandeln",
 
     // Context menu over a table
     "table.row": "Zeile",
@@ -471,6 +473,24 @@ export const de: EditMessages = {
     "noteOptions.continuous": "Fortlaufend",
     "noteOptions.restartEachSection": "Jeden Abschnitt neu beginnen",
     "noteOptions.restartEachPage": "Jede Seite neu beginnen",
+    "noteOptions.endOfSection": "Ende des Abschnitts",
+    "noteOptions.endOfDocument": "Ende des Dokuments",
+    "noteOptions.convertNotes": "Notizen konvertieren",
+    "noteOptions.convert": "Konvertieren",
+    "noteOptions.convertNone": "Keine",
+    "noteOptions.footnotesToEndnotes": "Alle Fußnoten in Endnoten",
+    "noteOptions.endnotesToFootnotes": "Alle Endnoten in Fußnoten",
+    "noteOptions.swapNotes": "Fuß- und Endnoten tauschen",
+
+    // The tags on a word document's header and footer, while the caret is in one
+    "bandTag.firstPageHeader": "Erste-Seite-Kopfzeile",
+    "bandTag.firstPageFooter": "Erste-Seite-Fußzeile",
+    "bandTag.evenPageHeader": "Gerade Kopfzeile",
+    "bandTag.evenPageFooter": "Gerade Fußzeile",
+    "bandTag.oddPageHeader": "Ungerade Kopfzeile",
+    "bandTag.oddPageFooter": "Ungerade Fußzeile",
+    "bandTag.section": "{band} -Abschnitt {section}-",
+    "bandTag.sameAsPrevious": "Wie vorherige",
 
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Zeile auswählen",

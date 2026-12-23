@@ -1,9 +1,10 @@
 // The Footnote and Endnote dialog, opened from a word document's Text tab: how
 // the notes of the section the caret is in stand and number, as Word's
-// Footnote and Endnote dialog has it — where its footnotes stand, and each
-// kind's number format, the number it starts at and whether it starts again
-// each section. A modal — backdrop + centered dialog — on the page-settings
-// dialog's styles.
+// Footnote and Endnote dialog has it — where its footnotes stand, where the
+// document's endnotes do, and each kind's number format, the number it starts
+// at and whether it starts again each section, or a footnote each page — and
+// Word's Convert Notes, which notes to make again as the other kind. A modal —
+// backdrop + centered dialog — on the page-settings dialog's styles.
 //
 // Storeless and imperative: mounted once and reused. `open(seed, onApply)`
 // seeds it with the section's values, and OK hands back the values, which the
@@ -12,7 +13,13 @@
 import type { SectionNoteNumberRestart, TextNumberFormat } from "@docmentis/udoc-wasm";
 import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n, MessageKey } from "../i18n/index.js";
-import type { FootnoteLocation, NoteNumberingValues, NoteOptionsValues } from "../note-options-edits.js";
+import type {
+    EndnoteLocation,
+    FootnoteLocation,
+    NoteConversion,
+    NoteNumberingValues,
+    NoteOptionsValues,
+} from "../note-options-edits.js";
 
 /** The number formats the dialog offers, each by the numbers it paints, in
  *  the order Word's Number format lists them. */
@@ -93,8 +100,9 @@ function choose(el: HTMLSelectElement, extra: HTMLOptionElement, value: string, 
     el.value = value;
 }
 
-/** A kind of note's number format, start and restart fields. */
-function numberingFields(i18n: I18n) {
+/** A kind of note's number format, start and restart fields, its restart
+ *  offering each page where `eachPage`, as Word's does a footnote's. */
+function numberingFields(i18n: I18n, eachPage: boolean) {
     const format = select(FORMATS);
     const formatExtra = option("", "");
     const start = document.createElement("input");
@@ -105,6 +113,7 @@ function numberingFields(i18n: I18n) {
     const restarts: readonly (readonly [SectionNoteNumberRestart, MessageKey])[] = [
         ["continuous", "noteOptions.continuous"],
         ["eachSection", "noteOptions.restartEachSection"],
+        ...(eachPage ? [["eachPage", "noteOptions.restartEachPage"] as const] : []),
     ];
     const restart = select(restarts.map(([value, label]) => [value, i18n.t(label)] as const));
     const restartExtra = option("", "");
@@ -116,7 +125,7 @@ function numberingFields(i18n: I18n) {
         ],
         start,
         /** Show `values`. A section's own format or restart the dialog doesn't
-         *  offer — each page's restart, which the pages don't lay out — is
+         *  offer — an endnote's each page, which Word doesn't offer — is
          *  offered while it's the section's, so it stays unless changed. */
         set(values: NoteNumberingValues): void {
             choose(format, formatExtra, formatValue(values.numberFormat), formatSample(values.numberFormat));
@@ -179,14 +188,29 @@ export function createNoteOptionsModal(i18n: I18n) {
         ["beneathText", "noteOptions.belowText"],
     ];
     const location = select(locations.map(([value, label]) => [value, i18n.t(label)] as const));
-    const footnotes = numberingFields(i18n);
-    const endnotes = numberingFields(i18n);
+    const endnoteLocations: readonly (readonly [EndnoteLocation, MessageKey])[] = [
+        ["sectionEnd", "noteOptions.endOfSection"],
+        ["documentEnd", "noteOptions.endOfDocument"],
+    ];
+    const endnoteLocation = select(endnoteLocations.map(([value, label]) => [value, i18n.t(label)] as const));
+    const footnotes = numberingFields(i18n, true);
+    const endnotes = numberingFields(i18n, false);
+    const conversions: readonly (readonly [NoteConversion, MessageKey])[] = [
+        ["none", "noteOptions.convertNone"],
+        ["footnotesToEndnotes", "noteOptions.footnotesToEndnotes"],
+        ["endnotesToFootnotes", "noteOptions.endnotesToFootnotes"],
+        ["swap", "noteOptions.swapNotes"],
+    ];
+    const convert = select(conversions.map(([value, label]) => [value, i18n.t(label)] as const));
     body.append(
         groupHeading(i18n.t("noteOptions.footnotes")),
         row(i18n.t("noteOptions.location"), location),
         ...footnotes.rows,
         groupHeading(i18n.t("noteOptions.endnotes")),
+        row(i18n.t("noteOptions.location"), endnoteLocation),
         ...endnotes.rows,
+        groupHeading(i18n.t("noteOptions.convertNotes")),
+        row(i18n.t("noteOptions.convert"), convert),
     );
 
     // --- footer ---
@@ -238,8 +262,10 @@ export function createNoteOptionsModal(i18n: I18n) {
         }
         return {
             footnoteLocation: location.value as FootnoteLocation,
+            endnoteLocation: endnoteLocation.value as EndnoteLocation,
             footnotes: footnoteValues,
             endnotes: endnoteValues,
+            convert: convert.value as NoteConversion,
         };
     }
 
@@ -258,6 +284,8 @@ export function createNoteOptionsModal(i18n: I18n) {
     function open(seed: NoteOptionsValues, apply: (values: NoteOptionsValues) => void): void {
         onApply = apply;
         location.value = seed.footnoteLocation;
+        endnoteLocation.value = seed.endnoteLocation;
+        convert.value = seed.convert;
         footnotes.set(seed.footnotes);
         endnotes.set(seed.endnotes);
         isOpen = true;

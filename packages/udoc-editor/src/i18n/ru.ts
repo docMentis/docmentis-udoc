@@ -329,6 +329,8 @@ export const ru: EditMessages = {
     "contextMenu.openLink": "Открыть ссылку",
     "contextMenu.copyLink": "Копировать ссылку",
     "contextMenu.removeLink": "Удалить ссылку",
+    "contextMenu.convertToEndnote": "Преобразовать в концевую сноску",
+    "contextMenu.convertToFootnote": "Преобразовать в обычную сноску",
 
     // Context menu over a table
     "table.row": "Строка",
@@ -470,6 +472,24 @@ export const ru: EditMessages = {
     "noteOptions.continuous": "Продолжить",
     "noteOptions.restartEachSection": "В каждом разделе",
     "noteOptions.restartEachPage": "На каждой странице",
+    "noteOptions.endOfSection": "В конце раздела",
+    "noteOptions.endOfDocument": "В конце документа",
+    "noteOptions.convertNotes": "Преобразование сносок",
+    "noteOptions.convert": "Преобразовать",
+    "noteOptions.convertNone": "Нет",
+    "noteOptions.footnotesToEndnotes": "Все обычные сноски в концевые",
+    "noteOptions.endnotesToFootnotes": "Все концевые сноски в обычные",
+    "noteOptions.swapNotes": "Поменять обычные и концевые сноски",
+
+    // The tags on a word document's header and footer, while the caret is in one
+    "bandTag.firstPageHeader": "Верхний колонтитул первой страницы",
+    "bandTag.firstPageFooter": "Нижний колонтитул первой страницы",
+    "bandTag.evenPageHeader": "Верхний колонтитул четной страницы",
+    "bandTag.evenPageFooter": "Нижний колонтитул четной страницы",
+    "bandTag.oddPageHeader": "Верхний колонтитул нечетной страницы",
+    "bandTag.oddPageFooter": "Нижний колонтитул нечетной страницы",
+    "bandTag.section": "{band} -Раздел {section}-",
+    "bandTag.sameAsPrevious": "Как в предыдущем",
 
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Выделить строку",

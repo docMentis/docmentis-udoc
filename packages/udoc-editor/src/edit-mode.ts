@@ -83,6 +83,7 @@ import type { CellAlignment } from "./cell-alignment.js";
 import { mountPageSetup, pageSetupCommand } from "./page-setup.js";
 import type { PageSetup } from "./page-setup.js";
 import { mountNoteOptions, noteOptionsCommand } from "./note-options.js";
+import { noteCaret } from "./note-options-edits.js";
 import type { NoteOptions } from "./note-options.js";
 import { mountParagraph } from "./paragraph.js";
 import type { Paragraph } from "./paragraph.js";
@@ -227,6 +228,7 @@ function mountDocumentState(host: EditHost): () => void {
                 selectionLine: selectionLine(state.properties),
                 selectionProperties: state.properties,
                 ...headerFooterState(state.selection, state.properties),
+                note: noteCaret(state.selection),
             }),
         ),
     ];

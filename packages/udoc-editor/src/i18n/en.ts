@@ -330,6 +330,8 @@ export const en: EditMessages = {
     "contextMenu.openLink": "Open Link",
     "contextMenu.copyLink": "Copy Link",
     "contextMenu.removeLink": "Remove Link",
+    "contextMenu.convertToEndnote": "Convert to Endnote",
+    "contextMenu.convertToFootnote": "Convert to Footnote",
 
     // Context menu over a table
     "table.row": "Row",
@@ -471,6 +473,24 @@ export const en: EditMessages = {
     "noteOptions.continuous": "Continuous",
     "noteOptions.restartEachSection": "Restart each section",
     "noteOptions.restartEachPage": "Restart each page",
+    "noteOptions.endOfSection": "End of section",
+    "noteOptions.endOfDocument": "End of document",
+    "noteOptions.convertNotes": "Convert Notes",
+    "noteOptions.convert": "Convert",
+    "noteOptions.convertNone": "None",
+    "noteOptions.footnotesToEndnotes": "All footnotes to endnotes",
+    "noteOptions.endnotesToFootnotes": "All endnotes to footnotes",
+    "noteOptions.swapNotes": "Swap footnotes and endnotes",
+
+    // The tags on a word document's header and footer, while the caret is in one
+    "bandTag.firstPageHeader": "First Page Header",
+    "bandTag.firstPageFooter": "First Page Footer",
+    "bandTag.evenPageHeader": "Even Page Header",
+    "bandTag.evenPageFooter": "Even Page Footer",
+    "bandTag.oddPageHeader": "Odd Page Header",
+    "bandTag.oddPageFooter": "Odd Page Footer",
+    "bandTag.section": "{band} -Section {section}-",
+    "bandTag.sameAsPrevious": "Same as Previous",
 
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Select Row",

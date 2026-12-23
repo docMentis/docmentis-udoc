@@ -65,8 +65,10 @@ listed once, by package. Its major and minor version are those of the
   double-click in the body leaves it, at the click; Escape, and Close Header
   and Footer on the Text tab while the caret is in one, return the caret to
   where it was in the body. While the caret is in a header or footer, the
-  body shows dimmed, and a line tagged Header or Footer marks each page's
-  header and footer, as in Word. The rulers then measure the header or
+  body shows dimmed, and a line marks each page's header and footer, tagged
+  as Word tags it: Header, First Page Header, Even Page Footer and so on,
+  with the section's number where the document has more than one, and Same
+  as Previous where a section shows the one above's. The rulers then measure the header or
   footer: its paragraph's indents and tab stops, and down from its edge at
   the page's edge to the body's, dragging the first moving the header or
   footer and the second resizing the body.
@@ -91,8 +93,14 @@ listed once, by package. Its major and minor version are those of the
   a copy of its note.
 - A Footnote and Endnote dialog after them sets how the caret's section's notes
   stand and number, as Word's does: footnotes at the page's foot or under its
-  text, and each kind's number format, the number it starts at, and whether it
-  starts again each section. It's one undo step.
+  text, endnotes at the end of each section or of the document, and each
+  kind's number format, the number it starts at, and whether it starts again
+  each section, or for footnotes each page. Its Convert makes every footnote
+  an endnote, every endnote a footnote, or swaps them, as Word's Convert Notes
+  does. Each is one undo step.
+- A right-click in a Word document's footnote offers Convert to Endnote, and in
+  an endnote Convert to Footnote, as Word's does: that note alone becomes the
+  other kind, and the caret goes on in it.
 
 #### Changed
 

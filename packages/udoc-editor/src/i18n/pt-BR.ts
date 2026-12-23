@@ -330,6 +330,8 @@ export const ptBR: EditMessages = {
     "contextMenu.openLink": "Abrir Link",
     "contextMenu.copyLink": "Copiar Link",
     "contextMenu.removeLink": "Remover Link",
+    "contextMenu.convertToEndnote": "Converter em Nota de Fim",
+    "contextMenu.convertToFootnote": "Converter em Nota de Rodapé",
 
     // Context menu over a table
     "table.row": "Linha",
@@ -471,6 +473,24 @@ export const ptBR: EditMessages = {
     "noteOptions.continuous": "Contínua",
     "noteOptions.restartEachSection": "Reiniciar a cada seção",
     "noteOptions.restartEachPage": "Reiniciar a cada página",
+    "noteOptions.endOfSection": "Fim da seção",
+    "noteOptions.endOfDocument": "Fim do documento",
+    "noteOptions.convertNotes": "Converter Notas",
+    "noteOptions.convert": "Converter",
+    "noteOptions.convertNone": "Nenhuma",
+    "noteOptions.footnotesToEndnotes": "Todas as notas de rodapé em notas de fim",
+    "noteOptions.endnotesToFootnotes": "Todas as notas de fim em notas de rodapé",
+    "noteOptions.swapNotes": "Trocar notas de rodapé e notas de fim",
+
+    // The tags on a word document's header and footer, while the caret is in one
+    "bandTag.firstPageHeader": "Cabeçalho da Primeira Página",
+    "bandTag.firstPageFooter": "Rodapé da Primeira Página",
+    "bandTag.evenPageHeader": "Cabeçalho de Página Par",
+    "bandTag.evenPageFooter": "Rodapé de Página Par",
+    "bandTag.oddPageHeader": "Cabeçalho de Página Ímpar",
+    "bandTag.oddPageFooter": "Rodapé de Página Ímpar",
+    "bandTag.section": "{band} -Seção {section}-",
+    "bandTag.sameAsPrevious": "Mesmo que o Anterior",
 
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Selecionar Linha",

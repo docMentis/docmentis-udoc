@@ -9,6 +9,7 @@ import type { ClipboardOp } from "./context-menu.js";
 import type { CropAspect } from "./crop-box.js";
 import { insertBreak, insertSectionBreak } from "./insert.js";
 import { copyLink, openLink, removeLink } from "./link.js";
+import { convertNote } from "./note-options.js";
 import { settleRevisions } from "./review.js";
 import type { RevisionScope } from "./review.js";
 import { editState, updateEditState } from "./state.js";
@@ -30,7 +31,7 @@ import type { EditTools } from "./tools.js";
  * `editEquation` the Equation dialog on the equation selected, `editLink`
  * the Link dialog, and `formatParagraph` the Paragraph dialog on the
  * paragraphs the selection touches; `openLink`, `copyLink` and `removeLink` act on the link the
- * selection is in.
+ * selection is in, and `convertNote` on the footnote or endnote the caret is in.
  * `cellAlignAcross` / `cellAlignDown` are the Cell tab's Alignment rows and
  * `cellTurn` its Orientation rows, which read the active cell when run, as a
  * second press of one of Excel's buttons takes it back; `formatCellAlignment`
@@ -71,6 +72,7 @@ export type EditMenuAction =
     | { kind: "openLink" }
     | { kind: "copyLink" }
     | { kind: "removeLink" }
+    | { kind: "convertNote" }
     | { kind: "cellAlignAcross"; across: CellAcross }
     | { kind: "cellAlignDown"; down: CellDown }
     | { kind: "cellTurn"; rotation: number }
@@ -189,6 +191,9 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             break;
         case "removeLink":
             void removeLink(host);
+            break;
+        case "convertNote":
+            void convertNote(host);
             break;
         case "insertBreak":
             void insertBreak(host, action.breakKind);

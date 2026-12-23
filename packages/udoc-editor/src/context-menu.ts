@@ -15,6 +15,7 @@ import type { EnabledWhen, MenuItem } from "@docmentis/udoc-ui/internal";
 import { cutDeletes } from "./clipboard.js";
 import { whenEquationSelected } from "./equation.js";
 import { whenInLink, whenLinkCopies, whenLinkOpens, whenNotInLink } from "./link.js";
+import { whenInEndnote, whenInFootnote } from "./note-options.js";
 import type { MessageKey } from "./i18n/index.js";
 import {
     ICON_CUT,
@@ -31,6 +32,7 @@ import {
     ICON_OPEN_LINK,
     ICON_PASTE,
     ICON_REMOVE_LINK,
+    ICON_SUPERSCRIPT,
     ICON_TABLE_PROPERTIES,
     ICON_UNMERGE_CELLS,
 } from "./icons.js";
@@ -79,7 +81,9 @@ const whenCuts: EnabledWhen = (c) =>
  * Link, as Word's menu does; in a link, Edit
  * Link, Open Link, Copy Link and Remove Link in its place, as Google Docs'
  * does. A right-click on text off the range selected has placed the caret
- * where it landed, so these act on the link clicked.
+ * where it landed, so these act on the link clicked. In a footnote, Convert to
+ * Endnote, and in an endnote Convert to Footnote, as Word's menu on a note
+ * does.
  *
  * Paste pastes the object, not merely its text: the copy path carries the
  * fragment in a `text/html` envelope precisely so this row's async clipboard read
@@ -160,6 +164,22 @@ export const CONTEXT_MENU: readonly MenuItem<MessageKey>[] = [
         icon: ICON_EQUATION,
         enabledWhen: whenEquationSelected,
         shownWhen: whenEquationSelected,
+        separatorBefore: true,
+    },
+    {
+        action: editAction({ kind: "convertNote" }),
+        label: "contextMenu.convertToEndnote",
+        icon: ICON_SUPERSCRIPT,
+        enabledWhen: whenInFootnote,
+        shownWhen: whenInFootnote,
+        separatorBefore: true,
+    },
+    {
+        action: editAction({ kind: "convertNote" }),
+        label: "contextMenu.convertToFootnote",
+        icon: ICON_SUPERSCRIPT,
+        enabledWhen: whenInEndnote,
+        shownWhen: whenInEndnote,
         separatorBefore: true,
     },
 ];
