@@ -6,6 +6,20 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### All packages
+
+#### Fixed
+
+- In a Word document, the footnotes of the sections sharing a page stand
+  together under one line, and the text of each section ends above them, as in
+  Word. Where a section went on under another on its page, its text printed over
+  the footnotes.
+- A Word document's footnote longer than a page runs on over as many pages as it
+  takes. All but its first page went onto the next as one block, most of it off
+  the top of the page, unseen.
+- A Word document's text in columns with a footnote, above a section going on on
+  the same page, no longer loses the rest of the document.
+
 ### udoc-viewer and udoc-editor
 
 #### Added
