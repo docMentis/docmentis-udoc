@@ -84,6 +84,10 @@ listed once, by package. Its major and minor version are those of the
   part. It's one undo step, and Track Changes records the reference. Deleting
   a reference takes its note out of the saved file; pasting a copied one pastes
   a copy of its note.
+- A Footnote and Endnote dialog after them sets how the caret's section's notes
+  stand and number, as Word's does: footnotes at the page's foot or under its
+  text, and each kind's number format, the number it starts at, and whether it
+  starts again each section. It's one undo step.
 
 #### Changed
 

@@ -458,6 +458,19 @@ export const zhCN: EditMessages = {
     "pageSetup.headerFromEdge": "页眉距边界",
     "pageSetup.footerFromEdge": "页脚距边界",
 
+    "noteOptions.title": "脚注和尾注",
+    "noteOptions.footnotes": "脚注",
+    "noteOptions.endnotes": "尾注",
+    "noteOptions.location": "位置",
+    "noteOptions.bottomOfPage": "页面底端",
+    "noteOptions.belowText": "文字下方",
+    "noteOptions.numberFormat": "编号格式",
+    "noteOptions.startAt": "起始编号",
+    "noteOptions.numbering": "编号",
+    "noteOptions.continuous": "连续",
+    "noteOptions.restartEachSection": "每节重新编号",
+    "noteOptions.restartEachPage": "每页重新编号",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "选择行",
     "table.selectColumn": "选择列",

@@ -53,6 +53,8 @@ import type {
     SearchMatchLocation,
     SearchQuad,
     SearchOptions,
+    SectionEndnoteProperties,
+    SectionFootnoteProperties,
     SectionPageMargins,
     SectionPageSize,
     SectionStart,
@@ -2129,8 +2131,9 @@ export type SelectionEdit =
       }
     /** Word: patch the page setup of the section the caret is in — Page
      *  Setup's paper, margins with the header and footer offsets, where the
-     *  section starts and its own first page: the facets given set whole, the
-     *  rest as they stand. */
+     *  section starts and its own first page, and the Footnote and Endnote
+     *  dialog's settings of its notes: the facets given set whole, the rest as
+     *  they stand. */
     | {
           family: "section";
           kind: "patchSectionProperties";
@@ -2138,6 +2141,8 @@ export type SelectionEdit =
           pageMargins?: SectionPageMargins;
           start?: SectionStart;
           titlePage?: boolean;
+          footnoteProperties?: SectionFootnoteProperties;
+          endnoteProperties?: SectionEndnoteProperties;
       }
     /** Word: link the section of the header or footer the caret is in to the
      *  previous section's, dropping its own (`linked`), or give it its own

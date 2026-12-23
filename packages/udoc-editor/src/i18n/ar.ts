@@ -458,6 +458,19 @@ export const ar: EditMessages = {
     "pageSetup.headerFromEdge": "الرأس من الحافة",
     "pageSetup.footerFromEdge": "التذييل من الحافة",
 
+    "noteOptions.title": "الحاشية السفلية والتعليق الختامي",
+    "noteOptions.footnotes": "الحواشي السفلية",
+    "noteOptions.endnotes": "التعليقات الختامية",
+    "noteOptions.location": "الموقع",
+    "noteOptions.bottomOfPage": "أسفل الصفحة",
+    "noteOptions.belowText": "أسفل النص",
+    "noteOptions.numberFormat": "تنسيق الأرقام",
+    "noteOptions.startAt": "البدء عند",
+    "noteOptions.numbering": "الترقيم",
+    "noteOptions.continuous": "مستمر",
+    "noteOptions.restartEachSection": "إعادة البدء في كل مقطع",
+    "noteOptions.restartEachPage": "إعادة البدء في كل صفحة",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "تحديد الصف",
     "table.selectColumn": "تحديد العمود",

@@ -458,6 +458,19 @@ export const ko: EditMessages = {
     "pageSetup.headerFromEdge": "머리글 가장자리로부터",
     "pageSetup.footerFromEdge": "바닥글 가장자리로부터",
 
+    "noteOptions.title": "각주 및 미주",
+    "noteOptions.footnotes": "각주",
+    "noteOptions.endnotes": "미주",
+    "noteOptions.location": "위치",
+    "noteOptions.bottomOfPage": "페이지 아래쪽",
+    "noteOptions.belowText": "텍스트 아래",
+    "noteOptions.numberFormat": "번호 서식",
+    "noteOptions.startAt": "시작 번호",
+    "noteOptions.numbering": "번호 매기기",
+    "noteOptions.continuous": "계속",
+    "noteOptions.restartEachSection": "구역마다 새로 매기기",
+    "noteOptions.restartEachPage": "페이지마다 새로 매기기",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "행 선택",
     "table.selectColumn": "열 선택",

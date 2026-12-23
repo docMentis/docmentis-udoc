@@ -874,6 +874,32 @@ export interface Messages extends UIMessages {
     /** Footer from edge */
     "pageSetup.footerFromEdge": string;
 
+    // The Footnote and Endnote dialog, the caret's section's notes
+    /** Footnote and Endnote */
+    "noteOptions.title": string;
+    /** Footnotes */
+    "noteOptions.footnotes": string;
+    /** Endnotes */
+    "noteOptions.endnotes": string;
+    /** Location */
+    "noteOptions.location": string;
+    /** Bottom of page */
+    "noteOptions.bottomOfPage": string;
+    /** Below text */
+    "noteOptions.belowText": string;
+    /** Number format */
+    "noteOptions.numberFormat": string;
+    /** Start at */
+    "noteOptions.startAt": string;
+    /** Numbering */
+    "noteOptions.numbering": string;
+    /** Continuous */
+    "noteOptions.continuous": string;
+    /** Restart each section */
+    "noteOptions.restartEachSection": string;
+    /** Restart each page */
+    "noteOptions.restartEachPage": string;
+
     // The Table tab's dropdowns, whose buttons show only an icon
     /** Select Row */
     "table.selectRow": string;

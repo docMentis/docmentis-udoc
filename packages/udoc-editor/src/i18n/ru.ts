@@ -458,6 +458,19 @@ export const ru: EditMessages = {
     "pageSetup.headerFromEdge": "Верхний колонтитул от края",
     "pageSetup.footerFromEdge": "Нижний колонтитул от края",
 
+    "noteOptions.title": "Сноски и концевые сноски",
+    "noteOptions.footnotes": "Сноски",
+    "noteOptions.endnotes": "Концевые сноски",
+    "noteOptions.location": "Положение",
+    "noteOptions.bottomOfPage": "Внизу страницы",
+    "noteOptions.belowText": "Под текстом",
+    "noteOptions.numberFormat": "Формат номера",
+    "noteOptions.startAt": "Начать с",
+    "noteOptions.numbering": "Нумерация",
+    "noteOptions.continuous": "Продолжить",
+    "noteOptions.restartEachSection": "В каждом разделе",
+    "noteOptions.restartEachPage": "На каждой странице",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Выделить строку",
     "table.selectColumn": "Выделить столбец",

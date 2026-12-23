@@ -459,6 +459,19 @@ export const en: EditMessages = {
     "pageSetup.headerFromEdge": "Header from edge",
     "pageSetup.footerFromEdge": "Footer from edge",
 
+    "noteOptions.title": "Footnote and Endnote",
+    "noteOptions.footnotes": "Footnotes",
+    "noteOptions.endnotes": "Endnotes",
+    "noteOptions.location": "Location",
+    "noteOptions.bottomOfPage": "Bottom of page",
+    "noteOptions.belowText": "Below text",
+    "noteOptions.numberFormat": "Number format",
+    "noteOptions.startAt": "Start at",
+    "noteOptions.numbering": "Numbering",
+    "noteOptions.continuous": "Continuous",
+    "noteOptions.restartEachSection": "Restart each section",
+    "noteOptions.restartEachPage": "Restart each page",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Select Row",
     "table.selectColumn": "Select Column",

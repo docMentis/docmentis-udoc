@@ -81,6 +81,8 @@ import { mountCellAlignment } from "./cell-alignment.js";
 import type { CellAlignment } from "./cell-alignment.js";
 import { mountPageSetup, pageSetupCommand } from "./page-setup.js";
 import type { PageSetup } from "./page-setup.js";
+import { mountNoteOptions, noteOptionsCommand } from "./note-options.js";
+import type { NoteOptions } from "./note-options.js";
 import { mountParagraph } from "./paragraph.js";
 import type { Paragraph } from "./paragraph.js";
 import { editTabs } from "./tabs.js";
@@ -300,6 +302,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
     let cellAlignment: CellAlignment | null = null;
     let paragraph: Paragraph | null = null;
     let pageSetup: PageSetup | null = null;
+    let noteOptions: NoteOptions | null = null;
     let pageResize: PageResize | null = null;
     let automationGenerate: AutomationGenerate | null = null;
     let bindingPlaces: BindingPlaces | null = null;
@@ -689,6 +692,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             pageSetup: pageSetupCommand(() => pageSetup?.open()),
             ...headerFooterCommands(() => host),
             ...noteCommands(() => host),
+            noteOptions: noteOptionsCommand(() => noteOptions?.open()),
             ...pageCommands(
                 () => host,
                 () => pageResize?.open(),
@@ -772,6 +776,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             cellAlignment = mountCellAlignment(mounted, i18n);
             paragraph = mountParagraph(mounted, i18n);
             pageSetup = mountPageSetup(mounted, i18n);
+            noteOptions = mountNoteOptions(mounted, i18n);
             pageResize = mountPageResize(mounted, i18n);
             automationGenerate = mountGenerate(mounted, i18n, options, wrapper);
             bindingPlacePopover = createBindingPlacePopover(i18n);
@@ -804,6 +809,8 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
                 paragraph = null;
                 pageSetup?.destroy();
                 pageSetup = null;
+                noteOptions?.destroy();
+                noteOptions = null;
                 imageSize?.destroy();
                 imageSize = null;
                 slideLayouts?.destroy();

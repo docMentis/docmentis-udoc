@@ -854,7 +854,7 @@ export function insertNote(host: EditHost, kind: "insertFootnote" | "insertEndno
 }
 
 /** A word document's Footnote and Endnote, over `host` once edit mode is
- *  mounted: live where a page break goes in, the body's text. */
+ *  mounted: live where a comment goes, the body's text and a table cell's. */
 export function noteCommands(host: () => EditHost | null): Readonly<Record<string, CommandDef<MessageKey>>> {
     const command = (kind: "insertFootnote" | "insertEndnote", label: MessageKey): CommandDef<MessageKey> => ({
         id: kind,

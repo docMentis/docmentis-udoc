@@ -458,6 +458,19 @@ export const ja: EditMessages = {
     "pageSetup.headerFromEdge": "ヘッダーの端からの距離",
     "pageSetup.footerFromEdge": "フッターの端からの距離",
 
+    "noteOptions.title": "脚注と文末脚注",
+    "noteOptions.footnotes": "脚注",
+    "noteOptions.endnotes": "文末脚注",
+    "noteOptions.location": "場所",
+    "noteOptions.bottomOfPage": "ページの最後",
+    "noteOptions.belowText": "本文の直後",
+    "noteOptions.numberFormat": "番号書式",
+    "noteOptions.startAt": "開始番号",
+    "noteOptions.numbering": "番号の付け方",
+    "noteOptions.continuous": "連続",
+    "noteOptions.restartEachSection": "セクションごとに振り直し",
+    "noteOptions.restartEachPage": "ページごとに振り直し",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "行の選択",
     "table.selectColumn": "列の選択",

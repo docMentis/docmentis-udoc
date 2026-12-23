@@ -459,6 +459,19 @@ export const ptBR: EditMessages = {
     "pageSetup.headerFromEdge": "Cabeçalho a partir da borda",
     "pageSetup.footerFromEdge": "Rodapé a partir da borda",
 
+    "noteOptions.title": "Notas de Rodapé e Notas de Fim",
+    "noteOptions.footnotes": "Notas de rodapé",
+    "noteOptions.endnotes": "Notas de fim",
+    "noteOptions.location": "Local",
+    "noteOptions.bottomOfPage": "Fim da página",
+    "noteOptions.belowText": "Abaixo do texto",
+    "noteOptions.numberFormat": "Formato do número",
+    "noteOptions.startAt": "Iniciar em",
+    "noteOptions.numbering": "Numeração",
+    "noteOptions.continuous": "Contínua",
+    "noteOptions.restartEachSection": "Reiniciar a cada seção",
+    "noteOptions.restartEachPage": "Reiniciar a cada página",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Selecionar Linha",
     "table.selectColumn": "Selecionar Coluna",

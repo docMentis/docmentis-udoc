@@ -459,6 +459,19 @@ export const fr: EditMessages = {
     "pageSetup.headerFromEdge": "En-tête à partir du bord",
     "pageSetup.footerFromEdge": "Pied de page à partir du bord",
 
+    "noteOptions.title": "Notes de bas de page et de fin",
+    "noteOptions.footnotes": "Notes de bas de page",
+    "noteOptions.endnotes": "Notes de fin",
+    "noteOptions.location": "Emplacement",
+    "noteOptions.bottomOfPage": "Bas de page",
+    "noteOptions.belowText": "Sous le texte",
+    "noteOptions.numberFormat": "Format de nombre",
+    "noteOptions.startAt": "À partir de",
+    "noteOptions.numbering": "Numérotation",
+    "noteOptions.continuous": "Continue",
+    "noteOptions.restartEachSection": "Recommencer à chaque section",
+    "noteOptions.restartEachPage": "Recommencer à chaque page",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Sélectionner la ligne",
     "table.selectColumn": "Sélectionner la colonne",

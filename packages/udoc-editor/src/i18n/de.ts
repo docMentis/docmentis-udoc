@@ -459,6 +459,19 @@ export const de: EditMessages = {
     "pageSetup.headerFromEdge": "Kopfzeile vom Rand",
     "pageSetup.footerFromEdge": "Fußzeile vom Rand",
 
+    "noteOptions.title": "Fuß- und Endnote",
+    "noteOptions.footnotes": "Fußnoten",
+    "noteOptions.endnotes": "Endnoten",
+    "noteOptions.location": "Position",
+    "noteOptions.bottomOfPage": "Seitenende",
+    "noteOptions.belowText": "Unterhalb des Texts",
+    "noteOptions.numberFormat": "Zahlenformat",
+    "noteOptions.startAt": "Beginnen bei",
+    "noteOptions.numbering": "Nummerierung",
+    "noteOptions.continuous": "Fortlaufend",
+    "noteOptions.restartEachSection": "Jeden Abschnitt neu beginnen",
+    "noteOptions.restartEachPage": "Jede Seite neu beginnen",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "Zeile auswählen",
     "table.selectColumn": "Spalte auswählen",

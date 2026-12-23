@@ -458,6 +458,19 @@ export const zhTW: EditMessages = {
     "pageSetup.headerFromEdge": "頁首距離邊緣",
     "pageSetup.footerFromEdge": "頁尾距離邊緣",
 
+    "noteOptions.title": "註腳及章節附註",
+    "noteOptions.footnotes": "註腳",
+    "noteOptions.endnotes": "章節附註",
+    "noteOptions.location": "位置",
+    "noteOptions.bottomOfPage": "頁面底端",
+    "noteOptions.belowText": "文字下方",
+    "noteOptions.numberFormat": "數字格式",
+    "noteOptions.startAt": "起始編號",
+    "noteOptions.numbering": "編號方式",
+    "noteOptions.continuous": "接續",
+    "noteOptions.restartEachSection": "每節重新開始",
+    "noteOptions.restartEachPage": "每頁重新開始",
+
     // The Table tab's dropdowns, whose buttons show only an icon
     "table.selectRow": "選取列",
     "table.selectColumn": "選取欄",
