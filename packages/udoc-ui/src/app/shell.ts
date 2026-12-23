@@ -4622,9 +4622,12 @@ export function mountUIShell(
      * Compose by `compose`, then wait for the fonts the composing put on order,
      * and compose again, until none is left — so an export draws the
      * document's own fonts, never the stand-in of one still on order. A landed
-     * font lays the composed pages out again, which can move page breaks.
+     * font lays the composed pages out again, which can move page breaks. Fonts
+     * on order already land first: one that landed while `compose` drew would
+     * leave none on order to say it drew a stand-in.
      */
     async function composeSettled(compose: () => Promise<void>): Promise<void> {
+        await client.settleFonts();
         do await compose();
         while (await client.settleFonts());
     }

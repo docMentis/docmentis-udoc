@@ -6,6 +6,14 @@ listed once, by package. Its major and minor version are those of the
 
 ## [Unreleased]
 
+### udoc-viewer and udoc-editor
+
+#### Fixed
+
+- `exportPageToBytes()`, `exportToBytes()` and `print()` wait for the fonts
+  already being fetched when they're called. One that arrived while a page was
+  being drawn left the page in a stand-in.
+
 ## [0.9.9] - 2026-12-21
 
 Built on `@docmentis/udoc-wasm` 0.9.9.
