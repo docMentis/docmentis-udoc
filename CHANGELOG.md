@@ -128,6 +128,15 @@ listed once, by package. Its major and minor version are those of the
 - Documents open faster: of the fonts the packages ship, only those a document
   uses are read, not all of them for each one.
 
+### udoc-tools
+
+#### Added
+
+- The text, table and picture tools edit a Word document's footnote or
+  endnote at `[{ footnote }]` or `[{ endnote }]`, by the id its reference
+  gives, each edit the engine's `editFootnoteText` or `editEndnoteText`, a
+  tracked change with `track`. They only read a note before.
+
 ## [0.9.9] - 2026-12-21
 
 Built on `@docmentis/udoc-wasm` 0.9.9.

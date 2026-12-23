@@ -47,7 +47,8 @@ function sectionRoom(session: WasmSession, section: number): Size {
  * drawing is in. A cell is as wide as the columns it spans, and a shape's text
  * as its box, each less its margins; one that says no width takes the room of
  * the text it's in. A header or a footer takes that of the first section
- * showing it. Rejects as `editTextAt` does.
+ * showing it, and a note that of the section its reference's paragraph is in.
+ * Rejects as `editTextAt` does.
  */
 export function roomAt(session: WasmSession, at: EditTextPath, offset: number): Size {
     const [first, ...steps] = at;
@@ -56,7 +57,9 @@ export function roomAt(session: WasmSession, at: EditTextPath, offset: number): 
             ? sectionAt(session, slotOf(session, steps[0]) ?? offset)
             : "header" in first
               ? sectionNaming(session, "headers", first.header)
-              : sectionNaming(session, "footers", first.footer);
+              : "footer" in first
+                ? sectionNaming(session, "footers", first.footer)
+                : referencing(session, "footnote" in first ? first.footnote : first.endnote);
     let text = editTextAt(session, [first]);
     let room: Size = section === undefined ? { width: 468, height: 648 } : sectionRoom(session, section);
     for (const step of steps) {
@@ -64,6 +67,21 @@ export function roomAt(session: WasmSession, at: EditTextPath, offset: number): 
         text = stepFrom(text, step, DELETING_TABLE);
     }
     return { width: Math.max(room.width, 1), height: Math.max(room.height, 1) };
+}
+
+/**
+ * The section of the body paragraph referencing note `note` is in, counting
+ * from 0. Undefined for a note no paragraph of the body references, as one a
+ * table's cell does.
+ */
+function referencing(session: WasmSession, note: string): number | undefined {
+    const body = session.wordprocessing.model.root.body();
+    const paragraph = blocksOf(body).find(
+        ({ block }) =>
+            "paragraph" in block &&
+            block.paragraph.spans.some((span) => "noteRef" in span && span.noteRef.note === note),
+    );
+    return paragraph && sectionAt(session, paragraph.start.offset);
 }
 
 /** Where in the body the table or drawing `step` reaches into stands. Undefined for no step, or one not there. */

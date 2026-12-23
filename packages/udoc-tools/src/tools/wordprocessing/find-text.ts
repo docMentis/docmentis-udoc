@@ -23,8 +23,8 @@ export const wordprocessingFindText = defineTool({
                 at: readTextPath
                     .optional()
                     .describe(
-                        "The path to its text: in a header or a footer, by its id, which read_text takes but the " +
-                            "editing tools don't yet.",
+                        "The path to its text: in a header or a footer, by its id, which read_text and the " +
+                            "editing tools take.",
                     ),
                 start: pointer.optional().describe("Where it starts in its text."),
                 end: pointer.optional().describe("Where it ends in its text."),

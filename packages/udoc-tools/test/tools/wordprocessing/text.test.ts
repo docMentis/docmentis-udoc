@@ -6,6 +6,8 @@
  * or at the end, a paragraph of its own after an empty first, each put in
  * the style given, found by name in any case or by id; `delete_text`
  * deleting paragraphs and a table whole, short of the last paragraph's end;
+ * a footnote's and an endnote's text edited by its id, each the engine's
+ * command for it;
  * the character and paragraph properties patched, a superscript a
  * superscript and a paragraph kept with the next, and cleared; the
  * paragraphs indented and put in a style; what isn't there refused before
@@ -24,7 +26,7 @@ import { ToolError } from "../../../src/error.ts";
 import type { BodyTextPath } from "../../../src/tools/wordprocessing/address.ts";
 import { formatAt } from "../../../src/text.ts";
 import { live, withSample } from "../../live.ts";
-import { VERSION, documentSession, editOnly, executing, bodyRead, said, shape, table } from "../../model.ts";
+import { VERSION, documentSession, editOnly, executing, bodyRead, paragraph, said, shape, table } from "../../model.ts";
 
 const STYLES = [
     { id: "Normal", name: "Normal", default: true, inGallery: true },
@@ -297,6 +299,61 @@ function nesting(command: UDocCommand): string[] {
         next = name === "editDrawing" ? (inner["editShape"]!["command"] as typeof next) : inner;
     }
 }
+
+test("a note's text takes the text tools by its id, each edit its own command, a revision with `track`", async () => {
+    const reference = (kind: string, note: string) => ({
+        noteRef: { kind, note, customMark: false, properties: { props: [] } },
+    });
+    const { session, commands } = executing(
+        documentSession(
+            [
+                paragraph([
+                    { regular: { text: "Claim" } },
+                    reference("footnote", "n1"),
+                    reference("endnote", "e1"),
+                ] as unknown as TextSpan[]),
+            ],
+            [],
+            [],
+            {
+                footnotes: {
+                    n1: [paragraph([{ noteMark: {} }, { regular: { text: " Source: NASA" } }] as TextSpan[])],
+                },
+                endnotes: { e1: [paragraph("See appendix")] },
+            },
+        ),
+    );
+    const wordOf = (command: UDocCommand | undefined) =>
+        (
+            command as {
+                wordprocessing: Record<
+                    string,
+                    { note: string; command: { replaceText: { revision?: { author: string } } } }
+                >;
+            }
+        ).wordprocessing;
+
+    await callTool(session, "replace_text", {
+        at: [{ footnote: "n1" }],
+        quote: "NASA",
+        paragraphs: [{ text: "ESA" }],
+        track: true,
+    });
+    const footnote = wordOf(commands[0])["editFootnoteText"]!;
+    assert.equal(footnote.note, "n1");
+    assert.equal(footnote.command.replaceText.revision?.author, "AI");
+
+    await callTool(session, "insert_text", { at: [{ endnote: "e1" }], paragraphs: [{ text: " B" }] });
+    const endnote = wordOf(commands[1])["editEndnoteText"]!;
+    assert.equal(endnote.note, "e1");
+    assert.equal(endnote.command.replaceText.revision, undefined);
+
+    // One there isn't is refused, editing nothing.
+    await assert.rejects(callTool(session, "insert_text", { at: [{ footnote: "x" }], paragraphs: [{ text: "x" }] }), {
+        code: "no_note",
+    });
+    assert.equal(commands.length, 2);
+});
 
 test("a path reaches a table in a cell and a text box in it, each tool's command nested a level a step", async () => {
     // Cell 1, 2 holds `In`, from 0 to 2, table `inner` at 3, and text box `box`, whose shape is `t`, at 4.

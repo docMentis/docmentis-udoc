@@ -35,16 +35,17 @@ export type BodyTextPath = z.output<typeof bodyTextPath>;
 
 /**
  * A path to a text in a Word document that the text, table and shape tools
- * edit: the body's, a header's or a footer's text first, then as
+ * edit: the body's, a header's, a footer's or a note's text first, then as
  * {@link bodyTextPath} goes on.
  */
 export const editTextPath = z
-    .tuple([z.union([bodyStep, headerStep, footerStep])], z.union([cellStep, drawingStep]))
+    .tuple([z.union([bodyStep, headerStep, footerStep, footnoteStep, endnoteStep])], z.union([cellStep, drawingStep]))
     .describe(
         "The path to the text, a step a level, as read_text and find_text give it: first `{ body: true }`, the " +
             "body's text, every section's, or `{ header }` or `{ footer }`, by the id get_structure gives, whose edit every page " +
-            "showing it shows; then any of `{ table, row, column }`, a cell by its table's id and its row and " +
-            "column from 1, and `{ drawing, shape }`, a shape's text in a drawing, each in the text before.",
+            "showing it shows, or `{ footnote }` or `{ endnote }`, by the id its reference gives; then any of " +
+            "`{ table, row, column }`, a cell by its table's id and its row and column from 1, and " +
+            "`{ drawing, shape }`, a shape's text in a drawing, each in the text before.",
     );
 
 /** A path to a text in a Word document that the text, table and shape tools edit. */
@@ -84,7 +85,7 @@ export const READ_TEXT_ERRORS = [
 export const BODY_TEXT_ERRORS = ["no_table", "no_cell", "no_drawing", "no_shape", "no_text"] as const;
 
 /** The codes of the `ToolError`s a path to a text the tools edit rejects with. */
-export const EDIT_TEXT_ERRORS = [...BODY_TEXT_ERRORS, "no_header", "no_footer"] as const;
+export const EDIT_TEXT_ERRORS = [...BODY_TEXT_ERRORS, "no_header", "no_footer", "no_note"] as const;
 
 /** How a Word document's table is deleted whole, which deleting its last row or column won't do. */
 export const DELETING_TABLE = "delete_text deletes the table, its range running over it";
@@ -144,9 +145,10 @@ export function bodyTextAt(session: WasmSession, [, ...steps]: BodyTextPath): Pa
 
 /**
  * The text `at` reaches, to edit, each step found in the text the one before
- * reaches, as {@link bodyTextAt} finds them: the body's, a header's or a
- * footer's text first. Rejects as it does, and with a `no_header` or
- * `no_footer` `ToolError` for a header or a footer no section names.
+ * reaches, as {@link bodyTextAt} finds them: the body's, a header's, a
+ * footer's or a note's text first. Rejects as it does, and with a
+ * `no_header`, `no_footer` or `no_note` `ToolError` for a header, a footer or
+ * a note there isn't.
  */
 export function editTextAt(session: WasmSession, at: EditTextPath): PathText {
     return readTextAt(session, at);
@@ -157,7 +159,7 @@ export function editTextAt(session: WasmSession, at: EditTextPath): PathText {
  * reaches, as {@link bodyTextAt} finds them: the body's, a header's, a
  * footer's or a note's text first. Rejects as it does, and with a
  * `no_header`, `no_footer` or `no_note` `ToolError` for a header, a footer or
- * a note there isn't. A note's text isn't edited.
+ * a note there isn't.
  */
 export function readTextAt(session: WasmSession, [first, ...steps]: ReadTextPath): PathText {
     if ("body" in first) return bodyTextAt(session, [first, ...steps]);
@@ -227,15 +229,21 @@ function firstText(session: WasmSession, step: Exclude<ReadTextPath[0], BodyStep
             },
         };
     }
+    if ("footnote" in step) {
+        const note = step.footnote;
+        return {
+            story,
+            name: `${name}'s text`,
+            edit: (command) => ({ wordprocessing: { editFootnoteText: { note, command } } }),
+            select: (selection) => ({ wordprocessing: { footnoteText: { note, selection } } }),
+        };
+    }
+    const note = step.endnote;
     return {
         story,
         name: `${name}'s text`,
-        edit: () => {
-            throw new Error(`${name}'s text isn't edited.`);
-        },
-        select: () => {
-            throw new Error(`${name}'s text isn't selected by a tool.`);
-        },
+        edit: (command) => ({ wordprocessing: { editEndnoteText: { note, command } } }),
+        select: (selection) => ({ wordprocessing: { endnoteText: { note, selection } } }),
     };
 }
 
