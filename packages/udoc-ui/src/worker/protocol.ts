@@ -2273,15 +2273,19 @@ export type SelectionEdit =
      *  starting as `start` says, with the caret at the start of the next:
      *  Word's Next Page, Continuous, Even Page and Odd Page section breaks.
      *  One undo step. */
-    | { kind: "insertSectionBreak"; start: SectionStart }
+    | { kind: "createSectionBreak"; start: SectionStart }
     /** Word: insert a footnote at the caret in the body — the note made,
      *  numbered, its reference at the caret — with the caret in the note, past
      *  its number and a space: Insert Footnote. Its reference is recorded under
      *  Track Changes. One undo step. */
-    | { kind: "insertFootnote" }
+    | { kind: "createFootnote" }
     /** Word: insert an endnote at the caret in the body, as
-     *  `insertFootnote` inserts a footnote: Insert Endnote. */
-    | { kind: "insertEndnote" }
+     *  `createFootnote` inserts a footnote: Insert Endnote. */
+    | { kind: "createEndnote" }
+    /** Word: convert the footnote or endnote the caret is in to the other
+     *  kind, the caret going on in the note made of it: Convert to Endnote and
+     *  Convert to Footnote. One undo step. */
+    | { kind: "convertNotes" }
     /** Word: empty the header or footer the caret is in — Remove Header and
      *  Remove Footer — with the caret at its start. Every section that shows
      *  it shows it empty. One undo step. */

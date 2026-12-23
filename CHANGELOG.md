@@ -108,6 +108,9 @@ listed once, by package. Its major and minor version are those of the
   A press on the bar between them no longer adds one.
 - `translations` no longer takes the `paintOptions.*` strings, of a dialog that
   was never shown, or `fill.pictureHint`.
+- `execute` resolves with `headerInserted` and `footerInserted` for the Word
+  commands `createHeader` and `createFooter`, named as every other outcome of
+  something put in is. They were `headerCreated` and `footerCreated`.
 
 #### Fixed
 
@@ -120,6 +123,11 @@ listed once, by package. Its major and minor version are those of the
 - A new color for a gradient's stop keeps the stop's opacity.
 - Closing the Fill dialog without applying it gives the keyboard back to the
   document. Its shortcuts, Undo's among them, did nothing until a click.
+
+#### Removed
+
+- The Word command `setSectionPageMargins`: `patchSectionProperties` sets a
+  section's margins as its `pageMargins`, with the rest of its page setup.
 
 ### udoc-node, udoc-cli, udoc-server and udoc-mcp
 

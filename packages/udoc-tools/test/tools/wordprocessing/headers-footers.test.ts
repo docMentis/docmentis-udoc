@@ -110,10 +110,10 @@ test("create_header and create_footer give a section one in a slot, refusing a s
             const word = (command as unknown as { wordprocessing: Record<string, { section: number } | undefined> })
                 .wordprocessing;
             if (word["createFooter"]) {
-                return { wordprocessing: { footerCreated: { section: word["createFooter"].section, footer: "f2" } } };
+                return { wordprocessing: { footerInserted: { section: word["createFooter"].section, footer: "f2" } } };
             }
             if (word["createHeader"]) {
-                return { wordprocessing: { headerCreated: { section: word["createHeader"].section, header: "h2" } } };
+                return { wordprocessing: { headerInserted: { section: word["createHeader"].section, header: "h2" } } };
             }
             return undefined;
         },

@@ -11,13 +11,7 @@ import type { EditHost } from "./edit-client.js";
 import type { I18n, MessageKey } from "./i18n/index.js";
 import { ICON_SUPERSCRIPT } from "./icons.js";
 import type { NoteOptionsValues } from "./note-options-edits.js";
-import {
-    noteConversion,
-    noteOptionsConversion,
-    noteOptionsEdit,
-    noteOptionsSeed,
-    noteOptionsSetting,
-} from "./note-options-edits.js";
+import { noteOptionsConversion, noteOptionsEdit, noteOptionsSeed, noteOptionsSetting } from "./note-options-edits.js";
 import { editState, editStateOf } from "./state.js";
 
 /** The Footnote and Endnote dialog, mounted into a shell. */
@@ -76,17 +70,18 @@ export function noteOptionsCommand(open: () => void): CommandDef<MessageKey> {
     };
 }
 
+/** Whether the note the caret is in can be converted. */
+const whenInNote: EnabledWhen = (c) => allowsEdit(c.selection, "convertNotes");
+
 /** Whether the caret is in a footnote, which Convert to Endnote converts. */
-export const whenInFootnote: EnabledWhen = (c) => c.ready && editStateOf(c).note?.kind === "footnote";
+export const whenInFootnote: EnabledWhen = (c) => whenInNote(c) && editStateOf(c).note?.kind === "footnote";
 
 /** Whether the caret is in an endnote, which Convert to Footnote converts. */
-export const whenInEndnote: EnabledWhen = (c) => c.ready && editStateOf(c).note?.kind === "endnote";
+export const whenInEndnote: EnabledWhen = (c) => whenInNote(c) && editStateOf(c).note?.kind === "endnote";
 
 /** Convert the note the caret is in to the other kind, as Word's Convert to
  *  Endnote and Convert to Footnote on a note do, the caret going on in the
  *  note made of it. One undo step. */
 export function convertNote(host: EditHost): Promise<void> {
-    const note = editState(host.store.getState()).note;
-    if (!note) return Promise.resolve();
-    return host.commit(() => host.client.execute(noteConversion([note.note])));
+    return host.commit(() => host.client.executeOnSelection({ kind: "convertNotes" }));
 }

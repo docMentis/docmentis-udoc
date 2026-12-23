@@ -425,9 +425,10 @@ export type SelectionEditKind =
     | "createTable"
     | "insertPicture"
     | "insertBreak"
-    | "insertSectionBreak"
-    | "insertFootnote"
-    | "insertEndnote"
+    | "createSectionBreak"
+    | "createFootnote"
+    | "createEndnote"
+    | "convertNotes"
     | "removeHeaderFooter";
 
 /** `edit`'s capability name: `family.kind`, or its kind where it has no family. */

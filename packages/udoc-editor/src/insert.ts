@@ -661,13 +661,13 @@ export function breakKeydown(host: EditHost, e: KeyboardEvent): void {
 }
 
 /** Whether a section break goes in at the selection: where a page break does. */
-const whenSectionBreak: EnabledWhen = (c) => allowsEdit(c.selection, "insertSectionBreak");
+const whenSectionBreak: EnabledWhen = (c) => allowsEdit(c.selection, "createSectionBreak");
 
 /** Put a section break at the caret in a word document's body, ending its
  *  paragraph there and its section with it, the next starting as `start`
  *  says — Word's Section Breaks. One undo step. */
 export function insertSectionBreak(host: EditHost, start: SectionStart): Promise<void> {
-    return host.commit(() => host.client.executeOnSelection({ kind: "insertSectionBreak", start }));
+    return host.commit(() => host.client.executeOnSelection({ kind: "createSectionBreak", start }));
 }
 
 /** A Breaks menu row inserting a section break starting as `start` says. */
@@ -1117,16 +1117,19 @@ export function setLinkToPrevious(host: EditHost, linked: boolean): Promise<void
 /** Put a footnote or an endnote at the caret in a word document's body, with
  *  the caret in the note, past its number and a space — Word's Insert
  *  Footnote and Insert Endnote. One undo step. */
-export function insertNote(host: EditHost, kind: "insertFootnote" | "insertEndnote"): Promise<void> {
+export function insertNote(host: EditHost, kind: "createFootnote" | "createEndnote"): Promise<void> {
     return host.commit(() => host.client.executeOnSelection({ kind }));
 }
 
 /** A word document's Footnote and Endnote, over `host` once edit mode is
  *  mounted: live where a comment goes, the body's text and a table cell's. */
 export function noteCommands(host: () => EditHost | null): Readonly<Record<string, CommandDef<MessageKey>>> {
-    const command = (kind: "insertFootnote" | "insertEndnote", label: MessageKey): CommandDef<MessageKey> => ({
-        id: kind,
-        label,
+    const command = (
+        id: "insertFootnote" | "insertEndnote",
+        kind: "createFootnote" | "createEndnote",
+    ): CommandDef<MessageKey> => ({
+        id,
+        label: `command.${id}`,
         icon: ICON_SUPERSCRIPT,
         group: "insert",
         run: {
@@ -1139,8 +1142,8 @@ export function noteCommands(host: () => EditHost | null): Readonly<Record<strin
         enabledWhen: (c) => allowsEdit(c.selection, kind),
     });
     return {
-        insertFootnote: command("insertFootnote", "command.insertFootnote"),
-        insertEndnote: command("insertEndnote", "command.insertEndnote"),
+        insertFootnote: command("insertFootnote", "createFootnote"),
+        insertEndnote: command("insertEndnote", "createEndnote"),
     };
 }
 

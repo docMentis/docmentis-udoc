@@ -251,11 +251,10 @@ function recordable<Command>() {
 }
 
 const WORD_RECORDS = recordable<WordprocessingCommand>()([
-    "insertSectionBreak",
-    "setSectionPageMargins",
-    "setSectionProperties",
-    "insertFootnote",
-    "insertEndnote",
+    "createSectionBreak",
+    "patchSectionProperties",
+    "createFootnote",
+    "createEndnote",
 ]);
 
 const TEXT_RECORDS = recordable<TextCommand>()([

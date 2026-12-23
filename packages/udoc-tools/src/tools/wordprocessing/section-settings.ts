@@ -38,7 +38,7 @@ function sectionProperties(session: WasmSession, section: number): SectionProper
     return properties;
 }
 
-/** A section's page margins set, those not given kept: the engine's `setSectionPageMargins`. */
+/** A section's page margins set, those not given kept: the engine's `patchSectionProperties`. */
 export const wordprocessingSetSectionPageMargins = defineTool({
     name: "set_section_page_margins",
     description:
@@ -81,7 +81,11 @@ export const wordprocessingSetSectionPageMargins = defineTool({
         // Word's own where the file states none: an inch each side, half an inch to the header and footer.
         const was = properties.pageMargins ?? { top: 72, right: 72, bottom: 72, left: 72, header: 36, footer: 36 };
         const margins: SectionPageMargins = { ...was, ...given };
-        execute(session, { wordprocessing: { setSectionPageMargins: { section: section - 1, margins } } }, revision);
+        execute(
+            session,
+            { wordprocessing: { patchSectionProperties: { section: section - 1, pageMargins: margins } } },
+            revision,
+        );
         const now = session.wordprocessing.model.root.section(section - 1).properties()?.pageMargins ?? margins;
         return { margins: now, ...trackedBy(WORD_TRACKING, revision) } as never;
     },
@@ -165,7 +169,7 @@ function createBand<Band extends "header" | "footer">(band: Band) {
                 outcome && "wordprocessing" in outcome
                     ? (outcome.wordprocessing as Record<string, { header?: string; footer?: string } | undefined>)
                     : undefined;
-            const id = band === "header" ? made?.headerCreated?.header : made?.footerCreated?.footer;
+            const id = band === "header" ? made?.headerInserted?.header : made?.footerInserted?.footer;
             if (id === undefined) throw new Error(`The engine made the section no ${band}.`);
             return { [band]: id } as never;
         },

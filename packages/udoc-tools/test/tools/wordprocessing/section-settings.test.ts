@@ -48,10 +48,10 @@ test("margins given are set, those not kept, and with `track` it's a suggestion"
     const margins = { top: 72, right: 72, bottom: 72, left: 72, header: 36, footer: 36 };
     const [first, second, third] = edits(commands) as Record<string, Record<string, unknown>>[];
     assert.deepEqual(first, {
-        setSectionPageMargins: { section: 0, margins: { ...margins, left: 54, right: 54 } },
+        patchSectionProperties: { section: 0, pageMargins: { ...margins, left: 54, right: 54 } },
     });
-    assert.deepEqual(second!["setSectionPageMargins"]!["margins"], { ...margins, top: 36 });
-    assert.ok(second!["setSectionPageMargins"]!["revision"]);
+    assert.deepEqual(second!["patchSectionProperties"]!["pageMargins"], { ...margins, top: 36 });
+    assert.ok(second!["patchSectionProperties"]!["revision"]);
     assert.deepEqual(third, { setTrackRevisions: { trackRevisions: true } });
 });
 
