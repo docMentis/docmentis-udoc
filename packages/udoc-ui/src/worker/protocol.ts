@@ -2163,8 +2163,9 @@ export type SelectionEdit =
      *  too, the outline `geometry` — Change Shape. Anything else stays as it is. */
     | { family: "shape"; kind: "setShapeGeometry"; geometry: ShapeGeometry }
     /** Word: patch the page margins of the section the caret is in, in points —
-     *  the edges given, the rest and the header and footer offsets as they
-     *  stand (a ruler's margin edges). */
+     *  the edges and the header and footer offsets given, the rest as they
+     *  stand (a ruler's margin edges; a header or footer caret's, the band's
+     *  distance from the page's edge). */
     | {
           family: "section";
           kind: "patchSectionPageMargins";
@@ -2172,6 +2173,8 @@ export type SelectionEdit =
           top?: number;
           right?: number;
           bottom?: number;
+          header?: number;
+          footer?: number;
       }
     /** Word: patch the page setup of the section the caret is in — Page
      *  Setup's paper, margins with the header and footer offsets, where the

@@ -50,7 +50,7 @@ function caps(...allowed: string[]): SelectionCapabilities {
 
 test("each indent marker moves the indents Word's does", () => {
     const indent = (indent: "firstLine" | "hanging" | "left" | "right", by: number) =>
-        rulerEdit({ control: { kind: "indent", indent }, by }, GUIDE, "wordprocessing", RULER);
+        rulerEdit({ control: { kind: "indent", indent }, by }, GUIDE, "wordprocessing", RULER, null);
     assert.deepEqual(indent("firstLine", 9), {
         family: "text",
         kind: "patchParagraphProperties",
@@ -95,7 +95,7 @@ test("an indent marker reads its indent off the column the ruler's zero stands o
         },
     };
     const indent = (indent: "firstLine" | "hanging" | "left" | "right", by: number) =>
-        rulerEdit({ control: { kind: "indent", indent }, by }, second, "wordprocessing", EMPTY_SELECTION_RULER);
+        rulerEdit({ control: { kind: "indent", indent }, by }, second, "wordprocessing", EMPTY_SELECTION_RULER, null);
     assert.deepEqual(indent("left", 9), {
         family: "text",
         kind: "patchParagraphProperties",
@@ -120,7 +120,7 @@ test("an indent marker reads its indent off the column the ruler's zero stands o
 
 test("a moved Word tab stop is cleared where it stood; a slide's is not", () => {
     const tab = { kind: "tab", index: 0 } as const;
-    assert.deepEqual(rulerEdit({ control: tab, by: -25 }, GUIDE, "wordprocessing", RULER), {
+    assert.deepEqual(rulerEdit({ control: tab, by: -25 }, GUIDE, "wordprocessing", RULER, null), {
         family: "text",
         kind: "patchParagraphProperties",
         properties: {
@@ -135,7 +135,7 @@ test("a moved Word tab stop is cleared where it stood; a slide's is not", () => 
             ],
         },
     });
-    assert.deepEqual(rulerEdit({ control: tab, by: -25 }, GUIDE, "presentation", RULER), {
+    assert.deepEqual(rulerEdit({ control: tab, by: -25 }, GUIDE, "presentation", RULER, null), {
         family: "text",
         kind: "patchParagraphProperties",
         properties: {
@@ -153,16 +153,49 @@ test("a moved Word tab stop is cleared where it stood; a slide's is not", () => 
 
 test("a Word margin edge sets the section's page margin on its side", () => {
     const margin = (edge: "left" | "top" | "right" | "bottom", by: number) =>
-        rulerEdit({ control: { kind: "margin", edge }, by }, GUIDE, "wordprocessing", RULER);
+        rulerEdit({ control: { kind: "margin", edge }, by }, GUIDE, "wordprocessing", RULER, null);
     assert.deepEqual(margin("left", 18), { family: "section", kind: "patchSectionPageMargins", left: 90 });
     assert.deepEqual(margin("right", -18), { family: "section", kind: "patchSectionPageMargins", right: 90 });
     assert.deepEqual(margin("top", 9), { family: "section", kind: "patchSectionPageMargins", top: 81 });
     assert.deepEqual(margin("bottom", 9), { family: "section", kind: "patchSectionPageMargins", bottom: 63 });
 });
 
+test("a Word header or footer's vertical margin edges set its distance and the body's margin", () => {
+    // A header half an inch down, the body from an inch: the vertical ruler runs between them.
+    const header: RulerGuide = { ...GUIDE, vertical: { ...GUIDE.vertical, margins: { start: -36, end: 0 } } };
+    const footer: RulerGuide = { ...GUIDE, vertical: { ...GUIDE.vertical, margins: { start: 648, end: 684 } } };
+    const margin = (guide: RulerGuide, band: "header" | "footer", edge: "left" | "top" | "bottom", by: number) =>
+        rulerEdit({ control: { kind: "margin", edge }, by }, guide, "wordprocessing", RULER, band);
+    assert.deepEqual(margin(header, "header", "top", 9), {
+        family: "section",
+        kind: "patchSectionPageMargins",
+        header: 45,
+    });
+    assert.deepEqual(margin(header, "header", "bottom", 9), {
+        family: "section",
+        kind: "patchSectionPageMargins",
+        top: 81,
+    });
+    assert.deepEqual(margin(footer, "footer", "top", 9), {
+        family: "section",
+        kind: "patchSectionPageMargins",
+        bottom: 63,
+    });
+    assert.deepEqual(margin(footer, "footer", "bottom", -9), {
+        family: "section",
+        kind: "patchSectionPageMargins",
+        footer: 45,
+    });
+    assert.deepEqual(
+        margin(header, "header", "left", 18),
+        { family: "section", kind: "patchSectionPageMargins", left: 90 },
+        "the horizontal edges set the page's margins, as in the body",
+    );
+});
+
 test("a slide's margin edge sets its shape's text inset", () => {
     const margin = (edge: "left" | "right", by: number) =>
-        rulerEdit({ control: { kind: "margin", edge }, by }, GUIDE, "presentation", RULER);
+        rulerEdit({ control: { kind: "margin", edge }, by }, GUIDE, "presentation", RULER, null);
     assert.deepEqual(margin("left", 3.6), {
         family: "shape",
         kind: "patchShapeTextBodyProperties",
@@ -177,7 +210,7 @@ test("a slide's margin edge sets its shape's text inset", () => {
 
 test("a PDF margin edge sets the box's side in page-local points, but not its bottom", () => {
     const margin = (edge: "left" | "bottom", by: number) =>
-        rulerEdit({ control: { kind: "margin", edge }, by }, GUIDE, "portable", EMPTY_SELECTION_RULER);
+        rulerEdit({ control: { kind: "margin", edge }, by }, GUIDE, "portable", EMPTY_SELECTION_RULER, null);
     assert.deepEqual(margin("left", 10), {
         family: "object",
         kind: "resizeTextBox",
@@ -191,19 +224,21 @@ test("a control moves only where its edit is gated on, and a tab stop where the 
     const tab = { kind: "tab", index: 0 } as const;
     const edge = { kind: "margin", edge: "left" } as const;
     const paragraphs = caps("text.patchParagraphProperties");
-    assert.ok(rulerMovable(left, GUIDE, "wordprocessing", paragraphs, RULER));
-    assert.ok(!rulerMovable(left, GUIDE, "wordprocessing", caps(), RULER), "gated off");
+    assert.ok(rulerMovable(left, GUIDE, "wordprocessing", paragraphs, RULER, null));
+    assert.ok(!rulerMovable(left, GUIDE, "wordprocessing", caps(), RULER, null), "gated off");
     assert.ok(
-        rulerMovable(left, GUIDE, "wordprocessing", paragraphs, EMPTY_SELECTION_RULER),
+        rulerMovable(left, GUIDE, "wordprocessing", paragraphs, EMPTY_SELECTION_RULER, null),
         "an indent marker moves whatever the selected paragraphs hold",
     );
-    assert.ok(rulerMovable(tab, GUIDE, "wordprocessing", paragraphs, RULER));
+    assert.ok(rulerMovable(tab, GUIDE, "wordprocessing", paragraphs, RULER, null));
     assert.ok(
-        !rulerMovable(tab, GUIDE, "wordprocessing", paragraphs, { ...RULER, tabStops: null }),
+        !rulerMovable(tab, GUIDE, "wordprocessing", paragraphs, { ...RULER, tabStops: null }, null),
         "the paragraphs disagree on their tab stops",
     );
-    assert.ok(rulerMovable(edge, GUIDE, "wordprocessing", caps("section.patchSectionPageMargins"), RULER));
-    assert.ok(rulerMovable(edge, GUIDE, "presentation", caps("shape.patchShapeTextBodyProperties"), RULER));
-    assert.ok(rulerMovable(edge, GUIDE, "portable", caps("object.resizeTextBox"), EMPTY_SELECTION_RULER));
-    assert.ok(!rulerMovable(edge, GUIDE, "portable", caps("section.patchSectionPageMargins"), EMPTY_SELECTION_RULER));
+    assert.ok(rulerMovable(edge, GUIDE, "wordprocessing", caps("section.patchSectionPageMargins"), RULER, null));
+    assert.ok(rulerMovable(edge, GUIDE, "presentation", caps("shape.patchShapeTextBodyProperties"), RULER, null));
+    assert.ok(rulerMovable(edge, GUIDE, "portable", caps("object.resizeTextBox"), EMPTY_SELECTION_RULER, null));
+    assert.ok(
+        !rulerMovable(edge, GUIDE, "portable", caps("section.patchSectionPageMargins"), EMPTY_SELECTION_RULER, null),
+    );
 });

@@ -85,26 +85,29 @@ export function rulerMovable(
     docType: UDocType,
     caps: SelectionCapabilities,
     ruler: SelectionRuler,
+    band: "header" | "footer" | null,
 ): boolean {
     const gate = control.kind === "margin" ? MARGIN_GATES[docType] : "text.patchParagraphProperties";
     return (
         gate !== undefined &&
         caps.allowed.includes(gate) &&
-        rulerEdit({ control, by: 0 }, guide, docType, ruler) !== null
+        rulerEdit({ control, by: 0 }, guide, docType, ruler, band) !== null
     );
 }
 
 /**
  * The selection edit `drop` sends on `docType` — its control moved `by` points
  * along its ruler — or `null` where it means none: an indent or a tab moves
- * the paragraphs' own, a margin edge a Word section's page margin, a shape's
- * text inset or a PDF text box's side.
+ * the paragraphs' own, a margin edge a Word section's page margin (or, with
+ * the caret in its header or footer `band`, the band's distance from the
+ * page's edge), a shape's text inset or a PDF text box's side.
  */
 export function rulerEdit(
     drop: RulerDrop,
     guide: RulerGuide,
     docType: UDocType,
     ruler: SelectionRuler,
+    band: "header" | "footer" | null,
 ): SelectionEdit | null {
     const { control, by } = drop;
     switch (control.kind) {
@@ -125,7 +128,7 @@ export function rulerEdit(
             );
         }
         case "margin":
-            return marginEdit(control.edge, by, guide, docType, ruler);
+            return marginEdit(control.edge, by, guide, docType, ruler, band);
     }
 }
 
@@ -176,24 +179,40 @@ const FRAME_KEYS = { left: "x0", top: "y0", right: "x1", bottom: "y1" } as const
     keyof Rect
 >;
 
+/** What a header or footer caret's vertical margin edges set: its ruler runs
+ *  from the band's edge at the page's edge — its distance from that edge — to
+ *  the body's, the body's margin on that side. */
+const BAND_SIDES = {
+    header: { top: "header", bottom: "top" },
+    footer: { top: "bottom", bottom: "footer" },
+} as const satisfies Record<"header" | "footer", Record<"top" | "bottom", string>>;
+
 /** The edit moving margin `edge` by `by`: a Word section's page margin, from
- *  the page's edge to the text area's; a shape's text inset, from the one it
- *  has; a PDF text box's side, the guide's text area moved into page-local
- *  points. A PDF box's height follows its lines, so its bottom takes none. */
+ *  the page's edge to the text area's — in a header or footer `band`, its
+ *  vertical edges the band's distance and the body's margin, both from the
+ *  band's page edge; a shape's text inset, from the one it has; a PDF text
+ *  box's side, the guide's text area moved into page-local points. A PDF
+ *  box's height follows its lines, so its bottom takes none. */
 function marginEdit(
     edge: RulerEdge,
     by: number,
     guide: RulerGuide,
     docType: UDocType,
     ruler: SelectionRuler,
+    band: "header" | "footer" | null,
 ): SelectionEdit | null {
     const near = edge === "left" || edge === "top";
-    const { page, margins } = edge === "left" || edge === "right" ? guide.horizontal : guide.vertical;
+    const across = edge === "left" || edge === "right";
+    const { page, margins } = across ? guide.horizontal : guide.vertical;
     if (!margins) return null;
     switch (docType) {
         case "wordprocessing": {
-            const sides: { left?: number; top?: number; right?: number; bottom?: number } = {};
-            sides[edge] = near ? margins.start + by - page.start : page.end - (margins.end + by);
+            const at = (near ? margins.start : margins.end) + by;
+            const inBand = band !== null && !across;
+            const side = inBand ? BAND_SIDES[band][edge as "top" | "bottom"] : edge;
+            const fromStart = inBand ? band === "header" : near;
+            const sides: Partial<Record<typeof side, number>> = {};
+            sides[side] = fromStart ? at - page.start : page.end - at;
             return { family: "section", kind: "patchSectionPageMargins", ...sides };
         }
         case "presentation": {

@@ -66,7 +66,10 @@ listed once, by package. Its major and minor version are those of the
   and Footer on the Text tab while the caret is in one, return the caret to
   where it was in the body. While the caret is in a header or footer, the
   body shows dimmed, and a line tagged Header or Footer marks each page's
-  header and footer, as in Word.
+  header and footer, as in Word. The rulers then measure the header or
+  footer: its paragraph's indents and tab stops, and down from its edge at
+  the page's edge to the body's, dragging the first moving the header or
+  footer and the second resizing the body.
 - Page Number on a Word document's Text tab puts a page number at the caret,
   each page showing its own. While the caret is in a header or a footer, the
   Text tab shows Remove Header or Remove Footer, which empties it, and Link to

@@ -273,7 +273,15 @@ export function createRuler(host: () => EditHost | null): Ruler {
         const lent = host();
         const state = lent?.store.getState();
         const edit =
-            placed && state?.docType && rulerEdit(drop, placed, state.docType, editState(state).selectionRuler);
+            placed &&
+            state?.docType &&
+            rulerEdit(
+                drop,
+                placed,
+                state.docType,
+                editState(state).selectionRuler,
+                editState(state).headerFooter?.band ?? null,
+            );
         if (!lent || !edit) return null;
         return lent.commit(() => lent.client.executeOnSelection(edit));
     };
@@ -285,7 +293,14 @@ export function createRuler(host: () => EditHost | null): Ruler {
         return (control) =>
             !!state &&
             !!docType &&
-            rulerMovable(control, guide, docType, state.selectionCaps, editState(state).selectionRuler);
+            rulerMovable(
+                control,
+                guide,
+                docType,
+                state.selectionCaps,
+                editState(state).selectionRuler,
+                editState(state).headerFooter?.band ?? null,
+            );
     };
     return {
         thickness: THICKNESS,
