@@ -81,6 +81,11 @@ listed once, by package. Its major and minor version are those of the
 - What is wider than its table cell in a Word document, such as a picture, a list
   number or text indented past the edge, is cut at the cell's edge, as in Word.
   It was drawn over the next cell.
+- A row of fixed height in a Word document's table stands just that high, as in
+  Word, its text cut at the cell's margins. It stood higher by the line above it,
+  and one taller than a page was split between two.
+- A Word document's table goes on to the next page where the line under a row
+  doesn't fit, as in Word. The row stayed, its line drawn past the page's foot.
 - A picture wider than its paragraph in a Word document, centred or aligned
   right, starts where the paragraph does, as in Word. It ran off to the left.
 
