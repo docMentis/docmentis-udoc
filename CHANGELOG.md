@@ -41,6 +41,39 @@ listed once, by package. Its major and minor version are those of the
 - A Word document's table running over many pages lays out several times faster,
   as it opens and after an edit. The whole table was laid out again for every
   page it took.
+- A Word document's sections number their pages as in Word, each in its own
+  format (i, ii, iii or A, B, C) and from its own start, and a save keeps the
+  setting. Every page showed its place in the document, and a file saved after
+  an edit lost the numbering.
+- "Page 1 of 5" within a section of a Word document counts the section's pages,
+  and a page number asking for Roman numerals or letters shows them. Both showed
+  what Word had last saved.
+- An odd-page or even-page section of a Word document goes by the page's number,
+  and the blank page before it is empty, as in Word. It went by the page's place
+  in the document, and the blank page repeated the header and footer.
+- A page number in a Word document follows its chapter's ("2-14") where the
+  section asks for it, as in Word. It stood alone.
+- "See page 12" in a Word document shows the page its bookmark stands on, and a
+  page number in a text box the number of its page, as in Word. Both showed what
+  Word had last saved.
+- Pages, lists and notes in a Word document number as "1st", "First" or "One",
+  and in Chinese, Japanese, Korean, Arabic, Hebrew, Hindi, Thai, Russian and
+  Vietnamese formats, as in Word, and a save keeps the format. They numbered
+  1, 2, 3, and a file saved after an edit lost the format.
+- A Word document with mirrored margins swaps the left and right ones on its
+  even pages, and puts a blank page between two sections that would meet on
+  pages of one side, as in Word. Every page had an odd page's margins.
+- A Word document's gutter takes its room at the page's binding edge, as in
+  Word, and a save keeps it. Its pages were laid out without one, and a file
+  saved after an edit lost it.
+- A Word document's list under a bullet starts its numbers again, a level the
+  list skips counts as its first number, and an empty item shows its number, as
+  in Word.
+- A Word document's line counts the width of a page number, a reference and a
+  note's number in it, and wraps inside one written in words, as in Word. Text
+  ran past the margin after one, and a tab after one jumped too far.
+- A word in a Word document no longer breaks across lines where a bookmark, a
+  comment or hidden text stands inside it.
 
 ### udoc-viewer and udoc-editor
 
