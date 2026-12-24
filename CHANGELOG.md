@@ -78,6 +78,11 @@ listed once, by package. Its major and minor version are those of the
   below it, as in Word. It started again in every cell.
 - A list number in a Word document's table cell narrower than it stays whole and
   keeps its text. It broke across lines, and its text went missing.
+- What is wider than its table cell in a Word document, such as a picture, a list
+  number or text indented past the edge, is cut at the cell's edge, as in Word.
+  It was drawn over the next cell.
+- A picture wider than its paragraph in a Word document, centred or aligned
+  right, starts where the paragraph does, as in Word. It ran off to the left.
 
 ### udoc-viewer and udoc-editor
 
