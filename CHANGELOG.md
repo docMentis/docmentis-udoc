@@ -74,6 +74,10 @@ listed once, by package. Its major and minor version are those of the
   ran past the margin after one, and a tab after one jumped too far.
 - A word in a Word document no longer breaks across lines where a bookmark, a
   comment or hidden text stands inside it.
+- A Word document's list numbers on through a table, from cell to cell and out
+  below it, as in Word. It started again in every cell.
+- A list number in a Word document's table cell narrower than it stays whole and
+  keeps its text. It broke across lines, and its text went missing.
 
 ### udoc-viewer and udoc-editor
 
