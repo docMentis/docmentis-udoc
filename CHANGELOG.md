@@ -22,6 +22,10 @@ listed once, by package. Its major and minor version are those of the
 - A Word document's endnotes going on onto another page stand there under the
   document's continuation separator, as in Word. The page opened with no line
   over them.
+- A Word document's endnotes in columns run down them as one text and end evened
+  out, as in Word, and so does the text above them. Each note started again
+  across all the columns, and the text was left with one column longer than the
+  other.
 - A Word document's table running over many pages lays out several times faster,
   as it opens and after an edit. The whole table was laid out again for every
   page it took.
