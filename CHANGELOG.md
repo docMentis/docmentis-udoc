@@ -26,6 +26,9 @@ listed once, by package. Its major and minor version are those of the
   out, as in Word, and so does the text above them. Each note started again
   across all the columns, and the text was left with one column longer than the
   other.
+- A Word document's right-to-left section fills its columns from the right, its
+  notes too, as in Word, and a save keeps its direction. Its columns filled from
+  the left, and a file saved after an edit lost the setting.
 - A Word document's table running over many pages lays out several times faster,
   as it opens and after an edit. The whole table was laid out again for every
   page it took.
