@@ -29,6 +29,15 @@ listed once, by package. Its major and minor version are those of the
 - A Word document's right-to-left section fills its columns from the right, its
   notes too, as in Word, and a save keeps its direction. Its columns filled from
   the left, and a file saved after an edit lost the setting.
+- A Word document's long footnote in columns fills every column of its page and
+  of those after, and ends evened out, as in Word, the text above it ending
+  level. It stood in one column alone and took more pages than in Word.
+- A line stands between the columns of a Word document's footnotes where the
+  page's text has one, and none beside a column no text reaches, as in Word.
+- A Word document's table over the end of a long footnote in columns goes on to
+  the next page where it doesn't fit, and no longer runs past the page's foot.
+- An edit to a Word document's table no longer adds page after page without end
+  where a merged cell in its rows is cut between pages.
 - A Word document's table running over many pages lays out several times faster,
   as it opens and after an edit. The whole table was laid out again for every
   page it took.
