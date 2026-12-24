@@ -50,6 +50,17 @@ test("nothing changed sends nothing", () => {
     assert.equal(pageSetupEdit(seed, nudged), null, "within a hundredth of a point");
 });
 
+test("margins sent keep the binding margin the dialog doesn't show", () => {
+    const shown = { top: 72, right: 72, bottom: 72, left: 72, header: 36, footer: 36 };
+    const seed = pageSetupSeed(section({ pageMargins: { ...shown, gutter: 18, rtlGutter: true } }), false);
+    const values = { ...seed, pageMargins: { ...shown, left: 90 } };
+    assert.deepEqual(pageSetupEdit(seed, values), {
+        family: "section",
+        kind: "patchSectionProperties",
+        pageMargins: { ...shown, left: 90, gutter: 18, rtlGutter: true },
+    });
+});
+
 test("OK sends only the facets that changed, each whole", () => {
     const seed = pageSetupSeed(section(), false);
     const landscape = pageSetupSeed(section(), false);

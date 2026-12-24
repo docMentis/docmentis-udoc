@@ -9,6 +9,9 @@ import { recording, trackAsked, trackedBy, WORD_TRACKING } from "../../track.ts"
 /** How far a page's text stands in from one edge, or a header or footer from it, in points: Word's own limit. */
 const margin = z.number().min(0).max(1584);
 
+/** A margin the tool sets: a section's binding margin stays as it is. */
+type Margin = Exclude<keyof SectionPageMargins, "gutter" | "rtlGutter">;
+
 /** The fields of page margins, each said for a description. */
 const MARGINS = {
     top: "Above the text, from the page's top edge, in points.",
@@ -17,7 +20,7 @@ const MARGINS = {
     left: "Left of it, from the page's left edge.",
     header: "The header's top, from the page's top edge.",
     footer: "The footer's bottom, from the page's bottom edge.",
-} as const satisfies Record<keyof SectionPageMargins, string>;
+} as const satisfies Record<Margin, string>;
 
 /** Which section a tool sets: its number, counting from 1. */
 const sectionNumber = z.int().min(1).describe("The section's number, counting from 1, as get_structure gives it.");
@@ -50,7 +53,7 @@ export const wordprocessingSetSectionPageMargins = defineTool({
             section: sectionNumber,
             ...(Object.fromEntries(
                 Object.entries(MARGINS).map(([key, said]) => [key, margin.optional().describe(said)]),
-            ) as Record<keyof SectionPageMargins, z.ZodOptional<typeof margin>>),
+            ) as Record<Margin, z.ZodOptional<typeof margin>>),
             ...WORD_TRACKING.input,
         })
         .refine((given: object) => Object.keys(MARGINS).some((key) => key in given), {
@@ -59,10 +62,7 @@ export const wordprocessingSetSectionPageMargins = defineTool({
     output: z.object({
         margins: z
             .object(
-                Object.fromEntries(Object.keys(MARGINS).map((key) => [key, z.number()])) as Record<
-                    keyof SectionPageMargins,
-                    z.ZodNumber
-                >,
+                Object.fromEntries(Object.keys(MARGINS).map((key) => [key, z.number()])) as Record<Margin, z.ZodNumber>,
             )
             .describe("The section's margins now, in points."),
         ...WORD_TRACKING.output,
@@ -76,7 +76,7 @@ export const wordprocessingSetSectionPageMargins = defineTool({
             section,
             track: _track,
             ...given
-        } = input as { section: number; track?: boolean } & Partial<SectionPageMargins>;
+        } = input as { section: number; track?: boolean } & Partial<Pick<SectionPageMargins, Margin>>;
         const properties = sectionProperties(session, section);
         // Word's own where the file states none: an inch each side, half an inch to the header and footer.
         const was = properties.pageMargins ?? { top: 72, right: 72, bottom: 72, left: 72, header: 36, footer: 36 };
@@ -87,7 +87,8 @@ export const wordprocessingSetSectionPageMargins = defineTool({
             revision,
         );
         const now = session.wordprocessing.model.root.section(section - 1).properties()?.pageMargins ?? margins;
-        return { margins: now, ...trackedBy(WORD_TRACKING, revision) } as never;
+        const said = Object.fromEntries((Object.keys(MARGINS) as Margin[]).map((key) => [key, now[key]]));
+        return { margins: said, ...trackedBy(WORD_TRACKING, revision) } as never;
     },
 });
 

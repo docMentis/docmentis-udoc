@@ -29,6 +29,7 @@ const FORMATS: readonly (readonly [TextNumberFormat & string, string])[] = [
     ["upperLetter", "A, B, C, …"],
     ["lowerRoman", "i, ii, iii, …"],
     ["upperRoman", "I, II, III, …"],
+    ["chicago", "*, †, ‡, §, …"],
 ];
 
 /** The largest number a kind of note starts at: what a `w:numStart` holds. */
@@ -50,7 +51,8 @@ function formatOf(value: string): TextNumberFormat {
  *  standing for a section's own. */
 function formatSample(format: TextNumberFormat): string {
     if (typeof format !== "string") return `${format.bullet}, ${format.bullet}, ${format.bullet}, …`;
-    return format === "decimalZero" ? "01, 02, 03, …" : "—";
+    if (format === "decimalZero") return "01, 02, 03, …";
+    return format === "numberInDash" ? "- 1 -, - 2 -, - 3 -, …" : "—";
 }
 
 /** `control` beside the label `labelText`, on a row of its own. */

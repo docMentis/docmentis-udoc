@@ -59,7 +59,8 @@ function anyDiffers<T extends object>(a: T, b: T, keys: readonly (keyof T)[]): b
 /**
  * The section edit OK sends for `values` against `seed`, what the dialog
  * opened on: only the facets that changed, so one left as it was stays as the
- * section states it. `null` where nothing did.
+ * section states it, and margins keep the binding margin the dialog doesn't
+ * show. `null` where nothing did.
  */
 export function pageSetupEdit(seed: PageSetupValues, values: PageSetupValues): SelectionEdit | null {
     const edit: Extract<SelectionEdit, { kind: "patchSectionProperties" }> = {
@@ -68,7 +69,9 @@ export function pageSetupEdit(seed: PageSetupValues, values: PageSetupValues): S
     };
     if (anyDiffers(seed.pageSize, values.pageSize, ["width", "height"])) edit.pageSize = values.pageSize;
     const margins = ["top", "right", "bottom", "left", "header", "footer"] as const;
-    if (anyDiffers(seed.pageMargins, values.pageMargins, margins)) edit.pageMargins = values.pageMargins;
+    if (anyDiffers(seed.pageMargins, values.pageMargins, margins)) {
+        edit.pageMargins = { ...seed.pageMargins, ...values.pageMargins };
+    }
     if (values.start !== seed.start) edit.start = values.start;
     if (values.titlePage !== seed.titlePage) edit.titlePage = values.titlePage;
     return Object.keys(edit).length > 2 ? edit : null;

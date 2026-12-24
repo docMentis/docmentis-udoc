@@ -17,9 +17,9 @@ const INSET = { side: 7.2, end: 3.6 };
 
 /**
  * How wide section `section`'s text runs, counting from 0, in points: its
- * page's width less its left and right margins, Word's US Letter and 1"
- * margins where it gives none, and one column's width where it sets its text
- * in more.
+ * page's width less its left, right and binding margins, Word's US Letter and
+ * 1" margins where it gives none, and one column's width where it sets its
+ * text in more.
  */
 export function textWidth(session: WasmSession, section: number): number {
     return Math.max(sectionRoom(session, section).width, 1);
@@ -29,7 +29,10 @@ export function textWidth(session: WasmSession, section: number): number {
 function sectionRoom(session: WasmSession, section: number): Size {
     const { pageSize, pageMargins, columns } = session.wordprocessing.model.root.section(section).properties() ?? {};
     const across =
-        (pageSize?.width ?? PAGE.width) - (pageMargins?.left ?? PAGE.margin) - (pageMargins?.right ?? PAGE.margin);
+        (pageSize?.width ?? PAGE.width) -
+        (pageMargins?.left ?? PAGE.margin) -
+        (pageMargins?.right ?? PAGE.margin) -
+        (pageMargins?.gutter ?? 0);
     const height =
         (pageSize?.height ?? PAGE.height) -
         Math.abs(pageMargins?.top ?? PAGE.margin) -
