@@ -180,6 +180,11 @@ listed once, by package. Its major and minor version are those of the
 - `exportPageToBytes()`, `exportToBytes()` and `print()` wait for the fonts
   already being fetched when they're called. One that arrived while a page was
   being drawn left the page in a stand-in.
+- A slide show's first slide arrives by its transition whichever it is, from
+  black as in PowerPoint. Uncover, Comb, Page Curl, Curtains, Airplane and others
+  that move the slide before showed the first slide at once.
+- A slide show or preview frees the graphics memory it drew with as it ends.
+  After some sixteen in a row the browser logged an error for each more.
 
 ### udoc-editor
 
@@ -281,6 +286,8 @@ listed once, by package. Its major and minor version are those of the
 - A new color for a gradient's stop keeps the stop's opacity.
 - Closing the Fill dialog without applying it gives the keyboard back to the
   document. Its shortcuts, Undo's among them, did nothing until a click.
+- A slide duplicated or pasted keeps its animations, which played on nothing in
+  the copy, and its connectors stay joined to its shapes.
 
 #### Removed
 
