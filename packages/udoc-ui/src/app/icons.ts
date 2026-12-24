@@ -23,6 +23,9 @@ export const ICON_CLEAR = `<svg viewBox="0 -960 960 960" fill="currentColor"><pa
 /** `add` */
 export const ICON_ADD = `<svg viewBox="0 -960 960 960" fill="currentColor"><path d="M444-444H240v-72h204v-204h72v204h204v72H516v204h-72v-204Z"/></svg>`;
 
+/** `remove` */
+export const ICON_REMOVE = `<svg viewBox="0 -960 960 960" fill="currentColor"><path d="M240-444v-72h480v72H240Z"/></svg>`;
+
 /** `check` */
 export const ICON_CHECK = `<svg viewBox="0 -960 960 960" fill="currentColor"><path d="M389-267 195-460l51-52 143 143 325-324 51 51-376 375Z"/></svg>`;
 

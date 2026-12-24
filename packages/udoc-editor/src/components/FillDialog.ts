@@ -27,8 +27,8 @@ import {
     displayToActivePaint,
     ICON_ADD,
     ICON_CLEAR,
-    ICON_DELETE,
     ICON_FILL,
+    ICON_REMOVE,
     on,
     paintSwatch,
     resolvedColorDisplay,
@@ -898,7 +898,7 @@ export function createFillDialog(host: Pick<UIShellHost, "recentPaint" | "pushRe
         stops[selected] = atOpacity(stops[selected]!, value);
         drawGradient();
     });
-    const remove = createButton({ icon: ICON_DELETE, label: i18n.t("fill.removeStop") });
+    const remove = createButton({ icon: ICON_REMOVE, label: i18n.t("fill.removeStop") });
     on(remove, "click", removeStop);
     const add = createButton({ icon: ICON_ADD, label: i18n.t("fill.addStop") });
     // In the widest gap.
