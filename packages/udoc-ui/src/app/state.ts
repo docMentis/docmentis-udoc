@@ -645,9 +645,9 @@ export interface ToolbarTab<K extends string = MessageKey> {
      *  other tabs show them as icons alone — the Review tab's New Comment. */
     labeled?: readonly string[];
     /** Whether the toolbar shows the tab as a dropdown of its commands, off the
-     *  strip, on its right before Search, in the order of the tabs: the
-     *  Present tab, the ways to start its show, then the View tab, its
-     *  settings of how the window shows the document. Their commands act on
+     *  strip: the View tab, its settings of how the window shows the
+     *  document, at its left, and the Present tab, the ways to start its
+     *  show, on its right before Search. Their commands act on
      *  how the document shows, not on what is selected, and are picked once
      *  rather than worked with. */
     menu?: boolean;

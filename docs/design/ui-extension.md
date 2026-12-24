@@ -104,9 +104,9 @@ open Text. A `contextual` tab shows only the commands the selection can take, as
 an image's Image tab trades its page commands for crop mode's controls.
 
 A `menu` tab isn't on the strip: the toolbar shows it as a dropdown of its
-commands on its right, before Search, in the order of the tabs — Present, the
-ways to start the show, then View, whose settings are of how the window shows
-the document, as Office has View after Slide Show at the end of its tabs.
+commands — View, whose settings are of how the window shows the document, at its
+left, between the side-panel button and the page and zoom controls docked there,
+and Present, the ways to start the show, on its right, before Search.
 `tabMenuItems` makes the commands the rows: a group with a heading in
 `ROW_HEADINGS` (Views, Scrolling, Page Layout, Rotate) one row of segments under
 it, the rows' segments lined up in one column, another toggle a switch, an

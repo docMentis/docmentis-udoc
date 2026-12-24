@@ -16,6 +16,12 @@ listed once, by package. Its major and minor version are those of the
 - `exportPageToBytes()` takes a `rect`, the part of the page to export as a PNG,
   in the page's own space. A sheet too large for an image exports in parts.
 
+#### Changed
+
+- The View menu is at the toolbar's left, after the side panel's button and
+  before the page and zoom controls where they're docked there. Present stays on
+  the right.
+
 #### Fixed
 
 - `exportPageToBytes()`, `exportToBytes()` and `print()` wait for the fonts

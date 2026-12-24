@@ -4912,9 +4912,9 @@ export const uiStyles = css`
    floating placement leaves it empty). An empty flex child still draws the
    parent's gap on both sides, which would double the space between the menu
    button and the pointer selector. Re-appears the moment the shell parents the
-   controls in (no longer :empty). Its divider after View — which fences the
-   docked controls and View off from the pointer selector — collapses in
-   lockstep, so it shows only alongside them. */
+   controls in (no longer :empty). Its divider — which fences the docked
+   controls off from the pointer selector — collapses in lockstep, so it shows
+   only alongside them. */
     .udoc-ui-root .udoc-toolbar__view-controls:empty,
     .udoc-ui-root .udoc-toolbar__view-controls:empty ~ .udoc-divider {
         display: none;

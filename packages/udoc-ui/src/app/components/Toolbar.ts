@@ -18,7 +18,7 @@ import { COMMAND_CATALOG, ROW_HEADINGS, commandContext } from "../commands.js";
 import type { CommandDef, MenuAction, MenuItem } from "../commands.js";
 import { tabMenuItems } from "../tab-menu.js";
 import { LEFT_PANEL_TABS, isLeftPanelTab, panelOpenable } from "../state.js";
-import { tabsFor, VIEWING_TAB_IDS } from "../profiles.js";
+import { tabsFor, VIEW_TAB_ID, VIEWING_TAB_IDS } from "../profiles.js";
 import { OFFICE_COMMENT_DOC_TYPES } from "../annotations.js";
 import type { TabSource } from "../profiles.js";
 import { setupRovingTabindex } from "../a11y.js";
@@ -154,12 +154,14 @@ function showPanelButton(button: HTMLButtonElement, openable: boolean, open: boo
 /**
  * The top command bar. Two zones with the ribbon's tab strip centered in the
  * space between them:
- * - **left** — `[side panel] [view-controls slot] [divider] [pointer
- *   selector] [undo/redo]`. The view-controls slot (zoom + page nav) leads the
- *   navigation group, fenced from the pointer selector (select / pan / zoom)
- *   by a divider. The slot holds the shared {@link createViewControls}
- *   instance only when `viewControlsPlacement` is `top-toolbar` (the shell
- *   parents it there);
+ * - **left** — `[side panel] [View] [view-controls slot] [divider] [pointer
+ *   selector] [undo/redo]`. View, the dropdown of the mode's View tab, is the
+ *   window's settings for the document, beside the side panel's button
+ *   wherever the view controls are. The view-controls slot (zoom + page nav)
+ *   leads the navigation group, fenced from the pointer selector (select /
+ *   pan / zoom) by a divider. The slot holds the shared
+ *   {@link createViewControls} instance only when `viewControlsPlacement` is
+ *   `top-toolbar` (the shell parents it there);
  *   both the slot and its divider collapse otherwise. Undo/redo (document
  *   history, a different axis) trails the group, and is also the only
  *   mode-dependent element here — it shows only where the session may edit:
@@ -173,9 +175,8 @@ function showPanelButton(button: HTMLButtonElement, openable: boolean, open: boo
  *   ribbon hides it).
  * - **right** — the people button while the document is in a collaboration
  *   (who is present, sharing the pointer, pausing co-editing), then a
- *   dropdown for each of the mode's {@link ToolbarTab.menu} tabs, its commands
- *   its rows, in the order of the tabs — Present, the ways to start the show,
- *   then View, the window's settings for the document — then Search and
+ *   dropdown for each of the mode's other {@link ToolbarTab.menu} tabs, its
+ *   commands its rows — Present, the ways to start the show — then Search and
  *   Comments, each opening its panel and pressed while it is open, then
  *   `modeSlot`, where an extension parents its mode switch, then a single
  *   app-menu dropdown collapsing print / download / theme / fullscreen.
@@ -401,7 +402,7 @@ export function createToolbar(
             appMenuContainer.style.display = items.length > 0 ? "" : "none";
         };
 
-        // --- The mode's tabs shown as menus, before Search: Present, then View ---
+        // --- The mode's tabs shown as menus: View at the left, Present before Search ---
         /** Run a menu row: the command it presses here, any other intent the shell's. */
         const runRow = (action: MenuAction): void => {
             const run = action.kind === "command" ? commandOf(action.id)?.run : undefined;
@@ -433,7 +434,8 @@ export function createToolbar(
                     { menuLabel: label, onOpen: () => fill(dropdown.menu, tab, () => dropdown.controller.close()) },
                 );
                 dropdown.el.dataset.tab = tab.id;
-                rightSection.insertBefore(dropdown.el, searchBtn);
+                if (tab.id === VIEW_TAB_ID) leftSection.insertBefore(dropdown.el, viewControlsSlot);
+                else rightSection.insertBefore(dropdown.el, searchBtn);
                 return dropdown;
             });
         };
