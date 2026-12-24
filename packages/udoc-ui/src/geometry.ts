@@ -940,7 +940,7 @@ function resolvedHighlightDisplay(color: PaintColor | null, hex: string | null):
  *  keeps the slot and transforms it tracks, so the picker can ring the theme
  *  swatch the paint follows rather than just a matching color; any other base is
  *  a plain color. */
-function resolvedColorDisplay(color: PaintColor, hex: string): PaintDisplay {
+export function resolvedColorDisplay(color: PaintColor, hex: string): PaintDisplay {
     const base = color.base;
     return "scheme" in base
         ? { kind: "theme", slot: base.scheme, transforms: color.transforms, hex }

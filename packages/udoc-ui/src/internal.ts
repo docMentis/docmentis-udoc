@@ -38,9 +38,10 @@ export {
     createButton,
     createDropdownButton,
     createMenuItem,
+    createSegmentButton,
     createSplitButton,
 } from "./app/components/controls.js";
-export type { DropdownButton, SplitButton } from "./app/components/controls.js";
+export type { DropdownButton, SegmentButton, SplitButton } from "./app/components/controls.js";
 export { applyPaintBar, displayToActivePaint, paintSwatch } from "./app/components/Ribbon.js";
 export type { BandCanvas, BandColors, BandLayer, BandStrip, GuideBand } from "./app/components/GuideBands.js";
 export { DRAG_THRESHOLD } from "./app/components/Canvas.js";
@@ -78,6 +79,7 @@ export {
     drawingProperties,
     EMPTY_SELECTION_PAINT,
     EMPTY_SELECTION_TEXT_FORMAT,
+    resolvedColorDisplay,
     selectionEditKind,
     selectionPaint,
     selectionStart,

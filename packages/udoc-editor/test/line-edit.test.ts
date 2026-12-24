@@ -8,7 +8,15 @@ import { test } from "node:test";
 
 import type { LineStyle, PaintFill, PaintLine } from "@docmentis/udoc-wasm";
 
-import { changedDrawingLine, changedPortableLine, lineDashOfDrawing, lineDashOfPortable } from "../src/line-edit.ts";
+import {
+    changedDrawingEnd,
+    changedDrawingLine,
+    changedPortableLine,
+    endingOfDrawing,
+    lineDashOfDrawing,
+    lineDashOfPortable,
+} from "../src/line-edit.ts";
+import { linePicture } from "../src/line-picture.ts";
 
 const accent: PaintFill = { solid: { base: { scheme: "accent1" }, transforms: [{ shade: 0.15 }] } };
 const fallback = {
@@ -58,6 +66,32 @@ test("a line painting nothing is turned on in the panel's color", () => {
 test("a line with no paint of its own keeps taking it from its style", () => {
     const changed = changedDrawingLine({ ...line, fill: null }, { weight: 3 }, fallback);
     assert.equal(changed.fill, null);
+});
+
+test("a new arrowhead keeps the size of the one it replaces, and the line", () => {
+    const headEnd = changedDrawingEnd({ kind: "stealth", width: "large", length: "small" }, "circle");
+    assert.deepEqual(headEnd, { kind: "oval", width: "large", length: "small" });
+    assert.deepEqual(changedDrawingLine(line, { headEnd }, fallback), { ...line, headEnd });
+});
+
+test("a drawing line's end reads as one the panel offers", () => {
+    assert.equal(endingOfDrawing(null), "none");
+    assert.equal(endingOfDrawing(line.tailEnd), "closedArrow");
+    assert.equal(endingOfDrawing({ kind: "stealth", width: null, length: null }), null);
+});
+
+test("a line's picture stops its bands at the arrowhead they meet", () => {
+    const picture = linePicture({ width: 2, compound: "double", tailEnd: line.tailEnd }, 100, 20);
+    // The 6pt head covers the last of both bands, 1pt in from the edge.
+    assert.deepEqual(
+        [...picture.matchAll(/H(\d+)/g)].map((match) => match[1]),
+        ["93", "93"],
+    );
+    assert.match(picture, /fill="currentColor" d="M99 10L93 7L93 13Z"/);
+});
+
+test("a closed line's picture has no arrowheads", () => {
+    assert.doesNotMatch(linePicture({ width: 2, tailEnd: line.tailEnd }, 100, 20, true), /fill="currentColor"/);
 });
 
 test("a drawing dash reads as one the panel offers", () => {

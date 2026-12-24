@@ -4,7 +4,7 @@ import type { Feature, RevisionGroup, SearchMatch, ShapePreview, TextHyperlink, 
 import type { Store } from "./framework/index.js";
 import type { Action } from "./app/actions.js";
 import type { ClipboardCopy } from "./app/clipboard.js";
-import type { CommandDef, MenuAction, MenuItem } from "./app/commands.js";
+import type { CommandDef, MenuAction, MenuItem, PaintChannel } from "./app/commands.js";
 import type { Messages } from "./app/i18n/index.js";
 import type { OverlayOptions, OverlaySource } from "./app/components/OverlayManager.js";
 import type { GuideBand } from "./app/components/GuideBands.js";
@@ -247,6 +247,11 @@ export interface UIShellHost {
     /** The copy half of the clipboard, which writes every native `copy` on the
      *  sink — what a cut writes before it deletes. */
     readonly clipboard: ClipboardCopy;
+    /** The colors picked lately per paint channel, most recent first, which the
+     *  ribbon's color panels share — for a dialog of the extension's to offer. */
+    readonly recentPaint: Readonly<Record<PaintChannel, readonly string[]>>;
+    /** Record a picked color as the most recent of `channel`'s. */
+    pushRecent(channel: PaintChannel, hex: string): void;
     /** Register or replace the page overlay `id`, as the host's `setOverlay` does. */
     setOverlay(id: string, source: OverlaySource, options?: OverlayOptions): void;
     /** Remove the page overlay `id`; false when there is none. */

@@ -360,8 +360,14 @@ export interface Messages extends UIMessages {
     "fill.patternPreset": string;
     /** Choose Picture… */
     "fill.choosePicture": string;
-    /** The picture is stretched to fill the area. */
-    "fill.pictureHint": string;
+    /** Layout — whether a picture is stretched over what it fills or tiled */
+    "fill.layout": string;
+    /** Stretch — a picture to fill the area */
+    "fill.stretch": string;
+    /** Tile — a picture, repeated */
+    "fill.tile": string;
+    /** Scale — a tiled picture's size, in percent */
+    "fill.scale": string;
     /** Apply to All */
     "fill.applyToAll": string;
     /** Apply */
@@ -505,23 +511,55 @@ export interface Messages extends UIMessages {
     /** {degrees}° — the angle a rotation grip's drag turns an object to, beside the pointer */
     "arrange.rotationAngle": string;
 
-    // Fill / Line options dialog
-    /** Fill Options */
-    "paintOptions.fillTitle": string;
+    // Line options dialog
     /** Line Options */
-    "paintOptions.lineTitle": string;
-    /** Text Color Options */
-    "paintOptions.textColorTitle": string;
-    /** Highlight Options */
-    "paintOptions.highlightTitle": string;
-    /** Custom colors and gradient, pattern, and picture fills will live here. */
-    "paintOptions.fillBlurb": string;
-    /** Custom colors, compound lines, caps and joins, and arrow ends will live here. */
-    "paintOptions.lineBlurb": string;
-    /** Custom colors and more text-color options will live here. */
-    "paintOptions.textColorBlurb": string;
-    /** Custom colors and more highlight options will live here. */
-    "paintOptions.highlightBlurb": string;
+    "line.title": string;
+    /** Compound — how many lines a line draws as */
+    "line.compound": string;
+    /** Single */
+    "line.single": string;
+    /** Double */
+    "line.double": string;
+    /** Thick Thin */
+    "line.thickThin": string;
+    /** Thin Thick */
+    "line.thinThick": string;
+    /** Triple */
+    "line.triple": string;
+    /** Cap — the shape of a line's, and its dashes', ends */
+    "line.cap": string;
+    /** Flat Cap */
+    "line.capFlat": string;
+    /** Square Cap */
+    "line.capSquare": string;
+    /** Round Cap */
+    "line.capRound": string;
+    /** Join — how a line turns a corner */
+    "line.join": string;
+    /** Miter Join */
+    "line.joinMiter": string;
+    /** Round Join */
+    "line.joinRound": string;
+    /** Bevel Join */
+    "line.joinBevel": string;
+    /** Short Dash */
+    "line.shortDash": string;
+    /** Short Dot */
+    "line.shortDot": string;
+    /** Short Dash Dot */
+    "line.shortDashDot": string;
+    /** Short Dash Dot Dot */
+    "line.shortDashDotDot": string;
+    /** Long Dash */
+    "line.longDash": string;
+    /** Long Dash Dot */
+    "line.longDashDot": string;
+    /** Long Dash Dot Dot */
+    "line.longDashDotDot": string;
+    /** Stealth Arrow */
+    "line.stealthArrow": string;
+    /** Size {index} — an arrowhead's, of nine, by number */
+    "line.arrowSize": string;
 
     // Busy hold
     /** Loading {font}… */

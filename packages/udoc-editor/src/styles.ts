@@ -434,26 +434,94 @@ export const editorStyles = css`
     }
 
     /* The Fill dialog's, beyond the page-settings dialog's: wider, for its
-   footer's four buttons, its color pickers opening over its edge; a gradient's
-   types filling their row, and a number field no more than its number; the
-   preview; the gradient's stops on a bar of its ramp, the edited one ringed,
+   footer's four buttons, its color pickers opening over its edge, and wider
+   still for a line's, whose look sits beside its fill; the kinds, and a
+   gradient's types, filling their row, and a number field no more than its
+   number; the preview, the fill over its checks; the gradient's stops on a bar of its ramp, the edited one ringed,
    Add Stop and Remove Stop beside it; a color's rows side by side, its opacity
    filling what the others leave; the pattern gallery, the picked one ringed;
    the picture's file name; and Reset and Apply to All at the footer's start,
    Apply greyed until there is a fill to apply. */
     .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__dialog {
+        flex: none;
         width: min(440px, calc(100% - 32px));
+        max-height: none;
+        margin: 16px 0;
         overflow: visible;
         outline: none;
     }
 
-    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__dims > .udoc-page-modal__orient {
-        flex: 1 1 0;
+    /* Its menus open past it, so where the editor is too short for it, it's the
+   scrim that scrolls. */
+    .udoc-ui-root .udoc-fill-dialog {
+        align-items: safe center;
+        overflow: hidden auto;
+        background: var(--udoc-color-scrim);
     }
 
-    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__dims > .udoc-page-modal__orient > button {
+    .udoc-ui-root .udoc-fill-dialog > .udoc-page-modal__backdrop {
+        background: none;
+    }
+
+    .udoc-ui-root .udoc-fill-dialog .udoc-fill-dialog__dialog--line {
+        width: min(680px, calc(100% - 32px));
+    }
+
+    .udoc-ui-root .udoc-fill-dialog .udoc-segment {
+        display: flex;
+        flex: 1;
+    }
+
+    .udoc-ui-root .udoc-fill-dialog .udoc-segment > .udoc-btn {
         flex: 1 1 auto;
-        padding: 0 6px;
+    }
+
+    .udoc-ui-root .udoc-fill-dialog__panes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 24px;
+    }
+
+    .udoc-ui-root .udoc-fill-dialog__rows {
+        flex: 1 1 376px;
+        min-width: 0;
+    }
+
+    /* No picture yet: its button alone. */
+    .udoc-ui-root .udoc-fill-dialog__rows > .udoc-page-modal__dims:last-child {
+        margin-bottom: 10px;
+    }
+
+    /* No fill has no rows: the preview keeps clear of the footer. */
+    .udoc-ui-root .udoc-fill-dialog__rows:empty {
+        min-height: 10px;
+    }
+
+    .udoc-ui-root .udoc-line-rows {
+        flex: 0 0 216px;
+    }
+
+    .udoc-ui-root .udoc-line-rows[inert] {
+        opacity: var(--udoc-state-disabled-opacity);
+    }
+
+    /* A line as it draws, on the button that picks it and in its menu. */
+    .udoc-ui-root .udoc-line-rows :is(.udoc-dropdown > .udoc-btn, .udoc-menu__item-icon) > svg {
+        width: auto;
+        height: 16px;
+    }
+
+    .udoc-ui-root .udoc-line-rows__sizes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        margin-top: 4px;
+        padding: 4px 4px 0;
+        border-top: 1px solid var(--udoc-color-outline-variant);
+    }
+
+    .udoc-ui-root .udoc-line-rows__sizes > .udoc-btn > svg {
+        width: 28px;
+        height: 16px;
     }
 
     .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__row > .udoc-page-modal__dims {
@@ -470,6 +538,17 @@ export const editorStyles = css`
         margin-top: 12px;
         border: 1px solid var(--udoc-color-outline-variant);
         border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .udoc-ui-root .udoc-fill-dialog__preview > div {
+        height: 100%;
+        overflow: hidden;
+    }
+
+    /* From its corner, a tiled picture's scaled. */
+    .udoc-ui-root .udoc-fill-dialog__preview > div > div {
+        transform-origin: 0 0;
     }
 
     .udoc-ui-root .udoc-fill-dialog__ramp {
@@ -606,7 +685,6 @@ export const editorStyles = css`
         margin-right: auto;
     }
 
-    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__close:disabled,
     .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__apply:disabled,
     .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__secondary:disabled {
         opacity: 0.38;
@@ -1041,102 +1119,6 @@ export const editorStyles = css`
     .udoc-ui-root .udoc-list-sample {
         letter-spacing: 0.08em;
         color: var(--udoc-color-on-surface);
-    }
-
-    /* === Advanced Fill / Line options dialog === */
-    .udoc-ui-root .udoc-paint-modal {
-        position: absolute;
-        inset: 0;
-        z-index: 100;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .udoc-ui-root .udoc-paint-modal__backdrop {
-        position: absolute;
-        inset: 0;
-        background: var(--udoc-color-scrim);
-    }
-    .udoc-ui-root .udoc-paint-modal__dialog {
-        position: relative;
-        z-index: 1;
-        width: min(420px, calc(100% - 32px));
-        max-height: calc(100% - 32px);
-        overflow: auto;
-        background: var(--udoc-color-surface-container-highest);
-        border: 1px solid var(--udoc-color-outline-variant);
-        border-radius: 8px;
-        box-shadow: var(--udoc-elevation-4);
-    }
-    .udoc-ui-root .udoc-paint-modal__header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 14px 16px;
-        border-bottom: 1px solid var(--udoc-color-outline-variant);
-    }
-    .udoc-ui-root .udoc-paint-modal__heading {
-        margin: 0;
-        font-size: 15px;
-        font-weight: 600;
-        color: var(--udoc-color-on-surface);
-    }
-    .udoc-ui-root .udoc-paint-modal__close {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        padding: 0;
-        border: none;
-        border-radius: 6px;
-        background: transparent;
-        color: var(--udoc-color-on-surface-variant);
-        cursor: pointer;
-    }
-    .udoc-ui-root .udoc-paint-modal__close:hover {
-        background-image: linear-gradient(var(--udoc-state-hover) 0 0);
-    }
-    .udoc-ui-root .udoc-paint-modal__close svg {
-        width: var(--udoc-btn-glyph);
-        height: var(--udoc-btn-glyph);
-    }
-    .udoc-ui-root .udoc-paint-modal__body {
-        padding: 16px;
-    }
-    .udoc-ui-root .udoc-paint-modal__placeholder {
-        margin: 0;
-        padding: 24px 16px;
-        text-align: center;
-        color: var(--udoc-color-on-surface-variant);
-        font-size: 13px;
-        line-height: 1.5;
-        border: 1px dashed var(--udoc-color-outline-variant);
-        border-radius: 6px;
-    }
-    .udoc-ui-root .udoc-paint-modal__footer {
-        display: flex;
-        justify-content: flex-end;
-        padding: 14px 16px;
-        border-top: 1px solid var(--udoc-color-outline-variant);
-    }
-    .udoc-ui-root .udoc-paint-modal__done {
-        height: 34px;
-        padding: 0 18px;
-        border: none;
-        border-radius: 6px;
-        background: var(--udoc-color-primary);
-        color: var(--udoc-color-on-primary);
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-    }
-    .udoc-ui-root .udoc-paint-modal__done:hover {
-        background-image: linear-gradient(var(--udoc-state-hover) 0 0);
-    }
-    .udoc-ui-root .udoc-paint-modal__done:focus-visible {
-        outline: 2px solid var(--udoc-color-primary);
-        outline-offset: 2px;
     }
 
     /* Rotation grip (a round handle floating above the top edge), shown only when a

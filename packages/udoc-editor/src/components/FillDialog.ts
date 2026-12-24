@@ -1,43 +1,60 @@
-// The Fill dialog: one place to pick a fill — a color, a gradient (linear,
+// The Fill dialog: one place to pick a fill — none, a color, a gradient (linear,
 // radial, rectangular or along its shape's outline), a preset pattern, or a
-// picture stretched to fill — for whatever holds one: a slide's background, a
-// shape's interior, a cell. It edits a copy, shown in its preview: the target
-// stays as it is until Apply, or another of the footer's actions, gives it the
-// fill chosen, in one undo step. Cancel, ✕, Escape and a click outside leave it
-// as it was. A modal on the page-settings dialog's styles, mounted once and
-// opened per target.
+// picture, stretched or tiled — for whatever holds one: a slide's background, a
+// shape's interior or its line, a cell. A line's has the rest of its look beside
+// its fill. It edits a copy, shown in its preview: the target stays as it is
+// until Apply, or another of the footer's actions, gives it what was chosen, in
+// one undo step. Cancel, ✕, Escape and a click outside leave it as it was. A
+// modal on the page-settings dialog's styles, mounted once and opened per target.
 
 import type {
+    PaintBlipFill,
     PaintColor,
     PaintFill,
     PaintGradientFill,
     PaintPathShade,
     PaintPresetPattern,
     PaintRelativeRect,
+    PaintTile,
 } from "@docmentis/udoc-wasm";
 import {
     applyPaintBar,
     buildOpacityInput,
     buildPaintPanel,
+    createButton,
     createDropdownButton,
+    createSegmentButton,
+    displayToActivePaint,
     ICON_ADD,
     ICON_CLEAR,
     ICON_DELETE,
     ICON_FILL,
     on,
     paintSwatch,
+    resolvedColorDisplay,
 } from "@docmentis/udoc-ui/internal";
-import type { DropdownButton, ThemeSwatch } from "@docmentis/udoc-ui/internal";
-import type { I18n } from "../i18n/index.js";
-import { colorOpacity, withOpacity } from "../opacity.js";
+import type { DropdownButton, SegmentButton, ThemeSwatch, UIShellHost } from "@docmentis/udoc-ui/internal";
+import type { I18n, MessageKey } from "../i18n/index.js";
+import { linePicture } from "../line-picture.js";
+import type { LineLook } from "../line-picture.js";
+import { colorOpacity, pictureOpacity, pictureWithOpacity, withOpacity } from "../opacity.js";
 import { drawingColorOf, paintToDrawingColor } from "../paint.js";
+import { stretchedPicture } from "../slide-shape.js";
 import type { ShownFill } from "../worker/protocol.js";
+import { columns, numberField, numberIn, row, unitLabel } from "./dialog-rows.js";
+import { createLineRows } from "./LineRows.js";
 
-/** What the dialog gives its target: a fill, or a picture file to bring in and stretch over it. */
-export type FillChoice = PaintFill | File;
+/** A picture to bring in from `file`, which `fill` paints once it names it. */
+export interface PictureChoice {
+    file: File;
+    fill: PaintBlipFill;
+}
+
+/** What the dialog gives its target: a fill, or a picture to bring in with it. */
+export type FillChoice = PaintFill | PictureChoice;
 
 /** A kind of fill the dialog offers. */
-export type FillKind = "solid" | "gradient" | "pattern" | "picture";
+export type FillKind = "none" | "solid" | "gradient" | "pattern" | "picture";
 
 /** What the dialog is opened over: the target, as it shows now and as the fill chosen goes to it. */
 export interface FillTarget {
@@ -61,8 +78,11 @@ export interface FillTarget {
     stretched?: boolean;
     /** Whether it can be turned, as a shape can: its gradient turns with it or not. */
     rotates?: boolean;
-    /** Give the target the fill chosen. */
-    apply(choice: FillChoice): Promise<void>;
+    /** The rest of the look of a target that's a line, to edit beside its fill, and
+     *  whether it has ends, for arrowheads. */
+    line?: { look: LineLook; hasEnds: boolean };
+    /** Give the target the fill chosen, and a line the look. */
+    apply(choice: FillChoice, look: LineLook | null): Promise<void>;
     /** Give every target of its kind the fill chosen: Apply to All, shown when given. */
     applyToAll?(choice: FillChoice): Promise<void>;
     /** Take the target's own fill away, so it shows the one it inherits: Reset Background. */
@@ -81,7 +101,13 @@ interface Stop extends Paint {
 }
 
 /** The kinds, in the order the dialog offers them. */
-const KINDS: readonly FillKind[] = ["solid", "gradient", "pattern", "picture"];
+const KINDS: readonly { value: FillKind; label: MessageKey }[] = [
+    { value: "none", label: "paint.noFill" },
+    { value: "solid", label: "fill.solid" },
+    { value: "gradient", label: "fill.gradient" },
+    { value: "pattern", label: "fill.pattern" },
+    { value: "picture", label: "fill.picture" },
+];
 
 /** How a gradient runs: along a line, or out from a point in circles, in
  *  rectangles, or in its shape's outline. */
@@ -102,11 +128,24 @@ const WHITE: Paint = { color: { base: { sRgb: { r: 255, g: 255, b: 255 } }, tran
 const MIN_STOPS = 2;
 const MAX_STOPS = 10;
 
+/** The least and the most a tiled picture is scaled to, in percent. */
+const MIN_SCALE = 1;
+const MAX_SCALE = 1000;
+
+/** The heaviest line the preview shows as heavy as it is, in points. */
+const MAX_SHOWN_WEIGHT = 12;
+
+/** A CSS pixel, in points. */
+const POINTS_PER_PX = 0.75;
+
 /** The checks a see-through color is shown over, as the opacity strip's is. */
 const CHECKS = "repeating-conic-gradient(#c4c4c4 0% 25%, #fff 0% 50%) 0 0 / 8px 8px";
 
 /** A radial gradient spreads from the target's center. */
 const CENTER = { left: 0.5, top: 0.5, right: 0.5, bottom: 0.5 };
+
+/** A picture tiled from the target's top left corner, at its own size. */
+const TILE: PaintTile = { offsetX: 0, offsetY: 0, scaleX: 1, scaleY: 1, flip: "none", align: "topLeft" };
 
 /** The angles a linear gradient's tiles offer, the way each runs: clockwise from left to right. */
 const ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
@@ -375,95 +414,6 @@ function themePaint(theme: readonly ThemeSwatch[], slot: string, fallback: Paint
     return color ? { color, hex: swatch.hex } : fallback;
 }
 
-/** A segmented row of buttons, one picked, of those offered: the page-settings dialog's orientation. */
-function segmented<T extends string>(
-    options: readonly { value: T; label: string }[],
-    onPick: (value: T) => void,
-): { el: HTMLDivElement; select(value: T): void; offer(values: readonly T[]): void } {
-    const el = document.createElement("div");
-    el.className = "udoc-page-modal__orient";
-    el.setAttribute("role", "radiogroup");
-    const buttons = options.map(({ value, label }) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "udoc-page-modal__orient-btn";
-        button.textContent = label;
-        button.setAttribute("role", "radio");
-        on(button, "click", () => onPick(value));
-        el.appendChild(button);
-        return { value, button };
-    });
-    const select = (picked: T) => {
-        for (const { value, button } of buttons) {
-            button.classList.toggle("udoc-page-modal__orient-btn--selected", value === picked);
-            button.setAttribute("aria-checked", String(value === picked));
-        }
-    };
-    const offer = (values: readonly T[]) => {
-        for (const { value, button } of buttons) button.style.display = values.includes(value) ? "" : "none";
-    };
-    return { el, select, offer };
-}
-
-/** A labeled row of the dialog's body. */
-function row(label: string, ...controls: HTMLElement[]): HTMLDivElement {
-    const el = document.createElement("div");
-    el.className = "udoc-page-modal__row";
-    const heading = document.createElement("span");
-    heading.className = "udoc-page-modal__field-label";
-    heading.textContent = label;
-    const dims = document.createElement("div");
-    dims.className = "udoc-page-modal__dims";
-    dims.append(...controls);
-    el.append(heading, dims);
-    return el;
-}
-
-/** Labeled rows side by side. */
-function columns(...rows: HTMLElement[]): HTMLDivElement {
-    const el = document.createElement("div");
-    el.className = "udoc-fill-dialog__columns";
-    el.append(...rows);
-    return el;
-}
-
-/** A button of an icon alone, in the dialog's ✕'s style. */
-function iconButton(icon: string, label: string): HTMLButtonElement {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "udoc-page-modal__close";
-    button.innerHTML = icon;
-    button.title = label;
-    button.setAttribute("aria-label", label);
-    return button;
-}
-
-/** A number field holding `value`, its `change` the commit. */
-function numberField(label: string, value: number, min: number, max: number): HTMLInputElement {
-    const input = document.createElement("input");
-    input.type = "number";
-    input.min = String(min);
-    input.max = String(max);
-    input.className = "udoc-page-modal__input";
-    input.value = String(value);
-    input.setAttribute("aria-label", label);
-    return input;
-}
-
-/** What a number field holds, clamped into `min..max`, or `fallback` where it holds none. */
-function numberIn(input: HTMLInputElement, min: number, max: number, fallback: number): number {
-    const n = Number(input.value);
-    return Number.isFinite(n) && input.value.trim() !== "" ? Math.min(max, Math.max(min, n)) : fallback;
-}
-
-/** The unit after a number field. */
-function unitLabel(unit: string): HTMLSpanElement {
-    const el = document.createElement("span");
-    el.className = "udoc-page-modal__unit-label";
-    el.textContent = unit;
-    return el;
-}
-
 /** A footer button in the page-settings dialog's secondary style. */
 function secondaryButton(label: string): HTMLButtonElement {
     const button = document.createElement("button");
@@ -473,8 +423,9 @@ function secondaryButton(label: string): HTMLButtonElement {
     return button;
 }
 
-/** Build the Fill dialog, mounted once and opened over a target by `open`. */
-export function createFillDialog(i18n: I18n) {
+/** Build the Fill dialog, mounted once and opened over a target by `open`. Its
+ *  colors are among those `host`'s ribbon keeps as picked lately. */
+export function createFillDialog(host: Pick<UIShellHost, "recentPaint" | "pushRecent">, i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-page-modal udoc-fill-dialog";
     el.style.display = "none";
@@ -503,11 +454,22 @@ export function createFillDialog(i18n: I18n) {
 
     const body = document.createElement("div");
     body.className = "udoc-page-modal__body";
+    // The fill over its checks, which a line's look masks both.
     const preview = document.createElement("div");
     preview.className = "udoc-fill-dialog__preview";
     preview.setAttribute("aria-hidden", "true");
+    const checks = document.createElement("div");
+    checks.style.background = CHECKS;
+    const swatch = document.createElement("div");
+    checks.append(swatch);
+    preview.append(checks);
     // The kind's own rows, below the kinds and the preview: what a change redraws.
     const rows = document.createElement("div");
+    rows.className = "udoc-fill-dialog__rows";
+    const lineRows = createLineRows(i18n, paintPreview);
+    const panes = document.createElement("div");
+    panes.className = "udoc-fill-dialog__panes";
+    panes.append(rows, lineRows.el);
 
     const footer = document.createElement("div");
     footer.className = "udoc-page-modal__footer";
@@ -544,9 +506,9 @@ export function createFillDialog(i18n: I18n) {
     let preset: PaintPresetPattern = GALLERY[0]!;
     let foreground: Paint = BLACK;
     let background: Paint = WHITE;
-    // The picture the target shows, kept as it is, and one chosen since it opened.
-    let shownPicture: PaintFill | null = null;
-    let picture: File | null = null;
+    // The picture: the one the target shows, or one chosen since it opened, whose
+    // fill names none until it's brought in.
+    let picture: { fill: PaintBlipFill; file: File | null } | null = null;
     let pictureUrl: string | null = null;
     // The color dropdowns of the body as last drawn, destroyed as it's drawn again.
     let dropdowns: Array<{ destroy(): void }> = [];
@@ -554,6 +516,8 @@ export function createFillDialog(i18n: I18n) {
     /** The fill the dialog shows, as the target takes it: none for a picture not yet chosen. */
     function choice(): FillChoice | null {
         switch (kind) {
+            case "none":
+                return "none";
             case "solid":
                 return { solid: solid.color };
             case "gradient":
@@ -567,7 +531,8 @@ export function createFillDialog(i18n: I18n) {
             case "pattern":
                 return { pattern: { preset, foreground: foreground.color, background: background.color } };
             case "picture":
-                return picture ?? shownPicture;
+                if (!picture) return null;
+                return picture.file ? { file: picture.file, fill: picture.fill } : { blip: picture.fill };
         }
     }
 
@@ -575,25 +540,28 @@ export function createFillDialog(i18n: I18n) {
      * Seed the state from what the target shows. A kind it doesn't show starts
      * from its color, set against the theme's text or background color, whichever
      * shows on it; with no color shown, from the theme's text color on its
-     * background, and a solid from the background. A see-through color leads a
+     * background, and a solid from the background, or a line's from the text's. A
+     * see-through color leads a
      * gradient at its opacity, throughout, and any other kind opaque. A kind it
      * doesn't take shows as no color.
      */
-    function seed({ shown, theme, kinds: takes, patterns, flat = false, stretched = false }: FillTarget): void {
+    function seed(opened: FillTarget): void {
+        const { shown, theme, kinds: takes, patterns, flat = false, stretched = false, line } = opened;
         const dark = themePaint(theme, "tx1", BLACK, flat);
         const light = themePaint(theme, "bg1", WHITE, flat);
         const against = (paint: Paint) => recolored(paint, isLight(paint.hex) ? dark : light);
         const paint = (color: PaintColor, index: number): Paint => ({ color, hex: shown?.colors[index] ?? WHITE.hex });
         const fill = typeof shown?.fill === "object" ? shown.fill : null;
-        kind = "solid";
-        solid = light;
+        kind = shown?.fill === "none" && takes.includes("none") ? "none" : "solid";
+        solid = line ? dark : light;
         type = "linear";
-        linear = { angle: 90, scaled: stretched };
+        // A straight line shows nothing of a gradient that runs across it, so a
+        // line's runs aslant, along one that lies either way.
+        linear = { angle: line ? 45 : 90, scaled: stretched };
         fillTo = CENTER;
         layout = { tileRect: null, flip: "none", rotateWithShape: true };
         selected = 0;
         preset = (patterns ?? GALLERY)[0]!;
-        shownPicture = null;
         let lead = dark;
         if (fill && "solid" in fill) {
             solid = lead = paint(fill.solid, 0);
@@ -616,7 +584,7 @@ export function createFillDialog(i18n: I18n) {
             solid = lead = atOpacity(foreground, 1);
         } else if (fill && "blip" in fill && takes.includes("picture")) {
             kind = "picture";
-            shownPicture = fill;
+            picture = { fill: fill.blip, file: null };
             if (shown?.picture) pictureUrl = URL.createObjectURL(shown.picture);
         }
         if (kind !== "gradient") {
@@ -631,10 +599,11 @@ export function createFillDialog(i18n: I18n) {
         }
     }
 
-    /** A color dropdown showing `paint`, picking another into `onPick`. */
-    function colorDropdown(label: string, paint: Paint, onPick: (paint: Paint) => void): DropdownButton {
+    /** A color dropdown of the color `shown` is, picking another into `onPick`. */
+    function colorDropdown(label: string, shown: () => Paint, onPick: (paint: Paint) => void): DropdownButton {
+        const channel = () => (target?.line ? "stroke" : "fill");
         const dd = createDropdownButton(
-            { icon: paintSwatch(ICON_FILL, { kind: "solid", hex: paint.hex }), label },
+            { icon: paintSwatch(ICON_FILL, { kind: "solid", hex: shown().hex }), label, field: true },
             {
                 menuLabel: label,
                 onOpen: () =>
@@ -642,12 +611,13 @@ export function createFillDialog(i18n: I18n) {
                         i18n,
                         variant: "fill",
                         theme: target?.theme ?? null,
-                        recent: [],
-                        active: null,
+                        recent: host.recentPaint[channel()],
+                        active: displayToActivePaint(resolvedColorDisplay(shown().color, shown().hex)),
                         stroke: null,
                         none: false,
                         onPick: (spec) => {
                             dd.controller.close();
+                            if (spec.kind !== "none") host.pushRecent(channel(), spec.hex);
                             const color =
                                 spec.kind === "none"
                                     ? null
@@ -664,16 +634,27 @@ export function createFillDialog(i18n: I18n) {
 
     /** A {@link colorDropdown} of the body as drawn, gone as it's drawn again. */
     function colorButton(label: string, paint: Paint, onPick: (paint: Paint) => void): HTMLElement {
-        const dd = colorDropdown(label, paint, onPick);
+        const dd = colorDropdown(label, () => paint, onPick);
         dropdowns.push(dd);
         return dd.el;
     }
 
-    /** An opacity's row, showing `paint`'s, another going to `onInput`. */
-    function opacityInput(paint: Paint, onInput: (opacity: number) => void) {
-        const input = buildOpacityInput({ i18n, value: colorOpacity(paint.color), onInput });
-        input.setColor(paint.hex);
+    /** An opacity's row, showing `value`, another going to `onInput`. */
+    function opacityInput(value: number, onInput: (opacity: number) => void) {
+        const input = buildOpacityInput({ i18n, value, onInput });
         return { ...input, el: row(i18n.t("command.annotationOpacity"), input.el) };
+    }
+
+    /** Whether the fill turns as its shape does, `turns`, another going to `onChange`. */
+    function rotateCheck(turns: boolean, onChange: (turns: boolean) => void) {
+        const el = document.createElement("label");
+        el.className = "udoc-page-modal__check";
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = turns;
+        on(input, "change", () => onChange(input.checked));
+        el.append(input, i18n.t("fill.rotateWithShape"));
+        return { el, input };
     }
 
     /**
@@ -694,51 +675,92 @@ export function createFillDialog(i18n: I18n) {
         return `linear-gradient(${along + 90}deg, ${rampOf(stops)})`;
     }
 
-    /** Paint the preview with the fill chosen, and let Apply give it only once there is one. */
+    /** Paint the preview with the fill chosen: a picture's as large as it tiles. */
+    function paintFill(): void {
+        let css = "";
+        let opacity = 1;
+        let scale = 1;
+        if (kind === "solid") css = cssOf(solid);
+        else if (kind === "gradient") {
+            css = type === "linear" ? linearImage(linear.angle) : pathImage(fillTo ?? CENTER);
+        } else if (kind === "pattern") {
+            css = `${hatchImage(preset, cssOf(foreground), cssOf(background))} 0 0 / 16px 16px`;
+        } else if (kind === "picture" && picture && pictureUrl) {
+            const { mode } = picture.fill;
+            opacity = pictureOpacity(picture.fill);
+            if ("tile" in mode) scale = mode.tile.scaleX;
+            css = `url("${pictureUrl}") ${"tile" in mode ? "0 0 repeat" : "center / 100% 100% no-repeat"}`;
+        }
+        swatch.style.background = css;
+        swatch.style.opacity = String(opacity);
+        swatch.style.width = swatch.style.height = `${100 / scale}%`;
+        swatch.style.transform = `scale(${scale})`;
+        // No line has nothing of it to show, nor has a picture not yet chosen.
+        checks.style.display =
+            kind === "picture" ? (picture ? "" : "none") : kind === "none" && target?.line ? "none" : "";
+    }
+
+    /** Paint the preview, in a line's look, and let Apply give the fill only once there is one. */
     function paintPreview(): void {
-        const image =
-            kind === "solid"
-                ? `linear-gradient(${cssOf(solid)} 0 0)`
-                : kind === "gradient"
-                  ? type === "linear"
-                      ? linearImage(linear.angle)
-                      : pathImage(fillTo ?? CENTER)
-                  : kind === "pattern"
-                    ? `${hatchImage(preset, cssOf(foreground), cssOf(background))} 0 0 / 16px 16px`
-                    : pictureUrl
-                      ? `url("${pictureUrl}") center / 100% 100% no-repeat`
-                      : "";
-        preview.style.background = image && `${image}, ${CHECKS}`;
+        paintFill();
+        const { line } = target ?? {};
+        if (line) {
+            const look = lineRows.look();
+            const width = Math.min(look.width ?? 0.75, MAX_SHOWN_WEIGHT);
+            const box = [preview.clientWidth * POINTS_PER_PX, preview.clientHeight * POINTS_PER_PX] as const;
+            const mask = linePicture({ ...look, width }, ...box, !line.hasEnds);
+            checks.style.mask = `url("data:image/svg+xml,${encodeURIComponent(mask)}") 0 0 / 100% 100% no-repeat`;
+        } else checks.style.mask = "";
         const none = choice() === null;
         applyBtn.disabled = none;
         allBtn.disabled = none;
     }
 
-    const kinds = segmented<FillKind>(
-        KINDS.map((value) => ({ value, label: i18n.t(`fill.${value}`) })),
-        (picked) => {
-            kind = picked;
-            render();
-        },
-    );
+    // The kinds a target takes, and the ways its gradient runs, made as it's opened.
+    let kinds: SegmentButton<FillKind>;
+    let types: SegmentButton<GradientType>;
+    const typeRow = row(i18n.t("fill.type"));
+
+    function offer({ kinds: takes, line, stretched }: FillTarget): void {
+        kinds = createSegmentButton(
+            KINDS.filter(({ value }) => takes.includes(value)).map(({ value, label }) => ({
+                value,
+                label: i18n.t(value === "none" && line ? "paint.noLine" : label),
+            })),
+            {
+                label: i18n.t("fill.type"),
+                onSelect: (picked) => {
+                    kind = picked;
+                    render();
+                },
+            },
+        );
+        types = createSegmentButton<GradientType>(
+            TYPES.filter(({ value }) => !stretched || value === "linear" || value === "rect").map(
+                ({ value, label }) => ({ value, label: i18n.t(label) }),
+            ),
+            { label: i18n.t("fill.type"), onSelect: pickType },
+        );
+        typeRow.lastElementChild!.replaceChildren(types.el);
+        body.replaceChildren(kinds.el, preview, panes);
+        lineRows.el.style.display = line ? "" : "none";
+        dialog.classList.toggle("udoc-fill-dialog__dialog--line", line !== undefined);
+        if (line) lineRows.open(line.look, line.hasEnds);
+    }
 
     /** Lay the gradient over its target alone: the tile it was opened on was for the way it ran. */
     function untile(): void {
         layout = { ...layout, tileRect: null, flip: "none" };
     }
 
-    const types = segmented<GradientType>(
-        TYPES.map(({ value, label }) => ({ value, label: i18n.t(label) })),
-        (picked) => {
-            if (picked === type) return;
-            type = picked;
-            // An outline's runs in to the center, as PowerPoint's: it takes no direction.
-            if (type === "shape") fillTo = CENTER;
-            untile();
-            drawGradient();
-        },
-    );
-    body.append(kinds.el, preview, rows);
+    function pickType(picked: GradientType): void {
+        if (picked === type) return;
+        type = picked;
+        // An outline's runs in to the center, as PowerPoint's: it takes no direction.
+        if (type === "shape") fillTo = CENTER;
+        untile();
+        drawGradient();
+    }
 
     function solidRows(): HTMLElement[] {
         const label = i18n.t("fill.color");
@@ -750,10 +772,11 @@ export function createFillDialog(i18n: I18n) {
             render();
         });
         if (target?.flat) return [row(label, color)];
-        const opacity = opacityInput(solid, (value) => {
+        const opacity = opacityInput(colorOpacity(solid.color), (value) => {
             solid = atOpacity(solid, value);
             paintPreview();
         });
+        opacity.setColor(solid.hex);
         return [columns(row(label, color), opacity.el)];
     }
 
@@ -795,7 +818,7 @@ export function createFillDialog(i18n: I18n) {
     );
     const angleInput = numberField(i18n.t("fill.angle"), linear.angle, 0, 359);
     on(angleInput, "change", () => {
-        linear = { ...linear, angle: numberIn(angleInput, 0, 359, linear.angle) };
+        linear = { ...linear, angle: numberIn(angleInput, linear.angle) };
         drawGradient();
     });
     const angleRow = row(i18n.t("fill.direction"), angles.grid, angleInput, unitLabel("°"));
@@ -861,19 +884,23 @@ export function createFillDialog(i18n: I18n) {
     });
 
     // Beside the bar, Add Stop and Remove Stop; below it, the selected stop's row.
-    const stopColor = colorDropdown(i18n.t("fill.color"), WHITE, (paint) => {
-        stops[selected] = recolored(stops[selected]!, paint);
-        drawGradient();
-    });
+    const stopColor = colorDropdown(
+        i18n.t("fill.color"),
+        () => stops[selected] ?? WHITE,
+        (paint) => {
+            stops[selected] = recolored(stops[selected]!, paint);
+            drawGradient();
+        },
+    );
     const position = numberField(i18n.t("fill.position"), 0, 0, 100);
-    on(position, "change", () => moveStop(numberIn(position, 0, 100, stops[selected]!.position)));
-    const stopOpacity = opacityInput(WHITE, (value) => {
+    on(position, "change", () => moveStop(numberIn(position, stops[selected]!.position)));
+    const stopOpacity = opacityInput(1, (value) => {
         stops[selected] = atOpacity(stops[selected]!, value);
         drawGradient();
     });
-    const remove = iconButton(ICON_DELETE, i18n.t("fill.removeStop"));
+    const remove = createButton({ icon: ICON_DELETE, label: i18n.t("fill.removeStop") });
     on(remove, "click", removeStop);
-    const add = iconButton(ICON_ADD, i18n.t("fill.addStop"));
+    const add = createButton({ icon: ICON_ADD, label: i18n.t("fill.addStop") });
     // In the widest gap.
     on(add, "click", () => {
         const gap = (i: number) => stops[i + 1]!.position - stops[i]!.position;
@@ -889,15 +916,9 @@ export function createFillDialog(i18n: I18n) {
     const colorRow = row("", stopColor.el);
     const stopRow = columns(colorRow, row(i18n.t("fill.position"), position, unitLabel("%")), stopOpacity.el);
 
-    // Whether the gradient turns as its shape does.
-    const rotate = document.createElement("label");
-    rotate.className = "udoc-page-modal__check";
-    const rotateInput = document.createElement("input");
-    rotateInput.type = "checkbox";
-    on(rotateInput, "change", () => (layout = { ...layout, rotateWithShape: rotateInput.checked }));
-    rotate.append(rotateInput, i18n.t("fill.rotateWithShape"));
+    const rotate = rotateCheck(true, (turns) => (layout = { ...layout, rotateWithShape: turns }));
 
-    const gradientRows = [row(i18n.t("fill.type"), types.el), angleRow, pointRow, barRow, stopRow, rotate];
+    const gradientRows = [typeRow, angleRow, pointRow, barRow, stopRow, rotate.el];
 
     function focusStop(): void {
         (bar.children[selected] as HTMLElement).focus();
@@ -948,8 +969,8 @@ export function createFillDialog(i18n: I18n) {
                     rect.bottom === from.bottom,
             );
         }
-        rotate.style.display = target?.rotates ? "" : "none";
-        rotateInput.checked = layout.rotateWithShape ?? true;
+        rotate.el.style.display = target?.rotates ? "" : "none";
+        rotate.input.checked = layout.rotateWithShape ?? true;
 
         const focused = bar.contains(document.activeElement);
         while (bar.children.length < stops.length) bar.append(stopMarker());
@@ -1023,6 +1044,17 @@ export function createFillDialog(i18n: I18n) {
         ];
     }
 
+    /** Fill with the picture in `file`: as the one before it was laid out and
+     *  see-through, less its crop and its other effects. */
+    function choosePicture(file: File): void {
+        const { mode, rotateWithShape } = picture?.fill ?? stretchedPicture("");
+        const fill = { ...stretchedPicture(""), mode, rotateWithShape };
+        picture = { file, fill: pictureWithOpacity(fill, picture ? pictureOpacity(picture.fill) : 1) };
+        if (pictureUrl) URL.revokeObjectURL(pictureUrl);
+        pictureUrl = URL.createObjectURL(file);
+        render();
+    }
+
     function pictureRows(): HTMLElement[] {
         const choose = secondaryButton(i18n.t("fill.choosePicture"));
         on(choose, "click", () => {
@@ -1031,24 +1063,72 @@ export function createFillDialog(i18n: I18n) {
             input.accept = "image/*";
             on(input, "change", () => {
                 const file = input.files?.[0];
-                if (!file) return;
-                picture = file;
-                if (pictureUrl) URL.revokeObjectURL(pictureUrl);
-                pictureUrl = URL.createObjectURL(file);
-                render();
+                if (file) choosePicture(file);
             });
             input.click();
         });
         const name = document.createElement("span");
         name.className = "udoc-fill-dialog__file";
-        name.textContent = picture?.name ?? "";
+        name.textContent = picture?.file?.name ?? "";
         const chosen = document.createElement("div");
         chosen.className = "udoc-page-modal__dims";
         chosen.append(choose, name);
-        const hint = document.createElement("p");
-        hint.className = "udoc-page-modal__hint";
-        hint.textContent = i18n.t("fill.pictureHint");
-        return [chosen, hint];
+        if (!picture) return [chosen];
+
+        const { fill } = picture;
+        const change = (changed: Partial<PaintBlipFill>) => {
+            if (picture) picture = { ...picture, fill: { ...picture.fill, ...changed } };
+        };
+        const tile = "tile" in fill.mode ? fill.mode.tile : null;
+        const layoutLabel = i18n.t("fill.layout");
+        const modes = createSegmentButton(
+            [
+                { value: false, label: i18n.t("fill.stretch") },
+                { value: true, label: i18n.t("fill.tile") },
+            ],
+            {
+                label: layoutLabel,
+                onSelect: (tiled) => {
+                    if (tiled === (tile !== null)) return;
+                    change({ mode: tiled ? { tile: TILE } : stretchedPicture("").mode });
+                    render();
+                },
+            },
+        );
+        modes.select(tile !== null);
+        const layoutRows = [row(layoutLabel, modes.el)];
+        if (tile) {
+            const scaleLabel = i18n.t("fill.scale");
+            const scale = numberField(scaleLabel, Math.round(tile.scaleX * 100), MIN_SCALE, MAX_SCALE);
+            on(scale, "change", () => {
+                const scaled = numberIn(scale, tile.scaleX * 100) / 100;
+                scale.value = String(Math.round(scaled * 100));
+                change({ mode: { tile: { ...tile, scaleX: scaled, scaleY: scaled } } });
+                paintPreview();
+            });
+            layoutRows.push(row(scaleLabel, scale, unitLabel("%")));
+        }
+        const opacity = opacityInput(pictureOpacity(fill), (value) => {
+            if (picture) picture = { ...picture, fill: pictureWithOpacity(picture.fill, value) };
+            paintPreview();
+        });
+        const rotate = rotateCheck(fill.rotateWithShape ?? true, (turns) => change({ rotateWithShape: turns }));
+        return [chosen, columns(...layoutRows, opacity.el), ...(target?.rotates ? [rotate.el] : [])];
+    }
+
+    function rowsOf(kind: FillKind): HTMLElement[] {
+        switch (kind) {
+            case "none":
+                return [];
+            case "solid":
+                return solidRows();
+            case "gradient":
+                return gradientRows;
+            case "pattern":
+                return patternRows();
+            case "picture":
+                return pictureRows();
+        }
     }
 
     /** Draw the body for the state as it stands. */
@@ -1056,15 +1136,9 @@ export function createFillDialog(i18n: I18n) {
         for (const dd of dropdowns) dd.destroy();
         dropdowns = [];
         kinds.select(kind);
-        rows.replaceChildren(
-            ...(kind === "solid"
-                ? solidRows()
-                : kind === "gradient"
-                  ? gradientRows
-                  : kind === "pattern"
-                    ? patternRows()
-                    : pictureRows()),
-        );
+        rows.replaceChildren(...rowsOf(kind));
+        // No line has no look to give.
+        lineRows.el.inert = kind === "none";
         if (kind === "gradient") drawGradient();
         else paintPreview();
         // A control redrawn under the focus takes it away with it: keep it in the
@@ -1081,7 +1155,7 @@ export function createFillDialog(i18n: I18n) {
 
     on(applyBtn, "click", () => {
         const fill = choice();
-        if (fill) act((opened) => opened.apply(fill));
+        if (fill) act((opened) => opened.apply(fill, opened.line ? lineRows.look() : null));
     });
     on(allBtn, "click", () => {
         const fill = choice();
@@ -1099,11 +1173,11 @@ export function createFillDialog(i18n: I18n) {
         resetBtn.textContent = opened.reset?.label ?? "";
         resetBtn.style.display = opened.reset ? "" : "none";
         allBtn.style.display = opened.applyToAll ? "" : "none";
-        kinds.offer(opened.kinds);
-        types.offer(opened.stretched ? ["linear", "rect"] : TYPES.map(({ value }) => value));
+        offer(opened);
         seed(opened);
-        render();
+        // Shown first, as the preview draws a line at its own size.
         el.style.display = "";
+        render();
         applyBtn.focus();
     }
 
@@ -1113,6 +1187,7 @@ export function createFillDialog(i18n: I18n) {
         for (const dd of dropdowns) dd.destroy();
         dropdowns = [];
         stopColor.controller.close();
+        lineRows.close();
         picture = null;
         if (pictureUrl) URL.revokeObjectURL(pictureUrl);
         pictureUrl = null;
@@ -1134,6 +1209,7 @@ export function createFillDialog(i18n: I18n) {
     function destroy(): void {
         close();
         stopColor.destroy();
+        lineRows.destroy();
         el.remove();
     }
 

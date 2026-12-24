@@ -271,6 +271,9 @@ export interface PaintPanelConfig {
     /** The current line ends, for the Start / End fly-outs to mark — a null
      *  end marking nothing (a selection that disagrees). */
     ends?: { start: AnnotationLineEnding | null; end: AnnotationLineEnding | null };
+    /** The endings the fly-outs offer, where a line takes some of them alone:
+     *  every one when absent. */
+    endings?: readonly AnnotationLineEnding[];
     /** Apply an ending to one end of the line — the Start / End fly-outs show,
      *  beside Weight / Dashes, when it is given. */
     onEnding?: (end: "start" | "end", ending: AnnotationLineEnding) => void;
@@ -546,6 +549,7 @@ export function buildPaintPanel(panel: HTMLElement, cfg: PaintPanelConfig): void
                 panel.appendChild(
                     flyoutRow(glyph(ICON_ARROW_OPEN), text, (sub) => {
                         for (const opt of LINE_ENDINGS) {
+                            if (cfg.endings && !cfg.endings.includes(opt.ending)) continue;
                             const item = row(glyph(opt.icon), i18n.t(opt.label), (e) => {
                                 e.stopPropagation();
                                 onEnding(end, opt.ending);

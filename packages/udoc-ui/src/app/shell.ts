@@ -5392,6 +5392,8 @@ export function mountUIShell(
         clipboardSink: canvas.clipboardSink,
         focusClipboardSink: canvas.focusClipboardSink,
         clipboard,
+        recentPaint: ribbon.recentPaint,
+        pushRecent: ribbon.pushRecent,
         setOverlay: canvas.setOverlay,
         removeOverlay: canvas.removeOverlay,
         hoveredPage: canvas.hoveredPage,

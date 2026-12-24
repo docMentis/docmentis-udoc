@@ -3,7 +3,15 @@
 // value. What a line has nothing for comes from `fallback`: what the Line panel
 // last set, for a side that has no line yet. Pure — `paint.ts` edits the selection
 // with what this builds.
-import type { LineStyle, PaintFill, PaintLine, PaintLineDash } from "@docmentis/udoc-wasm";
+import type {
+    AnnotationLineEnding,
+    LineStyle,
+    PaintFill,
+    PaintLine,
+    PaintLineDash,
+    PaintLineEnd,
+    PaintLineEndType,
+} from "@docmentis/udoc-wasm";
 import type { LineDash } from "@docmentis/udoc-ui/internal";
 
 /** The line's weight and dash a Line panel change states. */
@@ -11,6 +19,32 @@ export interface LineChange {
     /** The weight, in points. */
     weight?: number | undefined;
     dash?: LineDash | undefined;
+}
+
+/** A `DrawingML` line's end as each the Line panel's Start and End offer. */
+const ENDS: ReadonlyMap<AnnotationLineEnding, PaintLineEndType> = new Map([
+    ["none", "none"],
+    ["openArrow", "arrow"],
+    ["closedArrow", "triangle"],
+    ["circle", "oval"],
+    ["diamond", "diamond"],
+]);
+
+/** The endings the Line panel offers a drawing's line. */
+export const DRAWING_ENDINGS: readonly AnnotationLineEnding[] = [...ENDS.keys()];
+
+/** A `DrawingML` line's end as one the panel offers, or null for one it doesn't. */
+export function endingOfDrawing(end: PaintLineEnd | null | undefined): AnnotationLineEnding | null {
+    const kind = end?.kind ?? "none";
+    return DRAWING_ENDINGS.find((ending) => ENDS.get(ending) === kind) ?? null;
+}
+
+/** `current` as the panel's `ending`, at the size it had. */
+export function changedDrawingEnd(
+    current: PaintLineEnd | null | undefined,
+    ending: AnnotationLineEnding,
+): PaintLineEnd {
+    return { width: null, length: null, ...current, kind: ENDS.get(ending) ?? "none" };
 }
 
 /** A dash the panel offers as a `DrawingML` dash. */
@@ -32,7 +66,11 @@ export function lineDashOfDrawing(dash: PaintLineDash | null | undefined): LineD
  *  setting its weight turns it on. Arrowheads, caps and joins are carried. */
 export function changedDrawingLine(
     current: PaintLine | null,
-    change: LineChange & { fill?: PaintFill | undefined },
+    change: LineChange & {
+        fill?: PaintFill | undefined;
+        headEnd?: PaintLineEnd | undefined;
+        tailEnd?: PaintLineEnd | undefined;
+    },
     fallback: { fill: PaintFill; weight: number; dash: LineDash },
 ): PaintLine {
     const fill = current && current.fill !== "none" ? current.fill : fallback.fill;
@@ -44,8 +82,8 @@ export function changedDrawingLine(
         fill: change.fill ?? fill,
         dash: change.dash ? drawingDash(change.dash) : (current?.dash ?? drawingDash(fallback.dash)),
         join: current?.join ?? null,
-        headEnd: current?.headEnd ?? null,
-        tailEnd: current?.tailEnd ?? null,
+        headEnd: change.headEnd ?? current?.headEnd ?? null,
+        tailEnd: change.tailEnd ?? current?.tailEnd ?? null,
     };
 }
 

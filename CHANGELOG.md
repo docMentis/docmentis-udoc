@@ -38,14 +38,32 @@ listed once, by package. Its major and minor version are those of the
 - A shape's or a slide's gradient can be Rectangular, or Path, which follows
   the shape's outline, and a shape's can stay put as the shape turns: Rotate
   with Shape.
+- A picture that fills a shape, a slide's background or a slide's table cell
+  takes an opacity, which a shape's Fill menu sets too, and can be tiled, at a
+  scale. A shape's can stay put as the shape turns.
+- More Line Options…, at the foot of a shape's Line menu, sets everything about
+  its line: a color with an opacity, a gradient or a pattern, the weight, eleven
+  kinds of dashes, compound lines, caps and joins, and an open line's arrowheads
+  and their sizes.
+- The Line menu sets the arrowheads of a connector, or of any open line: Start
+  and End.
+- The Fill dialog can take a fill away: No Fill. Its color menus list the recent
+  colors and ring the one in use.
+- The Shading menu of a slide's table sets the color's opacity, and More Fill
+  Options… gives cells a gradient, a pattern or a picture.
+- A slide's text color takes an opacity, from its menu.
 
 #### Changed
 
 - A gradient's stops are added by the Add Stop button alone, beside Remove Stop.
   A press on the bar between them no longer adds one.
+- `translations` no longer takes the `paintOptions.*` strings, of a dialog that
+  was never shown, or `fill.pictureHint`.
 
 #### Fixed
 
+- Applying the Fill dialog to a shape with no fill, unchanged, leaves it with
+  none. It gave it a color.
 - Applying the Fill dialog to a gradient keeps what wasn't changed in it. It
   turned a rectangular or path gradient radial, changed the direction of one
   scaled to its shape, rounded its angle and its stops' positions, and set it to

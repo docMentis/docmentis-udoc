@@ -22,6 +22,7 @@ import {
     ICON_PARAGRAPH_RIGHT,
 } from "./icons.js";
 import { editAction } from "./menu-action.js";
+import { fillWithOpacity } from "./opacity.js";
 import { paintToDrawingColor, paintToDrawingFill, paintToGridColor } from "./paint.js";
 import { editState, editStateOf } from "./state.js";
 
@@ -429,11 +430,11 @@ export function createTextEdits(host: UIShellHost, i18n: I18n) {
         return commit(() => client.executeOnSelection({ family: "text", kind: "stepFontSize", increase }));
     }
 
-    /** Apply a text color (the span fill) to the text selection — a cell's
-     *  font color, automatic for "no fill". */
-    function textFillSelection(paint: PaintSpec): Promise<void> {
+    /** Apply a text color (the span fill) to the text selection, at `opacity` —
+     *  a cell's font color, automatic for "no fill". */
+    function textFillSelection(paint: PaintSpec, opacity = 1): Promise<void> {
         if (sheetDocType()) return patchCellFont({ color: paintToGridColor(paint) ?? { value: "auto", tint: 0 } });
-        return patchCharacterProperties([{ fill: paintToDrawingFill(paint) }]);
+        return patchCharacterProperties([{ fill: fillWithOpacity(paintToDrawingFill(paint), opacity) }]);
     }
 
     /** Overlay set-value paragraph `properties` on every paragraph the text

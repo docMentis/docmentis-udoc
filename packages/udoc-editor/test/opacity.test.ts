@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { PaintColor, PaintFill } from "@docmentis/udoc-wasm";
+import type { PaintBlipEffect, PaintColor, PaintFill } from "@docmentis/udoc-wasm";
 
 import { colorOpacity, fillOpacity, fillWithOpacity, specifiedFill, withOpacity } from "../src/opacity.ts";
 
@@ -46,11 +46,25 @@ test("opaque states no alpha transform", () => {
     assert.deepEqual(withOpacity(color, 1).transforms, [{ shade: 0.15 }]);
 });
 
-test("only a solid fill has an opacity to read", () => {
+test("a solid fill has an opacity to read, a gradient none", () => {
     assert.equal(fillOpacity({ solid: withOpacity(accent, 0.75) }), 0.75);
     assert.equal(fillOpacity("none"), null);
     assert.equal(fillOpacity("group"), null);
     assert.equal(fillOpacity({ gradient: {} } as unknown as PaintFill), null);
+});
+
+/** A picture fill with `effects` on it. */
+const picture = (effects: PaintBlipEffect[]) =>
+    ({ blip: { blip: { source: null, effects }, sourceRect: null } }) as unknown as PaintFill;
+
+test("a picture's opacity is set among its other effects", () => {
+    const gray: PaintBlipEffect = "grayscale";
+    assert.equal(fillOpacity(picture([gray])), 1);
+    const faded = fillWithOpacity(picture([gray]), 0.25);
+    assert.equal(fillOpacity(faded), 0.25);
+    const half = fillWithOpacity(faded, 0.5);
+    assert.equal(fillOpacity(half), 0.5);
+    assert.deepEqual(fillWithOpacity(half, 1), picture([gray]));
 });
 
 test("a fill with no one color is left as it is", () => {

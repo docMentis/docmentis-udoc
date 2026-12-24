@@ -31,7 +31,8 @@ export interface EditTools {
     readonly clipboard: Clipboard;
     /** Crop mode on an image's page. */
     readonly crop: Crop;
-    /** The Fill dialog over the selected shapes: More Fill Options…. */
+    /** The Fill dialog over the selected shapes, or a slide table's cells: More
+     *  Fill Options…, and More Line Options…. */
     readonly shapeFill: ShapeFill;
     /** The Fill dialog over the selected cells: More Fill Options…. */
     readonly cellFill: CellFill;
@@ -57,6 +58,7 @@ export interface EditTools {
 /** The {@link EditTools} over `host`. */
 export function createEditTools(host: EditHost, i18n: I18n): EditTools {
     const specimenListeners = new Set<() => void>();
+    const paintMemory = createPaintMemory();
     return {
         host,
         i18n,
@@ -65,9 +67,9 @@ export function createEditTools(host: EditHost, i18n: I18n): EditTools {
         arrange: createArrangeEdits(host),
         clipboard: createClipboard(host),
         crop: createCrop(host, i18n),
-        shapeFill: createShapeFill(host, i18n),
+        shapeFill: createShapeFill(host, i18n, paintMemory),
         cellFill: createCellFill(host, i18n),
-        paintMemory: createPaintMemory(),
+        paintMemory,
         lastListStyle: createLastListStyle(),
         fontPreviews: createFontPreviewLoader({
             render: (family, size) => host.edit.renderFontPreview(family, false, false, family, size).catch(() => null),

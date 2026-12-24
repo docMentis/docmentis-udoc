@@ -28,7 +28,6 @@ import { CONTEXT_MENU, GRID_CONTEXT_MENU, TABLE_CONTEXT_MENU } from "./context-m
 import { cropCommands } from "./crop.js";
 import { createGrips } from "./grips.js";
 import { createModeSwitch } from "./components/ModeSwitch.js";
-import { createPaintOptionsModal } from "./components/PaintOptionsModal.js";
 import { EditClient } from "./edit-client.js";
 import type { EditHost } from "./edit-client.js";
 import { equationCommand, mountEquations } from "./equation.js";
@@ -741,8 +740,6 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             tools = createEditTools(mounted, i18n);
             const modeSwitch = createModeSwitch(i18n);
             modeSwitch.mount(mounted.modeSlot, mounted.store);
-            const paintOptionsModal = createPaintOptionsModal(i18n);
-            paintOptionsModal.mount(mounted.root);
             const unmountDocumentState = mountDocumentState(mounted);
             const unmountEditingView = mountEditingView(mounted);
             const unmountTrackRevisions = mountTrackRevisions(mounted);
@@ -804,7 +801,6 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
                 tools?.crop.destroy();
                 tools?.shapeFill.destroy();
                 tools?.cellFill.destroy();
-                paintOptionsModal.destroy();
                 modeSwitch.destroy();
                 tools = null;
                 host = null;

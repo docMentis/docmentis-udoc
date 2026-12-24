@@ -517,6 +517,14 @@ export function createRibbon(
     // Recently-picked colors per channel (most-recent first) — the panel's Recent
     // row. Accrues as picks happen; not yet persisted across sessions.
     const recentPaint: Record<PaintChannel, string[]> = { fill: [], stroke: [], text: [], highlight: [] };
+    // Record a picked color as most-recent for its channel (dedup, cap 10).
+    const pushRecent = (channel: PaintChannel, hex: string): void => {
+        const list = recentPaint[channel];
+        const at = list.indexOf(hex);
+        if (at >= 0) list.splice(at, 1);
+        list.unshift(hex);
+        if (list.length > 10) list.length = 10;
+    };
     // Signature of the currently-built tools (mode + tab + disabled set).
     let builtToolsKey = "";
     // Signature of the currently-built tab strip (docType + mode + active tab + style).
@@ -758,15 +766,6 @@ export function createRibbon(
                 panel.append(heading, grid);
             }
             dd.menu.replaceChildren(panel);
-        };
-
-        // Record a picked color as most-recent for its channel (dedup, cap 10).
-        const pushRecent = (channel: PaintChannel, hex: string): void => {
-            const list = recentPaint[channel];
-            const at = list.indexOf(hex);
-            if (at >= 0) list.splice(at, 1);
-            list.unshift(hex);
-            if (list.length > 10) list.length = 10;
         };
 
         // What an Annotate-tab Color / Fill swatch shows: the colour of what the
@@ -1125,5 +1124,5 @@ export function createRibbon(
         annotationColorPanel?.(menu, close);
     }
 
-    return { el, tabStrip, mount, setCallbacks, fillAnnotationColor, destroy };
+    return { el, tabStrip, mount, setCallbacks, fillAnnotationColor, recentPaint, pushRecent, destroy };
 }

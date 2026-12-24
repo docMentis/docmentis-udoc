@@ -2,6 +2,7 @@
 // the Fill / Line edits of a shape or a page object, and the color dropdowns of
 // the Shape, Object and Text tabs.
 import type {
+    AnnotationLineEnding,
     Brush,
     DeviceColor,
     GridColor,
@@ -10,6 +11,7 @@ import type {
     PaintColorTransform,
     PaintFill,
     PaintLine,
+    PaintLineEnd,
     PaintSchemeColor,
     StrokingStyle,
     UDocSelectionProperties,
@@ -40,9 +42,18 @@ import type {
     ThemePalette,
     ThemeSwatch,
     UIShellHost,
+    UIState,
 } from "@docmentis/udoc-ui/internal";
 import { DOCMENTIS_LINE } from "./docmentis-theme.js";
-import { changedDrawingLine, changedPortableLine, lineDashOfDrawing, lineDashOfPortable } from "./line-edit.js";
+import {
+    changedDrawingEnd,
+    changedDrawingLine,
+    changedPortableLine,
+    DRAWING_ENDINGS,
+    endingOfDrawing,
+    lineDashOfDrawing,
+    lineDashOfPortable,
+} from "./line-edit.js";
 import { fillOpacity, fillWithOpacity, specifiedFill } from "./opacity.js";
 import { editState } from "./state.js";
 import type { EditTools } from "./tools.js";
@@ -118,8 +129,17 @@ export function selectionLine(properties: UDocSelectionProperties | null): Paint
     return line !== undefined && typeof line === "object" ? line.value : null;
 }
 
-/** The Fill and Line panels' channels, which take an opacity. */
-type OpacityChannel = "fill" | "stroke";
+/** Whether the lines `state` has selected have ends, for an arrowhead: open ones
+ *  do, a closed shape's has none. */
+export function linesHaveEnds(state: UIState): boolean {
+    return drawingProperties(editState(state).selectionProperties)?.shape.lineHasEnds ?? false;
+}
+
+/** The Fill and Line panels' channels, whose opacity a new shape takes too. */
+type SideChannel = "fill" | "stroke";
+
+/** The channels that take an opacity: those, and a slide's text. */
+type OpacityChannel = SideChannel | "text";
 
 /** The fill-side style the selected PDF objects agree on, or null where they
  *  don't, have none, or it's a PDF path's turned off. */
@@ -139,9 +159,9 @@ function portableStroking(properties: UDocSelectionProperties | null): StrokingS
 /**
  * The opacity the selection's `channel` paints with, where it agrees on one: a PDF
  * object's style's — a path's, an image's, a shading's, a text object's runs' — or
- * a drawing shape's solid fill's or line's. Null where the selection differs, has
- * no such side, or paints it with no one color — no fill, no line, a gradient, a
- * pattern, a picture — as there's nothing to carry it.
+ * a drawing shape's fill's or line's, a color's or a picture's, or its text's. Null
+ * where the selection differs, has no such side, or paints it with neither — no
+ * fill, no line, a gradient, a pattern — as there's nothing to carry it.
  */
 export function selectionOpacity(properties: UDocSelectionProperties | null, channel: OpacityChannel): number | null {
     if (properties && "portable" in properties) {
@@ -149,8 +169,10 @@ export function selectionOpacity(properties: UDocSelectionProperties | null, cha
         const style = channel === "fill" ? nonstrokingStyle : strokingStyle;
         return typeof style === "object" ? (style.value?.alpha ?? null) : null;
     }
-    const shape = drawingProperties(properties)?.shape;
-    if (!shape) return null;
+    const drawing = drawingProperties(properties);
+    if (!drawing) return null;
+    const { shape, text } = drawing;
+    if (channel === "text") return typeof text.fill === "object" ? fillOpacity(text.fill.value) : null;
     if (channel === "fill") return typeof shape.fill === "object" ? fillOpacity(shape.fill.value) : null;
     const line = typeof shape.line === "object" ? shape.line.value : null;
     return line?.fill ? fillOpacity(line.fill) : null;
@@ -174,8 +196,14 @@ function opacityEdit(
         if (!current) return null;
         return { family: "object", kind: "setObjectStrokingStyle", style: { ...current, alpha: opacity } };
     }
-    const shape = drawingProperties(properties)?.shape;
-    if (!shape) return null;
+    const drawing = drawingProperties(properties);
+    if (!drawing) return null;
+    const { shape, text } = drawing;
+    if (channel === "text") {
+        if (typeof text.fill !== "object") return null;
+        const props = [{ fill: fillWithOpacity(text.fill.value, opacity) }];
+        return { family: "text", kind: "patchCharacterProperties", properties: { props } };
+    }
     if (channel === "fill") {
         if (typeof shape.fill !== "object") return null;
         return { family: "shape", kind: "setShapeFill", fill: fillWithOpacity(shape.fill.value, opacity) };
@@ -201,12 +229,15 @@ export interface StrokeSpec {
 }
 
 /** A change to the selection's line, each part what the Line panel set: the color
- *  with the opacity the custom picker gave it, the weight or the dash. */
+ *  with the opacity the custom picker gave it, the weight, the dash, or the
+ *  arrowhead at an end of a drawing's. */
 export interface StrokeChange {
     paint?: PaintSpec;
     opacity?: number | undefined;
     weight?: number;
     dash?: LineDash;
+    headEnd?: PaintLineEnd;
+    tailEnd?: PaintLineEnd;
 }
 
 /**
@@ -260,12 +291,12 @@ export function createPaintEdits(host: UIShellHost) {
         const state = store.getState();
         const { selectionLine: current, selectionProperties: properties } = editState(state);
         const alpha = change.opacity ?? selectionOpacity(properties, "stroke") ?? 1;
-        const { weight, dash, paint } = change;
+        const { weight, dash, paint, headEnd, tailEnd } = change;
         if (profileFor(state.docType).drawingShapes) {
             const fillOf = (spec: PaintSpec): PaintFill => fillWithOpacity(paintToDrawingFill(spec), alpha);
             const line = changedDrawingLine(
                 current,
-                { weight, dash, fill: paint && fillOf(paint) },
+                { weight, dash, fill: paint && fillOf(paint), headEnd, tailEnd },
                 { fill: fillOf(fallback.paint), weight: fallback.weight, dash: fallback.dash },
             );
             return commit(() => client.executeOnSelection({ family: "shape", kind: "setShapeLine", line }));
@@ -350,7 +381,7 @@ export interface PaintMemory {
     /** The color last picked per channel, or null with none picked yet. */
     readonly lastPaint: Record<PaintChannel, PaintSpec | null>;
     /** The opacity last set per side, or null with none set yet. */
-    readonly lastOpacity: Record<OpacityChannel, number | null>;
+    readonly lastOpacity: Record<SideChannel, number | null>;
     readonly lastStroke: StrokeStyle;
 }
 
@@ -365,7 +396,7 @@ export function createPaintMemory(): PaintMemory {
 
 /** The color last specified for `channel` as a drawing color. A theme color on a
  *  document with no theme, not `themed`, is the color it showed as. */
-function specifiedColor(memory: PaintMemory, channel: OpacityChannel, themed: boolean): PaintColor | null {
+function specifiedColor(memory: PaintMemory, channel: SideChannel, themed: boolean): PaintColor | null {
     const last = memory.lastPaint[channel];
     if (!last || last.kind === "none") return null;
     return paintToDrawingColor(last.kind === "theme" && !themed ? { kind: "solid", hex: last.hex } : last);
@@ -378,7 +409,7 @@ function specifiedColor(memory: PaintMemory, channel: OpacityChannel, themed: bo
  */
 export function specifiedPaint(
     memory: PaintMemory,
-    channel: OpacityChannel,
+    channel: SideChannel,
     themed: boolean,
     defaultColor: PaintColor,
 ): PaintFill | null {
@@ -389,7 +420,7 @@ export function specifiedPaint(
  *  `defaultHex`, at the opacity last set, else opaque. */
 export function specifiedPortablePaint(
     memory: PaintMemory,
-    channel: OpacityChannel,
+    channel: SideChannel,
     defaultHex: string,
 ): { color: DeviceColor; alpha: number } {
     const last = memory.lastPaint[channel];
@@ -423,6 +454,21 @@ export function paintControl(
     const { channel } = command;
     const selectionPaint = () => editState(env.store.getState()).selectionPaint;
 
+    // The channel, where the document's kind gives it an opacity. A PDF's fill-side
+    // one is the Object tab's Opacity button's: it isn't the fill's alone, as an
+    // image or text has it with no fill to speak of. Of text, a slide's alone has
+    // one: a word document's color is saved with none.
+    const opacityChannel = (): OpacityChannel | null => {
+        const { docType } = env.store.getState();
+        if (channel === "stroke") return channel;
+        if (channel === "fill") return profileFor(docType).drawingShapes ? channel : null;
+        return channel === "text" && docType === "presentation" ? channel : null;
+    };
+    const currentOpacity = (): number | null => {
+        const has = opacityChannel();
+        return has && selectionOpacity(editState(env.store.getState()).selectionProperties, has);
+    };
+
     // Change the selection's line by what the panel set, the rest carried.
     const applyStroke = (change: StrokeChange): void => {
         const { docType } = env.store.getState();
@@ -438,7 +484,7 @@ export function paintControl(
     // the one the channel has.
     const applyPaint = (paint: PaintSpec, opacity?: number): void => {
         if (channel === "fill") void tools.paint.fillSelection(paint, opacity);
-        else if (channel === "text") void tools.text.textFillSelection(paint);
+        else if (channel === "text") void tools.text.textFillSelection(paint, opacity ?? currentOpacity() ?? 1);
         else if (channel === "highlight") void tools.text.textHighlightSelection(paint);
         else applyStroke({ paint, opacity });
     };
@@ -463,11 +509,17 @@ export function paintControl(
     const panelConfig = (close: () => void): PaintPanelConfig => {
         const state = env.store.getState();
         const properties = editState(state).selectionProperties;
-        // A PDF's fill-side opacity is the Object tab's Opacity button's: it isn't
-        // the fill's alone, as an image or text has it with no fill to speak of.
-        const fillTakesOpacity = profileFor(state.docType).drawingShapes;
-        const opacityChannel = channel === "stroke" || (channel === "fill" && fillTakesOpacity) ? channel : null;
-        const opacity = opacityChannel ? selectionOpacity(properties, opacityChannel) : null;
+        const line = editState(state).selectionLine;
+        const takesOpacity = opacityChannel();
+        const opacity = currentOpacity();
+        const setEnd = (end: "start" | "end", ending: AnnotationLineEnding): void => {
+            applyStroke(
+                end === "start"
+                    ? { headEnd: changedDrawingEnd(line?.headEnd, ending) }
+                    : { tailEnd: changedDrawingEnd(line?.tailEnd, ending) },
+            );
+            close();
+        };
         return {
             i18n,
             variant: channel,
@@ -498,25 +550,37 @@ export function paintControl(
                 applyStroke({ dash });
                 close();
             },
-            // The custom picker's slider, on a side that takes an opacity; the
-            // fly-out, where the selection paints it with one color to carry it.
-            ...(opacityChannel ? { opacity } : {}),
-            ...(opacityChannel && opacity !== null
+            // Arrowheads, on lines with ends to put them on.
+            ...(channel === "stroke" && linesHaveEnds(state)
+                ? {
+                      endings: DRAWING_ENDINGS,
+                      ends: {
+                          start: line && endingOfDrawing(line.headEnd),
+                          end: line && endingOfDrawing(line.tailEnd),
+                      },
+                      onEnding: setEnd,
+                  }
+                : {}),
+            // The custom picker's slider, on a channel that takes an opacity; the
+            // fly-out, where the selection paints it with a color, or a picture, to
+            // carry it.
+            ...(takesOpacity ? { opacity } : {}),
+            ...(takesOpacity && opacity !== null
                 ? {
                       onOpacity: (value: number) => {
-                          memory.lastOpacity[opacityChannel] = value;
-                          void tools.paint.setSelectionOpacity(opacityChannel, value);
+                          if (takesOpacity !== "text") memory.lastOpacity[takesOpacity] = value;
+                          void tools.paint.setSelectionOpacity(takesOpacity, value);
                           close();
                       },
                   }
                 : {}),
-            // More Fill Options… on a drawing's shapes: the Fill dialog, for the
-            // fills a menu can't hold. A line has no such dialog yet.
-            ...(channel === "fill" && profileFor(state.docType).drawingShapes
+            // More Fill Options… and More Line Options… on a drawing's shapes: the
+            // Fill dialog, for the fills a menu can't hold.
+            ...((channel === "fill" || channel === "stroke") && profileFor(state.docType).drawingShapes
                 ? {
                       onMoreOptions: () => {
                           close();
-                          void tools.shapeFill.open();
+                          void (channel === "fill" ? tools.shapeFill.open() : tools.shapeFill.openLine());
                       },
                   }
                 : {}),

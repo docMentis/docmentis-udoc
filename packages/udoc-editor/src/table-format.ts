@@ -1,6 +1,7 @@
 // The Table tab's two paint controls: Shading, the cells' fill, and Border, a pen
 // laid on the edges of the selected block.
 import type {
+    PaintFill,
     PaintLine,
     TableBorder,
     TableCellBorderEdge,
@@ -26,6 +27,7 @@ import {
 import type {
     LineDash,
     PaintDisplay,
+    PaintPanelConfig,
     PaintSpec,
     RibbonControl,
     RibbonControlEnv,
@@ -46,6 +48,7 @@ import {
     ICON_BORDER_TOP,
 } from "./icons.js";
 import { changedDrawingLine } from "./line-edit.js";
+import { fillOpacity, fillWithOpacity } from "./opacity.js";
 import { mapThemeColors, paintToDrawingFill, THEMED } from "./paint.js";
 import { editState } from "./state.js";
 import { consensusValue } from "./table-edits.js";
@@ -90,16 +93,36 @@ export function themeOf(env: RibbonControlEnv) {
  * The Shading dropdown: the cells' fill. Like the Shape tab's Fill it mirrors
  * the selection — the swatch is the shading of the cells it covers, the one a
  * table style's banding gives them included — and the caret opens the color
- * panel, whose No Fill row takes the shading away.
+ * panel, whose No Fill row takes the shading away. A slide's table takes an
+ * opacity and every other fill too, as its shapes do; a word document's, a color.
  */
 export function tableShadingControl(env: RibbonControlEnv, tools: EditTools): RibbonControl {
     const { i18n } = tools;
-    const shading = (): PaintDisplay => tableShadingDisplay(editState(env.store.getState()).selectionProperties);
+    const properties = () => editState(env.store.getState()).selectionProperties;
+    const shading = (): PaintDisplay => tableShadingDisplay(properties());
+    const setFill = (fill: PaintFill): void => {
+        dd.controller.close();
+        void runTableEdit(tools.host, { patchCellProperties: { properties: { fill } } });
+    };
+    /** What a slide's table adds to the panel, over the cells' own `fill`. */
+    const slideOptions = (fill: PaintFill | null): Partial<PaintPanelConfig> => ({
+        opacity: fill && fillOpacity(fill),
+        ...(fill && fillOpacity(fill) !== null
+            ? { onOpacity: (opacity: number) => setFill(fillWithOpacity(fill, opacity)) }
+            : {}),
+        onMoreOptions: () => {
+            dd.controller.close();
+            void tools.shapeFill.openCells();
+        },
+    });
     const dd = createDropdownButton(
         { icon: paintSwatch(ICON_SHADING, shading()), label: env.label },
         {
             menuLabel: i18n.t("ribbon.paintOptions", { label: env.label }),
-            onOpen: () =>
+            onOpen: () => {
+                const current = selectionTable(properties())?.fill;
+                const fill = typeof current === "object" ? current.value : null;
+                const onSlide = env.store.getState().docType === "presentation";
                 buildPaintPanel(dd.menu, {
                     i18n,
                     variant: "fill",
@@ -107,14 +130,14 @@ export function tableShadingControl(env: RibbonControlEnv, tools: EditTools): Ri
                     recent: env.recentPaint.fill,
                     active: displayToActivePaint(shading()),
                     stroke: null,
-                    onPick: (paint) => {
+                    onPick: (paint, opacity) => {
                         if (paint.kind !== "none") env.pushRecent("fill", paint.hex);
-                        dd.controller.close();
-                        void runTableEdit(tools.host, {
-                            patchCellProperties: { properties: { fill: paintToDrawingFill(paint) } },
-                        });
+                        const kept = opacity ?? (onSlide && fill ? fillOpacity(fill) : null) ?? 1;
+                        setFill(fillWithOpacity(paintToDrawingFill(paint), kept));
                     },
-                }),
+                    ...(onSlide ? slideOptions(fill) : {}),
+                });
+            },
         },
     );
     dd.trigger.dataset.command = "tableShading";
