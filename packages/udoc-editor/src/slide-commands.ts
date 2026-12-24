@@ -4,7 +4,7 @@
 import type { PaintFill } from "@docmentis/udoc-wasm";
 import type { UDocCommand } from "@docmentis/udoc-ui";
 import { allowsEdit, ICON_DELETE, ICON_SLIDE_ADD } from "@docmentis/udoc-ui/internal";
-import type { CommandDef, UIState } from "@docmentis/udoc-ui/internal";
+import type { CommandContext, CommandDef, UIState } from "@docmentis/udoc-ui/internal";
 import type { EditHost } from "./edit-client.js";
 import { createFillDialog } from "./components/FillDialog.js";
 import type { FillChoice } from "./components/FillDialog.js";
@@ -43,16 +43,29 @@ async function deleteSlides(host: EditHost): Promise<void> {
     );
 }
 
-/** The 0-based slides Layout acts on: those of the sections selected in
- *  the thumbnails, else the slides selected there, else the current slide —
- *  an empty section's selection leaving only that. */
-function layoutTargets(state: UIState): number[] {
+/** The 0-based slides Layout, Background and the Animation tab's transition act
+ *  on: those of the sections selected in the thumbnails, else the slides
+ *  selected there, else the current slide — an empty section's selection leaving
+ *  only that. */
+export function targetSlides(state: UIState): number[] {
     const { selectedPages, selectedSlideSections, slideSections, pageIndex } = state;
     const inSections = slideSections
         .filter((section) => selectedSlideSections.includes(section.id))
         .flatMap((section) => Array.from({ length: section.count }, (_, slide) => section.start + slide));
     if (inSections.length > 0) return inSections;
     return selectedPages.length > 0 ? [...selectedPages] : [pageIndex];
+}
+
+/** The ids of the deck's `slides` (0-based), but for any past its last — what a
+ *  command names them by, as a peer's edit can move them. */
+export async function slideIdsOf(host: EditHost, slides: readonly number[]): Promise<string[]> {
+    return (await Promise.all(slides.map((slide) => host.edit.slideId(slide)))).filter((id) => id !== null);
+}
+
+/** Whether `c` is over a deck's slides, with one to act on: not its notes pages
+ *  or the Slide Master view. */
+export function whenSlides(c: CommandContext): boolean {
+    return c.ready && c.presentationView === "normal" && c.pageCount > 0;
 }
 
 /** The layout picker, mounted into a shell. */
@@ -142,13 +155,12 @@ export function mountSlideLayouts(host: EditHost, i18n: I18n): SlideLayouts {
         // is open can move them, or delete one, which the engine then skips. The
         // layout they all share is marked, the slide's own when there's one.
         async changeLayout() {
-            const slides = layoutTargets(host.store.getState());
-            const [{ options, slideSize }, ids, layouts] = await Promise.all([
+            const slides = targetSlides(host.store.getState());
+            const [{ options, slideSize }, held, layouts] = await Promise.all([
                 roster(),
-                Promise.all(slides.map((slide) => host.edit.slideId(slide))),
+                slideIdsOf(host, slides),
                 Promise.all(slides.map((slide) => host.client.presentation.slideLayoutId(slide))),
             ]);
-            const held = ids.filter((id) => id !== null);
             if (held.length === 0 || options.length === 0) return;
             const label = i18n.t("command.changeLayout");
             modal.open({
@@ -176,12 +188,10 @@ export function mountSlideBackground(host: EditHost, i18n: I18n): { open(): Prom
     /** Give the slides `ids` the fill chosen. */
     const give = (ids: string[], choice: FillChoice) =>
         host.commit(async () => host.client.execute(setSlideBackground(ids, await stagedFill(host, choice))));
-    const idsOf = async (slides: number[]) =>
-        (await Promise.all(slides.map((slide) => host.edit.slideId(slide)))).filter((id) => id !== null);
     return {
         async open() {
-            const slides = layoutTargets(host.store.getState());
-            const [ids, shown] = await Promise.all([idsOf(slides), host.edit.slideBackground(slides[0]!)]);
+            const slides = targetSlides(host.store.getState());
+            const [ids, shown] = await Promise.all([slideIdsOf(host, slides), host.edit.slideBackground(slides[0]!)]);
             if (ids.length === 0) return;
             dialog.open({
                 title: i18n.t("background.title"),
@@ -191,7 +201,13 @@ export function mountSlideBackground(host: EditHost, i18n: I18n): { open(): Prom
                 apply: (choice) => give(ids, choice),
                 applyToAll: async (choice) => {
                     const count = host.store.getState().pageCount;
-                    await give(await idsOf(Array.from({ length: count }, (_, slide) => slide)), choice);
+                    await give(
+                        await slideIdsOf(
+                            host,
+                            Array.from({ length: count }, (_, slide) => slide),
+                        ),
+                        choice,
+                    );
                 },
                 reset: {
                     label: i18n.t("background.reset"),
@@ -261,7 +277,7 @@ export function changeLayoutCommand(open: () => void): CommandDef<MessageKey> {
         icon: ICON_CHANGE_LAYOUT,
         group: "slide",
         run: { kind: "action", press: open },
-        enabledWhen: (c) => c.ready && c.presentationView === "normal" && c.pageCount > 0,
+        enabledWhen: whenSlides,
     };
 }
 
@@ -276,6 +292,6 @@ export function slideBackgroundCommand(open: () => void): CommandDef<MessageKey>
         icon: ICON_SLIDE_BACKGROUND,
         group: "slide",
         run: { kind: "action", press: open },
-        enabledWhen: (c) => c.ready && c.presentationView === "normal" && c.pageCount > 0,
+        enabledWhen: whenSlides,
     };
 }

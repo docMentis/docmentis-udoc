@@ -17,6 +17,7 @@ import type {
     PreviewImage as EnginePreviewImage,
     Rect,
     ResolvedGridFill,
+    Transition,
     WasmSession,
 } from "@docmentis/udoc-wasm";
 import type { EditRequest, EquationReading, PreviewImage, ReplacedMatches, ShownFill } from "./protocol.js";
@@ -188,6 +189,18 @@ export const EDIT_HANDLERS: EditHandlers = {
                     colors: fillColors(fill).map((color) => slide.resolveColor(color) ?? null),
                     ...pictureOf(session, fill),
                 };
+            } catch {
+                return null;
+            }
+        },
+    },
+    slideTransition: {
+        // A pure read, lenient as `slideId` is.
+        handle(request, { session }): Transition | null {
+            try {
+                const id = session?.presentation.model.root.slideIds()[request.index];
+                if (!session || !id) return null;
+                return session.presentation.model.slide(id).transition() ?? null;
             } catch {
                 return null;
             }

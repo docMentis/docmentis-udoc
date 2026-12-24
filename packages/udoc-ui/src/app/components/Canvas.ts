@@ -7,6 +7,7 @@ import type {
     ShapeHit,
     ShapePreview,
     ShapePreviewPath,
+    SlideShowPreview,
     TextHit,
     TextHyperlink,
     UDocHit,
@@ -1240,12 +1241,12 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         store?.dispatch({ type: "STOP_SLIDE_PREVIEW" });
     }
     /**
-     * Preview slide `slide` in place, in place of any playing: on a canvas laid
+     * Preview `play` of slide `slide` in place, in place of any playing: on a canvas laid
      * exactly over the view's — its class and the inline box the host places
      * it by — which the engine draws the slide on where the view shows it, the
      * view showing through around it.
      */
-    function previewSlide(slide: number): void {
+    function previewSlide(slide: number, play: SlideShowPreview): void {
         stopPreview();
         const surface = document.createElement("canvas");
         surface.className = `${canvas.className} udoc-ui__slide-preview`;
@@ -1262,7 +1263,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         el.insertBefore(surface, el.querySelector(".udoc-ui__branding"));
         preview = surface;
         globalThis.addEventListener("keydown", onPreviewKey, true);
-        client.startSlideShowPreview(surface, slide).catch(() => {
+        client.startSlideShowPreview(surface, slide, play).catch(() => {
             if (preview === surface) endPreview();
         });
     }
@@ -2170,7 +2171,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         // the store, and Preview shows again.
         const playPreview = (): void => {
             previewWaits = !paintedAt(el.getBoundingClientRect());
-            if (!previewWaits) previewSlide(s.getState().pageIndex);
+            if (!previewWaits) previewSlide(s.getState().pageIndex, s.getState().slidePreviewPlay);
         };
         cleanups.push(
             subscribeSelector(s, (st) => st.slidePreviewSeq, playPreview, { phase: "effect" }),

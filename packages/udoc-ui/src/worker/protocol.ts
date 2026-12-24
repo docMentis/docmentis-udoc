@@ -67,6 +67,7 @@ import type {
     ShapeGeometry,
     ShapeNodeId,
     SlideShowInput,
+    SlideShowPreview,
     StrokingStyle,
     TableCellBorderEdge,
     TableSelectionEdit,
@@ -185,8 +186,8 @@ export interface AttachRequest {
  * Start a slide show previewing slide `slide` (0-based) in place, on `canvas` —
  * transferred, a canvas of the preview's own, which the host lays exactly over
  * the view's — as PowerPoint's Preview plays it: the slide's transition from
- * the slide before it, then its animations one after another, where the view
- * shows the slide, at its zoom, on its backdrop, the canvas transparent around
+ * the slide before it, then, where `play` is the whole slide, its animations
+ * one after another, where the view shows the slide, at its zoom, on its backdrop, the canvas transparent around
  * it. The worker sizes the canvas to the view's, draws it frame by frame, in
  * place of any preview playing, and posts a {@link SlideShowEndedReport} once
  * it has played.
@@ -194,6 +195,7 @@ export interface AttachRequest {
 export interface StartSlideShowPreviewRequest {
     type: "startSlideShowPreview";
     slide: number;
+    play: SlideShowPreview;
     canvas: OffscreenCanvas;
 }
 

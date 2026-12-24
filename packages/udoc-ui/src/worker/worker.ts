@@ -1977,7 +1977,7 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             case "startSlideShowPreview": {
                 if (!session) throw new Error("engine worker: startSlideShowPreview before start");
                 stopSlideShow();
-                session.startSlideShowPreview(VIEWER, msg.slide, msg.canvas);
+                session.startSlideShowPreview(VIEWER, msg.slide, msg.play, msg.canvas);
                 slideShow = "preview";
                 scheduleSlideShowFrame(0);
                 reply(id, undefined);

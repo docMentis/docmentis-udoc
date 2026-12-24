@@ -254,6 +254,11 @@ listed once, by package. Its major and minor version are those of the
 - A right-click in a Word document's footnote offers Convert to Endnote, and in
   an endnote Convert to Footnote, as Word's does: that note alone becomes the
   other kind, and the caret goes on in it.
+- An Animation tab on a deck sets how a slide show arrives at a slide: the
+  transition, from PowerPoint's gallery, its direction and other options, how
+  long it takes, and whether the show moves on at a click, after a time or
+  both. It goes to the slides picked in the thumbnails or the current one, or to
+  all of them, and plays once as it's picked.
 
 #### Changed
 

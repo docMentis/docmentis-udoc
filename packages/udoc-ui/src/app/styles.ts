@@ -1530,7 +1530,7 @@ export const uiStyles = css`
         cursor: pointer;
         touch-action: none;
     }
-    .udoc-ui-root .udoc-opacity-input__percent {
+    .udoc-ui-root :is(.udoc-opacity-input__percent, .udoc-toolbar__menu-field) {
         flex: none;
         display: inline-flex;
         align-items: center;
@@ -1545,13 +1545,13 @@ export const uiStyles = css`
         font-variant-numeric: tabular-nums;
         box-sizing: border-box;
     }
-    .udoc-ui-root .udoc-opacity-input__percent:focus-within {
+    .udoc-ui-root :is(.udoc-opacity-input__percent, .udoc-toolbar__menu-field):focus-within {
         border-color: var(--udoc-color-primary);
     }
     .udoc-ui-root .udoc-opacity-input__percent:has(input[aria-invalid="true"]) {
         border-color: var(--udoc-color-error);
     }
-    .udoc-ui-root .udoc-opacity-input__percent input {
+    .udoc-ui-root :is(.udoc-opacity-input__percent, .udoc-toolbar__menu-field) input {
         flex: 1;
         width: 100%;
         min-width: 0;
@@ -4645,8 +4645,36 @@ export const uiStyles = css`
         flex: 1 1 auto;
         justify-content: center;
     }
-    .udoc-ui-root .udoc-toolbar__menu-row--disabled > .udoc-toolbar__menu-label {
+    .udoc-ui-root .udoc-toolbar__menu-row--disabled > :is(.udoc-toolbar__menu-icon, .udoc-toolbar__menu-label) {
         opacity: var(--udoc-state-disabled-opacity);
+    }
+    /* A row holding a value typed in it (Transition Options' Duration): its
+   label, then the opacity field's box, its unit in it, where a segment button
+   would be; a switch after it turns the value on or off. As tall as a row, with
+   a field shorter than a button. */
+    .udoc-ui-root .udoc-toolbar__menu-row:has(> .udoc-toolbar__menu-field) {
+        min-height: 36px;
+        box-sizing: border-box;
+    }
+    .udoc-ui-root .udoc-toolbar__menu-field {
+        margin-left: calc(16px - var(--udoc-btn-gap));
+        cursor: text;
+    }
+    .udoc-ui-root .udoc-toolbar__menu-field input {
+        appearance: textfield;
+    }
+    .udoc-ui-root .udoc-toolbar__menu-field input::-webkit-inner-spin-button {
+        display: none;
+    }
+    .udoc-ui-root .udoc-toolbar__menu-row--disabled > .udoc-toolbar__menu-field {
+        opacity: var(--udoc-state-disabled-opacity);
+        cursor: default;
+    }
+    .udoc-ui-root button.udoc-toolbar__menu-switch {
+        margin-left: calc(12px - var(--udoc-btn-gap));
+        padding: 0;
+        border: none;
+        cursor: pointer;
     }
 
     /* Submenu fly-out (Arrange ▸ Order / Align / Rotate). A submenu row is a plain

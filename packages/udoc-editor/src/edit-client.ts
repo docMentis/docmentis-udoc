@@ -11,6 +11,8 @@ import type {
     SearchMatchLocation,
     ShapeNode,
     ShapePreview,
+    Transition,
+    TransitionEffect,
     UDocFragment,
 } from "@docmentis/udoc-wasm";
 import type { DocumentLayout } from "@docmentis/udoc-ui/internal";
@@ -22,6 +24,13 @@ import type {
     WorkerClient,
 } from "@docmentis/udoc-ui/internal";
 import type { EditRequest, EquationReading, PreviewImage, ReplacedMatches, ShownFill } from "./worker/protocol.js";
+
+/** `Effect` with its attributes optional, as the engine takes them: one left out
+ *  is the format's default. */
+type Loose<Effect> = Effect extends string ? Effect : { [Name in keyof Effect]: Partial<Effect[Name]> };
+
+/** The effect of a slide's transition. */
+export type SlideTransitionEffect = Loose<TransitionEffect>;
 
 /** Edit mode's requests of the render worker, over the shell's client. */
 export class EditClient {
@@ -293,6 +302,14 @@ export class EditClient {
      *  presentation open, or with no background at all. */
     slideBackground(index: number): Promise<ShownFill | null> {
         return this.#request({ type: "slideBackground", index });
+    }
+
+    /** The transition a slide show arrives at the deck's slide at `index`
+     *  (0-based) by — its own, else its layout's or master's, its duration always
+     *  said — or `null` past the last slide, with no presentation open, or with
+     *  no transition at all. */
+    slideTransition(index: number): Promise<Transition | null> {
+        return this.#request({ type: "slideTransition", index });
     }
 
     /**

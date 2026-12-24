@@ -29,6 +29,7 @@ import type {
     SearchMatch,
     SheetState,
     SlideMasterSummary,
+    SlideShowPreview,
     StampIcon,
     StartError,
     ProjectCostFormat,
@@ -1150,6 +1151,8 @@ export interface UIState {
      * pressed again plays it again.
      */
     slidePreviewSeq: number;
+    /** What the latest preview plays: the whole slide, or its transition alone. */
+    slidePreviewPlay: SlideShowPreview;
     /**
      * Whether a slide preview plays — from a Preview until it has played, or
      * is stopped: by Stop, by another slide shown, by another view.
@@ -1519,6 +1522,7 @@ export const initialState: UIState = {
     zoomRequest: { zoom: 1, x: 0, y: 0, seq: 0 },
     refitSeq: 0,
     slidePreviewSeq: 0,
+    slidePreviewPlay: "slide",
     slidePreviewing: false,
     slideShowRequest: { slide: null, fill: "screen", presenterView: false, noExit: false, seq: 0 },
     revisionGroupMove: { forward: true, seq: 0 },

@@ -65,9 +65,9 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
     const closeSub = (): void => {
         if (!openSub) return;
         openSub.panel.classList.remove("udoc-submenu--open", "udoc-submenu--left");
-        openSub.panel.style.removeProperty("top");
-        openSub.panel.style.removeProperty("max-height");
-        openSub.panel.style.removeProperty("overflow-y");
+        for (const placed of ["top", "left", "right", "max-height", "overflow-y"]) {
+            openSub.panel.style.removeProperty(placed);
+        }
         openSub.row.setAttribute("aria-expanded", "false");
         openSub = null;
     };
@@ -105,6 +105,11 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
             row.setAttribute("aria-expanded", "false");
             row.disabled = !enabled;
             if (divider) row.classList.add("udoc-toolbar__menu-item--divider");
+            // A set split over fly-outs marks the one its current value is in.
+            if (item.activeWhen?.(ctx)) {
+                row.classList.add("udoc-toolbar__menu-item--selected");
+                row.setAttribute("aria-current", "true");
+            }
             row.innerHTML = `${icon(item)}<span class="udoc-toolbar__menu-label">${label(item)}</span><span class="udoc-toolbar__menu-caret">${ICON_CHEVRON_RIGHT}</span>`;
 
             const sub = document.createElement("div");
@@ -130,12 +135,27 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
                 // One taller than the room left scrolls: a schedule's custom
                 // fields can run to hundreds.
                 const room = bounds.bottom - top - 16;
-                if (sub.getBoundingClientRect().height > room) {
-                    sub.style.maxHeight = `${room}px`;
+                const { height } = sub.getBoundingClientRect();
+                if (height > room) {
+                    // The cap is on its rows, inside its padding and border.
+                    const frame = height - Number.parseFloat(getComputedStyle(sub).height);
+                    sub.style.maxHeight = `${room - frame}px`;
                     sub.style.overflowY = "auto";
                 }
                 const box = sub.getBoundingClientRect();
-                if (box.right > bounds.right - 8) sub.classList.add("udoc-submenu--left");
+                const past = box.right - (bounds.right - 8);
+                if (past > 0) {
+                    sub.classList.add("udoc-submenu--left");
+                    // With no room on that side either — a phone — it lies over
+                    // the menu, from the side that covers less of it.
+                    const short = bounds.left + 8 - sub.getBoundingClientRect().left;
+                    if (short > past) {
+                        sub.classList.remove("udoc-submenu--left");
+                        sub.style.left = `calc(100% - ${past}px)`;
+                    } else if (short > 0) {
+                        sub.style.right = `calc(100% - ${short}px)`;
+                    }
+                }
                 // And up, by as much as it runs past the root's foot — a menu
                 // opened near the bottom, as the sheet tabs' is — no higher
                 // than that top.

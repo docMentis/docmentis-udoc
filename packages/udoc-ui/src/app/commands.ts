@@ -428,6 +428,10 @@ export interface MenuItem<K extends string = MessageKey> {
      * each of four alignments would read as four independent toggles, and none of
      * them is independently on or off — exactly one is the current value, or none
      * is (a selection whose paragraphs disagree marks nothing).
+     *
+     * On a submenu row, of a set split over several fly-outs, whether the
+     * current value is one of its: the row is then tinted, as the value itself
+     * is in the fly-out.
      */
     activeWhen?: (ctx: CommandContext) => boolean;
     /** A toggle that keeps its panel open when activated, rebuilding it so its

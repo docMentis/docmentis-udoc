@@ -118,6 +118,8 @@ export interface Messages extends UIMessages {
     "ribbon.cell": string;
     /** Automation */
     "ribbon.automation": string;
+    /** Animation */
+    "ribbon.animation": string;
 
     // Commands
     /** Ruler */
@@ -192,6 +194,10 @@ export interface Messages extends UIMessages {
     "command.layout": string;
     /** Background — the button that opens Format Background */
     "command.slideBackground": string;
+    /** Transition — the button that opens the gallery of transitions */
+    "command.transition": string;
+    /** Transition Options */
+    "command.transitionOptions": string;
     /** Crop */
     "command.cropPage": string;
     /** Image Size */
@@ -1506,6 +1512,230 @@ export interface Messages extends UIMessages {
     "shapeName.actionButtonHelp": string;
     /** Action Button: Blank */
     "shapeName.actionButtonBlank": string;
+
+    // The Animation tab: Transition Options, and the gallery of transitions, as
+    // PowerPoint names them
+    /** Effect Options — the row that opens a transition's own options, its directions for one */
+    "transitionOptions.effect": string;
+    /** Duration — how long the transition takes, beside the field for it: "1.5 s" */
+    "transitionOptions.duration": string;
+    /** Advance on Click — a click moves the show past the slide */
+    "transitionOptions.onClick": string;
+    /** Advance After — the show moves past the slide by itself after this long, beside the
+     *  field for it: "3 s" */
+    "transitionOptions.after": string;
+    /** Apply to All Slides */
+    "transitionOptions.applyToAll": string;
+    /** Subtle */
+    "transitionSection.subtle": string;
+    /** Exciting */
+    "transitionSection.exciting": string;
+    /** Dynamic Content */
+    "transitionSection.dynamicContent": string;
+    /** None */
+    "transition.none": string;
+    /** Morph */
+    "transition.morph": string;
+    /** Fade */
+    "transition.fade": string;
+    /** Push */
+    "transition.push": string;
+    /** Wipe */
+    "transition.wipe": string;
+    /** Split */
+    "transition.split": string;
+    /** Reveal */
+    "transition.reveal": string;
+    /** Cut */
+    "transition.cut": string;
+    /** Random Bars */
+    "transition.randomBars": string;
+    /** Shape */
+    "transition.shape": string;
+    /** Uncover */
+    "transition.uncover": string;
+    /** Cover */
+    "transition.cover": string;
+    /** Flash */
+    "transition.flash": string;
+    /** Fall Over */
+    "transition.fallOver": string;
+    /** Drape */
+    "transition.drape": string;
+    /** Curtains */
+    "transition.curtains": string;
+    /** Wind */
+    "transition.wind": string;
+    /** Prestige */
+    "transition.prestige": string;
+    /** Fracture */
+    "transition.fracture": string;
+    /** Crush */
+    "transition.crush": string;
+    /** Peel Off */
+    "transition.peelOff": string;
+    /** Page Curl */
+    "transition.pageCurl": string;
+    /** Airplane */
+    "transition.airplane": string;
+    /** Origami */
+    "transition.origami": string;
+    /** Dissolve */
+    "transition.dissolve": string;
+    /** Checkerboard */
+    "transition.checkerboard": string;
+    /** Blinds */
+    "transition.blinds": string;
+    /** Clock */
+    "transition.clock": string;
+    /** Ripple */
+    "transition.ripple": string;
+    /** Honeycomb */
+    "transition.honeycomb": string;
+    /** Glitter */
+    "transition.glitter": string;
+    /** Vortex */
+    "transition.vortex": string;
+    /** Shred */
+    "transition.shred": string;
+    /** Switch */
+    "transition.switch": string;
+    /** Flip */
+    "transition.flip": string;
+    /** Gallery */
+    "transition.gallery": string;
+    /** Cube */
+    "transition.cube": string;
+    /** Doors */
+    "transition.doors": string;
+    /** Box */
+    "transition.box": string;
+    /** Comb */
+    "transition.comb": string;
+    /** Zoom */
+    "transition.zoom": string;
+    /** Random */
+    "transition.random": string;
+    /** Pan */
+    "transition.pan": string;
+    /** Ferris Wheel */
+    "transition.ferrisWheel": string;
+    /** Conveyor */
+    "transition.conveyor": string;
+    /** Rotate */
+    "transition.rotate": string;
+    /** Window */
+    "transition.window": string;
+    /** Orbit */
+    "transition.orbit": string;
+    /** Fly Through */
+    "transition.flyThrough": string;
+    /** Smoothly */
+    "transitionOption.smoothly": string;
+    /** Through Black */
+    "transitionOption.throughBlack": string;
+    /** Objects */
+    "transitionOption.objects": string;
+    /** Words */
+    "transitionOption.words": string;
+    /** Characters */
+    "transitionOption.characters": string;
+    /** From Left */
+    "transitionOption.fromLeft": string;
+    /** From Top */
+    "transitionOption.fromTop": string;
+    /** From Right */
+    "transitionOption.fromRight": string;
+    /** From Bottom */
+    "transitionOption.fromBottom": string;
+    /** From Top-Left */
+    "transitionOption.fromTopLeft": string;
+    /** From Top-Right */
+    "transitionOption.fromTopRight": string;
+    /** From Bottom-Left */
+    "transitionOption.fromBottomLeft": string;
+    /** From Bottom-Right */
+    "transitionOption.fromBottomRight": string;
+    /** Center */
+    "transitionOption.center": string;
+    /** Horizontal */
+    "transitionOption.horizontal": string;
+    /** Vertical */
+    "transitionOption.vertical": string;
+    /** In */
+    "transitionOption.in": string;
+    /** Out */
+    "transitionOption.out": string;
+    /** Horizontal In */
+    "transitionOption.horizontalIn": string;
+    /** Horizontal Out */
+    "transitionOption.horizontalOut": string;
+    /** Vertical In */
+    "transitionOption.verticalIn": string;
+    /** Vertical Out */
+    "transitionOption.verticalOut": string;
+    /** Circle */
+    "transitionOption.circle": string;
+    /** Diamond */
+    "transitionOption.diamond": string;
+    /** Plus */
+    "transitionOption.plus": string;
+    /** Left */
+    "transitionOption.left": string;
+    /** Right */
+    "transitionOption.right": string;
+    /** Single Left */
+    "transitionOption.singleLeft": string;
+    /** Single Right */
+    "transitionOption.singleRight": string;
+    /** Double Left */
+    "transitionOption.doubleLeft": string;
+    /** Double Right */
+    "transitionOption.doubleRight": string;
+    /** Clockwise */
+    "transitionOption.clockwise": string;
+    /** Counterclockwise */
+    "transitionOption.counterclockwise": string;
+    /** Wedge */
+    "transitionOption.wedge": string;
+    /** Diamonds from Left */
+    "transitionOption.diamondsFromLeft": string;
+    /** Diamonds from Top */
+    "transitionOption.diamondsFromTop": string;
+    /** Diamonds from Right */
+    "transitionOption.diamondsFromRight": string;
+    /** Diamonds from Bottom */
+    "transitionOption.diamondsFromBottom": string;
+    /** Hexagons from Left */
+    "transitionOption.hexagonsFromLeft": string;
+    /** Hexagons from Top */
+    "transitionOption.hexagonsFromTop": string;
+    /** Hexagons from Right */
+    "transitionOption.hexagonsFromRight": string;
+    /** Hexagons from Bottom */
+    "transitionOption.hexagonsFromBottom": string;
+    /** In with Bounce */
+    "transitionOption.inWithBounce": string;
+    /** Out with Bounce */
+    "transitionOption.outWithBounce": string;
+    /** Smoothly From Left */
+    "transitionOption.smoothlyFromLeft": string;
+    /** Smoothly From Right */
+    "transitionOption.smoothlyFromRight": string;
+    /** Through Black From Left */
+    "transitionOption.throughBlackFromLeft": string;
+    /** Through Black From Right */
+    "transitionOption.throughBlackFromRight": string;
+    /** Strips In */
+    "transitionOption.stripsIn": string;
+    /** Strips Out */
+    "transitionOption.stripsOut": string;
+    /** Particles In */
+    "transitionOption.particlesIn": string;
+    /** Particles Out */
+    "transitionOption.particlesOut": string;
+    /** Zoom and Rotate */
+    "transitionOption.zoomAndRotate": string;
 }
 
 /** The strings edit mode adds, and udoc-ui's it words its own way — the

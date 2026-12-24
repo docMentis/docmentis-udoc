@@ -478,9 +478,18 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 currentPlane: plane < 0 ? state.currentPlane : plane,
                 scrollMode: "spread",
                 slidePreviewSeq: state.slidePreviewSeq + 1,
+                slidePreviewPlay: "slide",
                 slidePreviewing: true,
             };
         }
+
+        case "PREVIEW_TRANSITION":
+            return {
+                ...state,
+                slidePreviewSeq: state.slidePreviewSeq + 1,
+                slidePreviewPlay: "transition",
+                slidePreviewing: true,
+            };
 
         case "STOP_SLIDE_PREVIEW":
             return state.slidePreviewing ? { ...state, slidePreviewing: false } : state;

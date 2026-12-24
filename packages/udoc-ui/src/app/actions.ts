@@ -275,6 +275,9 @@ export type Action =
     // the view, switched to Normal, a slide at a time (bumps
     // `slidePreviewSeq`, which the Canvas plays it on)
     | { type: "PREVIEW_SLIDE" }
+    // Preview the transition of the slide shown alone, as it is given one, over
+    // the view as it stands
+    | { type: "PREVIEW_TRANSITION" }
     // Stop the slide preview playing, or mark one played to its end
     | { type: "STOP_SLIDE_PREVIEW" }
     // Play the deck from slide `slide` (0-based), or from the first slide the

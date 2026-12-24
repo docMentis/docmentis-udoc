@@ -2,8 +2,8 @@
 // catalog's, or the editor's own (see `commands.ts`); the order is the render
 // order. A strip opens folded, a PDF's on its Page tab, a deck's on its Slide tab,
 // an image's on its Image tab, a word document's on its Text tab and a workbook's on
-// its Cell tab, and a selection opens the tab it is for — but a deck's Automation
-// tab, which no selection opens and none closes.
+// its Cell tab, and a selection opens the tab it is for — but a deck's Animation
+// and Automation tabs, which no selection opens and none closes.
 import type { UDocType } from "@docmentis/udoc-ui";
 import {
     allowsEdit,
@@ -17,6 +17,7 @@ import {
 import type { CommandId, SelectionCapabilities, ToolbarTab } from "@docmentis/udoc-ui/internal";
 import type { MessageKey } from "./i18n/index.js";
 import {
+    ICON_TAB_ANIMATION,
     ICON_TAB_AUTOMATION,
     ICON_TAB_CELL,
     ICON_TAB_IMAGE,
@@ -97,6 +98,8 @@ export type EditCommandId =
     | "deleteSlide"
     | "changeLayout"
     | "slideBackground"
+    | "transition"
+    | "transitionOptions"
     | "insertImage"
     | "insertTable"
     | "insertEquation"
@@ -508,6 +511,24 @@ const PRESENTATION_SLIDE_TAB: EditTab = {
     opensFor: slidesOrNothing,
 };
 
+/**
+ * The presentation Animation tab: how a slide show arrives at the current slide
+ * or those picked in the thumbnails — Transition, the gallery of effects, then
+ * Transition Options, how the one picked plays and what moves the show on — and
+ * Preview, which plays the slide shown. Each is named beside its icon. Picked, it
+ * stays open over every selection the deck's own tabs open for; a tab ahead of
+ * it holds for each of those, so no selection opens it.
+ */
+const PRESENTATION_ANIMATION_TAB: EditTab = {
+    id: "animation",
+    label: "ribbon.animation",
+    icon: ICON_TAB_ANIMATION,
+    commands: ["transition", "transitionOptions", "previewSlide"] satisfies EditCommandId[],
+    labeled: ["transition", "transitionOptions"],
+    opensFor: onDeck,
+    staysOpen: true,
+};
+
 /** The Automation tab's commands, a deck's and a word document's alike. */
 const AUTOMATION_COMMANDS = [
     "template",
@@ -637,16 +658,17 @@ const PORTABLE_TABS: readonly EditTab[] = [
 ];
 
 /** The presentation strip: its own Slide, then Text (character formatting),
- *  Table and Shape (free-floating graphics), then Automation, then Present,
- *  and its View last. Table goes ahead of Shape as Text does: a block of cells
+ *  Table and Shape (free-floating graphics), then Animation and Automation,
+ *  then Present, and its View last. Table goes ahead of Shape as Text does: a block of cells
  *  also reports the edits of the frame around them, and the first tab holding
- *  for it opens. Automation comes after them all, so one of them always holds
- *  first. */
+ *  for it opens. Animation and Automation come after them all, so one of them
+ *  always holds first. */
 const PRESENTATION_TABS: readonly EditTab[] = [
     PRESENTATION_SLIDE_TAB,
     PRESENTATION_TEXT_TAB,
     TABLE_TAB,
     SHAPE_TAB,
+    PRESENTATION_ANIMATION_TAB,
     PRESENTATION_AUTOMATION_TAB,
     presentTab("presentation"),
     editViewTab("presentation"),

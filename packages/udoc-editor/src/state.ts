@@ -6,6 +6,7 @@ import type {
     ParagraphStyleSummary,
     TextNoteId,
     TextNoteKind,
+    Transition,
     UDocSelection,
     UDocSelectionProperties,
 } from "@docmentis/udoc-wasm";
@@ -140,6 +141,14 @@ export interface EditState {
     pageTakesMarkup: boolean;
 
     /**
+     * The transition a slide show arrives by at the slide the Animation tab
+     * acts on — the first of those picked in the thumbnails, else the current
+     * one — its own, or its layout's or master's. Null with none, and for any
+     * other doc type. Re-read as the slide and the document change.
+     */
+    slideTransition: Transition | null;
+
+    /**
      * Crop mode on an image's page — the page cropped, the aspect its box
      * keeps, and whether the page shows a crop already, which Reset takes
      * away — or null outside it. The box itself is the crop overlay's.
@@ -187,6 +196,7 @@ export const INITIAL_EDIT_STATE: EditState = {
     note: null,
     bodySelection: null,
     pageTakesMarkup: false,
+    slideTransition: null,
     cropping: null,
     allowedModes: ALL_MODES,
     showModeSwitch: true,

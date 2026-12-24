@@ -1,6 +1,6 @@
 // The menu rows edit mode adds carry an intent of its own, which the shell hands
 // back to edit mode (`UIExtension.menuAction`).
-import type { SectionStart, TableLook, TableSelectionEdit, TextBreakKind } from "@docmentis/udoc-wasm";
+import type { SectionStart, TableLook, TableSelectionEdit, TextBreakKind, TransitionPatch } from "@docmentis/udoc-wasm";
 import { tableEdit } from "@docmentis/udoc-ui/internal";
 import type { AlignEdge, EditAxis, MenuAction, TextParagraphAlign, ZOrder } from "@docmentis/udoc-ui/internal";
 import { alignCellsAcross, alignCellsDown, turnCellText } from "./cell-format.js";
@@ -17,6 +17,7 @@ import type { TableSelectScope } from "./table.js";
 import { deleteTable, toggleTableLook } from "./table-format.js";
 import type { ParagraphSpaceEdge } from "./text-format.js";
 import type { EditTools } from "./tools.js";
+import { patchTransition } from "./transition.js";
 
 /**
  * What activating one of edit mode's menu rows does. Each variant carries its
@@ -38,7 +39,9 @@ import type { EditTools } from "./tools.js";
  * opens the Format Cell Alignment dialog, which edit mode holds.
  * `cropAspect` is crop mode's Aspect Ratio dropdown. `settleRevisions` is the
  * Review tab's Accept and Reject menus' rows, and `insertBreak` and
- * `insertSectionBreak` a word document's Breaks menu's.
+ * `insertSectionBreak` a word document's Breaks menu's. `patchTransition` is the
+ * Animation tab's Transition and Transition Options menus' rows: a patch of the
+ * transition of the slides acted on, played once where `play` says.
  *
  * The first six are the paragraph menus' rows. `indent` carries a *step*, not
  * a measure: an indent is relative per paragraph — a selection spanning two
@@ -80,7 +83,8 @@ export type EditMenuAction =
     | { kind: "cropAspect"; aspect: CropAspect }
     | { kind: "settleRevisions"; accept: boolean; scope: RevisionScope }
     | { kind: "insertBreak"; breakKind: TextBreakKind }
-    | { kind: "insertSectionBreak"; start: SectionStart };
+    | { kind: "insertSectionBreak"; start: SectionStart }
+    | { kind: "patchTransition"; patch: TransitionPatch; play: boolean };
 
 /** `action` as a shell {@link MenuAction}: carried as the extension's own. */
 export function editAction(action: EditMenuAction): MenuAction {
@@ -214,6 +218,9 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             break;
         case "settleRevisions":
             void settleRevisions(host, action.accept, action.scope);
+            break;
+        case "patchTransition":
+            void patchTransition(host, action.patch, action.play);
             break;
     }
 }

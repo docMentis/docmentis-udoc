@@ -213,6 +213,18 @@ export interface SlideBackgroundRequest {
 }
 
 /**
+ * Read the transition a slide show arrives at the deck's slide at `index`
+ * (0-based) by — its own, else its layout's or master's — which the Animation
+ * tab's controls show. A pure read. Replies with a `Transition`, its duration
+ * always said, or `null` past the last slide, with no presentation open, or
+ * where nothing gives the slide a transition.
+ */
+export interface SlideTransitionRequest {
+    type: "slideTransition";
+    index: number;
+}
+
+/**
  * Resolve the colors of `fill` as the page at `index` (0-based) paints them:
  * the Fill dialog's read of a fill the main thread holds, the selected shapes'.
  * A pure read, replying with a {@link ShownFill}.
@@ -392,6 +404,7 @@ export type EditRequest =
     | SelectedEquationRequest
     | SlideIdRequest
     | SlideBackgroundRequest
+    | SlideTransitionRequest
     | ShownFillRequest
     | CellFillRequest
     | PasteRequest

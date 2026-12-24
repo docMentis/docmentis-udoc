@@ -79,6 +79,7 @@ const ICONS = {
     ICON_TAB_TEXT: "text_fields",
     ICON_TAB_CELL: "grid_on",
     ICON_TAB_AUTOMATION: { served: "automation" },
+    ICON_TAB_ANIMATION: "animation",
 
     ICON_WRAP_TEXT: "wrap_text",
     ICON_NUMBER_FORMAT: "123",
@@ -112,6 +113,15 @@ const ICONS = {
     // Shape tab
     ICON_CHANGE_SHAPE: "shape_line",
     ICON_SHAPE_EFFECTS: "shadow",
+
+    // A deck's Animation tab
+    ICON_TRANSITION: "transition_slide",
+    ICON_TRANSITION_OPTIONS: "tune",
+    ICON_TRANSITION_EFFECT: "open_with",
+    ICON_TRANSITION_DURATION: "timer",
+    ICON_ADVANCE_ON_CLICK: "mouse",
+    ICON_ADVANCE_AFTER: "schedule",
+    ICON_APPLY_TO_ALL_SLIDES: "library_add_check",
 
     // A deck's Automation tab
     ICON_TEMPLATE: "post_add",

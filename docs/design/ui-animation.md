@@ -1,8 +1,9 @@
 # UI Animation
 
 Edit mode's Animation tab and the Animation Pane it opens: how a person sets a
-slide's transition and animates its shapes. **Designed, not built.** What the edits
-do to the deck is the engine's design, Presentation Animation Editing.
+slide's transition and animates its shapes. **The tab is built with its Transition
+group and Preview; the rest is designed.** What the edits do to the deck is the
+engine's design, Presentation Animation Editing.
 
 ## The Animation tab
 
@@ -12,15 +13,28 @@ transition and its settings go in a menu.
 
 | Group      | Controls                                                                                      |
 | ---------- | --------------------------------------------------------------------------------------------- |
-| Transition | **Transition**, a gallery with None first; **Transition Options**, a menu                     |
+| Transition | **Transition**, a menu with None first; **Transition Options**, a menu                        |
 | Effect     | **Add Animation**, a gallery of Entrance, Emphasis, Exit and Motion Paths; **Effect Options** |
 | Timing     | **Start** (On Click, With Previous, After Previous); **Duration** and **Delay**, in seconds   |
 | Pane       | **Animation Pane**, a toggle; **Preview**, Present's own command                              |
 
-- **Transition Options** holds the effect's directions, its duration, On Mouse
-  Click, After a time, and Apply to All Slides.
-- **A transition goes to the slides Layout goes to**: those picked in the
-  thumbnails, or else the current one (`layoutTargets`).
+- **Transition lists names**, in a fly-out for each of PowerPoint's headings
+  (`transition-gallery.ts`): the icon sets have no picture of each, and the chrome
+  draws none of its own. The slide's is marked, and so is the row its fly-out opens
+  from. It is matched back to its name and option by its attributes, defaults filled
+  in; one PowerPoint doesn't offer marks none.
+- **A pick writes the effect as PowerPoint first picks it, and its own duration**, so
+  a transition starts at the speed meant for it. The slide's own picked again
+  stands, and the other slides picked take it as it is.
+- **Transition Options** holds the effect's options in a fly-out, its duration,
+  Advance on Click, Advance After with its time, and Apply to All Slides, which writes
+  all of those on every slide.
+- **Both are made of the shared menu's rows** (`buildMenuInto`): a switch turns a row
+  on or off, and a time is a row's field with its unit in it
+  (`.udoc-toolbar__menu-field`), as a group added here later has them.
+- **A transition goes to the slides Layout goes to** (`targetSlides`): those picked in
+  the thumbnails, or else the current one. The controls show the first one's, its own
+  or inherited, kept in edit mode's state (`slideTransition`).
 - **Add Animation needs shapes selected**, and is greyed without. It adds an animation
   beside those a shape has, as PowerPoint's does.
 - **Effect Options and Timing act on the animations picked in the pane**, or else on
@@ -61,19 +75,21 @@ the extension's command toggles it.
 ## Preview as you choose
 
 Choosing a transition, an animation or its options plays it once where the slide shows,
-through the preview's canvas, and it alone rather than the whole slide. A press or
-a key stops it, as it stops Preview. With the system's reduced motion on, it plays
-only when Preview is pressed.
+through the preview's canvas, and it alone rather than the whole slide
+(`PREVIEW_TRANSITION`), leaving the view as it is. A press or a key stops it, as it
+stops Preview. With the system's reduced motion on, it plays only when Preview is
+pressed.
 
 ## Words
 
-Every transition, preset and option has a name in each language pack, keyed by the engine's
-stable name (`animation.flyIn`, `animation.fromBottom`), so a pack missing one fails
-the typecheck. PowerPoint's own names in each language are the ones used.
+Every transition, preset and option has a name in each language pack
+(`transition.push`, `transitionOption.fromBottom`, `animation.flyIn`), so a pack missing
+one fails the typecheck. PowerPoint's own names in each language are the ones used, but
+for a few that name two things alike or say something else, as French's Fall Over does.
 
 ## Order
 
-1. The tab with Transition, Transition Options and Preview.
+1. The tab with Transition, Transition Options and Preview. Built.
 2. Add Animation, Effect Options and Timing; the panel seam, the pane and the marks.
 3. By paragraph, motion paths and triggers, in Effect Options and the pane.
 

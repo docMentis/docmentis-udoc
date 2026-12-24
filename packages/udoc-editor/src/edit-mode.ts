@@ -72,6 +72,7 @@ import {
     mountSlideLayouts,
     newSlideCommand,
     slideBackgroundCommand,
+    targetSlides,
 } from "./slide-commands.js";
 import type { SlideLayouts } from "./slide-commands.js";
 import { editorStyles } from "./styles.js";
@@ -90,6 +91,7 @@ import type { Paragraph } from "./paragraph.js";
 import { editTabs } from "./tabs.js";
 import { createEditTools } from "./tools.js";
 import type { EditTools } from "./tools.js";
+import { transitionCommands } from "./transition.js";
 
 /** Edit mode: the shell's extension, and the calls `UDocEditor` makes of it once mounted. */
 export interface EditMode extends UIExtension {
@@ -160,6 +162,22 @@ function mountDocumentState(host: EditHost): () => void {
         if (read === markupReads) updateEditState(store, { pageTakesMarkup: takes });
     };
 
+    // The transition of the slide the Animation tab acts on. Latest-wins, as
+    // above.
+    let transitionReads = 0;
+    const refreshSlideTransition = async (): Promise<void> => {
+        const read = ++transitionReads;
+        const state = store.getState();
+        const slides = state.status === "ready" && state.docType === "presentation" ? targetSlides(state) : [];
+        const transition = slides.length > 0 ? await edit.slideTransition(slides[0]!) : null;
+        if (read !== transitionReads) return;
+        // Most edits leave it as it was, and have nothing to draw again.
+        const shown = editState(store.getState()).slideTransition;
+        if (JSON.stringify(transition) !== JSON.stringify(shown)) {
+            updateEditState(store, { slideTransition: transition });
+        }
+    };
+
     const unsubs = [
         // A document opening or closing drops the last one's palette, fonts
         // and styles.
@@ -176,6 +194,7 @@ function mountDocumentState(host: EditHost): () => void {
                         pageTakesMarkup: false,
                         headerFooter: null,
                         bodySelection: null,
+                        slideTransition: null,
                     });
                 }
             },
@@ -217,6 +236,15 @@ function mountDocumentState(host: EditHost): () => void {
                 if (store.getState().docType === "presentation") void refreshThemePalette();
             },
         ),
+        // The transition of another slide, as one is shown or picked in the
+        // thumbnails, or a document opens; and of the same one, as an edit may
+        // change it, or its place in the deck.
+        subscribeSelector(
+            store,
+            (s) => (s.status === "ready" ? `${s.docGeneration}:${targetSlides(s)[0]}` : null),
+            () => void refreshSlideTransition(),
+        ),
+        client.onDocumentChanged(() => void refreshSlideTransition()),
         // Mirror the selection's resolved character format onto the Text tab,
         // and its color per channel onto the Fill / Line / Text Color dropdowns
         // — projected from the engine's selection properties, every report.
@@ -686,6 +714,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             deleteSlide: deleteSlideCommand(() => host),
             changeLayout: changeLayoutCommand(() => void slideLayouts?.changeLayout()),
             slideBackground: slideBackgroundCommand(() => void slideBackground?.open()),
+            ...transitionCommands(mountedTools),
             ...insertCommands(() => {
                 if (host) pickImage(host);
             }),
