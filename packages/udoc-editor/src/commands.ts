@@ -23,6 +23,7 @@ import type { MessageKey } from "./i18n/index.js";
 import {
     ICON_BOLD,
     ICON_CHANGE_SHAPE,
+    ICON_SHAPE_EFFECTS,
     ICON_FONT_SIZE,
     ICON_FONTS,
     ICON_ITALIC,
@@ -291,6 +292,15 @@ export function formatCommands(tools: () => EditTools): Readonly<Record<string, 
                     paintControl(env, { id: "shapeStrokeColor", icon: ICON_STROKE, channel: "stroke" }, tools()),
             },
             enabledWhen: (c) => allowsEdit(c.selection, "shape.setShapeLine"),
+        },
+        // Beside them, the dialog of the shapes' shadow, glow, reflection and soft edges.
+        shapeEffects: {
+            id: "shapeEffects",
+            label: "command.shapeEffects",
+            icon: ICON_SHAPE_EFFECTS,
+            group: "paint",
+            run: { kind: "action", press: () => void tools().shapeEffects.open() },
+            enabledWhen: (c) => allowsEdit(c.selection, "shape.setShapeEffects"),
         },
 
         // Object tab — the PDF twins of the Shape tab's Fill / Line, gated on a

@@ -150,6 +150,7 @@ export const ptBR: EditMessages = {
     "command.refresh": "Atualizar",
     "command.shapeFillColor": "Preenchimento",
     "command.shapeStrokeColor": "Contorno",
+    "command.shapeEffects": "Efeitos",
     "command.objectFillColor": "Preenchimento",
     "command.objectStrokeColor": "Contorno",
 
@@ -296,6 +297,16 @@ export const ptBR: EditMessages = {
     "line.longDashDotDot": "Traço Longo Ponto Ponto",
     "line.stealthArrow": "Seta Estilizada",
     "line.arrowSize": "Tamanho {index}",
+    "effects.shadow": "Sombra",
+    "effects.none": "Nenhuma",
+    "effects.outer": "Externa",
+    "effects.inner": "Interna",
+    "effects.blur": "Desfoque",
+    "effects.distance": "Distância",
+    "effects.size": "Tamanho",
+    "effects.glow": "Brilho",
+    "effects.reflection": "Reflexo",
+    "effects.softEdges": "Bordas Suaves",
 
     // Busy hold
     "busy.loadingFont": "Carregando {font}…",

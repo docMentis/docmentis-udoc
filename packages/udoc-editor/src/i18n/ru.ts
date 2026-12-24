@@ -149,6 +149,7 @@ export const ru: EditMessages = {
     "command.refresh": "Обновить",
     "command.shapeFillColor": "Заливка",
     "command.shapeStrokeColor": "Контур",
+    "command.shapeEffects": "Эффекты",
     "command.objectFillColor": "Заливка",
     "command.objectStrokeColor": "Контур",
 
@@ -295,6 +296,16 @@ export const ru: EditMessages = {
     "line.longDashDotDot": "Длинный штрих с двумя точками",
     "line.stealthArrow": "Стрелка с вырезом",
     "line.arrowSize": "Размер {index}",
+    "effects.shadow": "Тень",
+    "effects.none": "Нет",
+    "effects.outer": "Внешняя",
+    "effects.inner": "Внутренняя",
+    "effects.blur": "Размытие",
+    "effects.distance": "Расстояние",
+    "effects.size": "Размер",
+    "effects.glow": "Свечение",
+    "effects.reflection": "Отражение",
+    "effects.softEdges": "Сглаживание краев",
 
     // Busy hold
     "busy.loadingFont": "Загрузка шрифта {font}…",

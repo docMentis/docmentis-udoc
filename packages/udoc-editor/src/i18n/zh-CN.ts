@@ -149,6 +149,7 @@ export const zhCN: EditMessages = {
     "command.refresh": "刷新",
     "command.shapeFillColor": "填充",
     "command.shapeStrokeColor": "线条",
+    "command.shapeEffects": "效果",
     "command.objectFillColor": "填充",
     "command.objectStrokeColor": "线条",
 
@@ -295,6 +296,16 @@ export const zhCN: EditMessages = {
     "line.longDashDotDot": "长划线-点-点",
     "line.stealthArrow": "燕尾箭头",
     "line.arrowSize": "大小 {index}",
+    "effects.shadow": "阴影",
+    "effects.none": "无",
+    "effects.outer": "外部",
+    "effects.inner": "内部",
+    "effects.blur": "模糊",
+    "effects.distance": "距离",
+    "effects.size": "大小",
+    "effects.glow": "发光",
+    "effects.reflection": "映像",
+    "effects.softEdges": "柔化边缘",
 
     // Busy hold
     "busy.loadingFont": "正在加载字体 {font}…",

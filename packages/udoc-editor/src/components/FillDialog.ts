@@ -20,29 +20,25 @@ import type {
 import {
     applyPaintBar,
     buildOpacityInput,
-    buildPaintPanel,
     createButton,
-    createDropdownButton,
     createSegmentButton,
-    displayToActivePaint,
     ICON_ADD,
-    ICON_CLEAR,
-    ICON_FILL,
     ICON_REMOVE,
     on,
-    paintSwatch,
-    resolvedColorDisplay,
 } from "@docmentis/udoc-ui/internal";
 import type { DropdownButton, SegmentButton, ThemeSwatch, UIShellHost } from "@docmentis/udoc-ui/internal";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import { linePicture } from "../line-picture.js";
 import type { LineLook } from "../line-picture.js";
 import { colorOpacity, pictureOpacity, pictureWithOpacity, withOpacity } from "../opacity.js";
-import { drawingColorOf, paintToDrawingColor } from "../paint.js";
+import { drawingColorOf } from "../paint.js";
 import { stretchedPicture } from "../slide-shape.js";
 import type { ShownFill } from "../worker/protocol.js";
-import { columns, numberField, numberIn, row, unitLabel } from "./dialog-rows.js";
+import { createDialogFrame, secondaryButton } from "./dialog-frame.js";
+import { checkbox, columns, numberField, numberIn, row, shownNumber, unitLabel } from "./dialog-rows.js";
 import { createLineRows } from "./LineRows.js";
+import { atOpacity, BLACK, createColorDropdown, cssOf, recolored, themePaint, WHITE } from "./paint-fields.js";
+import type { Paint } from "./paint-fields.js";
 
 /** A picture to bring in from `file`, which `fill` paints once it names it. */
 export interface PictureChoice {
@@ -89,12 +85,6 @@ export interface FillTarget {
     reset?: { label: string; run(): Promise<void> };
 }
 
-/** A color the dialog shows and writes: the model's, and the `#rrggbb` it paints as. */
-interface Paint {
-    color: PaintColor;
-    hex: string;
-}
-
 /** A gradient's stop: a color at a position, in percent. */
 interface Stop extends Paint {
     position: number;
@@ -120,9 +110,6 @@ const TYPES = [
     { value: "rect", label: "fill.rectangular" },
     { value: "shape", label: "fill.path" },
 ] as const satisfies readonly { value: GradientType; label: string }[];
-
-const BLACK: Paint = { color: { base: { sRgb: { r: 0, g: 0, b: 0 } }, transforms: [] }, hex: "#000000" };
-const WHITE: Paint = { color: { base: { sRgb: { r: 255, g: 255, b: 255 } }, transforms: [] }, hex: "#ffffff" };
 
 /** The fewest and the most stops a gradient takes. */
 const MIN_STOPS = 2;
@@ -377,83 +364,19 @@ function rampOf(stops: readonly Stop[]): string {
     return steps.map((step) => `${cssOf(step)} ${step.position}%`).join(", ");
 }
 
-/** What `paint` paints as, its opacity too, as a CSS `#rrggbbaa`. */
-function cssOf({ color, hex }: Paint): string {
-    const alpha = Math.round(colorOpacity(color) * 255);
-    return `${hex}${alpha.toString(16).padStart(2, "0")}`;
-}
-
-/** `paint` at `opacity`. */
-function atOpacity<T extends Paint>(paint: T, opacity: number): T {
-    return { ...paint, color: withOpacity(paint.color, opacity) };
-}
-
-/** `paint` in the color `picked`, at the opacity it had. */
-function recolored<T extends Paint>(paint: T, { color, hex }: Paint): T {
-    return atOpacity({ ...paint, color, hex }, colorOpacity(paint.color));
-}
-
-/** A number as a field shows it, to a tenth: it holds the exact one until another is typed. */
-function shownNumber(value: number): string {
-    return String(Math.round(value * 10) / 10);
-}
-
 /** Whether `#rrggbb` is light: past the middle in perceived brightness. */
 function isLight(hex: string): boolean {
     const rgb = parseInt(hex.slice(1), 16);
     return 0.299 * (rgb >> 16) + 0.587 * ((rgb >> 8) & 0xff) + 0.114 * (rgb & 0xff) > 127.5;
 }
 
-/** A theme slot's color, as the pickers give it, or `fallback` where the theme has none. */
-function themePaint(theme: readonly ThemeSwatch[], slot: string, fallback: Paint, flat: boolean): Paint {
-    const swatch = theme.find((each) => each.slot === slot);
-    if (!swatch) return fallback;
-    const color = flat
-        ? drawingColorOf(swatch.hex)
-        : paintToDrawingColor({ kind: "theme", slot, hex: swatch.hex, transforms: [] });
-    return color ? { color, hex: swatch.hex } : fallback;
-}
-
-/** A footer button in the page-settings dialog's secondary style. */
-function secondaryButton(label: string): HTMLButtonElement {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "udoc-page-modal__secondary";
-    button.textContent = label;
-    return button;
-}
-
 /** Build the Fill dialog, mounted once and opened over a target by `open`. Its
  *  colors are among those `host`'s ribbon keeps as picked lately. */
-export function createFillDialog(host: Pick<UIShellHost, "recentPaint" | "pushRecent">, i18n: I18n) {
-    const el = document.createElement("div");
-    el.className = "udoc-page-modal udoc-fill-dialog";
-    el.style.display = "none";
-
-    const backdrop = document.createElement("div");
-    backdrop.className = "udoc-page-modal__backdrop";
-
-    const dialog = document.createElement("div");
-    dialog.className = "udoc-page-modal__dialog";
-    dialog.setAttribute("role", "dialog");
-    dialog.setAttribute("aria-modal", "true");
-    // Focusable, to take the focus a redrawn control leaves behind.
-    dialog.tabIndex = -1;
-
-    const header = document.createElement("div");
-    header.className = "udoc-page-modal__header";
-    const heading = document.createElement("h2");
-    heading.className = "udoc-page-modal__heading";
-    const closeBtn = document.createElement("button");
-    closeBtn.type = "button";
-    closeBtn.className = "udoc-page-modal__close";
-    closeBtn.setAttribute("aria-label", i18n.t("common.close"));
-    closeBtn.title = i18n.t("common.close");
-    closeBtn.innerHTML = ICON_CLEAR;
-    header.append(heading, closeBtn);
-
-    const body = document.createElement("div");
-    body.className = "udoc-page-modal__body";
+export function createFillDialog(
+    host: Pick<UIShellHost, "recentPaint" | "pushRecent" | "focusClipboardSink">,
+    i18n: I18n,
+) {
+    const { el, dialog, heading, body, footer, applyBtn } = createDialogFrame(i18n, () => close());
     // The fill over its checks, which a line's look masks both.
     const preview = document.createElement("div");
     preview.className = "udoc-fill-dialog__preview";
@@ -471,22 +394,12 @@ export function createFillDialog(host: Pick<UIShellHost, "recentPaint" | "pushRe
     panes.className = "udoc-fill-dialog__panes";
     panes.append(rows, lineRows.el);
 
-    const footer = document.createElement("div");
-    footer.className = "udoc-page-modal__footer";
     const start = document.createElement("div");
     start.className = "udoc-fill-dialog__start";
     const resetBtn = secondaryButton("");
     const allBtn = secondaryButton(i18n.t("fill.applyToAll"));
     start.append(resetBtn, allBtn);
-    const cancelBtn = secondaryButton(i18n.t("common.cancel"));
-    const applyBtn = document.createElement("button");
-    applyBtn.type = "button";
-    applyBtn.className = "udoc-page-modal__apply";
-    applyBtn.textContent = i18n.t("fill.apply");
-    footer.append(start, cancelBtn, applyBtn);
-
-    dialog.append(header, body, footer);
-    el.append(backdrop, dialog);
+    footer.prepend(start);
 
     // --- state ---
     let target: FillTarget | null = null;
@@ -601,35 +514,14 @@ export function createFillDialog(host: Pick<UIShellHost, "recentPaint" | "pushRe
 
     /** A color dropdown of the color `shown` is, picking another into `onPick`. */
     function colorDropdown(label: string, shown: () => Paint, onPick: (paint: Paint) => void): DropdownButton {
-        const channel = () => (target?.line ? "stroke" : "fill");
-        const dd = createDropdownButton(
-            { icon: paintSwatch(ICON_FILL, { kind: "solid", hex: shown().hex }), label, field: true },
-            {
-                menuLabel: label,
-                onOpen: () =>
-                    buildPaintPanel(dd.menu, {
-                        i18n,
-                        variant: "fill",
-                        theme: target?.theme ?? null,
-                        recent: host.recentPaint[channel()],
-                        active: displayToActivePaint(resolvedColorDisplay(shown().color, shown().hex)),
-                        stroke: null,
-                        none: false,
-                        onPick: (spec) => {
-                            dd.controller.close();
-                            if (spec.kind !== "none") host.pushRecent(channel(), spec.hex);
-                            const color =
-                                spec.kind === "none"
-                                    ? null
-                                    : target?.flat
-                                      ? drawingColorOf(spec.hex)
-                                      : paintToDrawingColor(spec);
-                            if (color && spec.kind !== "none") onPick({ color, hex: spec.hex });
-                        },
-                    }),
-            },
-        );
-        return dd;
+        return createColorDropdown(host, i18n, {
+            label,
+            channel: () => (target?.line ? "stroke" : "fill"),
+            theme: () => target?.theme ?? [],
+            flat: () => target?.flat ?? false,
+            shown,
+            onPick,
+        });
     }
 
     /** A {@link colorDropdown} of the body as drawn, gone as it's drawn again. */
@@ -647,14 +539,9 @@ export function createFillDialog(host: Pick<UIShellHost, "recentPaint" | "pushRe
 
     /** Whether the fill turns as its shape does, `turns`, another going to `onChange`. */
     function rotateCheck(turns: boolean, onChange: (turns: boolean) => void) {
-        const el = document.createElement("label");
-        el.className = "udoc-page-modal__check";
-        const input = document.createElement("input");
-        input.type = "checkbox";
-        input.checked = turns;
-        on(input, "change", () => onChange(input.checked));
-        el.append(input, i18n.t("fill.rotateWithShape"));
-        return { el, input };
+        const check = checkbox(i18n.t("fill.rotateWithShape"), onChange);
+        check.input.checked = turns;
+        return check;
     }
 
     /**
@@ -1162,9 +1049,6 @@ export function createFillDialog(host: Pick<UIShellHost, "recentPaint" | "pushRe
         if (fill) act((opened) => opened.applyToAll?.(fill));
     });
     on(resetBtn, "click", () => act((opened) => opened.reset?.run()));
-    on(cancelBtn, "click", () => close());
-    on(closeBtn, "click", () => close());
-    on(backdrop, "click", () => close());
 
     function open(opened: FillTarget): void {
         target = opened;
@@ -1192,15 +1076,8 @@ export function createFillDialog(host: Pick<UIShellHost, "recentPaint" | "pushRe
         if (pictureUrl) URL.revokeObjectURL(pictureUrl);
         pictureUrl = null;
         el.style.display = "none";
+        host.focusClipboardSink();
     }
-
-    // A key pressed in the dialog is its own, once its controls and their color
-    // menus have had it: the shell's, past it, would delete the selection behind
-    // it on Backspace. Escape closes it, as Cancel does.
-    on(el, "keydown", (e) => {
-        e.stopPropagation();
-        if ((e as KeyboardEvent).key === "Escape") close();
-    });
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);

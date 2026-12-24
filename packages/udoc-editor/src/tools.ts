@@ -16,6 +16,8 @@ import type { FontPreviewLoader } from "./fonts/preview.js";
 import type { I18n } from "./i18n/index.js";
 import { createPaintEdits, createPaintMemory } from "./paint.js";
 import type { PaintEdits, PaintMemory } from "./paint.js";
+import { createShapeEffects } from "./shape-effects.js";
+import type { ShapeEffects } from "./shape-effects.js";
 import { createShapeFill } from "./shape-fill.js";
 import type { ShapeFill } from "./shape-fill.js";
 import { updateEditState } from "./state.js";
@@ -34,6 +36,8 @@ export interface EditTools {
     /** The Fill dialog over the selected shapes, or a slide table's cells: More
      *  Fill Options…, and More Line Options…. */
     readonly shapeFill: ShapeFill;
+    /** The Effects dialog over the selected shapes. */
+    readonly shapeEffects: ShapeEffects;
     /** The Fill dialog over the selected cells: More Fill Options…. */
     readonly cellFill: CellFill;
     readonly paintMemory: PaintMemory;
@@ -68,6 +72,7 @@ export function createEditTools(host: EditHost, i18n: I18n): EditTools {
         clipboard: createClipboard(host),
         crop: createCrop(host, i18n),
         shapeFill: createShapeFill(host, i18n, paintMemory),
+        shapeEffects: createShapeEffects(host, i18n),
         cellFill: createCellFill(host, i18n),
         paintMemory,
         lastListStyle: createLastListStyle(),

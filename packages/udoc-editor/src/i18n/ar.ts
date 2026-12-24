@@ -149,6 +149,7 @@ export const ar: EditMessages = {
     "command.refresh": "تحديث",
     "command.shapeFillColor": "تعبئة",
     "command.shapeStrokeColor": "خط",
+    "command.shapeEffects": "التأثيرات",
     "command.objectFillColor": "تعبئة",
     "command.objectStrokeColor": "خط",
 
@@ -295,6 +296,16 @@ export const ar: EditMessages = {
     "line.longDashDotDot": "شرطة طويلة ونقطتان",
     "line.stealthArrow": "سهم مسنن",
     "line.arrowSize": "حجم {index}",
+    "effects.shadow": "الظل",
+    "effects.none": "بلا",
+    "effects.outer": "خارجي",
+    "effects.inner": "داخلي",
+    "effects.blur": "التمويه",
+    "effects.distance": "المسافة",
+    "effects.size": "الحجم",
+    "effects.glow": "التوهج",
+    "effects.reflection": "الانعكاس",
+    "effects.softEdges": "حواف ناعمة",
 
     // Busy hold
     "busy.loadingFont": "جارٍ تحميل {font}…",

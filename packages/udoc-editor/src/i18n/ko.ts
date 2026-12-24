@@ -149,6 +149,7 @@ export const ko: EditMessages = {
     "command.refresh": "새로 고침",
     "command.shapeFillColor": "채우기",
     "command.shapeStrokeColor": "윤곽선",
+    "command.shapeEffects": "효과",
     "command.objectFillColor": "채우기",
     "command.objectStrokeColor": "윤곽선",
 
@@ -295,6 +296,16 @@ export const ko: EditMessages = {
     "line.longDashDotDot": "긴 파선-점선-점선",
     "line.stealthArrow": "스텔스 화살표",
     "line.arrowSize": "크기 {index}",
+    "effects.shadow": "그림자",
+    "effects.none": "없음",
+    "effects.outer": "바깥쪽",
+    "effects.inner": "안쪽",
+    "effects.blur": "흐리게",
+    "effects.distance": "간격",
+    "effects.size": "크기",
+    "effects.glow": "네온",
+    "effects.reflection": "반사",
+    "effects.softEdges": "부드러운 가장자리",
 
     // Busy hold
     "busy.loadingFont": "{font} 글꼴을 불러오는 중…",

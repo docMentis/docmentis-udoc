@@ -149,6 +149,7 @@ export const ja: EditMessages = {
     "command.refresh": "更新",
     "command.shapeFillColor": "塗りつぶし",
     "command.shapeStrokeColor": "枠線",
+    "command.shapeEffects": "効果",
     "command.objectFillColor": "塗りつぶし",
     "command.objectStrokeColor": "枠線",
 
@@ -295,6 +296,16 @@ export const ja: EditMessages = {
     "line.longDashDotDot": "二点鎖線 (長)",
     "line.stealthArrow": "鋭い矢印",
     "line.arrowSize": "サイズ {index}",
+    "effects.shadow": "影",
+    "effects.none": "なし",
+    "effects.outer": "外側",
+    "effects.inner": "内側",
+    "effects.blur": "ぼかし",
+    "effects.distance": "距離",
+    "effects.size": "サイズ",
+    "effects.glow": "光彩",
+    "effects.reflection": "反射",
+    "effects.softEdges": "ソフトエッジ",
 
     // Busy hold
     "busy.loadingFont": "{font}を読み込み中…",

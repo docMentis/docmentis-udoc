@@ -149,6 +149,7 @@ export const zhTW: EditMessages = {
     "command.refresh": "重新整理",
     "command.shapeFillColor": "填滿",
     "command.shapeStrokeColor": "線條",
+    "command.shapeEffects": "效果",
     "command.objectFillColor": "填滿",
     "command.objectStrokeColor": "線條",
 
@@ -295,6 +296,16 @@ export const zhTW: EditMessages = {
     "line.longDashDotDot": "長虛線點點",
     "line.stealthArrow": "隱形箭號",
     "line.arrowSize": "大小 {index}",
+    "effects.shadow": "陰影",
+    "effects.none": "無",
+    "effects.outer": "外部",
+    "effects.inner": "內部",
+    "effects.blur": "模糊",
+    "effects.distance": "距離",
+    "effects.size": "大小",
+    "effects.glow": "光暈",
+    "effects.reflection": "反射",
+    "effects.softEdges": "柔邊",
 
     // Busy hold
     "busy.loadingFont": "正在載入 {font}…",

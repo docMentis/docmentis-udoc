@@ -150,6 +150,7 @@ export const en: EditMessages = {
     "command.refresh": "Refresh",
     "command.shapeFillColor": "Fill",
     "command.shapeStrokeColor": "Line",
+    "command.shapeEffects": "Effects",
     "command.objectFillColor": "Fill",
     "command.objectStrokeColor": "Line",
 
@@ -296,6 +297,16 @@ export const en: EditMessages = {
     "line.longDashDotDot": "Long Dash Dot Dot",
     "line.stealthArrow": "Stealth Arrow",
     "line.arrowSize": "Size {index}",
+    "effects.shadow": "Shadow",
+    "effects.none": "None",
+    "effects.outer": "Outer",
+    "effects.inner": "Inner",
+    "effects.blur": "Blur",
+    "effects.distance": "Distance",
+    "effects.size": "Size",
+    "effects.glow": "Glow",
+    "effects.reflection": "Reflection",
+    "effects.softEdges": "Soft Edges",
 
     // Busy hold
     "busy.loadingFont": "Loading {font}…",

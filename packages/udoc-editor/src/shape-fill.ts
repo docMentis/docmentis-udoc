@@ -5,7 +5,7 @@
 
 import type { PaintFill } from "@docmentis/udoc-wasm";
 import { drawingProperties, tableEdit } from "@docmentis/udoc-ui/internal";
-import type { SelectionEdit, UIState } from "@docmentis/udoc-ui/internal";
+import type { SelectionEdit, ThemeSwatch, UIState } from "@docmentis/udoc-ui/internal";
 import { createFillDialog } from "./components/FillDialog.js";
 import type { FillChoice, FillKind } from "./components/FillDialog.js";
 import type { EditHost } from "./edit-client.js";
@@ -35,14 +35,17 @@ export async function stagedFill(host: EditHost, choice: FillChoice): Promise<Pa
     return { blip: { ...fill, blip: { ...fill.blip, source: { embed: image.id } } } };
 }
 
+/** The colors of the theme of the document `state` has open: none for one without. */
+export function themeIn(state: UIState): readonly ThemeSwatch[] {
+    return state.docType !== null && THEMED.has(state.docType) ? mapThemeColors(editState(state).themePalette) : [];
+}
+
 /** The Fill dialog over what `host` has selected, its words in `i18n`. Shapes with
  *  no line to change get one of `memory`'s weight and dash. */
 export function createShapeFill(host: EditHost, i18n: I18n, memory: PaintMemory): ShapeFill {
     const dialog = createFillDialog(host, i18n);
     dialog.mount(host.root);
 
-    const themeIn = (state: UIState) =>
-        state.docType !== null && THEMED.has(state.docType) ? mapThemeColors(editState(state).themePalette) : [];
     /** `fill` as its page paints it: none where what is selected differs. */
     const shownOf = async (fill: PaintFill | null, state: UIState) =>
         fill && (await host.edit.shownFill(fill, state.pageIndex));

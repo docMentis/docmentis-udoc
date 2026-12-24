@@ -150,6 +150,7 @@ export const de: EditMessages = {
     "command.refresh": "Aktualisieren",
     "command.shapeFillColor": "Füllung",
     "command.shapeStrokeColor": "Linie",
+    "command.shapeEffects": "Effekte",
     "command.objectFillColor": "Füllung",
     "command.objectStrokeColor": "Linie",
 
@@ -296,6 +297,16 @@ export const de: EditMessages = {
     "line.longDashDotDot": "Langer Strich-Punkt-Punkt",
     "line.stealthArrow": "Pfeilspitze mit Kerbe",
     "line.arrowSize": "Größe {index}",
+    "effects.shadow": "Schatten",
+    "effects.none": "Keiner",
+    "effects.outer": "Außen",
+    "effects.inner": "Innen",
+    "effects.blur": "Weichzeichnen",
+    "effects.distance": "Abstand",
+    "effects.size": "Größe",
+    "effects.glow": "Leuchten",
+    "effects.reflection": "Spiegelung",
+    "effects.softEdges": "Weiche Kanten",
 
     // Busy hold
     "busy.loadingFont": "{font} wird geladen…",

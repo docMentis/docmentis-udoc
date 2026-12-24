@@ -111,6 +111,7 @@ const ICONS = {
 
     // Shape tab
     ICON_CHANGE_SHAPE: "shape_line",
+    ICON_SHAPE_EFFECTS: "shadow",
 
     // A deck's Automation tab
     ICON_TEMPLATE: "post_add",

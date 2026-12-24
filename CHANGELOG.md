@@ -45,6 +45,10 @@ listed once, by package. Its major and minor version are those of the
   its line: a color with an opacity, a gradient or a pattern, the weight, eleven
   kinds of dashes, compound lines, caps and joins, and an open line's arrowheads
   and their sizes.
+- Effects, beside Fill and Line on the Shape tab, gives the selected shapes,
+  pictures and groups an outer or inner shadow, a glow, a reflection and soft
+  edges. Its dialog previews them, sets each one's color, opacity and measures,
+  and takes any of them away.
 - The Line menu sets the arrowheads of a connector, or of any open line: Start
   and End.
 - The Fill dialog can take a fill away: No Fill. Its color menus list the recent
@@ -69,6 +73,8 @@ listed once, by package. Its major and minor version are those of the
   scaled to its shape, rounded its angle and its stops' positions, and set it to
   rotate with its shape.
 - A new color for a gradient's stop keeps the stop's opacity.
+- Closing the Fill dialog without applying it gives the keyboard back to the
+  document. Its shortcuts, Undo's among them, did nothing until a click.
 
 ### udoc-node, udoc-cli, udoc-server and udoc-mcp
 

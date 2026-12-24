@@ -1,4 +1,7 @@
-// The rows of the Fill dialog's body, in the page-settings dialog's styles.
+// The rows of the Fill and Effects dialogs' bodies, in the page-settings dialog's
+// styles.
+
+import { on } from "@docmentis/udoc-ui/internal";
 
 /** A labeled row of the dialog's body. */
 export function row(label: string, ...controls: HTMLElement[]): HTMLDivElement {
@@ -48,4 +51,20 @@ export function unitLabel(unit: string): HTMLSpanElement {
     el.className = "udoc-page-modal__unit-label";
     el.textContent = unit;
     return el;
+}
+
+/** A number as a field shows it, to a tenth: it holds the exact one until another is typed. */
+export function shownNumber(value: number): string {
+    return String(Math.round(value * 10) / 10);
+}
+
+/** A checkbox before its `label`, giving whether it's checked to `onChange`. */
+export function checkbox(label: string, onChange: (checked: boolean) => void) {
+    const el = document.createElement("label");
+    el.className = "udoc-page-modal__check";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    on(input, "change", () => onChange(input.checked));
+    el.append(input, label);
+    return { el, input };
 }

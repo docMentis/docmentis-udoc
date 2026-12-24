@@ -288,6 +288,8 @@ export interface Messages extends UIMessages {
     "command.shapeFillColor": string;
     /** Line */
     "command.shapeStrokeColor": string;
+    /** Effects — a shape's shadow, glow, reflection and soft edges */
+    "command.shapeEffects": string;
     /** Fill */
     "command.objectFillColor": string;
     /** Line */
@@ -560,6 +562,28 @@ export interface Messages extends UIMessages {
     "line.stealthArrow": string;
     /** Size {index} — an arrowhead's, of nine, by number */
     "line.arrowSize": string;
+
+    // Effects dialog
+    /** Shadow */
+    "effects.shadow": string;
+    /** None — no shadow */
+    "effects.none": string;
+    /** Outer — a shadow behind the shape */
+    "effects.outer": string;
+    /** Inner — a shadow inside the shape's edges */
+    "effects.inner": string;
+    /** Blur — how far a shadow's or a reflection's edge fades */
+    "effects.blur": string;
+    /** Distance — how far a shadow or a reflection is from its shape */
+    "effects.distance": string;
+    /** Size — a shadow's, a glow's, a reflection's or soft edges' */
+    "effects.size": string;
+    /** Glow */
+    "effects.glow": string;
+    /** Reflection */
+    "effects.reflection": string;
+    /** Soft Edges */
+    "effects.softEdges": string;
 
     // Busy hold
     /** Loading {font}… */

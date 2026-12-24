@@ -691,6 +691,50 @@ export const editorStyles = css`
         cursor: default;
     }
 
+    /* Over white, as a page is, for a shadow to show on in a dark theme too. */
+    .udoc-ui-root .udoc-effects-dialog__preview {
+        height: 128px;
+        background: #fff;
+    }
+
+    .udoc-ui-root .udoc-effects-dialog__panes {
+        row-gap: 8px;
+        padding-bottom: 14px;
+    }
+
+    .udoc-ui-root .udoc-effects-dialog__panes > div {
+        flex: 1 1 280px;
+        min-width: 0;
+    }
+
+    /* An effect's rows sit close under its name, apart from the next one's. */
+    .udoc-ui-root .udoc-effects-dialog__panes :is(.udoc-page-modal__check, .udoc-fill-dialog__columns) {
+        margin-bottom: 0;
+    }
+
+    .udoc-ui-root .udoc-effects-dialog__panes .udoc-page-modal__dims {
+        margin-top: 4px;
+    }
+
+    /* Three across, lined up from effect to effect, a field giving way to its unit. */
+    .udoc-ui-root .udoc-effects-dialog__panes .udoc-effects-dialog__numbers {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .udoc-ui-root .udoc-effects-dialog__numbers .udoc-page-modal__row > .udoc-page-modal__dims {
+        flex-wrap: nowrap;
+    }
+
+    .udoc-ui-root .udoc-effects-dialog__numbers .udoc-page-modal__input {
+        flex: 0 1 72px;
+        min-width: 0;
+    }
+
+    .udoc-ui-root .udoc-effects-dialog__effect + .udoc-effects-dialog__effect {
+        margin-top: 18px;
+    }
+
     /* --- Crop mode over an image's page (udoc:image-crop) ---
    The page dimmed outside the box, the box with a rule-of-thirds grid and a
    handle on each corner and edge, and the size badge. White over a dark edge,

@@ -53,6 +53,7 @@ export type EditCommandId =
     | "changeShape"
     | "shapeFillColor"
     | "shapeStrokeColor"
+    | "shapeEffects"
     | "shapeOrder"
     | "shapeAlign"
     | "shapeRotate"
@@ -287,7 +288,7 @@ const IMAGE_TEXT_TAB: EditTab = {
  * graphics objects. Text Box and the gallery's shapes first, dragged out as the
  * Slide and Image tabs' are, as PowerPoint's Shape Format starts with its Insert
  * Shapes; then Change Shape's gallery, then Fill / Line split buttons (color per
- * channel), then a button group of the arrangement dropdowns — Order (z-order),
+ * channel) and Effects, its dialog's, then a button group of the arrangement dropdowns — Order (z-order),
  * Align (align / distribute to the selection or the page) and Rotate
  * (quarter-turn rotations + flips) — and one of Group and Ungroup. Picked shapes
  * open it.
@@ -302,6 +303,7 @@ const SHAPE_TAB: EditTab = {
         "changeShape",
         "shapeFillColor",
         "shapeStrokeColor",
+        "shapeEffects",
         "shapeOrder",
         "shapeAlign",
         "shapeRotate",

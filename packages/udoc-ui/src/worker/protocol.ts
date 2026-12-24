@@ -33,6 +33,7 @@ import type {
     MathContent,
     NonstrokingStyle,
     PageExportFormat,
+    PaintEffectList,
     PaintFill,
     PaintLine,
     PresentationBindingEntry,
@@ -2104,6 +2105,9 @@ export type SelectionEdit =
     | { family: "shape"; kind: "setShapeFill"; fill: PaintFill }
     /** Presentation: set the shapes' outline. */
     | { family: "shape"; kind: "setShapeLine"; line: PaintLine }
+    /** Shapes: set the effects of the selected shapes, all of them at once — none
+     *  in the list takes every one off. */
+    | { family: "shape"; kind: "setShapeEffects"; effects: PaintEffectList }
     /** Shapes: overlay `properties` onto the text body of the selected shapes, or
      *  of the shape whose text the caret is in — its insets (a ruler's margin
      *  edges), anchor, autofit. */

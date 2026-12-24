@@ -150,6 +150,7 @@ export const fr: EditMessages = {
     "command.refresh": "Actualiser",
     "command.shapeFillColor": "Remplissage",
     "command.shapeStrokeColor": "Contour",
+    "command.shapeEffects": "Effets",
     "command.objectFillColor": "Remplissage",
     "command.objectStrokeColor": "Contour",
 
@@ -296,6 +297,16 @@ export const fr: EditMessages = {
     "line.longDashDotDot": "Tiret long point point",
     "line.stealthArrow": "Flèche furtive",
     "line.arrowSize": "Taille {index}",
+    "effects.shadow": "Ombre",
+    "effects.none": "Aucune",
+    "effects.outer": "Externe",
+    "effects.inner": "Interne",
+    "effects.blur": "Flou",
+    "effects.distance": "Distance",
+    "effects.size": "Taille",
+    "effects.glow": "Lueur",
+    "effects.reflection": "Réflexion",
+    "effects.softEdges": "Contours adoucis",
 
     // Busy hold
     "busy.loadingFont": "Chargement de la police {font}…",
