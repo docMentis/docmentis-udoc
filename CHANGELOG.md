@@ -288,6 +288,9 @@ listed once, by package. Its major and minor version are those of the
   document. Its shortcuts, Undo's among them, did nothing until a click.
 - A slide duplicated or pasted keeps its animations, which played on nothing in
   the copy, and its connectors stay joined to its shapes.
+- Deleting a shape takes its animations with it. The others start as they do once
+  PowerPoint deletes it, and an undo brings them all back. They stayed on the slide
+  and in the saved file, playing on nothing.
 
 #### Removed
 
