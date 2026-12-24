@@ -22,6 +22,13 @@ listed once, by package. Its major and minor version are those of the
   already being fetched when they're called. One that arrived while a page was
   being drawn left the page in a stand-in.
 
+### udoc-node, udoc-cli, udoc-server and udoc-mcp
+
+#### Changed
+
+- Documents open faster: of the fonts the packages ship, only those a document
+  uses are read, not all of them for each one.
+
 ## [0.9.9] - 2026-12-21
 
 Built on `@docmentis/udoc-wasm` 0.9.9.

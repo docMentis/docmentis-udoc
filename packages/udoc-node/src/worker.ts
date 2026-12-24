@@ -112,8 +112,11 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                 // The office-compatible fonts are files beside the engine, not
                 // inside it. By URL, nearly every office document would compose
                 // once in a stand-in and again when they landed, so they go in
-                // as bytes, before the document opens.
-                for (const bytes of await officeCompatibleFonts()) session.registerLocalFont(bytes);
+                // as bytes, before the document opens — each under its name, so
+                // the engine unpacks only those the document uses.
+                for (const { bytes, descriptor } of await officeCompatibleFonts()) {
+                    session.registerLocalFont(bytes, descriptor);
+                }
                 if (request.type === "open") {
                     // A format the main wasm leaves out opens in its format wasm.
                     await addFormatWasmFor(session, request.format ?? request.bytes, readFormatWasm);
@@ -332,8 +335,13 @@ function readFormatWasm(name: string): Promise<Uint8Array> {
 
 /** The office-compatible fonts `@docmentis/udoc-wasm` ships, read from its
  *  `dist/fonts/` — `file:` URLs under Node. */
-function officeCompatibleFonts(): Promise<Uint8Array[]> {
-    return Promise.all(officeCompatibleFontsAt(bundledFontUrls).map((font) => readFile(new URL(font.url))));
+function officeCompatibleFonts() {
+    return Promise.all(
+        officeCompatibleFontsAt(bundledFontUrls).map(async ({ url, descriptor }) => ({
+            bytes: await readFile(new URL(url)),
+            descriptor,
+        })),
+    );
 }
 
 /** Offer `s` the host's own fonts: bytes as they are, the rest by URL. */
