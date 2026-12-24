@@ -24,8 +24,10 @@ transition and its settings go in a menu.
   from. It is matched back to its name and option by its attributes, defaults filled
   in; one PowerPoint doesn't offer marks none.
 - **A pick writes the effect as PowerPoint first picks it, and its own duration**, so
-  a transition starts at the speed meant for it. The slide's own picked again
-  stands, and the other slides picked take it as it is.
+  a transition starts at the speed meant for it. So does an option, over any time
+  set before: Fade takes 0.7 s, and 1 s through black. As in PowerPoint, the slide's
+  own transition picked again starts over, and its own option keeps its time. The
+  durations were read off its Transitions tab, every option picked in turn.
 - **Transition Options** holds the effect's options in a fly-out, its duration,
   Advance on Click, Advance After with its time, and Apply to All Slides, which writes
   all of those on every slide.

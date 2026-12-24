@@ -14,7 +14,6 @@ import {
     DURATION_RANGE,
     millisecondsIn,
     pickPatch,
-    playedPatch,
     secondsText,
     wholePatch,
 } from "../src/transition-edits.ts";
@@ -32,9 +31,8 @@ test("every option of the gallery is matched back to its transition and itself",
             const found = transitionOf(option.effect);
             assert.equal(found?.preset, preset, `${preset.label} ${option.label}`);
             assert.equal(found?.option, option, `${preset.label} ${option.label}`);
+            assert.ok(option.duration >= DURATION_RANGE.min && option.duration <= DURATION_RANGE.max, option.label);
         }
-        assert.ok(preset.options[preset.initial], preset.label);
-        assert.ok(preset.duration >= DURATION_RANGE.min && preset.duration <= DURATION_RANGE.max, preset.label);
     }
 });
 
@@ -69,17 +67,14 @@ test("an effect the gallery doesn't have matches none", () => {
     assert.equal(transitionOf({ preset: { preset: "somethingNew" } }), null);
 });
 
-test("a pick writes the effect and its time, and None no time", () => {
-    assert.deepEqual(pickPatch(presetOf("push")), {
-        effect: { set: { push: { direction: "up" } } },
-        duration: 1000,
-    });
+test("a pick writes the effect and its own time, and None no time", () => {
+    const [first] = presetOf("push").options;
+    assert.deepEqual(pickPatch(first), { effect: { set: { push: { direction: "up" } } }, duration: 1000 });
+    // An option can take a time of its own.
+    const [smoothly, throughBlack] = presetOf("fade").options;
+    assert.equal(pickPatch(smoothly).duration, 700);
+    assert.equal(pickPatch(throughBlack!).duration, 1000);
     assert.deepEqual(pickPatch(null), { effect: "none" });
-});
-
-test("a transition given on keeps its options and time, its advance left out", () => {
-    const push = transition({ effect: { push: { direction: "left" } }, duration: 2500, advanceOnClick: false });
-    assert.deepEqual(playedPatch(push), { effect: { set: { push: { direction: "left" } } }, duration: 2500 });
 });
 
 test("Apply to All Slides writes all the controls show", () => {

@@ -3,7 +3,7 @@
 import type { UDocCommand } from "@docmentis/udoc-ui";
 import type { Transition, TransitionEffect, TransitionPatch } from "@docmentis/udoc-wasm";
 import type { SlideTransitionEffect } from "./edit-client.js";
-import type { TransitionPreset } from "./transition-gallery.js";
+import type { TransitionOption } from "./transition-gallery.js";
 
 /** The shortest and longest a transition takes, in milliseconds. */
 export const DURATION_RANGE = { min: 10, max: 59_000 } as const;
@@ -17,31 +17,24 @@ export function patchSlideTransition(ids: string[], patch: TransitionPatch): UDo
     return { presentation: { editSlide: { command: { patchSlideTransition: { ids, patch } } } } };
 }
 
-/** The patch giving a slide the effect `effect`, and nothing else. */
+/** The patch giving a slide the effect `effect`, its time left standing. */
 export function effectPatch(effect: SlideTransitionEffect): TransitionPatch {
     return { effect: { set: effect as TransitionEffect } };
 }
 
-/** The patch a first pick of `preset` in the gallery writes, `null` for None: its
- *  effect as PowerPoint picks it, taking its own time. */
-export function pickPatch(preset: TransitionPreset | null): TransitionPatch {
-    if (!preset) return { effect: "none" };
-    return { ...effectPatch(preset.options[preset.initial]!.effect), duration: preset.duration };
-}
-
-/** The patch giving a slide the effect of `transition`, with its options and its
- *  time, and nothing of how the show moves on. */
-export function playedPatch({ effect, duration }: Transition): TransitionPatch {
-    if (!effect) return { effect: "none" };
-    return { ...effectPatch(effect), ...(typeof duration === "number" && { duration }) };
+/** The patch a pick of `option` writes, `null` for None: its effect and its own
+ *  time, whatever time the slide's took before, as PowerPoint's does. */
+export function pickPatch(option: TransitionOption | null): TransitionPatch {
+    return option ? { ...effectPatch(option.effect), duration: option.duration } : { effect: "none" };
 }
 
 /** The patch giving a slide all that the controls show of `transition`, `null`
  *  for none — what Apply to All Slides writes. */
 export function wholePatch(transition: Transition | null): TransitionPatch {
-    const after = transition?.advanceAfterTime;
+    const { effect, duration, advanceAfterTime: after } = transition ?? {};
     return {
-        ...(transition ? playedPatch(transition) : { effect: "none" }),
+        ...(effect ? effectPatch(effect) : { effect: "none" }),
+        ...(effect && typeof duration === "number" && { duration }),
         advanceOnClick: transition?.advanceOnClick !== false,
         advanceAfterTime: typeof after === "number" ? { after } : "never",
     };

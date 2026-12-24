@@ -35,7 +35,6 @@ import {
     millisecondsIn,
     patchSlideTransition,
     pickPatch,
-    playedPatch,
     secondsText,
     wholePatch,
 } from "./transition-edits.js";
@@ -78,11 +77,11 @@ function presetIn(shown: Transition | null): TransitionPreset | null | undefined
     return shown?.effect ? transitionOf(shown.effect)?.preset : null;
 }
 
-/** A row of the gallery picking `preset`, null for None. The slide's own, picked
- *  again, stands, its options and time with it, and the other slides picked take
- *  it so. */
-function presetRow(label: MessageKey, preset: TransitionPreset | null, shown: Transition | null): MenuItem<MessageKey> {
-    const patch = shown?.effect && preset === presetIn(shown) ? playedPatch(shown) : pickPatch(preset);
+/** A row of the gallery picking `preset`, null for None. It takes its first
+ *  option and that one's time, the slide's own picked again too, as in
+ *  PowerPoint. */
+function presetRow(label: MessageKey, preset: TransitionPreset | null): MenuItem<MessageKey> {
+    const patch = pickPatch(preset && preset.options[0]);
     return {
         action: editAction({ kind: "patchTransition", patch, play: preset !== null }),
         label,
@@ -93,12 +92,11 @@ function presetRow(label: MessageKey, preset: TransitionPreset | null, shown: Tr
 
 /** The Transition menu: None, then a fly-out per section of PowerPoint's gallery,
  *  its transitions by name, the slide's own marked. */
-function transitionMenu(state: UIState): MenuItem<MessageKey>[] {
-    const shown = editState(state).slideTransition;
+function transitionMenu(): MenuItem<MessageKey>[] {
     return [
-        presetRow("transition.none", null, shown),
+        presetRow("transition.none", null),
         ...TRANSITION_SECTIONS.map(({ label, presets }, index) => ({
-            submenu: presets.map((preset) => presetRow(preset.label, preset, shown)),
+            submenu: presets.map((preset) => presetRow(preset.label, preset)),
             label,
             enabledWhen: whenSlides,
             activeWhen: (c: CommandContext) =>
@@ -270,7 +268,12 @@ function transitionOptionsControl(env: RibbonControlEnv, tools: EditTools): Ribb
         const options = found?.preset.options ?? [];
         return {
             submenu: options.map((option) => ({
-                action: editAction({ kind: "patchTransition", patch: effectPatch(option.effect), play: true }),
+                // The slide's own, picked again, keeps the time it was given.
+                action: editAction({
+                    kind: "patchTransition",
+                    patch: option === found?.option ? effectPatch(option.effect) : pickPatch(option),
+                    play: true,
+                }),
                 label: option.label,
                 enabledWhen: whenSlides,
                 activeWhen: () => option === found?.option,
