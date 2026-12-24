@@ -114,6 +114,8 @@ export interface OpacityInput {
     readonly el: HTMLElement;
     /** Draw the strip in `hex`, a `#rrggbb`: the color fading out over the checks. */
     setColor(hex: string): void;
+    /** Show `opacity`, as if it had opened on it. */
+    setValue(opacity: number): void;
     /** Report the opacity as settled, if it moved since it last was. */
     commit(): void;
 }
@@ -225,6 +227,10 @@ export function buildOpacityInput(cfg: {
         el,
         setColor(next) {
             hex = next;
+            draw(document.activeElement === field);
+        },
+        setValue(next) {
+            opacity = committed = next;
             draw(document.activeElement === field);
         },
         commit,

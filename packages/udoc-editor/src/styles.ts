@@ -434,10 +434,11 @@ export const editorStyles = css`
     }
 
     /* The Fill dialog's, beyond the page-settings dialog's: wider, for its
-   footer's four buttons, its color pickers opening over its edge; Linear and
-   Radial filling their row, and a number field no more than its number; the
+   footer's four buttons, its color pickers opening over its edge; a gradient's
+   types filling their row, and a number field no more than its number; the
    preview; the gradient's stops on a bar of its ramp, the edited one ringed,
-   and Add Stop at their row's end; the pattern gallery, the picked one ringed;
+   Add Stop and Remove Stop beside it; a color's rows side by side, its opacity
+   filling what the others leave; the pattern gallery, the picked one ringed;
    the picture's file name; and Reset and Apply to All at the footer's start,
    Apply greyed until there is a fill to apply. */
     .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__dialog {
@@ -450,6 +451,11 @@ export const editorStyles = css`
         flex: 1 1 0;
     }
 
+    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__dims > .udoc-page-modal__orient > button {
+        flex: 1 1 auto;
+        padding: 0 6px;
+    }
+
     .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__row > .udoc-page-modal__dims {
         flex-wrap: wrap;
         align-items: center;
@@ -460,20 +466,45 @@ export const editorStyles = css`
     }
 
     .udoc-ui-root .udoc-fill-dialog__preview {
-        height: 96px;
+        height: 80px;
         margin-top: 12px;
         border: 1px solid var(--udoc-color-outline-variant);
         border-radius: 6px;
     }
 
+    .udoc-ui-root .udoc-fill-dialog__ramp {
+        display: flex;
+        align-items: center;
+        margin: 18px 0 8px 9px;
+    }
+
     .udoc-ui-root .udoc-fill-dialog__stops {
         position: relative;
+        flex: 1;
         height: 24px;
-        margin: 18px 9px 16px;
+        margin-inline-end: 17px;
         border: 1px solid var(--udoc-color-outline-variant);
         border-radius: 6px;
-        cursor: copy;
         touch-action: none;
+    }
+
+    .udoc-ui-root .udoc-fill-dialog__columns {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 10px;
+    }
+
+    .udoc-ui-root .udoc-fill-dialog__columns > .udoc-page-modal__row {
+        margin-bottom: 0;
+    }
+
+    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__check {
+        margin-bottom: 10px;
+    }
+
+    .udoc-ui-root .udoc-fill-dialog__columns > :has(.udoc-opacity-input),
+    .udoc-ui-root .udoc-fill-dialog .udoc-opacity-input {
+        flex: 1;
     }
 
     /* On the ramp, in its own color there: ringed white and dark, as the color
@@ -526,10 +557,6 @@ export const editorStyles = css`
         outline-offset: 1px;
     }
 
-    .udoc-ui-root .udoc-fill-dialog__add {
-        margin-left: auto;
-    }
-
     .udoc-ui-root .udoc-fill-dialog__patterns {
         display: grid;
         grid-template-columns: repeat(8, 28px);
@@ -579,6 +606,7 @@ export const editorStyles = css`
         margin-right: auto;
     }
 
+    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__close:disabled,
     .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__apply:disabled,
     .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__secondary:disabled {
         opacity: 0.38;

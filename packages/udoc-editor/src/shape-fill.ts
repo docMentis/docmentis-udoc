@@ -6,8 +6,7 @@ import { drawingProperties } from "@docmentis/udoc-ui/internal";
 import { createFillDialog } from "./components/FillDialog.js";
 import type { EditHost } from "./edit-client.js";
 import type { I18n } from "./i18n/index.js";
-import { fillWithOpacity } from "./opacity.js";
-import { mapThemeColors, selectionOpacity, THEMED } from "./paint.js";
+import { mapThemeColors, THEMED } from "./paint.js";
 import { stretchedPicture } from "./slide-shape.js";
 import { editState } from "./state.js";
 
@@ -30,8 +29,6 @@ export function createShapeFill(host: EditHost, i18n: I18n): ShapeFill {
             // none where they differ.
             const fill = drawingProperties(selectionProperties)?.shape.fill;
             const shown = typeof fill === "object" ? await host.edit.shownFill(fill.value, state.pageIndex) : null;
-            // A color keeps the opacity the shapes have, as the Fill menu's do.
-            const opacity = selectionOpacity(selectionProperties, "fill") ?? 1;
             dialog.open({
                 title: i18n.t("fill.formatShape"),
                 theme: state.docType !== null && THEMED.has(state.docType) ? mapThemeColors(themePalette) : [],
@@ -41,6 +38,7 @@ export function createShapeFill(host: EditHost, i18n: I18n): ShapeFill {
                     state.docType === "presentation"
                         ? ["solid", "gradient", "pattern", "picture"]
                         : ["solid", "gradient", "pattern"],
+                rotates: true,
                 apply: async (choice) => {
                     if (choice instanceof File) {
                         // Staged, and brought in with the fill that shows
@@ -52,11 +50,7 @@ export function createShapeFill(host: EditHost, i18n: I18n): ShapeFill {
                             return host.client.executeOnSelection({ family: "shape", kind: "setShapeFill", fill });
                         });
                     }
-                    const edit = {
-                        family: "shape",
-                        kind: "setShapeFill",
-                        fill: fillWithOpacity(choice, opacity),
-                    } as const;
+                    const edit = { family: "shape", kind: "setShapeFill", fill: choice } as const;
                     return host.commit(() => host.client.executeOnSelection(edit));
                 },
             });

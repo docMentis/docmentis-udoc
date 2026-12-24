@@ -56,6 +56,7 @@ export type {
 } from "./app/components/SelectionLayer.js";
 export { applyPoint, fromComponents, invert } from "./app/components/affine.js";
 export type { Affine } from "./app/components/affine.js";
+export { buildOpacityInput } from "./app/components/ColorPicker.js";
 export {
     buildOpacityPanel,
     buildPaintPanel,

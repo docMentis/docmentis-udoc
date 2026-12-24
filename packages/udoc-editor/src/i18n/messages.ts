@@ -318,7 +318,7 @@ export interface Messages extends UIMessages {
     "fill.picture": string;
     /** Color */
     "fill.color": string;
-    /** Type — a gradient's, linear or radial */
+    /** Type — a gradient's: linear, radial, rectangular or path */
     "fill.type": string;
     /** Linear */
     "fill.linear": string;
@@ -326,6 +326,8 @@ export interface Messages extends UIMessages {
     "fill.radial": string;
     /** Rectangular */
     "fill.rectangular": string;
+    /** Path — a gradient following its shape's outline */
+    "fill.path": string;
     /** Angle */
     "fill.angle": string;
     /** Direction */
@@ -340,6 +342,8 @@ export interface Messages extends UIMessages {
     "fill.fromBottomLeft": string;
     /** From Bottom Right Corner */
     "fill.fromBottomRight": string;
+    /** Rotate with Shape — whether a gradient turns as its shape does */
+    "fill.rotateWithShape": string;
     /** Stop {index} — a gradient's color stop, by number */
     "fill.stop": string;
     /** Position */

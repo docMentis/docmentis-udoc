@@ -28,6 +28,30 @@ listed once, by package. Its major and minor version are those of the
   already being fetched when they're called. One that arrived while a page was
   being drawn left the page in a stand-in.
 
+### udoc-editor
+
+#### Added
+
+- The Fill dialog sets the opacity of a color, and of each of a gradient's
+  stops, on a shape or a slide's background, and shows what's see-through over
+  checks.
+- A shape's or a slide's gradient can be Rectangular, or Path, which follows
+  the shape's outline, and a shape's can stay put as the shape turns: Rotate
+  with Shape.
+
+#### Changed
+
+- A gradient's stops are added by the Add Stop button alone, beside Remove Stop.
+  A press on the bar between them no longer adds one.
+
+#### Fixed
+
+- Applying the Fill dialog to a gradient keeps what wasn't changed in it. It
+  turned a rectangular or path gradient radial, changed the direction of one
+  scaled to its shape, rounded its angle and its stops' positions, and set it to
+  rotate with its shape.
+- A new color for a gradient's stop keeps the stop's opacity.
+
 ### udoc-node, udoc-cli, udoc-server and udoc-mcp
 
 #### Changed
