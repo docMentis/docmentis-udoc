@@ -99,6 +99,11 @@ listed once, by package. Its major and minor version are those of the
   split at the page's foot, as in Word. The whole row went to the next page.
 - A merged cell reaching the last row of a Word document's table stands clear of
   the table's bottom line. Its last line of text stood on it.
+- A merged cell in a Word document's table ends above a row with no cell of its
+  columns, one with fewer cells or a wider cell there, as in Word. It ran on over
+  that row, and the merged cell after it was hidden, text and all.
+- A row with fewer cells than a Word document's table has columns leaves the rest
+  empty, as in Word. An empty box was drawn in each.
 - The text of a Word document's table cell aligned to the bottom or the centre
   goes on at the top of the next page, as in Word. It was aligned there too.
 - A picture wider than its paragraph in a Word document, centred or aligned
