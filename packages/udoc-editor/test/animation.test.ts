@@ -17,9 +17,12 @@ import {
     editedAnimations,
     clickNumbers,
     optionCommands,
+    pickCommand,
     picksKept,
+    picksParagraphs,
     reorderCommand,
     selectedSlideShapes,
+    shownPreset,
     takesTime,
 } from "../src/animation-edits.ts";
 import { ANIMATION_GALLERY, galleryPresetOf, optionsOf } from "../src/animation-gallery.ts";
@@ -48,6 +51,7 @@ const shown = (list: Animation[], said: Partial<ShownAnimations> = {}): ShownAni
     editable: true,
     selected: [],
     unplayable: [],
+    recoloring: [],
     corners: {},
     triggers: {},
     shapes: [],
@@ -58,6 +62,7 @@ const ids = (animations: readonly Animation[]) => animations.map(({ id }) => id)
 
 test("every name of the gallery is worded, and every wording is a name's", () => {
     const named = new Set<string>([
+        "animation.none",
         ...ANIMATION_GALLERY.flatMap((section) => [section.label, ...section.groups.map((group) => group.label)]),
         ...PRESETS.flatMap((preset) => [
             preset.label,
@@ -134,6 +139,55 @@ test("the controls act on the picks, else on the selected shapes' animations", (
     assert.deepEqual(ids(actedAnimations(shown(list, { selected: ["2"] }), ["gone"])), ["b"]);
     assert.deepEqual(actedAnimations(shown(list, { selected: ["1"], editable: false }), ["a"]), []);
     assert.deepEqual(actedAnimations(null, ["a"]), []);
+});
+
+test("the gallery marks what the animations acted on play, where that is one", () => {
+    const fade = { class: "entrance", key: "fade" } as const;
+    const wipe = { class: "entrance", key: "wipe" } as const;
+    const { preset: _, ...custom } = animation("d", "3");
+    const list = [
+        animation("a", "1", { preset: { ...fade, variant: "x" } }),
+        animation("b", "2"),
+        animation("c", "2", { preset: wipe }),
+        custom,
+    ];
+    const of = (selected: string[], picked: string[] = []) => shownPreset(shown(list, { selected }), picked);
+    assert.deepEqual(of(["1"]), fade);
+    assert.equal(of(["2"]), undefined);
+    assert.deepEqual(of(["2"], ["c"]), wipe);
+    assert.deepEqual(of(["1", "2"], ["a", "b"]), fade);
+    // Beside one that plays nothing; a custom one; and nothing at all.
+    assert.equal(of(["1", "9"]), undefined);
+    assert.equal(of(["3"]), undefined);
+    assert.equal(of(["9"]), null);
+    assert.equal(shownPreset(null, []), null);
+});
+
+test("a pick is for the animations picked, else all that the shapes selected play", () => {
+    const list = [animation("a", "1"), animation("b", "1")];
+    const preset = { class: "entrance", key: "wipe" } as const;
+    const of = (picked: string[]) => pickCommand(shown(list, { selected: ["1", "2"] }), picked, preset);
+    assert.deepEqual(of(["b", "gone"]), { setAnimationPreset: { ids: ["b"], preset } });
+    const all = { replaceAnimations: { shapes: ["1", "2"], preset, start: "onClick" } };
+    assert.deepEqual(of([]), all);
+    assert.deepEqual(of(["gone"]), all);
+});
+
+test("some of a text's paragraphs don't recolor their shape", () => {
+    const paragraph = (id: string, index: number, textBuild?: Animation["textBuild"]) =>
+        animation(id, "1", {
+            target: { shape: "1", name: "Shape 1", paragraphs: { first: index, last: index } },
+            ...(textBuild && { textBuild }),
+        });
+    const by = { byParagraph: { level: 1 } };
+    const built = shown([animation("s", "1", { textBuild: by }), paragraph("a", 0, by), paragraph("b", 1, by)]);
+    assert.ok(picksParagraphs(built, ["a"]));
+    assert.ok(picksParagraphs(built, ["a", "b"]));
+    assert.ok(!picksParagraphs(built, ["s", "a"]));
+    assert.ok(!picksParagraphs(built, []));
+    // All of a text without a fill, but not one that plays on its own.
+    assert.ok(!picksParagraphs(shown([paragraph("a", 0, by), paragraph("b", 1, by)]), ["a", "b"]));
+    assert.ok(picksParagraphs(shown([paragraph("a", 0)]), ["a"]));
 });
 
 test("the text of the animations acted on plays one way, or several", () => {
@@ -257,6 +311,7 @@ test("an edit that makes animations says which", () => {
     const edited = (outcome: object) => ({ presentation: { animationEdited: { slide: "s1", outcome } } }) as never;
     assert.deepEqual(editedAnimations(edited({ animationsInserted: { ids: ["a", "b"] } })), ["a", "b"]);
     assert.deepEqual(editedAnimations(edited({ animationPropertiesUpdated: { ids: ["c"] } })), ["c"]);
+    assert.deepEqual(editedAnimations(edited({ animationsReplaced: { ids: ["d"] } })), ["d"]);
     assert.deepEqual(editedAnimations(edited({ animationsDeleted: { ids: ["a"] } })), []);
     assert.deepEqual(editedAnimations(undefined), []);
 });

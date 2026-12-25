@@ -261,6 +261,9 @@ export interface ShownAnimations {
     /** The presets none of `selected` can play, each as `class.key`: those of a
      *  text, a fill or a line it doesn't have. */
     unplayable: string[];
+    /** The presets that recolor a shape's fill or its line, each as `class.key`,
+     *  which a paragraph of its text can't play. */
+    recoloring: string[];
     /** The top-left corner of each shape animated, in the page's own points, by
      *  its id: none for one that isn't laid out, as a hidden one isn't. */
     corners: Record<string, Point>;

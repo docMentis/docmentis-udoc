@@ -288,6 +288,9 @@ export const EDIT_HANDLERS: EditHandlers = {
                 const shown = [...new Set(picked.flatMap((shape) => shapes?.outermost.get(shape) ?? []))];
                 const parts = shown.length > 0 ? slide.animationParts(shown) : [];
                 animationPresets ??= session.presentation.animationPresets();
+                const presets = animationPresets;
+                const named = (are: (preset: AnimationPresetInfo) => boolean) =>
+                    presets.filter(are).map((preset) => `${preset.class}.${preset.key}`);
                 const corners: ShownAnimations["corners"] = {};
                 for (const shape of new Set(list.flatMap(({ target }) => target?.shape ?? []))) {
                     const corner = shapeCorner(session, at, shape);
@@ -299,9 +302,8 @@ export const EDIT_HANDLERS: EditHandlers = {
                     list,
                     editable,
                     selected: shown,
-                    unplayable: animationPresets
-                        .filter(({ part }) => !parts.includes(part))
-                        .map((preset) => `${preset.class}.${preset.key}`),
+                    unplayable: named(({ part }) => !parts.includes(part)),
+                    recoloring: named(({ part }) => part === "fill" || part === "line"),
                     corners,
                     triggers: Object.fromEntries([...triggers].map((shape) => [shape, shapes?.names.get(shape) ?? ""])),
                     shapes: [...(shapes?.outermost ?? [])]

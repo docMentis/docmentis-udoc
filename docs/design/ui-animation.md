@@ -13,7 +13,7 @@ transition and its settings go in a menu.
 | Group      | Controls                                                                                      |
 | ---------- | --------------------------------------------------------------------------------------------- |
 | Transition | **Transition**, a menu with None first; **Transition Options**, a menu                        |
-| Effect     | **Add Animation**, a gallery of Entrance, Emphasis, Exit and Motion Paths; **Effect Options** |
+| Effect     | **Animation**, a gallery with None first; **Effect Options**; **Add Animation**, that gallery |
 | Timing     | **Start** (On Click, With or After Previous, Trigger); **Duration** and **Delay**, in seconds |
 | Pane       | **Animation Pane**, a toggle; **Preview**, Present's own command                              |
 
@@ -36,15 +36,20 @@ transition and its settings go in a menu.
 - **A transition goes to the slides Layout goes to** (`targetSlides`): those picked in
   the thumbnails, or else the current one. The controls show the first one's, its own
   or inherited, kept in edit mode's state (`slideTransition`).
+- **The gallery** is a fly-out for each of Entrance, Emphasis, Exit and Motion Paths: what PowerPoint's own shows, then every preset
+  under its More Effects headings (`animation-gallery.ts`). A preset of a text, a fill or
+  a line the shapes don't have is greyed.
+- **Animation switches, Add Animation adds**, as in PowerPoint. Of animations picked, a
+  pick of Animation changes those alone; of shapes selected, each plays the pick in place
+  of all it had, from where its first stood (`ReplaceAnimations`), and one that had none
+  gets it on a click. What they play is marked where it is one, and None takes it away.
+  A text stays built as it was.
 - **Add Animation needs shapes selected**, and is greyed without. It adds an animation
-  beside those a shape has, as PowerPoint's does, on a click, the shapes after the first
-  with it, and picks what it added. Its menu is a fly-out per class: what PowerPoint's
-  gallery shows, then every preset under its More Effects headings
-  (`animation-gallery.ts`). A preset of a text, a fill or a line the shapes don't have
-  is greyed.
-- **Effect Options and Timing act on the animations picked**, in the pane or by their
-  marks, or else on those of the shapes selected (`actedAnimations`). Animations that
-  differ leave a field empty, as the font size field does, and Start says its own name.
+  beside those a shape has, on a click, the shapes after the first with it, and picks what
+  it added.
+- **The other controls act on the animations picked**, in the pane or by their marks, or
+  else on those of the shapes selected (`actedAnimations`). Animations that differ leave
+  a field empty, as the font size field does, and Start says its own name.
 - **Effect Options** lists the ways the preset comes, where those acted on share one,
   then how a text plays it, then Repeat. Spin and Grow/Shrink have two things to choose,
   and a pick of one keeps the other.
@@ -116,5 +121,6 @@ for a few that name two things alike or say something else, as French's Fall Ove
 2. Add Animation, Effect Options and Timing; the panel seam, the pane and the marks.
    Built.
 3. By paragraph and triggers, in Effect Options, Start and the pane. Built.
+4. Animation, which switches what is played. Built.
 
 Later: drawing a motion path, and folding a text's paragraphs into one row of the pane.

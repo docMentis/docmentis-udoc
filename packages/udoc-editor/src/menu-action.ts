@@ -18,6 +18,7 @@ import {
     buildAnimationText,
     deleteAnimations,
     patchAnimations,
+    pickAnimation,
     pickAnimationOption,
     setAnimationTrigger,
 } from "./animation.js";
@@ -60,7 +61,8 @@ import { patchTransition } from "./transition.js";
  * `insertSectionBreak` a word document's Breaks menu's. `patchTransition` is the
  * Animation tab's Transition and Transition Options menus' rows: a patch of the
  * transition of the slides acted on, played once where `play` says.
- * `addAnimation` is a row of its gallery of animations, on the shapes selected;
+ * `pickAnimation` is a row of its gallery of what the animations acted on play, or
+ * null for none; `addAnimation` a row of the one that adds, on the shapes selected;
  * `pickAnimationOption` an option of the animations acted on, the edits giving
  * it them; `buildAnimationText` how a text plays them; `patchAnimations` their
  * start and how often they play; `setAnimationTrigger` the shape whose click plays
@@ -108,6 +110,7 @@ export type EditMenuAction =
     | { kind: "insertBreak"; breakKind: TextBreakKind }
     | { kind: "insertSectionBreak"; start: SectionStart }
     | { kind: "patchTransition"; patch: TransitionPatch; play: boolean }
+    | { kind: "pickAnimation"; preset: AnimationPreset | null }
     | { kind: "addAnimation"; preset: AnimationPreset }
     | { kind: "pickAnimationOption"; commands: readonly AnimationCommand[] }
     | { kind: "buildAnimationText"; build: AnimationTextBuild }
@@ -250,6 +253,9 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             break;
         case "patchTransition":
             void patchTransition(host, action.patch, action.play);
+            break;
+        case "pickAnimation":
+            void pickAnimation(host, action.preset);
             break;
         case "addAnimation":
             void addAnimation(host, action.preset);

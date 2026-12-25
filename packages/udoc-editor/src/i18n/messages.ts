@@ -198,7 +198,10 @@ export interface Messages extends UIMessages {
     "command.transition": string;
     /** Transition Options */
     "command.transitionOptions": string;
-    /** Add Animation — the button that opens the gallery of animations */
+    /** Animation — the button that opens the gallery of what the animations acted
+     *  on play */
+    "command.animation": string;
+    /** Add Animation — the button that opens the gallery of animations to add */
     "command.addAnimation": string;
     /** Effect Options — the options of the animations acted on */
     "command.animationOptions": string;
@@ -1817,6 +1820,8 @@ export interface Messages extends UIMessages {
     "animationPane.remove": string;
     /** Remove All — take every animation of the slide away */
     "animationPane.removeAll": string;
+    /** None — takes the animations away */
+    "animation.none": string;
     /** Appear */
     "animation.appear": string;
     /** Disappear */

@@ -1,7 +1,8 @@
-// The Animation tab's animation controls: Add Animation, the gallery of them, on
-// the shapes selected; and Effect Options, Start, Duration and Delay, on the
-// animations picked in the Animation Pane or by their marks on the slide, or else
-// on all those of the shapes selected. Then the pane itself, and its toggle.
+// The Animation tab's animation controls: Animation, the gallery of what is
+// played, Effect Options, Start, Duration and Delay, on the animations picked in the
+// Animation Pane or by their marks on the slide, or else on all those of the shapes
+// selected; and Add Animation, one more on those shapes. Then the pane itself, and
+// its toggle.
 import type {
     Animation,
     AnimationCommand,
@@ -33,10 +34,13 @@ import {
     editAnimation,
     editedAnimations,
     optionCommands,
+    pickCommand,
+    picksParagraphs,
     reorderCommand,
+    shownPreset,
     takesTime,
 } from "./animation-edits.js";
-import { ANIMATION_GALLERY, optionsOf } from "./animation-gallery.js";
+import { ANIMATION_GALLERY, galleryPresetOf, optionsOf } from "./animation-gallery.js";
 import type { GalleryPreset } from "./animation-gallery.js";
 import { ANIMATION_CLASS_ICONS, createAnimationPane } from "./components/AnimationPane.js";
 import { createSecondsField } from "./components/SecondsField.js";
@@ -51,6 +55,7 @@ import {
     ICON_ANIMATION_TRIGGER,
     ICON_DURATION,
     ICON_EFFECT_OPTIONS,
+    ICON_TAB_ANIMATION,
 } from "./icons.js";
 import { editAction } from "./menu-action.js";
 import type { SlideAnimations } from "./slide-animations.js";
@@ -104,6 +109,23 @@ export async function addAnimation(host: EditHost, preset: AnimationPreset): Pro
     if (made.length === 0) return;
     updateEditState(host.store, { pickedAnimations: made });
     play(host, made);
+}
+
+/** Have the animations picked play `preset`, or, with none picked, the shapes
+ *  selected play it alone, and play them once. Null takes them away. */
+export async function pickAnimation(host: EditHost, preset: AnimationPreset | null): Promise<void> {
+    if (!preset) return deleteAnimations(host);
+    const { slideAnimations: shown, pickedAnimations: picked } = editState(host.store.getState());
+    if (!shown) return;
+    const command = pickCommand(shown, picked, preset);
+    const set = await edit(host, [command]);
+    // One of text alone and back takes a background off its text's list, and
+    // puts another on.
+    if ("setAnimationPreset" in command) {
+        const stay = command.setAnimationPreset.ids.filter((id) => !set.includes(id));
+        updateEditState(host.store, { pickedAnimations: [...stay, ...set] });
+    }
+    play(host, set);
 }
 
 /** Run `commands`, which give the animations acted on an option, and play them
@@ -169,33 +191,74 @@ function whenAnimatable(c: CommandContext): boolean {
     );
 }
 
-/** A row of the gallery adding `preset`: live for shapes that can play it. */
-function presetRow(preset: GalleryPreset, separatorBefore = false): MenuItem<MessageKey> {
-    const name = `${preset.class}.${preset.key}`;
-    return {
-        action: editAction({ kind: "addAnimation", preset: { class: preset.class, key: preset.key } }),
-        label: preset.label,
-        enabledWhen: (c) => whenAnimatable(c) && !editStateOf(c).slideAnimations?.unplayable.includes(name),
-        separatorBefore,
-    };
+/** Whether there are animations or shapes to pick an animation for. */
+function whenPickable(c: CommandContext): boolean {
+    return whenActed(c) || whenAnimatable(c);
 }
 
-/** The Add Animation menu: a fly-out per class, of the animations PowerPoint's
- *  gallery shows, then every one of the class under its headings. */
-const ADD_ANIMATION_MENU: readonly MenuItem<MessageKey>[] = ANIMATION_GALLERY.map((section) => ({
-    submenu: [
-        ...section.first.map((preset) => presetRow(preset)),
-        ...section.groups.map((group, index) => ({
-            submenu: group.presets.map((preset) => presetRow(preset)),
-            label: group.label,
-            enabledWhen: whenAnimatable,
-            separatorBefore: index === 0,
-        })),
-    ],
-    label: section.label,
-    icon: ANIMATION_CLASS_ICONS[section.class],
-    enabledWhen: whenAnimatable,
-}));
+/** Whether what `kind` acts on can play `preset`. */
+function plays({ slideAnimations: shown, pickedAnimations: picked }: EditState, kind: GalleryMenu, name: string) {
+    if (!shown || shown.unplayable.includes(name)) return false;
+    return kind === "addAnimation" || !shown.recoloring.includes(name) || !picksParagraphs(shown, picked);
+}
+
+/** What a pick of the gallery does: has what is acted on play it, or adds it to
+ *  the shapes selected. */
+type GalleryMenu = "pickAnimation" | "addAnimation";
+
+/** The gallery as the menu of `kind`: a fly-out per class, of the animations
+ *  PowerPoint's own shows, then every one of the class under its headings. What
+ *  the animations acted on play is marked, for a pick to change. */
+function galleryMenu(kind: GalleryMenu): MenuItem<MessageKey>[] {
+    const enabledWhen = kind === "pickAnimation" ? whenPickable : whenAnimatable;
+    const marked = (presets: readonly GalleryPreset[]): Pick<MenuItem<MessageKey>, "activeWhen"> => {
+        if (kind === "addAnimation") return {};
+        return {
+            activeWhen(c) {
+                const { slideAnimations, pickedAnimations } = editStateOf(c);
+                const played = shownPreset(slideAnimations, pickedAnimations);
+                const preset = played ? galleryPresetOf(played) : null;
+                return preset !== null && presets.includes(preset);
+            },
+        };
+    };
+    const row = (preset: GalleryPreset): MenuItem<MessageKey> => ({
+        action: editAction({ kind, preset: { class: preset.class, key: preset.key } }),
+        label: preset.label,
+        enabledWhen: (c) => enabledWhen(c) && plays(editStateOf(c), kind, `${preset.class}.${preset.key}`),
+        ...marked([preset]),
+    });
+    return ANIMATION_GALLERY.map((section) => ({
+        submenu: [
+            ...section.first.map(row),
+            ...section.groups.map((group, index) => ({
+                submenu: group.presets.map(row),
+                label: group.label,
+                enabledWhen,
+                separatorBefore: index === 0,
+                ...marked(group.presets),
+            })),
+        ],
+        label: section.label,
+        icon: ANIMATION_CLASS_ICONS[section.class],
+        enabledWhen,
+        ...marked(section.groups.flatMap((group) => group.presets)),
+    }));
+}
+
+/** The Animation menu: None, then the gallery, as the Transition menu has its
+ *  own. */
+const ANIMATION_MENU: readonly MenuItem<MessageKey>[] = [
+    {
+        action: editAction({ kind: "pickAnimation", preset: null }),
+        label: "animation.none",
+        enabledWhen: whenPickable,
+        activeWhen: (c) => !whenActed(c),
+    },
+    ...galleryMenu("pickAnimation").map((item, index) => ({ ...item, separatorBefore: index === 0 })),
+];
+
+const ADD_ANIMATION_MENU: readonly MenuItem<MessageKey>[] = galleryMenu("addAnimation");
 
 /** The Effect Options menu, for the animations acted on in `state`: the ways their
  *  preset comes, where they share one and it has some, how a text plays them,
@@ -364,10 +427,24 @@ function timeControl(env: RibbonControlEnv, tools: EditTools, time: TimeField): 
 export function animationCommands(
     tools: () => EditTools,
 ): Record<
-    "addAnimation" | "animationOptions" | "animationStart" | "animationDuration" | "animationDelay" | "animationPane",
+    | "animation"
+    | "addAnimation"
+    | "animationOptions"
+    | "animationStart"
+    | "animationDuration"
+    | "animationDelay"
+    | "animationPane",
     CommandDef<MessageKey>
 > {
     return {
+        animation: {
+            id: "animation",
+            label: "command.animation",
+            icon: ICON_TAB_ANIMATION,
+            group: "animation",
+            run: { kind: "menu", menu: ANIMATION_MENU },
+            enabledWhen: whenPickable,
+        },
         addAnimation: {
             id: "addAnimation",
             label: "command.addAnimation",

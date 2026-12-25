@@ -34,13 +34,14 @@ export function editAnimation(slide: string, command: AnimationCommand): UDocCom
 }
 
 /** The animations an edit said it made or changed: those there now, where it built
- *  a text otherwise. None where it did neither. */
+ *  a text otherwise or put one in place of others. None where it did neither. */
 export function editedAnimations(outcome: UDocOutcome | undefined): readonly AnimationId[] {
     if (!outcome || !("presentation" in outcome)) return [];
     const edited = outcome.presentation;
     if (!("animationEdited" in edited)) return [];
     const did = edited.animationEdited.outcome;
     if ("animationsInserted" in did) return did.animationsInserted.ids;
+    if ("animationsReplaced" in did) return did.animationsReplaced.ids;
     return "animationPropertiesUpdated" in did ? did.animationPropertiesUpdated.ids : [];
 }
 
@@ -86,6 +87,48 @@ export function actedAnimations(shown: ShownAnimations | null, picked: readonly 
     const picks = shown.list.filter(({ id }) => picked.includes(id));
     if (picks.length > 0) return picks;
     return shown.list.filter(({ target }) => target && shown.selected.includes(target.shape));
+}
+
+/** What the animations the controls act on play: null where there are none, and
+ *  undefined where they differ, as they do beside a shape selected that plays
+ *  nothing, or are custom ones. */
+export function shownPreset(
+    shown: ShownAnimations | null,
+    picked: readonly AnimationId[],
+): Pick<AnimationPreset, "class" | "key"> | null | undefined {
+    const animations = actedAnimations(shown, picked);
+    if (animations.length === 0) return null;
+    const animated = shapesOf(animations);
+    if (shown?.selected.some((shape) => !animated.includes(shape))) return undefined;
+    return agreed(animations, ({ preset }) => preset && { class: preset.class, key: preset.key });
+}
+
+/** Whether what is `picked` of `shown` is some of a text's paragraphs, which don't
+ *  play what recolors their shape: all of a text built by them does. */
+export function picksParagraphs(shown: ShownAnimations | null, picked: readonly AnimationId[]): boolean {
+    const picks = shown?.list.filter(({ id }) => picked.includes(id)) ?? [];
+    const leaves = (shape: string): boolean =>
+        shown!.list.some(
+            ({ id, target, textBuild }) => textBuild !== undefined && target?.shape === shape && !picked.includes(id),
+        );
+    return (
+        picks.length > 0 &&
+        picks.every(({ target, textBuild }) => target?.paragraphs && (textBuild === undefined || leaves(target.shape)))
+    );
+}
+
+/** The edit that has the animations `picked` of `shown` play `preset`, or, with
+ *  none picked, the shapes selected play it and nothing else: on a click, those
+ *  that played nothing. */
+export function pickCommand(
+    shown: ShownAnimations,
+    picked: readonly AnimationId[],
+    preset: AnimationPreset,
+): AnimationCommand {
+    const ids = shown.list.map(({ id }) => id).filter((id) => picked.includes(id));
+    return ids.length > 0
+        ? { setAnimationPreset: { ids, preset } }
+        : { replaceAnimations: { shapes: [...shown.selected], preset, start: "onClick" } };
 }
 
 const sameShapes = (a: readonly string[], b: readonly string[]): boolean =>
