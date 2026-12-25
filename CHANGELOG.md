@@ -86,6 +86,21 @@ listed once, by package. Its major and minor version are those of the
   and one taller than a page was split between two.
 - A Word document's table goes on to the next page where the line under a row
   doesn't fit, as in Word. The row stayed, its line drawn past the page's foot.
+- A Word document's table that goes on to another page ends the page on its
+  bottom line and opens the next on its top one, as in Word, a row split between
+  them clear of both. It drew the line between two rows there, thinner or
+  thicker, and over the text of a split row.
+- A merged cell in a Word document's table shows its last line whole. The rows it
+  spans stood short by the line above it.
+- A merged cell in a Word document's table goes on over the page where the row it
+  starts in is split between pages. It kept all its text on the first page, the
+  end of it off the page's foot, unseen.
+- A row of a Word document's table made taller by the merged cell ending in it is
+  split at the page's foot, as in Word. The whole row went to the next page.
+- A merged cell reaching the last row of a Word document's table stands clear of
+  the table's bottom line. Its last line of text stood on it.
+- The text of a Word document's table cell aligned to the bottom or the centre
+  goes on at the top of the next page, as in Word. It was aligned there too.
 - A picture wider than its paragraph in a Word document, centred or aligned
   right, starts where the paragraph does, as in Word. It ran off to the left.
 
