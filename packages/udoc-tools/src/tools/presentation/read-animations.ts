@@ -20,10 +20,10 @@ export const presentationReadAnimations = defineTool({
     description:
         "Reads the animations slides `from` to `to` play in a slide show, all of them by default, as the editor's " +
         "Animation Pane lists them: in the order they play, each with the shape or the paragraphs it plays on, what " +
-        "it plays, what starts it, the click it plays at, its delay, how long it takes and how often it plays. " +
-        "Those the show plays come first, then those a click on a shape plays, shape by shape. A slide that plays " +
-        "none is left out. The transition a slide arrives by is in read_slides. No tool shows an animation " +
-        "playing: a rendered slide has everything on it.",
+        "it plays, what starts it, the click it plays at and how long after that it starts, `at`, how long it takes, " +
+        "how often it plays, and where a path takes its shape. Those the show plays come first, then those a click " +
+        "on a shape plays, shape by shape. A slide that plays none is left out. The transition a slide arrives by " +
+        "is in read_slides. No tool shows an animation playing: a rendered slide has everything on it.",
     input: z.strictObject({
         from: z.int().min(1).default(1).describe("The number of the first slide to read."),
         to: z.int().min(1).optional().describe("The number of the last slide to read. Absent for the last of all."),
@@ -66,7 +66,12 @@ export const presentationReadAnimations = defineTool({
             const id = ids[n - 1]!;
             const { list, editable } = model.slide(id).animations();
             if (list.length === 0) continue;
-            const slide: SlideRead = { n, id, ...(editable ? {} : { fixed: true }), animations: animationsRead(list) };
+            const slide: SlideRead = {
+                n,
+                id,
+                ...(editable ? {} : { fixed: true }),
+                animations: animationsRead(session, id, list),
+            };
             size += JSON.stringify(slide).length;
             // Always at least one slide, however much it plays.
             if (size > LIMIT && slides.length > 0) return { slides, next: n };

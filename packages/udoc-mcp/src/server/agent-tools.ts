@@ -163,6 +163,8 @@ export interface AgentSources {
  */
 export function agentTools(documents: Documents, views: Views, sources: AgentSources = {}): AgentTool[] {
     const { whereabouts = new Whereabouts(documents), announce, links } = sources;
+    /** The names of the server's own tools. */
+    const own = new Set<string>();
 
     const tool = <Shape extends z.ZodRawShape>(
         name: string,
@@ -173,6 +175,7 @@ export function agentTools(documents: Documents, views: Views, sources: AgentSou
             earlier?: Earlier,
         ) => Content | CallToolResult | Promise<Content | CallToolResult>,
     ): AgentTool => {
+        own.add(name);
         const inputSchema = z.strictObject(shape);
         const here: AgentTool["here"] = (input, client, earlier) =>
             answer(() => does(inputSchema.parse(input), client, earlier));
@@ -199,6 +202,16 @@ export function agentTools(documents: Documents, views: Views, sources: AgentSou
                     return (answer as CallToolResult | undefined) ?? here(input, client, earlier);
                 }),
         };
+    };
+
+    /** `name`, a document's tool to run. Refuses one of the server's own, which an agent may look for among those. */
+    const documentTool = (name: string): string => {
+        if (!own.has(name)) return name;
+        throw new ToolError(
+            "no_tool",
+            `\`${name}\` is one of the server's own tools, not the document's: call it itself, not through ` +
+                "read_document or edit_document.",
+        );
     };
 
     /** The result of a call that shows the person the document of `info`: `say` of it, and a view of it. */
@@ -327,7 +340,7 @@ export function agentTools(documents: Documents, views: Views, sources: AgentSou
                 annotations: { readOnlyHint: true, openWorldHint: false },
             },
             async ({ document, tool, input }, client) =>
-                content(await documents.call(document, tool, input, { ...agent(client), reading: true })),
+                content(await documents.call(document, documentTool(tool), input, { ...agent(client), reading: true })),
         ),
 
         tool(
@@ -342,7 +355,9 @@ export function agentTools(documents: Documents, views: Views, sources: AgentSou
                 annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
             },
             async ({ document, tool, input }, client) =>
-                content(await documents.call(document, tool, input, { ...agent(client), reading: false })),
+                content(
+                    await documents.call(document, documentTool(tool), input, { ...agent(client), reading: false }),
+                ),
         ),
 
         tool(

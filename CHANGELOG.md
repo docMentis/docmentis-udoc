@@ -330,8 +330,9 @@ listed once, by package. Its major and minor version are those of the
 - An agent sets how a slide show arrives at a presentation's slides and moves on, and
   animates their shapes, by PowerPoint's names for the effects. `read_slides` gives
   each slide's transition, which `patch_slide_transition` sets. `read_animations` gives
-  what each slide plays, in order, with the click it plays at, and
-  `list_animation_presets` what there is to play.
+  what each slide plays, in order, with the click it plays at, how long after that it
+  starts and where a motion path takes its shape, and `list_animation_presets` what
+  there is to play.
 - `create_animations` adds animations, a text's paragraphs one by one too, and
   `replace_animations` has shapes play one and nothing else. `set_animation_preset`,
   `patch_animations`, `set_animation_trigger`, `set_animation_text_build`,

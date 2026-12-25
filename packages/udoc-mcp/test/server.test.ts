@@ -283,6 +283,7 @@ test("a failure is a result that says why, for the agent to act on", async (t) =
     assert.match(why!, /expected string/u);
     assert.deepEqual(JSON.parse(takes!), inputSchema, "the schema comes with the refusal, for the next call");
     assert.match(await edit("type_text", {}), /There is no tool `type_text`.*insert_text/u);
+    assert.match(await edit("describe_tools", { tools: ["insert_text"] }), /the server's own tools.*call it itself/u);
     assert.match(await failure("save_document", { document: "doc_0" }), /No document `doc_0` is open/u);
     assert.match(await failure("read_guide", { name: "none" }), /There is no guide `none`/u);
 });

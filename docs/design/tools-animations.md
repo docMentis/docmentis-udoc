@@ -35,9 +35,15 @@ Times are in seconds, as PowerPoint's fields are. The engine's are milliseconds.
   none left out. An animation has its `id`, `shape` and the shape's name, the
   `paragraphs` it plays on where not the whole shape, its `preset`, `start`,
   `delay`, `duration`, `repeats` and `textBuild`, each left out where it says
-  nothing: no delay, played once. Two facts are worked out: `n`, its place in its
-  sequence, which `reorder_animations` takes, and `click`, the click it plays at,
-  counted as the marks on the slide count them.
+  nothing: no delay, played once. More is worked out than the pane shows, as an
+  agent can't watch the slide:
+    - `n`, its place in its sequence, which `reorder_animations` takes;
+    - `click`, the click it plays at, counted as the marks on the slide count them;
+    - `at`, how long after that it starts. Agents left to add up starts, delays and
+      durations got it wrong, a caption's delay added to its photo's;
+    - `moves`, of one along a path: how far from where the shape stands the path
+      ends, in points, and `offSlide` where it takes some of the shape off the
+      slide, for good or on its way. Agents sent a picture off it unknowing.
 - **`list_animation_presets`** lists the presets of a class or of all four, each
   with its options, the first the one it plays unless told, and what it plays on.
 
@@ -79,14 +85,16 @@ Each tool runs the engine command it is named after, one step to undo:
 
 It can't see an animation play: a rendering is the slide with everything on it.
 The `animations` guide says so, with how to animate sparingly, and has it tell the
-person to play the slide. Drawing a motion path, choosing sounds and building a
-chart by its parts, the editor doesn't do either.
+person to play the slide. It can't draw a path or turn one around, so one that
+leaves the slide is one to replace, or to tell the person about. Drawing a motion
+path, choosing sounds and building a chart by its parts, the editor doesn't do
+either.
 
 ## What it costs
 
 Measured as the Claude API takes them, name, description and input schema, the
-eleven tools are 16,000 characters, some 4,000 tokens, cached after the first call.
-They take a presentation's 117 other tools from 202,000 to 218,000. The preset is
+eleven tools are 16,500 characters, some 4,100 tokens, cached after the first call.
+They take a presentation's 117 other tools from 202,000 to 218,500. The preset is
 most of three of them. The names of all 185 presets would add 2,000 characters to
 each, so `list_animation_presets` gives them instead, in 6,500.
 
@@ -96,5 +104,9 @@ each, so `list_animation_presets` gives them instead, in 6,500.
   editor's gallery words each as the tools call it.
 - Each tool on a stand-in session: the command it runs, what it refuses, and what
   it answers.
+- By agents: headless Claude, a small model and a large one, with `udoc-mcp`'s tools
+  alone, asked in a person's words for bullets one by one, a deck that runs by
+  itself, an answer at a click on its question, boxes one after another, a picture
+  along a path. Not kept as a suite: each run costs, and is read by a person.
 - `npm run e2e -- mcp`, on the engine: a slide given a transition and animations
   over MCP, saved, opened again and read back the same.

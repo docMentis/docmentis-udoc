@@ -11,12 +11,13 @@ export const animations: GuideSource = {
 
         "A transition is how the slide show arrives at a slide; an animation is what a shape does once the slide is " +
             "there. Read what there is first: read_slides gives each slide's transition, read_animations what " +
-            "each slide plays and at which click.",
+            "each slide plays and at which click, both for the slides numbered `from` to `to`.",
 
         "## You can't see them play",
 
-        "A slide you render has everything on it, whatever comes in later. So check an edit by the `click`, the " +
-            "`start` and the order its answer gives, and tell the person to play the slide to see it.",
+        "A slide you render has everything on it, whatever comes in later. So check an edit by the order its answer " +
+            "gives, the `click` each plays at and when it starts, `at`, in seconds from that click, and tell the " +
+            "person to play the slide to see it.",
 
         "## Keep it plain",
 
@@ -28,7 +29,9 @@ export const animations: GuideSource = {
         "## Order and clicks",
 
         "The show plays a slide's animations in order. One that starts `onClick` waits for a click; `withPrevious` " +
-            "plays along with the one before it, and `afterPrevious` once that ends. `delay` waits after that.",
+            "plays together with the one before it, and `afterPrevious` once all those together have ended. `delay` " +
+            "waits after that, and those that play together all count it from the same moment: one that waits 1 second " +
+            "and one `withPrevious` it that waits 3 start 2 seconds apart.",
 
         "- **Points one by one**: create_animations on the shape of the text, `textBuild` `byParagraph`. Each " +
             "paragraph takes a click, and those under it come with it.\n" +
@@ -39,7 +42,10 @@ export const animations: GuideSource = {
             "- **On the slide already, then gone**: an `exit`. **Swapped for another**: the exit `onClick`, and the " +
             "other's entrance `withPrevious`.\n" +
             "- **At a click on a shape**, a question that shows its answer: animate the answer, then " +
-            "set_animation_trigger with the question's shape.",
+            "set_animation_trigger with the question's shape. A click anywhere else moves the show on without it.\n" +
+            "- **Along a path**: a `path` takes the shape from where it sits, most of them a quarter of the slide on, " +
+            "or round and back. Its answer's `moves` says where to, and `offSlide` that it leaves the slide: choose " +
+            "a path that goes another way, or tell the person.",
 
         "To change what's there, replace_animations has a shape play one thing and nothing else, " +
             "set_animation_preset changes what an animation plays and keeps its timing, and patch_animations changes " +
@@ -50,6 +56,8 @@ export const animations: GuideSource = {
 
         "Give the slides `advanceAfter`, long enough to read each, and `advanceOnClick` false where a click isn't to " +
             "skip on. Such a slide starts its animations that wait for a click by itself, spread over that time, and " +
-            "moves on once they've played, so leave them `onClick`.",
+            "moves on once they've played, so leave them `onClick`. The show ends after the last slide unless the file has " +
+            "it loop, which no tool reads or sets: for a screen that plays on, tell the person to turn on Loop " +
+            "continuously in PowerPoint's Set Up Slide Show.",
     ].join("\n\n"),
 };

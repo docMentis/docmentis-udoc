@@ -2,11 +2,13 @@ import type {
     Animation,
     AnimationCommand,
     AnimationId,
+    AnimationMotion,
     AnimationPatch,
     AnimationPreset,
     AnimationPresetInfo,
     AnimationRepeats,
     AnimationTextBuild,
+    Rect,
     SlideAnimations,
     UDocOutcome,
     WasmSession,
@@ -14,8 +16,10 @@ import type {
 import * as z from "zod";
 
 import { animationName, animationOptionName, clickNumbers } from "../../animations.ts";
+import { lifted, round } from "../../box.ts";
 import { ToolError } from "../../error.ts";
-import { shapeOn } from "./shapes.ts";
+import { laidOut } from "./place.ts";
+import { shapeOn, slideSizeOf } from "./shapes.ts";
 import { numbered, slideNamed } from "./slides.ts";
 import { DURATION, folded, milliseconds, seconds } from "./timing.ts";
 
@@ -47,15 +51,20 @@ export const START = z.enum(["onClick", "withPrevious", "afterPrevious"]);
 
 /** What `start` says, in a tool that takes it. */
 export const STARTS =
-    "What starts it: `onClick`, the show's next click; `withPrevious`, as the animation before it starts; " +
-    "`afterPrevious`, as that one ends.";
+    "What starts it: `onClick`, the show's next click, anywhere; `withPrevious`, together with the animation " +
+    "before it; `afterPrevious`, once that one and all that play together with it have ended.";
+
+/** What a `delay` is counted from. */
+const DELAYS =
+    "Animations that play together count theirs from the same moment: one `withPrevious` doesn't also wait what the " +
+    "one before it waits.";
 
 /** How often an animation plays. */
 const repeats = z.union([z.number().min(1).max(1000), z.enum(["untilNextClick", "untilSlideEnds"])]);
 
 /** What a tool sets of how animations play, each left as it is where it's absent. */
 export const timing = {
-    delay: z.number().min(0).max(59).optional().describe("How long it waits after that, in seconds."),
+    delay: z.number().min(0).max(59).optional().describe(`How long it then waits, in seconds. ${DELAYS}`),
     duration: DURATION.optional().describe(
         "How long it takes to play once, in seconds. One that's there at once, such as `appear`, stays so.",
     ),
@@ -97,8 +106,10 @@ export interface AnimationRead {
     class?: string;
     start: z.output<typeof START>;
     delay?: number;
+    at?: number;
     duration?: number;
     repeats?: z.output<typeof repeats>;
+    moves?: { x: number; y: number; offSlide?: "end" | "onTheWay" };
     textBuild?: (typeof TEXT_BUILDS)[number];
     textLevel?: number;
 }
@@ -138,12 +149,36 @@ export const animationRead = z.object({
         .optional()
         .describe("For one without a `preset`: whether it brings its shape in, takes it out, stresses it or moves it."),
     start: START.describe(STARTS),
-    delay: z.number().optional().describe("How long it waits after that, in seconds. Absent for no wait."),
+    delay: z.number().optional().describe("How long it then waits, in seconds. Absent for no wait."),
+    at: z
+        .number()
+        .optional()
+        .describe(
+            "When it starts, in seconds from its click, or from the slide's arrival at click 0: all it waits for is " +
+                "in it, its `delay` too. Absent on a slide whose animations are `fixed`.",
+        ),
     duration: z
         .number()
         .optional()
         .describe("How long it takes to play once, in seconds. Absent for one that's there at once, or never ends."),
     repeats: repeats.optional().describe("How often it plays. Absent for once."),
+    moves: z
+        .object({
+            x: z.number().describe("How far to the right, in points; less than 0 for the left."),
+            y: z.number().describe("How far down, in points; less than 0 for up."),
+            offSlide: z
+                .enum(["end", "onTheWay"])
+                .optional()
+                .describe(
+                    "Where the path takes some of the shape off the slide: `end`, it ends there; `onTheWay`, it " +
+                        "comes back.",
+                ),
+        })
+        .optional()
+        .describe(
+            "For one that moves its shape along a path, where that ends, from where the shape stands on the slide: " +
+                "0 and 0 for one that comes back to it.",
+        ),
     textBuild: z
         .enum(TEXT_BUILDS)
         .optional()
@@ -159,12 +194,24 @@ export const animationsNow = z.object({
 /** The least an animation takes that isn't there at once, in milliseconds. */
 const INSTANT = 10;
 
-/** Each of `list`, a slide's animations, as read. */
-export function animationsRead(list: readonly Animation[]): AnimationRead[] {
+/** Each of `list`, slide `slide`'s animations, as read. */
+export function animationsRead(session: WasmSession, slide: string, list: readonly Animation[]): AnimationRead[] {
     const clicks = clickNumbers(list);
     const counts = new Map<string | undefined, number>();
     return list.map((animation) => {
-        const { id, trigger, target, preset, start, delay, duration, repeats: plays, textBuild } = animation;
+        const {
+            id,
+            trigger,
+            target,
+            preset,
+            start,
+            delay,
+            begin,
+            duration,
+            repeats: plays,
+            motion,
+            textBuild,
+        } = animation;
         const n = (counts.get(trigger) ?? 0) + 1;
         counts.set(trigger, n);
         const { paragraphs } = target ?? {};
@@ -182,11 +229,40 @@ export function animationsRead(list: readonly Animation[]): AnimationRead[] {
                   : {}),
             start,
             ...(delay > 0 ? { delay: seconds(delay) } : {}),
+            ...(begin !== undefined ? { at: seconds(begin) } : {}),
             ...(duration !== undefined && duration >= INSTANT ? { duration: seconds(duration) } : {}),
             ...repeatsRead(plays),
+            ...(motion && target ? { moves: movesRead(session, slide, target.shape, motion) } : {}),
             ...(textBuild !== undefined ? buildRead(textBuild) : {}),
         };
     });
+}
+
+/** How much further off the slide, in points, a path can take a shape and not be said to: a rounding's worth. */
+const SLIGHT = 1;
+
+/** Where `motion` takes shape `shape` of slide `slide`, and whether further off the slide than it stands. */
+function movesRead(
+    session: WasmSession,
+    slide: string,
+    shape: string,
+    { end, extent }: AnimationMotion,
+): NonNullable<AnimationRead["moves"]> {
+    const { width, height } = slideSizeOf(session);
+    const [x, y] = [end.x * width, end.y * height];
+    const n = session.presentation.model.root.slideIds().indexOf(slide) + 1;
+    const placement = laidOut(session, n)?.nodePlacement(shape);
+    const stands = placement && lifted(placement[0], placement[1]);
+    /** Whether the shape is further off the slide where it reaches as far each way as `by`. */
+    const leaves = (by: Rect) =>
+        stands !== undefined &&
+        (Math.min(stands.x0, 0) - (stands.x0 + by.x0) > SLIGHT ||
+            Math.min(stands.y0, 0) - (stands.y0 + by.y0) > SLIGHT ||
+            stands.x1 + by.x1 - Math.max(stands.x1, width) > SLIGHT ||
+            stands.y1 + by.y1 - Math.max(stands.y1, height) > SLIGHT);
+    const way = { x0: extent.x0 * width, y0: extent.y0 * height, x1: extent.x1 * width, y1: extent.y1 * height };
+    const offSlide = leaves({ x0: x, y0: y, x1: x, y1: y }) ? "end" : leaves(way) ? "onTheWay" : undefined;
+    return { x: round(x), y: round(y), ...(offSlide ? { offSlide } : {}) };
 }
 
 function presetRead(preset: AnimationPreset): { class: string; name: string; option?: string } {
@@ -348,5 +424,5 @@ export function animationsAnswer(
     ids: readonly AnimationId[],
 ): { animations: AnimationRead[] } {
     const { list } = session.presentation.model.slide(slide).animations();
-    return { animations: animationsRead(list).filter(({ id }) => ids.includes(id)) };
+    return { animations: animationsRead(session, slide, list).filter(({ id }) => ids.includes(id)) };
 }

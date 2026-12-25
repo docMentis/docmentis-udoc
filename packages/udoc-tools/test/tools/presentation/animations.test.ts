@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Animation, AnimationCommand, UDocCommand } from "@docmentis/udoc-wasm";
+import type { Affine, Animation, AnimationCommand, Rect, UDocCommand } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
@@ -135,6 +135,48 @@ test("read_slides gives a slide's transition and how many animations it plays", 
     );
 });
 
+test("read_animations says where a path takes its shape, and whether off the slide", async () => {
+    const unturned = { scaleX: 1, skewY: 0, skewX: 0, scaleY: 1, translateX: 0, translateY: 0 };
+    const at = (x0: number, y0: number, x1: number, y1: number) => [{ x0, y0, x1, y1 }, unturned] as [Rect, Affine];
+    const along = (id: string, shape: string, [x, y]: [number, number], [x0, y0, x1, y1]: number[]) =>
+        animation(id, shape, {
+            class: "path",
+            preset: { class: "path", key: "line", variant: "down" },
+            motion: { end: { x, y }, extent: { x0: x0!, y0: y0!, x1: x1!, y1: y1! } },
+        });
+    const curve = [0, -0.062, 0.25, 0.062];
+    const slides: StandInSlide[] = [
+        {
+            id: "s1",
+            placements: {
+                middle: at(300, 200, 500, 300),
+                right: at(520, 170, 880, 372),
+                top: at(300, 10, 500, 110),
+                bleeds: at(-40, -20, 1000, 560),
+            },
+            animations: [
+                along("a", "middle", [0.25, 0], curve),
+                along("b", "right", [0.25, 0], curve),
+                along("c", "top", [0, 0], [-0.1, -0.1, 0.1, 0]),
+                // One that hangs off the slide as it stands isn't taken off it by staying there.
+                along("d", "bleeds", [0, 0], [0, 0, 0, 0]),
+                along("e", "gone", [-0.25, 0.1], [-0.25, 0, 0, 0.1]),
+            ],
+        },
+    ];
+    const { slides: read } = await callTool(slidesSession(slides), "read_animations", {});
+    assert.deepEqual(
+        read[0]!.animations.map(({ moves }) => moves),
+        [
+            { x: 240, y: 0 },
+            { x: 240, y: 0, offSlide: "end" },
+            { x: 0, y: 0, offSlide: "onTheWay" },
+            { x: 0, y: 0 },
+            { x: -240, y: 54 },
+        ],
+    );
+});
+
 test("read_animations gives the slides that play any, as their pane lists them", async () => {
     const built = { byParagraph: { level: 2 } };
     const played = [
@@ -144,6 +186,7 @@ test("read_animations gives the slides that play any, as their pane lists them",
             textBuild: built,
             preset: { class: "entrance", key: "fly", variant: "left" },
             delay: 250,
+            begin: 1250,
         }),
         animation("b", "p", { duration: 1, repeats: "untilNextClick", preset: { class: "entrance", key: "appear" } }),
         { ...animation("c", "p", { trigger: "t", class: "exit", repeats: { times: 3 } }), preset: undefined },
@@ -170,6 +213,7 @@ test("read_animations gives the slides that play any, as their pane lists them",
                         preset: { class: "entrance", name: "flyIn", option: "fromLeft" },
                         start: "afterPrevious",
                         delay: 0.25,
+                        at: 1.25,
                         duration: 0.5,
                         textBuild: "byParagraph",
                         textLevel: 2,

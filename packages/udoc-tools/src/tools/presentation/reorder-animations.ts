@@ -50,6 +50,8 @@ export const presentationReorderAnimations = defineTool({
         const ids = named.map(({ id }) => id);
         editAnimations(session, slide, { reorderAnimations: { ids, to: to - 1 } });
         const { list } = session.presentation.model.slide(slide).animations();
-        return { animations: animationsRead(list).filter((animation) => animation.trigger === trigger) };
+        return {
+            animations: animationsRead(session, slide, list).filter((animation) => animation.trigger === trigger),
+        };
     },
 });

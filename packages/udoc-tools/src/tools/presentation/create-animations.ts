@@ -30,7 +30,8 @@ export const presentationCreateAnimations = defineTool({
         "Animates shapes on a slide, as one step to undo, as PowerPoint's Add Animation does: an animation on each, " +
         "beside those it has, in the order given. The first starts on `start` and the others with it; give a shape " +
         "its own call to have it wait for its own click. For bullets that come in one by one, give the shape of " +
-        "the text with `textBuild` `byParagraph`. They play last, unless `after` says where. A shape in a group is " +
+        "the text with `textBuild` `byParagraph`. For a click on a certain shape to play them, not the show's next, " +
+        "set_animation_trigger after. They play last, unless `after` says where. A shape in a group is " +
         "animated with its whole group. Returns the animations, each with its id.",
     input: z.strictObject({
         slide: slideId,
