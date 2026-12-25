@@ -12,8 +12,9 @@ import type { Animation, UDocSelection } from "@docmentis/udoc-wasm";
 import {
     actedAnimations,
     agreed,
+    agreedTextBuild,
     animationMarks,
-    animationsMade,
+    editedAnimations,
     clickNumbers,
     optionCommands,
     picksKept,
@@ -49,6 +50,7 @@ const shown = (list: Animation[], said: Partial<ShownAnimations> = {}): ShownAni
     unplayable: [],
     corners: {},
     triggers: {},
+    shapes: [],
     ...said,
 });
 
@@ -132,6 +134,20 @@ test("the controls act on the picks, else on the selected shapes' animations", (
     assert.deepEqual(ids(actedAnimations(shown(list, { selected: ["2"] }), ["gone"])), ["b"]);
     assert.deepEqual(actedAnimations(shown(list, { selected: ["1"], editable: false }), ["a"]), []);
     assert.deepEqual(actedAnimations(null, ["a"]), []);
+});
+
+test("the text of the animations acted on plays one way, or several", () => {
+    const built = (id: string, textBuild?: Animation["textBuild"]) => animation(id, id, textBuild && { textBuild });
+    const [whole, once] = [built("a", "whole"), built("b", "allAtOnce")];
+    const [first, second] = [1, 2].map((level) => built(`p${level}`, { byParagraph: { level } })) as [
+        Animation,
+        Animation,
+    ];
+    assert.equal(agreedTextBuild([whole, built("picture")]), "asOneObject");
+    assert.equal(agreedTextBuild([once]), "allAtOnce");
+    assert.equal(agreedTextBuild([first, second]), "byParagraph");
+    assert.equal(agreedTextBuild([whole, once]), undefined);
+    assert.equal(agreedTextBuild([built("picture")]), undefined);
 });
 
 test("picks stand until other shapes are selected, or another slide shows", () => {
@@ -239,7 +255,8 @@ test("the shapes of a slide a selection is of", () => {
 
 test("an edit that makes animations says which", () => {
     const edited = (outcome: object) => ({ presentation: { animationEdited: { slide: "s1", outcome } } }) as never;
-    assert.deepEqual(animationsMade(edited({ animationsInserted: { ids: ["a", "b"] } })), ["a", "b"]);
-    assert.deepEqual(animationsMade(edited({ animationsDeleted: { ids: ["a"] } })), []);
-    assert.deepEqual(animationsMade(undefined), []);
+    assert.deepEqual(editedAnimations(edited({ animationsInserted: { ids: ["a", "b"] } })), ["a", "b"]);
+    assert.deepEqual(editedAnimations(edited({ animationPropertiesUpdated: { ids: ["c"] } })), ["c"]);
+    assert.deepEqual(editedAnimations(edited({ animationsDeleted: { ids: ["a"] } })), []);
+    assert.deepEqual(editedAnimations(undefined), []);
 });

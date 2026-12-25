@@ -907,6 +907,9 @@ export const ko: EditMessages = {
     "transitionOption.zoomAndRotate": "확대 후 회전",
 
     // The Animation tab: the gallery of animations, and the Animation Pane
+    "animationOptions.asOneObject": "한 개체로",
+    "animationOptions.allAtOnce": "한 번에",
+    "animationOptions.byParagraph": "단락별로",
     "animationOptions.repeat": "반복",
     "animationRepeat.once": "(없음)",
     "animationRepeat.times": "{times}",
@@ -915,6 +918,8 @@ export const ko: EditMessages = {
     "animationStart.onClick": "클릭할 때",
     "animationStart.withPrevious": "이전 효과와 함께",
     "animationStart.afterPrevious": "이전 효과 다음에",
+    "animationTrigger.trigger": "트리거",
+    "animationTrigger.none": "없음",
     "animationClass.entrance": "나타내기",
     "animationClass.emphasis": "강조",
     "animationClass.exit": "끝내기",

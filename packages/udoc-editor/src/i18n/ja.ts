@@ -907,6 +907,9 @@ export const ja: EditMessages = {
     "transitionOption.zoomAndRotate": "ズームと回転",
 
     // The Animation tab: the gallery of animations, and the Animation Pane
+    "animationOptions.asOneObject": "1 つのオブジェクトとして",
+    "animationOptions.allAtOnce": "すべて同時",
+    "animationOptions.byParagraph": "段落別",
     "animationOptions.repeat": "繰り返し",
     "animationRepeat.once": "(なし)",
     "animationRepeat.times": "{times}",
@@ -915,6 +918,8 @@ export const ja: EditMessages = {
     "animationStart.onClick": "クリック時",
     "animationStart.withPrevious": "直前の動作と同時",
     "animationStart.afterPrevious": "直前の動作の後",
+    "animationTrigger.trigger": "開始のタイミング",
+    "animationTrigger.none": "なし",
     "animationClass.entrance": "開始",
     "animationClass.emphasis": "強調",
     "animationClass.exit": "終了",

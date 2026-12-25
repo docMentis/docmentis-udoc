@@ -8,6 +8,7 @@ import type {
     AnimationId,
     AnimationPreset,
     AnimationRepeats,
+    AnimationTextBuild,
     UDocOutcome,
     UDocSelection,
 } from "@docmentis/udoc-wasm";
@@ -32,13 +33,33 @@ export function editAnimation(slide: string, command: AnimationCommand): UDocCom
     return { presentation: { editAnimation: { slide, command } } };
 }
 
-/** The animations an edit said it made, none where it made none. */
-export function animationsMade(outcome: UDocOutcome | undefined): readonly AnimationId[] {
+/** The animations an edit said it made or changed: those there now, where it built
+ *  a text otherwise. None where it did neither. */
+export function editedAnimations(outcome: UDocOutcome | undefined): readonly AnimationId[] {
     if (!outcome || !("presentation" in outcome)) return [];
     const edited = outcome.presentation;
     if (!("animationEdited" in edited)) return [];
-    const made = edited.animationEdited.outcome;
-    return "animationsInserted" in made ? made.animationsInserted.ids : [];
+    const did = edited.animationEdited.outcome;
+    if ("animationsInserted" in did) return did.animationsInserted.ids;
+    return "animationPropertiesUpdated" in did ? did.animationPropertiesUpdated.ids : [];
+}
+
+/** How a shape's text can play its animation, as PowerPoint's Effect Options have
+ *  it. Built by its paragraphs, those of the first level start on a click. */
+export const ANIMATION_TEXT_BUILDS = {
+    asOneObject: "whole",
+    allAtOnce: "allAtOnce",
+    byParagraph: { byParagraph: { level: 1 } },
+} as const satisfies Record<string, AnimationTextBuild>;
+
+/** Which of {@link ANIMATION_TEXT_BUILDS} those of `animations` that build a text
+ *  build it as, undefined where they differ or none does. A text built by
+ *  paragraphs of deeper levels is built by paragraph too. */
+export function agreedTextBuild(animations: readonly Animation[]): keyof typeof ANIMATION_TEXT_BUILDS | undefined {
+    const built = animations.filter(({ textBuild }) => textBuild !== undefined);
+    return agreed(built, ({ textBuild }) =>
+        textBuild === "whole" ? "asOneObject" : textBuild === "allAtOnce" ? "allAtOnce" : "byParagraph",
+    );
 }
 
 /** The shapes of a slide `selection` is of — those picked, or the one whose text

@@ -908,6 +908,9 @@ export const ptBR: EditMessages = {
     "transitionOption.zoomAndRotate": "Aplicar Zoom e Girar",
 
     // The Animation tab: the gallery of animations, and the Animation Pane
+    "animationOptions.asOneObject": "Como um Objeto",
+    "animationOptions.allAtOnce": "Tudo de uma Vez",
+    "animationOptions.byParagraph": "Por Parágrafo",
     "animationOptions.repeat": "Repetir",
     "animationRepeat.once": "(nenhum)",
     "animationRepeat.times": "{times}",
@@ -916,6 +919,8 @@ export const ptBR: EditMessages = {
     "animationStart.onClick": "Ao Clicar",
     "animationStart.withPrevious": "Com Anterior",
     "animationStart.afterPrevious": "Após o Anterior",
+    "animationTrigger.trigger": "Gatilho",
+    "animationTrigger.none": "Nenhum",
     "animationClass.entrance": "Entrada",
     "animationClass.emphasis": "Ênfase",
     "animationClass.exit": "Saída",

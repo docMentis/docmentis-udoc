@@ -907,6 +907,9 @@ export const ar: EditMessages = {
     "transitionOption.zoomAndRotate": "تكبير/تصغير واستدارة",
 
     // The Animation tab: the gallery of animations, and the Animation Pane
+    "animationOptions.asOneObject": "كعنصر واحد",
+    "animationOptions.allAtOnce": "الكل في وقت واحد",
+    "animationOptions.byParagraph": "حسب الفقرة",
     "animationOptions.repeat": "التكرار",
     "animationRepeat.once": "(بلا)",
     "animationRepeat.times": "{times}",
@@ -915,6 +918,8 @@ export const ar: EditMessages = {
     "animationStart.onClick": "عند النقر",
     "animationStart.withPrevious": "مع السابق",
     "animationStart.afterPrevious": "بعد السابق",
+    "animationTrigger.trigger": "المشغل",
+    "animationTrigger.none": "بلا",
     "animationClass.entrance": "الدخول",
     "animationClass.emphasis": "التوكيد",
     "animationClass.exit": "الخروج",

@@ -1751,6 +1751,12 @@ export interface Messages extends UIMessages {
 
     // The Animation tab: the gallery of animations, and the Animation Pane, as
     // PowerPoint names them
+    /** As One Object — a shape's text plays with the shape, as one */
+    "animationOptions.asOneObject": string;
+    /** All at Once — each paragraph of a shape's text plays on its own, all together */
+    "animationOptions.allAtOnce": string;
+    /** By Paragraph — a shape's text plays a paragraph at a time */
+    "animationOptions.byParagraph": string;
     /** Repeat — how often an animation plays */
     "animationOptions.repeat": string;
     /** (none) — played the once, not repeated */
@@ -1767,6 +1773,10 @@ export interface Messages extends UIMessages {
     "animationStart.withPrevious": string;
     /** After Previous — as the animation before it ends */
     "animationStart.afterPrevious": string;
+    /** Trigger — the menu of the shapes whose click can play an animation */
+    "animationTrigger.trigger": string;
+    /** None — an animation no shape's click plays: the slide show does as it moves on */
+    "animationTrigger.none": string;
     /** Entrance — animations that bring a shape in */
     "animationClass.entrance": string;
     /** Emphasis — animations that stress a shape shown */
@@ -1799,7 +1809,7 @@ export interface Messages extends UIMessages {
     "animationPane.paragraph": string;
     /** Paragraphs {first}–{last} — paragraphs of a shape's text, which an animation plays on alone */
     "animationPane.paragraphs": string;
-    /** On Click of {shape} — the heading of the animations a click on a shape plays */
+    /** On Click of {shape} — the heading of the animations a click on a shape plays, and the choice of that shape */
     "animationPane.onClickOf": string;
     /** Options for {animation} — the button opening an animation's menu */
     "animationPane.menu": string;

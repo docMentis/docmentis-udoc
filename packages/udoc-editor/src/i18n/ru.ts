@@ -907,6 +907,9 @@ export const ru: EditMessages = {
     "transitionOption.zoomAndRotate": "Увеличение с поворотом",
 
     // The Animation tab: the gallery of animations, and the Animation Pane
+    "animationOptions.asOneObject": "Как один объект",
+    "animationOptions.allAtOnce": "Все одновременно",
+    "animationOptions.byParagraph": "По абзацам",
     "animationOptions.repeat": "Повтор",
     "animationRepeat.once": "(нет)",
     "animationRepeat.times": "{times}",
@@ -915,6 +918,8 @@ export const ru: EditMessages = {
     "animationStart.onClick": "По щелчку",
     "animationStart.withPrevious": "С предыдущим",
     "animationStart.afterPrevious": "После предыдущего",
+    "animationTrigger.trigger": "Триггер",
+    "animationTrigger.none": "Нет",
     "animationClass.entrance": "Вход",
     "animationClass.emphasis": "Выделение",
     "animationClass.exit": "Выход",

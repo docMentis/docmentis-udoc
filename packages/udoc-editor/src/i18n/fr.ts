@@ -908,6 +908,9 @@ export const fr: EditMessages = {
     "transitionOption.zoomAndRotate": "Zoom et rotation",
 
     // The Animation tab: the gallery of animations, and the Animation Pane
+    "animationOptions.asOneObject": "Sous la forme d’un objet",
+    "animationOptions.allAtOnce": "Tout à la fois",
+    "animationOptions.byParagraph": "Par paragraphe",
     "animationOptions.repeat": "Répéter",
     "animationRepeat.once": "(aucune)",
     "animationRepeat.times": "{times}",
@@ -916,6 +919,8 @@ export const fr: EditMessages = {
     "animationStart.onClick": "Au clic",
     "animationStart.withPrevious": "Avec la précédente",
     "animationStart.afterPrevious": "Après la précédente",
+    "animationTrigger.trigger": "Déclencheur",
+    "animationTrigger.none": "Aucun",
     "animationClass.entrance": "Entrée",
     "animationClass.emphasis": "Accentuation",
     "animationClass.exit": "Sortie",

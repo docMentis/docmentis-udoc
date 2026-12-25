@@ -282,8 +282,9 @@ export const EDIT_HANDLERS: EditHandlers = {
                 const picked = at === own && selected ? selected.shapes : [];
                 const triggers = new Set(list.flatMap(({ trigger }) => trigger ?? []));
                 // The slide's shapes are asked for only where they say more: of
-                // a shape selected, the group it is in, and a trigger's name.
-                const shapes = picked.length > 0 || triggers.size > 0 ? slideShapes(session, id) : null;
+                // a shape selected, the group it is in, and for an animation,
+                // those whose click can play it.
+                const shapes = picked.length > 0 || list.length > 0 ? slideShapes(session, id) : null;
                 const shown = [...new Set(picked.flatMap((shape) => shapes?.outermost.get(shape) ?? []))];
                 const parts = shown.length > 0 ? slide.animationParts(shown) : [];
                 animationPresets ??= session.presentation.animationPresets();
@@ -303,6 +304,9 @@ export const EDIT_HANDLERS: EditHandlers = {
                         .map((preset) => `${preset.class}.${preset.key}`),
                     corners,
                     triggers: Object.fromEntries([...triggers].map((shape) => [shape, shapes?.names.get(shape) ?? ""])),
+                    shapes: [...(shapes?.outermost ?? [])]
+                        .filter(([shape, outermost]) => shape === outermost)
+                        .map(([shape]) => ({ id: shape, name: shapes?.names.get(shape) ?? "" })),
                 };
             } catch {
                 return null;

@@ -1,8 +1,7 @@
 # UI Animation
 
 Edit mode's Animation tab and the Animation Pane it opens: how a person sets a
-slide's transition and animates its shapes. **Both are built; animating by
-paragraph, triggers and drawing a motion path are designed.** What the edits do to
+slide's transition and animates its shapes. **Both are built.** What the edits do to
 the deck is the engine's design, Presentation Animation Editing.
 
 ## The Animation tab
@@ -15,7 +14,7 @@ transition and its settings go in a menu.
 | ---------- | --------------------------------------------------------------------------------------------- |
 | Transition | **Transition**, a menu with None first; **Transition Options**, a menu                        |
 | Effect     | **Add Animation**, a gallery of Entrance, Emphasis, Exit and Motion Paths; **Effect Options** |
-| Timing     | **Start** (On Click, With Previous, After Previous); **Duration** and **Delay**, in seconds   |
+| Timing     | **Start** (On Click, With or After Previous, Trigger); **Duration** and **Delay**, in seconds |
 | Pane       | **Animation Pane**, a toggle; **Preview**, Present's own command                              |
 
 - **Transition lists names**, in a fly-out for each of PowerPoint's headings
@@ -47,8 +46,14 @@ transition and its settings go in a menu.
   marks, or else on those of the shapes selected (`actedAnimations`). Animations that
   differ leave a field empty, as the font size field does, and Start says its own name.
 - **Effect Options** lists the ways the preset comes, where those acted on share one,
-  then Repeat. Spin and Grow/Shrink have two things to choose, and a pick of one keeps
-  the other.
+  then how a text plays it, then Repeat. Spin and Grow/Shrink have two things to choose,
+  and a pick of one keeps the other.
+- **A text plays As One Object, All at Once or By Paragraph**, PowerPoint's Sequence, by
+  the paragraphs of the first level. The choice is the whole text's, whichever of its
+  paragraphs is picked. One whose animations were taken apart has none.
+- **Trigger**, a fly-out of Start, names each shape standing on the slide, for its click
+  to play the animations, and None. PowerPoint has it beside the pane's button; here
+  it is with the other answers to what starts one.
 - **Duration is greyed for an animation over as it starts**, as Appear is.
 - **It stays open** over any selection on the deck once picked, as Automation does,
   since animating is selecting one shape after another. No selection opens it.
@@ -66,7 +71,8 @@ A tab of the right panel, listing a slide's animations in the order they play
 - **Picking a row** selects its shape on the slide, and picking a shape marks its
   rows. Ctrl/Cmd and Shift pick several. The picks go once other shapes are selected.
 - **Dragging rows** reorders them within their sequence; a row's menu, the shell's own
-  context menu, holds its three starts and Remove.
+  context menu, holds what Start does and Remove.
+- **A paragraph has a row of its own**, saying which it is.
 - **The list keeps the keyboard**, as a list box: the arrows pick, with Alt they move,
   and Delete removes the animations, never the shapes selected with them.
 - **An animation on a trigger** is under a heading naming the shape that is clicked.
@@ -109,6 +115,6 @@ for a few that name two things alike or say something else, as French's Fall Ove
 1. The tab with Transition, Transition Options and Preview. Built.
 2. Add Animation, Effect Options and Timing; the panel seam, the pane and the marks.
    Built.
-3. By paragraph, motion paths and triggers, in Effect Options and the pane.
+3. By paragraph and triggers, in Effect Options, Start and the pane. Built.
 
-Each step gets a line in the changelog, and the last the guide for editing a deck.
+Later: drawing a motion path, and folding a text's paragraphs into one row of the pane.

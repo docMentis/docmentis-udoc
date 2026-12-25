@@ -43,8 +43,8 @@ the packages here call through — is documented with the engine, not here.
   transition and its options, its shapes' animations on the same band, and
   playing a choice once as it is made; the Animation Pane it opens, the slide's
   animations in the order they play, and the right-panel seam an extension
-  offers it by; the click numbers over the shapes. By paragraph, triggers and
-  motion paths are **designed, not built**.
+  offers it by; the click numbers over the shapes; a text's paragraphs one by one,
+  and a click on a shape as the trigger.
 - [UI Pages and Printing](ui-pages-and-printing.md) — which pages each
   call means: the page calls the plane on screen, `print` and a PDF the print
   plane; the view of a deck or a schedule a print names; the one print setup a

@@ -907,6 +907,9 @@ export const zhCN: EditMessages = {
     "transitionOption.zoomAndRotate": "缩放和旋转",
 
     // The Animation tab: the gallery of animations, and the Animation Pane
+    "animationOptions.asOneObject": "作为一个对象",
+    "animationOptions.allAtOnce": "全部一起",
+    "animationOptions.byParagraph": "按段落",
     "animationOptions.repeat": "重复",
     "animationRepeat.once": "(无)",
     "animationRepeat.times": "{times}",
@@ -915,6 +918,8 @@ export const zhCN: EditMessages = {
     "animationStart.onClick": "单击时",
     "animationStart.withPrevious": "与上一动画同时",
     "animationStart.afterPrevious": "上一动画之后",
+    "animationTrigger.trigger": "触发器",
+    "animationTrigger.none": "无",
     "animationClass.entrance": "进入",
     "animationClass.emphasis": "强调",
     "animationClass.exit": "退出",

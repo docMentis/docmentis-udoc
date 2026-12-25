@@ -4,6 +4,7 @@ import type {
     AnimationCommand,
     AnimationPatch,
     AnimationPreset,
+    AnimationTextBuild,
     SectionStart,
     TableLook,
     TableSelectionEdit,
@@ -12,7 +13,14 @@ import type {
 } from "@docmentis/udoc-wasm";
 import { tableEdit } from "@docmentis/udoc-ui/internal";
 import type { AlignEdge, EditAxis, MenuAction, TextParagraphAlign, ZOrder } from "@docmentis/udoc-ui/internal";
-import { addAnimation, deleteAnimations, patchAnimations, pickAnimationOption } from "./animation.js";
+import {
+    addAnimation,
+    buildAnimationText,
+    deleteAnimations,
+    patchAnimations,
+    pickAnimationOption,
+    setAnimationTrigger,
+} from "./animation.js";
 import { alignCellsAcross, alignCellsDown, turnCellText } from "./cell-format.js";
 import type { CellAcross, CellDown } from "./cell-format.js";
 import type { ClipboardOp } from "./context-menu.js";
@@ -54,8 +62,9 @@ import { patchTransition } from "./transition.js";
  * transition of the slides acted on, played once where `play` says.
  * `addAnimation` is a row of its gallery of animations, on the shapes selected;
  * `pickAnimationOption` an option of the animations acted on, the edits giving
- * it them; `patchAnimations` their start and how often they play, and
- * `deleteAnimations` takes them away.
+ * it them; `buildAnimationText` how a text plays them; `patchAnimations` their
+ * start and how often they play; `setAnimationTrigger` the shape whose click plays
+ * them, or null for none; and `deleteAnimations` takes them away.
  *
  * The first six are the paragraph menus' rows. `indent` carries a *step*, not
  * a measure: an indent is relative per paragraph — a selection spanning two
@@ -101,7 +110,9 @@ export type EditMenuAction =
     | { kind: "patchTransition"; patch: TransitionPatch; play: boolean }
     | { kind: "addAnimation"; preset: AnimationPreset }
     | { kind: "pickAnimationOption"; commands: readonly AnimationCommand[] }
+    | { kind: "buildAnimationText"; build: AnimationTextBuild }
     | { kind: "patchAnimations"; patch: AnimationPatch }
+    | { kind: "setAnimationTrigger"; trigger: string | null }
     | { kind: "deleteAnimations" };
 
 /** `action` as a shell {@link MenuAction}: carried as the extension's own. */
@@ -245,6 +256,12 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             break;
         case "pickAnimationOption":
             void pickAnimationOption(host, action.commands);
+            break;
+        case "buildAnimationText":
+            void buildAnimationText(host, action.build);
+            break;
+        case "setAnimationTrigger":
+            void setAnimationTrigger(host, action.trigger);
             break;
         case "patchAnimations":
             void patchAnimations(host, action.patch);

@@ -266,6 +266,15 @@ export interface ShownAnimations {
     corners: Record<string, Point>;
     /** The names of the shapes whose click plays some, by id. */
     triggers: Record<string, string>;
+    /** The shapes whose click can: those standing on the slide itself, from the
+     *  back. */
+    shapes: NamedShape[];
+}
+
+/** A shape, and what it is called. */
+export interface NamedShape {
+    id: string;
+    name: string;
 }
 
 /**
