@@ -135,6 +135,9 @@ listed once, by package. Its major and minor version are those of the
 - An edit to a Word document's table lays its cells' text out in the room they
   come to have. Some was left broken to the width or height of another piece of
   the cell.
+- A Word document opens where a merged table cell with text beside a picture
+  moves to the next page for a footnote. Opening it, or editing above such a
+  table, added pages without end.
 
 ### udoc-viewer and udoc-editor
 
