@@ -108,6 +108,12 @@ listed once, by package. Its major and minor version are those of the
   goes on at the top of the next page, as in Word. It was aligned there too.
 - A picture wider than its paragraph in a Word document, centred or aligned
   right, starts where the paragraph does, as in Word. It ran off to the left.
+- A header or footer of a Word document that shows the heading of its page shows
+  the one standing there, or its number, as in Word, and follows an edit. Every
+  page showed the heading Word had last saved.
+- A tall header or footer of a Word document moves the text of its own pages
+  alone, as in Word. A letterhead on the first page pushed the text down on every
+  page of its section.
 
 ### udoc-viewer and udoc-editor
 
