@@ -123,6 +123,18 @@ listed once, by package. Its major and minor version are those of the
 - A paragraph's borders and shading in a Word document stand clear of its text on
   both sides and take in a hanging first line, as in Word. They sat against the
   text, and shading showed between the lines of a double border.
+- Paragraphs bordered alike in a Word document share one box, as in Word: only
+  their spacing stands between them, the sides and the shading run through it,
+  and the box stays open over the end of a page. They stood too far apart, and
+  the sides broke off in the gap.
+- A bordered paragraph's last line in a Word document goes on to the next page
+  where its bottom border doesn't fit, as in Word. The border was drawn in the
+  page's margin.
+- Typing on one page of a Word document no longer takes the shading and borders
+  off the paragraphs of the pages after it.
+- An edit to a Word document's table lays its cells' text out in the room they
+  come to have. Some was left broken to the width or height of another piece of
+  the cell.
 
 ### udoc-viewer and udoc-editor
 
