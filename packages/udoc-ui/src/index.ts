@@ -42,6 +42,7 @@ export type {
 } from "./app/print.js";
 export type { RemoteCheckpointResponse } from "./app/remote.js";
 export type {
+    ExtensionPanelTab,
     LeftPanelTab,
     PanelTab,
     PresentationView,

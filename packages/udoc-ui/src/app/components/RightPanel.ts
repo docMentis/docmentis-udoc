@@ -1,8 +1,9 @@
 import { subscribeSelector } from "../../framework/index.js";
 import type { Store } from "../../framework/index.js";
 import type { Action } from "../actions.js";
-import type { UIState, RightPanelTab } from "../state.js";
-import { RIGHT_PANEL_TABS, isLeftPanelTab } from "../state.js";
+import type { ExtensionPanelTab, UIState, RightPanelTab } from "../state.js";
+import { EXTENSION_PANEL_TABS, RIGHT_PANEL_TABS, isExtensionPanelTab, isLeftPanelTab } from "../state.js";
+import type { ExtensionPanel, ExtensionPanelView } from "../../extension.js";
 import { ICON_CLEAR } from "../icons.js";
 import { createCommentsPanel } from "./CommentsPanel.js";
 import { createDataPanel } from "./DataPanel.js";
@@ -15,7 +16,7 @@ import type { RevisionsPanelCallbacks, RevisionsPanelComponent } from "./Revisio
 import { createSearchPanel } from "./SearchPanel.js";
 import type { SearchPanelCallbacks, SearchPanelComponent } from "./SearchPanel.js";
 import { createButton } from "./controls.js";
-import type { I18n, MessageKey } from "../i18n/index.js";
+import type { I18n, Message, MessageKey } from "../i18n/index.js";
 
 const TAB_LABEL: Record<RightPanelTab, MessageKey> = {
     search: "rightPanel.search",
@@ -27,7 +28,7 @@ const TAB_LABEL: Record<RightPanelTab, MessageKey> = {
 
 interface RightPanelSlice {
     open: boolean;
-    activeTab: RightPanelTab | null;
+    activeTab: RightPanelTab | ExtensionPanelTab | null;
     width: number | null;
     panelVisible: boolean;
     allDisabled: boolean;
@@ -42,7 +43,8 @@ interface RightPanelSlice {
  * ({@link createCommentsPanel}); Revisions a word document's tracked changes
  * ({@link createRevisionsPanel}); Data the tags a deck's text holds
  * ({@link createDataPanel}); Details a schedule's selected row
- * ({@link createDetailsPanel}).
+ * ({@link createDetailsPanel}). The extension's own tabs show what
+ * `extensionPanel` gives for them in the state they open in.
  */
 export function createRightPanel(
     i18n: I18n,
@@ -50,6 +52,7 @@ export function createRightPanel(
     search: SearchPanelCallbacks,
     revisions: RevisionsPanelCallbacks,
     data: DataPanelCallbacks,
+    extensionPanel: (tab: ExtensionPanelTab, state: UIState) => ExtensionPanel | undefined,
 ) {
     const el = document.createElement("div");
     el.className = "udoc-right-panel";
@@ -85,7 +88,7 @@ export function createRightPanel(
     let storeRef: Store<UIState, Action> | null = null;
     /** The tab whose content is shown, swapped only when another opens — so a
      *  resize keeps what is being typed in the Comments tab. */
-    let shownTab: RightPanelTab | null = null;
+    let shownTab: RightPanelTab | ExtensionPanelTab | null = null;
     /** The Comments tab's live panel, mounted only while that tab is active. */
     let commentsPanel: CommentsPanelComponent | null = null;
     /** The last New Comment the Comments tab answered, kept across the panels
@@ -99,6 +102,30 @@ export function createRightPanel(
     let dataPanel: DataPanelComponent | null = null;
     /** The Details tab's live panel, mounted only while that tab is active. */
     let detailsPanel: DetailsPanelComponent | null = null;
+    /** What an extension's tab shows, only while that tab is active, and the
+     *  end of its following the state. */
+    let extensionView: { view: ExtensionPanelView; unfollow: () => void } | null = null;
+
+    /** Show the extension's `panel`, following `store`. */
+    function showExtensionPanel(panel: ExtensionPanel, store: Store<UIState, Action>): void {
+        const view = panel.create();
+        content.appendChild(view.el);
+        if (view.actions) tabActions.append(view.actions);
+        view.sync(store.getState());
+        const unfollow = subscribeSelector(
+            store,
+            (state) => state,
+            (state) => view.sync(state),
+        );
+        extensionView = { view, unfollow };
+    }
+
+    /** Take down what the extension's tab shows, if one is open. */
+    function dropExtensionPanel(): void {
+        extensionView?.unfollow();
+        extensionView?.view.destroy();
+        extensionView = null;
+    }
 
     function applyState(slice: RightPanelSlice): void {
         el.style.display = !slice.panelVisible || slice.allDisabled ? "none" : "";
@@ -118,14 +145,25 @@ export function createRightPanel(
         dataPanel = null;
         detailsPanel?.destroy();
         detailsPanel = null;
+        dropExtensionPanel();
         content.innerHTML = "";
         tabActions.replaceChildren();
         if (slice.activeTab) {
             content.setAttribute("data-tab", slice.activeTab);
-            const label = i18n.t(TAB_LABEL[slice.activeTab]);
+            const own = isExtensionPanelTab(slice.activeTab)
+                ? storeRef && extensionPanel(slice.activeTab, storeRef.getState())
+                : null;
+            const label = isExtensionPanelTab(slice.activeTab)
+                ? // An extension's message, which the shell's words speak too.
+                  own
+                    ? i18n.t(own.label as Message)
+                    : ""
+                : i18n.t(TAB_LABEL[slice.activeTab]);
             content.setAttribute("aria-label", label);
             title.textContent = label;
-            if (slice.activeTab === "comments" && storeRef) {
+            if (own && storeRef) {
+                showExtensionPanel(own, storeRef);
+            } else if (slice.activeTab === "comments" && storeRef) {
                 commentsPanel = createCommentsPanel(i18n, comments, newCommentsAnswered);
                 commentsPanel.mount(content, storeRef);
             } else if (slice.activeTab === "search" && storeRef) {
@@ -222,6 +260,7 @@ export function createRightPanel(
         dataPanel = null;
         detailsPanel?.destroy();
         detailsPanel = null;
+        dropExtensionPanel();
         if (unsubRender) unsubRender();
         for (const off of unsubEvents) off();
         storeRef = null;
@@ -257,7 +296,7 @@ export function createRightPanel(
 function selectRightPanel(state: UIState): RightPanelSlice {
     const panel = state.activePanel;
     const isRightTab = panel !== null && !isLeftPanelTab(panel);
-    const allDisabled = RIGHT_PANEL_TABS.every((tab) => state.disabledPanels.has(tab));
+    const allDisabled = [...RIGHT_PANEL_TABS, ...EXTENSION_PANEL_TABS].every((tab) => state.disabledPanels.has(tab));
     return {
         open: isRightTab,
         activeTab: isRightTab ? panel : null,

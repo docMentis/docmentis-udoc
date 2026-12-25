@@ -38,6 +38,7 @@ import type {
     RevisionDisplay,
     SlideMasterSummary,
     TextHyperlink,
+    UDocType,
     Watermark,
 } from "@docmentis/udoc-wasm";
 import { allowsEdit, allowsTableEdit, allowsTextEdit, cssPxPerPt, selectionStart } from "../geometry.js";
@@ -112,7 +113,7 @@ import { PRINT_DPI, paperOf, printImages, printPageOf, printPdf } from "./print.
 import { pageSubsetOf, nextShownPage, previousShownPage, showsPage } from "./page-subset.js";
 import type { ExportOptions, Paper, PaperPage, PrintOptions, PrintPage, PrintSetup } from "./print.js";
 import { createEffects } from "./effects.js";
-import { createReducer } from "./reducer.js";
+import { createReducer, extensionDisabledPanels } from "./reducer.js";
 import { isTextSelection } from "./text-selection.js";
 import {
     LEFT_PANEL_TABS,
@@ -142,7 +143,7 @@ import {
     viewOfPlane,
 } from "./state.js";
 import { arrangementFor, profileFor } from "./profiles.js";
-import type { ModeFor, TabSource } from "./profiles.js";
+import type { ModeFor, PanelSource, TabSource } from "./profiles.js";
 import type {
     AnnotationTool,
     UIState,
@@ -152,6 +153,7 @@ import type {
     PresentationView,
     ProjectLayout,
     RibbonTabStyle,
+    RightPanelTab,
     SheetView,
     SlideShowFill,
     ThemeMode,
@@ -749,7 +751,7 @@ export function mountUIShell(
 
     // The mode the shell opens in: view, or one of the extension's when it says so.
     const startMode = extension?.initialMode ?? VIEW_MODE;
-    const shownPanels: Record<PanelTab, boolean | undefined> = {
+    const shownPanels: Record<LeftPanelTab | RightPanelTab, boolean | undefined> = {
         thumbnail: shellOptions.showThumbnailPanel,
         outline: shellOptions.showOutlinePanel,
         layers: shellOptions.showLayersPanel,
@@ -771,6 +773,10 @@ export function mountUIShell(
     // extension's in the extension's own.
     const tabsOf: TabSource = (docType, mode) =>
         mode === VIEW_MODE ? profileFor(docType).viewTabs : (extension?.tabs(docType, mode) ?? []);
+    // The panels the extension adds to the right one, in its own modes too.
+    const extensionPanels = (docType: UDocType | null, mode: string) =>
+        mode === VIEW_MODE ? [] : (extension?.rightPanels(docType, mode) ?? []);
+    const panelsOf: PanelSource = (docType, mode) => extensionPanels(docType, mode).map((panel) => panel.id);
     // A session may be in view mode whatever it is entitled to, and in one of
     // the extension's as that mode's feature and doc types say; else the mode
     // gives way to the one it names, and at last to view.
@@ -800,7 +806,10 @@ export function mountUIShell(
         revisionDisplay: shellOptions.revisionDisplay ?? initialState.revisionDisplay,
         formulaBarVisible: shellOptions.showFormulaBar ?? initialState.formulaBarVisible,
         showComments: shellOptions.showCommentMarkup ?? initialState.showComments,
-        disabledPanels: hostDisabledPanels,
+        disabledPanels: new Set<PanelTab>([
+            ...hostDisabledPanels,
+            ...extensionDisabledPanels(panelsOf(null, startMode)),
+        ]),
         hostDisabledPanels,
         themeSwitchingDisabled: shellOptions.showThemeButton === false,
         fullscreenButtonVisible: shellOptions.showFullscreenButton ?? initialState.fullscreenButtonVisible,
@@ -829,7 +838,7 @@ export function mountUIShell(
         searchScrollAlignment: shellOptions.searchScrollAlignment ?? initialState.searchScrollAlignment,
     };
 
-    const store = createStore<UIState, Action>(createReducer(tabsOf, modeFor), startState, { batched: true });
+    const store = createStore<UIState, Action>(createReducer(tabsOf, modeFor, panelsOf), startState, { batched: true });
     // The host's starting panel, opened as `openPanel` opens one — not when it,
     // or its side, is hidden — and before the chrome mounts, so it doesn't
     // slide in.
@@ -1784,6 +1793,7 @@ export function mountUIShell(
                 }),
             onSampleData: setSampleData,
         },
+        (tab, state) => extensionPanels(state.docType, state.mode).find((panel) => panel.id === tab),
     );
     rightPanel.mount(rightPanelSlot, store);
     for (const tether of tethers) tether.mount(bodySlot, rightPanelSlot, store);
@@ -5381,6 +5391,7 @@ export function mountUIShell(
         annotationsSelected,
         deleteSelection,
         runMenuAction,
+        openContextMenu: contextMenu.open,
         insertSelectionText,
         followTextLink: (link) => followTextLink(link, store.getState().pageIndex),
         setStandIn: (next) => {

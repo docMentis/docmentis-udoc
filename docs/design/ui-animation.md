@@ -1,9 +1,9 @@
 # UI Animation
 
 Edit mode's Animation tab and the Animation Pane it opens: how a person sets a
-slide's transition and animates its shapes. **The tab is built with its Transition
-group and Preview; the rest is designed.** What the edits do to the deck is the
-engine's design, Presentation Animation Editing.
+slide's transition and animates its shapes. **Both are built; animating by
+paragraph, triggers and drawing a motion path are designed.** What the edits do to
+the deck is the engine's design, Presentation Animation Editing.
 
 ## The Animation tab
 
@@ -38,10 +38,18 @@ transition and its settings go in a menu.
   the thumbnails, or else the current one. The controls show the first one's, its own
   or inherited, kept in edit mode's state (`slideTransition`).
 - **Add Animation needs shapes selected**, and is greyed without. It adds an animation
-  beside those a shape has, as PowerPoint's does.
-- **Effect Options and Timing act on the animations picked in the pane**, or else on
-  those of the shapes selected. Animations that differ leave a field empty, as the font
-  size field does.
+  beside those a shape has, as PowerPoint's does, on a click, the shapes after the first
+  with it, and picks what it added. Its menu is a fly-out per class: what PowerPoint's
+  gallery shows, then every preset under its More Effects headings
+  (`animation-gallery.ts`). A preset of a text, a fill or a line the shapes don't have
+  is greyed.
+- **Effect Options and Timing act on the animations picked**, in the pane or by their
+  marks, or else on those of the shapes selected (`actedAnimations`). Animations that
+  differ leave a field empty, as the font size field does, and Start says its own name.
+- **Effect Options** lists the ways the preset comes, where those acted on share one,
+  then Repeat. Spin and Grow/Shrink have two things to choose, and a pick of one keeps
+  the other.
+- **Duration is greyed for an animation over as it starts**, as Appear is.
 - **It stays open** over any selection on the deck once picked, as Automation does,
   since animating is selecting one shape after another. No selection opens it.
 - **Its controls are greyed** in the Slide Master and Notes Page views: neither shows
@@ -49,36 +57,43 @@ transition and its settings go in a menu.
 
 ## The Animation Pane
 
-A tab of the right panel, listing the current slide's animations in the order they
-play:
+A tab of the right panel, listing a slide's animations in the order they play
+(`components/AnimationPane.ts`):
 
-- **A row** shows the click that starts it (none for with and after), its class by
-  icon and color, its shape's name and its preset's.
+- **A row** shows the click that starts it (0 before the first, none for one with or
+  after another), its class by icon and color, its shape's name over its preset's, and
+  With or After Previous where it starts so.
 - **Picking a row** selects its shape on the slide, and picking a shape marks its
-  rows. Ctrl/Cmd and Shift pick several.
-- **Dragging rows** reorders them; Delete removes them; a row's menu holds its three
-  starts and Remove.
+  rows. Ctrl/Cmd and Shift pick several. The picks go once other shapes are selected.
+- **Dragging rows** reorders them within their sequence; a row's menu, the shell's own
+  context menu, holds its three starts and Remove.
+- **The list keeps the keyboard**, as a list box: the arrows pick, with Alt they move,
+  and Delete removes the animations, never the shapes selected with them.
 - **An animation on a trigger** is under a heading naming the shape that is clicked.
+  That click is the first of its sequence, whatever the first animation starts on.
 - **A custom animation** says Custom. A slide whose animations the engine can't edit
   shows its rows greyed, with Remove All.
-- It reads the list again at each open, edit and slide shown, as Preview's own
-  gate (`currentSlidePlays`) is read.
 
-While the tab or the pane is open, each animated shape carries the number of its
-click at its top-left corner, in an overlay (`udoc:animation-marks`). Pressing one
-picks its animations.
+**The slide in hand** is that of the shapes selected while it is in view, else the
+current one, so the tab, the pane and the marks agree where several slides show. Its
+animations are read in one request (`slideAnimations`), at each edit, selection and
+slide shown while the tab or the pane is open, and kept in edit mode's state.
 
-**The seam.** The right panel's tabs are the shell's own, a fixed union, and the
-viewer has no use for this one. So `UIExtension` gains `rightPanels(docType, mode)`:
-each an id, a label and a factory given the host, returning the element with its
-`sync` and `destroy`. The shell shows, sizes and closes it as it does its own, and
-the extension's command toggles it.
+While either is open, each animated shape carries the numbers of its clicks at its
+top-left corner, a bolt for those on a trigger, in an overlay
+(`udoc:animation-marks`). Pressing one picks its animations.
+
+**The seam.** The right panel's tabs are the shell's own, and the viewer has no use for
+this one. So an extension of the shell offers its own with `rightPanels(docType, mode)`:
+each an id, a label and `create()`, which builds what it shows, with its `sync` and
+`destroy`. The shell shows, sizes and closes it as it does its own, closing it in a mode
+or for a document that doesn't offer it, and the extension's command toggles it.
 
 ## Preview as you choose
 
 Choosing a transition, an animation or its options plays it once where the slide shows,
 through the preview's canvas, and it alone rather than the whole slide
-(`PREVIEW_TRANSITION`), leaving the view as it is. A press or a key stops it, as it
+(`PREVIEW_TRANSITION`, `PREVIEW_ANIMATIONS`), leaving the view as it is. A press or a key stops it, as it
 stops Preview. With the system's reduced motion on, it plays only when Preview is
 pressed.
 
@@ -93,6 +108,7 @@ for a few that name two things alike or say something else, as French's Fall Ove
 
 1. The tab with Transition, Transition Options and Preview. Built.
 2. Add Animation, Effect Options and Timing; the panel seam, the pane and the marks.
+   Built.
 3. By paragraph, motion paths and triggers, in Effect Options and the pane.
 
 Each step gets a line in the changelog, and the last the guide for editing a deck.

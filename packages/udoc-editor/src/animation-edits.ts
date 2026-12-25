@@ -1,0 +1,182 @@
+// What the Animation tab, the Animation Pane and the marks on the slide make of
+// a slide's animations: which of them they act on, what those agree on, the
+// clicks they play at, and the edits written. Apart from the controls.
+import type { UDocCommand } from "@docmentis/udoc-ui";
+import type {
+    Animation,
+    AnimationCommand,
+    AnimationId,
+    AnimationPreset,
+    AnimationRepeats,
+    UDocOutcome,
+    UDocSelection,
+} from "@docmentis/udoc-wasm";
+import type { AnimationOption } from "./animation-gallery.js";
+import type { ShownAnimations, SlideShapes } from "./worker/protocol.js";
+
+/** The shortest and longest an animation takes, in milliseconds. */
+export const ANIMATION_DURATION_RANGE = { min: 10, max: 59_000 } as const;
+
+/** The least and most time an animation waits, in milliseconds. */
+export const ANIMATION_DELAY_RANGE = { min: 0, max: 59_000 } as const;
+
+/** How often an animation can be made to play, as PowerPoint offers it. */
+export const ANIMATION_REPEATS: readonly AnimationRepeats[] = [
+    ...[1, 2, 3, 4, 5, 10].map((times) => ({ times })),
+    "untilNextClick",
+    "untilSlideEnds",
+];
+
+/** Write `command` in the animations of the slide `slide`, in one undo step. */
+export function editAnimation(slide: string, command: AnimationCommand): UDocCommand {
+    return { presentation: { editAnimation: { slide, command } } };
+}
+
+/** The animations an edit said it made, none where it made none. */
+export function animationsMade(outcome: UDocOutcome | undefined): readonly AnimationId[] {
+    if (!outcome || !("presentation" in outcome)) return [];
+    const edited = outcome.presentation;
+    if (!("animationEdited" in edited)) return [];
+    const made = edited.animationEdited.outcome;
+    return "animationsInserted" in made ? made.animationsInserted.ids : [];
+}
+
+/** The shapes of a slide `selection` is of — those picked, or the one whose text
+ *  or cells are — or null for a selection of anything else. */
+export function selectedSlideShapes(selection: UDocSelection | null): SlideShapes | null {
+    if (!selection || !("presentation" in selection)) return null;
+    const on = selection.presentation;
+    if (on === "none" || !("shapes" in on) || !("slide" in on.shapes.container)) return null;
+    const { container, selection: within } = on.shapes;
+    const shapes =
+        "shapes" in within ? within.shapes : ["shapeText" in within ? within.shapeText[0] : within.shapeTable[0]];
+    return shapes.length > 0 ? { slide: container.slide, shapes: [...shapes] } : null;
+}
+
+/** The shapes `animations` play on, each once. */
+export function shapesOf(animations: readonly Animation[]): string[] {
+    return [...new Set(animations.flatMap(({ target }) => target?.shape ?? []))];
+}
+
+/** The animations the controls act on: those `picked`, or else all those of the
+ *  shapes selected. None of a slide whose animations aren't edited one by one. */
+export function actedAnimations(shown: ShownAnimations | null, picked: readonly AnimationId[]): readonly Animation[] {
+    if (!shown?.editable) return [];
+    const picks = shown.list.filter(({ id }) => picked.includes(id));
+    if (picks.length > 0) return picks;
+    return shown.list.filter(({ target }) => target && shown.selected.includes(target.shape));
+}
+
+const sameShapes = (a: readonly string[], b: readonly string[]): boolean =>
+    a.length === b.length && a.every((shape) => b.includes(shape));
+
+/** The picks that stand once `next` is read after `before`: all of them, but
+ *  none once other shapes than theirs are selected, or another slide shows. */
+export function picksKept(
+    picked: readonly AnimationId[],
+    before: ShownAnimations | null,
+    next: ShownAnimations | null,
+): readonly AnimationId[] {
+    if (picked.length === 0) return picked;
+    if (!next || (before && before.slide !== next.slide)) return [];
+    if (!before || sameShapes(before.selected, next.selected)) return picked;
+    const theirs = shapesOf(next.list.filter(({ id }) => picked.includes(id)));
+    return sameShapes(theirs, next.selected) ? picked : [];
+}
+
+/** What `read` says of each of `animations`, where they all agree, else
+ *  undefined. */
+export function agreed<T>(animations: readonly Animation[], read: (animation: Animation) => T): T | undefined {
+    const [first, ...rest] = animations;
+    if (!first) return undefined;
+    const value = read(first);
+    const said = JSON.stringify(value);
+    return rest.every((other) => JSON.stringify(read(other)) === said) ? value : undefined;
+}
+
+/** Whether `animation` takes any time, so that it can take another: Appear is
+ *  over as it starts. One that nothing ends can be given an end. */
+export function takesTime({ duration }: Animation): boolean {
+    return duration === undefined || duration >= ANIMATION_DURATION_RANGE.min;
+}
+
+/** The click each animation plays at, counted in its own sequence: the slide's, 0
+ *  for one before the first, or that of the shape whose click plays it, whose
+ *  first plays at 1 whatever it starts on. */
+export function clickNumbers(list: readonly Animation[]): ReadonlyMap<AnimationId, number> {
+    const clicks = new Map<string | undefined, number>();
+    return new Map(
+        list.map(({ id, trigger, start }) => {
+            const before = clicks.get(trigger);
+            const starts = start === "onClick" || (trigger !== undefined && before === undefined);
+            const click = (before ?? 0) + (starts ? 1 : 0);
+            clicks.set(trigger, click);
+            return [id, click];
+        }),
+    );
+}
+
+/** A mark at the corner of a shape: the click its animations play at, or null for
+ *  those a shape's click plays. */
+export interface AnimationMark {
+    readonly click: number | null;
+    readonly ids: readonly AnimationId[];
+}
+
+/** The marks of each shape animated, in the order its animations play. */
+export function animationMarks(list: readonly Animation[]): ReadonlyMap<string, readonly AnimationMark[]> {
+    const clicks = clickNumbers(list);
+    const marks = new Map<string, Map<number | null, AnimationId[]>>();
+    for (const { id, trigger, target } of list) {
+        if (!target) continue;
+        const click = trigger === undefined ? clicks.get(id)! : null;
+        const own = marks.get(target.shape) ?? new Map<number | null, AnimationId[]>();
+        marks.set(target.shape, own);
+        own.set(click, [...(own.get(click) ?? []), id]);
+    }
+    return new Map([...marks].map(([shape, own]) => [shape, [...own].map(([click, ids]) => ({ click, ids }))]));
+}
+
+/** The animations of `list` in the sequence `id` is in. */
+export function sequenceOf(list: readonly Animation[], id: AnimationId): readonly Animation[] {
+    const found = list.find((animation) => animation.id === id);
+    return found ? list.filter(({ trigger }) => trigger === found.trigger) : [];
+}
+
+/**
+ * The edit that moves `ids` as one before the animation `before` of their
+ * sequence, or past its last for null — or null where that leaves the order as it
+ * is. Those of `ids` in another sequence than the first stay where they are.
+ */
+export function reorderCommand(
+    list: readonly Animation[],
+    ids: readonly AnimationId[],
+    before: AnimationId | null,
+): AnimationCommand | null {
+    const first = list.find(({ id }) => ids.includes(id));
+    if (!first) return null;
+    const sequence = sequenceOf(list, first.id).map(({ id }) => id);
+    const moved = sequence.filter((id) => ids.includes(id));
+    const drop = before === null ? sequence.length : sequence.indexOf(before);
+    if (drop < 0) return null;
+    // Where it lands among those that stay.
+    const to = sequence.slice(0, drop).filter((id) => !moved.includes(id)).length;
+    const rest = sequence.filter((id) => !moved.includes(id));
+    const after = [...rest.slice(0, to), ...moved, ...rest.slice(to)];
+    return after.every((id, index) => id === sequence[index]) ? null : { reorderAnimations: { ids: moved, to } };
+}
+
+/** The edits that give each of `animations`, all of one preset, its option
+ *  `option`: one, but where a preset has two things to choose and they differ in
+ *  the other, which each keeps. */
+export function optionCommands(animations: readonly Animation[], option: AnimationOption): AnimationCommand[] {
+    const sets = new Map<string, { ids: AnimationId[]; preset: AnimationPreset }>();
+    for (const { id, preset } of animations) {
+        if (!preset) continue;
+        const variant = option.pick(preset.variant);
+        const set = sets.get(variant) ?? { ids: [], preset: { class: preset.class, key: preset.key, variant } };
+        set.ids.push(id);
+        sets.set(variant, set);
+    }
+    return [...sets.values()].map((set) => ({ setAnimationPreset: set }));
+}

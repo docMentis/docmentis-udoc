@@ -40,11 +40,11 @@ the packages here call through — is documented with the engine, not here.
   grid of their hours of work, the resources' histogram, the network diagram, the
   calendar, and the View tab's Baseline.
 - [UI Animation](ui-animation.md) — edit mode's Animation tab: a slide's
-  transition, its options and its preview, which are built; and, **designed, not
-  built**, its shapes' animations on the same band; the Animation Pane it opens,
-  the slide's animations in the order they play, and the right-panel seam
-  `UIExtension` gains for it; the click numbers over the shapes; and playing a
-  choice once as it is made.
+  transition and its options, its shapes' animations on the same band, and
+  playing a choice once as it is made; the Animation Pane it opens, the slide's
+  animations in the order they play, and the right-panel seam an extension
+  offers it by; the click numbers over the shapes. By paragraph, triggers and
+  motion paths are **designed, not built**.
 - [UI Pages and Printing](ui-pages-and-printing.md) — which pages each
   call means: the page calls the plane on screen, `print` and a PDF the print
   plane; the view of a deck or a schedule a print names; the one print setup a

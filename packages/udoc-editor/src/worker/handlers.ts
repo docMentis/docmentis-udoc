@@ -11,16 +11,25 @@ import {
 } from "@docmentis/udoc-ui/worker";
 import type { ThemePalette } from "@docmentis/udoc-ui/internal";
 import type {
+    AnimationPresetInfo,
     StagedImage,
     PaintColor,
     PaintFill,
     PreviewImage as EnginePreviewImage,
     Rect,
     ResolvedGridFill,
+    ShapeNode,
     Transition,
     WasmSession,
 } from "@docmentis/udoc-wasm";
-import type { EditRequest, EquationReading, PreviewImage, ReplacedMatches, ShownFill } from "./protocol.js";
+import type {
+    EditRequest,
+    EquationReading,
+    PreviewImage,
+    ReplacedMatches,
+    ShownAnimations,
+    ShownFill,
+} from "./protocol.js";
 
 /** A preview as it crosses to the main thread: its PNG moved out of the engine's
  *  image, which is freed, into a buffer of its own to transfer. */
@@ -30,6 +39,58 @@ function takePreview(image: EnginePreviewImage): PreviewImage {
     image.free();
     return { png, width, height, bleed };
 }
+
+/** What `node` is, whichever kind it is of. */
+function shapeOf(node: ShapeNode) {
+    if ("shape" in node) return node.shape;
+    if ("group" in node) return node.group;
+    if ("picture" in node) return node.picture;
+    if ("connector" in node) return node.connector;
+    return node.graphicFrame;
+}
+
+/** The shapes standing on the slide `slide` itself, each with the ids of all it
+ *  holds, its own among them, and what each of them is called. */
+function slideShapes(session: WasmSession, slide: string) {
+    const root = session.presentation.model.shapeTree({ slide }).dump()?.root;
+    const names = new Map<string, string>();
+    const held = (node: ShapeNode): string[] => {
+        const { id, nonVisual } = shapeOf(node);
+        names.set(id, nonVisual.name);
+        return [id, ...("group" in node ? node.group.children.flatMap(held) : [])];
+    };
+    const outermost = new Map<string, string>();
+    for (const node of root && "group" in root ? root.group.children : []) {
+        const { id } = shapeOf(node);
+        for (const inside of held(node)) outermost.set(inside, id);
+    }
+    return { names, outermost };
+}
+
+/** The top-left corner of the box around shape `id` as the deck's slide at
+ *  `index` lays it out, turned or not. */
+function shapeCorner(session: WasmSession, index: number, id: string): { x: number; y: number } | null {
+    try {
+        const placed = session.presentation.layout.plane(0).page(index).nodePlacement(id);
+        if (!placed) return null;
+        const [{ x0, y0, x1, y1 }, t] = placed;
+        const corners = [
+            [x0, y0],
+            [x1, y0],
+            [x1, y1],
+            [x0, y1],
+        ] as const;
+        return {
+            x: Math.min(...corners.map(([x, y]) => t.scaleX * x + t.skewX * y + t.translateX)),
+            y: Math.min(...corners.map(([x, y]) => t.skewY * x + t.scaleY * y + t.translateY)),
+        };
+    } catch {
+        return null;
+    }
+}
+
+/** The engine's animation presets, the same for every deck. */
+let animationPresets: AnimationPresetInfo[] | null = null;
 
 /** A handler for each of edit mode's requests, by type. */
 type EditHandlers = { readonly [T in EditRequest["type"]]: WorkerHandler<Extract<EditRequest, { type: T }>> };
@@ -201,6 +262,48 @@ export const EDIT_HANDLERS: EditHandlers = {
                 const id = session?.presentation.model.root.slideIds()[request.index];
                 if (!session || !id) return null;
                 return session.presentation.model.slide(id).transition() ?? null;
+            } catch {
+                return null;
+            }
+        },
+    },
+    slideAnimations: {
+        // A pure read, lenient as `slideId` is.
+        handle({ index, visible, selected }, { session }): ShownAnimations | null {
+            try {
+                if (!session) return null;
+                const slides = session.presentation.model.root.slideIds();
+                const own = selected ? slides.indexOf(selected.slide) : -1;
+                const at = own >= 0 && visible.includes(own) ? own : index;
+                const id = slides[at];
+                if (!id) return null;
+                const slide = session.presentation.model.slide(id);
+                const { list, editable } = slide.animations();
+                const picked = at === own && selected ? selected.shapes : [];
+                const triggers = new Set(list.flatMap(({ trigger }) => trigger ?? []));
+                // The slide's shapes are asked for only where they say more: of
+                // a shape selected, the group it is in, and a trigger's name.
+                const shapes = picked.length > 0 || triggers.size > 0 ? slideShapes(session, id) : null;
+                const shown = [...new Set(picked.flatMap((shape) => shapes?.outermost.get(shape) ?? []))];
+                const parts = shown.length > 0 ? slide.animationParts(shown) : [];
+                animationPresets ??= session.presentation.animationPresets();
+                const corners: ShownAnimations["corners"] = {};
+                for (const shape of new Set(list.flatMap(({ target }) => target?.shape ?? []))) {
+                    const corner = shapeCorner(session, at, shape);
+                    if (corner) corners[shape] = corner;
+                }
+                return {
+                    slide: id,
+                    index: at,
+                    list,
+                    editable,
+                    selected: shown,
+                    unplayable: animationPresets
+                        .filter(({ part }) => !parts.includes(part))
+                        .map((preset) => `${preset.class}.${preset.key}`),
+                    corners,
+                    triggers: Object.fromEntries([...triggers].map((shape) => [shape, shapes?.names.get(shape) ?? ""])),
+                };
             } catch {
                 return null;
             }

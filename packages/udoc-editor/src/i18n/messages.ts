@@ -198,6 +198,18 @@ export interface Messages extends UIMessages {
     "command.transition": string;
     /** Transition Options */
     "command.transitionOptions": string;
+    /** Add Animation — the button that opens the gallery of animations */
+    "command.addAnimation": string;
+    /** Effect Options — the options of the animations acted on */
+    "command.animationOptions": string;
+    /** Start — what the animations acted on start on */
+    "command.animationStart": string;
+    /** Duration — how long an animation takes */
+    "command.animationDuration": string;
+    /** Delay — how long an animation waits before it plays */
+    "command.animationDelay": string;
+    /** Animation Pane — the panel listing a slide's animations */
+    "command.animationPane": string;
     /** Crop */
     "command.cropPage": string;
     /** Image Size */
@@ -1736,6 +1748,465 @@ export interface Messages extends UIMessages {
     "transitionOption.particlesOut": string;
     /** Zoom and Rotate */
     "transitionOption.zoomAndRotate": string;
+
+    // The Animation tab: the gallery of animations, and the Animation Pane, as
+    // PowerPoint names them
+    /** Repeat — how often an animation plays */
+    "animationOptions.repeat": string;
+    /** (none) — played the once, not repeated */
+    "animationRepeat.once": string;
+    /** {times} — played this many times over */
+    "animationRepeat.times": string;
+    /** Until Next Click */
+    "animationRepeat.untilNextClick": string;
+    /** Until End of Slide */
+    "animationRepeat.untilSlideEnds": string;
+    /** On Click */
+    "animationStart.onClick": string;
+    /** With Previous — at once with the animation before it */
+    "animationStart.withPrevious": string;
+    /** After Previous — as the animation before it ends */
+    "animationStart.afterPrevious": string;
+    /** Entrance — animations that bring a shape in */
+    "animationClass.entrance": string;
+    /** Emphasis — animations that stress a shape shown */
+    "animationClass.emphasis": string;
+    /** Exit — animations that take a shape out */
+    "animationClass.exit": string;
+    /** Motion Paths — animations that move a shape */
+    "animationClass.path": string;
+    /** Basic */
+    "animationSection.basic": string;
+    /** Subtle */
+    "animationSection.subtle": string;
+    /** Moderate */
+    "animationSection.moderate": string;
+    /** Exciting */
+    "animationSection.exciting": string;
+    /** Lines & Curves */
+    "animationSection.linesAndCurves": string;
+    /** Special */
+    "animationSection.special": string;
+    /** This slide has no animations. Select a shape and choose Add Animation. — the pane over a slide that plays none */
+    "animationPane.none": string;
+    /** These animations can't be edited one by one, only removed all together. — over a list that can only be removed whole */
+    "animationPane.notEditable": string;
+    /** Custom — an animation that is no preset */
+    "animationPane.custom": string;
+    /** No shape — an animation that plays on no shape */
+    "animationPane.noShape": string;
+    /** Paragraph {number} — a paragraph of a shape's text, which an animation plays on alone */
+    "animationPane.paragraph": string;
+    /** Paragraphs {first}–{last} — paragraphs of a shape's text, which an animation plays on alone */
+    "animationPane.paragraphs": string;
+    /** On Click of {shape} — the heading of the animations a click on a shape plays */
+    "animationPane.onClickOf": string;
+    /** Options for {animation} — the button opening an animation's menu */
+    "animationPane.menu": string;
+    /** Remove — take the animations picked away */
+    "animationPane.remove": string;
+    /** Remove All — take every animation of the slide away */
+    "animationPane.removeAll": string;
+    /** Appear */
+    "animation.appear": string;
+    /** Disappear */
+    "animation.disappear": string;
+    /** Fly In */
+    "animation.flyIn": string;
+    /** Fly Out */
+    "animation.flyOut": string;
+    /** Blinds */
+    "animation.blinds": string;
+    /** Box */
+    "animation.box": string;
+    /** Checkerboard */
+    "animation.checkerboard": string;
+    /** Crawl In */
+    "animation.crawlIn": string;
+    /** Crawl Out */
+    "animation.crawlOut": string;
+    /** Dissolve In */
+    "animation.dissolveIn": string;
+    /** Dissolve Out */
+    "animation.dissolveOut": string;
+    /** Fade */
+    "animation.fade": string;
+    /** Flash Once */
+    "animation.flashOnce": string;
+    /** Peek In */
+    "animation.peekIn": string;
+    /** Peek Out */
+    "animation.peekOut": string;
+    /** Spiral In */
+    "animation.spiralIn": string;
+    /** Spiral Out */
+    "animation.spiralOut": string;
+    /** Split */
+    "animation.split": string;
+    /** Stretch */
+    "animation.stretch": string;
+    /** Collapse */
+    "animation.collapse": string;
+    /** Strips */
+    "animation.strips": string;
+    /** Basic Swivel */
+    "animation.basicSwivel": string;
+    /** Wheel */
+    "animation.wheel": string;
+    /** Wipe */
+    "animation.wipe": string;
+    /** Boomerang */
+    "animation.boomerang": string;
+    /** Bounce */
+    "animation.bounce": string;
+    /** Color Typewriter */
+    "animation.colorTypewriter": string;
+    /** Credits */
+    "animation.credits": string;
+    /** Ease In */
+    "animation.easeIn": string;
+    /** Ease Out */
+    "animation.easeOut": string;
+    /** Float */
+    "animation.float": string;
+    /** Grow & Turn */
+    "animation.growAndTurn": string;
+    /** Shrink & Turn */
+    "animation.shrinkAndTurn": string;
+    /** Light Speed */
+    "animation.lightSpeed": string;
+    /** Pinwheel */
+    "animation.pinwheel": string;
+    /** Rise Up */
+    "animation.riseUp": string;
+    /** Sink Down */
+    "animation.sinkDown": string;
+    /** Drop */
+    "animation.drop": string;
+    /** Thread */
+    "animation.thread": string;
+    /** Unfold */
+    "animation.unfold": string;
+    /** Whip */
+    "animation.whip": string;
+    /** Center Revolve */
+    "animation.centerRevolve": string;
+    /** Swivel */
+    "animation.swivel": string;
+    /** Sling */
+    "animation.sling": string;
+    /** Spinner */
+    "animation.spinner": string;
+    /** Compress */
+    "animation.compress": string;
+    /** Stretchy */
+    "animation.stretchy": string;
+    /** Magnify */
+    "animation.magnify": string;
+    /** Curve Up */
+    "animation.curveUp": string;
+    /** Curve Down */
+    "animation.curveDown": string;
+    /** Glide */
+    "animation.glide": string;
+    /** Expand */
+    "animation.expand": string;
+    /** Contract */
+    "animation.contract": string;
+    /** Flip */
+    "animation.flip": string;
+    /** Fold */
+    "animation.fold": string;
+    /** Float In */
+    "animation.floatIn": string;
+    /** Float Out */
+    "animation.floatOut": string;
+    /** Basic Zoom */
+    "animation.basicZoom": string;
+    /** Fill Color */
+    "animation.fillColor": string;
+    /** Change Font */
+    "animation.changeFont": string;
+    /** Font Color */
+    "animation.fontColor": string;
+    /** Change Font Size */
+    "animation.changeFontSize": string;
+    /** Change Font Style */
+    "animation.changeFontStyle": string;
+    /** Grow/Shrink */
+    "animation.growShrink": string;
+    /** Line Color */
+    "animation.lineColor": string;
+    /** Spin */
+    "animation.spin": string;
+    /** Transparency */
+    "animation.transparency": string;
+    /** Bold Flash */
+    "animation.boldFlash": string;
+    /** Blast */
+    "animation.blast": string;
+    /** Bold Reveal */
+    "animation.boldReveal": string;
+    /** Brush Color */
+    "animation.brushColor": string;
+    /** Underline */
+    "animation.underline": string;
+    /** Object Color */
+    "animation.objectColor": string;
+    /** Color Wave */
+    "animation.colorWave": string;
+    /** Complementary Color */
+    "animation.complementaryColor": string;
+    /** Complementary Color 2 */
+    "animation.complementaryColor2": string;
+    /** Contrasting Color */
+    "animation.contrastingColor": string;
+    /** Darken */
+    "animation.darken": string;
+    /** Desaturate */
+    "animation.desaturate": string;
+    /** Pulse */
+    "animation.pulse": string;
+    /** Color Pulse */
+    "animation.colorPulse": string;
+    /** Grow With Color */
+    "animation.growWithColor": string;
+    /** Lighten */
+    "animation.lighten": string;
+    /** Style Emphasis */
+    "animation.styleEmphasis": string;
+    /** Teeter */
+    "animation.teeter": string;
+    /** Vertical Highlight */
+    "animation.verticalHighlight": string;
+    /** Shimmer */
+    "animation.shimmer": string;
+    /** Lines */
+    "animation.lines": string;
+    /** Arcs */
+    "animation.arcs": string;
+    /** Turns */
+    "animation.turns": string;
+    /** Right Triangle */
+    "animation.rightTriangle": string;
+    /** Hexagon */
+    "animation.hexagon": string;
+    /** 5 Point Star */
+    "animation.star5": string;
+    /** Crescent Moon */
+    "animation.crescentMoon": string;
+    /** Square */
+    "animation.square": string;
+    /** Trapezoid */
+    "animation.trapezoid": string;
+    /** Heart */
+    "animation.heart": string;
+    /** Octagon */
+    "animation.octagon": string;
+    /** 6 Point Star */
+    "animation.star6": string;
+    /** Football */
+    "animation.football": string;
+    /** Equal Triangle */
+    "animation.equalTriangle": string;
+    /** Parallelogram */
+    "animation.parallelogram": string;
+    /** Pentagon */
+    "animation.pentagon": string;
+    /** 4 Point Star */
+    "animation.star4": string;
+    /** 8 Point Star */
+    "animation.star8": string;
+    /** Teardrop */
+    "animation.teardrop": string;
+    /** Pointy Star */
+    "animation.pointyStar": string;
+    /** Curved Square */
+    "animation.curvedSquare": string;
+    /** Curved X */
+    "animation.curvedX": string;
+    /** Vertical Figure 8 */
+    "animation.verticalFigure8": string;
+    /** Curvy Star */
+    "animation.curvyStar": string;
+    /** Loop de Loop */
+    "animation.loopDeLoop": string;
+    /** Buzz Saw */
+    "animation.buzzSaw": string;
+    /** Horizontal Figure 8 */
+    "animation.horizontalFigure8": string;
+    /** Peanut */
+    "animation.peanut": string;
+    /** Figure 8 Four */
+    "animation.figure8Four": string;
+    /** Neutron */
+    "animation.neutron": string;
+    /** Swoosh */
+    "animation.swoosh": string;
+    /** Bean */
+    "animation.bean": string;
+    /** Inverted Triangle */
+    "animation.invertedTriangle": string;
+    /** Inverted Square */
+    "animation.invertedSquare": string;
+    /** Zigzag */
+    "animation.zigzag": string;
+    /** S Curve 1 */
+    "animation.sCurve1": string;
+    /** S Curve 2 */
+    "animation.sCurve2": string;
+    /** Sine Wave */
+    "animation.sineWave": string;
+    /** Bounce Left */
+    "animation.bounceLeft": string;
+    /** Bounce Right */
+    "animation.bounceRight": string;
+    /** Heartbeat */
+    "animation.heartbeat": string;
+    /** Spiral Left */
+    "animation.spiralLeft": string;
+    /** Spiral Right */
+    "animation.spiralRight": string;
+    /** Curvy Left */
+    "animation.curvyLeft": string;
+    /** Curvy Right */
+    "animation.curvyRight": string;
+    /** Diagonal Down Right */
+    "animation.diagonalDownRight": string;
+    /** Diagonal Up Right */
+    "animation.diagonalUpRight": string;
+    /** Funnel */
+    "animation.funnel": string;
+    /** Spring */
+    "animation.spring": string;
+    /** Stairs Down */
+    "animation.stairsDown": string;
+    /** Decaying Wave */
+    "animation.decayingWave": string;
+    /** Circle */
+    "animation.circle": string;
+    /** Circle */
+    "animation.circlePath": string;
+    /** Diamond */
+    "animation.diamond": string;
+    /** Diamond */
+    "animation.diamondPath": string;
+    /** Plus */
+    "animation.plus": string;
+    /** Plus */
+    "animation.plusPath": string;
+    /** Random Bars */
+    "animation.randomBars": string;
+    /** Wedge */
+    "animation.wedge": string;
+    /** Zoom */
+    "animation.zoom": string;
+    /** Wave */
+    "animation.wave": string;
+    /** Wave */
+    "animation.wavePath": string;
+    /** Up */
+    "animationOption.up": string;
+    /** Down */
+    "animationOption.down": string;
+    /** To Bottom */
+    "animationOption.toBottom": string;
+    /** To Left */
+    "animationOption.toLeft": string;
+    /** To Right */
+    "animationOption.toRight": string;
+    /** To Top */
+    "animationOption.toTop": string;
+    /** To Bottom-Left */
+    "animationOption.toBottomLeft": string;
+    /** To Bottom-Right */
+    "animationOption.toBottomRight": string;
+    /** To Top-Left */
+    "animationOption.toTopLeft": string;
+    /** To Top-Right */
+    "animationOption.toTopRight": string;
+    /** Across */
+    "animationOption.across": string;
+    /** Left Down */
+    "animationOption.leftDown": string;
+    /** Left Up */
+    "animationOption.leftUp": string;
+    /** Right Down */
+    "animationOption.rightDown": string;
+    /** Right Up */
+    "animationOption.rightUp": string;
+    /** 1 Spoke */
+    "animationOption.spokes1": string;
+    /** 2 Spokes */
+    "animationOption.spokes2": string;
+    /** 3 Spokes */
+    "animationOption.spokes3": string;
+    /** 4 Spokes */
+    "animationOption.spokes4": string;
+    /** 8 Spokes */
+    "animationOption.spokes8": string;
+    /** Float Up */
+    "animationOption.floatUp": string;
+    /** Float Down */
+    "animationOption.floatDown": string;
+    /** In */
+    "animationOption.inward": string;
+    /** Out */
+    "animationOption.outward": string;
+    /** In */
+    "animationOption.zoomIn": string;
+    /** Out */
+    "animationOption.zoomOut": string;
+    /** In Slightly */
+    "animationOption.zoomInSlightly": string;
+    /** Out Slightly */
+    "animationOption.zoomOutSlightly": string;
+    /** In From Screen Center */
+    "animationOption.zoomInFromCenter": string;
+    /** Out From Screen Bottom */
+    "animationOption.zoomOutFromBottom": string;
+    /** Out To Screen Center */
+    "animationOption.zoomOutToCenter": string;
+    /** In To Screen Bottom */
+    "animationOption.zoomInToBottom": string;
+    /** Object Center */
+    "animationOption.objectCenter": string;
+    /** Slide Center */
+    "animationOption.slideCenter": string;
+    /** Tiny (25%) */
+    "animationOption.tiny": string;
+    /** Smaller (50%) */
+    "animationOption.smaller": string;
+    /** Larger (150%) */
+    "animationOption.larger": string;
+    /** Huge (400%) */
+    "animationOption.huge": string;
+    /** Both */
+    "animationOption.both": string;
+    /** Quarter Spin (90°) */
+    "animationOption.quarterSpin": string;
+    /** Half Spin (180°) */
+    "animationOption.halfSpin": string;
+    /** Full Spin (360°) */
+    "animationOption.fullSpin": string;
+    /** Two Spins (720°) */
+    "animationOption.twoSpins": string;
+    /** 25% */
+    "animationOption.percent25": string;
+    /** 50% */
+    "animationOption.percent50": string;
+    /** 75% */
+    "animationOption.percent75": string;
+    /** 100% */
+    "animationOption.percent100": string;
+    /** Turn Down */
+    "animationOption.turnDown": string;
+    /** Turn Down Right */
+    "animationOption.turnDownRight": string;
+    /** Turn Up */
+    "animationOption.turnUp": string;
+    /** Turn Up Right */
+    "animationOption.turnUpRight": string;
 }
 
 /** The strings edit mode adds, and udoc-ui's it words its own way — the

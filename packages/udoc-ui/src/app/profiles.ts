@@ -19,6 +19,7 @@ import type {
     CommandId,
     UIState,
     LayoutMode,
+    ExtensionPanelTab,
     LeftPanelTab,
     PanelTab,
     RightPanelTab,
@@ -538,6 +539,10 @@ export type TabSource = (docType: UDocType | null, mode: string) => readonly Too
  *  view mode always, an extension's as its feature and doc types say — else
  *  the mode `mode` gives way to. */
 export type ModeFor = (mode: string, features: readonly Feature[], docType: UDocType | null) => string;
+
+/** The right panel's tabs an extension adds for a document of `docType`, none
+ *  open where null, in the mode `mode`. */
+export type PanelSource = (docType: UDocType | null, mode: string) => readonly ExtensionPanelTab[];
 
 /** `tabs` less the tabs whose feature a session entitled to `features` lacks. */
 export function tabsFor(

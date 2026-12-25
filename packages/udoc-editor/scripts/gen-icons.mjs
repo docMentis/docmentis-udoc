@@ -117,11 +117,21 @@ const ICONS = {
     // A deck's Animation tab
     ICON_TRANSITION: "transition_slide",
     ICON_TRANSITION_OPTIONS: "tune",
-    ICON_TRANSITION_EFFECT: "open_with",
-    ICON_TRANSITION_DURATION: "timer",
+    ICON_EFFECT_OPTIONS: "open_with",
+    ICON_DURATION: "timer",
     ICON_ADVANCE_ON_CLICK: "mouse",
     ICON_ADVANCE_AFTER: "schedule",
     ICON_APPLY_TO_ALL_SLIDES: "library_add_check",
+    ICON_ADD_ANIMATION: "star_shine",
+    ICON_ANIMATION_START: "play_circle",
+    ICON_ANIMATION_DELAY: "hourglass_empty",
+    ICON_ANIMATION_REPEAT: "repeat",
+    ICON_ANIMATION_PANE: "format_list_numbered",
+    ICON_ANIMATION_ENTRANCE: "login",
+    ICON_ANIMATION_EMPHASIS: "star",
+    ICON_ANIMATION_EXIT: "logout",
+    ICON_ANIMATION_PATH: "route",
+    ICON_ANIMATION_TRIGGER: "bolt",
 
     // A deck's Automation tab
     ICON_TEMPLATE: "post_add",

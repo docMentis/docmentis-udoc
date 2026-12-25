@@ -91,6 +91,10 @@ import type { Paragraph } from "./paragraph.js";
 import { editTabs } from "./tabs.js";
 import { createEditTools } from "./tools.js";
 import type { EditTools } from "./tools.js";
+import { animationCommands, animationPanel } from "./animation.js";
+import { mountAnimationMarks } from "./animation-marks.js";
+import { mountSlideAnimations } from "./slide-animations.js";
+import type { SlideAnimations } from "./slide-animations.js";
 import { transitionCommands } from "./transition.js";
 
 /** Edit mode: the shell's extension, and the calls `UDocEditor` makes of it once mounted. */
@@ -338,6 +342,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
     let automationGenerate: AutomationGenerate | null = null;
     let bindingPlaces: BindingPlaces | null = null;
     let slideBindings: SlideBindings | null = null;
+    let slideAnimations: SlideAnimations | null = null;
     let bindingPlacePopover: BindingPlacePopover | null = null;
     // A row binding place's popover, or an option's or otherwise's of a choice
     // of rows, from its binding bar: bound otherwise as rows, and unbound but
@@ -703,6 +708,11 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             showModeSwitch: options.showModeSwitch ?? allowedModes.length > 1,
         },
         tabs: editTabs,
+        // The Animation Pane, a deck's.
+        rightPanels: (docType, mode) =>
+            docType === "presentation" && editsDocument(mode)
+                ? [animationPanel(mountedTools, () => slideAnimations)]
+                : [],
         commands: {
             ...formatCommands(mountedTools),
             ...arrangeCommands(() => tools?.arrange ?? null),
@@ -715,6 +725,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             changeLayout: changeLayoutCommand(() => void slideLayouts?.changeLayout()),
             slideBackground: slideBackgroundCommand(() => void slideBackground?.open()),
             ...transitionCommands(mountedTools),
+            ...animationCommands(mountedTools),
             ...insertCommands(() => {
                 if (host) pickImage(host);
             }),
@@ -814,12 +825,17 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             automationGenerate = mountGenerate(mounted, i18n, options, wrapper);
             bindingPlacePopover = createBindingPlacePopover(i18n);
             bindingPlacePopover.mount(mounted.root);
+            slideAnimations = mountSlideAnimations(mounted);
+            const unmountAnimationMarks = mountAnimationMarks(mounted, i18n, slideAnimations);
             slideBindings = mountSlideBindings(mounted, i18n);
             bindingPlaces = mountBindingPlaces(mounted, i18n, openBindingPlace, {
                 ranges: () => slideBindings?.ranges() ?? [],
                 open: openSlideBindingPlace,
             });
             return () => {
+                unmountAnimationMarks();
+                slideAnimations?.destroy();
+                slideAnimations = null;
                 slideBindings?.destroy();
                 slideBindings = null;
                 bindingPlaces?.destroy();

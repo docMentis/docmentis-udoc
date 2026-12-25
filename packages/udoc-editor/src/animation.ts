@@ -1,0 +1,390 @@
+// The Animation tab's animation controls: Add Animation, the gallery of them, on
+// the shapes selected; and Effect Options, Start, Duration and Delay, on the
+// animations picked in the Animation Pane or by their marks on the slide, or else
+// on all those of the shapes selected. Then the pane itself, and its toggle.
+import type {
+    Animation,
+    AnimationCommand,
+    AnimationId,
+    AnimationPatch,
+    AnimationPreset,
+    AnimationStart,
+} from "@docmentis/udoc-wasm";
+import { allowsEdit, ICON_DELETE } from "@docmentis/udoc-ui/internal";
+import type {
+    CommandContext,
+    CommandDef,
+    ExtensionPanel,
+    MenuItem,
+    Message,
+    RibbonControl,
+    RibbonControlEnv,
+    UIState,
+} from "@docmentis/udoc-ui/internal";
+import {
+    actedAnimations,
+    agreed,
+    ANIMATION_DELAY_RANGE,
+    ANIMATION_DURATION_RANGE,
+    ANIMATION_REPEATS,
+    animationsMade,
+    editAnimation,
+    optionCommands,
+    reorderCommand,
+    takesTime,
+} from "./animation-edits.js";
+import { ANIMATION_GALLERY, optionsOf } from "./animation-gallery.js";
+import type { GalleryPreset } from "./animation-gallery.js";
+import { ANIMATION_CLASS_ICONS, createAnimationPane } from "./components/AnimationPane.js";
+import { createSecondsField } from "./components/SecondsField.js";
+import type { EditHost } from "./edit-client.js";
+import type { MessageKey } from "./i18n/index.js";
+import {
+    ICON_ADD_ANIMATION,
+    ICON_ANIMATION_DELAY,
+    ICON_ANIMATION_PANE,
+    ICON_ANIMATION_REPEAT,
+    ICON_ANIMATION_START,
+    ICON_DURATION,
+    ICON_EFFECT_OPTIONS,
+} from "./icons.js";
+import { editAction } from "./menu-action.js";
+import type { SlideAnimations } from "./slide-animations.js";
+import { whenSlides } from "./slide-commands.js";
+import { editState, editStateOf, updateEditState } from "./state.js";
+import type { EditState } from "./state.js";
+import type { EditTools } from "./tools.js";
+
+const STARTS: readonly AnimationStart[] = ["onClick", "withPrevious", "afterPrevious"];
+
+/** The animations the controls act on in `state`. */
+function acted(state: EditState): readonly Animation[] {
+    return actedAnimations(state.slideAnimations, state.pickedAnimations);
+}
+
+/** Run `commands` on the slide in hand, each a committing edit of its own, and
+ *  say the animations they made. */
+async function edit(host: EditHost, commands: readonly AnimationCommand[]): Promise<readonly AnimationId[]> {
+    const shown = editState(host.store.getState()).slideAnimations;
+    if (!shown) return [];
+    const made: AnimationId[] = [];
+    for (const command of commands) {
+        await host.commit(async () => {
+            const layout = await host.client.execute(editAnimation(shown.slide, command));
+            made.push(...animationsMade(layout.outcome));
+            return layout;
+        });
+    }
+    return made;
+}
+
+/** Play the animations `ids` of the slide in hand once, where it is the one shown.
+ *  Played unasked, so not to a reader who asked for less motion: Preview is there
+ *  to press. */
+function play(host: EditHost, ids: readonly AnimationId[]): void {
+    const state = host.store.getState();
+    const still = globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still || ids.length === 0 || editState(state).slideAnimations?.index !== state.pageIndex) return;
+    host.store.dispatch({ type: "PREVIEW_ANIMATIONS", animations: ids });
+}
+
+/** Animate the shapes selected with `preset`, beside the animations they have:
+ *  the first of them on a click, the others with it. They are picked, and played
+ *  once. */
+export async function addAnimation(host: EditHost, preset: AnimationPreset): Promise<void> {
+    const shapes = editState(host.store.getState()).slideAnimations?.selected ?? [];
+    if (shapes.length === 0) return;
+    const made = await edit(host, [{ createAnimations: { shapes: [...shapes], preset, start: "onClick" } }]);
+    if (made.length === 0) return;
+    updateEditState(host.store, { pickedAnimations: made });
+    play(host, made);
+}
+
+/** Run `commands`, which give the animations acted on an option, and play them
+ *  once. */
+export async function pickAnimationOption(host: EditHost, commands: readonly AnimationCommand[]): Promise<void> {
+    await edit(host, commands);
+    play(
+        host,
+        commands.flatMap((command) => ("setAnimationPreset" in command ? command.setAnimationPreset.ids : [])),
+    );
+}
+
+/** Write `patch` in the animations acted on. */
+export async function patchAnimations(host: EditHost, patch: AnimationPatch): Promise<void> {
+    const ids = acted(editState(host.store.getState())).map(({ id }) => id);
+    if (ids.length > 0) await edit(host, [{ patchAnimations: { ids, patch } }]);
+}
+
+/** Take away the animations acted on, or all the slide's where they aren't edited
+ *  one by one. */
+export async function deleteAnimations(host: EditHost): Promise<void> {
+    const state = editState(host.store.getState());
+    const gone = state.slideAnimations?.editable === false ? state.slideAnimations.list : acted(state);
+    if (gone.length > 0) await edit(host, [{ deleteAnimations: { ids: gone.map(({ id }) => id) } }]);
+}
+
+/** Whether there are animations to act on, over a deck's slides. */
+function whenActed(c: CommandContext): boolean {
+    return whenSlides(c) && acted(editStateOf(c)).length > 0;
+}
+
+/** Whether shapes are selected that can be animated. */
+function whenAnimatable(c: CommandContext): boolean {
+    const shown = editStateOf(c).slideAnimations;
+    return (
+        whenSlides(c) &&
+        shown !== null &&
+        shown.editable &&
+        shown.selected.length > 0 &&
+        allowsEdit(c.selection, "animation.createAnimations")
+    );
+}
+
+/** A row of the gallery adding `preset`: live for shapes that can play it. */
+function presetRow(preset: GalleryPreset, separatorBefore = false): MenuItem<MessageKey> {
+    const name = `${preset.class}.${preset.key}`;
+    return {
+        action: editAction({ kind: "addAnimation", preset: { class: preset.class, key: preset.key } }),
+        label: preset.label,
+        enabledWhen: (c) => whenAnimatable(c) && !editStateOf(c).slideAnimations?.unplayable.includes(name),
+        separatorBefore,
+    };
+}
+
+/** The Add Animation menu: a fly-out per class, of the animations PowerPoint's
+ *  gallery shows, then every one of the class under its headings. */
+const ADD_ANIMATION_MENU: readonly MenuItem<MessageKey>[] = ANIMATION_GALLERY.map((section) => ({
+    submenu: [
+        ...section.first.map((preset) => presetRow(preset)),
+        ...section.groups.map((group, index) => ({
+            submenu: group.presets.map((preset) => presetRow(preset)),
+            label: group.label,
+            enabledWhen: whenAnimatable,
+            separatorBefore: index === 0,
+        })),
+    ],
+    label: section.label,
+    icon: ANIMATION_CLASS_ICONS[section.class],
+    enabledWhen: whenAnimatable,
+}));
+
+/** The Effect Options menu, for the animations acted on in `state`: the ways their
+ *  preset comes, where they share one and it has some, and how often they
+ *  play. */
+function animationOptionsMenu(state: UIState): MenuItem<MessageKey>[] {
+    const animations = acted(editState(state));
+    const shared = agreed(animations, ({ preset }) => (preset ? { class: preset.class, key: preset.key } : null));
+    const groups = shared ? optionsOf(shared) : [];
+    return [
+        ...groups.flatMap((options, group) =>
+            options.map((option, index) => ({
+                action: editAction({ kind: "pickAnimationOption", commands: optionCommands(animations, option) }),
+                label: option.label,
+                enabledWhen: whenActed,
+                activeWhen: () => animations.every(({ preset }) => option.is(preset?.variant)),
+                separatorBefore: group > 0 && index === 0,
+            })),
+        ),
+        {
+            submenu: ANIMATION_REPEATS.map((repeats, index) => ({
+                action: editAction({ kind: "patchAnimations", patch: { repeats } }),
+                label: repeatLabel(repeats),
+                enabledWhen: whenActed,
+                activeWhen: () =>
+                    JSON.stringify(agreed(animations, (animation) => animation.repeats)) === JSON.stringify(repeats),
+                separatorBefore:
+                    index > 0 && typeof repeats === "string" && typeof ANIMATION_REPEATS[index - 1] !== "string",
+            })),
+            label: "animationOptions.repeat",
+            icon: ICON_ANIMATION_REPEAT,
+            enabledWhen: whenActed,
+            separatorBefore: groups.length > 0,
+        },
+    ];
+}
+
+/** What playing `repeats` often is called. */
+function repeatLabel(repeats: Animation["repeats"]): Message<MessageKey> {
+    if (typeof repeats === "string") return `animationRepeat.${repeats}`;
+    return repeats.times === 1 ? "animationRepeat.once" : ["animationRepeat.times", { times: repeats.times }];
+}
+
+/** The rows of what an animation starts on, the one of those acted on marked:
+ *  the Start menu's, and the pane's menu's. */
+const START_ROWS: readonly MenuItem<MessageKey>[] = STARTS.map((start) => ({
+    action: editAction({ kind: "patchAnimations", patch: { start } }),
+    label: `animationStart.${start}`,
+    enabledWhen: whenActed,
+    activeWhen: (c) => agreed(acted(editStateOf(c)), (animation) => animation.start) === start,
+}));
+
+/** The menu of a row of the pane: what its animation starts on, and Remove. */
+const ANIMATION_MENU: readonly MenuItem<MessageKey>[] = [
+    ...START_ROWS,
+    {
+        action: editAction({ kind: "deleteAnimations" }),
+        label: "animationPane.remove",
+        icon: ICON_DELETE,
+        enabledWhen: whenActed,
+        separatorBefore: true,
+    },
+];
+
+/** Which time of an animation a field sets. */
+interface TimeField {
+    readonly id: "animationDuration" | "animationDelay";
+    readonly icon: string;
+    readonly range: { readonly min: number; readonly max: number };
+    /** What `animation` says, null for none. */
+    read(animation: Animation): number | null;
+    patch(milliseconds: number): AnimationPatch;
+}
+
+const DURATION: TimeField = {
+    id: "animationDuration",
+    icon: ICON_DURATION,
+    range: ANIMATION_DURATION_RANGE,
+    read: (animation) => (takesTime(animation) ? (animation.duration ?? null) : null),
+    patch: (duration) => ({ duration }),
+};
+
+const DELAY: TimeField = {
+    id: "animationDelay",
+    icon: ICON_ANIMATION_DELAY,
+    range: ANIMATION_DELAY_RANGE,
+    read: (animation) => animation.delay,
+    patch: (delay) => ({ delay }),
+};
+
+/** A field of the ribbon holding a time of the animations acted on, empty where
+ *  they differ. What is typed is written on Enter, or once it is left, and Escape
+ *  drops it. */
+function timeControl(env: RibbonControlEnv, tools: EditTools, time: TimeField): RibbonControl {
+    const el = document.createElement("div");
+    el.className = "udoc-animation-time";
+    el.title = env.label;
+    const icon = document.createElement("span");
+    icon.className = "udoc-animation-time__icon";
+    icon.innerHTML = time.icon;
+    const label = document.createElement("span");
+    label.textContent = env.label;
+    const field = createSecondsField(env.label, tools.i18n.locale, time.range);
+    const { input } = field;
+    input.dataset.command = time.id;
+    el.append(icon, label, field.el);
+    input.addEventListener("focus", () => input.select());
+    input.addEventListener("change", () => {
+        const milliseconds = field.read();
+        if (milliseconds !== null) void patchAnimations(tools.host, time.patch(milliseconds));
+    });
+    input.addEventListener("keydown", (e) => {
+        // A key pressed here is its own: an arrow steps the number, not the
+        // ribbon's focus or the slide.
+        if (e.key !== "Tab") e.stopPropagation();
+        if (e.key === "Escape") field.revert();
+        if (e.key === "Enter" || e.key === "Escape") input.blur();
+    });
+    return {
+        el,
+        sync(state) {
+            field.show(agreed(acted(editState(state)), (animation) => time.read(animation)) ?? null);
+            el.classList.toggle("udoc-animation-time--disabled", input.disabled);
+        },
+    };
+}
+
+/** The Animation tab's animation commands. */
+export function animationCommands(
+    tools: () => EditTools,
+): Record<
+    "addAnimation" | "animationOptions" | "animationStart" | "animationDuration" | "animationDelay" | "animationPane",
+    CommandDef<MessageKey>
+> {
+    return {
+        addAnimation: {
+            id: "addAnimation",
+            label: "command.addAnimation",
+            icon: ICON_ADD_ANIMATION,
+            group: "animation",
+            run: { kind: "menu", menu: ADD_ANIMATION_MENU },
+            enabledWhen: whenAnimatable,
+        },
+        animationOptions: {
+            id: "animationOptions",
+            label: "command.animationOptions",
+            icon: ICON_EFFECT_OPTIONS,
+            group: "animation",
+            run: { kind: "menu", menu: animationOptionsMenu },
+            enabledWhen: whenActed,
+        },
+        // What they start on, on its face where they agree.
+        animationStart: {
+            id: "animationStart",
+            label: "command.animationStart",
+            icon: ICON_ANIMATION_START,
+            group: "animationTiming",
+            run: {
+                kind: "menu",
+                menu: START_ROWS,
+                current: (state) => {
+                    const start = agreed(acted(editState(state)), (animation) => animation.start);
+                    return {
+                        icon: ICON_ANIMATION_START,
+                        label: start ? `animationStart.${start}` : "command.animationStart",
+                    };
+                },
+            },
+            enabledWhen: whenActed,
+        },
+        animationDuration: {
+            id: "animationDuration",
+            label: "command.animationDuration",
+            icon: ICON_DURATION,
+            group: "animationTiming",
+            run: { kind: "control", create: (env) => timeControl(env, tools(), DURATION) },
+            enabledWhen: (c) => whenActed(c) && acted(editStateOf(c)).every(takesTime),
+        },
+        animationDelay: {
+            id: "animationDelay",
+            label: "command.animationDelay",
+            icon: ICON_ANIMATION_DELAY,
+            group: "animationTiming",
+            run: { kind: "control", create: (env) => timeControl(env, tools(), DELAY) },
+            enabledWhen: whenActed,
+        },
+        animationPane: {
+            id: "animationPane",
+            label: "command.animationPane",
+            icon: ICON_ANIMATION_PANE,
+            group: "animationPane",
+            run: {
+                kind: "toggle",
+                pressed: (state) => state.activePanel === "animation",
+                press: (store) => store.dispatch({ type: "TOGGLE_PANEL", panel: "animation" }),
+            },
+            enabledWhen: whenSlides,
+        },
+    };
+}
+
+/** The Animation Pane, a tab of the right panel. */
+export function animationPanel(tools: () => EditTools, animations: () => SlideAnimations | null): ExtensionPanel {
+    return {
+        id: "animation",
+        label: "command.animationPane",
+        create() {
+            const { host, i18n } = tools();
+            return createAnimationPane(i18n, {
+                pick: (ids) => animations()?.pick(ids),
+                remove: () => void deleteAnimations(host),
+                reorder(ids, before) {
+                    const list = editState(host.store.getState()).slideAnimations?.list ?? [];
+                    const command = reorderCommand(list, ids, before);
+                    if (command) void edit(host, [command]);
+                },
+                openMenu: (x, y) => host.openContextMenu(x, y, ANIMATION_MENU),
+            });
+        },
+    };
+}

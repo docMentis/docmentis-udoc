@@ -8,7 +8,7 @@ import type { CommandDef, MenuAction, MenuItem, PaintChannel } from "./app/comma
 import type { Messages } from "./app/i18n/index.js";
 import type { OverlayOptions, OverlaySource } from "./app/components/OverlayManager.js";
 import type { GuideBand } from "./app/components/GuideBands.js";
-import type { ShapeKind, ToolbarTab, UIState } from "./app/state.js";
+import type { ExtensionPanelTab, ShapeKind, ToolbarTab, UIState } from "./app/state.js";
 import type { ShapePoint } from "./app/shapes.js";
 import type { KeepOutRect, SelectionChrome } from "./app/components/SelectionLayer.js";
 import type { CanvasGesture, CanvasGestureHost } from "./app/components/Canvas.js";
@@ -39,6 +39,29 @@ export interface ExtensionMode {
 }
 
 /**
+ * A tab of an extension's own in the right side panel, which the shell shows,
+ * sizes and closes as it does its own.
+ */
+export interface ExtensionPanel {
+    /** Its tab, `UIState.activePanel` while it is open. */
+    readonly id: ExtensionPanelTab;
+    /** The panel's title while it shows: a key of the extension's messages. */
+    readonly label: string;
+    /** Build what it shows, each time it opens: once the extension is mounted. */
+    create(): ExtensionPanelView;
+}
+
+/** What an {@link ExtensionPanel} shows, while it is open. */
+export interface ExtensionPanelView {
+    readonly el: HTMLElement;
+    /** The buttons beside the panel's title, if it has any. */
+    readonly actions?: HTMLElement;
+    /** Show `state`: once built, and as it changes. */
+    sync(state: UIState): void;
+    destroy(): void;
+}
+
+/**
  * An extension of the shell: the shell mounts it once its own chrome is built,
  * and asks it wherever the extension may decide in the shell's place.
  */
@@ -64,6 +87,12 @@ export interface UIExtension {
      * or the extension's {@link commands}.
      */
     tabs(docType: UDocType | null, mode: string): readonly ToolbarTab<string>[];
+    /**
+     * The tabs the extension adds to the right panel for a document of
+     * `docType` in its mode `mode` — opened by a command of its own, with
+     * `TOGGLE_PANEL`. None with no document open.
+     */
+    rightPanels(docType: UDocType | null, mode: string): readonly ExtensionPanel[];
     /** The commands its tabs name beyond the shell's catalog, by id. */
     readonly commands: Readonly<Record<string, CommandDef<string>>>;
     /** A key pressed in the shell: the extension acts on its own keys, and
@@ -216,6 +245,9 @@ export interface UIShellHost {
     /** Run a menu row's intent as the shell's own menus do — for a menu an
      *  extension's control builds, as a split button's. */
     runMenuAction(action: MenuAction): void;
+    /** Open the shell's context menu with `rows` at a point of the window, in
+     *  CSS px — for a list of the extension's own whose rows have one. */
+    openContextMenu(x: number, y: number, rows: readonly MenuItem<string>[]): void;
     /** Type `text` at the text caret, as the keyboard does — in a workbook,
      *  into the cell being typed into, or beginning an entry in the selected
      *  one. */

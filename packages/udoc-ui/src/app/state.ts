@@ -162,8 +162,11 @@ export type LeftPanelTab = "thumbnail" | "outline" | "layers" | "attachments";
 /** Tabs that live in the right side panel. `data` lists the tags a deck's
  *  text holds — `{{customer.name}}` — for the automation that fills it. */
 export type RightPanelTab = "search" | "comments" | "revisions" | "data" | "details";
+/** The editor's own tabs of the right side panel: `animation`, the Animation
+ *  Pane, which lists the animations of a deck's slide while it is edited. */
+export type ExtensionPanelTab = "animation";
 /** A side panel's tab, left or right. */
-export type PanelTab = LeftPanelTab | RightPanelTab;
+export type PanelTab = LeftPanelTab | RightPanelTab | ExtensionPanelTab;
 
 // -----------------------------------------------------------------------------
 // Cells
@@ -438,13 +441,21 @@ export const LEFT_PANEL_TABS: readonly LeftPanelTab[] = ["thumbnail", "outline",
 /** Canonical order of the right panel's tabs. */
 export const RIGHT_PANEL_TABS: readonly RightPanelTab[] = ["search", "comments", "revisions", "data", "details"];
 
+/** The right panel's tabs an extension of the shell may offer, after its own. */
+export const EXTENSION_PANEL_TABS: readonly ExtensionPanelTab[] = ["animation"];
+
+const EXTENSION_TABS_SET: ReadonlySet<PanelTab> = new Set(EXTENSION_PANEL_TABS);
+export function isExtensionPanelTab(tab: PanelTab): tab is ExtensionPanelTab {
+    return EXTENSION_TABS_SET.has(tab);
+}
+
 const LEFT_TABS_SET: ReadonlySet<PanelTab> = new Set(LEFT_PANEL_TABS);
 export function isLeftPanelTab(tab: PanelTab): tab is LeftPanelTab {
     return LEFT_TABS_SET.has(tab);
 }
 
 /** Whether `panel` can be opened: neither it nor its side is hidden, by the
- *  host or for the open doc type. */
+ *  host, or for the open doc type and the mode. */
 export function panelOpenable(state: UIState, panel: PanelTab): boolean {
     const sideVisible = isLeftPanelTab(panel) ? state.leftPanelVisible : state.rightPanelVisible;
     return sideVisible && !state.disabledPanels.has(panel);
@@ -1151,7 +1162,8 @@ export interface UIState {
      * pressed again plays it again.
      */
     slidePreviewSeq: number;
-    /** What the latest preview plays: the whole slide, or its transition alone. */
+    /** What the latest preview plays: the whole slide, its transition alone, or
+     *  some of its animations. */
     slidePreviewPlay: SlideShowPreview;
     /**
      * Whether a slide preview plays — from a Preview until it has played, or
@@ -1291,7 +1303,8 @@ export interface UIState {
     /** Whether the right panel area is available. */
     rightPanelVisible: boolean;
     /** Panel tabs that are disabled (hidden from the UI): the open doc type's
-     *  (`profileDisabledPanels`) and the host's ({@link hostDisabledPanels}). */
+     *  (`profileDisabledPanels`), those the extension doesn't offer it in the
+     *  mode, and the host's ({@link hostDisabledPanels}). */
     disabledPanels: ReadonlySet<PanelTab>;
     /** Panel tabs the host hid (its `show*Panel` options) — the share of
      *  {@link disabledPanels} that opening a document keeps. */

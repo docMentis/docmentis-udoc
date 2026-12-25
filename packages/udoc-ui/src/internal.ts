@@ -10,6 +10,8 @@ export type { UIShell, UIShellOptions } from "./app/shell.js";
 export type {
     DocumentStandIn,
     ExtensionMode,
+    ExtensionPanel,
+    ExtensionPanelView,
     PageSpacing,
     RevisionAction,
     UIExtension,

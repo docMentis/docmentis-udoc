@@ -1,6 +1,7 @@
 // Edit mode's own state, kept in the shell's store as `UIState.extension`, so it
 // changes and is read as the rest of the state is.
 import type {
+    AnimationId,
     FontFamilySummary,
     PaintLine,
     ParagraphStyleSummary,
@@ -25,6 +26,7 @@ import { ALL_MODES } from "./mode.js";
 import type { EditorMode } from "./mode.js";
 import { EMPTY_SELECTION_RULER } from "./ruler-edits.js";
 import type { SelectionRuler } from "./ruler-edits.js";
+import type { ShownAnimations } from "./worker/protocol.js";
 
 export interface EditState {
     /**
@@ -149,6 +151,22 @@ export interface EditState {
     slideTransition: Transition | null;
 
     /**
+     * The animations of the slide the Animation tab and the Animation Pane act
+     * on, and what of the shapes selected there can be animated. Null while
+     * neither is open, over a deck's other views, and for any other doc type.
+     * Re-read as the slide, the selection and the document change.
+     */
+    slideAnimations: ShownAnimations | null;
+
+    /**
+     * The animations picked, in the Animation Pane or by their marks on the
+     * slide: what the Animation tab acts on, ahead of all those of the shapes
+     * selected. Empty with none, and once other shapes are selected. One
+     * deleted since is no longer in {@link slideAnimations}.
+     */
+    pickedAnimations: readonly AnimationId[];
+
+    /**
      * Crop mode on an image's page — the page cropped, the aspect its box
      * keeps, and whether the page shows a crop already, which Reset takes
      * away — or null outside it. The box itself is the crop overlay's.
@@ -197,6 +215,8 @@ export const INITIAL_EDIT_STATE: EditState = {
     bodySelection: null,
     pageTakesMarkup: false,
     slideTransition: null,
+    slideAnimations: null,
+    pickedAnimations: [],
     cropping: null,
     allowedModes: ALL_MODES,
     showModeSwitch: true,

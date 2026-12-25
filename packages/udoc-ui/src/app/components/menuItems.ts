@@ -65,12 +65,14 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
     const closeSub = (): void => {
         if (!openSub) return;
         openSub.panel.classList.remove("udoc-submenu--open", "udoc-submenu--left");
-        for (const placed of ["top", "left", "right", "max-height", "overflow-y"]) {
+        for (const placed of ["position", "top", "left", "right", "max-height", "overflow-y"]) {
             openSub.panel.style.removeProperty(placed);
         }
         openSub.row.setAttribute("aria-expanded", "false");
         openSub = null;
     };
+    // A panel that scrolls slides its rows out from under the fly-out of one.
+    panel.onscroll = closeSub;
     // The icon column is the menu's, not the row's: kept on every row where any
     // row has a glyph, so a row without one lines its label up with the rest,
     // and left out where none has — a list of values — so the labels sit flush.
@@ -128,6 +130,19 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
                 const root = sub.closest(".udoc-ui-root");
                 if (!root) return;
                 const bounds = root.getBoundingClientRect();
+                // A fly-out of a panel that scrolls would be cut off at its edge,
+                // so it is fixed over the page where it would have hung.
+                const hung = panel.style.overflowY === "auto" ? sub.getBoundingClientRect() : null;
+                if (hung) {
+                    sub.style.position = "fixed";
+                    sub.style.left = "0px";
+                    sub.style.top = "0px";
+                    // From the viewport's corner, or that of a host's element
+                    // that holds what is fixed in it, as a transformed one does.
+                    const corner = sub.getBoundingClientRect();
+                    sub.style.left = `${hung.left - corner.left}px`;
+                    sub.style.top = `${hung.top - corner.top}px`;
+                }
                 // The toolbar draws over every other slot's menus, so one
                 // hanging from another slot rises no higher than its foot.
                 const toolbar = root.querySelector(".udoc-toolbar-slot");
@@ -144,7 +159,13 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
                 }
                 const box = sub.getBoundingClientRect();
                 const past = box.right - (bounds.right - 8);
-                if (past > 0) {
+                if (past > 0 && hung) {
+                    // On the panel's other side, or with no room there either,
+                    // over it by as much as it needs.
+                    const across = panel.getBoundingClientRect().left - box.width;
+                    const left = across >= bounds.left + 8 ? across : box.left - past;
+                    sub.style.left = `${Number.parseFloat(sub.style.left) + left - box.left}px`;
+                } else if (past > 0) {
                     sub.classList.add("udoc-submenu--left");
                     // With no room on that side either — a phone — it lies over
                     // the menu, from the side that covers less of it.

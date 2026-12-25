@@ -264,6 +264,12 @@ listed once, by package. Its major and minor version are those of the
   long it takes, and whether the show moves on at a click, after a time or
   both. It goes to the slides picked in the thumbnails or the current one, or to
   all of them, and plays once as it's picked.
+- The Animation tab animates a slide's shapes, too, with every entrance, emphasis,
+  exit and motion path PowerPoint offers. It sets an animation's direction and other
+  options, how often it repeats, what it starts on, how long it takes and its delay.
+- An Animation Pane, beside the slide, lists its animations in the order they play, to
+  pick, reorder and remove. While it or the tab is open, each animated shape shows the
+  clicks its animations play at.
 
 #### Changed
 

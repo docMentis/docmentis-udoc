@@ -1,8 +1,18 @@
 // The menu rows edit mode adds carry an intent of its own, which the shell hands
 // back to edit mode (`UIExtension.menuAction`).
-import type { SectionStart, TableLook, TableSelectionEdit, TextBreakKind, TransitionPatch } from "@docmentis/udoc-wasm";
+import type {
+    AnimationCommand,
+    AnimationPatch,
+    AnimationPreset,
+    SectionStart,
+    TableLook,
+    TableSelectionEdit,
+    TextBreakKind,
+    TransitionPatch,
+} from "@docmentis/udoc-wasm";
 import { tableEdit } from "@docmentis/udoc-ui/internal";
 import type { AlignEdge, EditAxis, MenuAction, TextParagraphAlign, ZOrder } from "@docmentis/udoc-ui/internal";
+import { addAnimation, deleteAnimations, patchAnimations, pickAnimationOption } from "./animation.js";
 import { alignCellsAcross, alignCellsDown, turnCellText } from "./cell-format.js";
 import type { CellAcross, CellDown } from "./cell-format.js";
 import type { ClipboardOp } from "./context-menu.js";
@@ -42,6 +52,10 @@ import { patchTransition } from "./transition.js";
  * `insertSectionBreak` a word document's Breaks menu's. `patchTransition` is the
  * Animation tab's Transition and Transition Options menus' rows: a patch of the
  * transition of the slides acted on, played once where `play` says.
+ * `addAnimation` is a row of its gallery of animations, on the shapes selected;
+ * `pickAnimationOption` an option of the animations acted on, the edits giving
+ * it them; `patchAnimations` their start and how often they play, and
+ * `deleteAnimations` takes them away.
  *
  * The first six are the paragraph menus' rows. `indent` carries a *step*, not
  * a measure: an indent is relative per paragraph — a selection spanning two
@@ -84,7 +98,11 @@ export type EditMenuAction =
     | { kind: "settleRevisions"; accept: boolean; scope: RevisionScope }
     | { kind: "insertBreak"; breakKind: TextBreakKind }
     | { kind: "insertSectionBreak"; start: SectionStart }
-    | { kind: "patchTransition"; patch: TransitionPatch; play: boolean };
+    | { kind: "patchTransition"; patch: TransitionPatch; play: boolean }
+    | { kind: "addAnimation"; preset: AnimationPreset }
+    | { kind: "pickAnimationOption"; commands: readonly AnimationCommand[] }
+    | { kind: "patchAnimations"; patch: AnimationPatch }
+    | { kind: "deleteAnimations" };
 
 /** `action` as a shell {@link MenuAction}: carried as the extension's own. */
 export function editAction(action: EditMenuAction): MenuAction {
@@ -221,6 +239,18 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             break;
         case "patchTransition":
             void patchTransition(host, action.patch, action.play);
+            break;
+        case "addAnimation":
+            void addAnimation(host, action.preset);
+            break;
+        case "pickAnimationOption":
+            void pickAnimationOption(host, action.commands);
+            break;
+        case "patchAnimations":
+            void patchAnimations(host, action.patch);
+            break;
+        case "deleteAnimations":
+            void deleteAnimations(host);
             break;
     }
 }

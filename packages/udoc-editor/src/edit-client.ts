@@ -23,7 +23,15 @@ import type {
     UIShellHost,
     WorkerClient,
 } from "@docmentis/udoc-ui/internal";
-import type { EditRequest, EquationReading, PreviewImage, ReplacedMatches, ShownFill } from "./worker/protocol.js";
+import type {
+    EditRequest,
+    EquationReading,
+    PreviewImage,
+    ReplacedMatches,
+    ShownAnimations,
+    ShownFill,
+    SlideShapes,
+} from "./worker/protocol.js";
 
 /** `Effect` with its attributes optional, as the engine takes them: one left out
  *  is the format's default. */
@@ -310,6 +318,18 @@ export class EditClient {
      *  no transition at all. */
     slideTransition(index: number): Promise<Transition | null> {
         return this.#request({ type: "slideTransition", index });
+    }
+
+    /** The animations of the slide of the shapes `selected`, while it is one of
+     *  those `visible` (0-based), else of the deck's slide at `index`, and what
+     *  of those shapes can be animated — or `null` past the last slide or with
+     *  no presentation open. */
+    slideAnimations(
+        index: number,
+        visible: readonly number[],
+        selected: SlideShapes | null,
+    ): Promise<ShownAnimations | null> {
+        return this.#request({ type: "slideAnimations", index, visible: [...visible], selected });
     }
 
     /**

@@ -1732,4 +1732,233 @@ export const editorStyles = css`
         outline: 2px solid #fff;
         outline-offset: -2px;
     }
+
+    /* A class of animation, in PowerPoint's colors for them: green to come in,
+       amber to stress, red to go and blue to move. */
+    :where(.udoc-ui-root) {
+        --udoc-animation-entrance: #1e7e34;
+        --udoc-animation-emphasis: #b26a00;
+        --udoc-animation-exit: #c62828;
+        --udoc-animation-path: #1a66c2;
+    }
+    :where(.udoc-ui-root.udoc-ui-dark) {
+        --udoc-animation-entrance: #81c995;
+        --udoc-animation-emphasis: #fbc15e;
+        --udoc-animation-exit: #f28b82;
+        --udoc-animation-path: #8ab4f8;
+    }
+
+    /* The Animation tab's Duration and Delay: an icon, a name and a field of
+       seconds, which is a menu row's. */
+    .udoc-ui-root .udoc-animation-time {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--udoc-btn-gap);
+        padding: 0 4px 0 8px;
+        color: var(--udoc-color-on-surface);
+        font-size: 13px;
+        white-space: nowrap;
+    }
+    .udoc-ui-root .udoc-animation-time__icon {
+        display: inline-flex;
+    }
+    .udoc-ui-root .udoc-animation-time__icon svg {
+        width: var(--udoc-btn-glyph);
+        height: var(--udoc-btn-glyph);
+    }
+    .udoc-ui-root .udoc-animation-time .udoc-toolbar__menu-field {
+        margin-left: 4px;
+    }
+    .udoc-ui-root .udoc-animation-time--disabled {
+        opacity: var(--udoc-state-disabled-opacity);
+    }
+
+    /* The Animation Pane, the right panel's Animation tab: a row per animation,
+       its click, its class, its shape over its name, and its menu. */
+    .udoc-ui-root .udoc-animation-pane__list {
+        padding: 4px 0;
+        outline: none;
+        user-select: none;
+        touch-action: pan-y;
+    }
+    .udoc-ui-root .udoc-animation-pane__row {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        box-sizing: border-box;
+        padding: 4px 8px 4px 4px;
+        color: var(--udoc-color-on-surface);
+        cursor: pointer;
+    }
+    .udoc-ui-root .udoc-animation-pane__row:hover {
+        background-image: linear-gradient(var(--udoc-state-hover) 0 0);
+    }
+    .udoc-ui-root .udoc-animation-pane__row--selected {
+        background-color: var(--udoc-state-selected);
+    }
+    .udoc-ui-root .udoc-animation-pane__list:focus-visible .udoc-animation-pane__row--selected {
+        box-shadow: inset 2px 0 0 var(--udoc-color-primary);
+    }
+    .udoc-ui-root .udoc-animation-pane__click {
+        flex: none;
+        width: 24px;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        color: var(--udoc-color-on-surface-variant);
+    }
+    .udoc-ui-root .udoc-animation-pane__icon {
+        flex: none;
+        display: flex;
+    }
+    .udoc-ui-root :is(.udoc-animation-pane__icon, .udoc-animation-pane__trigger) svg {
+        width: var(--udoc-btn-glyph);
+        height: var(--udoc-btn-glyph);
+    }
+    .udoc-ui-root .udoc-animation-pane__icon--entrance {
+        color: var(--udoc-animation-entrance);
+    }
+    .udoc-ui-root .udoc-animation-pane__icon--emphasis {
+        color: var(--udoc-animation-emphasis);
+    }
+    .udoc-ui-root .udoc-animation-pane__icon--exit {
+        color: var(--udoc-animation-exit);
+    }
+    .udoc-ui-root .udoc-animation-pane__icon--path {
+        color: var(--udoc-animation-path);
+    }
+    .udoc-ui-root .udoc-animation-pane__text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .udoc-ui-root :is(.udoc-animation-pane__shape, .udoc-animation-pane__preset) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        line-height: 1.4;
+    }
+    .udoc-ui-root .udoc-animation-pane__shape {
+        font-size: 13px;
+    }
+    .udoc-ui-root .udoc-animation-pane__preset {
+        font-size: 11px;
+        color: var(--udoc-color-on-surface-variant);
+    }
+    /* A row's menu shows with the pointer on it, or while it is picked. */
+    .udoc-ui-root .udoc-animation-pane__menu {
+        flex: none;
+        opacity: 0;
+    }
+    .udoc-ui-root :is(.udoc-animation-pane__row:hover, .udoc-animation-pane__row--selected) .udoc-animation-pane__menu {
+        opacity: 1;
+    }
+    @media (hover: none) {
+        .udoc-ui-root .udoc-animation-pane__menu {
+            opacity: 1;
+        }
+    }
+    /* Where rows dragged land. */
+    .udoc-ui-root :is(.udoc-animation-pane__row--drop-before, .udoc-animation-pane__row--drop-after)::after {
+        content: "";
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        height: 2px;
+        background: var(--udoc-color-primary);
+        pointer-events: none;
+    }
+    .udoc-ui-root .udoc-animation-pane__row--drop-before::after {
+        top: -1px;
+    }
+    .udoc-ui-root .udoc-animation-pane__row--drop-after::after {
+        bottom: -1px;
+    }
+    .udoc-ui-root .udoc-animation-pane__list--dragging,
+    .udoc-ui-root .udoc-animation-pane__list--dragging .udoc-animation-pane__row {
+        cursor: grabbing;
+    }
+    /* The heading over the animations a shape's click plays. */
+    .udoc-ui-root .udoc-animation-pane__trigger {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--udoc-color-on-surface-variant);
+    }
+    .udoc-ui-root .udoc-animation-pane__trigger span {
+        display: flex;
+        overflow-wrap: anywhere;
+    }
+    .udoc-ui-root .udoc-animation-pane__list--disabled .udoc-animation-pane__row {
+        opacity: var(--udoc-state-disabled-opacity);
+        cursor: default;
+    }
+    .udoc-ui-root .udoc-animation-pane__list--disabled .udoc-animation-pane__row:hover {
+        background-image: none;
+    }
+    .udoc-ui-root .udoc-animation-pane__notice {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        padding: 12px;
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--udoc-color-on-surface-variant);
+        border-bottom: 1px solid var(--udoc-color-outline-variant);
+    }
+    .udoc-ui-root .udoc-animation-pane__notice .udoc-btn {
+        margin-left: -8px;
+    }
+
+    /* The marks on a slide's animated shapes (udoc:animation-marks), in the page's
+       colors whatever the theme: a column of the clicks they play at, ending at
+       the shape's top-left corner, those picked filled in. */
+    .udoc-ui-root .udoc-animation-marks {
+        position: absolute;
+        right: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
+    }
+    .udoc-ui-root .udoc-animation-mark {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 18px;
+        height: 18px;
+        box-sizing: border-box;
+        padding: 0 4px;
+        border: 1px solid #7f7f7f;
+        border-radius: 3px;
+        background: #ffffff;
+        color: #1f1f1f;
+        font-size: 11px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        cursor: pointer;
+        pointer-events: auto;
+    }
+    .udoc-ui-root .udoc-animation-mark svg {
+        width: 12px;
+        height: 12px;
+        margin: 0 -2px;
+    }
+    .udoc-ui-root .udoc-animation-mark:hover {
+        border-color: #1f1f1f;
+    }
+    .udoc-ui-root :is(.udoc-animation-mark--selected, .udoc-animation-mark--selected:hover) {
+        background: #2b2b2b;
+        border-color: #ffffff;
+        color: #ffffff;
+    }
 `;

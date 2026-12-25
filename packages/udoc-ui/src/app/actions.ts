@@ -1,4 +1,5 @@
 import type {
+    AnimationId,
     Automation,
     BindingData,
     BindingReport,
@@ -278,6 +279,9 @@ export type Action =
     // Preview the transition of the slide shown alone, as it is given one, over
     // the view as it stands
     | { type: "PREVIEW_TRANSITION" }
+    // Preview `animations` of the slide shown alone, each played at once after
+    // the one before, as they are given or changed, over the view as it stands
+    | { type: "PREVIEW_ANIMATIONS"; animations: readonly AnimationId[] }
     // Stop the slide preview playing, or mark one played to its end
     | { type: "STOP_SLIDE_PREVIEW" }
     // Play the deck from slide `slide` (0-based), or from the first slide the

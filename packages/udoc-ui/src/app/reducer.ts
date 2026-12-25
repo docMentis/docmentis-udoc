@@ -3,11 +3,13 @@ import type { Action } from "./actions.js";
 import type { UIState, PanelTab, ToolbarTab } from "./state.js";
 import {
     DEFAULT_DATE_FORMAT,
+    EXTENSION_PANEL_TABS,
     LEFT_PANEL_TABS,
     NO_FIT,
     PAGELESS_PLANE,
     RIGHT_PANEL_TABS,
     initialState,
+    isExtensionPanelTab,
     panelOpenable,
     planeOfView,
     planeOfWordprocessingView,
@@ -21,7 +23,7 @@ import {
 import { profileDisabledPanels, profileFor, tabsFor } from "./profiles.js";
 import { selectionOpensTab } from "./selection-tab.js";
 import { nearestShownPage } from "./page-subset.js";
-import type { ModeFor, TabSource } from "./profiles.js";
+import type { ModeFor, PanelSource, TabSource } from "./profiles.js";
 import { visibleSpan } from "./components/Scrollbar.js";
 import { defaultScrollModeForDocType } from "../worker/protocol.js";
 
@@ -99,10 +101,20 @@ function openingTab(tabs: readonly ToolbarTab<string>[]): string | null {
     return tabs.find((tab) => tab.opensOnEntry)?.id ?? null;
 }
 
-/** The shell's reducer, whose modes show the tab strips `tabsOf` gives, a
- *  session in the mode `modeFor` says. */
-export function createReducer(tabsOf: TabSource, modeFor: ModeFor): (state: UIState, action: Action) => UIState {
-    return (state, action) => shutComments(state, reduce(state, action, tabsOf, modeFor));
+/** The panel tabs of the extension that `offered` leaves out. */
+export function extensionDisabledPanels(offered: readonly PanelTab[]): PanelTab[] {
+    return EXTENSION_PANEL_TABS.filter((tab) => !offered.includes(tab));
+}
+
+/** The shell's reducer, whose modes show the tab strips `tabsOf` gives, and
+ *  offer the extension's panels `panelsOf` gives, a session in the mode
+ *  `modeFor` says. */
+export function createReducer(
+    tabsOf: TabSource,
+    modeFor: ModeFor,
+    panelsOf: PanelSource,
+): (state: UIState, action: Action) => UIState {
+    return (state, action) => shutComments(state, reduce(state, action, tabsOf, modeFor, panelsOf));
 }
 
 /** `next`, its Office thread closed where it shuts the comments panel — closed
@@ -114,7 +126,7 @@ function shutComments(prev: UIState, next: UIState): UIState {
     return { ...next, openOfficeComment: null };
 }
 
-function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: ModeFor): UIState {
+function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: ModeFor, panelsOf: PanelSource): UIState {
     switch (action.type) {
         case "__INIT__":
             return state;
@@ -158,6 +170,10 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             };
 
         case "OPEN_SUCCESS": {
+            // A mode the new session may not be in, for its entitlement or its
+            // doc type, gives way to another: at last to view, which every
+            // session may use.
+            const mode = modeFor(state.mode, action.features, action.docType ?? null);
             // The left-panel tabs the new doc type omits (e.g. a spreadsheet
             // drops the Thumbnails navigator — no page stack to thumbnail).
             // Seeded per doc type: the profile is the source, recomputed on each
@@ -165,12 +181,9 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             // hidden panels stay hidden whatever opens.
             const disabledPanels: ReadonlySet<PanelTab> = new Set<PanelTab>([
                 ...profileDisabledPanels(action.docType ?? null),
+                ...extensionDisabledPanels(panelsOf(action.docType ?? null, mode)),
                 ...state.hostDisabledPanels,
             ]);
-            // A mode the new session may not be in, for its entitlement or its
-            // doc type, gives way to another: at last to view, which every
-            // session may use.
-            const mode = modeFor(state.mode, action.features, action.docType ?? null);
             // Reset the view camera for the new document — scroll, page, and
             // zoom all return to defaults so nothing leaks from the previously
             // open document. `openSource` follows up with SET_FIT to adopt the
@@ -258,7 +271,7 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 pageSubset: null,
                 firstUncomposedPage: 0,
                 scrollSize: { width: 0, height: 0 },
-                disabledPanels: new Set<PanelTab>([...LEFT_PANEL_TABS, ...RIGHT_PANEL_TABS]),
+                disabledPanels: new Set<PanelTab>([...LEFT_PANEL_TABS, ...RIGHT_PANEL_TABS, ...EXTENSION_PANEL_TABS]),
                 activePanel: null,
                 activeTab: null,
                 canUndo: false,
@@ -488,6 +501,14 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
                 ...state,
                 slidePreviewSeq: state.slidePreviewSeq + 1,
                 slidePreviewPlay: "transition",
+                slidePreviewing: true,
+            };
+
+        case "PREVIEW_ANIMATIONS":
+            return {
+                ...state,
+                slidePreviewSeq: state.slidePreviewSeq + 1,
+                slidePreviewPlay: { animations: [...action.animations] },
                 slidePreviewing: true,
             };
 
@@ -859,10 +880,19 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             if (action.mode === state.mode || modeFor(action.mode, state.features, state.docType) !== action.mode) {
                 return state;
             }
+            // Each mode offers its own panels beside the shell's, and one open
+            // that the new mode has none of closes.
+            const disabledPanels: ReadonlySet<PanelTab> = new Set<PanelTab>([
+                ...[...state.disabledPanels].filter((tab) => !isExtensionPanelTab(tab)),
+                ...extensionDisabledPanels(panelsOf(state.docType, action.mode)),
+            ]);
             // Each mode lands in select, its strip on the tab it asks to, else folded.
             return {
                 ...state,
                 mode: action.mode,
+                disabledPanels,
+                activePanel:
+                    state.activePanel !== null && disabledPanels.has(state.activePanel) ? null : state.activePanel,
                 activeTab: openingTab(tabsFor(tabsOf(state.docType, action.mode), state.features)),
                 pointerMode: { kind: "select" },
             };

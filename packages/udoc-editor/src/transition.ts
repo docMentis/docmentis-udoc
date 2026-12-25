@@ -13,14 +13,15 @@ import type {
 } from "@docmentis/udoc-ui/internal";
 import type { Transition, TransitionPatch } from "@docmentis/udoc-wasm";
 import type { EditHost } from "./edit-client.js";
+import { createSecondsField } from "./components/SecondsField.js";
 import type { MessageKey } from "./i18n/index.js";
 import {
     ICON_ADVANCE_AFTER,
     ICON_ADVANCE_ON_CLICK,
     ICON_APPLY_TO_ALL_SLIDES,
     ICON_TRANSITION,
-    ICON_TRANSITION_DURATION,
-    ICON_TRANSITION_EFFECT,
+    ICON_DURATION,
+    ICON_EFFECT_OPTIONS,
     ICON_TRANSITION_OPTIONS,
 } from "./icons.js";
 import { editAction } from "./menu-action.js";
@@ -32,10 +33,8 @@ import {
     ADVANCE_RANGE,
     DURATION_RANGE,
     effectPatch,
-    millisecondsIn,
     patchSlideTransition,
     pickPatch,
-    secondsText,
     wholePatch,
 } from "./transition-edits.js";
 import { TRANSITION_SECTIONS, transitionOf } from "./transition-gallery.js";
@@ -106,14 +105,6 @@ function transitionMenu(): MenuItem<MessageKey>[] {
     ];
 }
 
-/** The unit of a field of seconds, as `locale` writes it after a number. */
-function secondsUnit(locale: string): string {
-    const parts = new Intl.NumberFormat(locale, { style: "unit", unit: "second", unitDisplay: "narrow" }).formatToParts(
-        1,
-    );
-    return parts.find((part) => part.type === "unit")?.value ?? "s";
-}
-
 /** A row's icon and label, as the shared menu draws them. */
 function rowFace(icon: string, text: string): HTMLElement[] {
     const glyph = document.createElement("span");
@@ -145,40 +136,16 @@ function secondsRow(icon: string, text: string, locale: string, range: { readonl
     el.className = "udoc-toolbar__menu-row";
     el.setAttribute("role", "group");
     el.setAttribute("aria-label", text);
-    const box = document.createElement("label");
-    box.className = "udoc-toolbar__menu-field";
-    const input = document.createElement("input");
-    input.type = "number";
-    input.min = secondsText(range.min);
-    input.max = secondsText(range.max);
-    input.step = "any";
-    input.setAttribute("aria-label", text);
-    const unit = document.createElement("span");
-    unit.textContent = secondsUnit(locale);
-    unit.setAttribute("aria-hidden", "true");
-    box.append(input, unit);
-    el.append(...rowFace(icon, text), box);
+    const field = createSecondsField(text, locale, range);
+    el.append(...rowFace(icon, text), field.el);
     // A key pressed here is its own: an arrow steps the number, not the slide.
     // (Escape still closes the menu, which takes it before it gets here.)
     el.addEventListener("keydown", (e) => e.stopPropagation());
-    let held = 0;
     return {
+        ...field,
         el,
-        input,
-        /** Show `milliseconds`, but over what is being typed. */
-        show(milliseconds: number): void {
-            held = milliseconds;
-            if (document.activeElement !== input) input.value = secondsText(milliseconds);
-        },
-        /** What the field says, written back as it is kept: saying nothing, what
-         *  it last showed. */
-        read(): number {
-            const milliseconds = millisecondsIn(input.value, range) ?? held;
-            input.value = secondsText(milliseconds);
-            return milliseconds;
-        },
         enable(enabled: boolean): void {
-            input.disabled = !enabled;
+            field.input.disabled = !enabled;
             el.classList.toggle("udoc-toolbar__menu-row--disabled", !enabled);
         },
     };
@@ -209,13 +176,11 @@ function transitionOptionsControl(env: RibbonControlEnv, tools: EditTools): Ribb
     const patch = (change: TransitionPatch): void => void patchTransition(host, change, false);
 
     const effect = document.createElement("div");
-    const duration = secondsRow(
-        ICON_TRANSITION_DURATION,
-        i18n.t("transitionOptions.duration"),
-        i18n.locale,
-        DURATION_RANGE,
-    );
-    duration.input.addEventListener("change", () => patch({ duration: duration.read() }));
+    const duration = secondsRow(ICON_DURATION, i18n.t("transitionOptions.duration"), i18n.locale, DURATION_RANGE);
+    duration.input.addEventListener("change", () => {
+        const milliseconds = duration.read();
+        if (milliseconds !== null) patch({ duration: milliseconds });
+    });
 
     const onClick = buttonRow(ICON_ADVANCE_ON_CLICK, i18n.t("transitionOptions.onClick"), () => {
         const on = onClick.getAttribute("aria-checked") !== "true";
@@ -238,7 +203,7 @@ function transitionOptionsControl(env: RibbonControlEnv, tools: EditTools): Ribb
     after.el.append(afterSwitch);
     const advanceAfter = (on: boolean): void => {
         turnSwitch(after.el, afterSwitch, on);
-        patch({ advanceAfterTime: on ? { after: after.read() } : "never" });
+        patch({ advanceAfterTime: on ? { after: after.read() ?? 0 } : "never" });
     };
     // A time typed turns it on, as one can only be meant to.
     after.input.addEventListener("change", () => advanceAfter(true));
@@ -279,7 +244,7 @@ function transitionOptionsControl(env: RibbonControlEnv, tools: EditTools): Ribb
                 activeWhen: () => option === found?.option,
             })),
             label: "transitionOptions.effect",
-            icon: ICON_TRANSITION_EFFECT,
+            icon: ICON_EFFECT_OPTIONS,
             // A transition with one way to play has none to choose.
             enabledWhen: () => options.length > 1,
         };
@@ -302,9 +267,8 @@ function transitionOptionsControl(env: RibbonControlEnv, tools: EditTools): Ribb
                 close: () => dd.controller.close(),
             });
         }
-        duration.show(shown?.duration ?? 0);
+        duration.show(shown?.effect ? (shown.duration ?? 0) : null);
         duration.enable(Boolean(shown?.effect));
-        if (!shown?.effect) duration.input.value = "";
         turnSwitch(onClick, onClick, shown?.advanceOnClick !== false);
         turnSwitch(after.el, afterSwitch, typeof shown?.advanceAfterTime === "number");
         after.show(shown?.advanceAfterTime ?? 0);

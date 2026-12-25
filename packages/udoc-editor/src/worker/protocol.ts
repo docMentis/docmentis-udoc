@@ -1,9 +1,11 @@
 // The requests edit mode sends its render worker beyond the engine's own —
 // answered by the handlers in handlers.ts, sent by `EditClient`.
 import type {
+    Animation,
     MathContent,
     MathLatexProblem,
     PaintFill,
+    Point,
     SearchMatchLocation,
     ShapeNode,
     UDocFragment,
@@ -224,6 +226,48 @@ export interface SlideTransitionRequest {
     index: number;
 }
 
+/** Shapes of the deck's slide `slide`, by id. */
+export interface SlideShapes {
+    slide: string;
+    shapes: string[];
+}
+
+/**
+ * Read the animations of a slide, and what of the shapes `selected` can be
+ * animated — what the Animation tab and the Animation Pane show. The slide is
+ * that of the shapes selected, while it is one of those in view (`visible`,
+ * 0-based), else the one at `index`. A pure read. Replies with a
+ * {@link ShownAnimations}, or `null` past the last slide or with no
+ * presentation open.
+ */
+export interface SlideAnimationsRequest {
+    type: "slideAnimations";
+    index: number;
+    visible: number[];
+    selected: SlideShapes | null;
+}
+
+/** A slide's animations, as the Animation tab and the Animation Pane show them. */
+export interface ShownAnimations {
+    /** The slide, and its place in the deck, 0-based. */
+    slide: string;
+    index: number;
+    list: Animation[];
+    /** Whether they are edited one by one, or only deleted all together. */
+    editable: boolean;
+    /** The shapes selected on it, a shape in a group standing for its outermost
+     *  one, as its animations do. */
+    selected: string[];
+    /** The presets none of `selected` can play, each as `class.key`: those of a
+     *  text, a fill or a line it doesn't have. */
+    unplayable: string[];
+    /** The top-left corner of each shape animated, in the page's own points, by
+     *  its id: none for one that isn't laid out, as a hidden one isn't. */
+    corners: Record<string, Point>;
+    /** The names of the shapes whose click plays some, by id. */
+    triggers: Record<string, string>;
+}
+
 /**
  * Resolve the colors of `fill` as the page at `index` (0-based) paints them:
  * the Fill dialog's read of a fill the main thread holds, the selected shapes'.
@@ -405,6 +449,7 @@ export type EditRequest =
     | SlideIdRequest
     | SlideBackgroundRequest
     | SlideTransitionRequest
+    | SlideAnimationsRequest
     | ShownFillRequest
     | CellFillRequest
     | PasteRequest
