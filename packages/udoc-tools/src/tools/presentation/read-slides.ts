@@ -48,6 +48,7 @@ import { type SlideTextPath, slideTextAt, slideTextPath, treeAt } from "./addres
 import { fillRead, readFill } from "../../paint.ts";
 import { type SlidePage, laidOut } from "./place.ts";
 import { layoutNames, slideHead } from "./slides.ts";
+import { transitionRead, transitionReadOf } from "./transition.ts";
 
 /** The most characters of slides one call gives back, as JSON: some 15,000 tokens. */
 const LIMIT = 60_000;
@@ -113,8 +114,8 @@ export const presentationReadSlides = defineTool({
         "Reads the content of slides `from` to `to`, all of them by default: each slide's shapes in stacking " +
         "order, back to front, each with its id, name and kind, the placeholder it fills, its position, size and " +
         "rotation on the slide, its text, a table's cells, a picture's alternative text and a group's shapes, " +
-        "beneath them those its slide layout and slide master show on it; the slide's background; and its speaker " +
-        "notes. A text, " +
+        "beneath them those its slide layout and slide master show on it; the slide's background; the transition " +
+        "a slide show arrives at it by, and how many animations it plays; and its speaker notes. A text, " +
         "a shape's or a cell's, comes with its `at`, which the editing tools take, and its paragraphs, each with " +
         "its `start` and `end` in it and, as laid out, its list level, the bullet or number it shows and how many " +
         "lines it takes; a shape's text also says how it fits its box. Text, tables and shapes read as read_text " +
@@ -148,6 +149,12 @@ export const presentationReadSlides = defineTool({
                         "What its background is filled with, as set_slide_background takes it: its own, else its " +
                             `layout's or its master's. ${fillRead.description}`,
                     ),
+                transition: transitionRead.optional(),
+                animations: z
+                    .int()
+                    .min(1)
+                    .optional()
+                    .describe("How many animations it plays, which read_animations gives. Absent for none."),
                 bindings: z
                     .array(z.string())
                     .optional()
@@ -215,9 +222,13 @@ function slidesRead(session: WasmSession, from: number, to: number | undefined) 
         const bindings = slideBindingsOf(ranges, n - 1);
         const shown = model.slide(id).background();
         const background = shown ? readFill(shown, (color) => model.slide(id).resolveColor(color)) : undefined;
+        const transition = transitionReadOf(session, id);
+        const animations = model.slide(id).animations().list.length;
         const slide = {
             ...slideHead(session, id, n, layouts),
             ...(background !== undefined ? { background } : {}),
+            ...(transition !== undefined ? { transition } : {}),
+            ...(animations > 0 ? { animations } : {}),
             ...(bindings.length > 0 ? { bindings } : {}),
             shapes: [...(page ? beneath(page, () => parts.of(model.slide(id).slideLayoutId())) : []), ...own],
             ...(notes.length > 0 ? { notes } : {}),

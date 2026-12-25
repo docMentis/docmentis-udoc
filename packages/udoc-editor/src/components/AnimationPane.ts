@@ -8,9 +8,9 @@
 // its rows, as a list box does: the arrows pick, with Alt they move, and Delete
 // removes.
 import type { Animation, AnimationId } from "@docmentis/udoc-wasm";
-import { createButton, DRAG_THRESHOLD, ICON_MORE } from "@docmentis/udoc-ui/internal";
+import { clickNumbers, createButton, DRAG_THRESHOLD, ICON_MORE } from "@docmentis/udoc-ui/internal";
 import type { ExtensionPanelView, UIState } from "@docmentis/udoc-ui/internal";
-import { actedAnimations, clickNumbers, sequenceOf } from "../animation-edits.js";
+import { actedAnimations, sequenceOf } from "../animation-edits.js";
 import { galleryPresetOf } from "../animation-gallery.js";
 import type { GalleryClass } from "../animation-gallery.js";
 import type { I18n } from "../i18n/index.js";

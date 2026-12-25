@@ -1,0 +1,43 @@
+import * as z from "zod";
+
+import { defineTool } from "../../tool.ts";
+import {
+    ANIMATION_ERRORS,
+    START,
+    STARTS,
+    animationIds,
+    animationsAnswer,
+    animationsNamed,
+    animationsNow,
+    editAnimations,
+    editableAnimations,
+    slideId,
+    timing,
+    timingPatch,
+} from "./animations.ts";
+
+/** What the tool sets of animations, each left as it is where it's absent. */
+const fields = { start: START.optional().describe(STARTS), ...timing };
+
+/** When and how long animations play: the engine's `patchAnimations`. */
+export const presentationPatchAnimations = defineTool({
+    name: "patch_animations",
+    description:
+        "Sets when animations play, as one step to undo, as the Timing group of PowerPoint's Animations tab does: " +
+        "what starts each, how long it waits, how long it takes and how often it plays. What isn't given stays as " +
+        "it was. Returns the animations.",
+    input: z
+        .strictObject({ slide: slideId, animations: animationIds, ...fields })
+        .refine((given: object) => Object.keys(fields).some((key) => key in given), {
+            message: `Give at least one property to set: ${Object.keys(fields).join(", ")}.`,
+        }),
+    output: animationsNow,
+    errors: ANIMATION_ERRORS,
+    readOnly: false,
+    docTypes: ["presentation"],
+    run: async (session, { slide, animations, ...given }) => {
+        const ids = animationsNamed(editableAnimations(session, slide), animations).map(({ id }) => id);
+        editAnimations(session, slide, { patchAnimations: { ids, patch: timingPatch(given) } });
+        return animationsAnswer(session, slide, ids);
+    },
+});

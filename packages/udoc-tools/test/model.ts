@@ -5,6 +5,8 @@
 
 import type {
     Affine,
+    Animation,
+    AnimationPresetInfo,
     AutomationRole,
     Comment,
     CommentAt,
@@ -32,6 +34,7 @@ import type {
     TextStory,
     Theme,
     ThemeSchemeColorPalette,
+    Transition,
     UDocCommand,
     UDocOutcome,
     UDocSelection,
@@ -42,6 +45,7 @@ import type {
 import type * as z from "zod";
 
 import { callTool } from "../src/call.ts";
+import { shapeIdOf } from "../src/shapes.ts";
 import type { presentationGetStructure } from "../src/tools/presentation/get-structure.ts";
 import type { WordTextRead } from "../src/tools/wordprocessing/read-text.ts";
 import type { Versioned } from "../src/version.ts";
@@ -161,6 +165,11 @@ export interface StandInSlide {
     hidden?: boolean;
     /** The fill its background shows, where it shows one. */
     background?: PaintFill;
+    /** The transition it arrives by, where it names one. */
+    transition?: Partial<Transition>;
+    /** What it plays, each an animation of `animation`'s, and whether they're `fixed`. */
+    animations?: Animation[];
+    fixed?: boolean;
     /** Its shapes, back to front. */
     shapes?: ShapeNode[];
     /** Its notes' shapes, where it has notes. */
@@ -361,6 +370,14 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
         slide: (id: string) => ({
             hidden: () => slide(id).hidden ?? false,
             background: () => slide(id).background ?? null,
+            transition: () => slide(id).transition ?? null,
+            animations: () => ({ list: slide(id).animations ?? [], editable: !slide(id).fixed }),
+            // A shape that says something has text to play on, one drawn a fill and a line.
+            animationParts: ([shape]: string[]) => {
+                const node = slide(id).shapes?.find((candidate) => shapeIdOf(candidate) === shape);
+                const says = node && "shape" in node && node.shape.textBody !== null;
+                return ["shape", ...(says ? ["text"] : ["fill", "line"])];
+            },
             slideLayoutId: () => slide(id).layout ?? "content",
             themePalette: () => PALETTE,
             // A theme's color shaded or tinted paints as this.
@@ -415,7 +432,7 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
     return {
         docType: () => "presentation",
         frontier: () => VERSION,
-        presentation: { model, layout },
+        presentation: { model, layout, animationPresets: () => ANIMATION_PRESETS },
         fontStandIns: () => more.standIns ?? [],
         mintId: () => `id${++minted}`,
         pageDisplaySize: () => more.size ?? { width: 960, height: 540 },
@@ -424,6 +441,37 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
             return new Uint8Array([page]);
         },
     } as unknown as WasmSession;
+}
+
+/** Some of the engine's animation presets: of each class, with and without variants, on each part of a shape. */
+export const ANIMATION_PRESETS: AnimationPresetInfo[] = [
+    { class: "entrance", key: "appear", part: "shape", variants: [] },
+    { class: "entrance", key: "fly", part: "shape", variants: ["bottom", "left", "right", "top"] },
+    { class: "entrance", key: "fade", part: "shape", variants: [] },
+    { class: "entrance", key: "wipe", part: "shape", variants: ["bottom", "left"] },
+    { class: "exit", key: "riseUp", part: "shape", variants: [] },
+    { class: "exit", key: "fly", part: "shape", variants: ["bottom", "left"] },
+    { class: "exit", key: "wipe", part: "shape", variants: ["bottom", "left"] },
+    { class: "exit", key: "stretch", part: "shape", variants: ["across", "left"] },
+    { class: "emphasis", key: "boldFlash", part: "text", variants: [] },
+    { class: "emphasis", key: "fillColor", part: "fill", variants: [] },
+    { class: "emphasis", key: "lineColor", part: "line", variants: [] },
+    { class: "path", key: "line", part: "shape", variants: ["down", "up"] },
+];
+
+/** An animation on `shape` as the engine lists it: a fade in at a click unless `said` says otherwise. */
+export function animation(id: string, shape: string, said: Partial<Animation> = {}): Animation {
+    return {
+        id,
+        target: { shape, name: `Shape ${shape}` },
+        class: "entrance",
+        preset: { class: "entrance", key: "fade" },
+        start: "onClick",
+        delay: 0,
+        duration: 500,
+        repeats: { times: 1 },
+        ...said,
+    };
 }
 
 /** What get_structure gives of a presentation. */

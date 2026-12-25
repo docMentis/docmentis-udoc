@@ -1,8 +1,8 @@
 // What the Animation tab writes in the transition of a deck's slides, apart from
 // the controls it writes them from.
 import type { UDocCommand } from "@docmentis/udoc-ui";
+import type { SlideTransitionEffect } from "@docmentis/udoc-ui/internal";
 import type { Transition, TransitionEffect, TransitionPatch } from "@docmentis/udoc-wasm";
-import type { SlideTransitionEffect } from "./edit-client.js";
 import type { TransitionOption } from "./transition-gallery.js";
 
 /** The shortest and longest a transition takes, in milliseconds. */

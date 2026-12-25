@@ -1,0 +1,352 @@
+import type {
+    Animation,
+    AnimationCommand,
+    AnimationId,
+    AnimationPatch,
+    AnimationPreset,
+    AnimationPresetInfo,
+    AnimationRepeats,
+    AnimationTextBuild,
+    SlideAnimations,
+    UDocOutcome,
+    WasmSession,
+} from "@docmentis/udoc-wasm";
+import * as z from "zod";
+
+import { animationName, animationOptionName, clickNumbers } from "../../animations.ts";
+import { ToolError } from "../../error.ts";
+import { shapeOn } from "./shapes.ts";
+import { numbered, slideNamed } from "./slides.ts";
+import { DURATION, folded, milliseconds, seconds } from "./timing.ts";
+
+/** The classes of the presets a tool animates shapes with. */
+export const CLASSES = ["entrance", "emphasis", "exit", "path"] as const;
+
+/** A preset as the tools take one. */
+export const presetInput = z
+    .strictObject({
+        class: z
+            .enum(CLASSES)
+            .describe("`entrance` brings the shape in, `exit` takes it out, `emphasis` stresses it, `path` moves it."),
+        name: z
+            .string()
+            .describe(
+                "Its name in its class, PowerPoint's: `appear`, `fade`, `flyIn`, `floatIn`, `wipe`, `zoom`; " +
+                    "`disappear`, `flyOut`; `pulse`, `spin`, `growShrink`; `lines`. list_animation_presets gives " +
+                    "them all.",
+            ),
+        option: z
+            .string()
+            .optional()
+            .describe("Which of its options, such as `fromLeft`. Absent for the first list_animation_presets gives."),
+    })
+    .describe("What they play.");
+
+/** What starts an animation. */
+export const START = z.enum(["onClick", "withPrevious", "afterPrevious"]);
+
+/** What `start` says, in a tool that takes it. */
+export const STARTS =
+    "What starts it: `onClick`, the show's next click; `withPrevious`, as the animation before it starts; " +
+    "`afterPrevious`, as that one ends.";
+
+/** How often an animation plays. */
+const repeats = z.union([z.number().min(1).max(1000), z.enum(["untilNextClick", "untilSlideEnds"])]);
+
+/** What a tool sets of how animations play, each left as it is where it's absent. */
+export const timing = {
+    delay: z.number().min(0).max(59).optional().describe("How long it waits after that, in seconds."),
+    duration: DURATION.optional().describe(
+        "How long it takes to play once, in seconds. One that's there at once, such as `appear`, stays so.",
+    ),
+    repeats: repeats.optional().describe("How many times it plays, or `untilNextClick` or `untilSlideEnds`."),
+};
+
+/** How a shape's text plays an animation. */
+export const TEXT_BUILDS = ["whole", "allAtOnce", "byParagraph"] as const;
+
+/** What `textBuild` says, in a tool that takes it. */
+export const BUILDS =
+    "How a shape's text plays it: `whole`, with its shape as one; `allAtOnce`, each paragraph an animation of its " +
+    "own, all together; `byParagraph`, a paragraph a click, as bullets come in one by one.";
+
+/** What `textLevel` says, in a tool that takes it. */
+export const LEVELS =
+    "With `byParagraph`, how many list levels of paragraphs each wait for a click, 1 unless given: a deeper one " +
+    "comes with the paragraph before it.";
+
+/** The slide whose animations a tool edits. */
+export const slideId = z.string().describe("The slide's id, as get_structure gives it.");
+
+/** The animations a tool edits. */
+export const animationIds = z
+    .array(z.string())
+    .min(1)
+    .describe("The ids of the animations, as read_animations gives them.");
+
+/** An animation as read. */
+export interface AnimationRead {
+    id: string;
+    n: number;
+    click: number;
+    trigger?: string;
+    shape?: string;
+    name?: string;
+    paragraphs?: { from: number; to: number };
+    preset?: { class: string; name: string; option?: string };
+    class?: string;
+    start: z.output<typeof START>;
+    delay?: number;
+    duration?: number;
+    repeats?: z.output<typeof repeats>;
+    textBuild?: (typeof TEXT_BUILDS)[number];
+    textLevel?: number;
+}
+
+/** An animation, as read. */
+export const animationRead = z.object({
+    id: z.string().describe("Its id, for the tools that edit it."),
+    n: z
+        .int()
+        .min(1)
+        .describe("Its place among those the show plays, or among those a click on one `trigger` plays, from 1."),
+    click: z
+        .int()
+        .min(0)
+        .describe(
+            "The click it plays at, counting those that play the slide's animations: 0 for one that plays as the " +
+                "slide arrives. With a `trigger`, the click on that shape.",
+        ),
+    trigger: z
+        .string()
+        .optional()
+        .describe("The id of the shape a click on which plays it. Absent for one the show plays as it moves on."),
+    shape: z.string().optional().describe("The id of the shape it plays on. Absent where that's no shape."),
+    name: z.string().optional().describe("That shape's name."),
+    paragraphs: z
+        .object({ from: z.int().min(1), to: z.int().min(1) })
+        .optional()
+        .describe("The paragraphs of the shape's text it plays on, counting from 1. Absent for the whole shape."),
+    preset: z
+        .object({ class: z.string(), name: z.string(), option: z.string().optional() })
+        .optional()
+        .describe(
+            "What it plays, as the editing tools take it. Absent for a custom one, which PowerPoint has no name for.",
+        ),
+    class: z
+        .string()
+        .optional()
+        .describe("For one without a `preset`: whether it brings its shape in, takes it out, stresses it or moves it."),
+    start: START.describe(STARTS),
+    delay: z.number().optional().describe("How long it waits after that, in seconds. Absent for no wait."),
+    duration: z
+        .number()
+        .optional()
+        .describe("How long it takes to play once, in seconds. Absent for one that's there at once, or never ends."),
+    repeats: repeats.optional().describe("How often it plays. Absent for once."),
+    textBuild: z
+        .enum(TEXT_BUILDS)
+        .optional()
+        .describe(`${BUILDS} Absent for a shape without text, and for a paragraph that plays on its own.`),
+    textLevel: z.int().min(1).optional().describe("With `byParagraph`, how many list levels each wait for a click."),
+});
+
+/** What an edit answers with: the animations it made or changed. */
+export const animationsNow = z.object({
+    animations: z.array(animationRead).describe("Those it made or changed, as read_animations gives them now."),
+});
+
+/** The least an animation takes that isn't there at once, in milliseconds. */
+const INSTANT = 10;
+
+/** Each of `list`, a slide's animations, as read. */
+export function animationsRead(list: readonly Animation[]): AnimationRead[] {
+    const clicks = clickNumbers(list);
+    const counts = new Map<string | undefined, number>();
+    return list.map((animation) => {
+        const { id, trigger, target, preset, start, delay, duration, repeats: plays, textBuild } = animation;
+        const n = (counts.get(trigger) ?? 0) + 1;
+        counts.set(trigger, n);
+        const { paragraphs } = target ?? {};
+        return {
+            id,
+            n,
+            click: clicks.get(id)!,
+            ...(trigger !== undefined ? { trigger } : {}),
+            ...(target ? { shape: target.shape, name: target.name } : {}),
+            ...(paragraphs ? { paragraphs: { from: paragraphs.first + 1, to: paragraphs.last + 1 } } : {}),
+            ...(preset
+                ? { preset: presetRead(preset) }
+                : animation.class !== undefined
+                  ? { class: animation.class }
+                  : {}),
+            start,
+            ...(delay > 0 ? { delay: seconds(delay) } : {}),
+            ...(duration !== undefined && duration >= INSTANT ? { duration: seconds(duration) } : {}),
+            ...repeatsRead(plays),
+            ...(textBuild !== undefined ? buildRead(textBuild) : {}),
+        };
+    });
+}
+
+function presetRead(preset: AnimationPreset): { class: string; name: string; option?: string } {
+    const { class: of, variant } = preset;
+    return {
+        class: of,
+        name: animationName(preset),
+        ...(variant !== undefined ? { option: animationOptionName(preset, variant) } : {}),
+    };
+}
+
+function repeatsRead(plays: AnimationRepeats): Pick<AnimationRead, "repeats"> {
+    if (typeof plays === "string") return { repeats: plays };
+    return plays.times === 1 ? {} : { repeats: plays.times };
+}
+
+function buildRead(build: AnimationTextBuild): Pick<AnimationRead, "textBuild" | "textLevel"> {
+    if (typeof build === "string") return { textBuild: build };
+    return { textBuild: "byParagraph", textLevel: build.byParagraph.level };
+}
+
+/** The build `textBuild` names, down to `textLevel`, as the engine takes it. */
+export function buildOf(textBuild: (typeof TEXT_BUILDS)[number], textLevel: number | undefined): AnimationTextBuild {
+    return textBuild === "byParagraph" ? { byParagraph: { level: textLevel ?? 1 } } : textBuild;
+}
+
+/** What `given` sets of how animations play, as the engine takes it. */
+export function timingPatch(given: {
+    start?: AnimationPatch["start"] | undefined;
+    delay?: number | undefined;
+    duration?: number | undefined;
+    repeats?: z.output<typeof repeats> | undefined;
+}): AnimationPatch {
+    const { start, delay, duration, repeats: plays } = given;
+    return {
+        ...(start !== undefined ? { start } : {}),
+        ...(delay !== undefined ? { delay: milliseconds(delay) } : {}),
+        ...(duration !== undefined ? { duration: milliseconds(duration) } : {}),
+        ...(plays !== undefined ? { repeats: typeof plays === "number" ? { times: plays } : plays } : {}),
+    };
+}
+
+/** The codes of the `ToolError`s the tools that edit a slide's animations reject with. */
+export const ANIMATION_ERRORS = ["no_slide", "no_animation", "not_editable"] as const;
+
+/** Slide `slide`'s animations. Rejects with a `no_slide` `ToolError` for a slide there isn't. */
+export function animationsOf(session: WasmSession, slide: string): SlideAnimations {
+    slideNamed(session, slide);
+    return session.presentation.model.slide(slide).animations();
+}
+
+/**
+ * Slide `slide`'s animations, which an edit is to change one by one. Rejects
+ * with a `no_slide` `ToolError` for a slide there isn't, and a `not_editable`
+ * one for a slide whose animations only go all together.
+ */
+export function editableAnimations(session: WasmSession, slide: string): readonly Animation[] {
+    const { list, editable } = animationsOf(session, slide);
+    if (editable) return list;
+    const [{ n }] = numbered(session, [slide]) as [{ n: number; id: string }];
+    throw new ToolError(
+        "not_editable",
+        `Slide ${n}'s animations are laid out in the file in a way no list of them gives, so they can't be added to ` +
+            "or changed. delete_animations deletes all of them together, after which the slide takes new ones.",
+    );
+}
+
+/** Those of `list` that `ids` name, in the order given, each once. Rejects with a `no_animation` `ToolError` for an id none has. */
+export function animationsNamed(list: readonly Animation[], ids: readonly string[]): Animation[] {
+    const byId = new Map(list.map((animation) => [animation.id, animation]));
+    const unknown = ids.filter((id) => !byId.has(id));
+    if (unknown.length > 0) {
+        throw new ToolError(
+            "no_animation",
+            `The slide has no animation with the id ${unknown.map((id) => `\`${id}\``).join(", ")}: it may have been ` +
+                "deleted, or its text built another way. read_animations gives each one's.",
+        );
+    }
+    return [...new Set(ids)].map((id) => byId.get(id)!);
+}
+
+/**
+ * The preset `given` names, as the engine takes it, and what the engine says of
+ * it. Rejects with a `no_preset` `ToolError` naming those there are, for a name
+ * or an option there is none of.
+ */
+export function presetNamed(
+    session: WasmSession,
+    given: z.output<typeof presetInput>,
+): { preset: AnimationPreset; info: AnimationPresetInfo } {
+    const presets = session.presentation.animationPresets().filter((info) => info.class === given.class);
+    const info = presets.find((candidate) => folded(animationName(candidate)) === folded(given.name));
+    if (!info) {
+        const names = presets.map((candidate) => `\`${animationName(candidate)}\``).join(", ");
+        throw new ToolError("no_preset", `There is no ${given.class} preset \`${given.name}\`. There are ${names}.`);
+    }
+    const named = { class: info.class, key: info.key };
+    if (given.option === undefined) return { preset: named, info };
+    const options = info.variants.map((variant) => [animationOptionName(info, variant), variant] as const);
+    const option = options.find(([name]) => folded(name) === folded(given.option!));
+    if (!option) {
+        throw new ToolError(
+            "no_preset",
+            options.length > 0
+                ? `\`${given.name}\` has no option \`${given.option}\`. Its options: ` +
+                      `${options.map(([name]) => `\`${name}\``).join(", ")}.`
+                : `\`${given.name}\` comes one way, with no options.`,
+        );
+    }
+    return { preset: { ...named, variant: option[1] }, info };
+}
+
+/** What of a shape a preset plays on, as PowerPoint calls it. */
+export const PARTS = { shape: "shape", text: "text", fill: "fill", line: "outline" } as const;
+
+/**
+ * Checks that each of `shapes`, shapes of slide `slide`, has what `info` plays
+ * on. Rejects with a `no_shape` `ToolError` for a shape the slide hasn't, and a
+ * `no_part` one for a shape that lacks it.
+ */
+export function shapesPlay(
+    session: WasmSession,
+    slide: string,
+    shapes: readonly string[],
+    info: AnimationPresetInfo,
+): string[] {
+    const ids = [...new Set(shapes)];
+    for (const id of ids) shapeOn(session, slide, id);
+    const lacking = ids.filter(
+        (id) => !session.presentation.model.slide(slide).animationParts([id]).includes(info.part),
+    );
+    if (lacking.length > 0) {
+        const names = lacking.map((id) => `\`${id}\``).join(", ");
+        throw new ToolError(
+            "no_part",
+            `\`${animationName(info)}\` plays on a shape's ${PARTS[info.part]}, and ${names} ` +
+                `${lacking.length === 1 ? "has" : "have"} none.`,
+        );
+    }
+    return ids;
+}
+
+/** Runs `command` on slide `slide`'s animations, and gives the ids it says it made or changed. */
+export function editAnimations(session: WasmSession, slide: string, command: AnimationCommand): AnimationId[] {
+    return edited(session.execute({ presentation: { editAnimation: { slide, command } } }));
+}
+
+/** The animations an edit's `outcome` says it made, changed or moved. */
+function edited(outcome: UDocOutcome | undefined): AnimationId[] {
+    if (!outcome || !("presentation" in outcome) || !("animationEdited" in outcome.presentation)) return [];
+    const [did] = Object.values(outcome.presentation.animationEdited.outcome) as { ids: AnimationId[] }[];
+    return did?.ids ?? [];
+}
+
+/** Those of slide `slide`'s animations `ids` name, as read now, in the order they play. */
+export function animationsAnswer(
+    session: WasmSession,
+    slide: string,
+    ids: readonly AnimationId[],
+): { animations: AnimationRead[] } {
+    const { list } = session.presentation.model.slide(slide).animations();
+    return { animations: animationsRead(list).filter(({ id }) => ids.includes(id)) };
+}

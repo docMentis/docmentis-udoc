@@ -98,7 +98,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "looks: its colors, pictures and charts; render_shapes and render_text show a shape or a text closer, " +
             "each cropped to it, and render_rect any part of it. A template's binding places, which a fill " +
             "writes from data, and an instance's filled values read as `<bind tag='…'>` markup, which " +
-            "list_bindings lists.",
+            "list_bindings lists. read_slides says how a slide show arrives at each slide, and read_animations what " +
+            "each plays, in order; no tool shows either moving.",
         edits:
             "You can insert pictures, tables, text boxes, shapes and lines, and change its text and how it looks, its " +
             "tables, their cells, rows and columns and how they look, and its speaker notes; its shapes: move, " +
@@ -107,8 +108,12 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "copy, move, delete and hide them, put them on another layout, give them a background of their own, " +
             "and group them in sections. You can put a slide's number in a text, and copy " +
             "a text with its formatting, a table's cells, shapes or slides, and paste them elsewhere in the deck. " +
+            "You can set the transition a slide show arrives at a slide by and when it moves on, and animate shapes " +
+            "and their text: bring them in, stress them, move them or take them out, in the order and at the clicks " +
+            "you say, as the `animations` guide says. " +
             "You can't yet add a chart, change the theme, the " +
-            "slide master or the layouts, or edit a chart, SmartArt, animations or transitions. You can make it a template, bind a template's text, table " +
+            "slide master or the layouts, edit a chart or SmartArt, draw a motion path of your own, or add sounds. " +
+            "You can make it a template, bind a template's text, table " +
             "rows, slides and shapes and give it sample data, and fill an instance again from new data, as the " +
             "`templates` guide says.",
         text: true,

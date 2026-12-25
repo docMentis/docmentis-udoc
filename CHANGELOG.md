@@ -174,6 +174,8 @@ listed once, by package. Its major and minor version are those of the
 - The View menu is at the toolbar's left, after the side panel's button and
   before the page and zoom controls where they're docked there. Present stays on
   the right.
+- A page that loads the packages through an import map, with no build step, maps
+  `@docmentis/udoc-tools/internal` too, to the package's `dist/internal.js`.
 
 #### Fixed
 
@@ -325,6 +327,16 @@ listed once, by package. Its major and minor version are those of the
   endnote at `[{ footnote }]` or `[{ endnote }]`, by the id its reference
   gives, each edit the engine's `editFootnoteText` or `editEndnoteText`, a
   tracked change with `track`. They only read a note before.
+- An agent sets how a slide show arrives at a presentation's slides and moves on, and
+  animates their shapes, by PowerPoint's names for the effects. `read_slides` gives
+  each slide's transition, which `patch_slide_transition` sets. `read_animations` gives
+  what each slide plays, in order, with the click it plays at, and
+  `list_animation_presets` what there is to play.
+- `create_animations` adds animations, a text's paragraphs one by one too, and
+  `replace_animations` has shapes play one and nothing else. `set_animation_preset`,
+  `patch_animations`, `set_animation_trigger`, `set_animation_text_build`,
+  `reorder_animations` and `delete_animations` change those there are. An `animations`
+  guide says how to pace a slide with them.
 
 ## [0.9.9] - 2026-12-21
 

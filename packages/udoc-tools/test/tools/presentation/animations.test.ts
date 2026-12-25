@@ -1,0 +1,473 @@
+/**
+ * The tools on what a slide show plays: `patch_slide_transition`, and those that
+ * read, make, change, order and delete a slide's animations. Each runs the
+ * engine's command, in the engine's words, for what it's asked in PowerPoint's;
+ * what can't be is refused before anything runs, saying what can; and an edit
+ * answers with the animations as they now play. `npm run e2e -- mcp` runs them
+ * on the engine.
+ */
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { Animation, AnimationCommand, UDocCommand } from "@docmentis/udoc-wasm";
+
+import { callTool } from "../../../src/call.ts";
+import { ToolError } from "../../../src/error.ts";
+import {
+    ANIMATION_PRESETS,
+    VERSION,
+    animation,
+    executing,
+    shape,
+    slidesSession,
+    type StandInSlide,
+} from "../../model.ts";
+
+/** The command on a slide's animations in `command`. */
+function edit(command: UDocCommand): { slide: string; command: AnimationCommand } {
+    return (command as { presentation: { editAnimation: { slide: string; command: AnimationCommand } } }).presentation
+        .editAnimation;
+}
+
+/**
+ * A stand-in presentation of `slides`, whose engine says each animation edit
+ * did what `did` gives, `did` changing the slides as it would.
+ */
+function show(slides: StandInSlide[], did: (command: AnimationCommand) => object = () => ({})) {
+    return executing(slidesSession(slides), (command) => {
+        if (!("editAnimation" in (command as { presentation: object }).presentation)) return undefined;
+        return { presentation: { animationEdited: { slide: "s1", outcome: did(edit(command).command) } } } as never;
+    });
+}
+
+/** The slide the tests animate: a text, a picture's stand-in and what it plays. */
+const slideOf = (animations: Animation[] = []): StandInSlide => ({
+    id: "s1",
+    shapes: [shape("t", "Points", { text: ["One", "Two"] }), shape("p", "Oval")],
+    animations,
+});
+
+async function refused(call: Promise<unknown>, code: string, says: RegExp): Promise<void> {
+    await assert.rejects(call, (error: unknown) => {
+        assert.ok(error instanceof ToolError, String(error));
+        assert.equal(error.code, code);
+        assert.match(error.message, says);
+        return true;
+    });
+}
+
+test("a transition is set by PowerPoint's names, with the time its gallery gives it", async () => {
+    const slides: StandInSlide[] = [{ id: "s1" }, { id: "s2", transition: { effect: "circle", duration: 800 } }];
+    const { session, commands } = executing(slidesSession(slides), () => {
+        slides[0]!.transition = { effect: { prism: { direction: "down" } } as never, duration: 2000 };
+        return undefined;
+    });
+    const patched = () =>
+        commands.map(
+            (command) =>
+                (command as { presentation: { editSlide: { command: { patchSlideTransition: unknown } } } })
+                    .presentation.editSlide.command.patchSlideTransition,
+        );
+    assert.deepEqual(
+        await callTool(session, "patch_slide_transition", {
+            slides: ["s1", "s2", "s1"],
+            effect: "cube",
+            option: "From Top",
+        }),
+        {
+            slides: [
+                {
+                    n: 1,
+                    id: "s1",
+                    transition: { effect: "cube", option: "fromTop", duration: 2, advanceOnClick: true },
+                },
+                {
+                    n: 2,
+                    id: "s2",
+                    transition: { effect: "shape", option: "circle", duration: 0.8, advanceOnClick: true },
+                },
+            ],
+            version: VERSION,
+        },
+    );
+    await callTool(session, "patch_slide_transition", { slides: ["s1"], effect: "fade", duration: 1.5 });
+    await callTool(session, "patch_slide_transition", { slides: ["s1"], advanceOnClick: false, advanceAfter: 0 });
+    await callTool(session, "patch_slide_transition", { slides: ["s1"], effect: "none", advanceAfter: "never" });
+    assert.deepEqual(patched(), [
+        { ids: ["s1", "s2"], patch: { effect: { set: { prism: { direction: "down" } } }, duration: 1200 } },
+        { ids: ["s1"], patch: { effect: { set: { fade: {} } }, duration: 1500 } },
+        { ids: ["s1"], patch: { advanceOnClick: false, advanceAfterTime: { after: 0 } } },
+        { ids: ["s1"], patch: { effect: "none", advanceAfterTime: "never" } },
+    ]);
+});
+
+test("a transition's option there is none of is refused with those there are", async () => {
+    const { session, commands } = executing(slidesSession([{ id: "s1" }]));
+    const patch = (input: object) => callTool(session, "patch_slide_transition", { slides: ["s1"], ...input });
+    await refused(patch({ effect: "flip", option: "fromTop" }), "no_option", /Its options: `right`, `left`\./u);
+    await refused(patch({ effect: "curtains", option: "left" }), "no_option", /comes one way/u);
+    await refused(patch({ option: "left" }), "no_option", /give the effect with it/u);
+    await refused(callTool(session, "patch_slide_transition", { slides: ["s9"], effect: "none" }), "no_slide", /`s9`/u);
+    await assert.rejects(patch({}), /Give at least one property to set/u);
+    await assert.rejects(patch({ effect: "sparkles" }));
+    assert.equal(commands.length, 0);
+});
+
+test("read_slides gives a slide's transition and how many animations it plays", async () => {
+    const slides: StandInSlide[] = [
+        { id: "a" },
+        { id: "b", transition: { effect: null, advanceOnClick: true } },
+        { id: "c", transition: { effect: null, advanceAfterTime: 2500 }, animations: [animation("x", "t")] },
+        { id: "d", transition: { effect: { preset: { preset: "somethingNew" } } as never } },
+        { id: "e", transition: { effect: { wheel: { spokes: 3 } }, duration: 1000, advanceOnClick: false } },
+    ];
+    const read = await callTool(slidesSession(slides), "read_slides", {});
+    assert.deepEqual(
+        read.slides.map(({ transition, animations }) => ({ transition, animations })),
+        [
+            { transition: undefined, animations: undefined },
+            { transition: undefined, animations: undefined },
+            { transition: { effect: "none", advanceOnClick: true, advanceAfter: 2.5 }, animations: 1 },
+            { transition: { effect: "other", advanceOnClick: true }, animations: undefined },
+            { transition: { effect: "clock", duration: 1, advanceOnClick: false }, animations: undefined },
+        ],
+    );
+});
+
+test("read_animations gives the slides that play any, as their pane lists them", async () => {
+    const built = { byParagraph: { level: 2 } };
+    const played = [
+        animation("a", "t", {
+            start: "afterPrevious",
+            target: { shape: "t", name: "Points", paragraphs: { first: 0, last: 0 } },
+            textBuild: built,
+            preset: { class: "entrance", key: "fly", variant: "left" },
+            delay: 250,
+        }),
+        animation("b", "p", { duration: 1, repeats: "untilNextClick", preset: { class: "entrance", key: "appear" } }),
+        { ...animation("c", "p", { trigger: "t", class: "exit", repeats: { times: 3 } }), preset: undefined },
+    ] as Animation[];
+    const slides: StandInSlide[] = [
+        { id: "s1" },
+        { id: "s2", animations: played },
+        { id: "s3", animations: [animation("d", "p")], fixed: true },
+    ];
+    const read = await callTool(slidesSession(slides), "read_animations", {});
+    assert.deepEqual(read, {
+        slides: [
+            {
+                n: 2,
+                id: "s2",
+                animations: [
+                    {
+                        id: "a",
+                        n: 1,
+                        click: 0,
+                        shape: "t",
+                        name: "Points",
+                        paragraphs: { from: 1, to: 1 },
+                        preset: { class: "entrance", name: "flyIn", option: "fromLeft" },
+                        start: "afterPrevious",
+                        delay: 0.25,
+                        duration: 0.5,
+                        textBuild: "byParagraph",
+                        textLevel: 2,
+                    },
+                    {
+                        id: "b",
+                        n: 2,
+                        click: 1,
+                        shape: "p",
+                        name: "Shape p",
+                        preset: { class: "entrance", name: "appear" },
+                        start: "onClick",
+                        repeats: "untilNextClick",
+                    },
+                    {
+                        id: "c",
+                        n: 1,
+                        click: 1,
+                        trigger: "t",
+                        shape: "p",
+                        name: "Shape p",
+                        class: "exit",
+                        start: "onClick",
+                        duration: 0.5,
+                        repeats: 3,
+                    },
+                ],
+            },
+            {
+                n: 3,
+                id: "s3",
+                fixed: true,
+                animations: [
+                    {
+                        id: "d",
+                        n: 1,
+                        click: 1,
+                        shape: "p",
+                        name: "Shape p",
+                        preset: { class: "entrance", name: "fade" },
+                        start: "onClick",
+                        duration: 0.5,
+                    },
+                ],
+            },
+        ],
+        version: VERSION,
+    });
+    assert.deepEqual((await callTool(slidesSession(slides), "read_animations", { from: 3 })).slides.length, 1);
+});
+
+test("read_animations stops short of a long answer and says where to go on", async () => {
+    const many = Array.from({ length: 300 }, (_, index) => animation(`a${index}`, "p"));
+    const slides = ["s1", "s2", "s3"].map((id) => ({ id, animations: many }));
+    const read = await callTool(slidesSession(slides), "read_animations", {});
+    assert.deepEqual([read.slides.length, read.next], [1, 2]);
+    assert.equal((await callTool(slidesSession(slides), "read_animations", { from: 3 })).next, undefined);
+});
+
+test("list_animation_presets gives PowerPoint's names, by class", async () => {
+    const { classes } = await callTool(slidesSession([]), "list_animation_presets", {});
+    assert.deepEqual(
+        classes.map((of) => of.class),
+        ["entrance", "emphasis", "exit", "path"],
+    );
+    assert.equal(classes.flatMap(({ presets }) => presets).length, ANIMATION_PRESETS.length);
+    const exits = await callTool(slidesSession([]), "list_animation_presets", { class: "exit" });
+    assert.deepEqual(exits.classes, [
+        {
+            class: "exit",
+            presets: [
+                { name: "sinkDown" },
+                { name: "flyOut", options: ["toBottom", "toLeft"] },
+                { name: "wipe", options: ["fromBottom", "fromLeft"] },
+                { name: "collapse", options: ["across", "toLeft"] },
+            ],
+        },
+    ]);
+    assert.deepEqual(classes[1]!.presets, [
+        { name: "boldFlash", playsOn: "text" },
+        { name: "fillColor", playsOn: "fill" },
+        { name: "lineColor", playsOn: "outline" },
+    ]);
+});
+
+test("an animation is made, timed and built by paragraph in one step", async () => {
+    const slide = slideOf([animation("old", "p")]);
+    const { session, steps } = show([slide], (command) => {
+        if ("createAnimations" in command) {
+            slide.animations!.push(animation("new", "t", { textBuild: "whole" }));
+            return { animationsInserted: { ids: ["new"] } };
+        }
+        if ("patchAnimations" in command) return { animationPropertiesUpdated: { ids: ["new"] } };
+        const textBuild = { byParagraph: { level: 1 } };
+        slide.animations!.splice(1, 1, animation("new", "t", { textBuild }), animation("new2", "t", { textBuild }));
+        return { animationPropertiesUpdated: { ids: ["new", "new2"] } };
+    });
+    const made = await callTool(session, "create_animations", {
+        slide: "s1",
+        shapes: ["t", "t"],
+        preset: { class: "entrance", name: "Fly In", option: "fromLeft" },
+        start: "afterPrevious",
+        after: "old",
+        delay: 0.25,
+        duration: 0.75,
+        repeats: 2,
+        textBuild: "byParagraph",
+    });
+    assert.deepEqual(
+        made.animations.map(({ id, n, click }) => ({ id, n, click })),
+        [
+            { id: "new", n: 2, click: 2 },
+            { id: "new2", n: 3, click: 3 },
+        ],
+    );
+    assert.equal(steps.length, 1);
+    assert.deepEqual(steps[0]!.map(edit), [
+        {
+            slide: "s1",
+            command: {
+                createAnimations: {
+                    shapes: ["t"],
+                    preset: { class: "entrance", key: "fly", variant: "left" },
+                    start: "afterPrevious",
+                    after: "old",
+                },
+            },
+        },
+        {
+            slide: "s1",
+            command: {
+                patchAnimations: { ids: ["new"], patch: { delay: 250, duration: 750, repeats: { times: 2 } } },
+            },
+        },
+        {
+            slide: "s1",
+            command: { setAnimationTextBuild: { ids: ["new"], build: { byParagraph: { level: 1 } } } },
+        },
+    ]);
+});
+
+test("one made with nothing said of its time is the one command, at a click", async () => {
+    const { session, commands } = show([slideOf()], () => ({ animationsInserted: { ids: [] } }));
+    await callTool(session, "create_animations", {
+        slide: "s1",
+        shapes: ["p", "t"],
+        preset: { class: "exit", name: "sinkDown" },
+    });
+    assert.deepEqual(commands.map(edit), [
+        {
+            slide: "s1",
+            command: {
+                createAnimations: {
+                    shapes: ["p", "t"],
+                    preset: { class: "exit", key: "riseUp" },
+                    start: "onClick",
+                },
+            },
+        },
+    ]);
+});
+
+test("each edit is its one command, of each animation once", async () => {
+    const slide = slideOf([
+        animation("a", "t", { textBuild: "whole" }),
+        animation("b", "p"),
+        animation("c", "p", { trigger: "t" }),
+    ]);
+    const { session, commands } = show([slide], (command) => {
+        const [name, { ids }] = Object.entries(command)[0]! as [string, { ids?: string[] }];
+        return { [name]: { ids: ids ?? ["b"] } };
+    });
+    const now = async (name: Parameters<typeof callTool>[1], input: object) =>
+        ((await callTool(session, name, { slide: "s1", ...input })) as { animations: { id: string }[] }).animations.map(
+            ({ id }) => id,
+        );
+    assert.deepEqual(await now("replace_animations", { shapes: ["p"], preset: { class: "entrance", name: "wipe" } }), [
+        "b",
+    ]);
+    assert.deepEqual(
+        await now("set_animation_preset", { animations: ["b"], preset: { class: "emphasis", name: "fillColor" } }),
+        ["b"],
+    );
+    // In the order they play, whatever order they're named in.
+    assert.deepEqual(
+        await now("patch_animations", {
+            animations: ["b", "a", "b"],
+            start: "withPrevious",
+            repeats: "untilSlideEnds",
+        }),
+        ["a", "b"],
+    );
+    assert.deepEqual(await now("set_animation_trigger", { animations: ["a"], trigger: "p" }), ["a"]);
+    assert.deepEqual(await now("set_animation_trigger", { animations: ["c"] }), ["c"]);
+    assert.deepEqual(await now("set_animation_text_build", { animations: ["a"], textBuild: "allAtOnce" }), ["a"]);
+    // Every one the show plays, and none a click on the text does.
+    assert.deepEqual(await now("reorder_animations", { animations: ["b"], to: 1 }), ["a", "b"]);
+    assert.deepEqual(await callTool(session, "delete_animations", { slide: "s1", animations: ["a", "b"] }), {
+        deleted: 2,
+        version: VERSION,
+    });
+    assert.deepEqual(
+        commands.map((command) => edit(command).command),
+        [
+            { replaceAnimations: { shapes: ["p"], preset: { class: "entrance", key: "wipe" }, start: "onClick" } },
+            { setAnimationPreset: { ids: ["b"], preset: { class: "emphasis", key: "fillColor" } } },
+            { patchAnimations: { ids: ["b", "a"], patch: { start: "withPrevious", repeats: "untilSlideEnds" } } },
+            { setAnimationTrigger: { ids: ["a"], trigger: "p" } },
+            { setAnimationTrigger: { ids: ["c"] } },
+            { setAnimationTextBuild: { ids: ["a"], build: "allAtOnce" } },
+            { reorderAnimations: { ids: ["b"], to: 0 } },
+            { deleteAnimations: { ids: ["a", "b"] } },
+        ],
+    );
+});
+
+test("what can't be is refused before anything runs, saying what can", async () => {
+    const paragraph = (at: number) => ({ shape: "t", name: "Points", paragraphs: { first: at, last: at } });
+    const textBuild = { byParagraph: { level: 1 } };
+    const slide = slideOf([
+        animation("one", "t", { target: paragraph(0), textBuild }),
+        animation("two", "t", { target: paragraph(1), textBuild }),
+        animation("own", "t", { target: paragraph(1) }),
+        animation("b", "p"),
+        animation("c", "p", { trigger: "t" }),
+    ]);
+    const { session, commands } = show([slide]);
+    const call = (name: Parameters<typeof callTool>[1], input: object) =>
+        callTool(session, name, { slide: "s1", ...input });
+    const make = (name: string, more: object = {}) =>
+        call("create_animations", { shapes: ["p"], preset: { class: "entrance", name }, ...more });
+    await refused(make("flyBy"), "no_preset", /There are `appear`, `flyIn`, `fade`, `wipe`\./u);
+    await refused(make("fade", { shapes: ["gone"] }), "no_shape", /gone/u);
+    await refused(make("fade", { after: "gone" }), "no_animation", /`gone`/u);
+    await refused(make("fade", { slide: "s9" }), "no_slide", /`s9`/u);
+    const preset = (of: string, name: string, option?: string) => ({
+        preset: { class: of, name, ...(option !== undefined ? { option } : {}) },
+    });
+    await refused(
+        call("replace_animations", { shapes: ["p"], ...preset("exit", "flyOut", "fromLeft") }),
+        "no_preset",
+        /Its options: `toBottom`, `toLeft`\./u,
+    );
+    await refused(
+        call("replace_animations", { shapes: ["p"], ...preset("entrance", "fade", "in") }),
+        "no_preset",
+        /comes one way/u,
+    );
+    await refused(
+        call("replace_animations", { shapes: ["t", "p"], ...preset("emphasis", "boldFlash") }),
+        "no_part",
+        /plays on a shape's text, and `p` has none\./u,
+    );
+    await refused(
+        call("set_animation_text_build", { animations: ["b"], textBuild: "whole" }),
+        "no_text",
+        /a shape without text/u,
+    );
+    await refused(
+        call("set_animation_text_build", { animations: ["own"], textBuild: "whole" }),
+        "no_text",
+        /a paragraph of its own/u,
+    );
+    await refused(call("set_animation_trigger", { animations: ["b"], trigger: "gone" }), "no_shape", /gone/u);
+    await refused(call("reorder_animations", { animations: ["b", "c"], to: 1 }), "other_trigger", /`c`/u);
+    await refused(call("patch_animations", { animations: ["b", "x"], delay: 1 }), "no_animation", /`x`/u);
+    await assert.rejects(call("patch_animations", { animations: ["b"] }), /Give at least one property to set/u);
+    assert.equal(commands.length, 0);
+});
+
+test("a preset that recolors a shape is refused some of its text's paragraphs, and takes them all", async () => {
+    const textBuild = { byParagraph: { level: 1 } };
+    const on = (at: number) => ({ shape: "p", name: "Oval", paragraphs: { first: at, last: at } });
+    const slide = slideOf([
+        animation("one", "p", { target: on(0), textBuild }),
+        animation("two", "p", { target: on(1), textBuild }),
+    ]);
+    const { session, commands } = show([slide], () => ({ animationPropertiesUpdated: { ids: ["one"] } }));
+    const recolor = (animations: string[]) =>
+        callTool(session, "set_animation_preset", {
+            slide: "s1",
+            animations,
+            preset: { class: "emphasis", name: "fillColor" },
+        });
+    await refused(recolor(["one"]), "no_part", /`one`/u);
+    assert.equal(commands.length, 0);
+    assert.equal((await recolor(["one", "two"])).animations.length, 1);
+});
+
+test("a slide whose animations are fixed gives them up all together, and takes no other edit", async () => {
+    const slide = { ...slideOf([animation("a", "t"), animation("b", "p")]), fixed: true };
+    const { session, commands } = show([slide], () => ({ animationsDeleted: { ids: ["a", "b"] } }));
+    const call = (name: Parameters<typeof callTool>[1], input: object) =>
+        callTool(session, name, { slide: "s1", ...input });
+    const preset = { class: "entrance", name: "fade" };
+    await refused(call("create_animations", { shapes: ["p"], preset }), "not_editable", /^Slide 1's animations/u);
+    await refused(call("patch_animations", { animations: ["a"], delay: 1 }), "not_editable", /delete_animations/u);
+    await refused(call("delete_animations", { animations: ["a"] }), "not_editable", /all of them together/u);
+    assert.equal(commands.length, 0);
+    assert.deepEqual(await call("delete_animations", { animations: ["a", "b"] }), { deleted: 2, version: VERSION });
+});

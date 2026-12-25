@@ -12,7 +12,6 @@ import type {
     ShapeNode,
     ShapePreview,
     Transition,
-    TransitionEffect,
     UDocFragment,
 } from "@docmentis/udoc-wasm";
 import type { DocumentLayout } from "@docmentis/udoc-ui/internal";
@@ -32,13 +31,6 @@ import type {
     ShownFill,
     SlideShapes,
 } from "./worker/protocol.js";
-
-/** `Effect` with its attributes optional, as the engine takes them: one left out
- *  is the format's default. */
-type Loose<Effect> = Effect extends string ? Effect : { [Name in keyof Effect]: Partial<Effect[Name]> };
-
-/** The effect of a slide's transition. */
-export type SlideTransitionEffect = Loose<TransitionEffect>;
 
 /** Edit mode's requests of the render worker, over the shell's client. */
 export class EditClient {

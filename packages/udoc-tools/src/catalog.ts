@@ -83,6 +83,17 @@ import { portableReadPages } from "./tools/portable/read-pages.ts";
 import { portableRenderPages } from "./tools/portable/render-pages.ts";
 import { portableRenderRect } from "./tools/portable/render-rect.ts";
 import { presentationInsertLine, presentationInsertShape } from "./tools/presentation/insert-shape.ts";
+import { presentationCreateAnimations } from "./tools/presentation/create-animations.ts";
+import { presentationDeleteAnimations } from "./tools/presentation/delete-animations.ts";
+import { presentationListAnimationPresets } from "./tools/presentation/list-animation-presets.ts";
+import { presentationPatchAnimations } from "./tools/presentation/patch-animations.ts";
+import { presentationPatchSlideTransition } from "./tools/presentation/patch-slide-transition.ts";
+import { presentationReadAnimations } from "./tools/presentation/read-animations.ts";
+import { presentationReorderAnimations } from "./tools/presentation/reorder-animations.ts";
+import { presentationReplaceAnimations } from "./tools/presentation/replace-animations.ts";
+import { presentationSetAnimationPreset } from "./tools/presentation/set-animation-preset.ts";
+import { presentationSetAnimationTextBuild } from "./tools/presentation/set-animation-text-build.ts";
+import { presentationSetAnimationTrigger } from "./tools/presentation/set-animation-trigger.ts";
 import { presentationCreateSlide } from "./tools/presentation/create-slide.ts";
 import { presentationInsertPicture } from "./tools/presentation/insert-picture.ts";
 import { presentationInsertTextBox } from "./tools/presentation/insert-text-box.ts";
@@ -208,6 +219,8 @@ const CATALOG = [
     imageGetStructure,
     presentationListSlideLayouts,
     presentationReadSlides,
+    presentationReadAnimations,
+    presentationListAnimationPresets,
     presentationRenderSlides,
     wordprocessingReadText,
     spreadsheetReadSheetCells,
@@ -273,6 +286,15 @@ const CATALOG = [
     presentationSetSlideHidden,
     presentationSetSlideBackground,
     presentationSetSlideLayout,
+    presentationPatchSlideTransition,
+    presentationCreateAnimations,
+    presentationReplaceAnimations,
+    presentationSetAnimationPreset,
+    presentationPatchAnimations,
+    presentationSetAnimationTrigger,
+    presentationSetAnimationTextBuild,
+    presentationReorderAnimations,
+    presentationDeleteAnimations,
     presentationCreateSlideSection,
     presentationRenameSlideSection,
     presentationReorderSlideSections,

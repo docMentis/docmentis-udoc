@@ -55,6 +55,10 @@
         "./guide": {
             "types": "./dist/guide.d.ts",
             "import": "./dist/guide.js"
+        },
+        "./internal": {
+            "types": "./dist/internal.d.ts",
+            "import": "./dist/internal.js"
         }
     },
     "scripts": {

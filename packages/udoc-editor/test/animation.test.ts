@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { animationName, animationOptionName, clickNumbers } from "@docmentis/udoc-ui/internal";
 import type { Animation, UDocSelection } from "@docmentis/udoc-wasm";
 
 import {
@@ -15,7 +16,6 @@ import {
     agreedTextBuild,
     animationMarks,
     editedAnimations,
-    clickNumbers,
     optionCommands,
     pickCommand,
     picksKept,
@@ -85,6 +85,18 @@ test("each preset stands once in its class, and those shown first among them", (
     }
     assert.equal(galleryPresetOf({ class: "exit", key: "fly" })?.label, "animation.flyOut");
     assert.equal(galleryPresetOf({ class: "verb", key: "play" }), null);
+});
+
+test("the names an agent is told are those the gallery shows", () => {
+    // The names some paths share with an entrance or an emphasis are worded apart.
+    const last = (label: string) => label.slice(label.indexOf(".") + 1).replace(/Path$/u, "");
+    for (const preset of PRESETS) {
+        assert.equal(last(preset.label), animationName(preset));
+        for (const option of optionsOf(preset).flat()) {
+            const side = /^(from|to)(Top|Bottom|Left|Right)/u.test(last(option.label));
+            if (side) assert.equal(last(option.label), animationOptionName(preset, option.pick(undefined)));
+        }
+    }
 });
 
 test("an option is the variant it picks, and no other of its group is", () => {

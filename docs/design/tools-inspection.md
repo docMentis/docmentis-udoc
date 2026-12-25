@@ -443,6 +443,8 @@ The contract's own engine work is in
   is deferred.
 - The briefing's "can't" for each gap goes as the gap closes.
 - list_slide_layouts, for building slides, is unchanged.
+- read_slides gives each slide's transition, and read_animations and
+  list_animation_presets are as [Tools Animations](tools-animations.md) has them.
 
 ## Open questions
 

@@ -97,6 +97,38 @@ for (const [version, mode] of [
             pictured.shape?.kind === "picture" && pictured.shape.width === 96,
             JSON.stringify(pictured.shape),
         );
+        // How a slide show plays it: its transition, and its points in one by one.
+        const push = { effect: "push", option: "fromRight", duration: 1.5 };
+        await deckTool("patch_slide_transition", { slides: [slide.id], ...push });
+        const points = await deckTool("create_animations", {
+            slide: slide.id,
+            shapes: [slide.shapes[1].id],
+            preset: { class: "entrance", name: "wipe", option: "fromLeft" },
+            duration: 0.75,
+            textBuild: "byParagraph",
+        });
+        await deckTool("create_animations", {
+            slide: slide.id,
+            shapes: [pictured.shape.id],
+            preset: { class: "exit", name: "sinkDown" },
+            start: "afterPrevious",
+        });
+        await deckTool("reorder_animations", { slide: slide.id, animations: [points.animations?.[1]?.id], to: 1 });
+        /** What the first slide plays, but for its ids, which each open gives anew. */
+        const played = async (tool) => {
+            const [{ transition, animations }] = (await tool("read_slides", {}, "read_document")).slides;
+            const [slide] = (await tool("read_animations", {}, "read_document")).slides;
+            const plays = slide.animations.map((animation) => ({ ...animation, id: undefined, shape: undefined }));
+            return JSON.stringify({ transition, animations, plays });
+        };
+        const plays = await played(deckTool);
+        check(
+            `${version}: a slide takes a transition and animations, its points at a click each`,
+            plays.includes(JSON.stringify({ ...push, advanceOnClick: true })) &&
+                JSON.stringify(JSON.parse(plays).plays.map(({ paragraphs, click }) => [paragraphs?.from, click])) ===
+                    "[[2,1],[1,2],[null,2]]",
+            plays,
+        );
         check(
             `${version}: a close refuses to lose the deck`,
             (await call("close_document", { document: deck.document })).error?.includes("aren't saved"),
@@ -128,6 +160,8 @@ for (const [version, mode] of [
             `${version}: the deck opens again with its text`,
             reopened.document !== deck.document && found.matches?.length === 1,
         );
+        const again = await played(on(reopened.document));
+        check(`${version}: and plays as it did`, again === plays, again);
 
         // A Word document in its blank file's own styles.
         const report = await call("create_document", { format: "docx" });

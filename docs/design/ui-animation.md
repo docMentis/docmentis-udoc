@@ -19,7 +19,9 @@ transition and its settings go in a menu.
 
 - **Transition lists names**, in a fly-out for each of PowerPoint's headings
   (`transition-gallery.ts`): the icon sets have no picture of each, and the chrome
-  draws none of its own. The slide's is marked, and so is the row its fly-out opens
+  draws none of its own. The names, what each writes and how long it takes are
+  udoc-tools', which an agent's tools go by too ([Tools Animations](tools-animations.md)).
+  The slide's is marked, and so is the row its fly-out opens
   from. It is matched back to its name and option by its attributes, defaults filled
   in; one PowerPoint doesn't offer marks none.
 - **A pick writes the effect as PowerPoint first picks it, and its own duration**, so

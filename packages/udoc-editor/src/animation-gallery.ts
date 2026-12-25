@@ -1,6 +1,7 @@
 // The animations PowerPoint's gallery offers, grouped as it groups them, and
 // what each one's options are called. Apart from the controls that show them:
 // the presets themselves, and what each plays on, are the engine's.
+import { animationName } from "@docmentis/udoc-ui/internal";
 import type { AnimationPreset } from "@docmentis/udoc-wasm";
 import type { MessageKey } from "./i18n/index.js";
 
@@ -29,60 +30,18 @@ type PresetName = Extract<MessageKey, `animation.${string}`> extends `animation.
 type GroupName =
     Extract<MessageKey, `animationSection.${string}`> extends `animationSection.${infer Name}` ? Name : never;
 
-/** The entrances, by the engine's name, and by what each is called where that
- *  is another. */
-const ENTRANCE_NAMES = {
-    fly: "flyIn",
-    crawl: "crawlIn",
-    dissolve: "dissolveIn",
-    peek: "peekIn",
-    spiral: "spiralIn",
-    floating: "float",
-    float: "floatIn",
-    thinLine: "thread",
-} satisfies Record<string, PresetName>;
-
-/** What an exit is called where it isn't its entrance's name. */
-const EXIT_NAMES = {
-    ...ENTRANCE_NAMES,
-    appear: "disappear",
-    fly: "flyOut",
-    crawl: "crawlOut",
-    dissolve: "dissolveOut",
-    peek: "peekOut",
-    spiral: "spiralOut",
-    stretch: "collapse",
-    compress: "stretchy",
-    easeIn: "easeOut",
-    growAndTurn: "shrinkAndTurn",
-    riseUp: "sinkDown",
-    curveUp: "curveDown",
-    expand: "contract",
-    float: "floatOut",
-} satisfies Record<string, PresetName>;
-
-const EMPHASIS_NAMES = {
-    font: "changeFont",
-    fontSize: "changeFontSize",
-    fontStyle: "changeFontStyle",
-    verticalGrow: "verticalHighlight",
-} satisfies Record<string, PresetName>;
-
-const PATH_NAMES = {
-    line: "lines",
-    arc: "arcs",
-    turn: "turns",
+/** The paths whose names an entrance or an emphasis has, which are worded apart. */
+const PATH_LABELS: Readonly<Record<string, PresetName>> = {
     circle: "circlePath",
     diamond: "diamondPath",
     plus: "plusPath",
     wave: "wavePath",
-} satisfies Record<string, PresetName>;
+};
 
-const NAMES: Record<GalleryClass, Readonly<Record<string, PresetName>>> = {
-    entrance: ENTRANCE_NAMES,
-    emphasis: EMPHASIS_NAMES,
-    exit: EXIT_NAMES,
-    path: PATH_NAMES,
+/** What the preset `key` of the class `of` is called. */
+const labelOf = (of: GalleryClass, key: string): MessageKey => {
+    const name = animationName({ class: of, key });
+    return `animation.${(of === "path" && PATH_LABELS[name]) || (name as PresetName)}`;
 };
 
 const words = (list: string): string[] => list.trim().split(/\s+/);
@@ -154,10 +113,7 @@ export const ANIMATION_GALLERY: readonly GallerySection[] = (["entrance", "empha
         const presets = new Map(
             LISTED[of].groups
                 .flatMap(([, keys]) => words(keys))
-                .map((key) => [
-                    key,
-                    { class: of, key, label: `animation.${NAMES[of][key] ?? (key as PresetName)}` } as const,
-                ]),
+                .map((key) => [key, { class: of, key, label: labelOf(of, key) } as const]),
         );
         const listed = (keys: string) => words(keys).map((key) => presets.get(key)!);
         return {

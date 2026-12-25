@@ -133,6 +133,10 @@ the packages here call through — is documented with the engine, not here.
   `read_shape_properties` give the patch tools' fields, as they take them,
   each value in effect and whether it's set on the text or the shape itself;
   then `list_styles` and `read_sheet_cell_properties`.
+- [Tools Animations](tools-animations.md) — how the agent reads and edits the
+  transition each slide arrives by and the animations it plays: PowerPoint's
+  names, which the editor's gallery shares, seconds, a tool per engine command,
+  and each edit answered with the animations as they now play.
 - [Tools Rendering](tools-rendering.md) — how the agent sees a part of a
   document by the ids and addresses the reads give: `render_shapes` and
   `render_text`, each cropped to what it paints or to the lines the range runs

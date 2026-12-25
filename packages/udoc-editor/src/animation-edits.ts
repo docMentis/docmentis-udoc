@@ -2,6 +2,7 @@
 // a slide's animations: which of them they act on, what those agree on, the
 // clicks they play at, and the edits written. Apart from the controls.
 import type { UDocCommand } from "@docmentis/udoc-ui";
+import { clickNumbers } from "@docmentis/udoc-ui/internal";
 import type {
     Animation,
     AnimationCommand,
@@ -162,22 +163,6 @@ export function agreed<T>(animations: readonly Animation[], read: (animation: An
  *  over as it starts. One that nothing ends can be given an end. */
 export function takesTime({ duration }: Animation): boolean {
     return duration === undefined || duration >= ANIMATION_DURATION_RANGE.min;
-}
-
-/** The click each animation plays at, counted in its own sequence: the slide's, 0
- *  for one before the first, or that of the shape whose click plays it, whose
- *  first plays at 1 whatever it starts on. */
-export function clickNumbers(list: readonly Animation[]): ReadonlyMap<AnimationId, number> {
-    const clicks = new Map<string | undefined, number>();
-    return new Map(
-        list.map(({ id, trigger, start }) => {
-            const before = clicks.get(trigger);
-            const starts = start === "onClick" || (trigger !== undefined && before === undefined);
-            const click = (before ?? 0) + (starts ? 1 : 0);
-            clicks.set(trigger, click);
-            return [id, click];
-        }),
-    );
 }
 
 /** A mark at the corner of a shape: the click its animations play at, or null for

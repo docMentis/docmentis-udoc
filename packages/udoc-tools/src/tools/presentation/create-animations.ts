@@ -1,0 +1,75 @@
+import * as z from "zod";
+
+import { inOneStep } from "../../edit.ts";
+import { defineTool } from "../../tool.ts";
+import {
+    ANIMATION_ERRORS,
+    BUILDS,
+    LEVELS,
+    START,
+    STARTS,
+    TEXT_BUILDS,
+    animationsAnswer,
+    animationsNamed,
+    animationsNow,
+    buildOf,
+    editAnimations,
+    editableAnimations,
+    presetInput,
+    presetNamed,
+    shapesPlay,
+    slideId,
+    timing,
+    timingPatch,
+} from "./animations.ts";
+
+/** An animation on each of a slide's shapes: the engine's `createAnimations`, timed and built in the same step. */
+export const presentationCreateAnimations = defineTool({
+    name: "create_animations",
+    description:
+        "Animates shapes on a slide, as one step to undo, as PowerPoint's Add Animation does: an animation on each, " +
+        "beside those it has, in the order given. The first starts on `start` and the others with it; give a shape " +
+        "its own call to have it wait for its own click. For bullets that come in one by one, give the shape of " +
+        "the text with `textBuild` `byParagraph`. They play last, unless `after` says where. A shape in a group is " +
+        "animated with its whole group. Returns the animations, each with its id.",
+    input: z.strictObject({
+        slide: slideId,
+        shapes: z
+            .array(z.string())
+            .min(1)
+            .describe("The ids of the shapes, as read_slides gives them, in the order they're to play."),
+        preset: presetInput,
+        start: START.default("onClick").describe(STARTS),
+        ...timing,
+        textBuild: z.enum(TEXT_BUILDS).optional().describe(`${BUILDS} \`whole\` unless given.`),
+        textLevel: z.int().min(1).max(9).optional().describe(LEVELS),
+        after: z
+            .string()
+            .optional()
+            .describe("The id of the animation they're to follow, in its sequence. Absent for the slide's last."),
+    }),
+    output: animationsNow,
+    errors: [...ANIMATION_ERRORS, "no_shape", "no_preset", "no_part"],
+    readOnly: false,
+    docTypes: ["presentation"],
+    run: async (session, { slide, shapes, preset: given, start, textBuild, textLevel, after, ...times }) => {
+        const list = editableAnimations(session, slide);
+        if (after !== undefined) animationsNamed(list, [after]);
+        const { preset, info } = presetNamed(session, given);
+        const ids = shapesPlay(session, slide, shapes, info);
+        return inOneStep(session, () => {
+            const placed = after !== undefined ? { after } : {};
+            const made = editAnimations(session, slide, {
+                createAnimations: { shapes: ids, preset, start, ...placed },
+            });
+            const patch = timingPatch(times);
+            if (Object.keys(patch).length > 0) {
+                editAnimations(session, slide, { patchAnimations: { ids: made, patch } });
+            }
+            if (textBuild === undefined) return animationsAnswer(session, slide, made);
+            const build = buildOf(textBuild, textLevel);
+            const built = editAnimations(session, slide, { setAnimationTextBuild: { ids: made, build } });
+            return animationsAnswer(session, slide, [...made, ...built]);
+        });
+    },
+});
