@@ -272,6 +272,8 @@ listed once, by package. Its major and minor version are those of the
 - A shape's text comes in as one object, all at once or by paragraph, and goes on so
   as it's edited: a new paragraph plays as the one before it does. A click on another
   shape of the slide can play an animation instead of the show's next click.
+- A shape copied or cut brings its animations where it's pasted. They play after the
+  slide's own, each starting as it did, and one undo takes both away.
 - An Animation Pane, beside the slide, lists its animations in the order they play, to
   pick, reorder and remove. While it or the tab is open, each animated shape shows the
   clicks its animations play at.
