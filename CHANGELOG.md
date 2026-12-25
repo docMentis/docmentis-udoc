@@ -114,6 +114,15 @@ listed once, by package. Its major and minor version are those of the
 - A tall header or footer of a Word document moves the text of its own pages
   alone, as in Word. A letterhead on the first page pushed the text down on every
   page of its section.
+- Text after a right-aligned or centered tab in a Word or PowerPoint file fills
+  its line before it goes on to the next, and a word with no room after a tab
+  takes the tab along, as in Office. Where the text was too long for the room
+  left, all of it went to the next line.
+- A tab stop past a paragraph's right indent in a Word document is kept, as in
+  Word, so a table of contents lines its page numbers up beyond its entries.
+- A paragraph's borders and shading in a Word document stand clear of its text on
+  both sides and take in a hanging first line, as in Word. They sat against the
+  text, and shading showed between the lines of a double border.
 
 ### udoc-viewer and udoc-editor
 
