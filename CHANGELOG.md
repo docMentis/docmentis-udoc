@@ -189,8 +189,10 @@ listed once, by package. Its major and minor version are those of the
   After some sixteen in a row the browser logged an error for each more.
 - The document has the keyboard after a slide show started from the Present menu, and
   after Set Up Presentation. Page Down, Cmd+Z and other keys did nothing until a click.
-- A menu row that opens a fly-out opens it at the first tap on a touch screen. The tap
-  closed it again.
+- A menu row that opens a fly-out, as a line's Weight and Dashes do, opens it at the
+  first tap on a touch screen. The tap closed it again.
+- The fly-outs of a color menu stay inside the viewer on a narrow screen, and one opened
+  by keyboard closes the one before.
 
 ### udoc-editor
 

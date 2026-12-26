@@ -24,6 +24,7 @@ import type { ThemePalette } from "../../geometry.js";
 import type { I18n, Message, MessageKey } from "../i18n/index.js";
 import { hexToRgb, parseHex, rgbToHex } from "../color.js";
 import { buildColorPicker, buildOpacityInput } from "./ColorPicker.js";
+import { createFlyouts, type Flyouts } from "./flyouts.js";
 import {
     ICON_FILL,
     ICON_PALETTE,
@@ -357,14 +358,10 @@ function row(icon: string, text: string, onClick: (e: MouseEvent) => void): HTML
 
 /**
  * A fly-out row: a parent menu item with a trailing caret whose nested panel
- * opens beside it (hover, or click for touch / keyboard). Reuses the ribbon's
- * submenu classes so it matches Arrange's fly-outs, including the left-flip when
- * opening right would overflow the root. Returns the wrap to append.
+ * opens beside it, as one of the panel's `flyouts`. Returns the element to
+ * append.
  */
-function flyoutRow(icon: string, text: string, fill: (panel: HTMLElement) => void): HTMLElement {
-    const wrap = document.createElement("div");
-    wrap.className = "udoc-toolbar__submenu-wrap";
-
+function flyoutRow(flyouts: Flyouts, icon: string, text: string, fill: (panel: HTMLElement) => void): HTMLElement {
     const parent = document.createElement("button");
     parent.type = "button";
     parent.className = "udoc-toolbar__menu-item udoc-toolbar__menu-item--parent";
@@ -380,29 +377,7 @@ function flyoutRow(icon: string, text: string, fill: (panel: HTMLElement) => voi
     sub.className = "udoc-menu udoc-submenu";
     sub.setAttribute("role", "menu");
     fill(sub);
-
-    const open = (): void => {
-        sub.classList.add("udoc-submenu--open");
-        parent.setAttribute("aria-expanded", "true");
-        const root = wrap.closest(".udoc-ui-root");
-        sub.classList.toggle(
-            "udoc-submenu--left",
-            !!root && sub.getBoundingClientRect().right > root.getBoundingClientRect().right - 8,
-        );
-    };
-    const close = (): void => {
-        sub.classList.remove("udoc-submenu--open", "udoc-submenu--left");
-        parent.setAttribute("aria-expanded", "false");
-    };
-    wrap.addEventListener("mouseenter", open);
-    wrap.addEventListener("mouseleave", close);
-    parent.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (sub.classList.contains("udoc-submenu--open")) close();
-        else open();
-    });
-    wrap.append(parent, sub);
-    return wrap;
+    return flyouts.add(parent, sub);
 }
 
 function divider(): HTMLElement {
@@ -421,6 +396,7 @@ export function buildPaintPanel(panel: HTMLElement, cfg: PaintPanelConfig): void
     panel.innerHTML = "";
     panel.style.minWidth = "";
     panel.classList.add("udoc-paintpanel");
+    const flyouts = createFlyouts(panel);
 
     // "No Fill" / "No Line" — the explicit-nothing row.
     if (cfg.none !== false) {
@@ -506,7 +482,7 @@ export function buildPaintPanel(panel: HTMLElement, cfg: PaintPanelConfig): void
     if (variant === "stroke" && cfg.onWeight && cfg.onDash) {
         panel.appendChild(divider());
         panel.appendChild(
-            flyoutRow(ICON_STROKE_WIDTH, i18n.t("paint.weight"), (sub) => {
+            flyoutRow(flyouts, ICON_STROKE_WIDTH, i18n.t("paint.weight"), (sub) => {
                 // The current weight is listed, in order, even when it isn't a
                 // preset — a document can carry any weight.
                 const current = cfg.stroke?.weight ?? null;
@@ -527,7 +503,7 @@ export function buildPaintPanel(panel: HTMLElement, cfg: PaintPanelConfig): void
             }),
         );
         panel.appendChild(
-            flyoutRow(ICON_LINE_STYLE, i18n.t("paint.dashes"), (sub) => {
+            flyoutRow(flyouts, ICON_LINE_STYLE, i18n.t("paint.dashes"), (sub) => {
                 for (const opt of DASH_OPTIONS) {
                     const active = cfg.stroke?.dash === opt.dash;
                     const item = row(opt.icon, i18n.t(opt.label), (e) => {
@@ -547,7 +523,7 @@ export function buildPaintPanel(panel: HTMLElement, cfg: PaintPanelConfig): void
             ] as const) {
                 const glyph = (icon: string): string => (end === "start" ? facingStart(icon) : icon);
                 panel.appendChild(
-                    flyoutRow(glyph(ICON_ARROW_OPEN), text, (sub) => {
+                    flyoutRow(flyouts, glyph(ICON_ARROW_OPEN), text, (sub) => {
                         for (const opt of LINE_ENDINGS) {
                             if (cfg.endings && !cfg.endings.includes(opt.ending)) continue;
                             const item = row(glyph(opt.icon), i18n.t(opt.label), (e) => {
@@ -569,7 +545,7 @@ export function buildPaintPanel(panel: HTMLElement, cfg: PaintPanelConfig): void
     if (onOpacity) {
         if (variant !== "stroke") panel.appendChild(divider());
         panel.appendChild(
-            flyoutRow(ICON_OPACITY, i18n.t("command.annotationOpacity"), (sub) => {
+            flyoutRow(flyouts, ICON_OPACITY, i18n.t("command.annotationOpacity"), (sub) => {
                 opacityRows(sub, i18n, cfg.opacity ?? null, onOpacity);
             }),
         );
