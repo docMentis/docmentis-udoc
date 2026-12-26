@@ -454,7 +454,7 @@ export const DOCUMENTS = {
             if (margins)
                 run(s, "margins", {
                     wordprocessing: {
-                        setSectionPageMargins: { section, margins: { ...margins, top: margins.top + 1 } },
+                        patchSectionProperties: { section, pageMargins: { ...margins, top: margins.top + 1 } },
                     },
                 });
         },
