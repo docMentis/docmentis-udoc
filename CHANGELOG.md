@@ -102,6 +102,9 @@ listed once, by package. Its major and minor version are those of the
 - A merged cell in a Word document's table ends above a row with no cell of its
   columns, one with fewer cells or a wider cell there, as in Word. It ran on over
   that row, and the merged cell after it was hidden, text and all.
+- A merged cell in a Word document's table split between pages goes from all of
+  them when the row it starts in is hidden, as by a view of the document without
+  a tracked row. Its text stayed on the pages after the first.
 - A row with fewer cells than a Word document's table has columns leaves the rest
   empty, as in Word. An empty box was drawn in each.
 - The text of a Word document's table cell aligned to the bottom or the centre
