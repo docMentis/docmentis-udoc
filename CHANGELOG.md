@@ -126,6 +126,9 @@ listed once, by package. Its major and minor version are those of the
   column of numbers with different decimals stood uneven.
 - Numbers in the cells of a Word document's table line up on the cell's decimal
   tab stop with no tab typed, as in Word. They stood at the cell's edge.
+- A paragraph's tab stops in a Word document add to those of its style, of the
+  style that one is based on and of its list, and clearing one leaves the others,
+  as in Word. One stop of a paragraph's own took all of its style's away.
 - A tab stop past a paragraph's right indent in a Word document is kept, as in
   Word, so a table of contents lines its page numbers up beyond its entries.
 - A paragraph's borders and shading in a Word document stand clear of its text on
@@ -146,9 +149,10 @@ listed once, by package. Its major and minor version are those of the
 - A Word document opens where a merged table cell with text beside a picture
   moves to the next page for a footnote. Opening it, or editing above such a
   table, added pages without end.
-- A picture in a Word document's table cell that doesn't fit at the foot of a
-  page goes on to the next with its text, as in Word. The text of a cell merged
-  down went on alone, and the picture stayed behind, running off the page.
+- A picture with text around it in a Word document's table cell that doesn't fit
+  at the foot of a page goes on to the next with its text, as in Word. The text
+  of a cell merged down went on alone, and the picture stayed behind, running off
+  the page.
 - A word with no room beside a picture in a Word document goes below the picture,
   as in Word. It was split into letters down the side of it.
 - An indented paragraph beside a picture in a Word document starts where Word
