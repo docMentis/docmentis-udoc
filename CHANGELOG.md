@@ -38,6 +38,11 @@ listed once, by package. Its major and minor version are those of the
   the next page where it doesn't fit, and no longer runs past the page's foot.
 - An edit to a Word document's table no longer adds page after page without end
   where a merged cell in its rows is cut between pages.
+- A Word document opens where a table's last row is hidden and kept with the
+  paragraph after it, and the table goes to the next page with that paragraph
+  where it doesn't fit, as in Word. The document never finished opening.
+- A row of a Word document's table kept with the next stays with it where a
+  hidden row stands between them, as in Word. It stayed on the page before.
 - A Word document's table running over many pages lays out several times faster,
   as it opens and after an edit. The whole table was laid out again for every
   page it took.
