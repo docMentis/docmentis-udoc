@@ -1,5 +1,6 @@
 import * as z from "zod";
 
+import { inOneStep } from "../../edit.ts";
 import { defineTool } from "../../tool.ts";
 import {
     ANIMATION_ERRORS,
@@ -13,6 +14,7 @@ import {
     shapesPlay,
     slideId,
 } from "./animations.ts";
+import { pathGiven, pathWith } from "./paths.ts";
 
 /** Shapes that play one animation and nothing else: the engine's `replaceAnimations`. */
 export const presentationReplaceAnimations = defineTool({
@@ -26,20 +28,25 @@ export const presentationReplaceAnimations = defineTool({
         slide: slideId,
         shapes: z.array(z.string()).min(1).describe("The ids of the shapes, as read_slides gives them."),
         preset: presetInput,
+        path: pathGiven,
         start: START.default("onClick").describe(
             "What starts the first of the shapes that played none: `onClick`, `withPrevious` or `afterPrevious`, as " +
                 "create_animations takes it. The others of them start with it.",
         ),
     }),
     output: animationsNow,
-    errors: [...ANIMATION_ERRORS, "no_shape", "no_preset", "no_part"],
+    errors: [...ANIMATION_ERRORS, "no_shape", "no_preset", "no_part", "no_path"],
     readOnly: false,
     docTypes: ["presentation"],
-    run: async (session, { slide, shapes, preset: given, start }) => {
+    run: async (session, { slide, shapes, preset: given, path: way, start }) => {
         editableAnimations(session, slide);
         const { preset, info } = presetNamed(session, given);
+        const path = pathWith(session, preset, way);
         const ids = shapesPlay(session, slide, shapes, info);
-        const now = editAnimations(session, slide, { replaceAnimations: { shapes: ids, preset, start } });
-        return animationsAnswer(session, slide, now);
+        return inOneStep(session, () => {
+            const now = editAnimations(session, slide, { replaceAnimations: { shapes: ids, preset, start } });
+            if (path) editAnimations(session, slide, { patchAnimations: { ids: now, patch: { path } } });
+            return animationsAnswer(session, slide, now);
+        });
     },
 });

@@ -45,12 +45,19 @@ export const animations: GuideSource = {
             "set_animation_trigger with the question's shape. A click anywhere else moves the show on without it.\n" +
             "- **Turned another color**: the emphasis `fillColor`, `fontColor` or `lineColor`, with `color`.\n" +
             "- **Along a path**: a `path` takes the shape from where it sits, most of them a quarter of the slide on, " +
-            "or round and back. Its answer's `moves` says where to, and `offSlide` that it leaves the slide: choose " +
-            "a path that goes another way, or tell the person.",
+            "or round and back. Its answer's `moves` says where to, and `offSlide` that it leaves the slide: give it a " +
+            "`path` that stays on it, or tell the person.\n" +
+            "- **To a certain place**, or by a way of your own: the path `custom`, with `path`. Its points are how far " +
+            "from where the shape stands it goes, so to send a shape to another's place, take the difference of their " +
+            "boxes. `backwards` brings it from there to where it stands. People see it stand there until then, so have " +
+            "it `appear` at the same click.\n" +
+            "- **On from there at the next click**: no path does. Each sets out from where the shape stands, one that " +
+            "plays after another too, so the shape would jump back first. Put the whole way in one `path`, or tell " +
+            "the person.",
 
         "To change what's there, replace_animations has a shape play one thing and nothing else, " +
             "set_animation_preset changes what an animation plays and keeps its timing, and patch_animations changes " +
-            "its timing and its color. create_animations adds to what a shape plays: on one that comes in already, a second " +
+            "its timing, its color and its path. create_animations adds to what a shape plays: on one that comes in already, a second " +
             "entrance is most likely a mistake.",
 
         "## A show that runs by itself",

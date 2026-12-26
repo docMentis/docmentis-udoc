@@ -1,8 +1,9 @@
 # UI Motion Paths
 
 How a person sees the paths a slide's shapes move along, changes them on the slide, and
-draws their own. **All of that is built; the agent's tools are proposed.** It extends the Animation tab ([UI Animation](ui-animation.md));
-what an edit writes is the engine's design, Presentation Motion Paths.
+draws their own, and how an agent does. It extends the Animation tab
+([UI Animation](ui-animation.md)); what an edit writes is the engine's design,
+Presentation Motion Paths.
 
 ## On the slide
 
@@ -80,15 +81,15 @@ agent's tools need them too, and the editor takes them through
 `create_animations`, `replace_animations` and `patch_animations` take a `path`: its
 `points` in points from where the shape stands, as `moves` is read, and whether it is
 `curved`, `closed` or walked `backwards`. `read_animations` gives a custom one back the
-same way. So an agent can send a picture just as far as the slide has room, which it
-could only avoid until now.
+same way ([Tools Animations](tools-animations.md)). So an agent can send a picture just
+as far as the slide has room, which it could only avoid until then.
 
 ## Order
 
 1. The engine's path, its patch and Custom Path. Built.
 2. The paths on the slide, their handles and Reverse Path. Built.
 3. Drawing. Built.
-4. The agent's tools.
+4. The agent's tools. Built.
 
 Later: moving a path's points one by one (PowerPoint's Edit Points), turning a closed
 path, locking a path to the slide, and changing a path by keyboard.

@@ -464,6 +464,7 @@ export const ANIMATION_PRESETS: AnimationPresetInfo[] = [
     { class: "emphasis", key: "boldFlash", part: "text", variants: [] },
     { class: "emphasis", key: "fillColor", part: "fill", variants: [], color: accent2 },
     { class: "emphasis", key: "lineColor", part: "line", variants: [], color: accent2 },
+    { class: "path", key: "custom", part: "shape", variants: [] },
     { class: "path", key: "line", part: "shape", variants: ["down", "up"] },
 ];
 

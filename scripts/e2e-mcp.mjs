@@ -121,6 +121,29 @@ for (const [version, mode] of [
             start: "withPrevious",
             color: "accent5",
         });
+        // And then its picture down and along by a path of its own.
+        const way = {
+            points: [
+                { x: 0, y: 60 },
+                { x: 120, y: 90 },
+                { x: 200, y: 30 },
+            ],
+            curved: true,
+        };
+        const moved = await deckTool("create_animations", {
+            slide: slide.id,
+            shapes: [pictured.shape.id],
+            preset: { class: "path", name: "custom" },
+            path: way,
+            duration: 3,
+        });
+        check(
+            `${version}: a picture goes along a path drawn for it`,
+            JSON.stringify(moved.animations?.[0]?.path) === JSON.stringify(way) &&
+                moved.animations[0].duration === 3 &&
+                JSON.stringify(moved.animations[0].moves) === '{"x":200,"y":30}',
+            JSON.stringify(moved),
+        );
         await deckTool("reorder_animations", { slide: slide.id, animations: [points.animations?.[1]?.id], to: 1 });
         const looped = await deckTool("patch_slide_show", { loop: true });
         check(`${version}: its slide show loops`, looped.loop === true, looped.error);
@@ -138,7 +161,7 @@ for (const [version, mode] of [
             plays.includes(JSON.stringify({ ...push, advanceOnClick: true })) &&
                 JSON.stringify(
                     JSON.parse(plays).plays.map(({ paragraphs, click, color }) => [paragraphs?.from, click, color]),
-                ) === '[[2,1,null],[1,2,null],[null,2,null],[null,2,"accent5"]]',
+                ) === '[[2,1,null],[1,2,null],[null,2,null],[null,2,"accent5"],[null,3,null]]',
             plays,
         );
         check(

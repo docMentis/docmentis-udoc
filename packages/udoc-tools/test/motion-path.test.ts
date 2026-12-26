@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Path, Point } from "@docmentis/udoc-wasm";
+import type { Path, PathSegment, Point } from "@docmentis/udoc-wasm";
 
 import {
     comesHome,
@@ -15,8 +15,10 @@ import {
     pathEnd,
     pathHandles,
     pathHeading,
+    pathOf,
     pathStart,
     pathThrough,
+    pointsOf,
     reversedPath,
     steppedTo,
     stretchedPath,
@@ -263,4 +265,54 @@ test("a step is the nearest of eight directions on the slide", () => {
     near(steppedTo(at(0.1, 0.1), at(0.3, 0.12), SLIDE), at(0.3, 0.1));
     const slant = steppedTo(at(0, 0), at(-0.1, 0.2), SLIDE);
     assert.ok(Math.abs(slant.x * SLIDE.width + slant.y * SLIDE.height) < 1e-9 && slant.y > 0);
+});
+
+/** `points` as they are said, to a tenth of a point. */
+const said = (points: readonly Point[]) =>
+    points.map(({ x, y }) => [Math.round(x * SLIDE.width * 10) / 10, Math.round(y * SLIDE.height * 10) / 10]);
+
+test("a path is said by the points it was drawn through, whichever way it goes", () => {
+    const points = [at(0.2, 0.1), at(0.3, -0.1), at(0.1, -0.3)];
+    for (const curved of [false, true]) {
+        for (const closed of [false, true]) {
+            const drawn = pathOf({ points, curved, closed }, SLIDE)!;
+            const read = pointsOf(drawn, SLIDE)!;
+            assert.deepEqual([said(read.points), !!read.curved, !!read.closed], [said(points), curved, closed]);
+            assert.equal(read.backwards, undefined);
+            const back = pathOf({ points, curved, closed, backwards: true }, SLIDE)!;
+            const again = pointsOf(back, SLIDE)!;
+            // Round and home is as good as the other way round, set out on from home.
+            if (closed) assert.deepEqual(said(again.points), said([...points].reverse()));
+            else assert.deepEqual([said(again.points), again.backwards], [said(points), true]);
+            const twice = pathOf(again, SLIDE)!;
+            near(pathStart(twice), pathStart(back));
+            near(pathEnd(twice), pathEnd(back));
+        }
+    }
+    assert.equal(pathOf({ points: [at(0, 0)] }, SLIDE), null);
+});
+
+test("a path drawn otherwise is said by points enough to go as it does", () => {
+    // A quarter of a circle of 200 points, there and on in a line.
+    const [w, h, k] = [200 / SLIDE.width, 200 / SLIDE.height, 0.5523];
+    const arc: PathSegment = {
+        cubicTo: { control1: at(w * k, 0), control2: at(w, h * (1 - k)), end: at(w, h) },
+    };
+    const read = pointsOf(path(move(0, 0), arc, line(w, 2 * h)), SLIDE)!;
+    assert.equal(read.curved, undefined);
+    assert.ok(read.points.length > 4 && read.points.length < 20, String(read.points.length));
+    for (const { x, y } of read.points.slice(0, -1)) {
+        const off = Math.hypot(x * SLIDE.width, y * SLIDE.height - 200) - 200;
+        assert.ok(Math.abs(off) < 0.2, String(off));
+    }
+    near(read.points.at(-1)!, at(w, 2 * h));
+    // However much it wriggles, no more than an answer can hold.
+    const wriggle = Array.from({ length: 400 }, (_, i) => at((i + 1) / 500, i % 2 ? 0.05 : -0.05));
+    assert.ok(pointsOf(pathOf({ points: wriggle }, SLIDE)!, SLIDE)!.points.length <= 50);
+});
+
+test("a path that has nothing to do with where its shape stands isn't said", () => {
+    assert.equal(pointsOf(path(move(0.1, 0.1), line(0.2, 0.2)), SLIDE), null);
+    assert.equal(pointsOf(path(move(0, 0), line(0.2, 0.2), move(0.3, 0.3), line(0.4, 0.4)), SLIDE), null);
+    assert.equal(pointsOf({ segments: [] }, SLIDE), null);
 });

@@ -599,3 +599,120 @@ test("a slide whose animations are fixed gives them up all together, and takes n
     assert.equal(commands.length, 0);
     assert.deepEqual(await call("delete_animations", { animations: ["a", "b"] }), { deleted: 2, version: VERSION });
 });
+
+/** An animation along `points`, of a slide 960 by 540 points, as the engine lists it. */
+const alongPath = (id: string, points: [number, number][], said: Partial<Animation> = {}): Animation => {
+    const [end] = points.slice(-1) as [[number, number]];
+    const offset = ([x, y]: [number, number]) => ({ x: x / 960, y: y / 540 });
+    return animation(id, "p", {
+        class: "path",
+        preset: { class: "path", key: "custom" },
+        duration: 2000,
+        motion: {
+            end: offset(end),
+            extent: { x0: 0, y0: 0, x1: 0, y1: 0 },
+            path: { segments: [{ moveTo: { x: 0, y: 0 } }, ...points.map((point) => ({ lineTo: offset(point) }))] },
+        },
+        ...said,
+    });
+};
+
+test("a path of one's own is made in one step, and read as it was given", async () => {
+    const slide = slideOf();
+    const { session, steps } = show([slide], (command) => {
+        if ("patchAnimations" in command) return { animationPropertiesUpdated: { ids: ["new"] } };
+        slide.animations = [
+            alongPath("new", [
+                [96, 0],
+                [96, 54],
+            ]),
+        ];
+        return "createAnimations" in command
+            ? { animationsInserted: { ids: ["new"] } }
+            : { animationsReplaced: { ids: ["new"] } };
+    });
+    const path = {
+        points: [
+            { x: 96, y: 0 },
+            { x: 96, y: 54 },
+        ],
+    };
+    const preset = { class: "path" as const, name: "custom" };
+    for (const name of ["create_animations", "replace_animations"] as const) {
+        const { animations } = await callTool(session, name, { slide: "s1", shapes: ["p"], preset, path });
+        assert.deepEqual([animations[0]!.preset, animations[0]!.path], [preset, path]);
+    }
+    const patch = {
+        path: {
+            segments: [{ moveTo: { x: 0, y: 0 } }, { lineTo: { x: 0.1, y: 0 } }, { lineTo: { x: 0.1, y: 0.1 } }],
+        },
+    };
+    const custom = { shapes: ["p"], preset: { class: "path", key: "custom" }, start: "onClick" };
+    assert.deepEqual(
+        steps.map((step) => step.map((command) => edit(command).command)),
+        [
+            [{ createAnimations: custom }, { patchAnimations: { ids: ["new"], patch } }],
+            [{ replaceAnimations: custom }, { patchAnimations: { ids: ["new"], patch } }],
+        ],
+    );
+});
+
+test("those that move their shape are given another path, and keep the time they take", async () => {
+    const line: Partial<Animation> = { preset: { class: "path", key: "line", variant: "down" }, duration: 3000 };
+    const slide = slideOf([alongPath("a", [[10, 0]], line), alongPath("b", [[10, 0]]), animation("c", "p")]);
+    const { session, steps } = show([slide], (command) => {
+        const [[name, { ids }]] = Object.entries(command) as [[string, { ids: string[] }]];
+        return { [name]: { ids } };
+    });
+    const patch = (animations: string[], more: object = {}) =>
+        callTool(session, "patch_animations", {
+            slide: "s1",
+            animations,
+            path: { points: [{ x: 0, y: 270 }], backwards: true },
+            ...more,
+        });
+    await patch(["a", "b"], { delay: 1 });
+    await patch(["b"]);
+    const path = { segments: [{ moveTo: { x: 0, y: 0.5 } }, { lineTo: { x: 0, y: 0 } }] };
+    assert.deepEqual(
+        steps.map((step) => step.map((command) => edit(command).command)),
+        [
+            [
+                { setAnimationPreset: { ids: ["a"], preset: { class: "path", key: "custom" } } },
+                { patchAnimations: { ids: ["a"], patch: { duration: 3000 } } },
+                { patchAnimations: { ids: ["a", "b"], patch: { path } } },
+                { patchAnimations: { ids: ["a", "b"], patch: { delay: 1000 } } },
+            ],
+            [{ patchAnimations: { ids: ["b"], patch: { path } } }],
+        ],
+    );
+    await refused(patch(["a", "c"]), "no_path", /^Animation `c` moves its shape nowhere.*replace_animations/u);
+    assert.equal(steps.length, 2);
+});
+
+test("a path goes with the preset that takes one, and somewhere", async () => {
+    const { session, commands } = show([slideOf([alongPath("a", [[10, 0]])])]);
+    const path = { points: [{ x: 100, y: 0 }] };
+    const call = (name: Parameters<typeof callTool>[1], preset: string, more: object) =>
+        callTool(session, name, { slide: "s1", preset: { class: "path", name: preset }, ...more });
+    for (const name of ["create_animations", "replace_animations"] as const) {
+        await refused(call(name, "custom", { shapes: ["p"] }), "no_path", /give it in `path`/u);
+        await refused(call(name, "lines", { shapes: ["p"], path }), "no_path", /^`lines` goes no way.*`custom`/u);
+        const nowhere = { points: [{ x: 0, y: 0.5 }] };
+        await refused(call(name, "custom", { shapes: ["p"], path: nowhere }), "no_path", /goes nowhere/u);
+    }
+    await refused(call("set_animation_preset", "custom", { animations: ["a"] }), "no_path", /patch_animations/u);
+    assert.equal(commands.length, 0);
+});
+
+test("a path is read only of one that has its own, and that could be given", async () => {
+    const preset = { class: "path" as const, key: "line" };
+    const far = alongPath("far", [[10, 0]]);
+    far.motion!.path = { segments: [{ moveTo: { x: 0.5, y: 0 } }, { lineTo: { x: 0.6, y: 0 } }] };
+    const list = [alongPath("own", [[10.04, 0]]), alongPath("line", [[10, 0]], { preset }), far];
+    const { slides } = await callTool(slidesSession([slideOf(list)]), "read_animations", {});
+    assert.deepEqual(
+        slides[0]!.animations.map(({ path }) => path),
+        [{ points: [{ x: 10, y: 0 }] }, undefined, undefined],
+    );
+});

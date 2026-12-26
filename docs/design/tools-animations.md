@@ -45,7 +45,8 @@ Times are in seconds, as PowerPoint's fields are. The engine's are milliseconds.
       durations got it wrong, a caption's delay added to its photo's;
     - `moves`, of one along a path: how far from where the shape stands the path
       ends, in points, and `offSlide` where it takes some of the shape off the
-      slide, for good or on its way. Agents sent a picture off it unknowing.
+      slide, for good or on its way. Agents sent a picture off it unknowing;
+    - `path`, of one along a path of its own, as the editing tools take it.
 - **`list_animation_presets`** lists the presets of a class or of all four, each
   with its options, the first the one it plays unless told, what it plays on, and for
   the eleven emphases that bring a color, which it brings unless given another.
@@ -75,11 +76,24 @@ Each tool runs the engine command it is named after, one step to undo:
 - **`create_animations` takes the timing, the color and the text build too**, as inserting a
   shape takes its fill: bullets that come in one by one are one call. It then runs
   `PatchAnimations` and `SetAnimationTextBuild` in the same step.
+- **A path of one's own is the preset `custom` with a `path`**, in `create_animations`
+  and `replace_animations`: the `points` it goes through, in points from where the shape
+  stands, as `moves` is read, and whether it is `curved`, `closed` or walked `backwards`,
+  to where the shape stands. `patch_animations` gives one to an animation that moves its
+  shape already, which is `custom` from then on, so its name stays true, and takes as
+  long as it did. `set_animation_preset` has no `path`, so it refuses `custom` and names
+  those that do. The geometry is `motion-path.ts`, which the editor draws with too
+  ([UI Motion Paths](ui-motion-paths.md)).
+- **Any path reads as points.** One drawn through points gives those back. Another, a
+  file's own curves, gives enough, fifty at most, to go as it does: the custom paths of
+  the decks tried stray less than a point. One that neither starts nor ends where its
+  shape stands, or that jumps, has `moves` alone.
 - **Each answers with the animations it made or changed**, as `read_animations`
   gives them now, so the agent sees their ids and the clicks they play at.
 - **What can't be is refused before anything runs**: `no_shape`, `no_animation`,
   `no_preset` naming those there are, `no_part` for a preset that plays on text, a
-  fill or a line the shape hasn't, `no_color` for a color given to what brings none, and
+  fill or a line the shape hasn't, `no_color` for a color given to what brings none,
+  `no_path` for a `path` missing, going nowhere or given to what goes its own way, and
   `not_editable` for a slide whose animations
   aren't built as a list. Those can only be deleted, all together.
 - **`patch_slide_show` refuses to end a show at a kiosk**, `kiosk`, which starts again
@@ -92,17 +106,17 @@ Each tool runs the engine command it is named after, one step to undo:
 
 It can't see an animation play: a rendering is the slide with everything on it.
 The `animations` guide says so, with how to animate sparingly, and has it tell the
-person to play the slide. It can't draw a path or turn one around, so one that
-leaves the slide is one to replace, or to tell the person about. Drawing a motion
-path, choosing sounds and building a chart by its parts, the editor doesn't do
-either.
+person to play the slide. It can't have a shape go on, at the next click, from where a
+path left it: every path a tool makes sets out from where the shape stands, or ends
+there. Agents asked for that said so, or put a copy of the shape in its place. Choosing
+sounds and building a chart by its parts, the editor doesn't do either.
 
 ## What it costs
 
 Measured as the Claude API takes them, name, description and input schema, the
-twelve tools are 17,900 characters, some 4,500 tokens, cached after the first call.
-They take a presentation's 117 other tools from 202,100 to 220,000. The preset is
-most of three of them. The names of all 185 presets would add 2,000 characters to
+twelve tools are 21,000 characters, some 5,300 tokens, cached after the first call.
+They take a presentation's 117 other tools from 202,100 to 223,200. The preset is
+most of three of them, and a `path` is some 1,000 in each that takes one. The names of all 185 presets would add 2,000 characters to
 each, so `list_animation_presets` gives them instead, in 6,700.
 
 ## Tests
@@ -114,7 +128,8 @@ each, so `list_animation_presets` gives them instead, in 6,700.
 - By agents: headless Claude, a small model and a large one, with `udoc-mcp`'s tools
   alone, asked in a person's words for bullets one by one, a deck that runs by
   itself, an answer at a click on its question, boxes one after another, a picture
-  along a path, a box or a text that turns a color; and for a show in a lobby, which should loop, a talk, which
+  along a path, to a corner and in from one, a box over onto another, one that runs off
+  the slide kept on it, a box or a text that turns a color; and for a show in a lobby, which should loop, a talk, which
   shouldn't, and one that jumps back to its start, to be made to end. Not kept as a
   suite: each run costs, and is read by a person.
 - `npm run e2e -- mcp`, on the engine: a slide given a transition and animations

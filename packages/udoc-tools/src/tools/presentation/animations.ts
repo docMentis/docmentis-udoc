@@ -19,6 +19,7 @@ import { animationName, animationOptionName, clickNumbers } from "../../animatio
 import { lifted, round } from "../../box.ts";
 import { ToolError } from "../../error.ts";
 import { COLORS, color, colorName, paint } from "../../paint.ts";
+import { type PathGiven, isCustom, pathInput, pathRead } from "./paths.ts";
 import { laidOut } from "./place.ts";
 import { shapeOn, slideSizeOf } from "./shapes.ts";
 import { numbered, slideNamed } from "./slides.ts";
@@ -117,6 +118,7 @@ export interface AnimationRead {
     repeats?: z.output<typeof repeats>;
     color?: string;
     moves?: { x: number; y: number; offSlide?: "end" | "onTheWay" };
+    path?: PathGiven;
     textBuild?: (typeof TEXT_BUILDS)[number];
     textLevel?: number;
 }
@@ -190,6 +192,12 @@ export const animationRead = z.object({
             "For one that moves its shape along a path, where that ends, from where the shape stands on the slide: " +
                 "0 and 0 for one that comes back to it.",
         ),
+    path: pathInput
+        .optional()
+        .describe(
+            "The path of a `custom` one, as the editing tools take it. Absent for one that neither starts nor ends " +
+                "where the shape stands.",
+        ),
     textBuild: z
         .enum(TEXT_BUILDS)
         .optional()
@@ -248,6 +256,7 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             ...repeatsRead(plays),
             ...(named !== undefined ? { color: named } : {}),
             ...(motion && target ? { moves: movesRead(session, slide, target.shape, motion) } : {}),
+            ...(motion?.path && (!preset || isCustom(preset)) ? pathRead(session, motion.path) : {}),
             ...(textBuild !== undefined ? buildRead(textBuild) : {}),
         };
     });

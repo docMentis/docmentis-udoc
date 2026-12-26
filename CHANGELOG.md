@@ -356,6 +356,9 @@ listed once, by package. Its major and minor version are those of the
   `patch_animations`, `set_animation_trigger`, `set_animation_text_build`,
   `reorder_animations` and `delete_animations` change those there are. An `animations`
   guide says how to pace a slide with them.
+- `create_animations`, `replace_animations` and `patch_animations` take a motion path of
+  the agent's own: the points it goes through, in lines or a curve, closed or not, and
+  to where the shape stands or from it. `read_animations` gives it back the same way.
 - `patch_slide_show` has a presentation's slide show start again after its last slide,
   for a screen that plays on by itself, and `get_structure` says where it does.
 

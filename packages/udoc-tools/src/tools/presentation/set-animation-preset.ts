@@ -17,6 +17,7 @@ import {
     shapesPlay,
     slideId,
 } from "./animations.ts";
+import { isCustom, noPath } from "./paths.ts";
 
 /** Another preset, or another option, on animations: the engine's `setAnimationPreset`. */
 export const presentationSetAnimationPreset = defineTool({
@@ -28,13 +29,19 @@ export const presentationSetAnimationPreset = defineTool({
         "those paragraphs alone. Returns the animations.",
     input: z.strictObject({ slide: slideId, animations: animationIds, preset: presetInput }),
     output: animationsNow,
-    errors: [...ANIMATION_ERRORS, "no_shape", "no_preset", "no_part"],
+    errors: [...ANIMATION_ERRORS, "no_shape", "no_preset", "no_part", "no_path"],
     readOnly: false,
     docTypes: ["presentation"],
     run: async (session, { slide, animations, preset: given }) => {
         const list = editableAnimations(session, slide);
         const named = animationsNamed(list, animations);
         const { preset, info } = presetNamed(session, given);
+        if (isCustom(preset)) {
+            throw noPath(
+                "`custom` goes along a `path`, which this tool doesn't take: patch_animations gives one to animations " +
+                    "that move their shape, and replace_animations has a shape go along one instead of what it plays.",
+            );
+        }
         const shapes = named.flatMap(({ target }) => target?.shape ?? []);
         shapesPlay(session, slide, shapes, info);
         checkParagraphs(list, named, info);

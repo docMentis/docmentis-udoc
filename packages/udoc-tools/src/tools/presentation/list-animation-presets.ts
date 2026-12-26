@@ -11,7 +11,8 @@ export const presentationListAnimationPresets = defineTool({
     description:
         "Lists what a shape can play, by PowerPoint's names: the entrances, emphases, exits and motion paths " +
         "create_animations, replace_animations and set_animation_preset take, each with its options. They're the " +
-        "same in every presentation, so list them once. create_animations names the common ones itself.",
+        "same in every presentation, so list them once. create_animations names the common ones itself. The path " +
+        "`custom` is one of your own, which goes with a `path` and which set_animation_preset doesn't take.",
     input: z.strictObject({
         class: z.enum(CLASSES).optional().describe("The class to list. Absent for all four."),
     }),

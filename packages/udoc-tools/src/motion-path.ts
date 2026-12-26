@@ -1,7 +1,8 @@
 // A motion path drawn through points, turned, stretched or walked the other way: what
-// a person does to one on its slide, and an agent's tools, make of it. A path is as the engine gives one,
-// `AnimationMotion.path`: offsets from where its shape stands, in fractions of the
-// slide, in the order it is walked. Each function gives a new path back.
+// a person does to one on its slide, and an agent's tools, make of it. A path is as
+// the engine gives one, `AnimationMotion.path`: offsets from where its shape stands,
+// in fractions of the slide, in the order it is walked. Each function gives a new path
+// back.
 import type { Path, PathSegment, Point, Rect, Size } from "@docmentis/udoc-wasm";
 
 /** The least a path is made to go, in points: one that goes nowhere is none. */
@@ -241,6 +242,87 @@ export function pathThrough(points: readonly Point[], slide: Size, { curved, clo
         return { cubicTo: { control1: pulled(b, c, a, before), control2: pulled(c, b, d, after), end: c } };
     });
     return { segments: [moved, ...curves, ...(closed ? ["close" as const] : [])] };
+}
+
+/** A path as the points it goes through from where its shape stands, which it sets
+ *  out from or, walked `backwards`, ends at. */
+export interface PathPoints extends PathStyle {
+    readonly points: readonly Point[];
+    readonly backwards?: boolean;
+}
+
+const HOME: Point = { x: 0, y: 0 };
+
+/** The path that `given` says, null for one that goes nowhere. */
+export function pathOf({ points, backwards, ...style }: PathPoints, slide: Size): Path | null {
+    const path = pathThrough([HOME, ...points], slide, style);
+    return path && backwards ? reversedPath(path) : path;
+}
+
+/** How many points a path is said by at most, and how far from it, in points of the
+ *  slide, they may first be where they are not its own. */
+const SAID = { most: 50, by: 1 } as const;
+
+/**
+ * The points `path` goes through, as {@link pathOf} takes them: its own, for one
+ * drawn through them, and for any other enough to go as it does. Null for one that
+ * neither starts nor ends where its shape stands, or that jumps.
+ */
+export function pointsOf(path: Path, slide: Size): PathPoints | null {
+    const [piece, ...more] = piecesOf(path);
+    if (!piece || more.length > 0) return null;
+    const { start, edges } = piece;
+    const apart = (a: Point, b: Point): number => Math.hypot((b.x - a.x) * slide.width, (b.y - a.y) * slide.height);
+    const home = (point: Point): boolean => apart(point, HOME) < LEAST;
+    if (!home(start)) {
+        const back = home(edges.at(-1)!.to) ? pointsOf(reversedPath(path), slide) : null;
+        return back && { ...back, backwards: true };
+    }
+    const closed = piece.closes !== null;
+    const said = (points: readonly Point[], curved: boolean): PathPoints => ({
+        // The way back is the closing one's own.
+        points: closed && points.length > 1 && home(points.at(-1)!) ? points.slice(0, -1) : points,
+        ...(curved ? { curved } : {}),
+        ...(closed ? { closed } : {}),
+    });
+    const ends = edges.map(({ to }) => to);
+    const straight = edges.every(({ controls }) => controls.length === 0);
+    if (ends.length <= SAID.most) {
+        if (straight) return said(ends, false);
+        const curve = said(ends, true);
+        const drawn = pathOf(curve, slide);
+        const same = drawn ? piecesOf(drawn)[0]!.edges : [];
+        const alike = (edge: Edge, other: Edge): boolean =>
+            edge.controls.length === other.controls.length &&
+            [...edge.controls, edge.to].every(
+                (point, index) => apart(point, [...other.controls, other.to][index]!) < LEAST / 2,
+            );
+        if (same.length === edges.length && edges.every((edge, index) => alike(edge, same[index]!))) return curve;
+    }
+    const along = [start, ...edges.flatMap((edge) => sampled(edge, apart))];
+    let points = thinned(along, slide, SAID.by);
+    for (let by = 2 * SAID.by; points.length > SAID.most; by *= 2) points = thinned(along, slide, by);
+    return said(points.slice(1), false);
+}
+
+/** Points along `edge`, close enough together to go as it does, its end the last. */
+function sampled({ from, controls, to }: Edge, apart: (a: Point, b: Point) => number): Point[] {
+    if (controls.length === 0) return [to];
+    const hull = [from, ...controls, to];
+    const long = hull.slice(1).reduce((sum, point, index) => sum + apart(hull[index]!, point), 0);
+    const count = Math.min(64, Math.max(8, Math.ceil(long / 4)));
+    return Array.from({ length: count }, (_, index) => {
+        const t = (index + 1) / count;
+        // Halfway between ever fewer points, `t` of the way, until one is left.
+        let points = hull;
+        while (points.length > 1) {
+            points = points.slice(1).map((b, at) => ({
+                x: points[at]!.x + (b.x - points[at]!.x) * t,
+                y: points[at]!.y + (b.y - points[at]!.y) * t,
+            }));
+        }
+        return points[0]!;
+    });
 }
 
 /** Those of `points`, a line drawn by hand, that it needs to stay within `by` points
