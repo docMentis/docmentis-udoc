@@ -18,6 +18,7 @@ import type { DocumentLayout } from "@docmentis/udoc-ui/internal";
 import type {
     SelectionBox,
     SelectionHandle,
+    SlideShowLoop,
     ThemePalette,
     UIShellHost,
     WorkerClient,
@@ -310,6 +311,12 @@ export class EditClient {
      *  no transition at all. */
     slideTransition(index: number): Promise<Transition | null> {
         return this.#request({ type: "slideTransition", index });
+    }
+
+    /** Whether the deck's slide show starts again after its last slide — or
+     *  `null` with no presentation open. */
+    slideShowLoop(): Promise<SlideShowLoop | null> {
+        return this.#request({ type: "slideShowLoop" });
     }
 
     /** The animations of the slide of the shapes `selected`, while it is one of

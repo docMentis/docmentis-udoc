@@ -4776,7 +4776,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         /** Give the document the keyboard, as a press on it does: the hidden
          *  text input where it holds the keyboard now, else the host. */
         focus: () => {
-            el.focus();
+            el.focus({ preventScroll: true });
             syncTextInput();
         },
         scrollKey,

@@ -388,6 +388,7 @@ export const ptBR: Messages = {
     // Set Up Presentation
     "screens.label": "Telas",
     "screens.oneScreen": "Apenas uma tela está conectada.",
+    "slideShowSetup.loop": "Repetir continuamente",
     "slideShowSetup.showIn": "Apresentar em",
     "slideShowSetup.browserWindow": "Janela do Navegador",
     "slideShowSetup.inPlace": "Incorporada",

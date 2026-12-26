@@ -114,12 +114,15 @@ for (const [version, mode] of [
             start: "afterPrevious",
         });
         await deckTool("reorder_animations", { slide: slide.id, animations: [points.animations?.[1]?.id], to: 1 });
-        /** What the first slide plays, but for its ids, which each open gives anew. */
+        const looped = await deckTool("patch_slide_show", { loop: true });
+        check(`${version}: its slide show loops`, looped.loop === true, looped.error);
+        /** What the first slide plays, but for its ids, which each open gives anew, and whether the show loops. */
         const played = async (tool) => {
             const [{ transition, animations }] = (await tool("read_slides", {}, "read_document")).slides;
             const [slide] = (await tool("read_animations", {}, "read_document")).slides;
             const plays = slide.animations.map((animation) => ({ ...animation, id: undefined, shape: undefined }));
-            return JSON.stringify({ transition, animations, plays });
+            const { loops } = await tool("get_structure", {}, "read_document");
+            return JSON.stringify({ transition, animations, plays, loops });
         };
         const plays = await played(deckTool);
         check(

@@ -389,6 +389,7 @@ export const en: Messages = {
     // Set Up Presentation
     "screens.label": "Screens",
     "screens.oneScreen": "Only one screen is connected.",
+    "slideShowSetup.loop": "Loop continuously",
     "slideShowSetup.showIn": "Show in",
     "slideShowSetup.browserWindow": "Browser Window",
     "slideShowSetup.inPlace": "In Place",

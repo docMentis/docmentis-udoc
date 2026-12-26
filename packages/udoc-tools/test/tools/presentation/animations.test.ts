@@ -1,16 +1,16 @@
 /**
- * The tools on what a slide show plays: `patch_slide_transition`, and those that
- * read, make, change, order and delete a slide's animations. Each runs the
- * engine's command, in the engine's words, for what it's asked in PowerPoint's;
- * what can't be is refused before anything runs, saying what can; and an edit
- * answers with the animations as they now play. `npm run e2e -- mcp` runs them
- * on the engine.
+ * The tools on what a slide show plays: `patch_slide_transition`,
+ * `patch_slide_show`, and those that read, make, change, order and delete a
+ * slide's animations. Each runs the engine's command, in the engine's words, for
+ * what it's asked in PowerPoint's; what can't be is refused before anything runs,
+ * saying what can; and an edit answers with the animations as they now play.
+ * `npm run e2e -- mcp` runs them on the engine.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Affine, Animation, AnimationCommand, Rect, UDocCommand } from "@docmentis/udoc-wasm";
+import type { Affine, Animation, AnimationCommand, Rect, SlideShowPatch, UDocCommand } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
@@ -21,6 +21,7 @@ import {
     executing,
     shape,
     slidesSession,
+    type StandInPresentation,
     type StandInSlide,
 } from "../../model.ts";
 
@@ -100,6 +101,30 @@ test("a transition is set by PowerPoint's names, with the time its gallery gives
         { ids: ["s1"], patch: { advanceOnClick: false, advanceAfterTime: { after: 0 } } },
         { ids: ["s1"], patch: { effect: "none", advanceAfterTime: "never" } },
     ]);
+});
+
+test("the slide show is made to loop and to end, and at a kiosk always loops", async () => {
+    const more: StandInPresentation = {};
+    const { session, commands } = executing(slidesSession([{ id: "s1" }], more), (command) => {
+        const { loop } = (command as { presentation: { patchSlideShow: { patch: SlideShowPatch } } }).presentation
+            .patchSlideShow.patch;
+        more.show = { showNarration: true, ...(loop ? { loop } : {}) };
+        return undefined;
+    });
+    const patch = (loop: boolean) => callTool(session, "patch_slide_show", { loop });
+    // Ending already, it runs nothing, which would be a step to undo.
+    assert.deepEqual(await patch(false), { loop: false, version: VERSION });
+    assert.deepEqual(await patch(true), { loop: true, version: VERSION });
+    assert.deepEqual(await patch(true), { loop: true, version: VERSION });
+    assert.deepEqual(await patch(false), { loop: false, version: VERSION });
+    assert.deepEqual(commands, [
+        { presentation: { patchSlideShow: { patch: { loop: true } } } },
+        { presentation: { patchSlideShow: { patch: { loop: false } } } },
+    ]);
+    more.show = { showType: { kiosk: { restart: null } } };
+    assert.deepEqual(await patch(true), { loop: true, version: VERSION });
+    await refused(patch(false), "kiosk", /Set Up Slide Show/u);
+    assert.equal(commands.length, 2);
 });
 
 test("a transition's option there is none of is refused with those there are", async () => {

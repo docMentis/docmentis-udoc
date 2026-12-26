@@ -141,7 +141,12 @@ interface Show {
     unwatchSize: (() => void) | null;
 }
 
-export function createSlideShow(i18n: I18n, client: WorkerClient) {
+/**
+ * Build the slide show. `takeKeyboard` gives the document the keyboard once a
+ * show ends that nothing else can have it back from: one started from a menu,
+ * closed since.
+ */
+export function createSlideShow(i18n: I18n, client: WorkerClient, takeKeyboard: () => void) {
     let store: Store<UIState, Action> | null = null;
     let host: HTMLElement | null = null;
     let show: Show | null = null;
@@ -666,6 +671,7 @@ export function createSlideShow(i18n: I18n, client: WorkerClient) {
         for (const place of current.places) place.close();
         client.endSlideShow();
         if (current.focused instanceof HTMLElement) current.focused.focus({ preventScroll: true });
+        if (document.activeElement === null || document.activeElement === document.body) takeKeyboard();
         const state = store?.getState();
         if (
             land &&

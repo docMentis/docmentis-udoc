@@ -1,6 +1,7 @@
 // Set Up Presentation's dialog: how the Present tab's From Beginning and
 // From Current Slide play a deck or a PDF — with the presenter view, in a window of its
-// own, or not; Show in, what the show covers: the screen, the browser window
+// own, or not; for an editor's deck, whether its show loops, which the file
+// keeps; Show in, what the show covers: the screen, the browser window
 // or the UI's own box — and Display on, the screen a show that fills the screen fills: the
 // computer's screens drawn as they stand, each named, to choose from once its
 // Set Up Screens has let the UI place windows on each. Display on is there
@@ -19,6 +20,7 @@ import { trapFocus } from "../a11y.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import { audienceScreen, presenterScreen, screenKey } from "../screens.js";
 import type { ScreenDetailed, ScreenDetails } from "../screens.js";
+import type { SlideShowLoop } from "../../extension.js";
 import type { SlideShowFill } from "../state.js";
 import { createSegmentButton } from "./controls.js";
 
@@ -49,6 +51,9 @@ export interface SlideShowSetup {
 export interface SlideShowSetupContext {
     /** The setup as it stands. */
     setup: SlideShowSetup;
+    /** Whether the deck's own show loops, for an editor that can change it, or
+     *  `null` to leave it out. */
+    loop: SlideShowLoop | null;
     /** The computer's screens, where they are set up; else `null`. */
     screens: ScreenDetails | null;
     /** Whether the browser can place windows on each screen: Display on shows
@@ -58,6 +63,13 @@ export interface SlideShowSetupContext {
      *  let the UI place windows on each — resolving with them, or `null`
      *  where it won't. */
     setUpScreens(): Promise<ScreenDetails | null>;
+}
+
+/** What the dialog answers. */
+export interface SlideShowSetupAnswer {
+    setup: SlideShowSetup;
+    /** Whether the deck's show loops, where the dialog asked it. */
+    loop: boolean | null;
 }
 
 /**
@@ -86,6 +98,7 @@ export function createSlideShowSetupModal(i18n: I18n) {
     const body = document.createElement("div");
     body.className = "udoc-slide-show-setup__body";
     const presenter = option("udoc-slide-show-setup-presenter", "presenter.label");
+    const loop = option("udoc-slide-show-setup-loop", "slideShowSetup.loop");
 
     // Show in: one of its choices pressed, the one `fill` holds.
     let fill: SlideShowFill = "screen";
@@ -129,7 +142,7 @@ export function createSlideShowSetupModal(i18n: I18n) {
     area.style.width = `${AREA_WIDTH}px`;
     area.style.height = `${AREA_HEIGHT}px`;
     display.append(displayHeading, message, setUp, area);
-    body.append(presenter.row, showIn, display);
+    body.append(presenter.row, loop.row, showIn, display);
 
     const footer = document.createElement("div");
     footer.className = "udoc-slide-show-setup__footer";
@@ -146,9 +159,9 @@ export function createSlideShowSetupModal(i18n: I18n) {
     dialog.append(heading, body, footer);
     el.append(backdrop, dialog);
 
-    /** Hands the setup chosen to the shell — `undefined` for none; null while
+    /** Hands what was chosen to the shell — `undefined` for nothing; null while
      *  nothing is asked. */
-    let answer: ((setup: SlideShowSetup | undefined) => void) | null = null;
+    let answer: ((given: SlideShowSetupAnswer | undefined) => void) | null = null;
     /** What is asked with, the screens once set up, the one chosen, and
      *  whether the browser refused to set them up. */
     let context: SlideShowSetupContext | null = null;
@@ -275,8 +288,8 @@ export function createSlideShowSetupModal(i18n: I18n) {
         for (const element of covered()) element.inert = inert;
     }
 
-    /** Take the dialog down, handing `setup` to the one asking. */
-    function finish(setup: SlideShowSetup | undefined): void {
+    /** Take the dialog down, handing `given` to the one asking. */
+    function finish(given: SlideShowSetupAnswer | undefined): void {
         const give = answer;
         answer = null;
         context = details = null;
@@ -286,7 +299,7 @@ export function createSlideShowSetupModal(i18n: I18n) {
             el.style.display = "none";
             setInert(false);
         }
-        give?.(setup);
+        give?.(given);
     }
 
     on(presenter.input, "change", render);
@@ -301,10 +314,13 @@ export function createSlideShowSetupModal(i18n: I18n) {
     on(ok, "click", () => {
         if (!context) return;
         finish({
-            presenterView: presenter.input.checked,
-            fill,
-            audienceScreen:
-                chosen && details && details.screens.length > 1 ? screenKey(chosen) : context.setup.audienceScreen,
+            setup: {
+                presenterView: presenter.input.checked,
+                fill,
+                audienceScreen:
+                    chosen && details && details.screens.length > 1 ? screenKey(chosen) : context.setup.audienceScreen,
+            },
+            loop: context.loop && loop.input.checked,
         });
     });
     on(el, "keydown", (ev: KeyboardEvent) => {
@@ -315,15 +331,18 @@ export function createSlideShowSetupModal(i18n: I18n) {
     });
 
     /**
-     * Ask how a slide show plays, from `asked`'s setup. Resolves with the
-     * setup chosen, or `undefined` once the dialog is cancelled or
+     * Ask how a slide show plays, from `asked`'s setup. Resolves with what was
+     * chosen, or `undefined` once the dialog is cancelled or
      * {@link dismiss dismissed}.
      */
-    function ask(asked: SlideShowSetupContext): Promise<SlideShowSetup | undefined> {
+    function ask(asked: SlideShowSetupContext): Promise<SlideShowSetupAnswer | undefined> {
         // An outstanding ask is abandoned rather than stacked.
         answer?.(undefined);
         context = asked;
         presenter.input.checked = asked.setup.presenterView;
+        loop.row.hidden = asked.loop === null;
+        loop.input.checked = asked.loop?.loops ?? false;
+        loop.input.disabled = asked.loop?.fixed ?? false;
         fill = asked.setup.fill;
         display.hidden = !asked.canPlaceWindows;
         details = asked.screens;

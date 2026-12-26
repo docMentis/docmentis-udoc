@@ -187,6 +187,8 @@ listed once, by package. Its major and minor version are those of the
   that move the slide before showed the first slide at once.
 - A slide show or preview frees the graphics memory it drew with as it ends.
   After some sixteen in a row the browser logged an error for each more.
+- The document has the keyboard after a slide show started from the Present menu, and
+  after Set Up Presentation. Page Down, Cmd+Z and other keys did nothing until a click.
 
 ### udoc-editor
 
@@ -279,6 +281,9 @@ listed once, by package. Its major and minor version are those of the
 - An Animation Pane, beside the slide, lists its animations in the order they play, to
   pick, reorder and remove. While it or the tab is open, each animated shape shows the
   clicks its animations play at.
+- Set Up Presentation has Loop continuously for a deck in edit mode: its slide show
+  starts again after the last slide. The file keeps it, as PowerPoint's Set Up Slide
+  Show does. The `translations` key `slideShowSetup.loop` is new.
 
 #### Changed
 
@@ -301,6 +306,8 @@ listed once, by package. Its major and minor version are those of the
 - A new color for a gradient's stop keeps the stop's opacity.
 - Closing the Fill dialog without applying it gives the keyboard back to the
   document. Its shortcuts, Undo's among them, did nothing until a click.
+- A deck with notes made a template keeps its notes master. It was left out of the
+  saved file.
 - A slide duplicated or pasted keeps its animations, which played on nothing in
   the copy, and its connectors stay joined to its shapes.
 - Deleting a shape takes its animations with it. The others start as they do once
@@ -338,6 +345,8 @@ listed once, by package. Its major and minor version are those of the
   `patch_animations`, `set_animation_trigger`, `set_animation_text_build`,
   `reorder_animations` and `delete_animations` change those there are. An `animations`
   guide says how to pace a slide with them.
+- `patch_slide_show` has a presentation's slide show start again after its last slide,
+  for a screen that plays on by itself, and `get_structure` says where it does.
 
 ## [0.9.9] - 2026-12-21
 

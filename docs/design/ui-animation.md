@@ -110,6 +110,22 @@ through the preview's canvas, and it alone rather than the whole slide
 stops Preview. With the system's reduced motion on, it plays only when Preview is
 pressed.
 
+## Looping
+
+Whether the show starts again after its last slide is asked in the Present tab's Set Up
+Presentation, as **Loop continuously**, where PowerPoint's Set Up Slide Show has it. The
+dialog's other settings are this browser's, how it shows any document. This one is the
+file's: OK writes it only where it was changed, as one undo step, and it goes to everyone
+on the deck.
+
+- **Only where it can be written**, a deck in edit mode. View mode and a PDF leave it out
+  rather than show it greyed.
+- **On and greyed for a show at a kiosk**, which always starts again.
+- **The document has the keyboard once the dialog closes**, and once a show does that
+  was started from the menu, so Cmd+Z undoes it. The menu row pressed is gone by then.
+- **The seam** is a pair the shell asks the extension, `slideShowLoop` and
+  `setSlideShowLoop`, since udoc-ui edits no deck ([UI Extension](ui-extension.md)).
+
 ## Words
 
 Every transition, preset and option has a name in each language pack

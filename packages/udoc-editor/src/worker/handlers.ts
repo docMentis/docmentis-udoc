@@ -9,7 +9,7 @@ import {
     drawingProperties,
     taggedSelectionEdit,
 } from "@docmentis/udoc-ui/worker";
-import type { ThemePalette } from "@docmentis/udoc-ui/internal";
+import type { SlideShowLoop, ThemePalette } from "@docmentis/udoc-ui/internal";
 import type {
     AnimationPresetInfo,
     StagedImage,
@@ -262,6 +262,19 @@ export const EDIT_HANDLERS: EditHandlers = {
                 const id = session?.presentation.model.root.slideIds()[request.index];
                 if (!session || !id) return null;
                 return session.presentation.model.slide(id).transition() ?? null;
+            } catch {
+                return null;
+            }
+        },
+    },
+    slideShowLoop: {
+        // A pure read, lenient as `slideId` is.
+        handle(_request, { session }): SlideShowLoop | null {
+            try {
+                if (!session) return null;
+                const show = session.presentation.model.presentationProperties.slideShow();
+                const kiosk = typeof show?.showType === "object" && "kiosk" in show.showType;
+                return { loops: kiosk || show?.loop === true, fixed: kiosk };
             } catch {
                 return null;
             }

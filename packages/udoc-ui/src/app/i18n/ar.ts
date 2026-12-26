@@ -388,6 +388,7 @@ export const ar: Messages = {
     // Set Up Presentation
     "screens.label": "الشاشات",
     "screens.oneScreen": "شاشة واحدة فقط متصلة.",
+    "slideShowSetup.loop": "تكرار مستمر",
     "slideShowSetup.showIn": "العرض في",
     "slideShowSetup.browserWindow": "نافذة المتصفح",
     "slideShowSetup.inPlace": "ضمن الصفحة",

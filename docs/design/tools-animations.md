@@ -31,6 +31,8 @@ Times are in seconds, as PowerPoint's fields are. The engine's are milliseconds.
   takes it: the one the slide arrives by, its layout's or master's where it has
   none of its own. A slide that arrives at once and moves on at a click has none.
   It gives how many `animations` the slide plays, too, so the agent knows to ask.
+- **`get_structure`** says `loops` of a presentation whose slide show starts again
+  after its last slide, nothing of one that ends.
 - **`read_animations`** gives them for slides `from` to `to`, a slide that plays
   none left out. An animation has its `id`, `shape` and the shape's name, the
   `paragraphs` it plays on where not the whole shape, its `preset`, `start`,
@@ -57,6 +59,7 @@ Each tool runs the engine command it is named after, one step to undo:
 | Tool                       | What it does                                                               |
 | -------------------------- | -------------------------------------------------------------------------- |
 | `patch_slide_transition`   | the effect and its option, duration, and what moves the show on, on slides |
+| `patch_slide_show`         | whether the show starts again after its last slide                         |
 | `create_animations`        | an animation on each shape, beside those it has                            |
 | `replace_animations`       | the shapes play this one and nothing else                                  |
 | `set_animation_preset`     | another preset, or another option, on animations                           |
@@ -77,6 +80,8 @@ Each tool runs the engine command it is named after, one step to undo:
   `no_preset` naming those there are, `no_part` for a preset that plays on text, a
   fill or a line the shape hasn't, and `not_editable` for a slide whose animations
   aren't built as a list. Those can only be deleted, all together.
+- **`patch_slide_show` refuses to end a show at a kiosk**, `kiosk`, which starts again
+  whatever the file says of looping.
 - Notes, layouts and masters take none, so the tools take a `slide`, as the
   comment tools do, not `at`. A shape in a group stands for its outermost group,
   which PowerPoint animates; the answer names that one.
@@ -93,8 +98,8 @@ either.
 ## What it costs
 
 Measured as the Claude API takes them, name, description and input schema, the
-eleven tools are 16,500 characters, some 4,100 tokens, cached after the first call.
-They take a presentation's 117 other tools from 202,000 to 218,500. The preset is
+twelve tools are 17,100 characters, some 4,300 tokens, cached after the first call.
+They take a presentation's 117 other tools from 202,100 to 219,200. The preset is
 most of three of them. The names of all 185 presets would add 2,000 characters to
 each, so `list_animation_presets` gives them instead, in 6,500.
 
@@ -107,6 +112,8 @@ each, so `list_animation_presets` gives them instead, in 6,500.
 - By agents: headless Claude, a small model and a large one, with `udoc-mcp`'s tools
   alone, asked in a person's words for bullets one by one, a deck that runs by
   itself, an answer at a click on its question, boxes one after another, a picture
-  along a path. Not kept as a suite: each run costs, and is read by a person.
+  along a path; and for a show in a lobby, which should loop, a talk, which
+  shouldn't, and one that jumps back to its start, to be made to end. Not kept as a
+  suite: each run costs, and is read by a person.
 - `npm run e2e -- mcp`, on the engine: a slide given a transition and animations
   over MCP, saved, opened again and read back the same.

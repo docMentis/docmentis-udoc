@@ -226,6 +226,15 @@ export interface SlideTransitionRequest {
     index: number;
 }
 
+/**
+ * Read whether the deck's slide show starts again after its last slide, which
+ * Set Up Presentation asks. A pure read. Replies with a `SlideShowLoop`, or
+ * `null` with no presentation open.
+ */
+export interface SlideShowLoopRequest {
+    type: "slideShowLoop";
+}
+
 /** Shapes of the deck's slide `slide`, by id. */
 export interface SlideShapes {
     slide: string;
@@ -461,6 +470,7 @@ export type EditRequest =
     | SlideIdRequest
     | SlideBackgroundRequest
     | SlideTransitionRequest
+    | SlideShowLoopRequest
     | SlideAnimationsRequest
     | ShownFillRequest
     | CellFillRequest

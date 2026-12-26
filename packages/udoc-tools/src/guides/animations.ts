@@ -56,8 +56,7 @@ export const animations: GuideSource = {
 
         "Give the slides `advanceAfter`, long enough to read each, and `advanceOnClick` false where a click isn't to " +
             "skip on. Such a slide starts its animations that wait for a click by itself, spread over that time, and " +
-            "moves on once they've played, so leave them `onClick`. The show ends after the last slide unless the file has " +
-            "it loop, which no tool reads or sets: for a screen that plays on, tell the person to turn on Loop " +
-            "continuously in PowerPoint's Set Up Slide Show.",
+            "moves on once they've played, so leave them `onClick`. The show then ends after the last slide: for a screen " +
+            "that plays on, have it start again with patch_slide_show.",
     ].join("\n\n"),
 };

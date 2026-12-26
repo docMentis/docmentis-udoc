@@ -388,6 +388,7 @@ export const zhTW: Messages = {
     // Set Up Presentation
     "screens.label": "螢幕",
     "screens.oneScreen": "僅連接了一個螢幕。",
+    "slideShowSetup.loop": "循環放映",
     "slideShowSetup.showIn": "放映方式",
     "slideShowSetup.browserWindow": "瀏覽器視窗",
     "slideShowSetup.inPlace": "頁面內",

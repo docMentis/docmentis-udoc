@@ -56,6 +56,9 @@ Where the extension decides in the shell's place, the shell asks it:
   word document's drawing, through its text or across the page.
 - `doubleClickText` — a double-click on text, once it has selected the word
   under it, or the equation: edit mode opens an equation in its dialog.
+- `slideShowLoop` / `setSlideShowLoop` — whether the open deck's slide show loops,
+  which Set Up Presentation asks about where the extension can change it, and the
+  answer to write.
 - `replacesSearchMatches` / `replaceSearchMatches` — whether the Search panel
   shows its Replace row, which it asks in a mode other than view with no
   checkpoint open, and the replacement typed over the matches its Replace and

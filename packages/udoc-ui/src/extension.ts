@@ -61,6 +61,14 @@ export interface ExtensionPanelView {
     destroy(): void;
 }
 
+/** Whether the slide show of a deck starts again after its last slide, as Set
+ *  Up Presentation asks it. */
+export interface SlideShowLoop {
+    readonly loops: boolean;
+    /** Whether it can't be changed: a show at a kiosk always loops. */
+    readonly fixed: boolean;
+}
+
 /**
  * An extension of the shell: the shell mounts it once its own chrome is built,
  * and asks it wherever the extension may decide in the shell's place.
@@ -128,6 +136,15 @@ export interface UIExtension {
      * holds is passed over.
      */
     replaceSearchMatches(matches: readonly SearchMatch[], text: string): Promise<number>;
+    /**
+     * Whether the open deck's slide show loops, for Set Up Presentation to ask
+     * about it in `state` — or null where the extension can't change it, which
+     * leaves it out.
+     */
+    slideShowLoop(state: UIState): Promise<SlideShowLoop | null>;
+    /** Make the open deck's slide show loop, or end: what Set Up Presentation
+     *  was answered, as one undo step. */
+    setSlideShowLoop(loops: boolean): Promise<void>;
     /**
      * A press on the label of the thumbnails' run `id`, one of
      * `UIState.slideBindingRuns`, its label's box `anchor` in the viewport —

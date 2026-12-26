@@ -388,6 +388,7 @@ export const zhCN: Messages = {
     // Set Up Presentation
     "screens.label": "屏幕",
     "screens.oneScreen": "仅连接了一个屏幕。",
+    "slideShowSetup.loop": "循环放映",
     "slideShowSetup.showIn": "放映方式",
     "slideShowSetup.browserWindow": "浏览器窗口",
     "slideShowSetup.inPlace": "页面内",

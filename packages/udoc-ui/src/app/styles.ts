@@ -6251,6 +6251,17 @@ export const uiStyles = css`
         font-weight: 500;
         color: var(--udoc-color-on-surface);
     }
+    .udoc-ui-root .udoc-slide-show-setup__option[hidden] {
+        display: none;
+    }
+    /* A setting the file fixes. */
+    .udoc-ui-root .udoc-slide-show-setup__option:has(:disabled) {
+        opacity: 0.5;
+        cursor: default;
+    }
+    .udoc-ui-root .udoc-slide-show-setup__option .udoc-switch:disabled {
+        cursor: default;
+    }
     /* Display on, greyed while the show doesn't fill the screen. */
     .udoc-ui-root .udoc-slide-show-setup__display {
         margin-top: 8px;

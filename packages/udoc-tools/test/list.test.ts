@@ -103,6 +103,7 @@ test("a document's tools come with their input and output as JSON Schema", () =>
             { name: "set_slide_background", readOnly: false },
             { name: "set_slide_layout", readOnly: false },
             { name: "patch_slide_transition", readOnly: false },
+            { name: "patch_slide_show", readOnly: false },
             { name: "create_animations", readOnly: false },
             { name: "replace_animations", readOnly: false },
             { name: "set_animation_preset", readOnly: false },

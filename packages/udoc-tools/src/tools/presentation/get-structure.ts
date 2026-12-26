@@ -5,6 +5,7 @@ import { automationRead, automationSaid } from "../../automation.ts";
 import { shapesOf } from "../../shapes.ts";
 import { bodyStory, oneLine, storyText } from "../../text.ts";
 import { defineTool } from "../../tool.ts";
+import { showLoops } from "./slide-show.ts";
 
 /** A theme's typefaces for one kind of text, by the script they set. */
 const fonts = z.object({
@@ -30,7 +31,7 @@ export const presentationGetStructure = defineTool({
         "Gives the presentation's structure without its content: every slide in order, by number and id, with " +
         "its title, its slide layout and whether it's hidden; the theme's fonts and colors, which text and shapes " +
         "take where they set none of their own; the sections the slides are grouped in and the custom shows; the " +
-        "slide size; and whether it's a template, or an instance made from one. Call it first, to find your way " +
+        "slide size; whether the slide show loops; and whether it's a template, or an instance made from one. Call it first, to find your way " +
         "around and decide what to read. It reads every slide, so on a large presentation it takes a moment. " +
         "Others may be adding, moving and deleting slides as you work, which changes a slide's number but never " +
         "its id.",
@@ -100,6 +101,13 @@ export const presentationGetStructure = defineTool({
                 "Named orders of some of the slides, which a slide show can show instead of the whole " +
                     "presentation. Absent for a presentation without any.",
             ),
+        loops: z
+            .literal(true)
+            .optional()
+            .describe(
+                "Present where the slide show starts again after its last slide, until someone ends it, which " +
+                    "patch_slide_show sets.",
+            ),
         slides: z.array(
             z.object({
                 n: z.int().min(1).describe("Its number, counting from 1, as people see it."),
@@ -163,6 +171,7 @@ export const presentationGetStructure = defineTool({
             ...automationRead(automation.dump()),
             ...(sections.length > 0 ? { sections } : {}),
             ...(customShows.length > 0 ? { customShows } : {}),
+            ...(showLoops(session).loops ? { loops: true as const } : {}),
             slides,
         };
     },

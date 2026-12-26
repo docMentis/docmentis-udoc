@@ -388,6 +388,7 @@ export const ja: Messages = {
     // Set Up Presentation
     "screens.label": "画面",
     "screens.oneScreen": "接続されている画面は 1 つだけです。",
+    "slideShowSetup.loop": "繰り返し再生",
     "slideShowSetup.showIn": "表示方法",
     "slideShowSetup.browserWindow": "ブラウザー ウィンドウ",
     "slideShowSetup.inPlace": "埋め込み",

@@ -109,7 +109,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "copy, move, delete and hide them, put them on another layout, give them a background of their own, " +
             "and group them in sections. You can put a slide's number in a text, and copy " +
             "a text with its formatting, a table's cells, shapes or slides, and paste them elsewhere in the deck. " +
-            "You can set the transition a slide show arrives at a slide by and when it moves on, and animate shapes " +
+            "You can set the transition a slide show arrives at a slide by and when it moves on, have the show start " +
+            "again after its last slide, and animate shapes " +
             "and their text: bring them in, stress them, move them or take them out, in the order and at the clicks " +
             "you say, as the `animations` guide says. " +
             "You can't yet add a chart, change the theme, the " +

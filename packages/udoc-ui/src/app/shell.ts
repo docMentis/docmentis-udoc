@@ -1402,7 +1402,7 @@ export function mountUIShell(
     // A deck's slide show. On the root, as it covers the whole UI where it
     // covers the UI's box, and stays inside it, the root's styles and theme
     // its own, where it covers the browser window.
-    const slideShow = createSlideShow(i18n, client);
+    const slideShow = createSlideShow(i18n, client, () => canvas.focus());
     slideShow.mount(layout, store);
     // Whether the screens are set up, as the browser remembers it from a
     // Set Up Screens before, and as its site settings change it; and, at each
@@ -1410,13 +1410,17 @@ export function mountUIShell(
     const unwatchScreens = watchScreensPermission((setUp) => store.dispatch({ type: "SET_SCREENS_SET_UP", setUp }));
     async function setUpSlideShow(): Promise<void> {
         const state = store.getState();
-        const screens = state.screensSetUp ? await readScreens() : null;
-        const setup = await slideShowSetupModal.ask({
+        const [screens, loop] = await Promise.all([
+            state.screensSetUp ? readScreens() : null,
+            extension?.slideShowLoop(state) ?? null,
+        ]);
+        const answer = await slideShowSetupModal.ask({
             setup: {
                 presenterView: state.usePresenterView,
                 fill: state.slideShowFill,
                 audienceScreen: state.audienceScreen,
             },
+            loop,
             screens,
             canPlaceWindows: hasScreensApi(),
             setUpScreens: async () => {
@@ -1425,7 +1429,13 @@ export function mountUIShell(
                 return set;
             },
         });
-        if (setup) store.dispatch({ type: "SET_SLIDE_SHOW_SETUP", ...setup });
+        // The menu it was opened from is closed: the document has the keyboard,
+        // for an undo of what's written below.
+        canvas.focus();
+        if (!answer) return;
+        store.dispatch({ type: "SET_SLIDE_SHOW_SETUP", ...answer.setup });
+        // The file's, not this browser's: written only where it was changed.
+        if (loop && answer.loop !== null && answer.loop !== loop.loops) await extension?.setSlideShowLoop(answer.loop);
     }
     const unsubSlideShowSetup = subscribeSelector(
         store,

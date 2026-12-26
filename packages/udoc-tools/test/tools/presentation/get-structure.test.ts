@@ -2,14 +2,15 @@
  * `get_structure` in a presentation: each slide by its number, id, title,
  * slide layout and whether it's hidden, saying only what it has; its slide
  * master's theme, its fonts and colors; the sections and custom shows by slide
- * number; the slide size; whether the presentation is a template; and, live,
+ * number; the slide size; whether its slide show loops, and whether it's a
+ * template; and, live,
  * the structure of the demo's sample presentation, and of it made a template.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { AutomationRole } from "@docmentis/udoc-wasm";
+import type { AutomationRole, SlideShowProperties } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { live, withSample } from "../../live.ts";
@@ -103,6 +104,13 @@ test("a template or an instance says so, with the template's id and whether it h
         data: true,
     });
     assert.equal(await as(), undefined);
+});
+
+test("a slide show that loops says so, as one at a kiosk always does", async () => {
+    const loops = async (show: SlideShowProperties) => (await structureOf(slidesSession([], { show }))).loops;
+    assert.equal(await loops({ loop: true }), true);
+    assert.equal(await loops({ showType: { kiosk: { restart: 9000 } } }), true);
+    assert.equal(await loops({ loop: false, showType: "present" }), undefined);
 });
 
 test("a presentation with nothing but slides leaves out what it lacks", async () => {

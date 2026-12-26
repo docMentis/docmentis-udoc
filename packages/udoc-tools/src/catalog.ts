@@ -87,6 +87,7 @@ import { presentationCreateAnimations } from "./tools/presentation/create-animat
 import { presentationDeleteAnimations } from "./tools/presentation/delete-animations.ts";
 import { presentationListAnimationPresets } from "./tools/presentation/list-animation-presets.ts";
 import { presentationPatchAnimations } from "./tools/presentation/patch-animations.ts";
+import { presentationPatchSlideShow } from "./tools/presentation/patch-slide-show.ts";
 import { presentationPatchSlideTransition } from "./tools/presentation/patch-slide-transition.ts";
 import { presentationReadAnimations } from "./tools/presentation/read-animations.ts";
 import { presentationReorderAnimations } from "./tools/presentation/reorder-animations.ts";
@@ -287,6 +288,7 @@ const CATALOG = [
     presentationSetSlideBackground,
     presentationSetSlideLayout,
     presentationPatchSlideTransition,
+    presentationPatchSlideShow,
     presentationCreateAnimations,
     presentationReplaceAnimations,
     presentationSetAnimationPreset,

@@ -23,6 +23,7 @@ import type {
     ShapePlaceholderType,
     ShapeTree,
     SlideSection,
+    SlideShowProperties,
     SlideCommentAnchor,
     Styles,
     Table,
@@ -291,6 +292,8 @@ export interface StandInPresentation {
     shows?: { name: string; slideIds: string[] }[];
     /** What its automation part says it is, where it has one. */
     role?: AutomationRole;
+    /** How its slide show plays, where its file says. */
+    show?: SlideShowProperties;
     /** Called as each slide is laid out. */
     onLayout?: () => void;
     /** The fonts it names that aren't here, and what stood in for each. */
@@ -318,6 +321,7 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
             }),
             customShows: () => (more.shows ?? []).map((show, index) => ({ id: index, ...show })),
         },
+        presentationProperties: { slideShow: () => more.show },
         automation: { dump: () => more.role && { id: "automation", role: more.role } },
         // `master`'s placeholders, a title, and a shape of its own, `logo`.
         slideMaster: (id: string) => ({

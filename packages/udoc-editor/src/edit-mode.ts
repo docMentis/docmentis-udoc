@@ -75,6 +75,7 @@ import {
     targetSlides,
 } from "./slide-commands.js";
 import type { SlideLayouts } from "./slide-commands.js";
+import { setSlideShowLoop, slideShowLoop } from "./slide-show.js";
 import { editorStyles } from "./styles.js";
 import { tableCommands } from "./table.js";
 import { mountTableProperties } from "./table-properties.js";
@@ -781,6 +782,8 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             host && editing(state) && state.docType === "wordprocessing" ? revisionActions(host) : [],
         replacesSearchMatches: (state) => host !== null && editing(state) && replacesIn(state.docType),
         replaceSearchMatches: (matches, text) => (host ? replaceMatches(host, matches, text) : Promise.resolve(0)),
+        slideShowLoop: (state) => (host && editing(state) ? slideShowLoop(host, state) : Promise.resolve(null)),
+        setSlideShowLoop: (loops) => (host ? setSlideShowLoop(host, loops) : Promise.resolve()),
         pressSlideBindingRun: (id, anchor) => openSlideBindingPlace(id, anchor),
         guideBand: (state) => (rulerShown(state) ? ruler : null),
         placedShape,

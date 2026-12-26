@@ -759,6 +759,9 @@ export interface Messages {
     "screens.label": string;
     /** Only one screen is connected. */
     "screens.oneScreen": string;
+    /** Set Up Presentation: whether the deck's show starts again after its last
+     *  slide, until it is ended. */
+    "slideShowSetup.loop": string;
     /** Show in — what a presentation covers: the screen, the browser window,
      *  or the viewer's or the editor's own box */
     "slideShowSetup.showIn": string;

@@ -14,6 +14,7 @@ export type {
     ExtensionPanelView,
     PageSpacing,
     RevisionAction,
+    SlideShowLoop,
     UIExtension,
     UIShellHost,
 } from "./extension.js";
