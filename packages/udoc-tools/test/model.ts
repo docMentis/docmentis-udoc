@@ -10,6 +10,7 @@ import type {
     AutomationRole,
     Comment,
     CommentAt,
+    PaintColor,
     PaintFill,
     PaintLine,
     ParagraphStyleSummary,
@@ -447,6 +448,9 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
     } as unknown as WasmSession;
 }
 
+/** The color a preset that brings one turns a shape unless told another. */
+const accent2: PaintColor = { base: { scheme: "accent2" }, transforms: [] };
+
 /** Some of the engine's animation presets: of each class, with and without variants, on each part of a shape. */
 export const ANIMATION_PRESETS: AnimationPresetInfo[] = [
     { class: "entrance", key: "appear", part: "shape", variants: [] },
@@ -458,8 +462,8 @@ export const ANIMATION_PRESETS: AnimationPresetInfo[] = [
     { class: "exit", key: "wipe", part: "shape", variants: ["bottom", "left"] },
     { class: "exit", key: "stretch", part: "shape", variants: ["across", "left"] },
     { class: "emphasis", key: "boldFlash", part: "text", variants: [] },
-    { class: "emphasis", key: "fillColor", part: "fill", variants: [] },
-    { class: "emphasis", key: "lineColor", part: "line", variants: [] },
+    { class: "emphasis", key: "fillColor", part: "fill", variants: [], color: accent2 },
+    { class: "emphasis", key: "lineColor", part: "line", variants: [], color: accent2 },
     { class: "path", key: "line", part: "shape", variants: ["down", "up"] },
 ];
 

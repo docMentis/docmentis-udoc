@@ -2,7 +2,8 @@
 // a slide's animations: which of them they act on, what those agree on, the
 // clicks they play at, and the edits written. Apart from the controls.
 import type { UDocCommand } from "@docmentis/udoc-ui";
-import { clickNumbers } from "@docmentis/udoc-ui/internal";
+import { clickNumbers, resolvedColorDisplay } from "@docmentis/udoc-ui/internal";
+import type { PaintDisplay } from "@docmentis/udoc-ui/internal";
 import type {
     Animation,
     AnimationCommand,
@@ -102,6 +103,16 @@ export function shownPreset(
     const animated = shapesOf(animations);
     if (shown?.selected.some((shape) => !animated.includes(shape))) return undefined;
     return agreed(animations, ({ preset }) => preset && { class: preset.class, key: preset.key });
+}
+
+/** What the color `animations`, some of `shown`, bring shows as: null where one
+ *  brings none. */
+export function shownColor(shown: ShownAnimations | null, animations: readonly Animation[]): PaintDisplay | null {
+    if (animations.length === 0 || animations.some(({ color }) => !color)) return null;
+    const color = agreed(animations, (animation) => animation.color);
+    if (!color) return { kind: "mixed" };
+    const hex = shown?.colors[animations[0]!.id];
+    return hex ? resolvedColorDisplay(color, hex) : { kind: "unknown" };
 }
 
 /** Whether what is `picked` of `shown` is some of a text's paragraphs, which don't

@@ -703,6 +703,7 @@ export function createRibbon(
                 context: () => commandContext(store.getState()),
                 action: (action) => callbacks.onMenuAction?.(action),
                 close: () => dd.controller.close(),
+                recentColors: { recentPaint, pushRecent },
             });
 
         // Fill a dropdown tool's menu with its picker: a row arms its tool, a

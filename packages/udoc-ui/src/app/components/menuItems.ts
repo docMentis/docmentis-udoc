@@ -12,7 +12,7 @@
  * DOM construction + wiring only — the caller owns the panel, its placement, and
  * what an activated row does (see {@link MenuHost}).
  */
-import type { CommandContext, MenuAction, MenuItem } from "../commands.js";
+import type { CommandContext, MenuAction, MenuItem, RibbonControlEnv } from "../commands.js";
 import type { Message } from "../i18n/index.js";
 import type { I18n } from "../i18n/index.js";
 import { ICON_CHEVRON_RIGHT } from "../icons.js";
@@ -32,6 +32,9 @@ export interface MenuHost {
     action(action: MenuAction): void;
     /** Dismiss the whole menu — called after a plain action row fires. */
     close(): void;
+    /** The colors picked lately, where the owner keeps them, for a panel of
+     *  colors to offer and add to. */
+    readonly recentColors?: Pick<RibbonControlEnv, "recentPaint" | "pushRecent">;
 }
 
 /**
@@ -39,9 +42,10 @@ export interface MenuHost {
  * per-item enablement, the Align toggle's checked state, and submenu contents
  * reflect the current selection.
  *
- * Handles four row kinds: a submenu row (a fly-out of nested items — Arrange ▸
- * Order / Align / Rotate), a row of segments (the View menu's Pages and
- * Pageless), a checkable toggle row, and a plain action row. A row whose
+ * Handles five row kinds: a submenu row (a fly-out of nested items — Arrange ▸
+ * Order / Align / Rotate), a panel row (a fly-out its item fills — Effect
+ * Options ▸ Color), a row of segments (the View menu's Pages and Pageless), a
+ * checkable toggle row, and a plain action row. A row whose
  * `shownWhen` is false is left out, as is a row of segments none of which shows.
  */
 export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<string>[], host: MenuHost): void {
@@ -95,8 +99,8 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
     for (const { item, divider } of shown) {
         const enabled = item.enabledWhen(ctx);
 
-        // --- Submenu row: a labeled parent that opens a nested fly-out. ---
-        if (item.submenu) {
+        // --- Submenu or panel row: a labeled parent that opens a fly-out. ---
+        if (item.submenu || item.panel) {
             const wrap = document.createElement("div");
             wrap.className = "udoc-toolbar__submenu-wrap";
             const row = document.createElement("button");
@@ -117,11 +121,13 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
             const sub = document.createElement("div");
             sub.className = "udoc-menu udoc-submenu";
             sub.setAttribute("role", "menu");
-            buildMenuInto(sub, item.submenu, host);
+            if (item.submenu) buildMenuInto(sub, item.submenu, host);
 
             const open = (): void => {
-                if (!enabled) return;
+                // A panel left open and come back to is as it was.
+                if (!enabled || openSub?.panel === sub) return;
                 closeSub();
+                item.panel?.(sub, host);
                 sub.classList.add("udoc-submenu--open");
                 row.setAttribute("aria-expanded", "true");
                 openSub = { panel: sub, row };
@@ -188,9 +194,15 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
             };
             // Hover opens; moving onto the fly-out stays inside the wrap (the
             // panel is its DOM child) so it doesn't close prematurely. Click
-            // toggles for touch / keyboard.
-            wrap.addEventListener("mouseenter", open);
-            wrap.addEventListener("mouseleave", closeSub);
+            // toggles for touch / keyboard: a finger arriving isn't a hover, or
+            // the tap that opened it would close it.
+            const hover = (run: () => void) => (e: PointerEvent) => {
+                if (e.pointerType === "mouse") run();
+            };
+            wrap.addEventListener("pointerenter", hover(open));
+            // A panel stays until another row is pointed at: a color being mixed
+            // in it outlasts a pointer that strays off.
+            if (!item.panel) wrap.addEventListener("pointerleave", hover(closeSub));
             row.addEventListener("click", (e) => {
                 e.stopPropagation();
                 if (openSub?.panel === sub) closeSub();

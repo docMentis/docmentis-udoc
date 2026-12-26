@@ -10,7 +10,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Affine, Animation, AnimationCommand, Rect, SlideShowPatch, UDocCommand } from "@docmentis/udoc-wasm";
+import type {
+    Affine,
+    Animation,
+    AnimationCommand,
+    PaintColor,
+    Rect,
+    SlideShowPatch,
+    UDocCommand,
+} from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
@@ -319,8 +327,8 @@ test("list_animation_presets gives PowerPoint's names, by class", async () => {
     ]);
     assert.deepEqual(classes[1]!.presets, [
         { name: "boldFlash", playsOn: "text" },
-        { name: "fillColor", playsOn: "fill" },
-        { name: "lineColor", playsOn: "outline" },
+        { name: "fillColor", playsOn: "fill", color: "accent2" },
+        { name: "lineColor", playsOn: "outline", color: "accent2" },
     ]);
 });
 
@@ -505,8 +513,59 @@ test("what can't be is refused before anything runs, saying what can", async () 
     await refused(call("set_animation_trigger", { animations: ["b"], trigger: "gone" }), "no_shape", /gone/u);
     await refused(call("reorder_animations", { animations: ["b", "c"], to: 1 }), "other_trigger", /`c`/u);
     await refused(call("patch_animations", { animations: ["b", "x"], delay: 1 }), "no_animation", /`x`/u);
+    await refused(make("fade", { color: "accent1" }), "no_color", /^`fade` has no one color.*`fillColor`/u);
+    await refused(
+        call("patch_animations", { animations: ["own", "b"], color: "#FF0000", delay: 1 }),
+        "no_color",
+        /^Animations `own`, `b` have no one color/u,
+    );
+    await assert.rejects(call("patch_animations", { animations: ["b"], color: "red" }), /`#RRGGBB` or a theme's/u);
     await assert.rejects(call("patch_animations", { animations: ["b"] }), /Give at least one property to set/u);
     assert.equal(commands.length, 0);
+});
+
+test("one that brings a color is made and changed with another, and read as the tools take it", async () => {
+    const brings = (id: string, color: PaintColor) =>
+        animation(id, "p", { class: "emphasis", preset: { class: "emphasis", key: "fillColor" }, color });
+    const [red, accent5]: PaintColor[] = [
+        { base: { sRgb: { r: 255, g: 0, b: 16 } }, transforms: [] },
+        { base: { scheme: "accent5" }, transforms: [] },
+    ];
+    const slide = slideOf([brings("a", accent5!), brings("b", { ...accent5!, transforms: [{ tint: 0.4 }] })]);
+    const { session, commands } = show([slide], (command) => {
+        if ("createAnimations" in command) {
+            slide.animations!.push(brings("new", red!));
+            return { animationsInserted: { ids: ["new"] } };
+        }
+        return { animationPropertiesUpdated: { ids: ["a", "b"] } };
+    });
+    const made = await callTool(session, "create_animations", {
+        slide: "s1",
+        shapes: ["p"],
+        preset: { class: "emphasis", name: "fillColor" },
+        color: "#ff0010",
+    });
+    assert.deepEqual(
+        made.animations.map(({ color }) => color),
+        ["#FF0010"],
+    );
+    // A theme's color by its name, but one tinted as it shows.
+    const patched = await callTool(session, "patch_animations", {
+        slide: "s1",
+        animations: ["a", "b"],
+        color: "accent5",
+    });
+    assert.deepEqual(
+        patched.animations.map(({ color }) => color),
+        ["accent5", "#ABCDEF"],
+    );
+    assert.deepEqual(
+        commands.slice(1).map((command) => edit(command).command),
+        [
+            { patchAnimations: { ids: ["new"], patch: { color: red } } },
+            { patchAnimations: { ids: ["a", "b"], patch: { color: accent5 } } },
+        ],
+    );
 });
 
 test("a preset that recolors a shape is refused some of its text's paragraphs, and takes them all", async () => {

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { animationName, animationOptionName, clickNumbers } from "@docmentis/udoc-ui/internal";
-import type { Animation, UDocSelection } from "@docmentis/udoc-wasm";
+import type { Animation, PaintColor, UDocSelection } from "@docmentis/udoc-wasm";
 
 import {
     actedAnimations,
@@ -22,6 +22,7 @@ import {
     picksParagraphs,
     reorderCommand,
     selectedSlideShapes,
+    shownColor,
     shownPreset,
     takesTime,
 } from "../src/animation-edits.ts";
@@ -53,6 +54,7 @@ const shown = (list: Animation[], said: Partial<ShownAnimations> = {}): ShownAni
     unplayable: [],
     recoloring: [],
     corners: {},
+    colors: {},
     triggers: {},
     shapes: [],
     ...said,
@@ -173,6 +175,30 @@ test("the gallery marks what the animations acted on play, where that is one", (
     assert.equal(of(["3"]), undefined);
     assert.equal(of(["9"]), null);
     assert.equal(shownPreset(null, []), null);
+});
+
+test("the color the animations acted on bring, where each brings one", () => {
+    const accent = { base: { scheme: "accent2" }, transforms: [{ tint: 0.4 }] } as const satisfies PaintColor;
+    const red: PaintColor = { base: { sRgb: { r: 255, g: 0, b: 0 } }, transforms: [] };
+    const list = [
+        animation("a", "1", { color: accent }),
+        animation("b", "2", { color: { ...accent } }),
+        animation("c", "3", { color: red }),
+        animation("d", "4"),
+    ];
+    const slide = shown(list, { colors: { a: "#f4b183", b: "#f4b183", c: "#ff0000" } });
+    const of = (...picked: string[]) =>
+        shownColor(
+            slide,
+            list.filter(({ id }) => picked.includes(id)),
+        );
+    // A theme's keeps its place in it, for the palette to ring.
+    assert.deepEqual(of("a", "b"), { kind: "theme", slot: "accent2", transforms: accent.transforms, hex: "#f4b183" });
+    assert.deepEqual(of("c"), { kind: "solid", hex: "#ff0000" });
+    assert.deepEqual(of("a", "c"), { kind: "mixed" });
+    assert.equal(of("a", "d"), null);
+    assert.equal(of(), null);
+    assert.deepEqual(shownColor(shown(list), [list[0]!]), { kind: "unknown" });
 });
 
 test("a pick is for the animations picked, else all that the shapes selected play", () => {

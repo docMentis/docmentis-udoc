@@ -911,6 +911,7 @@ export const zhTW: EditMessages = {
     "animationOptions.asOneObject": "整體",
     "animationOptions.allAtOnce": "一次全部",
     "animationOptions.byParagraph": "依段落",
+    "animationOptions.color": "色彩",
     "animationOptions.repeat": "重複",
     "animationRepeat.once": "(無)",
     "animationRepeat.times": "{times}",

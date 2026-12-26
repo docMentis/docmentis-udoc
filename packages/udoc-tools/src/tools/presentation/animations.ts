@@ -18,6 +18,7 @@ import * as z from "zod";
 import { animationName, animationOptionName, clickNumbers } from "../../animations.ts";
 import { lifted, round } from "../../box.ts";
 import { ToolError } from "../../error.ts";
+import { COLORS, color, colorName, paint } from "../../paint.ts";
 import { laidOut } from "./place.ts";
 import { shapeOn, slideSizeOf } from "./shapes.ts";
 import { numbered, slideNamed } from "./slides.ts";
@@ -63,12 +64,17 @@ const DELAYS =
 const repeats = z.union([z.number().min(1).max(1000), z.enum(["untilNextClick", "untilSlideEnds"])]);
 
 /** What a tool sets of how animations play, each left as it is where it's absent. */
-export const timing = {
+export const properties = {
     delay: z.number().min(0).max(59).optional().describe(`How long it then waits, in seconds. ${DELAYS}`),
     duration: DURATION.optional().describe(
         "How long it takes to play once, in seconds. One that's there at once, such as `appear`, stays so.",
     ),
     repeats: repeats.optional().describe("How many times it plays, or `untilNextClick` or `untilSlideEnds`."),
+    color: color
+        .optional()
+        .describe(
+            `The color it turns its shape, for one that brings a color, such as the emphasis \`fillColor\`: ${COLORS}`,
+        ),
 };
 
 /** How a shape's text plays an animation. */
@@ -109,6 +115,7 @@ export interface AnimationRead {
     at?: number;
     duration?: number;
     repeats?: z.output<typeof repeats>;
+    color?: string;
     moves?: { x: number; y: number; offSlide?: "end" | "onTheWay" };
     textBuild?: (typeof TEXT_BUILDS)[number];
     textLevel?: number;
@@ -162,6 +169,10 @@ export const animationRead = z.object({
         .optional()
         .describe("How long it takes to play once, in seconds. Absent for one that's there at once, or never ends."),
     repeats: repeats.optional().describe("How often it plays. Absent for once."),
+    color: z
+        .string()
+        .optional()
+        .describe("The color it brings, as patch_animations takes one. Absent for one that brings none, or several."),
     moves: z
         .object({
             x: z.number().describe("How far to the right, in points; less than 0 for the left."),
@@ -209,9 +220,12 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             begin,
             duration,
             repeats: plays,
+            color: brings,
             motion,
             textBuild,
         } = animation;
+        const named =
+            brings && colorName(brings, (given) => session.presentation.model.slide(slide).resolveColor(given));
         const n = (counts.get(trigger) ?? 0) + 1;
         counts.set(trigger, n);
         const { paragraphs } = target ?? {};
@@ -232,6 +246,7 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             ...(begin !== undefined ? { at: seconds(begin) } : {}),
             ...(duration !== undefined && duration >= INSTANT ? { duration: seconds(duration) } : {}),
             ...repeatsRead(plays),
+            ...(named !== undefined ? { color: named } : {}),
             ...(motion && target ? { moves: movesRead(session, slide, target.shape, motion) } : {}),
             ...(textBuild !== undefined ? buildRead(textBuild) : {}),
         };
@@ -290,19 +305,30 @@ export function buildOf(textBuild: (typeof TEXT_BUILDS)[number], textLevel: numb
 }
 
 /** What `given` sets of how animations play, as the engine takes it. */
-export function timingPatch(given: {
+export function patchOf(given: {
     start?: AnimationPatch["start"] | undefined;
     delay?: number | undefined;
     duration?: number | undefined;
     repeats?: z.output<typeof repeats> | undefined;
+    color?: string | undefined;
 }): AnimationPatch {
-    const { start, delay, duration, repeats: plays } = given;
+    const { start, delay, duration, repeats: plays, color: brings } = given;
     return {
         ...(start !== undefined ? { start } : {}),
         ...(delay !== undefined ? { delay: milliseconds(delay) } : {}),
         ...(duration !== undefined ? { duration: milliseconds(duration) } : {}),
         ...(plays !== undefined ? { repeats: typeof plays === "number" ? { times: plays } : plays } : {}),
+        ...(brings !== undefined ? { color: paint(brings) } : {}),
     };
+}
+
+/** The `ToolError` a color meets in what brings none of its own to change, `what` saying it. */
+export function noColor(what: string): ToolError {
+    return new ToolError(
+        "no_color",
+        `${what} no one color to change. list_animation_presets gives each preset that brings one its \`color\`: the ` +
+            "emphasis `fillColor` turns a shape's fill, `fontColor` its text and `lineColor` its outline.",
+    );
 }
 
 /** The codes of the `ToolError`s the tools that edit a slide's animations reject with. */

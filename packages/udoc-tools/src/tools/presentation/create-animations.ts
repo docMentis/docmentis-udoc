@@ -15,12 +15,13 @@ import {
     buildOf,
     editAnimations,
     editableAnimations,
+    noColor,
+    patchOf,
     presetInput,
     presetNamed,
+    properties,
     shapesPlay,
     slideId,
-    timing,
-    timingPatch,
 } from "./animations.ts";
 
 /** An animation on each of a slide's shapes: the engine's `createAnimations`, timed and built in the same step. */
@@ -41,7 +42,7 @@ export const presentationCreateAnimations = defineTool({
             .describe("The ids of the shapes, as read_slides gives them, in the order they're to play."),
         preset: presetInput,
         start: START.default("onClick").describe(STARTS),
-        ...timing,
+        ...properties,
         textBuild: z.enum(TEXT_BUILDS).optional().describe(`${BUILDS} \`whole\` unless given.`),
         textLevel: z.int().min(1).max(9).optional().describe(LEVELS),
         after: z
@@ -50,20 +51,21 @@ export const presentationCreateAnimations = defineTool({
             .describe("The id of the animation they're to follow, in its sequence. Absent for the slide's last."),
     }),
     output: animationsNow,
-    errors: [...ANIMATION_ERRORS, "no_shape", "no_preset", "no_part"],
+    errors: [...ANIMATION_ERRORS, "no_shape", "no_preset", "no_part", "no_color"],
     readOnly: false,
     docTypes: ["presentation"],
-    run: async (session, { slide, shapes, preset: given, start, textBuild, textLevel, after, ...times }) => {
+    run: async (session, { slide, shapes, preset: given, start, textBuild, textLevel, after, ...played }) => {
         const list = editableAnimations(session, slide);
         if (after !== undefined) animationsNamed(list, [after]);
         const { preset, info } = presetNamed(session, given);
+        if (played.color !== undefined && !info.color) throw noColor(`\`${given.name}\` has`);
         const ids = shapesPlay(session, slide, shapes, info);
         return inOneStep(session, () => {
             const placed = after !== undefined ? { after } : {};
             const made = editAnimations(session, slide, {
                 createAnimations: { shapes: ids, preset, start, ...placed },
             });
-            const patch = timingPatch(times);
+            const patch = patchOf(played);
             if (Object.keys(patch).length > 0) {
                 editAnimations(session, slide, { patchAnimations: { ids: made, patch } });
             }

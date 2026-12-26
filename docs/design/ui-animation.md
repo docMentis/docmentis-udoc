@@ -52,9 +52,15 @@ transition and its settings go in a menu.
 - **The other controls act on the animations picked**, in the pane or by their marks, or
   else on those of the shapes selected (`actedAnimations`). Animations that differ leave
   a field empty, as the font size field does, and Start says its own name.
-- **Effect Options** lists the ways the preset comes, where those acted on share one,
-  then how a text plays it, then Repeat. Spin and Grow/Shrink have two things to choose,
+- **Effect Options** lists the color, where each of those acted on brings one, then the
+  ways the preset comes, where they share one, then how a text plays it, then Repeat. Spin and Grow/Shrink have two things to choose,
   and a pick of one keeps the other.
+- **Color** shows the one they bring under its icon, the engine's hex for it on this
+  slide (`ShownAnimations.colors`), and opens the palette Fill and Line have, with the
+  theme's colors, the standard ones, the recent ones Fill shares and More Colors. It is
+  a menu row that fills its own fly-out (`MenuItem.panel`). That fly-out stays open until
+  another row is pointed at, where a list closes as the pointer leaves it, so a color
+  being mixed isn't lost.
 - **A text plays As One Object, All at Once or By Paragraph**, PowerPoint's Sequence, by
   the paragraphs of the first level. The choice is the whole text's, whichever of its
   paragraphs is picked. One whose animations were taken apart has none.

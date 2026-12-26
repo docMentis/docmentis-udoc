@@ -1760,6 +1760,8 @@ export interface Messages extends UIMessages {
     "animationOptions.allAtOnce": string;
     /** By Paragraph — a shape's text plays a paragraph at a time */
     "animationOptions.byParagraph": string;
+    /** Color — the color an animation brings, as Fill Color does */
+    "animationOptions.color": string;
     /** Repeat — how often an animation plays */
     "animationOptions.repeat": string;
     /** (none) — played the once, not repeated */

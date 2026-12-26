@@ -47,6 +47,7 @@ import type {
 import type { Store } from "../framework/index.js";
 import type { Action } from "./actions.js";
 import type { Shortcut } from "./components/controls.js";
+import type { MenuHost } from "./components/menuItems.js";
 import { COLUMN_TITLES } from "./components/GuideBands.js";
 import { TIMESCALE_ZOOMS } from "./components/GanttPane.js";
 import { PAPERS } from "./components/PrintModal.js";
@@ -383,14 +384,19 @@ export type MenuAction =
 
 /** One entry in a command's dropdown menu (see the `menu` {@link CommandRun}).
  *  An item is an *action* row (`action` set), a *submenu* row (`submenu` set —
- *  a fly-out of nested items, e.g. Arrange's Order / Align / Rotate) or a row
- *  of *segments* (`segments` set); exactly one of the three is present. */
+ *  a fly-out of nested items, e.g. Arrange's Order / Align / Rotate), a *panel*
+ *  row (`panel` set — a fly-out of something other than items, a color's
+ *  swatches) or a row of *segments* (`segments` set); exactly one of the four is
+ *  present. */
 export interface MenuItem<K extends string = MessageKey> {
     /** The intent dispatched when the item is activated. Absent on a submenu row. */
     action?: MenuAction;
     /** Nested items shown as a fly-out panel beside this row. Absent on an action
      *  row. A submenu row dispatches nothing itself — it opens its children. */
     submenu?: readonly MenuItem<K>[];
+    /** Fill `el`, the fly-out beside this row, as it opens, in a submenu's place.
+     *  A pick in it runs through `host`, as a row's does. */
+    panel?: (el: HTMLElement, host: MenuHost) => void;
     /** Items side by side on this row, under its label: a setting's choices,
      *  framed as one segment button, each marked by its `activeWhen` (the View
      *  menu's Pages and Pageless), or actions as buttons (its Rotate View Left

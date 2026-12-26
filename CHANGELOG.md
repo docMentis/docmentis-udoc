@@ -189,6 +189,8 @@ listed once, by package. Its major and minor version are those of the
   After some sixteen in a row the browser logged an error for each more.
 - The document has the keyboard after a slide show started from the Present menu, and
   after Set Up Presentation. Page Down, Cmd+Z and other keys did nothing until a click.
+- A menu row that opens a fly-out opens it at the first tap on a touch screen. The tap
+  closed it again.
 
 ### udoc-editor
 
@@ -270,7 +272,8 @@ listed once, by package. Its major and minor version are those of the
   all of them, and plays once as it's picked.
 - The Animation tab animates a slide's shapes, too, with every entrance, emphasis,
   exit and motion path PowerPoint offers. It sets an animation's direction and other
-  options, how often it repeats, what it starts on, how long it takes and its delay.
+  options, the color Fill Color and its like bring, how often it repeats, what it
+  starts on, how long it takes and its delay.
 - Its Animation menu switches the animations picked to another, or gives the shapes
   selected one in place of all they had, and Add Animation adds one beside them.
 - A shape's text comes in as one object, all at once or by paragraph, and goes on so
@@ -340,8 +343,9 @@ listed once, by package. Its major and minor version are those of the
   what each slide plays, in order, with the click it plays at, how long after that it
   starts and where a motion path takes its shape, and `list_animation_presets` what
   there is to play.
-- `create_animations` adds animations, a text's paragraphs one by one too, and
-  `replace_animations` has shapes play one and nothing else. `set_animation_preset`,
+- `create_animations` adds animations, a text's paragraphs one by one too and one that
+  recolors a shape in any color, and `replace_animations` has shapes play one and nothing
+  else. `set_animation_preset`,
   `patch_animations`, `set_animation_trigger`, `set_animation_text_build`,
   `reorder_animations` and `delete_animations` change those there are. An `animations`
   guide says how to pace a slide with them.

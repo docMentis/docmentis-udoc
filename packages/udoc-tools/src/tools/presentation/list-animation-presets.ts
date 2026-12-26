@@ -1,6 +1,7 @@
 import * as z from "zod";
 
 import { animationName, animationOptionName } from "../../animations.ts";
+import { colorName } from "../../paint.ts";
 import { defineTool } from "../../tool.ts";
 import { CLASSES, PARTS } from "./animations.ts";
 
@@ -31,6 +32,10 @@ export const presentationListAnimationPresets = defineTool({
                             .enum(["text", "fill", "outline"])
                             .optional()
                             .describe("What a shape is to have to play it. Absent for one any shape plays."),
+                        color: z
+                            .string()
+                            .optional()
+                            .describe("The color it brings unless given another. Absent for one that takes none."),
                     }),
                 ),
             }),
@@ -45,12 +50,14 @@ export const presentationListAnimationPresets = defineTool({
                 class: of,
                 presets: presets
                     .filter((preset) => preset.class === of)
+                    .map((preset) => ({ ...preset, color: preset.color && colorName(preset.color, () => undefined) }))
                     .map((preset) => ({
                         name: animationName(preset),
                         ...(preset.variants.length > 0
                             ? { options: preset.variants.map((variant) => animationOptionName(preset, variant)) }
                             : {}),
                         ...(preset.part !== "shape" ? { playsOn: PARTS[preset.part] } : {}),
+                        ...(preset.color !== undefined ? { color: preset.color } : {}),
                     })),
             })),
         };

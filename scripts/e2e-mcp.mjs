@@ -113,6 +113,14 @@ for (const [version, mode] of [
             preset: { class: "exit", name: "sinkDown" },
             start: "afterPrevious",
         });
+        // Its title in another color, the theme's.
+        await deckTool("create_animations", {
+            slide: slide.id,
+            shapes: [slide.shapes[0].id],
+            preset: { class: "emphasis", name: "fontColor" },
+            start: "withPrevious",
+            color: "accent5",
+        });
         await deckTool("reorder_animations", { slide: slide.id, animations: [points.animations?.[1]?.id], to: 1 });
         const looped = await deckTool("patch_slide_show", { loop: true });
         check(`${version}: its slide show loops`, looped.loop === true, looped.error);
@@ -126,10 +134,11 @@ for (const [version, mode] of [
         };
         const plays = await played(deckTool);
         check(
-            `${version}: a slide takes a transition and animations, its points at a click each`,
+            `${version}: a slide takes a transition and animations, its points at a click each and its title in a color`,
             plays.includes(JSON.stringify({ ...push, advanceOnClick: true })) &&
-                JSON.stringify(JSON.parse(plays).plays.map(({ paragraphs, click }) => [paragraphs?.from, click])) ===
-                    "[[2,1],[1,2],[null,2]]",
+                JSON.stringify(
+                    JSON.parse(plays).plays.map(({ paragraphs, click, color }) => [paragraphs?.from, click, color]),
+                ) === '[[2,1,null],[1,2,null],[null,2,null],[null,2,"accent5"]]',
             plays,
         );
         check(

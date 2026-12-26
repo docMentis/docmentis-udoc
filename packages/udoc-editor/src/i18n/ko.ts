@@ -911,6 +911,7 @@ export const ko: EditMessages = {
     "animationOptions.asOneObject": "한 개체로",
     "animationOptions.allAtOnce": "한 번에",
     "animationOptions.byParagraph": "단락별로",
+    "animationOptions.color": "색",
     "animationOptions.repeat": "반복",
     "animationRepeat.once": "(없음)",
     "animationRepeat.times": "{times}",

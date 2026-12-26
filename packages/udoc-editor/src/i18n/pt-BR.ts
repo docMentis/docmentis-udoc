@@ -912,6 +912,7 @@ export const ptBR: EditMessages = {
     "animationOptions.asOneObject": "Como um Objeto",
     "animationOptions.allAtOnce": "Tudo de uma Vez",
     "animationOptions.byParagraph": "Por Parágrafo",
+    "animationOptions.color": "Cor",
     "animationOptions.repeat": "Repetir",
     "animationRepeat.once": "(nenhum)",
     "animationRepeat.times": "{times}",

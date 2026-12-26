@@ -911,6 +911,7 @@ export const zhCN: EditMessages = {
     "animationOptions.asOneObject": "作为一个对象",
     "animationOptions.allAtOnce": "全部一起",
     "animationOptions.byParagraph": "按段落",
+    "animationOptions.color": "颜色",
     "animationOptions.repeat": "重复",
     "animationRepeat.once": "(无)",
     "animationRepeat.times": "{times}",

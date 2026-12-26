@@ -12,7 +12,14 @@ import type {
     AnimationStart,
     AnimationTextBuild,
 } from "@docmentis/udoc-wasm";
-import { allowsEdit, ICON_DELETE } from "@docmentis/udoc-ui/internal";
+import {
+    allowsEdit,
+    buildPaintPanel,
+    displayToActivePaint,
+    ICON_DELETE,
+    ICON_PALETTE,
+    paintSwatch,
+} from "@docmentis/udoc-ui/internal";
 import type {
     CommandContext,
     CommandDef,
@@ -37,6 +44,7 @@ import {
     pickCommand,
     picksParagraphs,
     reorderCommand,
+    shownColor,
     shownPreset,
     takesTime,
 } from "./animation-edits.js";
@@ -58,6 +66,7 @@ import {
     ICON_TAB_ANIMATION,
 } from "./icons.js";
 import { editAction } from "./menu-action.js";
+import { mapThemeColors, paintToDrawingColor } from "./paint.js";
 import type { SlideAnimations } from "./slide-animations.js";
 import { whenSlides } from "./slide-commands.js";
 import { editState, editStateOf, updateEditState } from "./state.js";
@@ -134,7 +143,10 @@ export async function pickAnimationOption(host: EditHost, commands: readonly Ani
     await edit(host, commands);
     play(
         host,
-        commands.flatMap((command) => ("setAnimationPreset" in command ? command.setAnimationPreset.ids : [])),
+        commands.flatMap((command) => {
+            if ("setAnimationPreset" in command) return command.setAnimationPreset.ids;
+            return "patchAnimations" in command ? command.patchAnimations.ids : [];
+        }),
     );
 }
 
@@ -260,23 +272,26 @@ const ANIMATION_MENU: readonly MenuItem<MessageKey>[] = [
 
 const ADD_ANIMATION_MENU: readonly MenuItem<MessageKey>[] = galleryMenu("addAnimation");
 
-/** The Effect Options menu, for the animations acted on in `state`: the ways their
- *  preset comes, where they share one and it has some, how a text plays them,
- *  where one does, and how often they play. */
+/** The Effect Options menu, for the animations acted on in `state`: the color they
+ *  bring, where each brings one, the ways their preset comes, where they share one
+ *  and it has some, how a text plays them, where one does, and how often they
+ *  play. */
 function animationOptionsMenu(state: UIState): MenuItem<MessageKey>[] {
     const animations = acted(editState(state));
     const shared = agreed(animations, ({ preset }) => (preset ? { class: preset.class, key: preset.key } : null));
     const groups = shared ? optionsOf(shared) : [];
     const build = agreedTextBuild(animations);
     const builds = animations.some(({ textBuild }) => textBuild !== undefined) ? TEXT_BUILDS : [];
+    const colors = colorRows(state, animations);
     return [
+        ...colors,
         ...groups.flatMap((options, group) =>
             options.map((option, index) => ({
                 action: editAction({ kind: "pickAnimationOption", commands: optionCommands(animations, option) }),
                 label: option.label,
                 enabledWhen: whenActed,
                 activeWhen: () => animations.every(({ preset }) => option.is(preset?.variant)),
-                separatorBefore: group > 0 && index === 0,
+                separatorBefore: colors.length + group > 0 && index === 0,
             })),
         ),
         ...builds.map((kind, index) => ({
@@ -284,7 +299,7 @@ function animationOptionsMenu(state: UIState): MenuItem<MessageKey>[] {
             label: `animationOptions.${kind}` as const,
             enabledWhen: whenActed,
             activeWhen: () => build === kind,
-            separatorBefore: groups.length > 0 && index === 0,
+            separatorBefore: colors.length + groups.length > 0 && index === 0,
         })),
         {
             submenu: ANIMATION_REPEATS.map((repeats, index) => ({
@@ -299,9 +314,42 @@ function animationOptionsMenu(state: UIState): MenuItem<MessageKey>[] {
             label: "animationOptions.repeat",
             icon: ICON_ANIMATION_REPEAT,
             enabledWhen: whenActed,
-            separatorBefore: groups.length + builds.length > 0,
+            separatorBefore: colors.length + groups.length + builds.length > 0,
         },
     ];
+}
+
+/** The row of the color `animations`, those acted on in `state`, bring, its
+ *  fly-out the palette they take another from; none where one brings none. */
+function colorRows(state: UIState, animations: readonly Animation[]): MenuItem<MessageKey>[] {
+    const { slideAnimations, themePalette } = editState(state);
+    const display = shownColor(slideAnimations, animations);
+    if (!display) return [];
+    const ids = animations.map(({ id }) => id);
+    const row: MenuItem<MessageKey> = {
+        panel: (el, host) =>
+            buildPaintPanel(el, {
+                i18n: host.i18n,
+                variant: "fill",
+                theme: mapThemeColors(themePalette),
+                recent: host.recentColors?.recentPaint.fill ?? [],
+                active: displayToActivePaint(display),
+                stroke: null,
+                none: false,
+                onPick: (paint) => {
+                    const color = paintToDrawingColor(paint);
+                    if (paint.kind === "none" || !color) return;
+                    host.recentColors?.pushRecent("fill", paint.hex);
+                    const commands = [{ patchAnimations: { ids, patch: { color } } }];
+                    host.action(editAction({ kind: "pickAnimationOption", commands }));
+                    host.close();
+                },
+            }),
+        label: "animationOptions.color",
+        icon: paintSwatch(ICON_PALETTE, display),
+        enabledWhen: whenActed,
+    };
+    return [row];
 }
 
 /** What playing `repeats` often is called. */

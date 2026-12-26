@@ -309,6 +309,11 @@ export const EDIT_HANDLERS: EditHandlers = {
                     const corner = shapeCorner(session, at, shape);
                     if (corner) corners[shape] = corner;
                 }
+                const colors: ShownAnimations["colors"] = {};
+                for (const { id, color } of list) {
+                    const hex = color && slide.resolveColor(color);
+                    if (hex) colors[id] = hex;
+                }
                 return {
                     slide: id,
                     index: at,
@@ -318,6 +323,7 @@ export const EDIT_HANDLERS: EditHandlers = {
                     unplayable: named(({ part }) => !parts.includes(part)),
                     recoloring: named(({ part }) => part === "fill" || part === "line"),
                     corners,
+                    colors,
                     triggers: Object.fromEntries([...triggers].map((shape) => [shape, shapes?.names.get(shape) ?? ""])),
                     shapes: [...(shapes?.outermost ?? [])]
                         .filter(([shape, outermost]) => shape === outermost)

@@ -911,6 +911,7 @@ export const ar: EditMessages = {
     "animationOptions.asOneObject": "كعنصر واحد",
     "animationOptions.allAtOnce": "الكل في وقت واحد",
     "animationOptions.byParagraph": "حسب الفقرة",
+    "animationOptions.color": "اللون",
     "animationOptions.repeat": "التكرار",
     "animationRepeat.once": "(بلا)",
     "animationRepeat.times": "{times}",

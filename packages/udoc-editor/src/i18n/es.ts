@@ -912,6 +912,7 @@ export const es: EditMessages = {
     "animationOptions.asOneObject": "Como un objeto",
     "animationOptions.allAtOnce": "Todo a la vez",
     "animationOptions.byParagraph": "Por párrafo",
+    "animationOptions.color": "Color",
     "animationOptions.repeat": "Repetir",
     "animationRepeat.once": "(ninguna)",
     "animationRepeat.times": "{times}",

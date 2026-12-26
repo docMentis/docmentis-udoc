@@ -36,8 +36,8 @@ Times are in seconds, as PowerPoint's fields are. The engine's are milliseconds.
 - **`read_animations`** gives them for slides `from` to `to`, a slide that plays
   none left out. An animation has its `id`, `shape` and the shape's name, the
   `paragraphs` it plays on where not the whole shape, its `preset`, `start`,
-  `delay`, `duration`, `repeats` and `textBuild`, each left out where it says
-  nothing: no delay, played once. More is worked out than the pane shows, as an
+  `delay`, `duration`, `repeats`, `color` and `textBuild`, each left out where it says
+  nothing: no delay, played once, no color of its own. More is worked out than the pane shows, as an
   agent can't watch the slide:
     - `n`, its place in its sequence, which `reorder_animations` takes;
     - `click`, the click it plays at, counted as the marks on the slide count them;
@@ -47,7 +47,8 @@ Times are in seconds, as PowerPoint's fields are. The engine's are milliseconds.
       ends, in points, and `offSlide` where it takes some of the shape off the
       slide, for good or on its way. Agents sent a picture off it unknowing.
 - **`list_animation_presets`** lists the presets of a class or of all four, each
-  with its options, the first the one it plays unless told, and what it plays on.
+  with its options, the first the one it plays unless told, what it plays on, and for
+  the eleven emphases that bring a color, which it brings unless given another.
 
 Transitions have no such list. Their names are in `patch_slide_transition`'s
 schema, and an option there is none of is refused with those there are.
@@ -63,7 +64,7 @@ Each tool runs the engine command it is named after, one step to undo:
 | `create_animations`        | an animation on each shape, beside those it has                            |
 | `replace_animations`       | the shapes play this one and nothing else                                  |
 | `set_animation_preset`     | another preset, or another option, on animations                           |
-| `patch_animations`         | start, delay, duration, repeats                                            |
+| `patch_animations`         | start, delay, duration, repeats, color                                     |
 | `set_animation_trigger`    | a click on a shape plays them, or the show does                            |
 | `set_animation_text_build` | the shape's text whole, all at once, or by paragraph                       |
 | `reorder_animations`       | where they play in their sequence                                          |
@@ -71,14 +72,15 @@ Each tool runs the engine command it is named after, one step to undo:
 
 - **An effect picked takes its own time**, as in the gallery, unless `duration` is
   given with it.
-- **`create_animations` takes the timing and the text build too**, as inserting a
+- **`create_animations` takes the timing, the color and the text build too**, as inserting a
   shape takes its fill: bullets that come in one by one are one call. It then runs
   `PatchAnimations` and `SetAnimationTextBuild` in the same step.
 - **Each answers with the animations it made or changed**, as `read_animations`
   gives them now, so the agent sees their ids and the clicks they play at.
 - **What can't be is refused before anything runs**: `no_shape`, `no_animation`,
   `no_preset` naming those there are, `no_part` for a preset that plays on text, a
-  fill or a line the shape hasn't, and `not_editable` for a slide whose animations
+  fill or a line the shape hasn't, `no_color` for a color given to what brings none, and
+  `not_editable` for a slide whose animations
   aren't built as a list. Those can only be deleted, all together.
 - **`patch_slide_show` refuses to end a show at a kiosk**, `kiosk`, which starts again
   whatever the file says of looping.
@@ -98,10 +100,10 @@ either.
 ## What it costs
 
 Measured as the Claude API takes them, name, description and input schema, the
-twelve tools are 17,100 characters, some 4,300 tokens, cached after the first call.
-They take a presentation's 117 other tools from 202,100 to 219,200. The preset is
+twelve tools are 17,900 characters, some 4,500 tokens, cached after the first call.
+They take a presentation's 117 other tools from 202,100 to 220,000. The preset is
 most of three of them. The names of all 185 presets would add 2,000 characters to
-each, so `list_animation_presets` gives them instead, in 6,500.
+each, so `list_animation_presets` gives them instead, in 6,700.
 
 ## Tests
 
@@ -112,7 +114,7 @@ each, so `list_animation_presets` gives them instead, in 6,500.
 - By agents: headless Claude, a small model and a large one, with `udoc-mcp`'s tools
   alone, asked in a person's words for bullets one by one, a deck that runs by
   itself, an answer at a click on its question, boxes one after another, a picture
-  along a path; and for a show in a lobby, which should loop, a talk, which
+  along a path, a box or a text that turns a color; and for a show in a lobby, which should loop, a talk, which
   shouldn't, and one that jumps back to its start, to be made to end. Not kept as a
   suite: each run costs, and is read by a person.
 - `npm run e2e -- mcp`, on the engine: a slide given a transition and animations

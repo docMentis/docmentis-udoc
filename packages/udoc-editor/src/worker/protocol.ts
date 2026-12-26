@@ -2,6 +2,7 @@
 // answered by the handlers in handlers.ts, sent by `EditClient`.
 import type {
     Animation,
+    AnimationId,
     MathContent,
     MathLatexProblem,
     PaintFill,
@@ -276,6 +277,9 @@ export interface ShownAnimations {
     /** The top-left corner of each shape animated, in the page's own points, by
      *  its id: none for one that isn't laid out, as a hidden one isn't. */
     corners: Record<string, Point>;
+    /** What the color each brings shows as, `#rrggbb`, by the animation's id: none
+     *  for one that brings none. */
+    colors: Record<AnimationId, string>;
     /** The names of the shapes whose click plays some, by id. */
     triggers: Record<string, string>;
     /** The shapes whose click can: those standing on the slide itself, from the
