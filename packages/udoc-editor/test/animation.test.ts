@@ -8,14 +8,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { animationName, animationOptionName, clickNumbers } from "@docmentis/udoc-ui/internal";
-import type { Animation, PaintColor, Path, UDocSelection } from "@docmentis/udoc-wasm";
+import type { Animation, AnimationPreset, PaintColor, Path, UDocSelection } from "@docmentis/udoc-wasm";
 
 import {
     actedAnimations,
     agreed,
     agreedTextBuild,
     animationMarks,
-    editedAnimations,
+    drawnFor,
     motionPaths,
     optionCommands,
     pickCommand,
@@ -28,7 +28,8 @@ import {
     shownPreset,
     takesTime,
 } from "../src/animation-edits.ts";
-import { ANIMATION_GALLERY, galleryPresetOf, optionsOf } from "../src/animation-gallery.ts";
+import { ANIMATION_GALLERY, CUSTOM_PATH, galleryPresetOf, optionsOf } from "../src/animation-gallery.ts";
+import { editedAnimations, playedAnimations } from "../src/edited-animations.ts";
 import { en } from "../src/i18n/en.ts";
 import type { ShownAnimations } from "../src/worker/protocol.ts";
 
@@ -89,6 +90,10 @@ test("each preset stands once in its class, and those shown first among them", (
     }
     assert.equal(galleryPresetOf({ class: "exit", key: "fly" })?.label, "animation.flyOut");
     assert.equal(galleryPresetOf({ class: "verb", key: "play" }), null);
+    // One drawn has a name, and none of the gallery's rows.
+    assert.equal(galleryPresetOf({ class: "path", key: "custom" }), CUSTOM_PATH);
+    assert.ok(!PRESETS.includes(CUSTOM_PATH) && CUSTOM_PATH.label in en);
+    assert.deepEqual(optionsOf(CUSTOM_PATH), []);
 });
 
 test("the names an agent is told are those the gallery shows", () => {
@@ -353,6 +358,41 @@ test("an edit that makes animations says which", () => {
     assert.deepEqual(editedAnimations(edited({ animationPropertiesUpdated: { ids: ["c"] } })), ["c"]);
     assert.deepEqual(editedAnimations(edited({ animationsReplaced: { ids: ["d"] } })), ["d"]);
     assert.deepEqual(editedAnimations(edited({ animationsDeleted: { ids: ["a"] } })), []);
+    // Those that played it before go along the path drawn for it as well.
+    const preset: AnimationPreset = { class: "path", key: "custom" };
+    const switched = [{ setAnimationPreset: { ids: ["a", "b"], preset } }];
+    assert.deepEqual(playedAnimations(switched, [edited({ animationsReplaced: { ids: ["c", "b"] } })]), [
+        "a",
+        "b",
+        "c",
+    ]);
+    const made = [{ createAnimations: { shapes: ["1"], preset, start: "onClick" as const } }];
+    assert.deepEqual(playedAnimations(made, [edited({ animationsInserted: { ids: ["d"] } })]), ["d"]);
+});
+
+test("a path is drawn from the first shape it moves", () => {
+    const list = [animation("a", "1"), animation("b", "2"), animation("c", "2")];
+    const outlines = { "1": [], "2": [], "3": [] };
+    const now = shown(list, { selected: ["3", "1"], outlines });
+    assert.equal(drawnFor(now, [], "pickAnimation")?.shape, "3");
+    assert.equal(drawnFor(now, ["c", "b"], "pickAnimation")?.shape, "2");
+    // One is added to the shapes selected, whatever is picked.
+    assert.equal(drawnFor(now, ["c"], "addAnimation")?.shape, "3");
+    for (const none of [
+        null,
+        shown(list, { outlines }),
+        shown(list, { selected: ["3"] }),
+        shown(list, { selected: ["3"], outlines, editable: false }),
+    ]) {
+        assert.equal(drawnFor(none, [], "addAnimation"), null);
+    }
+    // It is drawn for something else once what it moves changes, and only then.
+    const said = (next: ShownAnimations, picked: string[] = []) => drawnFor(next, picked, "pickAnimation")?.said;
+    assert.equal(said(now), said({ ...now, list: list.slice(1) }));
+    assert.notEqual(said(now), said({ ...now, selected: ["3"] }));
+    assert.notEqual(said(now), said({ ...now, slide: "s2" }));
+    assert.equal(said(now, ["b"]), said({ ...now, selected: ["2"] }, ["b"]));
+    assert.notEqual(said(now, ["b", "c"]), said({ ...now, list: list.slice(0, 2) }, ["b", "c"]));
 });
 
 const line = (x: number, y: number): Path => ({ segments: [{ moveTo: { x: 0, y: 0 } }, { lineTo: { x, y } }] });

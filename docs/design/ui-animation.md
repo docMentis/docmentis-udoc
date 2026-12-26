@@ -149,6 +149,7 @@ for a few that name two things alike or say something else, as French's Fall Ove
 3. By paragraph and triggers, in Effect Options, Start and the pane. Built.
 4. Animation, which switches what is played. Built.
 
-Next: drawing motion paths ([UI Motion Paths](ui-motion-paths.md)).
+Motion paths, seen, changed and drawn on the slide, have their own design ([UI Motion
+Paths](ui-motion-paths.md)).
 
 Later: folding a text's paragraphs into one row of the pane.

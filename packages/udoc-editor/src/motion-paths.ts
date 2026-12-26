@@ -4,7 +4,7 @@
 // their mark does, and one picked has handles: an open path one at the end away from
 // its shape, which turns and stretches it, a closed one those of a box, which make
 // it larger or smaller.
-import type { AnimationId, Path, Point, Rect, Size } from "@docmentis/udoc-wasm";
+import type { AnimationId, Path, Point, Rect } from "@docmentis/udoc-wasm";
 import {
     comesHome,
     DRAG_THRESHOLD,
@@ -12,7 +12,6 @@ import {
     pathCloses,
     pathEnd,
     pathHandles,
-    pathHeading,
     pathStart,
     stretchedPath,
     subscribeSelector,
@@ -25,18 +24,12 @@ import type { DrawnPath } from "./animation-edits.js";
 import { animationName, animationTarget } from "./components/AnimationPane.js";
 import type { EditHost } from "./edit-client.js";
 import type { I18n } from "./i18n/index.js";
+import { createPathLine, offsetAt, pathLayer, pathPlace, placed, ring, svg } from "./path-line.js";
+import type { PathPlace } from "./path-line.js";
 import type { SlideAnimations } from "./slide-animations.js";
 import { editState } from "./state.js";
 
 const OVERLAY_ID = "udoc:motion-paths";
-
-const SVG_NS = "http://www.w3.org/2000/svg";
-
-/** An arrow's length and half its width, in CSS px. */
-const ARROW = { long: 9, wide: 4.5 } as const;
-
-/** How far from the end of a path picked its arrow stops, clear of the handle. */
-const ARROW_GAP = 7;
 
 /** A handle's radius, or half its side, and how far from it a press still takes it,
  *  in CSS px. The selection's own are as large. */
@@ -76,12 +69,7 @@ interface Drag extends Held {
 /** What a path is drawn from in one frame. */
 interface Shown {
     readonly path: Path;
-    /** The box of its shape, by its corners, and the middle of it, in CSS px from
-     *  the slide's corner. */
-    readonly outline: readonly Point[];
-    readonly middle: Point;
-    /** The slide, in CSS px. */
-    readonly slide: Size;
+    readonly place: PathPlace;
     readonly acted: boolean;
     readonly picked: boolean;
     /** What of it is held, while it is dragged. */
@@ -96,37 +84,6 @@ interface Drawn {
     ids: readonly AnimationId[];
     shown: Shown;
     show(shown: Shown): void;
-}
-
-function svg<K extends keyof SVGElementTagNameMap>(
-    tag: K,
-    className: string,
-    attributes: Readonly<Record<string, string>> = {},
-): SVGElementTagNameMap[K] {
-    const el = document.createElementNS(SVG_NS, tag);
-    if (className) el.setAttribute("class", className);
-    for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
-    return el;
-}
-
-const pair = ({ x, y }: Point): string => `${x.toFixed(2)} ${y.toFixed(2)}`;
-
-/** `points` as the ring of a path's `d`. */
-const ring = (points: readonly Point[]): string => `M${points.map(pair).join("L")}Z`;
-
-/** `path` as a `d`, each point where `place` has it. */
-function drawnPath(path: Path, place: (point: Point) => Point): string {
-    const at = (...points: Point[]): string => points.map((point) => pair(place(point))).join(" ");
-    return path.segments
-        .map((segment) => {
-            if (segment === "close") return "Z";
-            if ("moveTo" in segment) return `M${at(segment.moveTo)}`;
-            if ("lineTo" in segment) return `L${at(segment.lineTo)}`;
-            if ("quadTo" in segment) return `Q${at(segment.quadTo.control, segment.quadTo.end)}`;
-            const { control1, control2, end } = segment.cubicTo;
-            return `C${at(control1, control2, end)}`;
-        })
-        .join("");
 }
 
 /** Whether `point` is within `corners`, those of a box, turned or not. */
@@ -148,11 +105,6 @@ const cornersOf = ({ x0, y0, x1, y1 }: Rect): Point[] => [
 
 /** Round more than any slide shows. */
 const EVERYWHERE = cornersOf({ x0: -1e5, y0: -1e5, x1: 1e5, y1: 1e5 });
-
-const middleOf = (points: readonly Point[]): Point => ({
-    x: points.reduce((sum, { x }) => sum + x, 0) / points.length,
-    y: points.reduce((sum, { y }) => sum + y, 0) / points.length,
-});
 
 /** Where `grip` of `path` is, as an offset the path goes: one `held`, which a drag
  *  past the start puts on the other side, on the side it is held to. */
@@ -212,14 +164,11 @@ export function mountMotionPaths(
         const names = new Map(shown.list.map((animation) => [animation.id, animation]));
         const drawing = paths.map((path): [DrawnPath, Shown] => {
             const dragged = drag?.ids[0] === path.ids[0] ? drag : null;
-            const outline = shown.outlines[path.shape]!.map(({ x, y }) => ({ x: x * frame.scale, y: y * frame.scale }));
             return [
                 path,
                 {
                     path: dragged?.path ?? path.path,
-                    outline,
-                    middle: middleOf(outline),
-                    slide: { width: view.width, height: view.height },
+                    place: pathPlace(shown.outlines[path.shape]!, view, frame.scale),
                     acted: path.ids.some((id) => acted.has(id)),
                     picked: shown.editable && path.ids.some((id) => picked.includes(id)),
                     held: dragged && { grip: dragged.grip, at: dragged.at },
@@ -237,8 +186,7 @@ export function mountMotionPaths(
                 y: view.y,
                 create: () => {
                     drawn.clear();
-                    // The pane says the same to a screen reader, and by the keyboard.
-                    layer = svg("svg", "udoc-motion-paths", { "aria-hidden": "true" });
+                    layer = pathLayer();
                     return layer as Element as HTMLElement;
                 },
                 update: () => draw(drawing),
@@ -274,15 +222,11 @@ export function mountMotionPaths(
         const clipping = svg("path", "", { "clip-rule": "evenodd" });
         const clipPath = svg("clipPath", "", { id: clip });
         clipPath.append(clipping);
-        const ghost = svg("path", "udoc-motion-path__ghost");
-        const halo = svg("path", "udoc-motion-path__halo");
-        const line = svg("path", "udoc-motion-path__line");
-        const start = svg("circle", "udoc-motion-path__start", { r: "3.5" });
-        const arrow = svg("path", "udoc-motion-path__arrow");
+        const line = createPathLine();
         const hit = svg("path", "udoc-motion-path__hit", { "clip-path": `url(#${clip})` });
         const box = svg("path", "udoc-motion-path__box");
         const grips = svg("g", "");
-        el.append(title, clipPath, ghost, box, halo, line, start, arrow, hit, grips);
+        el.append(title, clipPath, box, ...line.els, hit, grips);
         const own: Drawn = { el, ids: [], shown: first, show };
         const handles = new Map<Grip, SVGGElement>();
 
@@ -322,40 +266,19 @@ export function mountMotionPaths(
             const now = JSON.stringify(shown);
             if (now === said) return;
             said = now;
-            const { path, outline, middle, slide, picked, held } = shown;
-            const place = ({ x, y }: Point): Point => ({
-                x: middle.x + x * slide.width,
-                y: middle.y + y * slide.height,
-            });
-            const [from, to] = [place(pathStart(path)), place(pathEnd(path))];
+            const { path, place, picked, held } = shown;
             // One held stays as it was taken hold of, whatever it passes on the way.
             const closes = held ? held.grip !== "end" : pathCloses(path);
             el.classList.toggle("udoc-motion-path--selected", shown.acted);
             title.textContent = shown.title;
-            const d = drawnPath(path, place);
-            for (const stroke of [halo, line, hit]) stroke.setAttribute("d", d);
+            // Where the shape is at the end it is held by.
+            const ghost = picked && !closes ? gripAt(path, "end", held) : null;
+            hit.setAttribute("d", line.show(path, place, { held: ghost !== null && !comesHome(path), ghost }));
             // Over its shape a press is the shape's, which is dragged by it, but for
             // a path that never leaves it.
-            const around = cornersOf(pathBounds(path)).map(place);
-            const covered = around.every((corner) => within(corner, outline));
-            clipping.setAttribute("d", ring(EVERYWHERE) + (covered ? "" : ring(outline)));
-            start.setAttribute("cx", from.x.toFixed(2));
-            start.setAttribute("cy", from.y.toFixed(2));
-            const heading = pathHeading(path, slide);
-            const [cos, sin] = [Math.cos(heading), Math.sin(heading)];
-            const back = picked && !closes && !comesHome(path) ? ARROW_GAP : 0;
-            const fromTip = (along: number, aside: number): Point => ({
-                x: to.x - (back + along) * cos - aside * sin,
-                y: to.y - (back + along) * sin + aside * cos,
-            });
-            arrow.setAttribute(
-                "d",
-                ring([fromTip(0, 0), fromTip(ARROW.long, ARROW.wide), fromTip(ARROW.long, -ARROW.wide)]),
-            );
-            // Where the shape is at that end of its path.
-            const far = place(gripAt(path, "end", held));
-            const away = outline.map(({ x, y }) => ({ x: x + far.x - middle.x, y: y + far.y - middle.y }));
-            ghost.setAttribute("d", picked && !closes ? ring(away) : "");
+            const around = cornersOf(pathBounds(path)).map((corner) => placed(place, corner));
+            const covered = around.every((corner) => within(corner, place.outline));
+            clipping.setAttribute("d", ring(EVERYWHERE) + (covered ? "" : ring(place.outline)));
             const wanted: readonly Grip[] = held ? [held.grip] : !picked ? [] : closes ? pathHandles(path) : ["end"];
             box.setAttribute("d", picked && closes ? ring(around) : "");
             for (const [grip, made] of handles) {
@@ -367,7 +290,7 @@ export function mountMotionPaths(
                 const made = handles.get(grip) ?? handle(grip);
                 if (!handles.has(grip)) grips.append(made);
                 handles.set(grip, made);
-                const { x, y } = place(gripAt(path, grip, held));
+                const { x, y } = placed(place, gripAt(path, grip, held));
                 made.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
             }
         }
@@ -384,15 +307,7 @@ export function mountMotionPaths(
         const { ids } = own;
         const { path } = own.shown;
         const from = { x: e.clientX, y: e.clientY };
-        /** Where the pointer `at` is, as an offset a path goes. */
-        const offset = (at: { clientX: number; clientY: number }): Point => {
-            const corner = layer!.getBoundingClientRect();
-            const { middle, slide } = own.shown;
-            return {
-                x: (at.clientX - corner.left - middle.x) / slide.width,
-                y: (at.clientY - corner.top - middle.y) / slide.height,
-            };
-        };
+        const offset = (at: PointerEvent): Point => offsetAt(layer!, own.shown.place, at);
         const [was, held] = [gripAt(path, grip), offset(e)];
         let moved = false;
         // It follows the pointer from here on by the window, wherever that goes.
@@ -405,7 +320,7 @@ export function mountMotionPaths(
             if (!moved) return;
             const { x, y } = offset(ev);
             const to = { x: was.x + x - held.x, y: was.y + y - held.y };
-            const { slide } = own.shown;
+            const { slide } = own.shown.place;
             const next =
                 grip === "end"
                     ? turnedPath(path, to, slide, ev.shiftKey)

@@ -289,6 +289,8 @@ listed once, by package. Its major and minor version are those of the
 - The path a motion path takes its shape along is drawn on the slide. Its handle turns
   and stretches it, a closed one's make it larger or smaller, and Effect Options has
   Reverse Path.
+- Custom Path, in Animation and Add Animation, draws a motion path on the slide: a line,
+  a curve through each point clicked, or a free form of corners and lines drawn by hand.
 - Set Up Presentation has Loop continuously for a deck in edit mode: its slide show
   starts again after the last slide. The file keeps it, as PowerPoint's Set Up Slide
   Show does. The `translations` key `slideShowSetup.loop` is new.

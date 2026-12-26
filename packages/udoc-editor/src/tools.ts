@@ -1,6 +1,7 @@
 // What edit mode builds on the shell's host once mounted: the edits the ribbon's
 // controls and the menus make, the clipboard, crop mode, and the write-side
 // memory they share.
+import { drawnAnimation } from "./animation.js";
 import { createArrangeEdits } from "./arrange.js";
 import { createCellFill } from "./cell-fill.js";
 import type { CellFill } from "./cell-fill.js";
@@ -16,6 +17,8 @@ import type { FontPreviewLoader } from "./fonts/preview.js";
 import type { I18n } from "./i18n/index.js";
 import { createPaintEdits, createPaintMemory } from "./paint.js";
 import type { PaintEdits, PaintMemory } from "./paint.js";
+import { createPathDrawing } from "./path-drawing.js";
+import type { PathDrawing } from "./path-drawing.js";
 import { createShapeEffects } from "./shape-effects.js";
 import type { ShapeEffects } from "./shape-effects.js";
 import { createShapeFill } from "./shape-fill.js";
@@ -33,6 +36,8 @@ export interface EditTools {
     readonly clipboard: Clipboard;
     /** Crop mode on an image's page. */
     readonly crop: Crop;
+    /** Drawing a motion path on its slide. */
+    readonly pathDrawing: PathDrawing;
     /** The Fill dialog over the selected shapes, or a slide table's cells: More
      *  Fill Options…, and More Line Options…. */
     readonly shapeFill: ShapeFill;
@@ -71,6 +76,7 @@ export function createEditTools(host: EditHost, i18n: I18n): EditTools {
         arrange: createArrangeEdits(host),
         clipboard: createClipboard(host),
         crop: createCrop(host, i18n),
+        pathDrawing: createPathDrawing(host, (menu, path) => drawnAnimation(host, menu, path)),
         shapeFill: createShapeFill(host, i18n, paintMemory),
         shapeEffects: createShapeEffects(host, i18n),
         cellFill: createCellFill(host, i18n),

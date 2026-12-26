@@ -1,5 +1,5 @@
-// A motion path turned, stretched or walked the other way: what dragging one on
-// its slide, and an agent's tools, make of it. A path is as the engine gives one,
+// A motion path drawn through points, turned, stretched or walked the other way: what
+// a person does to one on its slide, and an agent's tools, make of it. A path is as the engine gives one,
 // `AnimationMotion.path`: offsets from where its shape stands, in fractions of the
 // slide, in the order it is walked. Each function gives a new path back.
 import type { Path, PathSegment, Point, Rect, Size } from "@docmentis/udoc-wasm";
@@ -184,6 +184,89 @@ export function reversedPath(path: Path): Path {
     return { segments };
 }
 
+/** The point nearest `to` that is from `from` in one of the eight directions 45
+ *  degrees apart on `slide`. */
+export function steppedTo(from: Point, to: Point, slide: Size): Point {
+    const [x, y] = [(to.x - from.x) * slide.width, (to.y - from.y) * slide.height];
+    const angle = Math.round(Math.atan2(y, x) / (Math.PI / 4)) * (Math.PI / 4);
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    const length = x * cos + y * sin;
+    return { x: from.x + (length * cos) / slide.width, y: from.y + (length * sin) / slide.height };
+}
+
+/** How a path goes through its points: in lines, or curved, and whether it goes on
+ *  from the last of them back to the first. */
+export interface PathStyle {
+    readonly curved?: boolean;
+    readonly closed?: boolean;
+}
+
+/**
+ * The path through `points`, of which one on the one before is left out, on `slide`.
+ * One that is curved bends no further between two of them than they are apart.
+ * Null for one that goes nowhere.
+ */
+export function pathThrough(points: readonly Point[], slide: Size, { curved, closed }: PathStyle = {}): Path | null {
+    const apart = (a: Point, b: Point): number => Math.hypot((b.x - a.x) * slide.width, (b.y - a.y) * slide.height);
+    const through = points.filter((point, index) => index === 0 || apart(points[index - 1]!, point) > LEAST / 10);
+    // The way back is the closing one's own.
+    if (closed && through.length > 1 && apart(through[0]!, through.at(-1)!) <= LEAST / 10) through.pop();
+    const [start, ...rest] = through;
+    if (!start || rest.every((point) => apart(start, point) < LEAST)) return null;
+    const moved: PathSegment = { moveTo: start };
+    if (!curved || rest.length === 1) {
+        const lines = rest.map((point): PathSegment => ({ lineTo: point }));
+        return { segments: [moved, ...lines, ...(closed ? ["close" as const] : [])] };
+    }
+    const count = through.length;
+    /** The point `index` of them, going round one that closes. Past the ends of one
+     *  that doesn't the way goes straight on. */
+    const at = (index: number): Point => {
+        if (closed) return through[(index + count) % count]!;
+        const [end, next] = index < 0 ? [0, 1] : [count - 1, count - 2];
+        if (index >= 0 && index < count) return through[index]!;
+        return { x: 2 * through[end]!.x - through[next]!.x, y: 2 * through[end]!.y - through[next]!.y };
+    };
+    // A centripetal Catmull-Rom spline, which neither loops nor overshoots where
+    // points far apart follow close ones.
+    const curves = Array.from({ length: closed ? count : count - 1 }, (_, index): PathSegment => {
+        const [a, b, c, d] = [at(index - 1), at(index), at(index + 1), at(index + 2)];
+        const [before, own, after] = [Math.sqrt(apart(a, b)), Math.sqrt(apart(b, c)), Math.sqrt(apart(c, d))];
+        const pulled = (near: Point, far: Point, back: Point, by: number): Point => {
+            const [square, own2, both] = [by * by, own * own, 3 * by * (by + own)];
+            const along = (axis: "x" | "y"): number =>
+                (square * far[axis] - own2 * back[axis] + (2 * square + 3 * by * own + own2) * near[axis]) / both;
+            return { x: along("x"), y: along("y") };
+        };
+        return { cubicTo: { control1: pulled(b, c, a, before), control2: pulled(c, b, d, after), end: c } };
+    });
+    return { segments: [moved, ...curves, ...(closed ? ["close" as const] : [])] };
+}
+
+/** Those of `points`, a line drawn by hand, that it needs to stay within `by` points
+ *  of `slide` of where it went. */
+export function thinned(points: readonly Point[], slide: Size, by: number): Point[] {
+    const [xs, ys] = [points.map(({ x }) => x * slide.width), points.map(({ y }) => y * slide.height)];
+    const kept = new Set([0, points.length - 1]);
+    const spans: [number, number][] = [[0, points.length - 1]];
+    for (let span = spans.pop(); span; span = spans.pop()) {
+        const [from, to] = span;
+        const [dx, dy] = [xs[to]! - xs[from]!, ys[to]! - ys[from]!];
+        const long = dx * dx + dy * dy;
+        let [farthest, most] = [-1, by];
+        for (let index = from + 1; index < to; index++) {
+            const [x, y] = [xs[index]! - xs[from]!, ys[index]! - ys[from]!];
+            const along = long === 0 ? 0 : Math.min(1, Math.max(0, (x * dx + y * dy) / long));
+            const off = Math.hypot(x - along * dx, y - along * dy);
+            if (off > most) [farthest, most] = [index, off];
+        }
+        if (farthest < 0) continue;
+        kept.add(farthest);
+        spans.push([from, farthest], [farthest, to]);
+    }
+    return points.filter((_, index) => kept.has(index));
+}
+
 /**
  * `path`, which doesn't close, turned and stretched as a whole about its start, so
  * that it ends at `end`, its shape on `slide` kept: with `steps`, in the direction
@@ -198,13 +281,7 @@ export function turnedPath(path: Path, end: Point, slide: Size, steps = false): 
     const start = pathStart(path);
     const off = ({ x, y }: Point): Point => ({ x: (x - start.x) * slide.width, y: (y - start.y) * slide.height });
     const was = off(pathEnd(path));
-    let now = off(end);
-    if (steps) {
-        const angle = Math.round(Math.atan2(now.y, now.x) / (Math.PI / 4)) * (Math.PI / 4);
-        const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-        const length = now.x * cos + now.y * sin;
-        now = { x: length * cos, y: length * sin };
-    }
+    const now = off(steps ? steppedTo(start, end, slide) : end);
     const long = was.x ** 2 + was.y ** 2;
     if (Math.hypot(now.x, now.y) < LEAST || long === 0) return null;
     const along = (now.x * was.x + now.y * was.y) / long;

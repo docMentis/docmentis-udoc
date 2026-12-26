@@ -1,6 +1,6 @@
 /**
- * What dragging a motion path, and walking it the other way, make of it: a line,
- * a curve, a loop and one in pieces, on a slide wider than it is high.
+ * What drawing a motion path, dragging it and walking it the other way make of it:
+ * a line, a curve, a loop and one in pieces, on a slide wider than it is high.
  */
 
 import assert from "node:assert/strict";
@@ -16,8 +16,11 @@ import {
     pathHandles,
     pathHeading,
     pathStart,
+    pathThrough,
     reversedPath,
+    steppedTo,
     stretchedPath,
+    thinned,
     turnedPath,
 } from "../src/motion-path.ts";
 
@@ -186,4 +189,78 @@ test("a path reversed starts where it ended, and twice is as it was", () => {
     for (const one of [RIGHT, ARC, LOOP, TRIANGLE, PIECES, quadratic]) {
         assert.deepEqual(reversedPath(reversedPath(one)), one);
     }
+});
+
+test("a path goes through the points it is drawn by, in lines", () => {
+    const points = [at(0, 0), at(0.2, 0.1), at(0.2, 0.1), at(0.3, -0.1)];
+    assert.deepEqual(pathThrough(points, SLIDE), path(move(0, 0), line(0.2, 0.1), line(0.3, -0.1)));
+    assert.deepEqual(
+        pathThrough(points, SLIDE, { closed: true }),
+        path(move(0, 0), line(0.2, 0.1), line(0.3, -0.1), "close"),
+    );
+    // Drawn all the way back, it closes no further.
+    assert.deepEqual(
+        pathThrough([...points, at(0, 0)], SLIDE, { closed: true }),
+        pathThrough(points, SLIDE, { closed: true }),
+    );
+    // There and back.
+    assert.deepEqual(
+        pathThrough([at(0, 0), at(0.2, 0)], SLIDE, { closed: true }),
+        path(move(0, 0), line(0.2, 0), "close"),
+    );
+});
+
+test("a curve goes through each of its points without a corner", () => {
+    const points = [at(0, 0), at(0.01, 0.15), at(0.3, 0.2), at(0.35, -0.1)];
+    for (const closed of [false, true]) {
+        const { segments } = pathThrough(points, SLIDE, { curved: true, closed })!;
+        const curves = segments.flatMap((segment) =>
+            segment !== "close" && "cubicTo" in segment ? [segment.cubicTo] : [],
+        );
+        assert.deepEqual(
+            curves.map(({ end }) => end),
+            [...points.slice(1), ...(closed ? [points[0]] : [])],
+        );
+        assert.equal(segments.at(-1) === "close", closed);
+        const angle = (from: Point, to: Point) =>
+            Math.atan2((to.y - from.y) * SLIDE.height, (to.x - from.x) * SLIDE.width);
+        curves.forEach(({ control2, end }, index) => {
+            const next = curves[index + 1] ?? (closed ? curves[0] : undefined);
+            if (next)
+                assert.ok(Math.abs(angle(control2, end) - angle(end, next.control1)) < 1e-9, `${closed} ${index}`);
+        });
+        // It strays little from the box of its points, close ones before far ones too.
+        const box = pathBounds({ segments });
+        assert.ok(box.x0 > -0.06 && box.x1 < 0.42 && box.y0 > -0.18 && box.y1 < 0.28, JSON.stringify(box));
+    }
+    // Through two it is the line between them.
+    assert.deepEqual(pathThrough([at(0, 0), at(0.2, 0)], SLIDE, { curved: true }), path(move(0, 0), line(0.2, 0)));
+});
+
+test("what is drawn on one spot is no path", () => {
+    for (const points of [[], [at(0, 0)], [at(0, 0), at(0.0005, 0)]]) {
+        for (const curved of [false, true]) assert.equal(pathThrough(points, SLIDE, { curved, closed: true }), null);
+    }
+});
+
+test("a line drawn by hand keeps the points it needs", () => {
+    // Along, with a tremor, then a corner and down.
+    const across = Array.from({ length: 50 }, (_, i) => at(i / 200, (i % 2) / 1000));
+    const down = Array.from({ length: 50 }, (_, i) => at(0.25, i / 200));
+    const kept = thinned([...across, ...down], SLIDE, 1.5);
+    assert.deepEqual(kept, [across[0], down[0], down.at(-1)]);
+    // A circle keeps enough of its own to be one, its ends on each other or not.
+    const round = Array.from({ length: 361 }, (_, i) => {
+        const angle = (i * Math.PI) / 180;
+        return at((100 * Math.cos(angle)) / SLIDE.width, (100 * Math.sin(angle)) / SLIDE.height);
+    });
+    const ring = thinned(round, SLIDE, 1.5);
+    assert.ok(ring.length > 12 && ring.length < 40, String(ring.length));
+    assert.deepEqual(thinned([at(0, 0)], SLIDE, 1), [at(0, 0)]);
+});
+
+test("a step is the nearest of eight directions on the slide", () => {
+    near(steppedTo(at(0.1, 0.1), at(0.3, 0.12), SLIDE), at(0.3, 0.1));
+    const slant = steppedTo(at(0, 0), at(-0.1, 0.2), SLIDE);
+    assert.ok(Math.abs(slant.x * SLIDE.width + slant.y * SLIDE.height) < 1e-9 && slant.y > 0);
 });

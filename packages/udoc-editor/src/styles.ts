@@ -1974,6 +1974,16 @@ export const editorStyles = css`
         overflow: visible;
         color: #5f5f5f;
     }
+    /* One being drawn takes every press over the slide, the others faint under it. */
+    .udoc-ui-root .udoc-motion-paths__cover {
+        fill: transparent;
+        pointer-events: all;
+        cursor: crosshair;
+        touch-action: none;
+    }
+    .udoc-ui-root:has(.udoc-motion-paths__cover) .udoc-motion-paths:not(:has(.udoc-motion-paths__cover)) {
+        opacity: 0.35;
+    }
     .udoc-ui-root .udoc-motion-path--selected {
         color: var(--udoc-canvas-selection);
     }

@@ -7,6 +7,7 @@ import type {
     FontFamilySummary,
     PaintFill,
     ParagraphStyleSummary,
+    Path,
     Rect,
     ResolvedGridFill,
     SearchMatchLocation,
@@ -334,9 +335,17 @@ export class EditClient {
     }
 
     /** Run `commands` on the animations of the slide `slide`, in turn, all in one
-     *  undo step, and resolve with what each did and the document's layout. */
-    editAnimations(slide: string, commands: readonly AnimationCommand[]): Promise<EditedAnimations> {
-        return this.#request({ type: "editAnimations", slide, commands: [...commands] }, { changesDocument: true });
+     *  undo step, those they leave playing what they said going along `path`, where
+     *  one is given, and resolve with what was done and the document's layout. */
+    editAnimations(
+        slide: string,
+        commands: readonly AnimationCommand[],
+        path: Path | null = null,
+    ): Promise<EditedAnimations> {
+        return this.#request(
+            { type: "editAnimations", slide, commands: [...commands], path },
+            { changesDocument: true },
+        );
     }
 
     /**

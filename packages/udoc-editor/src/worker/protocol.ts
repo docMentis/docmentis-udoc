@@ -7,6 +7,7 @@ import type {
     MathContent,
     MathLatexProblem,
     PaintFill,
+    Path,
     Point,
     SearchMatchLocation,
     ShapeNode,
@@ -276,9 +277,9 @@ export interface ShownAnimations {
     /** The presets that recolor a shape's fill or its line, each as `class.key`,
      *  which a paragraph of its text can't play. */
     recoloring: string[];
-    /** The corners of the box of each shape animated, round from its own top left,
-     *  in the page's points, by the shape's id: none for one that isn't laid out,
-     *  as a hidden one isn't. */
+    /** The corners of the box of each shape animated or selected, round from its
+     *  own top left, in the page's points, by the shape's id: none for one that
+     *  isn't laid out, as a hidden one isn't. */
     outlines: Record<string, Point[]>;
     /** What the color each brings shows as, `#rrggbb`, by the animation's id: none
      *  for one that brings none. */
@@ -292,7 +293,8 @@ export interface ShownAnimations {
 
 /**
  * Run `commands` on the animations of the slide `slide`, in turn, all in one undo
- * step. A committing edit, so it replies with what each did and the document's
+ * step. With a `path`, the animations they leave playing what they said go along
+ * it, in the same step. A committing edit, so it replies with what each did and the document's
  * layout, schedules a repaint, and re-posts the selection. One the engine refuses
  * ends it, those before it standing.
  */
@@ -300,6 +302,7 @@ export interface EditAnimationsRequest {
     type: "editAnimations";
     slide: string;
     commands: AnimationCommand[];
+    path: Path | null;
 }
 
 /** {@link EditAnimationsRequest}'s answer. */

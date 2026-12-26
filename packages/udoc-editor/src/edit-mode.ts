@@ -883,6 +883,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
                 unmountDocumentState();
                 tools?.clipboard.destroy();
                 tools?.crop.destroy();
+                tools?.pathDrawing.cancel();
                 tools?.shapeFill.destroy();
                 tools?.shapeEffects.destroy();
                 tools?.cellFill.destroy();

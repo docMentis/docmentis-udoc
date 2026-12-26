@@ -11,7 +11,6 @@ import type {
     AnimationRepeats,
     AnimationTextBuild,
     Path,
-    UDocOutcome,
     UDocSelection,
 } from "@docmentis/udoc-wasm";
 import type { AnimationOption } from "./animation-gallery.js";
@@ -29,18 +28,6 @@ export const ANIMATION_REPEATS: readonly AnimationRepeats[] = [
     "untilNextClick",
     "untilSlideEnds",
 ];
-
-/** The animations an edit said it made or changed: those there now, where it built
- *  a text otherwise or put one in place of others. None where it did neither. */
-export function editedAnimations(outcome: UDocOutcome): readonly AnimationId[] {
-    if (!("presentation" in outcome)) return [];
-    const edited = outcome.presentation;
-    if (!("animationEdited" in edited)) return [];
-    const did = edited.animationEdited.outcome;
-    if ("animationsInserted" in did) return did.animationsInserted.ids;
-    if ("animationsReplaced" in did) return did.animationsReplaced.ids;
-    return "animationPropertiesUpdated" in did ? did.animationPropertiesUpdated.ids : [];
-}
 
 /** How a shape's text can play its animation, as PowerPoint's Effect Options have
  *  it. Built by its paragraphs, those of the first level start on a click. */
@@ -136,6 +123,26 @@ export function pickCommand(
     return ids.length > 0
         ? { setAnimationPreset: { ids, preset } }
         : { replaceAnimations: { shapes: [...shown.selected], preset, start: "onClick" } };
+}
+
+/** What a pick of the gallery does: has what is acted on play it, or adds it to
+ *  the shapes selected. */
+export type GalleryMenu = "pickAnimation" | "addAnimation";
+
+/** What a path drawn on `shown` for `menu` would move: the shape it is drawn from,
+ *  the first of them, and all it depends on, for one drawn meanwhile to end once
+ *  that is no longer so. Null where there is none on show. */
+export function drawnFor(
+    shown: ShownAnimations | null,
+    picked: readonly AnimationId[],
+    menu: GalleryMenu,
+): { readonly shape: string; readonly said: string } | null {
+    if (!shown?.editable) return null;
+    const picks = menu === "pickAnimation" ? shown.list.filter(({ id }) => picked.includes(id)) : [];
+    const shape = picks.length > 0 ? shapesOf(picks)[0] : shown.selected[0];
+    if (shape === undefined || !shown.outlines[shape]) return null;
+    const ids = picks.map(({ id }) => id);
+    return { shape, said: JSON.stringify([shown.slide, ids, ids.length > 0 ? [] : shown.selected]) };
 }
 
 const sameShapes = (a: readonly string[], b: readonly string[]): boolean =>

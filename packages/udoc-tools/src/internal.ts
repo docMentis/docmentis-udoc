@@ -11,8 +11,11 @@ export {
     pathHandles,
     pathHeading,
     pathStart,
+    pathThrough,
     reversedPath,
+    steppedTo,
     stretchedPath,
+    thinned,
     turnedPath,
 } from "./motion-path.ts";
 export type { PathHandle } from "./motion-path.ts";

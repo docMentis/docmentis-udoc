@@ -39,7 +39,7 @@ import {
     ANIMATION_DURATION_RANGE,
     ANIMATION_REPEATS,
     ANIMATION_TEXT_BUILDS,
-    editedAnimations,
+    drawnFor,
     optionCommands,
     pickCommand,
     picksParagraphs,
@@ -49,11 +49,13 @@ import {
     shownPreset,
     takesTime,
 } from "./animation-edits.js";
-import { ANIMATION_GALLERY, galleryPresetOf, optionsOf } from "./animation-gallery.js";
-import type { GalleryPreset } from "./animation-gallery.js";
+import type { GalleryMenu } from "./animation-edits.js";
+import { ANIMATION_GALLERY, CUSTOM_PATH, galleryPresetOf, optionsOf } from "./animation-gallery.js";
+import type { GalleryPreset, GallerySection } from "./animation-gallery.js";
 import { ANIMATION_CLASS_ICONS, createAnimationPane } from "./components/AnimationPane.js";
 import { createSecondsField } from "./components/SecondsField.js";
 import type { EditHost } from "./edit-client.js";
+import { editedAnimations } from "./edited-animations.js";
 import type { MessageKey } from "./i18n/index.js";
 import {
     ICON_ADD_ANIMATION,
@@ -68,6 +70,7 @@ import {
 } from "./icons.js";
 import { editAction } from "./menu-action.js";
 import { mapThemeColors, paintToDrawingColor } from "./paint.js";
+import type { DrawnKind } from "./path-drawing.js";
 import type { SlideAnimations } from "./slide-animations.js";
 import { whenSlides } from "./slide-commands.js";
 import { editState, editStateOf, updateEditState } from "./state.js";
@@ -76,6 +79,8 @@ import type { EditTools } from "./tools.js";
 
 const STARTS: readonly AnimationStart[] = ["onClick", "withPrevious", "afterPrevious"];
 
+const DRAWN: readonly DrawnKind[] = ["line", "curve", "freeform"];
+
 const TEXT_BUILDS = ["asOneObject", "allAtOnce", "byParagraph"] as const;
 
 /** The animations the controls act on in `state`. */
@@ -83,15 +88,19 @@ function acted(state: EditState): readonly Animation[] {
     return actedAnimations(state.slideAnimations, state.pickedAnimations);
 }
 
-/** Run `commands` on the slide in hand, all one undo step, and say the animations
- *  they made or changed. */
-async function edit(host: EditHost, commands: readonly AnimationCommand[]): Promise<readonly AnimationId[]> {
+/** Run `commands` on the slide in hand, all one undo step, those they are of going
+ *  along `path`, where one is given, and say the animations made or changed. */
+async function edit(
+    host: EditHost,
+    commands: readonly AnimationCommand[],
+    path?: Path,
+): Promise<readonly AnimationId[]> {
     const shown = editState(host.store.getState()).slideAnimations;
     if (!shown || commands.length === 0) return [];
     let edited: readonly AnimationId[] = [];
     await host.commit(async () => {
-        const { outcomes, layout } = await host.edit.editAnimations(shown.slide, commands);
-        edited = outcomes.flatMap(editedAnimations);
+        const { outcomes, layout } = await host.edit.editAnimations(shown.slide, commands, path);
+        edited = [...new Set(outcomes.flatMap(editedAnimations))];
         return layout;
     });
     return edited;
@@ -107,26 +116,27 @@ function play(host: EditHost, ids: readonly AnimationId[]): void {
     host.store.dispatch({ type: "PREVIEW_ANIMATIONS", animations: ids });
 }
 
-/** Animate the shapes selected with `preset`, beside the animations they have:
- *  the first of them on a click, the others with it. They are picked, and played
- *  once. */
-export async function addAnimation(host: EditHost, preset: AnimationPreset): Promise<void> {
+/** Animate the shapes selected with `preset`, along `path` where one is given,
+ *  beside the animations they have: the first of them on a click, the others with
+ *  it. They are picked, and played once. */
+export async function addAnimation(host: EditHost, preset: AnimationPreset, path?: Path): Promise<void> {
     const shapes = editState(host.store.getState()).slideAnimations?.selected ?? [];
     if (shapes.length === 0) return;
-    const made = await edit(host, [{ createAnimations: { shapes: [...shapes], preset, start: "onClick" } }]);
+    const made = await edit(host, [{ createAnimations: { shapes: [...shapes], preset, start: "onClick" } }], path);
     if (made.length === 0) return;
     updateEditState(host.store, { pickedAnimations: made });
     play(host, made);
 }
 
-/** Have the animations picked play `preset`, or, with none picked, the shapes
- *  selected play it alone, and play them once. Null takes them away. */
-export async function pickAnimation(host: EditHost, preset: AnimationPreset | null): Promise<void> {
+/** Have the animations picked play `preset`, along `path` where one is given, or,
+ *  with none picked, the shapes selected play it alone, and play them once. Null
+ *  takes them away. */
+export async function pickAnimation(host: EditHost, preset: AnimationPreset | null, path?: Path): Promise<void> {
     if (!preset) return deleteAnimations(host);
     const { slideAnimations: shown, pickedAnimations: picked } = editState(host.store.getState());
     if (!shown) return;
     const command = pickCommand(shown, picked, preset);
-    const set = await edit(host, [command]);
+    const set = await edit(host, [command], path);
     // One of text alone and back takes a background off its text's list, and
     // puts another on.
     if ("setAnimationPreset" in command) {
@@ -147,6 +157,12 @@ export async function pickAnimationOption(host: EditHost, commands: readonly Ani
             return "patchAnimations" in command ? command.patchAnimations.ids : [];
         }),
     );
+}
+
+/** Have what a pick of `menu` acts on go along `path`, one drawn for it. */
+export async function drawnAnimation(host: EditHost, menu: GalleryMenu, path: Path): Promise<void> {
+    const preset = { class: CUSTOM_PATH.class, key: CUSTOM_PATH.key };
+    await (menu === "addAnimation" ? addAnimation(host, preset, path) : pickAnimation(host, preset, path));
 }
 
 /** Have the animations `ids` of the slide in hand go along `path`, and play them
@@ -221,12 +237,9 @@ function plays({ slideAnimations: shown, pickedAnimations: picked }: EditState, 
     return kind === "addAnimation" || !shown.recoloring.includes(name) || !picksParagraphs(shown, picked);
 }
 
-/** What a pick of the gallery does: has what is acted on play it, or adds it to
- *  the shapes selected. */
-type GalleryMenu = "pickAnimation" | "addAnimation";
-
 /** The gallery as the menu of `kind`: a fly-out per class, of the animations
- *  PowerPoint's own shows, then every one of the class under its headings. What
+ *  PowerPoint's own shows, then every one of the class under its headings, the ways
+ *  of drawing a path ahead of those there are. What
  *  the animations acted on play is marked, for a pick to change. */
 function galleryMenu(kind: GalleryMenu): MenuItem<MessageKey>[] {
     const enabledWhen = kind === "pickAnimation" ? whenPickable : whenAnimatable;
@@ -247,9 +260,32 @@ function galleryMenu(kind: GalleryMenu): MenuItem<MessageKey>[] {
         enabledWhen: (c) => enabledWhen(c) && plays(editStateOf(c), kind, `${preset.class}.${preset.key}`),
         ...marked([preset]),
     });
+    const drawn: MenuItem<MessageKey> = {
+        submenu: DRAWN.map((draw) => ({
+            action: editAction({ kind: "drawMotionPath", menu: kind, draw }),
+            label: `animationPath.${draw}`,
+            enabledWhen(c) {
+                const state = editStateOf(c);
+                const name = `${CUSTOM_PATH.class}.${CUSTOM_PATH.key}`;
+                const from = drawnFor(state.slideAnimations, state.pickedAnimations, kind);
+                return enabledWhen(c) && from !== null && plays(state, kind, name);
+            },
+        })),
+        label: CUSTOM_PATH.label,
+        enabledWhen,
+        ...marked([CUSTOM_PATH]),
+    };
+    const presetsOf = (section: GallerySection): GalleryPreset[] => [
+        ...section.groups.flatMap((group) => group.presets),
+        ...(section.class === "path" ? [CUSTOM_PATH] : []),
+    ];
     return ANIMATION_GALLERY.map((section) => ({
         submenu: [
-            ...section.first.map(row),
+            ...(section.class === "path" ? [drawn] : []),
+            ...section.first.map((preset, index) => ({
+                ...row(preset),
+                separatorBefore: section.class === "path" && index === 0,
+            })),
             ...section.groups.map((group, index) => ({
                 submenu: group.presets.map(row),
                 label: group.label,
@@ -261,7 +297,7 @@ function galleryMenu(kind: GalleryMenu): MenuItem<MessageKey>[] {
         label: section.label,
         icon: ANIMATION_CLASS_ICONS[section.class],
         enabledWhen,
-        ...marked(section.groups.flatMap((group) => group.presets)),
+        ...marked(presetsOf(section)),
     }));
 }
 

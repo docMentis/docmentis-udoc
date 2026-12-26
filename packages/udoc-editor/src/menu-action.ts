@@ -13,6 +13,7 @@ import type {
 } from "@docmentis/udoc-wasm";
 import { tableEdit } from "@docmentis/udoc-ui/internal";
 import type { AlignEdge, EditAxis, MenuAction, TextParagraphAlign, ZOrder } from "@docmentis/udoc-ui/internal";
+import type { GalleryMenu } from "./animation-edits.js";
 import {
     addAnimation,
     buildAnimationText,
@@ -29,6 +30,7 @@ import type { CropAspect } from "./crop-box.js";
 import { insertBreak, insertSectionBreak } from "./insert.js";
 import { copyLink, openLink, removeLink } from "./link.js";
 import { convertNote } from "./note-options.js";
+import type { DrawnKind } from "./path-drawing.js";
 import { settleRevisions } from "./review.js";
 import type { RevisionScope } from "./review.js";
 import { editState, updateEditState } from "./state.js";
@@ -63,6 +65,7 @@ import { patchTransition } from "./transition.js";
  * transition of the slides acted on, played once where `play` says.
  * `pickAnimation` is a row of its gallery of what the animations acted on play, or
  * null for none; `addAnimation` a row of the one that adds, on the shapes selected;
+ * `drawMotionPath` draws a path on the slide for either;
  * `pickAnimationOption` an option of the animations acted on, the edits giving
  * it them; `buildAnimationText` how a text plays them; `patchAnimations` their
  * start and how often they play; `setAnimationTrigger` the shape whose click plays
@@ -112,6 +115,7 @@ export type EditMenuAction =
     | { kind: "patchTransition"; patch: TransitionPatch; play: boolean }
     | { kind: "pickAnimation"; preset: AnimationPreset | null }
     | { kind: "addAnimation"; preset: AnimationPreset }
+    | { kind: "drawMotionPath"; menu: GalleryMenu; draw: DrawnKind }
     | { kind: "pickAnimationOption"; commands: readonly AnimationCommand[] }
     | { kind: "buildAnimationText"; build: AnimationTextBuild }
     | { kind: "patchAnimations"; patch: AnimationPatch }
@@ -125,7 +129,9 @@ export function editAction(action: EditMenuAction): MenuAction {
 
 /** Run one of edit mode's menu rows' intents on the current selection. */
 export function runEditMenuAction(tools: EditTools, action: EditMenuAction): void {
-    const { arrange, text, clipboard, crop, host } = tools;
+    const { arrange, text, clipboard, crop, pathDrawing, host } = tools;
+    // Whatever else is picked, a path being drawn is given up.
+    pathDrawing.cancel();
     switch (action.kind) {
         case "reorder":
             void arrange.reorderSelection(action.order);
@@ -259,6 +265,9 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             break;
         case "addAnimation":
             void addAnimation(host, action.preset);
+            break;
+        case "drawMotionPath":
+            pathDrawing.start(action.draw, action.menu);
             break;
         case "pickAnimationOption":
             void pickAnimationOption(host, action.commands);

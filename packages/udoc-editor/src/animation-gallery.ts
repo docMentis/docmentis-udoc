@@ -128,10 +128,14 @@ export const ANIMATION_GALLERY: readonly GallerySection[] = (["entrance", "empha
     },
 );
 
+/** The path a person draws, or changes to one of their own. The gallery offers the
+ *  ways of drawing it in its place. */
+export const CUSTOM_PATH: GalleryPreset = { class: "path", key: "custom", label: "animationPath.custom" };
+
 const BY_PRESET = new Map(
-    ANIMATION_GALLERY.flatMap((section) => section.groups)
-        .flatMap((group) => group.presets)
-        .map((preset) => [`${preset.class}.${preset.key}`, preset]),
+    [...ANIMATION_GALLERY.flatMap((section) => section.groups).flatMap((group) => group.presets), CUSTOM_PATH].map(
+        (preset) => [`${preset.class}.${preset.key}`, preset],
+    ),
 );
 
 /** The gallery's animation `preset` is, or null for one it doesn't have. */

@@ -1792,6 +1792,14 @@ export interface Messages extends UIMessages {
     "animationClass.exit": string;
     /** Motion Paths — animations that move a shape */
     "animationClass.path": string;
+    /** Custom Path — a motion path a person draws, and the menu of the ways to */
+    "animationPath.custom": string;
+    /** Line — draws a straight motion path */
+    "animationPath.line": string;
+    /** Curve — draws a motion path that curves through each point clicked */
+    "animationPath.curve": string;
+    /** Freeform — draws a motion path by clicked corners, or by hand */
+    "animationPath.freeform": string;
     /** Basic */
     "animationSection.basic": string;
     /** Subtle */

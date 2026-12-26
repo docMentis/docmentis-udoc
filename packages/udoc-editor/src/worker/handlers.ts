@@ -11,6 +11,7 @@ import {
 } from "@docmentis/udoc-ui/worker";
 import type { SlideShowLoop, ThemePalette } from "@docmentis/udoc-ui/internal";
 import type {
+    AnimationCommand,
     AnimationPresetInfo,
     StagedImage,
     PaintColor,
@@ -24,6 +25,7 @@ import type {
     UDocOutcome,
     WasmSession,
 } from "@docmentis/udoc-wasm";
+import { playedAnimations } from "../edited-animations.js";
 import type {
     EditedAnimations,
     EditRequest,
@@ -308,7 +310,7 @@ export const EDIT_HANDLERS: EditHandlers = {
                 const named = (are: (preset: AnimationPresetInfo) => boolean) =>
                     presets.filter(are).map((preset) => `${preset.class}.${preset.key}`);
                 const outlines: ShownAnimations["outlines"] = {};
-                for (const shape of new Set(list.flatMap(({ target }) => target?.shape ?? []))) {
+                for (const shape of new Set([...shown, ...list.flatMap(({ target }) => target?.shape ?? [])])) {
                     const outline = shapeOutline(session, at, shape);
                     if (outline) outlines[shape] = outline;
                 }
@@ -338,17 +340,20 @@ export const EDIT_HANDLERS: EditHandlers = {
         },
     },
     editAnimations: {
-        handle({ slide, commands }, worker): EditedAnimations {
+        handle({ slide, commands, path }, worker): EditedAnimations {
             const { session } = worker;
             if (!session) throw new Error("engine worker: editAnimations before open");
             const outcomes: UDocOutcome[] = [];
+            const run = (command: AnimationCommand): void => {
+                const outcome = session.execute({ presentation: { editAnimation: { slide, command } } });
+                if (outcome) outcomes.push(outcome);
+            };
             let refused: unknown = null;
             session.beginUndoGroup();
             try {
-                for (const command of commands) {
-                    const outcome = session.execute({ presentation: { editAnimation: { slide, command } } });
-                    if (outcome) outcomes.push(outcome);
-                }
+                for (const command of commands) run(command);
+                const ids = path ? playedAnimations(commands, outcomes) : [];
+                if (path && ids.length > 0) run({ patchAnimations: { ids, patch: { path } } });
             } catch (error) {
                 refused = error;
             } finally {

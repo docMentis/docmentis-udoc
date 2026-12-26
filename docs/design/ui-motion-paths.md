@@ -1,8 +1,7 @@
 # UI Motion Paths
 
 How a person sees the paths a slide's shapes move along, changes them on the slide, and
-draws their own. **Seeing and changing them is built; drawing them, and the agent's
-tools, are proposed.** It extends the Animation tab ([UI Animation](ui-animation.md));
+draws their own. **All of that is built; the agent's tools are proposed.** It extends the Animation tab ([UI Animation](ui-animation.md));
 what an edit writes is the engine's design, Presentation Motion Paths.
 
 ## On the slide
@@ -37,7 +36,8 @@ first was.
 
 ## Drawing one
 
-**Custom Path** heads Motion Paths in Animation and Add Animation, with three kinds:
+**Custom Path** heads Motion Paths in Animation and Add Animation, with three kinds
+(`path-drawing.ts`):
 
 | Kind     | Drawn by                                                                  |
 | -------- | ------------------------------------------------------------------------- |
@@ -47,22 +47,33 @@ first was.
 
 PowerPoint has a fourth, Scribble, which is Freeform held down.
 
-- **It starts at the shape**, and the line to the pointer shows from the first move. With
-  several shapes picked it is drawn from the first, and each goes the same way from where
-  it stands.
+- **It starts at the shape**, and the line to the pointer shows from the first move, the
+  slide's other paths faint under it. With several shapes picked it is drawn from the
+  first, and each goes the same way from where it stands. Shift keeps the next point in
+  one of eight directions from the last.
 - **A double click or Enter ends it**, a click on its start closes it, Backspace takes the
-  last point back, and Escape gives up. Nothing is written until it ends; then the
-  animation and its path are one undo step, played once.
-- **An overlay over the slide takes the presses while it lasts**, as cropping an image
-  does. The canvas's own click-by-click tools draw a PDF's annotations alone.
-- A line drawn by hand is thinned to the points it needs.
+  last point back, or the whole of a line drawn by hand, and Escape gives up. So does
+  picking other shapes, another animation or another tab.
+- **A second press where the last point is ends it**, which is what a double click makes,
+  and two taps of a finger. Where one click ends a path, it is written a moment later:
+  the second click of someone who doubles it would stop it playing.
+- **Nothing is written until it ends.** Then the animation and its path are one undo step,
+  played once: `editAnimations` takes a path for whatever its commands make, whose ids
+  only the worker has in time.
+- **An overlay over the slide takes the presses while it lasts** (`udoc:path-drawing`), as
+  cropping an image does. The canvas's own click-by-click tools draw a PDF's annotations
+  alone.
+- A curve is a centripetal Catmull-Rom spline, which neither loops nor overshoots where
+  points stand unevenly. A line drawn by hand is thinned to the points it needs.
 
 ## The geometry
 
 Turning, stretching, reversing and drawing are functions of a path and points, with no
 page, in udoc-tools beside the names (`motion-path.ts`). They reckon on the slide's own
-width and height, as a path's fractions of them are not the same across as down. The agent's tools need them too,
-and the editor takes them through `@docmentis/udoc-tools/internal`.
+width and height, as a path's fractions of them are not the same across as down. The
+agent's tools need them too, and the editor takes them through
+`@docmentis/udoc-tools/internal`. How a path looks, one drawn or one the slide has, is
+`path-line.ts`.
 
 ## The agent's tools
 
@@ -76,7 +87,7 @@ could only avoid until now.
 
 1. The engine's path, its patch and Custom Path. Built.
 2. The paths on the slide, their handles and Reverse Path. Built.
-3. Drawing.
+3. Drawing. Built.
 4. The agent's tools.
 
 Later: moving a path's points one by one (PowerPoint's Edit Points), turning a closed
