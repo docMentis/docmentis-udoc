@@ -49,11 +49,12 @@ export const animations: GuideSource = {
             "`path` that stays on it, or tell the person.\n" +
             "- **To a certain place**, or by a way of your own: the path `custom`, with `path`. Its points are how far " +
             "from where the shape stands it goes, so to send a shape to another's place, take the difference of their " +
-            "boxes. `backwards` brings it from there to where it stands. People see it stand there until then, so have " +
-            "it `appear` at the same click.\n" +
-            "- **On from there at the next click**: no path does. Each sets out from where the shape stands, one that " +
-            "plays after another too, so the shape would jump back first. Put the whole way in one `path`, or tell " +
-            "the person.",
+            "boxes, and bring it to the front with reorder_shapes, or it goes behind what's in front of it. `backwards` " +
+            "brings it from there to where it stands. People see it stand there until then, so have it `appear` at " +
+            "the same click.\n" +
+            "- **On from there at the next click**: another path sets out from where the shape stands too, and the " +
+            "shape jumps back first, unless its `from` is where the one before ended, its `moves`. Its points still " +
+            "count from where the shape stands.",
 
         "To change what's there, replace_animations has a shape play one thing and nothing else, " +
             "set_animation_preset changes what an animation plays and keeps its timing, and patch_animations changes " +

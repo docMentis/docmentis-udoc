@@ -15,6 +15,7 @@ import type {
     Animation,
     AnimationCommand,
     PaintColor,
+    Path,
     Rect,
     SlideShowPatch,
     UDocCommand,
@@ -673,7 +674,9 @@ test("those that move their shape are given another path, and keep the time they
         });
     await patch(["a", "b"], { delay: 1 });
     await patch(["b"]);
+    await patch(["b"], { path: { points: [{ x: 96, y: 0 }], from: { x: 48, y: 0 } } });
     const path = { segments: [{ moveTo: { x: 0, y: 0.5 } }, { lineTo: { x: 0, y: 0 } }] };
+    const on = { segments: [{ moveTo: { x: 0.05, y: 0 } }, { lineTo: { x: 0.1, y: 0 } }] };
     assert.deepEqual(
         steps.map((step) => step.map((command) => edit(command).command)),
         [
@@ -684,10 +687,11 @@ test("those that move their shape are given another path, and keep the time they
                 { patchAnimations: { ids: ["a", "b"], patch: { delay: 1000 } } },
             ],
             [{ patchAnimations: { ids: ["b"], patch: { path } } }],
+            [{ patchAnimations: { ids: ["b"], patch: { path: on } } }],
         ],
     );
     await refused(patch(["a", "c"]), "no_path", /^Animation `c` moves its shape nowhere.*replace_animations/u);
-    assert.equal(steps.length, 2);
+    assert.equal(steps.length, 3);
 });
 
 test("a path goes with the preset that takes one, and somewhere", async () => {
@@ -698,8 +702,12 @@ test("a path goes with the preset that takes one, and somewhere", async () => {
     for (const name of ["create_animations", "replace_animations"] as const) {
         await refused(call(name, "custom", { shapes: ["p"] }), "no_path", /give it in `path`/u);
         await refused(call(name, "lines", { shapes: ["p"], path }), "no_path", /^`lines` goes no way.*`custom`/u);
-        const nowhere = { points: [{ x: 0, y: 0.5 }] };
-        await refused(call(name, "custom", { shapes: ["p"], path: nowhere }), "no_path", /goes nowhere/u);
+        for (const nowhere of [
+            { points: [{ x: 0, y: 0.5 }] },
+            { points: [{ x: 90, y: 40 }], from: { x: 90, y: 40 } },
+        ]) {
+            await refused(call(name, "custom", { shapes: ["p"], path: nowhere }), "no_path", /goes nowhere/u);
+        }
     }
     await refused(call("set_animation_preset", "custom", { animations: ["a"] }), "no_path", /patch_animations/u);
     assert.equal(commands.length, 0);
@@ -707,12 +715,14 @@ test("a path goes with the preset that takes one, and somewhere", async () => {
 
 test("a path is read only of one that has its own, and that could be given", async () => {
     const preset = { class: "path" as const, key: "line" };
-    const far = alongPath("far", [[10, 0]]);
-    far.motion!.path = { segments: [{ moveTo: { x: 0.5, y: 0 } }, { lineTo: { x: 0.6, y: 0 } }] };
-    const list = [alongPath("own", [[10.04, 0]]), alongPath("line", [[10, 0]], { preset }), far];
+    const [far, pieces] = [alongPath("far", [[10, 0]]), alongPath("pieces", [[10, 0]])];
+    const on: Path = { segments: [{ moveTo: { x: 0.5, y: 0 } }, { lineTo: { x: 0.6, y: 0 } }] };
+    far.motion!.path = on;
+    pieces.motion!.path = { segments: [...pieces.motion!.path!.segments, ...on.segments] };
+    const list = [alongPath("own", [[10.04, 0]]), alongPath("line", [[10, 0]], { preset }), far, pieces];
     const { slides } = await callTool(slidesSession([slideOf(list)]), "read_animations", {});
     assert.deepEqual(
         slides[0]!.animations.map(({ path }) => path),
-        [{ points: [{ x: 10, y: 0 }] }, undefined, undefined],
+        [{ points: [{ x: 10, y: 0 }] }, undefined, { points: [{ x: 576, y: 0 }], from: { x: 480, y: 0 } }, undefined],
     );
 });

@@ -79,10 +79,12 @@ agent's tools need them too, and the editor takes them through
 ## The agent's tools
 
 `create_animations`, `replace_animations` and `patch_animations` take a `path`: its
-`points` in points from where the shape stands, as `moves` is read, and whether it is
-`curved`, `closed` or walked `backwards`. `read_animations` gives a custom one back the
-same way ([Tools Animations](tools-animations.md)). So an agent can send a picture just
-as far as the slide has room, which it could only avoid until then.
+`points` in points from where the shape stands, as `moves` is read, whether it is
+`curved`, `closed` or walked `backwards`, and where it starts, `from`, if not where the
+shape stands. The editor draws none that starts elsewhere, though it keeps the start of
+one that does. `read_animations` gives a custom one back the same way
+([Tools Animations](tools-animations.md)). So an agent can send a picture just as far as
+the slide has room, which it could only avoid until then.
 
 ## Order
 

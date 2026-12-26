@@ -144,6 +144,20 @@ for (const [version, mode] of [
                 JSON.stringify(moved.animations[0].moves) === '{"x":200,"y":30}',
             JSON.stringify(moved),
         );
+        // And at the next click on from there.
+        const onward = { points: [{ x: 0, y: -40 }], from: { x: 200, y: 30 } };
+        const further = await deckTool("create_animations", {
+            slide: slide.id,
+            shapes: [pictured.shape.id],
+            preset: { class: "path", name: "custom" },
+            path: onward,
+        });
+        check(
+            `${version}: and goes on from where it left it`,
+            JSON.stringify(further.animations?.[0]?.path) === JSON.stringify(onward) &&
+                further.animations[0].click === 4,
+            JSON.stringify(further),
+        );
         await deckTool("reorder_animations", { slide: slide.id, animations: [points.animations?.[1]?.id], to: 1 });
         const looped = await deckTool("patch_slide_show", { loop: true });
         check(`${version}: its slide show loops`, looped.loop === true, looped.error);
@@ -161,7 +175,7 @@ for (const [version, mode] of [
             plays.includes(JSON.stringify({ ...push, advanceOnClick: true })) &&
                 JSON.stringify(
                     JSON.parse(plays).plays.map(({ paragraphs, click, color }) => [paragraphs?.from, click, color]),
-                ) === '[[2,1,null],[1,2,null],[null,2,null],[null,2,"accent5"],[null,3,null]]',
+                ) === '[[2,1,null],[1,2,null],[null,2,null],[null,2,"accent5"],[null,3,null],[null,4,null]]',
             plays,
         );
         check(

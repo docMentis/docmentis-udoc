@@ -292,6 +292,29 @@ test("a path is said by the points it was drawn through, whichever way it goes",
     assert.equal(pathOf({ points: [at(0, 0)] }, SLIDE), null);
 });
 
+test("a path that starts elsewhere says where", () => {
+    const from = at(-0.2, 0.1);
+    for (const curved of [false, true]) {
+        for (const closed of [false, true]) {
+            const points = [at(0.2, 0.1), at(0.3, -0.1), at(0.1, -0.3)];
+            const drawn = pathOf({ from, points, curved, closed }, SLIDE)!;
+            near(pathStart(drawn), from);
+            near(pathEnd(drawn), closed ? from : points[2]!);
+            const read = pointsOf(drawn, SLIDE)!;
+            assert.deepEqual(
+                [said([read.from!, ...read.points]), !!read.curved, !!read.closed, read.backwards],
+                [said([from, ...points]), curved, closed, undefined],
+            );
+        }
+    }
+    // One that comes home is the way out walked back, which says the same.
+    const home = pathOf({ from, points: [at(0.1, 0.1), at(0, 0)] }, SLIDE)!;
+    const back = pointsOf(home, SLIDE)!;
+    assert.deepEqual([said(back.points), back.from, back.backwards], [said([at(0.1, 0.1), from]), undefined, true]);
+    assert.deepEqual(pathOf(back, SLIDE), home);
+    assert.equal(pathOf({ from, points: [from] }, SLIDE), null);
+});
+
 test("a path drawn otherwise is said by points enough to go as it does", () => {
     // A quarter of a circle of 200 points, there and on in a line.
     const [w, h, k] = [200 / SLIDE.width, 200 / SLIDE.height, 0.5523];
@@ -311,8 +334,7 @@ test("a path drawn otherwise is said by points enough to go as it does", () => {
     assert.ok(pointsOf(pathOf({ points: wriggle }, SLIDE)!, SLIDE)!.points.length <= 50);
 });
 
-test("a path that has nothing to do with where its shape stands isn't said", () => {
-    assert.equal(pointsOf(path(move(0.1, 0.1), line(0.2, 0.2)), SLIDE), null);
+test("a path in pieces isn't said", () => {
     assert.equal(pointsOf(path(move(0, 0), line(0.2, 0.2), move(0.3, 0.3), line(0.4, 0.4)), SLIDE), null);
     assert.equal(pointsOf({ segments: [] }, SLIDE), null);
 });

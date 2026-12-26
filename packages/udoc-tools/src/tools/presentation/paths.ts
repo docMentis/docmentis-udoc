@@ -1,6 +1,6 @@
 // A motion path of one's own, as an agent gives and is given it: the points it goes
-// through, from where its shape stands, in points of the slide.
-import type { AnimationPreset, Path, WasmSession } from "@docmentis/udoc-wasm";
+// through, each from where its shape stands, in points of the slide.
+import type { AnimationPreset, Path, Point, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { animationName } from "../../animations.ts";
@@ -9,25 +9,30 @@ import { ToolError } from "../../error.ts";
 import { pathOf, pointsOf } from "../../motion-path.ts";
 import { slideSizeOf } from "./shapes.ts";
 
+const point = z.strictObject({ x: z.number(), y: z.number() });
+
 /** A motion path of one's own, as the tools take one. */
 export const pathInput = z.strictObject({
     points: z
-        .array(z.strictObject({ x: z.number(), y: z.number() }))
+        .array(point)
         .min(1)
         .max(100)
         .describe(
             "The points it goes through, in order, each as how far it is from where the shape stands, in points: `x` " +
-                "to the right and `y` down, less than 0 for left and up. It starts where the shape stands, so leave " +
-                "that out.",
+                "to the right and `y` down, less than 0 for left and up. Where it starts isn't one of them.",
+        ),
+    from: point
+        .optional()
+        .describe(
+            "Where it starts, counted as its points are. Absent for where the shape stands. The shape is there at once " +
+                "as the path begins: for one that goes on from another path, give where that ended, its `moves`.",
         ),
     curved: z.boolean().optional().describe("Whether it bends through the points. Absent for straight lines."),
-    closed: z.boolean().optional().describe("Whether it goes on from its last point back to where the shape stands."),
+    closed: z.boolean().optional().describe("Whether it goes on from its last point back to where it starts."),
     backwards: z
         .boolean()
         .optional()
-        .describe(
-            "Whether it's walked from its last point to where the shape stands, for a shape that comes from there.",
-        ),
+        .describe("Whether it's walked from its last point to where it starts, for a shape that comes from there."),
 });
 
 /** A motion path as a tool is given it, or gives it. */
@@ -51,10 +56,12 @@ export function pathRead(session: WasmSession, going: Path): { path?: PathGiven 
     const { width, height } = slideSizeOf(session);
     const read = pointsOf(going, { width, height });
     if (!read) return {};
-    const { points, curved, closed, backwards } = read;
+    const { from, points, curved, closed, backwards } = read;
+    const at = ({ x, y }: Point): Point => ({ x: round(x * width), y: round(y * height) });
     return {
         path: {
-            points: points.map(({ x, y }) => ({ x: round(x * width), y: round(y * height) })),
+            points: points.map(at),
+            ...(from ? { from: at(from) } : {}),
             ...(curved ? { curved } : {}),
             ...(closed ? { closed } : {}),
             ...(backwards ? { backwards } : {}),
@@ -70,13 +77,14 @@ export function noPath(says: string): ToolError {
 /** The path `given` says, as the engine takes it. Rejects with a `no_path` `ToolError` for one that goes nowhere. */
 export function pathDrawn(session: WasmSession, given: PathGiven): Path {
     const { width, height } = slideSizeOf(session);
-    const { points, curved = false, closed = false, backwards = false } = given;
-    const offsets = points.map(({ x, y }) => ({ x: x / width, y: y / height }));
-    const drawn = pathOf({ points: offsets, curved, closed, backwards }, { width, height });
+    const { points, from = { x: 0, y: 0 }, curved = false, closed = false, backwards = false } = given;
+    const offset = ({ x, y }: Point): Point => ({ x: x / width, y: y / height });
+    const going = { from: offset(from), points: points.map(offset), curved, closed, backwards };
+    const drawn = pathOf(going, { width, height });
     if (drawn) return drawn;
     throw noPath(
         "The `path` goes nowhere: its points are how far from where the shape stands it goes, in points, not where " +
-            "on the slide, and at least one is to be further than 1 from 0, 0.",
+            "on the slide, and at least one is to be further than 1 from where it starts.",
     );
 }
 

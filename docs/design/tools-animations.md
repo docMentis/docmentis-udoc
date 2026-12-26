@@ -79,15 +79,16 @@ Each tool runs the engine command it is named after, one step to undo:
 - **A path of one's own is the preset `custom` with a `path`**, in `create_animations`
   and `replace_animations`: the `points` it goes through, in points from where the shape
   stands, as `moves` is read, and whether it is `curved`, `closed` or walked `backwards`,
-  to where the shape stands. `patch_animations` gives one to an animation that moves its
-  shape already, which is `custom` from then on, so its name stays true, and takes as
-  long as it did. `set_animation_preset` has no `path`, so it refuses `custom` and names
-  those that do. The geometry is `motion-path.ts`, which the editor draws with too
-  ([UI Motion Paths](ui-motion-paths.md)).
+  from its last point. It starts where the shape stands, or at `from`: at one click a box
+  goes to where another is, and at the next on from there. The geometry is
+  `motion-path.ts`, which the editor draws with too ([UI Motion Paths](ui-motion-paths.md)).
+- **`patch_animations` gives a path to an animation that moves its shape already.** It is
+  `custom` from then on, so its name stays true, and takes as long as it did.
+  `set_animation_preset` has no `path`, so it refuses `custom` and names those that do.
 - **Any path reads as points.** One drawn through points gives those back. Another, a
   file's own curves, gives enough, fifty at most, to go as it does: the custom paths of
-  the decks tried stray less than a point. One that neither starts nor ends where its
-  shape stands, or that jumps, has `moves` alone.
+  the decks tried stray less than a point. One in pieces, which jumps, has `moves`
+  alone.
 - **Each answers with the animations it made or changed**, as `read_animations`
   gives them now, so the agent sees their ids and the clicks they play at.
 - **What can't be is refused before anything runs**: `no_shape`, `no_animation`,
@@ -106,17 +107,15 @@ Each tool runs the engine command it is named after, one step to undo:
 
 It can't see an animation play: a rendering is the slide with everything on it.
 The `animations` guide says so, with how to animate sparingly, and has it tell the
-person to play the slide. It can't have a shape go on, at the next click, from where a
-path left it: every path a tool makes sets out from where the shape stands, or ends
-there. Agents asked for that said so, or put a copy of the shape in its place. Choosing
-sounds and building a chart by its parts, the editor doesn't do either.
+person to play the slide. Choosing sounds and building a chart by its parts, the
+editor doesn't do either.
 
 ## What it costs
 
 Measured as the Claude API takes them, name, description and input schema, the
-twelve tools are 21,000 characters, some 5,300 tokens, cached after the first call.
-They take a presentation's 117 other tools from 202,100 to 223,200. The preset is
-most of three of them, and a `path` is some 1,000 in each that takes one. The names of all 185 presets would add 2,000 characters to
+twelve tools are 22,000 characters, some 5,500 tokens, cached after the first call.
+They take a presentation's 117 other tools from 202,100 to 224,100. The preset is
+most of three of them, and a `path` is some 1,300 in each that takes one. The names of all 185 presets would add 2,000 characters to
 each, so `list_animation_presets` gives them instead, in 6,700.
 
 ## Tests
@@ -129,7 +128,7 @@ each, so `list_animation_presets` gives them instead, in 6,700.
   alone, asked in a person's words for bullets one by one, a deck that runs by
   itself, an answer at a click on its question, boxes one after another, a picture
   along a path, to a corner and in from one, a box over onto another, one that runs off
-  the slide kept on it, a box or a text that turns a color; and for a show in a lobby, which should loop, a talk, which
+  the slide kept on it, one that goes on at a second click, a box or a text that turns a color; and for a show in a lobby, which should loop, a talk, which
   shouldn't, and one that jumps back to its start, to be made to end. Not kept as a
   suite: each run costs, and is read by a person.
 - `npm run e2e -- mcp`, on the engine: a slide given a transition and animations

@@ -244,9 +244,10 @@ export function pathThrough(points: readonly Point[], slide: Size, { curved, clo
     return { segments: [moved, ...curves, ...(closed ? ["close" as const] : [])] };
 }
 
-/** A path as the points it goes through from where its shape stands, which it sets
- *  out from or, walked `backwards`, ends at. */
+/** A path as the points it goes through on `from` where it starts, where its shape
+ *  stands unless it says, or, walked `backwards`, on the way there. */
 export interface PathPoints extends PathStyle {
+    readonly from?: Point;
     readonly points: readonly Point[];
     readonly backwards?: boolean;
 }
@@ -254,8 +255,8 @@ export interface PathPoints extends PathStyle {
 const HOME: Point = { x: 0, y: 0 };
 
 /** The path that `given` says, null for one that goes nowhere. */
-export function pathOf({ points, backwards, ...style }: PathPoints, slide: Size): Path | null {
-    const path = pathThrough([HOME, ...points], slide, style);
+export function pathOf({ from = HOME, points, backwards, ...style }: PathPoints, slide: Size): Path | null {
+    const path = pathThrough([from, ...points], slide, style);
     return path && backwards ? reversedPath(path) : path;
 }
 
@@ -265,23 +266,24 @@ const SAID = { most: 50, by: 1 } as const;
 
 /**
  * The points `path` goes through, as {@link pathOf} takes them: its own, for one
- * drawn through them, and for any other enough to go as it does. Null for one that
- * neither starts nor ends where its shape stands, or that jumps.
+ * drawn through them, and for any other enough to go as it does. One that ends where
+ * its shape stands is walked backwards from there. Null for one that jumps.
  */
 export function pointsOf(path: Path, slide: Size): PathPoints | null {
     const [piece, ...more] = piecesOf(path);
     if (!piece || more.length > 0) return null;
     const { start, edges } = piece;
     const apart = (a: Point, b: Point): number => Math.hypot((b.x - a.x) * slide.width, (b.y - a.y) * slide.height);
-    const home = (point: Point): boolean => apart(point, HOME) < LEAST;
-    if (!home(start)) {
-        const back = home(edges.at(-1)!.to) ? pointsOf(reversedPath(path), slide) : null;
+    const away = apart(start, HOME) >= LEAST;
+    if (away && apart(edges.at(-1)!.to, HOME) < LEAST) {
+        const back = pointsOf(reversedPath(path), slide);
         return back && { ...back, backwards: true };
     }
     const closed = piece.closes !== null;
     const said = (points: readonly Point[], curved: boolean): PathPoints => ({
+        ...(away ? { from: start } : {}),
         // The way back is the closing one's own.
-        points: closed && points.length > 1 && home(points.at(-1)!) ? points.slice(0, -1) : points,
+        points: closed && points.length > 1 && apart(points.at(-1)!, start) < LEAST ? points.slice(0, -1) : points,
         ...(curved ? { curved } : {}),
         ...(closed ? { closed } : {}),
     });

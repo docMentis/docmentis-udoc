@@ -194,10 +194,7 @@ export const animationRead = z.object({
         ),
     path: pathInput
         .optional()
-        .describe(
-            "The path of a `custom` one, as the editing tools take it. Absent for one that neither starts nor ends " +
-                "where the shape stands.",
-        ),
+        .describe("The path of a `custom` one, as the editing tools take it. Absent for one in pieces."),
     textBuild: z
         .enum(TEXT_BUILDS)
         .optional()
