@@ -46,8 +46,8 @@ the packages here call through — is documented with the engine, not here.
   offers it by; the click numbers over the shapes; a text's paragraphs one by one,
   and a click on a shape as the trigger.
 - [UI Motion Paths](ui-motion-paths.md) — the paths a slide's shapes move along, drawn
-  over it: dragging one longer or another way, reversing it, and drawing one of your
-  own (proposed).
+  over it: dragging one longer or another way, reversing it, and, proposed, drawing one
+  of your own.
 - [UI Pages and Printing](ui-pages-and-printing.md) — which pages each
   call means: the page calls the plane on screen, `print` and a PDF the print
   plane; the view of a deck or a schedule a print names; the one print setup a

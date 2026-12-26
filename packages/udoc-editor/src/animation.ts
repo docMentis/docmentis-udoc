@@ -11,6 +11,7 @@ import type {
     AnimationPreset,
     AnimationStart,
     AnimationTextBuild,
+    Path,
 } from "@docmentis/udoc-wasm";
 import {
     allowsEdit,
@@ -38,12 +39,12 @@ import {
     ANIMATION_DURATION_RANGE,
     ANIMATION_REPEATS,
     ANIMATION_TEXT_BUILDS,
-    editAnimation,
     editedAnimations,
     optionCommands,
     pickCommand,
     picksParagraphs,
     reorderCommand,
+    reverseCommands,
     shownColor,
     shownPreset,
     takesTime,
@@ -82,19 +83,17 @@ function acted(state: EditState): readonly Animation[] {
     return actedAnimations(state.slideAnimations, state.pickedAnimations);
 }
 
-/** Run `commands` on the slide in hand, each a committing edit of its own, and
- *  say the animations they made or changed. */
+/** Run `commands` on the slide in hand, all one undo step, and say the animations
+ *  they made or changed. */
 async function edit(host: EditHost, commands: readonly AnimationCommand[]): Promise<readonly AnimationId[]> {
     const shown = editState(host.store.getState()).slideAnimations;
-    if (!shown) return [];
-    const edited: AnimationId[] = [];
-    for (const command of commands) {
-        await host.commit(async () => {
-            const layout = await host.client.execute(editAnimation(shown.slide, command));
-            edited.push(...editedAnimations(layout.outcome));
-            return layout;
-        });
-    }
+    if (!shown || commands.length === 0) return [];
+    let edited: readonly AnimationId[] = [];
+    await host.commit(async () => {
+        const { outcomes, layout } = await host.edit.editAnimations(shown.slide, commands);
+        edited = outcomes.flatMap(editedAnimations);
+        return layout;
+    });
     return edited;
 }
 
@@ -148,6 +147,14 @@ export async function pickAnimationOption(host: EditHost, commands: readonly Ani
             return "patchAnimations" in command ? command.patchAnimations.ids : [];
         }),
     );
+}
+
+/** Have the animations `ids` of the slide in hand go along `path`, and play them
+ *  once. Says whether they do. */
+export async function setMotionPath(host: EditHost, ids: readonly AnimationId[], path: Path): Promise<boolean> {
+    const set = await edit(host, [{ patchAnimations: { ids: [...ids], patch: { path } } }]);
+    play(host, set);
+    return set.length > 0;
 }
 
 /** Have the texts the animations acted on build play as `build` says, and play
@@ -274,8 +281,8 @@ const ADD_ANIMATION_MENU: readonly MenuItem<MessageKey>[] = galleryMenu("addAnim
 
 /** The Effect Options menu, for the animations acted on in `state`: the color they
  *  bring, where each brings one, the ways their preset comes, where they share one
- *  and it has some, how a text plays them, where one does, and how often they
- *  play. */
+ *  and it has some, their motion paths the other way, where each has one, how a
+ *  text plays them, where one does, and how often they play. */
 function animationOptionsMenu(state: UIState): MenuItem<MessageKey>[] {
     const animations = acted(editState(state));
     const shared = agreed(animations, ({ preset }) => (preset ? { class: preset.class, key: preset.key } : null));
@@ -283,6 +290,18 @@ function animationOptionsMenu(state: UIState): MenuItem<MessageKey>[] {
     const build = agreedTextBuild(animations);
     const builds = animations.some(({ textBuild }) => textBuild !== undefined) ? TEXT_BUILDS : [];
     const colors = colorRows(state, animations);
+    const reversed = reverseCommands(animations);
+    const paths: MenuItem<MessageKey>[] =
+        reversed.length === 0
+            ? []
+            : [
+                  {
+                      action: editAction({ kind: "pickAnimationOption", commands: reversed }),
+                      label: "animationOptions.reversePath",
+                      enabledWhen: whenActed,
+                      separatorBefore: groups.length > 0,
+                  },
+              ];
     return [
         ...colors,
         ...groups.flatMap((options, group) =>
@@ -294,12 +313,13 @@ function animationOptionsMenu(state: UIState): MenuItem<MessageKey>[] {
                 separatorBefore: colors.length + group > 0 && index === 0,
             })),
         ),
+        ...paths,
         ...builds.map((kind, index) => ({
             action: editAction({ kind: "buildAnimationText", build: ANIMATION_TEXT_BUILDS[kind] }),
             label: `animationOptions.${kind}` as const,
             enabledWhen: whenActed,
             activeWhen: () => build === kind,
-            separatorBefore: colors.length + groups.length > 0 && index === 0,
+            separatorBefore: colors.length + groups.length + paths.length > 0 && index === 0,
         })),
         {
             submenu: ANIMATION_REPEATS.map((repeats, index) => ({
@@ -314,7 +334,7 @@ function animationOptionsMenu(state: UIState): MenuItem<MessageKey>[] {
             label: "animationOptions.repeat",
             icon: ICON_ANIMATION_REPEAT,
             enabledWhen: whenActed,
-            separatorBefore: colors.length + groups.length + builds.length > 0,
+            separatorBefore: colors.length + groups.length + paths.length + builds.length > 0,
         },
     ];
 }

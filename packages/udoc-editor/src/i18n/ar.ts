@@ -912,6 +912,7 @@ export const ar: EditMessages = {
     "animationOptions.allAtOnce": "الكل في وقت واحد",
     "animationOptions.byParagraph": "حسب الفقرة",
     "animationOptions.color": "اللون",
+    "animationOptions.reversePath": "عكس المسار",
     "animationOptions.repeat": "التكرار",
     "animationRepeat.once": "(بلا)",
     "animationRepeat.times": "{times}",

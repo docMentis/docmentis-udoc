@@ -1762,6 +1762,8 @@ export interface Messages extends UIMessages {
     "animationOptions.byParagraph": string;
     /** Color — the color an animation brings, as Fill Color does */
     "animationOptions.color": string;
+    /** Reverse Path — a motion path is walked from its end to its start */
+    "animationOptions.reversePath": string;
     /** Repeat — how often an animation plays */
     "animationOptions.repeat": string;
     /** (none) — played the once, not repeated */

@@ -1,8 +1,7 @@
 // What the Animation tab, the Animation Pane and the marks on the slide make of
 // a slide's animations: which of them they act on, what those agree on, the
 // clicks they play at, and the edits written. Apart from the controls.
-import type { UDocCommand } from "@docmentis/udoc-ui";
-import { clickNumbers, resolvedColorDisplay } from "@docmentis/udoc-ui/internal";
+import { clickNumbers, resolvedColorDisplay, reversedPath } from "@docmentis/udoc-ui/internal";
 import type { PaintDisplay } from "@docmentis/udoc-ui/internal";
 import type {
     Animation,
@@ -11,6 +10,7 @@ import type {
     AnimationPreset,
     AnimationRepeats,
     AnimationTextBuild,
+    Path,
     UDocOutcome,
     UDocSelection,
 } from "@docmentis/udoc-wasm";
@@ -30,15 +30,10 @@ export const ANIMATION_REPEATS: readonly AnimationRepeats[] = [
     "untilSlideEnds",
 ];
 
-/** Write `command` in the animations of the slide `slide`, in one undo step. */
-export function editAnimation(slide: string, command: AnimationCommand): UDocCommand {
-    return { presentation: { editAnimation: { slide, command } } };
-}
-
 /** The animations an edit said it made or changed: those there now, where it built
  *  a text otherwise or put one in place of others. None where it did neither. */
-export function editedAnimations(outcome: UDocOutcome | undefined): readonly AnimationId[] {
-    if (!outcome || !("presentation" in outcome)) return [];
+export function editedAnimations(outcome: UDocOutcome): readonly AnimationId[] {
+    if (!("presentation" in outcome)) return [];
     const edited = outcome.presentation;
     if (!("animationEdited" in edited)) return [];
     const did = edited.animationEdited.outcome;
@@ -195,6 +190,48 @@ export function animationMarks(list: readonly Animation[]): ReadonlyMap<string, 
         own.set(click, [...(own.get(click) ?? []), id]);
     }
     return new Map([...marks].map(([shape, own]) => [shape, [...own].map(([click, ids]) => ({ click, ids }))]));
+}
+
+/** A path drawn over a slide: the way a shape goes, and the animations that take it
+ *  there. */
+export interface DrawnPath {
+    readonly shape: string;
+    readonly ids: readonly AnimationId[];
+    readonly path: Path;
+}
+
+/** The paths the shapes of `list` move along. Those of one click that go the same
+ *  way, as the paragraphs of a text do, are one. */
+export function motionPaths(list: readonly Animation[]): readonly DrawnPath[] {
+    const paths = new Map(list.flatMap(({ id, motion }) => (motion?.path ? [[id, motion.path] as const] : [])));
+    return [...animationMarks(list)].flatMap(([shape, marks]) =>
+        marks.flatMap(({ ids }) => {
+            const ways = new Map<string, { ids: AnimationId[]; path: Path }>();
+            for (const id of ids) {
+                const path = paths.get(id);
+                if (!path) continue;
+                const said = JSON.stringify(path);
+                const way = ways.get(said) ?? { ids: [], path };
+                way.ids.push(id);
+                ways.set(said, way);
+            }
+            return [...ways.values()].map((way) => ({ shape, ...way }));
+        }),
+    );
+}
+
+/** The edits that have each of `animations` go its path from the end to the start:
+ *  one for those that go the same way. None where one goes along no path. */
+export function reverseCommands(animations: readonly Animation[]): AnimationCommand[] {
+    const ways = new Map<string, { ids: AnimationId[]; path: Path }>();
+    for (const { id, motion } of animations) {
+        if (!motion?.path) return [];
+        const said = JSON.stringify(motion.path);
+        const way = ways.get(said) ?? { ids: [], path: reversedPath(motion.path) };
+        way.ids.push(id);
+        ways.set(said, way);
+    }
+    return [...ways.values()].map(({ ids, path }) => ({ patchAnimations: { ids, patch: { path } } }));
 }
 
 /** The animations of `list` in the sequence `id` is in. */

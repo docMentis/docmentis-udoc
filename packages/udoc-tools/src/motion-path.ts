@@ -1,0 +1,269 @@
+// A motion path turned, stretched or walked the other way: what dragging one on
+// its slide, and an agent's tools, make of it. A path is as the engine gives one,
+// `AnimationMotion.path`: offsets from where its shape stands, in fractions of the
+// slide, in the order it is walked. Each function gives a new path back.
+import type { Path, PathSegment, Point, Rect, Size } from "@docmentis/udoc-wasm";
+
+/** The least a path is made to go, in points: one that goes nowhere is none. */
+const LEAST = 1;
+
+/** How far apart, in fractions of the slide, a path's ends are where it closes. */
+const NEAR = 1e-3;
+
+/** How far from the start, in parts of a path's width or height, a side of its box
+ *  is for a drag to stretch it by: nearer, a little of a drag would be a lot. */
+const LEVERAGE = 0.2;
+
+/** A side or a corner of a path's box, as the compass has them. */
+export type PathHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
+
+const HANDLES: readonly PathHandle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+
+/** One line or curve, from where the one before left off. */
+interface Edge {
+    readonly from: Point;
+    readonly controls: readonly Point[];
+    readonly to: Point;
+}
+
+/** What a path goes along without a jump. */
+interface Piece {
+    readonly start: Point;
+    readonly edges: readonly Edge[];
+    /** Whether it says that it closes, and by a line of its own or, where it had
+     *  come back already, by none. */
+    readonly closes: "line" | "touch" | null;
+}
+
+function piecesOf(path: Path): Piece[] {
+    const pieces: { start: Point; edges: Edge[]; closes: Piece["closes"] }[] = [];
+    let at: Point = { x: 0, y: 0 };
+    const go = (controls: readonly Point[], to: Point): void => {
+        const last = pieces.at(-1);
+        const piece = last && last.closes === null ? last : { start: at, edges: [], closes: null };
+        if (piece !== last) pieces.push(piece);
+        piece.edges.push({ from: at, controls, to });
+        at = to;
+    };
+    for (const segment of path.segments) {
+        if (segment === "close") {
+            const piece = pieces.at(-1);
+            if (!piece || piece.closes !== null) continue;
+            const { start } = piece;
+            const touches = at.x === start.x && at.y === start.y;
+            if (!touches) go([], start);
+            piece.closes = touches ? "touch" : "line";
+        } else if ("moveTo" in segment) {
+            at = segment.moveTo;
+            pieces.push({ start: at, edges: [], closes: null });
+        } else if ("lineTo" in segment) go([], segment.lineTo);
+        else if ("quadTo" in segment) go([segment.quadTo.control], segment.quadTo.end);
+        else go([segment.cubicTo.control1, segment.cubicTo.control2], segment.cubicTo.end);
+    }
+    return pieces.filter(({ edges }) => edges.length > 0);
+}
+
+/** `path` with every point of it moved by `to`. */
+function mapped(path: Path, to: (point: Point) => Point): Path {
+    const segments = path.segments.map((segment): PathSegment => {
+        if (segment === "close") return segment;
+        if ("moveTo" in segment) return { moveTo: to(segment.moveTo) };
+        if ("lineTo" in segment) return { lineTo: to(segment.lineTo) };
+        if ("quadTo" in segment) {
+            return { quadTo: { control: to(segment.quadTo.control), end: to(segment.quadTo.end) } };
+        }
+        const { control1, control2, end } = segment.cubicTo;
+        return { cubicTo: { control1: to(control1), control2: to(control2), end: to(end) } };
+    });
+    return { segments };
+}
+
+/** Where `path` starts. */
+export function pathStart(path: Path): Point {
+    return piecesOf(path)[0]?.start ?? { x: 0, y: 0 };
+}
+
+/** Where `path` ends: where it started, for one that closes. */
+export function pathEnd(path: Path): Point {
+    return piecesOf(path).at(-1)?.edges.at(-1)?.to ?? { x: 0, y: 0 };
+}
+
+/** Whether `path` comes back to where it starts. */
+export function pathCloses(path: Path): boolean {
+    const [start, end] = [pathStart(path), pathEnd(path)];
+    return Math.abs(start.x - end.x) < NEAR && Math.abs(start.y - end.y) < NEAR;
+}
+
+/** Whether `path` sets out from somewhere else and ends where its shape stands, as
+ *  one that led away does once it is walked the other way. */
+export function comesHome(path: Path): boolean {
+    const end = pathEnd(path);
+    return Math.abs(end.x) < NEAR && Math.abs(end.y) < NEAR && !pathCloses(path);
+}
+
+/** Which way `path` is going as it ends on `slide`, in radians clockwise from the
+ *  right. */
+export function pathHeading(path: Path, slide: Size): number {
+    const edge = piecesOf(path).at(-1)?.edges.at(-1);
+    if (!edge) return 0;
+    const off = (point: Point): Point => ({
+        x: (edge.to.x - point.x) * slide.width,
+        y: (edge.to.y - point.y) * slide.height,
+    });
+    // A control on the end says nothing of the way there.
+    const from = [...edge.controls]
+        .reverse()
+        .map(off)
+        .find(({ x, y }) => Math.hypot(x, y) > LEAST / 10);
+    const { x, y } = from ?? off(edge.from);
+    return Math.atan2(y, x);
+}
+
+/** The points between `a` and `d` where the curve by `b` and `c` turns back, along
+ *  one axis, as how far along it they are. */
+function turnsOf(a: number, b: number, c: number, d: number): number[] {
+    const [square, linear, constant] = [d - 3 * c + 3 * b - a, 2 * (c - 2 * b + a), b - a];
+    const root = Math.sqrt(linear * linear - 4 * square * constant);
+    // A curve that is as good as a parabola turns once.
+    const at =
+        Math.abs(square) < 1e-12
+            ? [-constant / linear]
+            : [(-linear + root) / (2 * square), (-linear - root) / (2 * square)];
+    return at.filter((t) => t > 0 && t < 1);
+}
+
+/** The box `path` goes within. */
+export function pathBounds(path: Path): Rect {
+    const points = piecesOf(path).flatMap(({ start, edges }) => [
+        start,
+        ...edges.flatMap(({ from, controls, to }) => {
+            if (controls.length === 0) return [to];
+            const [b, c] = cubicControls(from, controls, to);
+            const at = (t: number): Point => {
+                const [i, j, k, l] = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
+                return {
+                    x: i * from.x + j * b.x + k * c.x + l * to.x,
+                    y: i * from.y + j * b.y + k * c.y + l * to.y,
+                };
+            };
+            return [...turnsOf(from.x, b.x, c.x, to.x), ...turnsOf(from.y, b.y, c.y, to.y)].map(at).concat(to);
+        }),
+    ]);
+    if (points.length === 0) return { x0: 0, y0: 0, x1: 0, y1: 0 };
+    const [xs, ys] = [points.map(({ x }) => x), points.map(({ y }) => y)];
+    return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+
+/** The two controls of the curve from `from` to `to` by `controls`, one or two. */
+function cubicControls(from: Point, controls: readonly Point[], to: Point): [Point, Point] {
+    const [one, two] = controls;
+    if (one && two) return [one, two];
+    const toward = (end: Point): Point => ({
+        x: end.x + ((one!.x - end.x) * 2) / 3,
+        y: end.y + ((one!.y - end.y) * 2) / 3,
+    });
+    return [toward(from), toward(to)];
+}
+
+/** `path` walked from its end to its start. One that closes still does. */
+export function reversedPath(path: Path): Path {
+    const segments = piecesOf(path)
+        .reverse()
+        .flatMap(({ start, edges, closes }): PathSegment[] => {
+            const back = [...edges].reverse().map(({ from, controls }): PathSegment => {
+                const [one, two] = controls;
+                if (one && two) return { cubicTo: { control1: two, control2: one, end: from } };
+                return one ? { quadTo: { control: one, end: from } } : { lineTo: from };
+            });
+            // The line that closed it now sets out, and the one that set out
+            // closes it.
+            const last = back.at(-1)!;
+            if (closes === "line" && last !== "close" && "lineTo" in last) back.pop();
+            return [{ moveTo: edges.at(-1)?.to ?? start }, ...back, ...(closes ? ["close" as const] : [])];
+        });
+    return { segments };
+}
+
+/**
+ * `path`, which doesn't close, turned and stretched as a whole about its start, so
+ * that it ends at `end`, its shape on `slide` kept: with `steps`, in the direction
+ * nearest that of the eight 45 degrees apart. One that {@link comesHome} still
+ * does, and starts there instead. Null where that leaves it nowhere to go.
+ */
+export function turnedPath(path: Path, end: Point, slide: Size, steps = false): Path | null {
+    if (comesHome(path)) {
+        const away = turnedPath(reversedPath(path), end, slide, steps);
+        return away && reversedPath(away);
+    }
+    const start = pathStart(path);
+    const off = ({ x, y }: Point): Point => ({ x: (x - start.x) * slide.width, y: (y - start.y) * slide.height });
+    const was = off(pathEnd(path));
+    let now = off(end);
+    if (steps) {
+        const angle = Math.round(Math.atan2(now.y, now.x) / (Math.PI / 4)) * (Math.PI / 4);
+        const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+        const length = now.x * cos + now.y * sin;
+        now = { x: length * cos, y: length * sin };
+    }
+    const long = was.x ** 2 + was.y ** 2;
+    if (Math.hypot(now.x, now.y) < LEAST || long === 0) return null;
+    const along = (now.x * was.x + now.y * was.y) / long;
+    const across = (now.y * was.x - now.x * was.y) / long;
+    const turned = mapped(path, (point) => {
+        const { x, y } = off(point);
+        return {
+            x: start.x + (along * x - across * y) / slide.width,
+            y: start.y + (across * x + along * y) / slide.height,
+        };
+    });
+    return pathCloses(turned) ? null : turned;
+}
+
+/** Where `handle` of the box `bounds` is, null along an axis it leaves alone. */
+function handleAt(bounds: Rect, handle: PathHandle): { x: number | null; y: number | null } {
+    return {
+        x: handle.includes("w") ? bounds.x0 : handle.includes("e") ? bounds.x1 : null,
+        y: handle.includes("n") ? bounds.y0 : handle.includes("s") ? bounds.y1 : null,
+    };
+}
+
+/** The handles of the box around `path` that stretch it about its start: those of
+ *  the sides that stand off it. */
+export function pathHandles(path: Path): PathHandle[] {
+    const [start, bounds] = [pathStart(path), pathBounds(path)];
+    const pulls = (at: number | null, from: number, size: number): boolean =>
+        at === null || Math.abs(at - from) > Math.max(size * LEVERAGE, NEAR);
+    return HANDLES.filter((handle) => {
+        const { x, y } = handleAt(bounds, handle);
+        return pulls(x, start.x, bounds.x1 - bounds.x0) && pulls(y, start.y, bounds.y1 - bounds.y0);
+    });
+}
+
+/**
+ * `path` stretched about its start so that `handle` of its box, one of
+ * {@link pathHandles}, is at `to`: with `keep`, as much across `slide` as down it.
+ * Dragged past the start it is the other way round.
+ */
+export function stretchedPath(path: Path, handle: PathHandle, to: Point, slide: Size, keep = false): Path {
+    const [start, bounds] = [pathStart(path), pathBounds(path)];
+    const at = handleAt(bounds, handle);
+    const long = { x: (bounds.x1 - bounds.x0) * slide.width, y: (bounds.y1 - bounds.y0) * slide.height };
+    const pull = {
+        x: at.x === null ? 0 : (at.x - start.x) * slide.width,
+        y: at.y === null ? 0 : (at.y - start.y) * slide.height,
+    };
+    const drawn = { x: (to.x - start.x) * slide.width, y: (to.y - start.y) * slide.height };
+    // Never down to nothing.
+    const least = (by: number, size: number): number =>
+        Math.abs(by) * size < LEAST ? (by < 0 ? -1 : 1) * Math.min(1, LEAST / size) : by;
+    let by = {
+        x: at.x === null ? 1 : least(drawn.x / pull.x, long.x),
+        y: at.y === null ? 1 : least(drawn.y / pull.y, long.y),
+    };
+    if (keep) {
+        const both = (drawn.x * pull.x + drawn.y * pull.y) / (pull.x ** 2 + pull.y ** 2);
+        const alike = least(both, Math.max(long.x, long.y));
+        by = { x: alike, y: alike };
+    }
+    return mapped(path, ({ x, y }) => ({ x: start.x + (x - start.x) * by.x, y: start.y + (y - start.y) * by.y }));
+}

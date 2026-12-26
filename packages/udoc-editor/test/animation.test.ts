@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { animationName, animationOptionName, clickNumbers } from "@docmentis/udoc-ui/internal";
-import type { Animation, PaintColor, UDocSelection } from "@docmentis/udoc-wasm";
+import type { Animation, PaintColor, Path, UDocSelection } from "@docmentis/udoc-wasm";
 
 import {
     actedAnimations,
@@ -16,11 +16,13 @@ import {
     agreedTextBuild,
     animationMarks,
     editedAnimations,
+    motionPaths,
     optionCommands,
     pickCommand,
     picksKept,
     picksParagraphs,
     reorderCommand,
+    reverseCommands,
     selectedSlideShapes,
     shownColor,
     shownPreset,
@@ -53,7 +55,7 @@ const shown = (list: Animation[], said: Partial<ShownAnimations> = {}): ShownAni
     selected: [],
     unplayable: [],
     recoloring: [],
-    corners: {},
+    outlines: {},
     colors: {},
     triggers: {},
     shapes: [],
@@ -351,5 +353,46 @@ test("an edit that makes animations says which", () => {
     assert.deepEqual(editedAnimations(edited({ animationPropertiesUpdated: { ids: ["c"] } })), ["c"]);
     assert.deepEqual(editedAnimations(edited({ animationsReplaced: { ids: ["d"] } })), ["d"]);
     assert.deepEqual(editedAnimations(edited({ animationsDeleted: { ids: ["a"] } })), []);
-    assert.deepEqual(editedAnimations(undefined), []);
+});
+
+const line = (x: number, y: number): Path => ({ segments: [{ moveTo: { x: 0, y: 0 } }, { lineTo: { x, y } }] });
+const moving = (id: string, shape: string, path: Path, said: Partial<Animation> = {}): Animation =>
+    animation(id, shape, {
+        class: "path",
+        motion: { end: { x: 0, y: 0 }, extent: { x0: 0, y0: 0, x1: 0, y1: 0 }, path },
+        ...said,
+    });
+
+test("the paths of one click that go the same way from one shape are drawn as one", () => {
+    const [right, down] = [line(0.25, 0), line(0, 0.25)];
+    const paths = motionPaths([
+        moving("a", "1", right),
+        animation("b", "1", { start: "withPrevious" }),
+        // A text's paragraphs go with their shape.
+        moving("c", "1", right, { start: "withPrevious" }),
+        moving("d", "1", down, { start: "withPrevious" }),
+        moving("e", "2", right, { start: "withPrevious" }),
+        // The next click takes it the same way again.
+        moving("f", "1", right),
+        // One along several paths has none to show.
+        animation("g", "2", { motion: { end: { x: 0, y: 0 }, extent: { x0: 0, y0: 0, x1: 0, y1: 0 } } }),
+    ]);
+    assert.deepEqual(paths, [
+        { shape: "1", ids: ["a", "c"], path: right },
+        { shape: "1", ids: ["d"], path: down },
+        { shape: "1", ids: ["f"], path: right },
+        { shape: "2", ids: ["e"], path: right },
+    ]);
+});
+
+test("paths are reversed each its own way, and only where all have one", () => {
+    const [right, down] = [line(0.25, 0), line(0, 0.25)];
+    const back = (x: number, y: number): Path => ({ segments: [{ moveTo: { x, y } }, { lineTo: { x: 0, y: 0 } }] });
+    const list = [moving("a", "1", right), moving("b", "2", down), moving("c", "3", right)];
+    assert.deepEqual(reverseCommands(list), [
+        { patchAnimations: { ids: ["a", "c"], patch: { path: back(0.25, 0) } } },
+        { patchAnimations: { ids: ["b"], patch: { path: back(0, 0.25) } } },
+    ]);
+    assert.deepEqual(reverseCommands([...list, animation("d", "4")]), []);
+    assert.deepEqual(reverseCommands([]), []);
 });

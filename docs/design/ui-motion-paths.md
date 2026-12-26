@@ -1,31 +1,39 @@
 # UI Motion Paths
 
 How a person sees the paths a slide's shapes move along, changes them on the slide, and
-draws their own. **Proposed.** It extends the Animation tab ([UI Animation](ui-animation.md));
+draws their own. **Seeing and changing them is built; drawing them, and the agent's
+tools, are proposed.** It extends the Animation tab ([UI Animation](ui-animation.md));
 what an edit writes is the engine's design, Presentation Motion Paths.
 
 ## On the slide
 
 While the Animation tab or the Animation Pane is open, each path of the slide in hand is
-drawn over it, beside the click marks: a dashed line from the shape's middle, a dot where
+drawn over it, under the click marks: a dashed line from the shape's middle, a dot where
 it starts and an arrow where it ends. It is an overlay of the editor's own
-(`udoc:motion-paths`), so udoc-ui changes nothing. Pressing a path picks its animation, as
-its mark does.
+(`motion-paths.ts`, `udoc:motion-paths`). Those of one click that go the same way from
+one shape, as a text's paragraphs do, are one path. Pressing a path picks its
+animations, as their mark does. Where it crosses its own shape a press is the shape's,
+but for a path that never leaves it.
 
-A path picked has handles, and an outline of the shape where the path leaves it:
+A path picked has handles, and an outline of the shape where the path takes it. The
+paths of a shape that is only selected are marked, and leave its own handles clear:
 
 - **An open path has one at its end.** Dragging it turns and stretches the whole path
   about its start, so one drag sets both how far and which way, for a line, an arc or a
-  wave alike. Shift keeps it to steps of 45 degrees.
-- **A closed path has a box**, whose handles make it larger or smaller about its start.
+  wave alike. Shift keeps it to steps of 45 degrees. A path that comes home to its shape
+  is held by where it sets out instead, and turns about the shape.
+- **A closed path has a box**, whose handles make it larger or smaller about its start:
+  those of the sides that stand off it, as a side the start is on has nowhere to go.
+  Dragged past the start it is the other way round. Shift keeps its proportions.
 - **The start stays on the shape.** A path that starts off it makes the shape jump as it
   plays. One a file starts so keeps its start.
 - The path follows the pointer, and letting go writes it, one undo step, and plays it
-  once. Escape puts it back.
+  once. Escape puts it back, and so does an edit that takes the animation away.
 
-**Effect Options** gets **Reverse Path**: the same way, walked from its end, so the shape
-starts out there and comes home. A path that was turned marks none of its directions,
-and picking one gives it that one, as long as it first was.
+**Effect Options** has **Reverse Path**, where all of those acted on go along one: the
+same way, walked from its end, so the shape starts out there and comes home. A path that
+was turned marks none of its directions, and picking one gives it that one, as long as it
+first was.
 
 ## Drawing one
 
@@ -52,7 +60,8 @@ PowerPoint has a fourth, Scribble, which is Freeform held down.
 ## The geometry
 
 Turning, stretching, reversing and drawing are functions of a path and points, with no
-page, in udoc-tools beside the names (`motion-path.ts`). The agent's tools need them too,
+page, in udoc-tools beside the names (`motion-path.ts`). They reckon on the slide's own
+width and height, as a path's fractions of them are not the same across as down. The agent's tools need them too,
 and the editor takes them through `@docmentis/udoc-tools/internal`.
 
 ## The agent's tools
@@ -65,8 +74,8 @@ could only avoid until now.
 
 ## Order
 
-1. The engine's path, its patch and Custom Path.
-2. The paths on the slide, their handles and Reverse Path.
+1. The engine's path, its patch and Custom Path. Built.
+2. The paths on the slide, their handles and Reverse Path. Built.
 3. Drawing.
 4. The agent's tools.
 
@@ -76,7 +85,8 @@ path, locking a path to the slide, and changing a path by keyboard.
 ## Tests
 
 - The geometry, on its own: each drag and drawing, and reversing twice giving the first.
-- In Chrome: each handle and each kind drawn, at several zooms, with a turned page and by
-  touch; undone; Escape at every step; several shapes at once.
+- In Chrome: each handle and each kind drawn, at several zooms and by touch; undone;
+  Escape at every step; several shapes at once; the animation taken away meanwhile. What
+  the slide shows after each is what the saved file has.
 - `npm run e2e -- mcp`: a path given over MCP, saved, opened and read back.
 - By agents: a picture sent to a place named in words, staying on the slide.

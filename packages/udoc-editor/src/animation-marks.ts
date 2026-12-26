@@ -35,10 +35,12 @@ export function mountAnimationMarks(host: EditHost, i18n: I18n, animations: Slid
         // Below the marks of a shape whose corner is as good as the same.
         const stood: { x: number; top: number; bottom: number }[] = [];
         return [...animationMarks(shown.list)].flatMap(([shape, marks]) => {
-            const corner = shown.corners[shape];
-            if (!corner) return [];
-            const x = Math.max(MARK_ROOM, view.x + corner.x * frame.scale - MARK_GAP);
-            let top = Math.max(0, view.y + corner.y * frame.scale);
+            const outline = shown.outlines[shape];
+            if (!outline) return [];
+            // The corner of the box around it, turned or not.
+            const [left, above] = [Math.min(...outline.map(({ x }) => x)), Math.min(...outline.map(({ y }) => y))];
+            const x = Math.max(MARK_ROOM, view.x + left * frame.scale - MARK_GAP);
+            let top = Math.max(0, view.y + above * frame.scale);
             const height = marks.length * MARK_STEP;
             for (const other of stood) {
                 if (Math.abs(other.x - x) < MARK_ROOM && top < other.bottom && top + height > other.top) {

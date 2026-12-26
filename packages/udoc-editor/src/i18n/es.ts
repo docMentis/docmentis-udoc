@@ -913,6 +913,7 @@ export const es: EditMessages = {
     "animationOptions.allAtOnce": "Todo a la vez",
     "animationOptions.byParagraph": "Por párrafo",
     "animationOptions.color": "Color",
+    "animationOptions.reversePath": "Invertir trayectoria",
     "animationOptions.repeat": "Repetir",
     "animationRepeat.once": "(ninguna)",
     "animationRepeat.times": "{times}",

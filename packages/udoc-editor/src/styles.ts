@@ -1961,4 +1961,62 @@ export const editorStyles = css`
         border-color: #ffffff;
         color: #ffffff;
     }
+
+    /* The paths a slide's shapes move along (udoc:motion-paths), under those marks
+       and in the page's colors too: a line that a white one keeps clear of the
+       slide, in the selection's blue for the animations acted on. */
+    .udoc-ui-root .udoc-motion-paths {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1px;
+        height: 1px;
+        overflow: visible;
+        color: #5f5f5f;
+    }
+    .udoc-ui-root .udoc-motion-path--selected {
+        color: var(--udoc-canvas-selection);
+    }
+    .udoc-ui-root :is(.udoc-motion-path__line, .udoc-motion-path__halo, .udoc-motion-path__hit) {
+        fill: none;
+        stroke-linejoin: round;
+    }
+    .udoc-ui-root .udoc-motion-path__halo {
+        stroke: rgb(255 255 255 / 0.8);
+        stroke-width: 4px;
+    }
+    .udoc-ui-root .udoc-motion-path__line {
+        stroke: currentcolor;
+        stroke-width: 1.5px;
+        stroke-dasharray: 5 3;
+    }
+    .udoc-ui-root :is(.udoc-motion-path__start, .udoc-motion-path__arrow) {
+        fill: currentcolor;
+        stroke: #ffffff;
+        stroke-width: 1px;
+    }
+    .udoc-ui-root .udoc-motion-path__hit {
+        stroke: transparent;
+        stroke-width: 12px;
+        pointer-events: stroke;
+        cursor: pointer;
+    }
+    .udoc-ui-root :is(.udoc-motion-path__ghost, .udoc-motion-path__box) {
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 1px;
+        opacity: 0.6;
+    }
+    .udoc-ui-root .udoc-motion-path__handle {
+        pointer-events: auto;
+        touch-action: none;
+    }
+    .udoc-ui-root .udoc-motion-path__handle-hit {
+        fill: transparent;
+    }
+    .udoc-ui-root .udoc-motion-path__knob {
+        fill: #ffffff;
+        stroke: var(--udoc-canvas-selection);
+        stroke-width: 1.5px;
+    }
 `;

@@ -1,6 +1,7 @@
 // Edit mode's calls on the render worker: the requests its own handlers answer
 // (worker/handlers.ts), sent through the shell's client.
 import type {
+    AnimationCommand,
     StagedImage,
     FontFamily,
     FontFamilySummary,
@@ -24,6 +25,7 @@ import type {
     WorkerClient,
 } from "@docmentis/udoc-ui/internal";
 import type {
+    EditedAnimations,
     EditRequest,
     EquationReading,
     PreviewImage,
@@ -329,6 +331,12 @@ export class EditClient {
         selected: SlideShapes | null,
     ): Promise<ShownAnimations | null> {
         return this.#request({ type: "slideAnimations", index, visible: [...visible], selected });
+    }
+
+    /** Run `commands` on the animations of the slide `slide`, in turn, all in one
+     *  undo step, and resolve with what each did and the document's layout. */
+    editAnimations(slide: string, commands: readonly AnimationCommand[]): Promise<EditedAnimations> {
+        return this.#request({ type: "editAnimations", slide, commands: [...commands] }, { changesDocument: true });
     }
 
     /**

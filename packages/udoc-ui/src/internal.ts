@@ -143,12 +143,22 @@ export { createI18n, MESSAGE_PACKS } from "./app/i18n/index.js";
 export type { I18n, Message } from "./app/i18n/index.js";
 export * from "./app/icons.js";
 // The transitions and the animations by the names an agent's tools call them,
-// which the editor's Animation tab words.
+// which the editor's Animation tab words, and a motion path changed as they change it.
 export {
     animationName,
     animationOptionName,
     clickNumbers,
+    comesHome,
+    pathBounds,
+    pathCloses,
+    pathEnd,
+    pathHandles,
+    pathHeading,
+    pathStart,
+    reversedPath,
+    stretchedPath,
     TRANSITION_SECTIONS,
     transitionOf,
+    turnedPath,
 } from "@docmentis/udoc-tools/internal";
-export type { SlideTransitionEffect } from "@docmentis/udoc-tools/internal";
+export type { PathHandle, SlideTransitionEffect } from "@docmentis/udoc-tools/internal";

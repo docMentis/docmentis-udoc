@@ -92,8 +92,9 @@ import type { Paragraph } from "./paragraph.js";
 import { editTabs } from "./tabs.js";
 import { createEditTools } from "./tools.js";
 import type { EditTools } from "./tools.js";
-import { animationCommands, animationPanel } from "./animation.js";
+import { animationCommands, animationPanel, setMotionPath } from "./animation.js";
 import { mountAnimationMarks } from "./animation-marks.js";
+import { mountMotionPaths } from "./motion-paths.js";
 import { mountSlideAnimations } from "./slide-animations.js";
 import type { SlideAnimations } from "./slide-animations.js";
 import { transitionCommands } from "./transition.js";
@@ -829,6 +830,10 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             bindingPlacePopover = createBindingPlacePopover(i18n);
             bindingPlacePopover.mount(mounted.root);
             slideAnimations = mountSlideAnimations(mounted);
+            // The paths first, for the marks to lie over them.
+            const unmountMotionPaths = mountMotionPaths(mounted, i18n, slideAnimations, (ids, path) =>
+                setMotionPath(mounted, ids, path),
+            );
             const unmountAnimationMarks = mountAnimationMarks(mounted, i18n, slideAnimations);
             slideBindings = mountSlideBindings(mounted, i18n);
             bindingPlaces = mountBindingPlaces(mounted, i18n, openBindingPlace, {
@@ -837,6 +842,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             });
             return () => {
                 unmountAnimationMarks();
+                unmountMotionPaths();
                 slideAnimations?.destroy();
                 slideAnimations = null;
                 slideBindings?.destroy();

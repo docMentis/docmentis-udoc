@@ -15,14 +15,17 @@ import type {
     StagedImage,
     PaintColor,
     PaintFill,
+    Point,
     PreviewImage as EnginePreviewImage,
     Rect,
     ResolvedGridFill,
     ShapeNode,
     Transition,
+    UDocOutcome,
     WasmSession,
 } from "@docmentis/udoc-wasm";
 import type {
+    EditedAnimations,
     EditRequest,
     EquationReading,
     PreviewImage,
@@ -67,9 +70,9 @@ function slideShapes(session: WasmSession, slide: string) {
     return { names, outermost };
 }
 
-/** The top-left corner of the box around shape `id` as the deck's slide at
- *  `index` lays it out, turned or not. */
-function shapeCorner(session: WasmSession, index: number, id: string): { x: number; y: number } | null {
+/** The corners of the box of shape `id` as the deck's slide at `index` lays it out,
+ *  round from its own top left. */
+function shapeOutline(session: WasmSession, index: number, id: string): Point[] | null {
     try {
         const placed = session.presentation.layout.plane(0).page(index).nodePlacement(id);
         if (!placed) return null;
@@ -80,10 +83,10 @@ function shapeCorner(session: WasmSession, index: number, id: string): { x: numb
             [x1, y1],
             [x0, y1],
         ] as const;
-        return {
-            x: Math.min(...corners.map(([x, y]) => t.scaleX * x + t.skewX * y + t.translateX)),
-            y: Math.min(...corners.map(([x, y]) => t.skewY * x + t.scaleY * y + t.translateY)),
-        };
+        return corners.map(([x, y]) => ({
+            x: t.scaleX * x + t.skewX * y + t.translateX,
+            y: t.skewY * x + t.scaleY * y + t.translateY,
+        }));
     } catch {
         return null;
     }
@@ -304,10 +307,10 @@ export const EDIT_HANDLERS: EditHandlers = {
                 const presets = animationPresets;
                 const named = (are: (preset: AnimationPresetInfo) => boolean) =>
                     presets.filter(are).map((preset) => `${preset.class}.${preset.key}`);
-                const corners: ShownAnimations["corners"] = {};
+                const outlines: ShownAnimations["outlines"] = {};
                 for (const shape of new Set(list.flatMap(({ target }) => target?.shape ?? []))) {
-                    const corner = shapeCorner(session, at, shape);
-                    if (corner) corners[shape] = corner;
+                    const outline = shapeOutline(session, at, shape);
+                    if (outline) outlines[shape] = outline;
                 }
                 const colors: ShownAnimations["colors"] = {};
                 for (const { id, color } of list) {
@@ -322,7 +325,7 @@ export const EDIT_HANDLERS: EditHandlers = {
                     selected: shown,
                     unplayable: named(({ part }) => !parts.includes(part)),
                     recoloring: named(({ part }) => part === "fill" || part === "line"),
-                    corners,
+                    outlines,
                     colors,
                     triggers: Object.fromEntries([...triggers].map((shape) => [shape, shapes?.names.get(shape) ?? ""])),
                     shapes: [...(shapes?.outermost ?? [])]
@@ -332,6 +335,28 @@ export const EDIT_HANDLERS: EditHandlers = {
             } catch {
                 return null;
             }
+        },
+    },
+    editAnimations: {
+        handle({ slide, commands }, worker): EditedAnimations {
+            const { session } = worker;
+            if (!session) throw new Error("engine worker: editAnimations before open");
+            const outcomes: UDocOutcome[] = [];
+            let refused: unknown = null;
+            session.beginUndoGroup();
+            try {
+                for (const command of commands) {
+                    const outcome = session.execute({ presentation: { editAnimation: { slide, command } } });
+                    if (outcome) outcomes.push(outcome);
+                }
+            } catch (error) {
+                refused = error;
+            } finally {
+                session.endUndoGroup();
+            }
+            const layout = worker.committed(session);
+            if (refused !== null) throw refused;
+            return { outcomes, layout };
         },
     },
     cellFill: {

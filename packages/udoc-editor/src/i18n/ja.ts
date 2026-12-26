@@ -912,6 +912,7 @@ export const ja: EditMessages = {
     "animationOptions.allAtOnce": "すべて同時",
     "animationOptions.byParagraph": "段落別",
     "animationOptions.color": "色",
+    "animationOptions.reversePath": "軌跡の反転",
     "animationOptions.repeat": "繰り返し",
     "animationRepeat.once": "(なし)",
     "animationRepeat.times": "{times}",

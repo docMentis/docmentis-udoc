@@ -53,7 +53,8 @@ transition and its settings go in a menu.
   else on those of the shapes selected (`actedAnimations`). Animations that differ leave
   a field empty, as the font size field does, and Start says its own name.
 - **Effect Options** lists the color, where each of those acted on brings one, then the
-  ways the preset comes, where they share one, then how a text plays it, then Repeat. Spin and Grow/Shrink have two things to choose,
+  ways the preset comes, where they share one, then Reverse Path for a motion path, then
+  how a text plays it, then Repeat. Spin and Grow/Shrink have two things to choose,
   and a pick of one keeps the other.
 - **Color** shows the one they bring under its icon, the engine's hex for it on this
   slide (`ShownAnimations.colors`), and opens the palette Fill and Line have, with the
@@ -100,7 +101,8 @@ slide shown while the tab or the pane is open, and kept in edit mode's state.
 
 While either is open, each animated shape carries the numbers of its clicks at its
 top-left corner, a bolt for those on a trigger, in an overlay
-(`udoc:animation-marks`). Pressing one picks its animations.
+(`udoc:animation-marks`). Pressing one picks its animations. The paths they move along
+are drawn too ([UI Motion Paths](ui-motion-paths.md)).
 
 **The seam.** The right panel's tabs are the shell's own, and the viewer has no use for
 this one. So an extension of the shell offers its own with `rightPanels(docType, mode)`:
@@ -147,6 +149,6 @@ for a few that name two things alike or say something else, as French's Fall Ove
 3. By paragraph and triggers, in Effect Options, Start and the pane. Built.
 4. Animation, which switches what is played. Built.
 
-Next: changing and drawing motion paths ([UI Motion Paths](ui-motion-paths.md)).
+Next: drawing motion paths ([UI Motion Paths](ui-motion-paths.md)).
 
 Later: folding a text's paragraphs into one row of the pane.
