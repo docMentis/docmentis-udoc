@@ -118,6 +118,14 @@ listed once, by package. Its major and minor version are those of the
   its line before it goes on to the next, and a word with no room after a tab
   takes the tab along, as in Office. Where the text was too long for the room
   left, all of it went to the next line.
+- A line in a Word or PowerPoint file ends after a hyphen or a dash before a
+  digit too, as in Office, in "COVID-19", "2025-03-28" or "10–20". The whole of
+  it went to the next line.
+- Text after a decimal tab in a Word or PowerPoint file lines up on its decimal
+  point, or right after its number, as in Office. It ended at the tab stop, so a
+  column of numbers with different decimals stood uneven.
+- Numbers in the cells of a Word document's table line up on the cell's decimal
+  tab stop with no tab typed, as in Word. They stood at the cell's edge.
 - A tab stop past a paragraph's right indent in a Word document is kept, as in
   Word, so a table of contents lines its page numbers up beyond its entries.
 - A paragraph's borders and shading in a Word document stand clear of its text on
