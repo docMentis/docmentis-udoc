@@ -12,7 +12,7 @@ import {
 import type { DropdownButton } from "@docmentis/udoc-ui/internal";
 import type { PaintLineEndSize, PaintLineEndType, PaintPresetDash } from "@docmentis/udoc-wasm";
 import type { I18n, MessageKey } from "../i18n/index.js";
-import { linePicture } from "../line-picture.js";
+import { joinOf, linePicture } from "../line-picture.js";
 import type { LineLook } from "../line-picture.js";
 import { columns, numberField, numberIn, row, unitLabel } from "./dialog-rows.js";
 
@@ -226,7 +226,7 @@ export function createLineRows(i18n: I18n, onChange: () => void) {
         show(dashes, dashPicture(look.dash), dashesLabel, preset ? i18n.t(preset.label) : null);
         compound.select(look.compound ?? "single");
         cap.select(look.cap ?? "flat");
-        join.select(typeof look.join === "string" ? look.join : "miter");
+        join.select(joinOf(look));
         start.draw();
         end.draw();
     }

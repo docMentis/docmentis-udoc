@@ -14,6 +14,11 @@ import type {
 /** How a line draws, its paint aside. */
 export type LineLook = Pick<PaintLine, "width" | "cap" | "compound" | "dash" | "join" | "headEnd" | "tailEnd">;
 
+/** How a line of `look` turns its corners. One that doesn't say rounds them. */
+export function joinOf({ join }: Partial<LineLook>): "miter" | "round" | "bevel" {
+    return typeof join === "object" && join ? "miter" : (join ?? "round");
+}
+
 /** Each preset's dashes and gaps, in widths of the line. */
 const DASHES: Record<PaintPresetDash, readonly number[]> = {
     solid: [],
@@ -145,11 +150,11 @@ function headOf(end: PaintLineEnd | null | undefined, pen: number, way: 1 | -1) 
  */
 export function linePicture(look: Partial<LineLook>, width: number, height: number, closed = false): string {
     const pen = look.width ?? 0.75;
-    const { cap, join } = look;
+    const { cap } = look;
     const dashes = dashesOf(look).map((ratio) => ratio * pen);
     const stroke =
         `fill="none" stroke="currentColor" stroke-linecap="${!cap || cap === "flat" ? "butt" : cap}" ` +
-        `stroke-linejoin="${join === "round" || join === "bevel" ? join : "miter"}"` +
+        `stroke-linejoin="${joinOf(look)}"` +
         (dashes.length ? ` stroke-dasharray="${dashes.join(" ")}"` : "");
     const [start, end] = closed ? [null, null] : [headOf(look.headEnd, pen, -1), headOf(look.tailEnd, pen, 1)];
     const past = cap && cap !== "flat" ? pen / 2 : 0;

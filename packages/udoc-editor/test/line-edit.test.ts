@@ -16,7 +16,7 @@ import {
     lineDashOfDrawing,
     lineDashOfPortable,
 } from "../src/line-edit.ts";
-import { linePicture } from "../src/line-picture.ts";
+import { joinOf, linePicture } from "../src/line-picture.ts";
 
 const accent: PaintFill = { solid: { base: { scheme: "accent1" }, transforms: [{ shade: 0.15 }] } };
 const fallback = {
@@ -88,6 +88,13 @@ test("a line's picture stops its bands at the arrowhead they meet", () => {
         ["93", "93"],
     );
     assert.match(picture, /fill="currentColor" d="M99 10L93 7L93 13Z"/);
+});
+
+test("a line that names no join turns round corners", () => {
+    assert.equal(joinOf({}), "round");
+    assert.equal(joinOf({ join: null }), "round");
+    assert.equal(joinOf({ join: "bevel" }), "bevel");
+    assert.equal(joinOf({ join: { miter: { limit: 8 } } }), "miter");
 });
 
 test("a closed line's picture has no arrowheads", () => {
