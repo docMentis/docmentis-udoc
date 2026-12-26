@@ -138,6 +138,14 @@ listed once, by package. Its major and minor version are those of the
 - A Word document opens where a merged table cell with text beside a picture
   moves to the next page for a footnote. Opening it, or editing above such a
   table, added pages without end.
+- A picture in a Word document's table cell that doesn't fit at the foot of a
+  page goes on to the next with its text, as in Word. The text of a cell merged
+  down went on alone, and the picture stayed behind, running off the page.
+- A word with no room beside a picture in a Word document goes below the picture,
+  as in Word. It was split into letters down the side of it.
+- An indented paragraph beside a picture in a Word document starts where Word
+  starts it, and a list's text at the same tab stop. The indent was added on to
+  the picture's edge.
 
 ### udoc-viewer and udoc-editor
 
