@@ -55,6 +55,9 @@ listed once, by package. Its major and minor version are those of the
   after it once the app is idle, as an open does. Every page the edit moved was
   laid out before the first one showed, over a second for a paste into a table of
   two hundred pages.
+- The first edit to a long Word document takes half the time: 0.3 seconds in a
+  table of a hundred pages. The document's text was put in its edit log twice
+  over.
 - Growing or shrinking the font, indenting, bold and the other toggles, and
   dragging a margin on the ruler take in the whole selection of a Word document
   still being laid out. They passed over the text on pages not laid out yet, or
