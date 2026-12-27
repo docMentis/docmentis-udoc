@@ -50,7 +50,8 @@ listed once, by package. Its major and minor version are those of the
   in a hundred pages.
 - Setting the font size of a long table or a long text, and undoing it, is
   several times faster in every document. Each cell was looked for from the
-  table's top, and each stretch of text from the first.
+  table's top, and each stretch of text from the first, and each row of a Word
+  document's table was prepared for every page after its own.
 - An edit to a Word document shows the page in view first and lays out the pages
   after it once the app is idle, as an open does. Every page the edit moved was
   laid out before the first one showed, over a second for a paste into a table of
