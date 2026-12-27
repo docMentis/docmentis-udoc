@@ -14,7 +14,7 @@ import type {
     WidgetAnnotation,
     WordprocessingHit,
 } from "@docmentis/udoc-wasm";
-import { boxOnPage, cssPxPerPt } from "../../geometry.js";
+import { allowsTextEdit, boxOnPage, cssPxPerPt } from "../../geometry.js";
 import type {
     HeaderBands,
     PageView,
@@ -985,15 +985,25 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     // A move is presence, answered by the selection report it marks
     // `localChanged`, which is where the follow waits for it — counted, as a
     // held key sends moves faster than their reports come back; an edit's
-    // report lands before the edit settles, so the follow runs then.
+    // report lands before the edit settles, so the follow runs then. An edit
+    // lays out a word document's pages in view alone, so a caret scrolled away
+    // from is followed before it too, while its page is laid out.
     let unansweredMoves = 0;
     let localGeometry: SelectionGeometry | null = null;
-    const followEdit = (edit: Promise<void> | void): void => {
-        if (edit) void edit.then(() => followCaret(localGeometry));
+    // Whether the caret, or a range's live end, stands on a page of a word
+    // document not laid out yet: in text, and with no box.
+    let caretUnplaced = false;
+    // Where the view was when a key left the caret unplaced: the follow waits
+    // for its page to be laid out, unless the view has moved by then.
+    let followFrom: { x: number; y: number } | null = null;
+    const followEdit = (edit: () => Promise<void> | void): void => {
+        if (localGeometry?.caret) followCaret(localGeometry);
+        const edited = edit();
+        if (edited) void edited.then(() => followCaret(localGeometry));
     };
     const textInput = createHiddenTextInput(i18n, {
-        insertText: (text) => followEdit(hooks.insertText?.(text)),
-        deleteText: (forward) => followEdit(hooks.deleteText?.(forward)),
+        insertText: (text) => followEdit(() => hooks.insertText?.(text)),
+        deleteText: (forward) => followEdit(() => hooks.deleteText?.(forward)),
         moveCaret: (movement, extend) => {
             unansweredMoves++;
             client.moveTextCaret(movement, extend);
@@ -1041,13 +1051,16 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     /**
      * Bring the local caret into view after a key moved it or typed at it —
      * or, for a range Shift extended, its live end — the least scroll that
-     * shows it, and none while it shows. A workbook's is left where it is: its
-     * grid follows its active cell.
+     * shows it, and none while it shows. One on a page not laid out yet is
+     * followed once it is. A workbook's is left where it is: its grid follows
+     * its active cell.
      */
     function followCaret(geometry: SelectionGeometry | null): void {
         const st = store?.getState();
+        if (!st || st.docType === "spreadsheet") return;
+        followFrom = caretUnplaced ? { x: st.scrollX, y: st.scrollY } : null;
         const live = geometry?.caret ?? geometry?.focus;
-        if (!st || st.docType === "spreadsheet" || !live) return;
+        if (!live) return;
         // A caret shown on the frame last painted asks nothing of the worker.
         const shown = geometry?.caret ? selection.caretViewportRect() : null;
         if (
@@ -1453,9 +1466,9 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     let tableAnchor: string | null = null;
     // Whether the selection carries an editable text caret / range at all —
     // ObjectText (inside an object box) OR flow text with no object (a word
-    // processor's body caret), here or in another viewer's text (a deck's
-    // notes pane). Drives the hidden text input, which a bare flow caret must
-    // claim too even though it has no object box.
+    // processor's body caret, its page laid out or not), here or in another
+    // viewer's text (a deck's notes pane). Drives the hidden text input, which
+    // a bare flow caret must claim too even though it has no object box.
     let editingText = false;
     // Whether the selection is annotations — a whole one, or a caret in a free
     // text's text. Annotations edit in view mode as in edit, so this opens the
@@ -2307,10 +2320,6 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             committingEdit = false;
             selection.setState(state, resetDrag);
             localGeometry = state.local;
-            if (unansweredMoves > 0 && state.localChanged) {
-                unansweredMoves--;
-                followCaret(state.local);
-            }
             // Tint the selected column / row headers on the guide band. A cell
             // selection repaints no engine pixels (no new frame), so the band
             // learns of the selection here rather than through the per-frame guide.
@@ -2321,17 +2330,34 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             // reads the same way; flow text has the caret / text with no box.
             const g = state.local;
             inObjectText = (g.objects.length > 0 || g.annotations.length > 0) && (g.text.length > 0 || g.caret != null);
+            // A word document takes text at a caret with no box, on a page not
+            // laid out yet: an edit goes by offsets, not by the layout.
+            const st = s.getState();
+            caretUnplaced =
+                st.docType === "wordprocessing" &&
+                g.caret == null &&
+                g.focus == null &&
+                allowsTextEdit(state.capabilities, "insertText");
             // A caret in text another viewer shows — a deck's notes, in their
             // pane — types here too: this field is the one keyboard sink.
             editingText =
+                caretUnplaced ||
                 g.caret != null ||
                 g.text.length > 0 ||
                 state.viewers.some(({ geometry }) => geometry.caret != null || geometry.text.length > 0);
             annotationSelected = g.annotations.length > 0;
             copyable = state.capabilities.copyable;
-            rowsSelected = s.getState().docType === "project" && g.focus != null;
+            rowsSelected = st.docType === "project" && g.focus != null;
             syncTextInput();
             textInput.setPosition(selection.caretViewportRect());
+            if (unansweredMoves > 0 && state.localChanged) {
+                unansweredMoves--;
+                followCaret(g);
+            } else if (followFrom && !caretUnplaced) {
+                const unmoved = st.scrollX === followFrom.x && st.scrollY === followFrom.y;
+                followFrom = null;
+                if (unmoved) followCaret(g);
+            }
         });
         cleanups.push(offSelection);
         // The peers' pointers, placed on their own: one moving re-projects no box.

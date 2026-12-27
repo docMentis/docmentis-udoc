@@ -400,6 +400,7 @@ export const ja: EditMessages = {
 
     // Busy hold
     "busy.loadingFont": "{font}を読み込み中…",
+    "busy.layingOut": "文書をレイアウト中…",
 
     // Context menu
     "contextMenu.cut": "切り取り",

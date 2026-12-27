@@ -400,6 +400,7 @@ export const ko: EditMessages = {
 
     // Busy hold
     "busy.loadingFont": "{font} 글꼴을 불러오는 중…",
+    "busy.layingOut": "문서 레이아웃을 구성하는 중…",
 
     // Context menu
     "contextMenu.cut": "잘라내기",

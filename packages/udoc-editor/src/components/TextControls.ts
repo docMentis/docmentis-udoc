@@ -310,7 +310,7 @@ export function textFormatControl(
     };
     sync(env.store.getState());
     btn.addEventListener("click", () => {
-        void tools.text.formatTextSelection(property, editState(env.store.getState()).selectionText[property] !== "on");
+        void tools.text.toggleTextFormat(property);
     });
     return { el: btn, sync };
 }
@@ -371,10 +371,8 @@ export function listControl(
     split.setActive(listed() !== "off");
     split.main.addEventListener("click", () => {
         // Lit means every touched paragraph is already in this kind of list, so
-        // the button's job is to take them out; mixed and off both put them in
-        // (the Office gesture, matching Bold).
-        const on = listed() === "on";
-        void tools.text.listSelection(on ? null : lastListStyle[list]);
+        // the button's job is to take them out; mixed and off both put them in.
+        void tools.text.toggleList(list, lastListStyle[list]);
     });
     return {
         el: split.el,

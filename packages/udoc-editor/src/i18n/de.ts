@@ -401,6 +401,7 @@ export const de: EditMessages = {
 
     // Busy hold
     "busy.loadingFont": "{font} wird geladen…",
+    "busy.layingOut": "Dokumentlayout wird erstellt…",
 
     // Context menu
     "contextMenu.cut": "Ausschneiden",

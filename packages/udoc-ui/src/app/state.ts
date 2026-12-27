@@ -778,15 +778,16 @@ export interface UIState {
      * pages are gone to by. Its total where the engine knows it (a PDF or a
      * presentation from the open, a flow document once a compose step reports
      * complete), so a page not composed yet can be gone to, and it composes
-     * when reached; else {@link UIState.firstUncomposedPage}. Editing can add or
+     * when reached; else {@link UIState.firstUncomposedPage}, or the count from
+     * before an edit until its pages are composed again. Editing can add or
      * remove pages; 0 when no document is open.
      */
     pageCount: number;
     /**
      * Whether {@link UIState.pageCount} is the document's total, which the
      * engine knows, rather than the pages composed so far: false for a flow
-     * document until a compose step reports it complete, and with no document
-     * open.
+     * document until a compose step reports it complete, again from an edit
+     * until one does, and with no document open.
      */
     pageCountKnown: boolean;
 
@@ -802,8 +803,9 @@ export interface UIState {
     /**
      * The open document's first page not composed — where the idle
      * compose-ahead pump goes on from. **Not constant**: it grows as the pump
-     * fills the document in, and editing can add or remove pages. Refreshed on
-     * load and on every re-layout; 0 when no document is open.
+     * fills the document in, and an edit that moves a flow document's pages
+     * takes it back to the ones in view. Refreshed on load and on every
+     * re-layout; 0 when no document is open.
      */
     firstUncomposedPage: number;
 

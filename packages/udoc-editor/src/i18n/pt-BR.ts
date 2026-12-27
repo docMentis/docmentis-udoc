@@ -401,6 +401,7 @@ export const ptBR: EditMessages = {
 
     // Busy hold
     "busy.loadingFont": "Carregando {font}…",
+    "busy.layingOut": "Organizando o layout do documento…",
 
     // Context menu
     "contextMenu.cut": "Recortar",

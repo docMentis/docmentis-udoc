@@ -51,6 +51,15 @@ listed once, by package. Its major and minor version are those of the
 - Setting the font size of a long table or a long text, and undoing it, is
   several times faster in every document. Each cell was looked for from the
   table's top, and each stretch of text from the first.
+- An edit to a Word document shows the page in view first and lays out the pages
+  after it once the app is idle, as an open does. Every page the edit moved was
+  laid out before the first one showed, over a second for a paste into a table of
+  two hundred pages.
+- Growing or shrinking the font, indenting, bold and the other toggles, and
+  dragging a margin on the ruler take in the whole selection of a Word document
+  still being laid out. They passed over the text on pages not laid out yet, or
+  went by the ones that were. The Up, Down, Home and End keys do the same there,
+  where they did nothing.
 - A Word document's sections number their pages as in Word, each in its own
   format (i, ii, iii or A, B, C) and from its own start, and a save keeps the
   setting. Every page showed its place in the document, and a file saved after

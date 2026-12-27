@@ -401,6 +401,7 @@ export const fr: EditMessages = {
 
     // Busy hold
     "busy.loadingFont": "Chargement de la police {font}…",
+    "busy.layingOut": "Mise en page du document…",
 
     // Context menu
     "contextMenu.cut": "Couper",

@@ -400,6 +400,7 @@ export const ru: EditMessages = {
 
     // Busy hold
     "busy.loadingFont": "Загрузка шрифта {font}…",
+    "busy.layingOut": "Компоновка документа…",
 
     // Context menu
     "contextMenu.cut": "Вырезать",

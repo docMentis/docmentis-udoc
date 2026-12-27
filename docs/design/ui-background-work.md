@@ -45,6 +45,19 @@ than 1,000 rows from the view: a long sheet holds what is around its view, not
 every row a reader has passed. A font re-shape drops a sheet's composed rows,
 so compose-ahead starts over after one.
 
+An edit in a word document lays out the pages in view before it answers. The
+rest are pages not composed until compose-ahead gets to them, so it starts from
+the ones laid out and the page count is unknown again. Until it has the total,
+the shell shows the count from before the edit rather than drop to the pages in
+view and climb back. A thumbnail of a page compose-ahead hasn't reached waits for
+it, since the render would compose every page up to that one in one slice.
+
+A caret on a page past those has no box until compose-ahead lays the page out,
+as Ctrl+End right after an edit leaves it. Keys type there all the same, and the
+view goes to the caret once it has its box, unless it was scrolled meanwhile. A
+caret whose page is laid out but scrolled out of view is gone to before the
+edit, which then lays out the pages around it.
+
 A task hands out its slice only as the slice runs. Nothing is queued ahead of
 time, so nothing goes stale and no generation counter is needed: an open, a
 close or a cancel resets the task's state, and its next slice starts from there.

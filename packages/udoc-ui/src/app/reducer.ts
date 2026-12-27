@@ -364,9 +364,11 @@ function reduce(state: UIState, action: Action, tabsOf: TabSource, modeFor: Mode
             // Same document, new layout: refresh page count + content size and
             // re-clamp scroll against the new extent. Viewport and document
             // generation are untouched — this is not a new document.
+            // While an edit's pages are laid out again the document counts what
+            // it did, rather than drop to the pages in view and climb back.
             const relaid = {
                 ...state,
-                pageCount: action.pageCount ?? action.firstUncomposedPage,
+                pageCount: action.pageCount ?? Math.max(state.pageCount, action.firstUncomposedPage),
                 pageCountKnown: action.pageCount !== null,
                 firstUncomposedPage: action.firstUncomposedPage,
                 scrollSize: action.scrollSize,

@@ -400,6 +400,7 @@ export const zhTW: EditMessages = {
 
     // Busy hold
     "busy.loadingFont": "正在載入 {font}…",
+    "busy.layingOut": "正在排版文件…",
 
     // Context menu
     "contextMenu.cut": "剪下",

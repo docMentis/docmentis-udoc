@@ -3709,9 +3709,9 @@ export function mountUIShell(
     // Take up `layout`, the layout a read that lays pages out — a search, a
     // docx comment's page — answers with, where it differs from the store's.
     function takeLayout(layout: DocumentLayout): void {
-        const { pageCount, firstUncomposedPage, scrollSize } = store.getState();
+        const { pageCount, pageCountKnown, firstUncomposedPage, scrollSize } = store.getState();
         if (
-            (layout.pageCount ?? layout.firstUncomposedPage) !== pageCount ||
+            layout.pageCount !== (pageCountKnown ? pageCount : undefined) ||
             layout.firstUncomposedPage !== firstUncomposedPage ||
             layout.scrollSize.width !== scrollSize.width ||
             layout.scrollSize.height !== scrollSize.height
@@ -4611,9 +4611,10 @@ export function mountUIShell(
      * `method` asks for it.
      */
     async function composeThrough(method: string, page: number): Promise<void> {
+        const { pageCountKnown, firstUncomposedPage } = store.getState();
         let { pageCount } = store.getState();
         // Elsewhere a page is known only once composed: compose through it first.
-        if (Number.isInteger(page) && page >= pageCount) {
+        if (Number.isInteger(page) && !pageCountKnown && page >= firstUncomposedPage) {
             const layout = await client.updateLayout(page);
             store.dispatch({
                 type: "DOC_RELAYOUT",

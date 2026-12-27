@@ -400,6 +400,7 @@ export const ar: EditMessages = {
 
     // Busy hold
     "busy.loadingFont": "جارٍ تحميل {font}…",
+    "busy.layingOut": "جارٍ تخطيط المستند…",
 
     // Context menu
     "contextMenu.cut": "قص",

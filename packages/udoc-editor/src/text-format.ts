@@ -332,8 +332,12 @@ export const LINE_SPACING_MENU: readonly MenuItem<MessageKey>[] = [
     },
 ];
 
+/** A page limit past any page: laying out through it lays out the document. */
+const WHOLE_DOCUMENT = 2 ** 32 - 1;
+
 /** The text edits of the selection, on the shell `host` lends; `i18n` names
- *  the busy hold a font download waits under. */
+ *  the busy hold a font download, or the laying out of a long document, waits
+ *  under. */
 export function createTextEdits(host: UIShellHost, i18n: I18n) {
     const { store, client, commit, hold } = host;
 
@@ -373,8 +377,29 @@ export function createTextEdits(host: UIShellHost, i18n: I18n) {
         );
     }
 
-    /** Toggle a character style (bold / italic / underline / strikethrough): set
-     *  the explicit value, so turning a style *off* overrides an inherited one. */
+    /**
+     * Have the formatting shown be the whole selection's, which is what a toggle
+     * turns off or on by. A word document's selection can run on into pages not
+     * laid out yet, after an edit or as the document opens, and the formatting
+     * shown leaves out what is on them. They are laid out first, the UI held
+     * meanwhile as for a font ({@link fontFamilySelection}). Returns whether to
+     * go ahead: not where the user cancelled the wait.
+     */
+    async function selectionLaidOut(): Promise<boolean> {
+        const { docType, pageCountKnown } = store.getState();
+        if (docType !== "wordprocessing" || pageCountKnown) return true;
+        return hold(i18n.t("busy.layingOut"), client.updateLayout(WHOLE_DOCUMENT));
+    }
+
+    /** Turn a character style on, or off where all the selected text has it. */
+    async function toggleTextFormat(property: TextFormatProperty): Promise<void> {
+        if (!(await selectionLaidOut())) return;
+        await formatTextSelection(property, editState(store.getState()).selectionText[property] !== "on");
+    }
+
+    /** Set a character style (bold / italic / underline / strikethrough) on or
+     *  off: the explicit value, so turning a style *off* overrides an inherited
+     *  one. */
     function formatTextSelection(property: TextFormatProperty, on: boolean): Promise<void> {
         if (sheetDocType()) return patchCellFont(cellFontProperty(property, on));
         return patchCharacterProperties([textFormatProperty(property, on, store.getState().docType)]);
@@ -462,13 +487,22 @@ export function createTextEdits(host: UIShellHost, i18n: I18n) {
     /** Flip the space above / below the touched paragraphs. Off writes an explicit
      *  zero rather than clearing the key: the gap the switch is turning off is
      *  usually the paragraph *style's*, which only a specified zero overrides. */
-    function toggleParagraphSpace(edge: ParagraphSpaceEdge): Promise<void> {
+    async function toggleParagraphSpace(edge: ParagraphSpaceEdge): Promise<void> {
+        if (!(await selectionLaidOut())) return;
         const format = editState(store.getState()).selectionText;
         const current = edge === "before" ? format.spaceBefore : format.spaceAfter;
         const points = (current ?? 0) > 0 ? 0 : PARAGRAPH_SPACE_POINTS;
-        return patchParagraphProperties([
+        await patchParagraphProperties([
             edge === "before" ? { spacingBefore: { points } } : { spacingAfter: { points } },
         ]);
+    }
+
+    /** Put the touched paragraphs into `style`'s list, or take them out where all
+     *  of them are in a list of its kind — the Office gesture, matching Bold. */
+    async function toggleList(list: ListKind, style: ListStyle): Promise<void> {
+        if (!(await selectionLaidOut())) return;
+        const on = editState(store.getState()).selectionText[list] === "on";
+        await listSelection(on ? null : style);
     }
 
     /** Put the touched paragraphs into `style`'s list, or take them out when it is
@@ -505,7 +539,8 @@ export function createTextEdits(host: UIShellHost, i18n: I18n) {
 
     return {
         patchCharacterProperties,
-        formatTextSelection,
+        selectionLaidOut,
+        toggleTextFormat,
         fontFamilySelection,
         fontSizeSelection,
         stepFontSizeSelection,
@@ -513,6 +548,7 @@ export function createTextEdits(host: UIShellHost, i18n: I18n) {
         patchParagraphProperties,
         indentSelection,
         toggleParagraphSpace,
+        toggleList,
         listSelection,
         applyParagraphStyle,
         textHighlightSelection,

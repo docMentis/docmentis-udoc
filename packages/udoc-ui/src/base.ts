@@ -2524,8 +2524,9 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * How many pages the open document has in the view that shows it: its total
      * where the engine knows it up front (a PDF, a presentation), else the
      * pages composed so far — not the document's total until composing
-     * finishes, so it grows as pages compose ahead. `0` with no document open,
-     * or for a doc type without pages. A Word document's Pageless view, a
+     * finishes, so it grows as pages compose ahead. After an edit it stays what
+     * it was until the pages the edit moved compose again. `0` with no document
+     * open, or for a doc type without pages. A Word document's Pageless view, a
      * worksheet's grid and a schedule's table are each one page, however many
      * they print on.
      */

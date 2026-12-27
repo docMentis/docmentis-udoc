@@ -400,6 +400,7 @@ export const zhCN: EditMessages = {
 
     // Busy hold
     "busy.loadingFont": "正在加载字体 {font}…",
+    "busy.layingOut": "正在排版文档…",
 
     // Context menu
     "contextMenu.cut": "剪切",

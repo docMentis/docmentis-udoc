@@ -227,7 +227,9 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             void deleteTable(host);
             break;
         case "toggleTableLook":
-            void toggleTableLook(host, action.flag);
+            void text.selectionLaidOut().then((proceed) => {
+                if (proceed) void toggleTableLook(host, action.flag);
+            });
             break;
         case "cellAlignAcross":
             void alignCellsAcross(host, action.across);

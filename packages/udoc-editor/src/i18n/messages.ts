@@ -775,6 +775,8 @@ export interface Messages extends UIMessages {
     // Busy hold
     /** Loading {font}… */
     "busy.loadingFont": string;
+    /** Laying out the document… */
+    "busy.layingOut": string;
 
     // Context menu
     /** Cut */

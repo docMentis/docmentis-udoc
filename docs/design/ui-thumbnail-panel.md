@@ -51,7 +51,7 @@ Priority control is therefore a **yield gate**, not a queue sort:
   [UI Background Work](ui-background-work.md)): one runs only when no request
   is waiting, no frame is pending, and the reader has been quiet for 300 ms. A
   moving camera, a hover or a keystroke always goes first. Thumbnails go ahead of
-  compose-ahead, the sheet walk and formula binding, and behind font installs.
+  compose-ahead and the tasks after it, and behind font installs.
 - The pending thumbnail queue lives in the worker, one render at a time, ordered
   by distance to the **visible window** (the `thumbnailFocus`/boost
   equivalent), so what the user is looking at fills first. `WorkerClient` queues,
@@ -81,7 +81,9 @@ incremental model:
   are sized from the _composed prefix_ (`state.pageCount`), not a known total,
   and grow in lockstep with the same `DOC_RELAYOUT`/compose-ahead signal that
   grows the main viewport's scrollbar. There is no final page count to allocate
-  against — space appears as pages compose.
+  against — space appears as pages compose. An edit that moves the pages keeps
+  the count there was until they are composed again, so the strip keeps its
+  items, and each re-renders once its page is laid out.
 - **Heights are estimated, then corrected.** A not-yet-measured item uses a
   placeholder aspect (a uniform-slide guess); its real ratio arrives lazily from
   the doc-type-agnostic `pageSize(index)` (the engine's `page_metrics`, so a

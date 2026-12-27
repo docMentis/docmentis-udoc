@@ -1077,23 +1077,37 @@ let thumbnailFocus = 0;
 
 const thumbnailTask: Task = {
     quietMs: BACKGROUND_QUIET_MS,
-    pending: () => thumbnails.size > 0,
+    pending: () => nextThumbnail() !== null,
     take: () => {
-        // Nearest the focus first — what the reader is looking at.
-        let index = -1;
-        let best = Infinity;
-        for (const page of thumbnails.keys()) {
-            const distance = Math.abs(page - thumbnailFocus);
-            if (distance < best) {
-                best = distance;
-                index = page;
-            }
-        }
+        const index = nextThumbnail()!;
         const { id, plane, scale } = thumbnails.get(index)!;
         thumbnails.delete(index);
         return () => renderQueuedThumbnail(id, plane, index, scale);
     },
 };
+
+/**
+ * The page whose queued render runs next — the one nearest the focus, what the
+ * reader is looking at — or `null` with none ready. A page of a flow document
+ * that compose-ahead has yet to reach waits for it: its render would compose
+ * every page up to it in one step.
+ */
+function nextThumbnail(): number | null {
+    if (thumbnails.size === 0) return null;
+    const composing = session !== null && composeAt !== null && session.pageCount(VIEWER) === undefined;
+    const shown = composing ? session!.currentPlane(VIEWER) : -1;
+    const composed = composing ? session!.firstUncomposedPage(VIEWER) : 0;
+    let next: number | null = null;
+    let best = Infinity;
+    for (const [page, { plane }] of thumbnails) {
+        const distance = Math.abs(page - thumbnailFocus);
+        if (distance < best && (plane !== shown || page < composed)) {
+            best = distance;
+            next = page;
+        }
+    }
+    return next;
+}
 
 /**
  * Where compose-ahead has reached, or `null` with nothing left for it to
@@ -1557,7 +1571,9 @@ function composeAhead(): void {
 }
 
 /** A paged plane's compose-ahead step: a few pages more, and the layout they grew posted. */
-function composePagesAhead(s: WasmSession, from: number): void {
+function composePagesAhead(s: WasmSession, at: number): void {
+    // Something that owed the document a layout since may have left fewer.
+    const from = Math.min(at, s.firstUncomposedPage(VIEWER));
     const layout = composeThrough(s, from, from + COMPOSE_BATCH - 1);
     // `complete` is the engine saying there is nothing left to compose. The
     // no-growth check is the safety net: a page that fails to compose is left
