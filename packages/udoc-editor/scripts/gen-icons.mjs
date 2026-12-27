@@ -113,6 +113,7 @@ const ICONS = {
     // Shape tab
     ICON_CHANGE_SHAPE: "shape_line",
     ICON_SHAPE_EFFECTS: "shadow",
+    ICON_FORMAT_PANEL: "tune",
 
     // A deck's Animation tab
     ICON_TRANSITION: "transition_slide",

@@ -169,6 +169,7 @@ export const ar: EditMessages = {
     "command.shapeFillColor": "تعبئة",
     "command.shapeStrokeColor": "خط",
     "command.shapeEffects": "التأثيرات",
+    "command.formatPanel": "جزء التنسيق",
     "command.objectFillColor": "تعبئة",
     "command.objectStrokeColor": "خط",
 

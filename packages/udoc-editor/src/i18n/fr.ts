@@ -170,6 +170,7 @@ export const fr: EditMessages = {
     "command.shapeFillColor": "Remplissage",
     "command.shapeStrokeColor": "Contour",
     "command.shapeEffects": "Effets",
+    "command.formatPanel": "Volet Format",
     "command.objectFillColor": "Remplissage",
     "command.objectStrokeColor": "Contour",
 

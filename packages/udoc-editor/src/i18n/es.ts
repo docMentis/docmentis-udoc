@@ -170,6 +170,7 @@ export const es: EditMessages = {
     "command.shapeFillColor": "Relleno",
     "command.shapeStrokeColor": "Línea",
     "command.shapeEffects": "Efectos",
+    "command.formatPanel": "Panel de formato",
     "command.objectFillColor": "Relleno",
     "command.objectStrokeColor": "Línea",
 

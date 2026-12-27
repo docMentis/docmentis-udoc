@@ -169,6 +169,7 @@ export const zhTW: EditMessages = {
     "command.shapeFillColor": "填滿",
     "command.shapeStrokeColor": "線條",
     "command.shapeEffects": "效果",
+    "command.formatPanel": "格式窗格",
     "command.objectFillColor": "填滿",
     "command.objectStrokeColor": "線條",
 

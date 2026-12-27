@@ -91,7 +91,7 @@ import type { Paragraph } from "./paragraph.js";
 import { editTabs } from "./tabs.js";
 import { createEditTools } from "./tools.js";
 import type { EditTools } from "./tools.js";
-import { formatPanel } from "./format.js";
+import { formatPanel, formatPanelCommand } from "./format.js";
 import { animationCommands, animationPanel, setMotionPath } from "./animation.js";
 import { mountAnimationMarks } from "./animation-marks.js";
 import { mountMotionPaths } from "./motion-paths.js";
@@ -721,6 +721,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
         ],
         commands: {
             ...formatCommands(mountedTools),
+            formatPanel: formatPanelCommand(() => tools?.format.openable() ?? false),
             ...arrangeCommands(() => tools?.arrange ?? null),
             ...tableCommands(mountedTools, () => tableProperties?.open()),
             ...cellCommands(mountedTools),

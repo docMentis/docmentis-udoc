@@ -169,6 +169,7 @@ export const ja: EditMessages = {
     "command.shapeFillColor": "塗りつぶし",
     "command.shapeStrokeColor": "枠線",
     "command.shapeEffects": "効果",
+    "command.formatPanel": "書式設定ウィンドウ",
     "command.objectFillColor": "塗りつぶし",
     "command.objectStrokeColor": "枠線",
 

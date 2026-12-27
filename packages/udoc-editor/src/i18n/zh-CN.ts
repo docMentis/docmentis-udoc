@@ -169,6 +169,7 @@ export const zhCN: EditMessages = {
     "command.shapeFillColor": "填充",
     "command.shapeStrokeColor": "线条",
     "command.shapeEffects": "效果",
+    "command.formatPanel": "格式窗格",
     "command.objectFillColor": "填充",
     "command.objectStrokeColor": "线条",
 

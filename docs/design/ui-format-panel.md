@@ -4,8 +4,9 @@ Edit mode's Format panel, a tab of the right panel ([the seam](ui-animation.md#t
 the Animation Pane has too): the fill, the line and the effects of what is selected.
 More Fill Options…, More Line Options… and More Effect Options…, at the foot of the
 toolbar's menus, open it at their section, and a deck's Background opens it on the slide.
-It took the place of a dialog for each. A page that hides the right panel gets none of
-them.
+**Format Panel**, a toggle at the end of the Shape tab, opens and closes it. It took the
+place of a dialog for each. A page that hides the right panel gets none of them, and
+finds the toggle and Background greyed.
 
 ## What it formats
 

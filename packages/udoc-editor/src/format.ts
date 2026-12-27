@@ -2,7 +2,7 @@
 // and Shading menus, and a deck's Background; and the Effects menu, the quick choices
 // of what the panel edits in full.
 
-import type { ExtensionPanel, MenuItem, UIState } from "@docmentis/udoc-ui/internal";
+import type { CommandDef, ExtensionPanel, MenuItem, UIState } from "@docmentis/udoc-ui/internal";
 import { allowsEdit, drawingProperties, panelOpenable } from "@docmentis/udoc-ui/internal";
 import { createFormatPanel } from "./components/FormatPanel.js";
 import type { FormatPanel, FormatSection } from "./components/FormatPanel.js";
@@ -11,6 +11,7 @@ import type { EditHost } from "./edit-client.js";
 import { EFFECT_PARTS, effectChoice, effectChoices, withEffect } from "./effects-edit.js";
 import type { EffectPart } from "./effects-edit.js";
 import type { I18n, MessageKey } from "./i18n/index.js";
+import { ICON_FORMAT_PANEL } from "./icons.js";
 import { editAction } from "./menu-action.js";
 import { themeIn } from "./paint.js";
 import type { PaintMemory } from "./paint.js";
@@ -62,6 +63,23 @@ export function createFormat(host: EditHost, i18n: I18n, memory: PaintMemory): F
 /** The Format panel, a tab of the right panel. */
 export function formatPanel(tools: () => EditTools): ExtensionPanel {
     return { id: "format", label: "format.title", create: () => tools().format.create() };
+}
+
+/** The Format Panel command, which opens and closes it, live whatever is selected, as
+ *  the panel is, where it is `openable`. */
+export function formatPanelCommand(openable: () => boolean): CommandDef<MessageKey> {
+    return {
+        id: "formatPanel",
+        label: "command.formatPanel",
+        icon: ICON_FORMAT_PANEL,
+        group: "formatPanel",
+        run: {
+            kind: "toggle",
+            pressed: (state) => state.activePanel === "format",
+            press: (store) => store.dispatch({ type: "TOGGLE_PANEL", panel: "format" }),
+        },
+        enabledWhen: openable,
+    };
 }
 
 /** Give the shapes selected the choice of `value` for `part` of their effects. */

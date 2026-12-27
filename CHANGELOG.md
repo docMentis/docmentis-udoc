@@ -216,8 +216,9 @@ listed once, by package. Its major and minor version are those of the
 - A Format panel beside the page sets the fill, line, shadow, glow, reflection and
   soft edges of the shapes selected, or takes them away, each change showing as
   it's made. More Fill Options…, More Line Options… and More Effect Options… open
-  it, and it follows the selection to the cells of a slide's table or a workbook,
-  or to the slide's background. A drag of a slider is one undo step.
+  it, as Format Panel at the end of the Shape tab does, and it follows the
+  selection to the cells of a slide's table or a workbook, or to the slide's
+  background. A drag of a slider is one undo step.
 - Several shapes are formatted together in it: what they differ in shows as mixed,
   and a change to one part, such as a color, keeps the rest of each.
 - A color has an opacity, and so has each of a gradient's stops, on a shape or a

@@ -170,6 +170,7 @@ export const ptBR: EditMessages = {
     "command.shapeFillColor": "Preenchimento",
     "command.shapeStrokeColor": "Contorno",
     "command.shapeEffects": "Efeitos",
+    "command.formatPanel": "Painel de Formatação",
     "command.objectFillColor": "Preenchimento",
     "command.objectStrokeColor": "Contorno",
 

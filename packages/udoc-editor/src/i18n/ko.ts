@@ -169,6 +169,7 @@ export const ko: EditMessages = {
     "command.shapeFillColor": "채우기",
     "command.shapeStrokeColor": "윤곽선",
     "command.shapeEffects": "효과",
+    "command.formatPanel": "서식 창",
     "command.objectFillColor": "채우기",
     "command.objectStrokeColor": "윤곽선",
 

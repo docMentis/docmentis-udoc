@@ -325,6 +325,8 @@ export interface Messages extends UIMessages {
     "command.shapeStrokeColor": string;
     /** Effects — a shape's shadow, glow, reflection and soft edges */
     "command.shapeEffects": string;
+    /** Format Panel — opens and closes it */
+    "command.formatPanel": string;
     /** Fill */
     "command.objectFillColor": string;
     /** Line */

@@ -169,6 +169,7 @@ export const ru: EditMessages = {
     "command.shapeFillColor": "Заливка",
     "command.shapeStrokeColor": "Контур",
     "command.shapeEffects": "Эффекты",
+    "command.formatPanel": "Область форматирования",
     "command.objectFillColor": "Заливка",
     "command.objectStrokeColor": "Контур",
 
