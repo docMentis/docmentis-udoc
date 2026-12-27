@@ -4,11 +4,12 @@
 // Everything that touches the session runs as a job, one at a time, and a job
 // that started runs to its end. Within that, a **request** — whatever the host
 // sends — runs before any background work, which comes from **tasks**, each a
-// source of one kind of it, in order of priority: the font pump's installs, the
-// thumbnail strip's renders, compose-ahead, the sheet walk, formula binding. A
-// task hands its work out a slice at a time, taken only when it runs, so no
-// slice is queued ahead of time: a task whose work changed (a new document, a cancelled
-// thumbnail) has nothing stale left to drop.
+// source of one kind of it, in order of priority: the font pump's installs, a
+// Word document's body going into its edit log, the thumbnail strip's renders,
+// compose-ahead, the sheet walk, formula binding. A task hands its work out a
+// slice at a time, taken only when it runs, so no slice is queued ahead of time:
+// a task whose work changed (a new document, a cancelled thumbnail) has nothing
+// stale left to drop.
 //
 // A slice runs one per turn of the event loop, and only once no request is
 // waiting, no frame is pending, and the reader has been quiet for as long as

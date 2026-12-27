@@ -17,9 +17,10 @@
  * scene), `rasterize` (CPU raster), and `composite` (un-premultiply + blit).
  *
  * The rest time one step of the worker's background work each, by its task: a
- * font install, a thumbnail render, a compose-ahead step, a sheet loaded by
- * the sheet walk and a batch of formulas bound. A step can't be interrupted, so its length is the longest a
- * reader who comes back during it waits.
+ * font install, some rows of a Word document's body written into its edit log, a
+ * thumbnail render, a compose-ahead step, a sheet loaded by the sheet walk and a
+ * batch of formulas bound. A step can't be interrupted, so its length is the
+ * longest a reader who comes back during it waits.
  */
 export type PerfEvent =
     | "open"
@@ -29,6 +30,7 @@ export type PerfEvent =
     | "rasterize"
     | "composite"
     | "fontInstall"
+    | "bodyMaterialization"
     | "thumbnail"
     | "composeAhead"
     | "sheetWalk"

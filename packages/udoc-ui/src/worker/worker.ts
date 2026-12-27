@@ -1023,16 +1023,16 @@ function emitHistory(bySelect = false): void {
 //
 // Two lanes (`lanes.ts`): a reader's requests run before background work, which
 // comes from the tasks below, in order of priority — the font pump's installs,
-// the thumbnail strip's renders, compose-ahead, the sheet walk and formula
-// binding — and waits, too, for a pending frame to paint and for the reader to
-// have been quiet a moment.
+// a Word document's body going into its edit log, the thumbnail strip's
+// renders, compose-ahead, the sheet walk and formula binding — and waits, too,
+// for a pending frame to paint and for the reader to have been quiet a moment.
 
 /**
  * How long the reader must have been quiet before any background work takes a
- * step — a font install, a thumbnail, compose-ahead, the sheet walk, formula
- * binding — in ms. Each of the reader's inputs can ask the worker something — a
- * hover hit-test, a pick, a keystroke's edit — and one that lands behind a step
- * waits out the whole step.
+ * step — a font install, the body's edit log, a thumbnail, compose-ahead, the
+ * sheet walk, formula binding — in ms. Each of the reader's inputs can ask the
+ * worker something — a hover hit-test, a pick, a keystroke's edit — and one that
+ * lands behind a step waits out the whole step.
  * Longer than the gap between keystrokes, so typing doesn't render thumbnails
  * that its next keystroke's edit throws away.
  */
@@ -1066,6 +1066,25 @@ const fontTask: Task = {
     quietMs: BACKGROUND_QUIET_MS,
     pending: () => fontInstalls.length > 0,
     take: () => fontInstalls.shift()!,
+};
+
+/**
+ * How many rows of a Word document's body each step writes into its edit log — a
+ * table's rows, or as much other text — a few ms of writing.
+ */
+const BODY_BATCH = 32;
+
+/**
+ * Whether the open Word document's body has rows left to write into its edit
+ * log, which its first edit waits for: only where the session may edit.
+ */
+let bodyLeft = false;
+
+const bodyTask: Task = {
+    quietMs: BACKGROUND_QUIET_MS,
+    // A caret says an edit is likely next. A document only read keeps no copy.
+    pending: () => bodyLeft && lastSelection !== null && lastSelection.geometry.caret !== null,
+    take: () => materializeBody,
 };
 
 /** The thumbnail strip's renders, queued and not yet run, by page: the plane
@@ -1162,6 +1181,7 @@ const lanes = createLanes(
     },
     [
         timed("fontInstall", fontTask),
+        timed("bodyMaterialization", bodyTask),
         timed("thumbnail", thumbnailTask),
         timed("composeAhead", composeTask),
         timed("sheetWalk", walkTask),
@@ -1455,7 +1475,10 @@ function opened(s: WasmSession): void {
     if (sheets > 0) loadedSheets.add(sheetIdOf(s, s.currentPlane(VIEWER) % sheets));
 }
 
-/** Start the background work `s`'s document leaves: composing ahead, and loading a workbook's other sheets. */
+/**
+ * Start the background work `s`'s document leaves: composing ahead, loading a
+ * workbook's other sheets, and getting a Word document ready for its first edit.
+ */
 function startBackground(s: WasmSession): void {
     // A document still waiting for its password has nothing to compose yet;
     // `authenticate` opens it again.
@@ -1465,16 +1488,18 @@ function startBackground(s: WasmSession): void {
         bindsFormulas = s.entitlements().features.includes("editing");
         bindLeft = bindsFormulas;
     }
+    bodyLeft = s.docType() === "wordprocessing" && s.entitlements().features.includes("editing");
     startComposeAhead(s);
 }
 
-/** Drop the open document's background work: compose-ahead, the sheet walk and formula binding. */
+/** Drop the open document's background work: compose-ahead, the sheet walk, formula binding and the body's edit log. */
 function stopBackground(): void {
     backgroundAfterPaint = false;
     composeAt = null;
     walkFrom = null;
     bindsFormulas = false;
     bindLeft = false;
+    bodyLeft = false;
     loadedSheets.clear();
 }
 
@@ -1683,6 +1708,18 @@ function bindFormulas(): void {
     bindLeft = false;
     if (!session) return;
     bindLeft = !session.spreadsheet.bindFormulas(BIND_BATCH);
+}
+
+/**
+ * The next step of writing the open Word document's body into its edit log, up
+ * to {@link BODY_BATCH} rows, until it is all there. An edit that comes first
+ * writes the rest.
+ */
+function materializeBody(): void {
+    // Off before the step, as compose-ahead's is.
+    bodyLeft = false;
+    if (!session) return;
+    bodyLeft = !session.wordprocessing.materializeBody(BODY_BATCH);
 }
 
 /** Load sheet `sheet` of the open workbook, and post its tab colour, its kind and the plane it opens on. */

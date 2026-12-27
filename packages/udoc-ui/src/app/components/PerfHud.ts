@@ -3,6 +3,7 @@ import type { PerfEvent, PerfSummary } from "../../performance/index.js";
 /** The background work the HUD times, each step by its task, and the label it shows. */
 const BACKGROUND: ReadonlyArray<readonly [PerfEvent, string]> = [
     ["fontInstall", "fonts"],
+    ["bodyMaterialization", "edit log"],
     ["thumbnail", "thumbnails"],
     ["composeAhead", "compose"],
     ["sheetWalk", "sheets"],
