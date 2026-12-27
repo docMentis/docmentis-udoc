@@ -105,7 +105,7 @@ top-left corner, a bolt for those on a trigger, in an overlay
 are drawn too ([UI Motion Paths](ui-motion-paths.md)).
 
 **The seam.** The right panel's tabs are the shell's own, and the viewer has no use for
-this one. So an extension of the shell offers its own with `rightPanels(docType, mode)`:
+this one, or for the [Format panel](ui-format-panel.md). So an extension of the shell offers its own with `rightPanels(docType, mode)`:
 each an id, a label and `create()`, which builds what it shows, with its `sync` and
 `destroy`. The shell shows, sizes and closes it as it does its own, closing it in a mode
 or for a document that doesn't offer it, and the extension's command toggles it.

@@ -177,11 +177,14 @@ export const ru: EditMessages = {
     "newSlide.layouts": "Макеты слайдов",
     "newSlide.layout": "Макет {index}",
 
-    // Format Background
-    "background.title": "Формат фона",
+    // Format panel
+    "format.title": "Формат",
+    "format.nothing": "Выберите фигуру, чтобы изменить ее формат.",
+    "format.mixed": "Разные",
+    "format.moreEffects": "Другие параметры эффектов…",
     "background.reset": "Восстановить фон",
 
-    // Fill dialog
+    // Fill
     "fill.solid": "Сплошной",
     "fill.gradient": "Градиент",
     "fill.pattern": "Узор",
@@ -213,9 +216,6 @@ export const ru: EditMessages = {
     "fill.tile": "Замостить",
     "fill.scale": "Масштаб",
     "fill.applyToAll": "Применить ко всем",
-    "fill.apply": "Применить",
-    "fill.formatShape": "Формат фигуры",
-    "fill.formatCells": "Формат ячеек",
 
     // Shared
     "common.done": "Готово",
@@ -290,8 +290,7 @@ export const ru: EditMessages = {
     "arrange.ungroup": "Разгруппировать",
     "arrange.rotationAngle": "{degrees}°",
 
-    // Fill / Line options dialog
-    "line.title": "Параметры контура",
+    // Line
     "line.compound": "Составная линия",
     "line.single": "Одинарная",
     "line.double": "Двойная",
@@ -325,6 +324,9 @@ export const ru: EditMessages = {
     "effects.glow": "Свечение",
     "effects.reflection": "Отражение",
     "effects.softEdges": "Сглаживание краев",
+    "effects.tight": "Узкое",
+    "effects.half": "Половинное",
+    "effects.full": "Полное",
 
     // Busy hold
     "busy.loadingFont": "Загрузка шрифта {font}…",

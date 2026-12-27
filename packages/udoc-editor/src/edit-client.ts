@@ -365,10 +365,11 @@ export class EditClient {
         return this.#request({ type: "shownFill", fill, index });
     }
 
-    /** What each of the shapes selected is drawn with, in the selection's order:
-     *  none where it picks no shape, or the document's shapes aren't drawings. */
-    selectedShapes(): Promise<SelectedShape[]> {
-        return this.#request({ type: "selectedShapes" });
+    /** What each of the shapes selected is drawn with, in the selection's order, its
+     *  colors as the page at `index` (0-based) paints them: none where it picks no
+     *  shape, or the document's shapes aren't drawings. */
+    selectedShapes(index: number): Promise<SelectedShape[]> {
+        return this.#request({ type: "selectedShapes", index });
     }
 
     /**
@@ -378,6 +379,12 @@ export class EditClient {
      */
     editShapes(edits: ShapeEdit[]): Promise<DocumentLayout> {
         return this.#request({ type: "editShapes", edits }, { changesDocument: true });
+    }
+
+    /** Undo the edits from here on as one step, or, not `open`, end that step: a
+     *  drag's, say. Fire-and-forget. */
+    undoGroup(open: boolean): void {
+        this.#post({ type: "undoGroup", open });
     }
 }
 

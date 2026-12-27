@@ -213,27 +213,32 @@ listed once, by package. Its major and minor version are those of the
 
 #### Added
 
-- The Fill dialog sets the opacity of a color, and of each of a gradient's
-  stops, on a shape or a slide's background, and shows what's see-through over
-  checks.
+- A Format panel beside the page sets the fill, line, shadow, glow, reflection and
+  soft edges of the shapes selected, or takes them away, each change showing as
+  it's made. More Fill Options…, More Line Options… and More Effect Options… open
+  it, and it follows the selection to the cells of a slide's table or a workbook,
+  or to the slide's background. A drag of a slider is one undo step.
+- Several shapes are formatted together in it: what they differ in shows as mixed,
+  and a change to one part, such as a color, keeps the rest of each.
+- A color has an opacity, and so has each of a gradient's stops, on a shape or a
+  slide's background. What's see-through shows over checks.
 - A shape's or a slide's gradient can be Rectangular, or Path, which follows
   the shape's outline, and a shape's can stay put as the shape turns: Rotate
   with Shape.
 - A picture that fills a shape, a slide's background or a slide's table cell
   takes an opacity, which a shape's Fill menu sets too, and can be tiled, at a
   scale. A shape's can stay put as the shape turns.
-- More Line Options…, at the foot of a shape's Line menu, sets everything about
-  its line: a color with an opacity, a gradient or a pattern, the weight, eleven
+- A shape's line takes a color with an opacity, a gradient or a pattern, eleven
   kinds of dashes, compound lines, caps and joins, and an open line's arrowheads
   and their sizes.
 - Effects, beside Fill and Line on the Shape tab, gives the selected shapes,
   pictures and groups an outer or inner shadow, a glow, a reflection and soft
-  edges. Its dialog previews them, sets each one's color, opacity and measures,
-  and takes any of them away.
+  edges from its menu, and the Format panel sets each one's color, opacity and
+  measures.
 - The Line menu sets the arrowheads of a connector, or of any open line: Start
   and End.
-- The Fill dialog can take a fill away: No Fill. Its color menus list the recent
-  colors and ring the one in use.
+- The color menus of a gradient or a pattern list the recent colors and ring the
+  one in use.
 - The Shading menu of a slide's table sets the color's opacity, and More Fill
   Options… gives cells a gradient, a pattern or a picture.
 - A slide's text color takes an opacity, from its menu.
@@ -312,27 +317,27 @@ listed once, by package. Its major and minor version are those of the
 
 #### Changed
 
+- The Format panel takes the place of the Fill and Format Background dialogs,
+  whose changes showed only once applied. Reset Background and Apply to All are in
+  the panel.
 - A gradient's stops are added by the Add Stop button alone, beside Remove Stop.
   A press on the bar between them no longer adds one.
 - `translations` no longer takes the `paintOptions.*` strings, of a dialog that
-  was never shown, or `fill.pictureHint`.
+  was never shown, or those of the Fill dialog alone: `background.title`,
+  `fill.apply`, `fill.formatCells`, `fill.formatShape` and `fill.pictureHint`.
 - `execute` resolves with `headerInserted` and `footerInserted` for the Word
   commands `createHeader` and `createFooter`, named as every other outcome of
   something put in is. They were `headerCreated` and `footerCreated`.
 
 #### Fixed
 
-- Applying the Fill dialog to a shape with no fill, unchanged, leaves it with
-  none. It gave it a color.
 - A new weight, dash or arrowhead for several shapes whose lines differ keeps the
   rest of each line. It gave them all one color.
-- Applying the Fill dialog to a gradient keeps what wasn't changed in it. It
-  turned a rectangular or path gradient radial, changed the direction of one
-  scaled to its shape, rounded its angle and its stops' positions, and set it to
-  rotate with its shape.
+- A change to a gradient keeps the rest of it. The Fill dialog turned a
+  rectangular or path gradient radial, changed the direction of one scaled to its
+  shape, rounded its angle and its stops' positions, and set it to rotate with its
+  shape.
 - A new color for a gradient's stop keeps the stop's opacity.
-- Closing the Fill dialog without applying it gives the keyboard back to the
-  document. Its shortcuts, Undo's among them, did nothing until a click.
 - A deck with notes made a template keeps its notes master. It was left out of the
   saved file.
 - A slide duplicated or pasted keeps its animations, which played on nothing in

@@ -177,11 +177,14 @@ export const ja: EditMessages = {
     "newSlide.layouts": "スライドのレイアウト",
     "newSlide.layout": "レイアウト {index}",
 
-    // Format Background
-    "background.title": "背景の書式設定",
+    // Format panel
+    "format.title": "書式設定",
+    "format.nothing": "書式を設定する図形を選択してください。",
+    "format.mixed": "混在",
+    "format.moreEffects": "その他の効果オプション…",
     "background.reset": "背景のリセット",
 
-    // Fill dialog
+    // Fill
     "fill.solid": "単色",
     "fill.gradient": "グラデーション",
     "fill.pattern": "パターン",
@@ -213,9 +216,6 @@ export const ja: EditMessages = {
     "fill.tile": "並べて表示",
     "fill.scale": "拡大/縮小",
     "fill.applyToAll": "すべてに適用",
-    "fill.apply": "適用",
-    "fill.formatShape": "図形の書式設定",
-    "fill.formatCells": "セルの書式設定",
 
     // Shared
     "common.done": "完了",
@@ -290,8 +290,7 @@ export const ja: EditMessages = {
     "arrange.ungroup": "グループ解除",
     "arrange.rotationAngle": "{degrees}°",
 
-    // Fill / Line options dialog
-    "line.title": "枠線のオプション",
+    // Line
     "line.compound": "一重線/多重線",
     "line.single": "一重線",
     "line.double": "二重線",
@@ -325,6 +324,9 @@ export const ja: EditMessages = {
     "effects.glow": "光彩",
     "effects.reflection": "反射",
     "effects.softEdges": "ソフトエッジ",
+    "effects.tight": "弱",
+    "effects.half": "中",
+    "effects.full": "強",
 
     // Busy hold
     "busy.loadingFont": "{font}を読み込み中…",

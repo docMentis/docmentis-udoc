@@ -3,8 +3,6 @@
 // memory they share.
 import { drawnAnimation } from "./animation.js";
 import { createArrangeEdits } from "./arrange.js";
-import { createCellFill } from "./cell-fill.js";
-import type { CellFill } from "./cell-fill.js";
 import type { ArrangeEdits } from "./arrange.js";
 import { createClipboard } from "./clipboard.js";
 import type { Clipboard } from "./clipboard.js";
@@ -14,15 +12,13 @@ import type { Crop } from "./crop.js";
 import type { EditHost } from "./edit-client.js";
 import { createFontPreviewLoader } from "./fonts/preview.js";
 import type { FontPreviewLoader } from "./fonts/preview.js";
+import { createFormat } from "./format.js";
+import type { Format } from "./format.js";
 import type { I18n } from "./i18n/index.js";
 import { createPaintEdits, createPaintMemory } from "./paint.js";
 import type { PaintEdits, PaintMemory } from "./paint.js";
 import { createPathDrawing } from "./path-drawing.js";
 import type { PathDrawing } from "./path-drawing.js";
-import { createShapeEffects } from "./shape-effects.js";
-import type { ShapeEffects } from "./shape-effects.js";
-import { createShapeFill } from "./shape-fill.js";
-import type { ShapeFill } from "./shape-fill.js";
 import { updateEditState } from "./state.js";
 import { createTextEdits } from "./text-format.js";
 import type { ListKind, ListStyle, TextEdits } from "./text-format.js";
@@ -38,13 +34,9 @@ export interface EditTools {
     readonly crop: Crop;
     /** Drawing a motion path on its slide. */
     readonly pathDrawing: PathDrawing;
-    /** The Fill dialog over the selected shapes, or a slide table's cells: More
-     *  Fill Options…, and More Line Options…. */
-    readonly shapeFill: ShapeFill;
-    /** The Effects dialog over the selected shapes. */
-    readonly shapeEffects: ShapeEffects;
-    /** The Fill dialog over the selected cells: More Fill Options…. */
-    readonly cellFill: CellFill;
+    /** The Format panel: More Fill Options…, More Line Options…, More Effect
+     *  Options… and a deck's Background. */
+    readonly format: Format;
     readonly paintMemory: PaintMemory;
     /** The style each list button's main region applies. */
     readonly lastListStyle: Record<ListKind, ListStyle>;
@@ -77,9 +69,7 @@ export function createEditTools(host: EditHost, i18n: I18n): EditTools {
         clipboard: createClipboard(host),
         crop: createCrop(host, i18n),
         pathDrawing: createPathDrawing(host, (menu, path) => drawnAnimation(host, menu, path)),
-        shapeFill: createShapeFill(host, i18n, paintMemory),
-        shapeEffects: createShapeEffects(host, i18n),
-        cellFill: createCellFill(host, i18n),
+        format: createFormat(host, i18n, paintMemory),
         paintMemory,
         lastListStyle: createLastListStyle(),
         fontPreviews: createFontPreviewLoader({

@@ -98,32 +98,57 @@ function shapeOutline(session: WasmSession, index: number, id: string): Point[] 
     }
 }
 
+/** The keys a selection names its shapes under: several, or the one whose text or table it is in. */
+const SHAPE_KEYS: ReadonlySet<string> = new Set(["shapes", "shapeText", "shapeTable"]);
+
+/** The shapes `selection` picks, however deep its doc type holds them: on a slide,
+ *  say, or in a story. One whose text it is in is picked itself. */
+function pickedShapes(selection: UDocSelection | undefined): ShapeNodeId[] {
+    let ids: ShapeNodeId[] = [];
+    JSON.stringify(selection ?? null, (key, value) => {
+        if (SHAPE_KEYS.has(key) && Array.isArray(value)) ids = key === "shapes" ? value : [value[0]];
+        return value;
+    });
+    return ids;
+}
+
 /** Run `run` over each of the shapes `viewer` has selected, by its id, with it
  *  alone selected, and then select them all again. */
 function eachSelectedShape(session: WasmSession, viewer: number, run: (id: ShapeNodeId) => void): void {
     const selection = session.selection();
-    let ids: ShapeNodeId[] = [];
-    // However deep the doc type holds them: on a slide, say, or in a story.
-    const withShapes = (shapes: (ids: ShapeNodeId[]) => ShapeNodeId[]) =>
-        JSON.parse(
-            JSON.stringify(selection ?? null, (key, value) =>
-                key === "shapes" && Array.isArray(value) ? shapes(value) : value,
-            ),
-        ) as UDocSelection;
-    withShapes((picked) => (ids = picked));
-    // One's text or its table selected is that one's, in the selection it is.
-    if (ids.length < 2) return run(ids[0] ?? "");
+    const ids = pickedShapes(selection);
+    if (ids.length < 2) return ids.forEach(run);
     try {
         for (const id of ids) {
-            session.setSelection(
-                viewer,
-                withShapes(() => [id]),
+            const alone = JSON.stringify(selection, (key, value) =>
+                key === "shapes" && Array.isArray(value) ? [id] : value,
             );
+            session.setSelection(viewer, JSON.parse(alone) as UDocSelection);
             run(id);
         }
     } finally {
         session.setSelection(viewer, selection!);
     }
+}
+
+/** What reads the `#rrggbb` a color paints as on the page at `index`: a deck's on
+ *  the slide, a document's in it. Null where it can't be. */
+function colorsOn(session: WasmSession | null, index: number): (color: PaintColor) => string | null {
+    return (color) => {
+        try {
+            if (session?.docType() === "presentation") {
+                const id = session.presentation.model.root.slideIds()[index];
+                return (id && session.presentation.model.slide(id).resolveColor(color)) ?? null;
+            }
+            if (session?.docType() === "wordprocessing") return session.wordprocessing.model.resolveColor(color);
+        } catch {
+            return null;
+        }
+        // An image's shapes have no theme: their colors are their own.
+        return "sRgb" in color.base
+            ? `#${[color.base.sRgb.r, color.base.sRgb.g, color.base.sRgb.b].map((c) => c.toString(16).padStart(2, "0")).join("")}`
+            : null;
+    };
 }
 
 /** The engine's animation presets, the same for every deck. */
@@ -282,11 +307,7 @@ export const EDIT_HANDLERS: EditHandlers = {
                 const slide = session.presentation.model.slide(id);
                 const fill = slide.background();
                 if (!fill) return null;
-                return {
-                    fill,
-                    colors: fillColors(fill).map((color) => slide.resolveColor(color) ?? null),
-                    ...pictureOf(session, fill),
-                };
+                return { fill, colors: fillColors(fill).map((color) => slide.resolveColor(color) ?? null) };
             } catch {
                 return null;
             }
@@ -408,42 +429,42 @@ export const EDIT_HANDLERS: EditHandlers = {
         },
     },
     shownFill: {
-        // A pure read: a deck's colors resolve on the slide, a document's in it.
+        // A pure read.
         handle({ fill, index }, { session }): ShownFill {
-            const resolve = (color: PaintColor): string | null => {
-                try {
-                    if (session?.docType() === "presentation") {
-                        const id = session.presentation.model.root.slideIds()[index];
-                        return (id && session.presentation.model.slide(id).resolveColor(color)) ?? null;
-                    }
-                    if (session?.docType() === "wordprocessing")
-                        return session.wordprocessing.model.resolveColor(color);
-                } catch {
-                    return null;
-                }
-                // An image's shapes have no theme: their colors are their own.
-                return "sRgb" in color.base
-                    ? `#${[color.base.sRgb.r, color.base.sRgb.g, color.base.sRgb.b].map((c) => c.toString(16).padStart(2, "0")).join("")}`
-                    : null;
-            };
-            return { fill, colors: fillColors(fill).map(resolve), ...(session && pictureOf(session, fill)) };
+            return { fill, colors: fillColors(fill).map(colorsOn(session, index)) };
         },
     },
     selectedShapes: {
         // A pure read, lenient as `slideBackground` is.
-        handle(_, { session, viewer }): SelectedShape[] {
+        handle({ index }, { session, viewer }): SelectedShape[] {
             const shapes: SelectedShape[] = [];
+            const hexOf = colorsOn(session, index);
             try {
                 if (session)
                     eachSelectedShape(session, viewer, (id) => {
                         const shape = drawingProperties(session.selectionProperties(viewer) ?? null)?.shape;
                         if (!shape) return;
-                        const { fill, line, effects } = shape;
+                        const [fill, line, effects] = [
+                            valueOf(shape.fill),
+                            valueOf(shape.line),
+                            valueOf(shape.effects),
+                        ];
+                        const shadow = effects?.outerShadow ?? effects?.innerShadow;
                         shapes.push({
                             id,
-                            ...(typeof fill === "object" ? { fill: fill.value } : {}),
-                            ...(typeof line === "object" ? { line: line.value } : {}),
-                            ...(typeof effects === "object" ? { effects: effects.value } : {}),
+                            ...(fill === undefined ? {} : { fill: { fill, colors: fillColors(fill).map(hexOf) } }),
+                            ...(line === undefined
+                                ? {}
+                                : { line: { line, colors: fillColors(line?.fill ?? "none").map(hexOf) } }),
+                            ...(effects === undefined
+                                ? {}
+                                : {
+                                      effects: {
+                                          effects,
+                                          shadow: shadow ? hexOf(shadow.color) : null,
+                                          glow: effects.glow ? hexOf(effects.glow.color) : null,
+                                      },
+                                  }),
                         });
                     });
             } catch {
@@ -463,17 +484,27 @@ export const EDIT_HANDLERS: EditHandlers = {
                 if (line) run({ family: "shape", kind: "setShapeLine", line });
                 if (effects) run({ family: "shape", kind: "setShapeEffects", effects });
             };
+            const given = new Map(edits.map(({ id, ...parts }) => [id, parts]));
+            const picked = pickedShapes(session.selection());
             // The same for all is one edit of the selection.
-            const [first, ...others] = edits.map(({ id: _, ...given }) => given);
-            const alike = others.every((given) => JSON.stringify(given) === JSON.stringify(first));
+            const alike =
+                picked.every((id) => given.has(id)) &&
+                new Set([...given.values()].map((p) => JSON.stringify(p))).size === 1;
             session.beginUndoGroup();
             try {
-                if (alike) give(first ?? {});
-                else eachSelectedShape(session, viewer, (id) => give(edits.find((each) => each.id === id) ?? {}));
+                if (alike) give(edits[0]!);
+                else eachSelectedShape(session, viewer, (id) => give(given.get(id) ?? {}));
             } finally {
                 session.endUndoGroup();
             }
             return worker.committed(session);
+        },
+    },
+    undoGroup: {
+        // Not an edit: those made while it is open undo as one.
+        handle({ open }, { session }): void {
+            if (open) session?.beginUndoGroup();
+            else session?.endUndoGroup();
         },
     },
     paste: {
@@ -564,21 +595,12 @@ export const EDIT_HANDLERS: EditHandlers = {
     },
 };
 
-/** The colors of `fill`, in the order {@link ShownFill}'s `colors` resolves them. */
-/** The file of a deck's picture fill `fill`, as {@link ShownFill}'s `picture`: none where there is no file to show. */
-function pictureOf(session: WasmSession, fill: PaintFill): Pick<ShownFill, "picture"> {
-    if (session.docType() !== "presentation" || typeof fill !== "object" || !("blip" in fill)) return {};
-    const source = fill.blip.blip.source;
-    if (!source || !("embed" in source)) return {};
-    try {
-        const image = session.presentation.model.image(source.embed);
-        const bytes = image.bytes();
-        return bytes ? { picture: new Blob([bytes as Uint8Array<ArrayBuffer>], { type: image.contentType() }) } : {};
-    } catch {
-        return {};
-    }
+/** What the selection's shapes agree on, or undefined where they have none of it. */
+function valueOf<T>(consensus: "absent" | "mixed" | { value: T }): T | undefined {
+    return typeof consensus === "object" ? consensus.value : undefined;
 }
 
+/** The colors of `fill`, in the order {@link ShownFill}'s `colors` resolves them. */
 function fillColors(fill: PaintFill): PaintColor[] {
     if (typeof fill !== "object") return [];
     if ("solid" in fill) return [fill.solid];

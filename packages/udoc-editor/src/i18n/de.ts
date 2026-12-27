@@ -178,11 +178,14 @@ export const de: EditMessages = {
     "newSlide.layouts": "Folienlayouts",
     "newSlide.layout": "Layout {index}",
 
-    // Format Background
-    "background.title": "Hintergrund formatieren",
+    // Format panel
+    "format.title": "Format",
+    "format.nothing": "Wählen Sie eine Form aus, um sie zu formatieren.",
+    "format.mixed": "Verschieden",
+    "format.moreEffects": "Weitere Effektoptionen…",
     "background.reset": "Hintergrund zurücksetzen",
 
-    // Fill dialog
+    // Fill
     "fill.solid": "Einfarbig",
     "fill.gradient": "Farbverlauf",
     "fill.pattern": "Muster",
@@ -214,9 +217,6 @@ export const de: EditMessages = {
     "fill.tile": "Kacheln",
     "fill.scale": "Skalierung",
     "fill.applyToAll": "Auf alle anwenden",
-    "fill.apply": "Anwenden",
-    "fill.formatShape": "Form formatieren",
-    "fill.formatCells": "Zellen formatieren",
 
     // Shared
     "common.done": "Fertig",
@@ -291,8 +291,7 @@ export const de: EditMessages = {
     "arrange.ungroup": "Gruppierung aufheben",
     "arrange.rotationAngle": "{degrees}°",
 
-    // Fill / Line options dialog
-    "line.title": "Linienoptionen",
+    // Line
     "line.compound": "Verbund",
     "line.single": "Einfach",
     "line.double": "Doppelt",
@@ -317,7 +316,7 @@ export const de: EditMessages = {
     "line.stealthArrow": "Pfeilspitze mit Kerbe",
     "line.arrowSize": "Größe {index}",
     "effects.shadow": "Schatten",
-    "effects.none": "Keiner",
+    "effects.none": "Ohne",
     "effects.outer": "Außen",
     "effects.inner": "Innen",
     "effects.blur": "Weichzeichnen",
@@ -326,6 +325,9 @@ export const de: EditMessages = {
     "effects.glow": "Leuchten",
     "effects.reflection": "Spiegelung",
     "effects.softEdges": "Weiche Kanten",
+    "effects.tight": "Eng",
+    "effects.half": "Halb",
+    "effects.full": "Voll",
 
     // Busy hold
     "busy.loadingFont": "{font} wird geladen…",

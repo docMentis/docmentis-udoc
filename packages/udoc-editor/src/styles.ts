@@ -433,85 +433,176 @@ export const editorStyles = css`
         background-image: linear-gradient(var(--udoc-state-hover) 0 0);
     }
 
-    /* The Fill dialog's, beyond the page-settings dialog's: wider, for its
-   footer's four buttons, its color pickers opening over its edge, and wider
-   still for a line's, whose look sits beside its fill; the kinds, and a
-   gradient's types, filling their row, and a number field no more than its
-   number; the preview, the fill over its checks; the gradient's stops on a bar of its ramp, the edited one ringed,
-   Add Stop and Remove Stop beside it; a color's rows side by side, its opacity
-   filling what the others leave; the pattern gallery, the picked one ringed;
-   the picture's file name; and Reset and Apply to All at the footer's start,
-   Apply greyed until there is a fill to apply. */
-    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__dialog {
-        flex: none;
-        width: min(440px, calc(100% - 32px));
-        max-height: none;
-        margin: 16px 0;
-        overflow: visible;
-        outline: none;
-    }
-
-    /* Its menus open past it, so where the editor is too short for it, it's the
-   scrim that scrolls. */
-    .udoc-ui-root .udoc-fill-dialog {
-        align-items: safe center;
+    /* --- The Format panel, the right panel's Format tab ---
+   A section for the fill, the line and each effect: its heading, which opens and
+   closes it, at the left and what it is at the right, then its rows, a label and
+   its control each. It is its own scroller, for a menu open over it to close as it
+   scrolls. */
+    .udoc-ui-root .udoc-format {
+        --udoc-btn-h: 28px;
+        height: 100%;
+        padding: 4px 0 16px;
+        box-sizing: border-box;
         overflow: hidden auto;
-        background: var(--udoc-color-scrim);
+        color: var(--udoc-color-on-surface);
+        font-size: 13px;
     }
 
-    .udoc-ui-root .udoc-fill-dialog > .udoc-page-modal__backdrop {
-        background: none;
+    .udoc-ui-root .udoc-format__section:not(.udoc-format__section--part) {
+        padding: 6px 12px 6px 4px;
+        border-bottom: 1px solid var(--udoc-color-outline-variant);
     }
 
-    .udoc-ui-root .udoc-fill-dialog .udoc-fill-dialog__dialog--line {
-        width: min(680px, calc(100% - 32px));
+    .udoc-ui-root .udoc-format__head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
     }
 
-    .udoc-ui-root .udoc-fill-dialog .udoc-segment {
+    .udoc-ui-root .udoc-format__heading {
         display: flex;
         flex: 1;
+        align-items: center;
+        min-width: 0;
+        height: 32px;
+        padding: 0 4px 0 0;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        text-align: start;
+        cursor: pointer;
     }
 
-    .udoc-ui-root .udoc-fill-dialog .udoc-segment > .udoc-btn {
-        flex: 1 1 auto;
+    .udoc-ui-root .udoc-format__heading:hover {
+        background-image: linear-gradient(var(--udoc-state-hover) 0 0);
     }
 
-    .udoc-ui-root .udoc-fill-dialog__panes {
+    .udoc-ui-root .udoc-format__heading:focus-visible {
+        outline: 2px solid var(--udoc-color-primary);
+        outline-offset: -2px;
+    }
+
+    .udoc-ui-root .udoc-format__heading > svg {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        margin-inline-end: 4px;
+        color: var(--udoc-color-on-surface-variant);
+    }
+
+    .udoc-ui-root .udoc-format__heading[aria-expanded="false"] > svg {
+        transform: rotate(-90deg);
+    }
+
+    /* Nothing to open over: no fill, no shadow, or several of them. */
+    .udoc-ui-root .udoc-format__section--empty > .udoc-format__head > .udoc-format__heading {
+        background: none;
+        cursor: default;
+    }
+
+    .udoc-ui-root .udoc-format__section--empty > .udoc-format__head > .udoc-format__heading > svg {
+        visibility: hidden;
+    }
+
+    .udoc-ui-root .udoc-format__choice {
+        flex: none;
+        width: 128px;
+        height: 28px;
+        padding: 0 4px;
+        border: 1px solid var(--udoc-color-outline);
+        border-radius: 6px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+    }
+
+    .udoc-ui-root .udoc-format__choice:focus {
+        outline: none;
+        border-color: var(--udoc-color-primary);
+    }
+
+    .udoc-ui-root .udoc-format__choice option {
+        background: var(--udoc-color-surface-container-highest);
+        color: var(--udoc-color-on-surface);
+    }
+
+    .udoc-ui-root .udoc-format__rows {
         display: flex;
-        flex-wrap: wrap;
-        gap: 0 24px;
+        flex-direction: column;
+        gap: 8px;
     }
 
-    .udoc-ui-root .udoc-fill-dialog__rows {
-        flex: 1 1 376px;
+    .udoc-ui-root .udoc-format__section > .udoc-format__rows {
+        padding: 4px 0 8px 24px;
+    }
+
+    /* A label's width is the panel's own, so that every section's controls line up. */
+    .udoc-ui-root .udoc-format__row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 28px;
+    }
+
+    .udoc-ui-root .udoc-format__label {
+        flex: 0 0 76px;
+        margin-inline-end: auto;
+        overflow-wrap: anywhere;
+        color: var(--udoc-color-on-surface-variant);
+        font-size: 12px;
+    }
+
+    .udoc-ui-root .udoc-format__row > :is(.udoc-opacity-input, .udoc-format__tiles) {
+        flex: 1;
         min-width: 0;
     }
 
-    /* No picture yet: its button alone. */
-    .udoc-ui-root .udoc-fill-dialog__rows > .udoc-page-modal__dims:last-child {
-        margin-bottom: 10px;
+    .udoc-ui-root .udoc-format :is(.udoc-toolbar__menu-field, .udoc-opacity-input__percent) {
+        width: 64px;
+        margin: 0;
     }
 
-    /* No fill has no rows: the preview keeps clear of the footer. */
-    .udoc-ui-root .udoc-fill-dialog__rows:empty {
-        min-height: 10px;
+    .udoc-ui-root .udoc-format__row > .udoc-btn + .udoc-btn {
+        margin-inline-start: -8px;
     }
 
-    .udoc-ui-root .udoc-line-rows {
-        flex: 0 0 216px;
+    .udoc-ui-root .udoc-format__check {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 28px;
+        cursor: pointer;
     }
 
-    .udoc-ui-root .udoc-line-rows[inert] {
-        opacity: var(--udoc-state-disabled-opacity);
+    /* A color's button is a swatch of it, not a tool's icon over a strip. */
+    .udoc-ui-root .udoc-format .udoc-paint {
+        width: 28px;
+        height: 14px;
+    }
+
+    .udoc-ui-root .udoc-format .udoc-paint__bar {
+        inset: 0;
+        height: auto;
+        border-radius: 3px;
     }
 
     /* A line as it draws, on the button that picks it and in its menu. */
-    .udoc-ui-root .udoc-line-rows :is(.udoc-dropdown > .udoc-btn, .udoc-menu__item-icon) > svg {
+    .udoc-ui-root .udoc-format__line :is(.udoc-dropdown > .udoc-btn, .udoc-menu__item-icon) > svg {
         width: auto;
         height: 16px;
     }
 
-    .udoc-ui-root .udoc-line-rows__sizes {
+    .udoc-ui-root .udoc-format .udoc-dropdown > .udoc-menu {
+        max-height: min(480px, 70vh);
+        overflow-y: auto;
+        box-sizing: border-box;
+    }
+
+    .udoc-ui-root .udoc-format__sizes {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         margin-top: 4px;
@@ -519,79 +610,58 @@ export const editorStyles = css`
         border-top: 1px solid var(--udoc-color-outline-variant);
     }
 
-    .udoc-ui-root .udoc-line-rows__sizes > .udoc-btn > svg {
+    .udoc-ui-root .udoc-format__sizes > .udoc-btn > svg {
         width: 28px;
         height: 16px;
     }
 
-    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__row > .udoc-page-modal__dims {
-        flex-wrap: wrap;
-        align-items: center;
+    /* The line's cap, join and compound type: a part of its section, a step down. */
+    .udoc-ui-root .udoc-format__section--part {
+        margin-inline-start: -24px;
     }
 
-    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__input {
-        width: 72px;
+    .udoc-ui-root .udoc-format__section--part > .udoc-format__head > .udoc-format__heading {
+        font-weight: 400;
+        color: var(--udoc-color-on-surface-variant);
     }
 
-    /* Over white, as a page is, for a dark line or a shadow to show on in a dark
-   theme too. */
-    .udoc-ui-root .udoc-fill-dialog__preview {
-        height: 80px;
-        margin-top: 12px;
+    .udoc-ui-root .udoc-format__tiles {
+        display: grid;
+        grid-template-columns: repeat(4, 28px);
+        justify-content: end;
+        gap: 6px;
+    }
+
+    .udoc-ui-root .udoc-format__tiles--patterns {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+
+    .udoc-ui-root .udoc-format__tile {
+        aspect-ratio: 1;
+        min-width: 0;
+        padding: 0;
         border: 1px solid var(--udoc-color-outline-variant);
-        border-radius: 6px;
-        background: #fff;
-        overflow: hidden;
+        border-radius: 3px;
+        cursor: pointer;
     }
 
-    .udoc-ui-root .udoc-fill-dialog__preview > div {
-        height: 100%;
-        overflow: hidden;
+    .udoc-ui-root .udoc-format__tile:focus-visible {
+        outline: 2px solid var(--udoc-color-primary);
+        outline-offset: 2px;
     }
 
-    /* From its corner, a tiled picture's scaled. */
-    .udoc-ui-root .udoc-fill-dialog__preview > div > div {
-        transform-origin: 0 0;
-    }
-
-    .udoc-ui-root .udoc-fill-dialog__ramp {
-        display: flex;
-        align-items: center;
-        margin: 18px 0 8px 9px;
-    }
-
-    .udoc-ui-root .udoc-fill-dialog__stops {
+    .udoc-ui-root .udoc-format__stops {
         position: relative;
-        flex: 1;
         height: 24px;
-        margin-inline-end: 17px;
+        margin: 2px 9px 8px;
         border: 1px solid var(--udoc-color-outline-variant);
         border-radius: 6px;
         touch-action: none;
     }
 
-    .udoc-ui-root .udoc-fill-dialog__columns {
-        display: flex;
-        gap: 16px;
-        margin-bottom: 10px;
-    }
-
-    .udoc-ui-root .udoc-fill-dialog__columns > .udoc-page-modal__row {
-        margin-bottom: 0;
-    }
-
-    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__check {
-        margin-bottom: 10px;
-    }
-
-    .udoc-ui-root .udoc-fill-dialog__columns > :has(.udoc-opacity-input),
-    .udoc-ui-root .udoc-fill-dialog .udoc-opacity-input {
-        flex: 1;
-    }
-
     /* On the ramp, in its own color there: ringed white and dark, as the color
    picker's thumbs are, to show on any. */
-    .udoc-ui-root .udoc-fill-dialog__stop {
+    .udoc-ui-root .udoc-format__stop {
         position: absolute;
         top: 50%;
         width: 18px;
@@ -608,23 +678,23 @@ export const editorStyles = css`
     }
 
     /* Held from the bar's whole height, so a press just off it adds no other. */
-    .udoc-ui-root .udoc-fill-dialog__stop::before {
+    .udoc-ui-root .udoc-format__stop::before {
         content: "";
         position: absolute;
         inset: -6px -4px;
     }
 
     /* Over the others, to be dragged off one it sits on. */
-    .udoc-ui-root .udoc-fill-dialog__stop--selected {
+    .udoc-ui-root .udoc-format__stop--selected {
         z-index: 1;
     }
 
     /* Its ring is lost on a ramp of the ring's color, so it's pointed at too,
    from under the bar. */
-    .udoc-ui-root .udoc-fill-dialog__stop--selected::after {
+    .udoc-ui-root .udoc-format__stop--selected::after {
         content: "";
         position: absolute;
-        top: calc(100% + 8px);
+        top: calc(100% + 5px);
         left: 50%;
         border: 5px solid transparent;
         border-top: none;
@@ -633,107 +703,21 @@ export const editorStyles = css`
     }
 
     /* The stop named twice, to outweigh the root's no outline on a pressed control. */
-    .udoc-ui-root .udoc-fill-dialog__stop.udoc-fill-dialog__stop--selected,
-    .udoc-ui-root .udoc-fill-dialog__pattern[aria-checked="true"] {
+    .udoc-ui-root .udoc-format__stop.udoc-format__stop--selected,
+    .udoc-ui-root .udoc-format__tile[aria-checked="true"] {
         outline: 2px solid var(--udoc-color-primary);
         outline-offset: 1px;
     }
 
-    .udoc-ui-root .udoc-fill-dialog__patterns {
-        display: grid;
-        grid-template-columns: repeat(8, 28px);
-        gap: 6px;
-        margin-top: 12px;
+    .udoc-ui-root .udoc-format__button {
+        border: 1px solid var(--udoc-color-outline);
     }
 
-    /* The direction tiles, a row's control, sit under its label as the others do,
-   and wrap where the dialog is narrow. */
-    .udoc-ui-root .udoc-page-modal__dims > .udoc-fill-dialog__patterns {
+    .udoc-ui-root .udoc-format__buttons {
         display: flex;
         flex-wrap: wrap;
-        margin-top: 0;
-    }
-
-    .udoc-ui-root .udoc-fill-dialog__pattern {
-        width: 28px;
-        height: 28px;
-        padding: 0;
-        border: 1px solid var(--udoc-color-outline-variant);
-        border-radius: 2px;
-        background-size: 8px 8px;
-        cursor: pointer;
-    }
-
-    .udoc-ui-root .udoc-fill-dialog__file {
-        align-self: center;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-size: 13px;
-        color: var(--udoc-color-on-surface-variant);
-    }
-
-    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__footer {
         gap: 8px;
-    }
-
-    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__secondary {
-        margin-right: 0;
-    }
-
-    .udoc-ui-root .udoc-fill-dialog__start {
-        display: flex;
-        gap: 8px;
-        margin-right: auto;
-    }
-
-    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__apply:disabled,
-    .udoc-ui-root .udoc-fill-dialog .udoc-page-modal__secondary:disabled {
-        opacity: 0.38;
-        cursor: default;
-    }
-
-    .udoc-ui-root .udoc-effects-dialog__preview {
-        height: 128px;
-    }
-
-    .udoc-ui-root .udoc-effects-dialog__panes {
-        row-gap: 8px;
-        padding-bottom: 14px;
-    }
-
-    .udoc-ui-root .udoc-effects-dialog__panes > div {
-        flex: 1 1 280px;
-        min-width: 0;
-    }
-
-    /* An effect's rows sit close under its name, apart from the next one's. */
-    .udoc-ui-root .udoc-effects-dialog__panes :is(.udoc-page-modal__check, .udoc-fill-dialog__columns) {
-        margin-bottom: 0;
-    }
-
-    .udoc-ui-root .udoc-effects-dialog__panes .udoc-page-modal__dims {
-        margin-top: 4px;
-    }
-
-    /* Three across, lined up from effect to effect, a field giving way to its unit. */
-    .udoc-ui-root .udoc-effects-dialog__panes .udoc-effects-dialog__numbers {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .udoc-ui-root .udoc-effects-dialog__numbers .udoc-page-modal__row > .udoc-page-modal__dims {
-        flex-wrap: nowrap;
-    }
-
-    .udoc-ui-root .udoc-effects-dialog__numbers .udoc-page-modal__input {
-        flex: 0 1 72px;
-        min-width: 0;
-    }
-
-    .udoc-ui-root .udoc-effects-dialog__effect + .udoc-effects-dialog__effect {
-        margin-top: 18px;
+        padding: 12px;
     }
 
     /* --- Crop mode over an image's page (udoc:image-crop) ---

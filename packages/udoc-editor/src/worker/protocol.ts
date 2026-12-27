@@ -212,7 +212,7 @@ export interface SlideIdRequest {
 
 /**
  * Read the background of the deck's slide at `index` (0-based) — its own, else
- * its layout's or master's — which Format Background opens on. A pure read.
+ * its layout's or master's — which the Format panel shows. A pure read.
  * Replies with a {@link ShownFill}, or `null` past the last slide, with no
  * presentation open, or where nothing gives the slide a background.
  */
@@ -322,7 +322,7 @@ export interface NamedShape {
 
 /**
  * Resolve the colors of `fill` as the page at `index` (0-based) paints them:
- * the Fill dialog's read of a fill the main thread holds, the selected shapes'.
+ * the Format panel's read of a fill the main thread holds, a table's cells'.
  * A pure read, replying with a {@link ShownFill}.
  */
 export interface ShownFillRequest {
@@ -332,21 +332,23 @@ export interface ShownFillRequest {
 }
 
 /**
- * Read what each of the shapes selected is drawn with, where the selection's
- * properties say only that they differ. A pure read, replying with a
- * {@link SelectedShape} each, in the selection's order.
+ * Read what each of the shapes selected is drawn with, its colors as the page at
+ * `index` (0-based) paints them, where the selection's properties say only that
+ * they differ. A pure read, replying with a {@link SelectedShape} each, in the
+ * selection's order.
  */
 export interface SelectedShapesRequest {
     type: "selectedShapes";
+    index: number;
 }
 
 /** One of the shapes selected, with what it is drawn with, its style's included:
  *  each part absent where it has none to change, as a group has no fill. */
 export interface SelectedShape {
     id: ShapeNodeId;
-    fill?: PaintFill;
-    line?: PaintLine | null;
-    effects?: PaintEffectList;
+    fill?: ShownFill;
+    line?: ShownLine;
+    effects?: ShownEffects;
 }
 
 /** What one of the shapes selected is given: a part left out stays as it is. */
@@ -367,9 +369,16 @@ export interface EditShapesRequest {
     edits: ShapeEdit[];
 }
 
+/** Undo the edits from here on as one step, or, not `open`, end that step.
+ *  Fire-and-forget. */
+export interface UndoGroupRequest {
+    type: "undoGroup";
+    open: boolean;
+}
+
 /**
  * Read the fill of the cell at `address` (A1) on the sheet of plane `plane`,
- * as it draws, its colors resolved: what Format Cells opens on. A pure read,
+ * as it draws, its colors resolved: what the Format panel shows. A pure read,
  * replying with a `ResolvedGridFill`, or `null` with no workbook open or the
  * grid not laid out.
  */
@@ -379,16 +388,27 @@ export interface CellFillRequest {
     address: string;
 }
 
-/** A fill as the Fill dialog opens on it: a slide's background, say. */
+/** A fill as the Format panel shows it: a slide's background, say. */
 export interface ShownFill {
     fill: PaintFill;
     /** The `#rrggbb` each color of `fill` paints as where it is: a solid fill's
      *  one, a gradient's stops' in order, a pattern's foreground then background,
      *  a theme's color resolved — `null` where it can't be. */
     colors: (string | null)[];
-    /** A deck's picture fill's file, which the dialog previews: absent where
-     *  `fill` is no picture, or the deck holds its image decoded. */
-    picture?: Blob;
+}
+
+/** A shape's line, with the `#rrggbb` its fill's colors paint as, as {@link ShownFill}'s. */
+export interface ShownLine {
+    line: PaintLine | null;
+    colors: (string | null)[];
+}
+
+/** A shape's effects, with the `#rrggbb` the colors of its shadow, the outer where
+ *  it has both, and its glow paint as: `null` for one it hasn't. */
+export interface ShownEffects {
+    effects: PaintEffectList;
+    shadow: string | null;
+    glow: string | null;
 }
 
 /**
@@ -543,6 +563,7 @@ export type EditRequest =
     | ShownFillRequest
     | SelectedShapesRequest
     | EditShapesRequest
+    | UndoGroupRequest
     | CellFillRequest
     | PasteRequest
     | StageImageRequest

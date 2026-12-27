@@ -178,11 +178,14 @@ export const fr: EditMessages = {
     "newSlide.layouts": "Dispositions des diapositives",
     "newSlide.layout": "Disposition {index}",
 
-    // Format Background
-    "background.title": "Mettre en forme l’arrière-plan",
+    // Format panel
+    "format.title": "Format",
+    "format.nothing": "Sélectionnez une forme pour en modifier le format.",
+    "format.mixed": "Mixte",
+    "format.moreEffects": "Autres options d’effets…",
     "background.reset": "Rétablir l’arrière-plan",
 
-    // Fill dialog
+    // Fill
     "fill.solid": "Uni",
     "fill.gradient": "Dégradé",
     "fill.pattern": "Motif",
@@ -214,9 +217,6 @@ export const fr: EditMessages = {
     "fill.tile": "Mosaïque",
     "fill.scale": "Échelle",
     "fill.applyToAll": "Appliquer partout",
-    "fill.apply": "Appliquer",
-    "fill.formatShape": "Format de la forme",
-    "fill.formatCells": "Format de cellule",
 
     // Shared
     "common.done": "Terminé",
@@ -291,8 +291,7 @@ export const fr: EditMessages = {
     "arrange.ungroup": "Dissocier",
     "arrange.rotationAngle": "{degrees}°",
 
-    // Fill / Line options dialog
-    "line.title": "Options de contour",
+    // Line
     "line.compound": "Composé",
     "line.single": "Simple",
     "line.double": "Double",
@@ -317,7 +316,7 @@ export const fr: EditMessages = {
     "line.stealthArrow": "Flèche furtive",
     "line.arrowSize": "Taille {index}",
     "effects.shadow": "Ombre",
-    "effects.none": "Aucune",
+    "effects.none": "Aucun",
     "effects.outer": "Externe",
     "effects.inner": "Interne",
     "effects.blur": "Flou",
@@ -326,6 +325,9 @@ export const fr: EditMessages = {
     "effects.glow": "Lueur",
     "effects.reflection": "Réflexion",
     "effects.softEdges": "Contours adoucis",
+    "effects.tight": "Rapprochée",
+    "effects.half": "Demi",
+    "effects.full": "Complète",
 
     // Busy hold
     "busy.loadingFont": "Chargement de la police {font}…",

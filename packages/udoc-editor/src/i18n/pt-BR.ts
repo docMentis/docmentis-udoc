@@ -178,11 +178,14 @@ export const ptBR: EditMessages = {
     "newSlide.layouts": "Layouts de slide",
     "newSlide.layout": "Layout {index}",
 
-    // Format Background
-    "background.title": "Formatar Plano de Fundo",
+    // Format panel
+    "format.title": "Formatar",
+    "format.nothing": "Selecione uma forma para formatá-la.",
+    "format.mixed": "Vários",
+    "format.moreEffects": "Mais Opções de Efeitos…",
     "background.reset": "Redefinir Plano de Fundo",
 
-    // Fill dialog
+    // Fill
     "fill.solid": "Sólido",
     "fill.gradient": "Gradiente",
     "fill.pattern": "Padrão",
@@ -214,9 +217,6 @@ export const ptBR: EditMessages = {
     "fill.tile": "Lado a Lado",
     "fill.scale": "Escala",
     "fill.applyToAll": "Aplicar a Todos",
-    "fill.apply": "Aplicar",
-    "fill.formatShape": "Formatar Forma",
-    "fill.formatCells": "Formatar Células",
 
     // Shared
     "common.done": "Concluído",
@@ -291,8 +291,7 @@ export const ptBR: EditMessages = {
     "arrange.ungroup": "Desagrupar",
     "arrange.rotationAngle": "{degrees}°",
 
-    // Fill / Line options dialog
-    "line.title": "Opções de Contorno",
+    // Line
     "line.compound": "Composto",
     "line.single": "Simples",
     "line.double": "Duplo",
@@ -317,7 +316,7 @@ export const ptBR: EditMessages = {
     "line.stealthArrow": "Seta Estilizada",
     "line.arrowSize": "Tamanho {index}",
     "effects.shadow": "Sombra",
-    "effects.none": "Nenhuma",
+    "effects.none": "Nenhum",
     "effects.outer": "Externa",
     "effects.inner": "Interna",
     "effects.blur": "Desfoque",
@@ -326,6 +325,9 @@ export const ptBR: EditMessages = {
     "effects.glow": "Brilho",
     "effects.reflection": "Reflexo",
     "effects.softEdges": "Bordas Suaves",
+    "effects.tight": "Estreito",
+    "effects.half": "Meio",
+    "effects.full": "Total",
 
     // Busy hold
     "busy.loadingFont": "Carregando {font}…",

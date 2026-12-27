@@ -338,13 +338,19 @@ export interface Messages extends UIMessages {
     /** Layout {index} */
     "newSlide.layout": string;
 
-    // Format Background, a deck's slides' background, in the Fill dialog
-    /** Format Background — the dialog's heading */
-    "background.title": string;
+    // Format panel
+    /** Format — the panel's heading, of the fill, line and effects of what is selected */
+    "format.title": string;
+    /** Select a shape to format it. — the panel with nothing to format */
+    "format.nothing": string;
+    /** Mixed — a fill, a line or an effect of shapes that differ in it */
+    "format.mixed": string;
+    /** More Effect Options… — opens the panel, under the Effects menu's choices */
+    "format.moreEffects": string;
     /** Reset Background — gives the slides their layout's background again */
     "background.reset": string;
 
-    // The Fill dialog, which picks a fill for whatever holds one
+    // The Format panel's fills
     /** Solid */
     "fill.solid": string;
     /** Gradient */
@@ -407,12 +413,6 @@ export interface Messages extends UIMessages {
     "fill.scale": string;
     /** Apply to All */
     "fill.applyToAll": string;
-    /** Apply */
-    "fill.apply": string;
-    /** Format Shape */
-    "fill.formatShape": string;
-    /** Format Cells */
-    "fill.formatCells": string;
 
     // Shared
     /** Done */
@@ -548,9 +548,7 @@ export interface Messages extends UIMessages {
     /** {degrees}° — the angle a rotation grip's drag turns an object to, beside the pointer */
     "arrange.rotationAngle": string;
 
-    // Line options dialog
-    /** Line Options */
-    "line.title": string;
+    // The Format panel's lines
     /** Compound — how many lines a line draws as */
     "line.compound": string;
     /** Single */
@@ -598,10 +596,10 @@ export interface Messages extends UIMessages {
     /** Size {index} — an arrowhead's, of nine, by number */
     "line.arrowSize": string;
 
-    // Effects dialog
+    // Effects, in their menu and the Format panel
     /** Shadow */
     "effects.shadow": string;
-    /** None — no shadow */
+    /** None — no fill, no line, no shadow, no glow */
     "effects.none": string;
     /** Outer — a shadow behind the shape */
     "effects.outer": string;
@@ -619,6 +617,12 @@ export interface Messages extends UIMessages {
     "effects.reflection": string;
     /** Soft Edges */
     "effects.softEdges": string;
+    /** Tight — a short reflection */
+    "effects.tight": string;
+    /** Half — a reflection of about half the shape */
+    "effects.half": string;
+    /** Full — a reflection of most of the shape */
+    "effects.full": string;
 
     // Busy hold
     /** Loading {font}… */

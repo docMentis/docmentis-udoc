@@ -177,11 +177,14 @@ export const zhTW: EditMessages = {
     "newSlide.layouts": "投影片版面配置",
     "newSlide.layout": "版面配置 {index}",
 
-    // Format Background
-    "background.title": "背景格式",
+    // Format panel
+    "format.title": "格式",
+    "format.nothing": "選取圖案以設定其格式。",
+    "format.mixed": "混合",
+    "format.moreEffects": "其他效果選項…",
     "background.reset": "重設背景",
 
-    // Fill dialog
+    // Fill
     "fill.solid": "實心",
     "fill.gradient": "漸層",
     "fill.pattern": "圖樣",
@@ -213,9 +216,6 @@ export const zhTW: EditMessages = {
     "fill.tile": "並排",
     "fill.scale": "縮放比例",
     "fill.applyToAll": "全部套用",
-    "fill.apply": "套用",
-    "fill.formatShape": "設定圖案格式",
-    "fill.formatCells": "儲存格格式",
 
     // Shared
     "common.done": "完成",
@@ -290,8 +290,7 @@ export const zhTW: EditMessages = {
     "arrange.ungroup": "取消群組",
     "arrange.rotationAngle": "{degrees}°",
 
-    // Fill / Line options dialog
-    "line.title": "線條選項",
+    // Line
     "line.compound": "複合類型",
     "line.single": "單線",
     "line.double": "雙線",
@@ -325,6 +324,9 @@ export const zhTW: EditMessages = {
     "effects.glow": "光暈",
     "effects.reflection": "反射",
     "effects.softEdges": "柔邊",
+    "effects.tight": "緊密",
+    "effects.half": "一半",
+    "effects.full": "完整",
 
     // Busy hold
     "busy.loadingFont": "正在載入 {font}…",

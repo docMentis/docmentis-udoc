@@ -163,8 +163,10 @@ export type LeftPanelTab = "thumbnail" | "outline" | "layers" | "attachments";
  *  text holds — `{{customer.name}}` — for the automation that fills it. */
 export type RightPanelTab = "search" | "comments" | "revisions" | "data" | "details";
 /** The editor's own tabs of the right side panel: `animation`, the Animation
- *  Pane, which lists the animations of a deck's slide while it is edited. */
-export type ExtensionPanelTab = "animation";
+ *  Pane, which lists the animations of a deck's slide while it is edited, and
+ *  `format`, the Format panel, which edits the fill, line and effects of what is
+ *  selected. */
+export type ExtensionPanelTab = "animation" | "format";
 /** A side panel's tab, left or right. */
 export type PanelTab = LeftPanelTab | RightPanelTab | ExtensionPanelTab;
 
@@ -442,7 +444,7 @@ export const LEFT_PANEL_TABS: readonly LeftPanelTab[] = ["thumbnail", "outline",
 export const RIGHT_PANEL_TABS: readonly RightPanelTab[] = ["search", "comments", "revisions", "data", "details"];
 
 /** The right panel's tabs an extension of the shell may offer, after its own. */
-export const EXTENSION_PANEL_TABS: readonly ExtensionPanelTab[] = ["animation"];
+export const EXTENSION_PANEL_TABS: readonly ExtensionPanelTab[] = ["animation", "format"];
 
 const EXTENSION_TABS_SET: ReadonlySet<PanelTab> = new Set(EXTENSION_PANEL_TABS);
 export function isExtensionPanelTab(tab: PanelTab): tab is ExtensionPanelTab {

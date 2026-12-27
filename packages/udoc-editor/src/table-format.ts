@@ -110,10 +110,14 @@ export function tableShadingControl(env: RibbonControlEnv, tools: EditTools): Ri
         ...(fill && fillOpacity(fill) !== null
             ? { onOpacity: (opacity: number) => setFill(fillWithOpacity(fill, opacity)) }
             : {}),
-        onMoreOptions: () => {
-            dd.controller.close();
-            void tools.shapeFill.openCells();
-        },
+        ...(tools.format.openable()
+            ? {
+                  onMoreOptions: () => {
+                      dd.controller.close();
+                      tools.format.open("fill");
+                  },
+              }
+            : {}),
     });
     const dd = createDropdownButton(
         { icon: paintSwatch(ICON_SHADING, shading()), label: env.label },

@@ -26,7 +26,10 @@ import {
 import { alignCellsAcross, alignCellsDown, turnCellText } from "./cell-format.js";
 import type { CellAcross, CellDown } from "./cell-format.js";
 import type { ClipboardOp } from "./context-menu.js";
+import type { FormatSection } from "./components/FormatPanel.js";
 import type { CropAspect } from "./crop-box.js";
+import type { EffectPart } from "./effects-edit.js";
+import { pickEffect } from "./format.js";
 import { insertBreak, insertSectionBreak } from "./insert.js";
 import { copyLink, openLink, removeLink } from "./link.js";
 import { convertNote } from "./note-options.js";
@@ -69,7 +72,8 @@ import { patchTransition } from "./transition.js";
  * `pickAnimationOption` an option of the animations acted on, the edits giving
  * it them; `buildAnimationText` how a text plays them; `patchAnimations` their
  * start and how often they play; `setAnimationTrigger` the shape whose click plays
- * them, or null for none; and `deleteAnimations` takes them away.
+ * them, or null for none; and `deleteAnimations` takes them away. `pickEffect` is a
+ * row of the Shape tab's Effects menu, and `openFormat` opens the Format panel.
  *
  * The first six are the paragraph menus' rows. `indent` carries a *step*, not
  * a measure: an indent is relative per paragraph — a selection spanning two
@@ -120,7 +124,9 @@ export type EditMenuAction =
     | { kind: "buildAnimationText"; build: AnimationTextBuild }
     | { kind: "patchAnimations"; patch: AnimationPatch }
     | { kind: "setAnimationTrigger"; trigger: string | null }
-    | { kind: "deleteAnimations" };
+    | { kind: "deleteAnimations" }
+    | { kind: "pickEffect"; part: EffectPart; value: string }
+    | { kind: "openFormat"; section: FormatSection };
 
 /** `action` as a shell {@link MenuAction}: carried as the extension's own. */
 export function editAction(action: EditMenuAction): MenuAction {
@@ -283,6 +289,12 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             break;
         case "deleteAnimations":
             void deleteAnimations(host);
+            break;
+        case "pickEffect":
+            void pickEffect(host, action.part, action.value);
+            break;
+        case "openFormat":
+            tools.format.open(action.section);
             break;
     }
 }

@@ -178,11 +178,14 @@ export const es: EditMessages = {
     "newSlide.layouts": "Diseños de diapositiva",
     "newSlide.layout": "Diseño {index}",
 
-    // Format Background
-    "background.title": "Dar formato al fondo",
+    // Format panel
+    "format.title": "Formato",
+    "format.nothing": "Selecciona una forma para darle formato.",
+    "format.mixed": "Varios",
+    "format.moreEffects": "Más opciones de efectos…",
     "background.reset": "Restablecer fondo",
 
-    // Fill dialog
+    // Fill
     "fill.solid": "Sólido",
     "fill.gradient": "Degradado",
     "fill.pattern": "Trama",
@@ -214,9 +217,6 @@ export const es: EditMessages = {
     "fill.tile": "Mosaico",
     "fill.scale": "Escala",
     "fill.applyToAll": "Aplicar a todo",
-    "fill.apply": "Aplicar",
-    "fill.formatShape": "Formato de forma",
-    "fill.formatCells": "Formato de celdas",
 
     // Shared
     "common.done": "Listo",
@@ -291,8 +291,7 @@ export const es: EditMessages = {
     "arrange.ungroup": "Desagrupar",
     "arrange.rotationAngle": "{degrees}°",
 
-    // Fill / Line options dialog
-    "line.title": "Opciones de línea",
+    // Line
     "line.compound": "Compuesto",
     "line.single": "Sencillo",
     "line.double": "Doble",
@@ -317,7 +316,7 @@ export const es: EditMessages = {
     "line.stealthArrow": "Flecha estilizada",
     "line.arrowSize": "Tamaño {index}",
     "effects.shadow": "Sombra",
-    "effects.none": "Ninguna",
+    "effects.none": "Ninguno",
     "effects.outer": "Exterior",
     "effects.inner": "Interior",
     "effects.blur": "Desenfoque",
@@ -326,6 +325,9 @@ export const es: EditMessages = {
     "effects.glow": "Resplandor",
     "effects.reflection": "Reflejo",
     "effects.softEdges": "Bordes suaves",
+    "effects.tight": "Estrecho",
+    "effects.half": "Medio",
+    "effects.full": "Completo",
 
     // Busy hold
     "busy.loadingFont": "Cargando {font}…",

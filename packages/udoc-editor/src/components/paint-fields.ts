@@ -1,21 +1,21 @@
-// The colors a dialog shows and writes, and the dropdown picking one: the Fill
-// dialog's, and the Effects dialog's.
+// The colors the Format panel shows and writes, and the dropdown picking one.
 
 import type { PaintColor } from "@docmentis/udoc-wasm";
 import {
+    applyPaintBar,
     buildPaintPanel,
     createDropdownButton,
     displayToActivePaint,
-    ICON_FILL,
     paintSwatch,
     resolvedColorDisplay,
 } from "@docmentis/udoc-ui/internal";
 import type { DropdownButton, ThemeSwatch, UIShellHost } from "@docmentis/udoc-ui/internal";
+import { DOCMENTIS_LINE } from "../docmentis-theme.js";
 import type { I18n } from "../i18n/index.js";
 import { colorOpacity, withOpacity } from "../opacity.js";
 import { drawingColorOf, paintToDrawingColor } from "../paint.js";
 
-/** A color a dialog shows and writes: the model's, and the `#rrggbb` it paints as. */
+/** A color the panel shows and writes: the model's, and the `#rrggbb` it paints as. */
 export interface Paint {
     color: PaintColor;
     hex: string;
@@ -50,45 +50,60 @@ export function themePaint(theme: readonly ThemeSwatch[], slot: string, fallback
     return color ? { color, hex: swatch.hex } : fallback;
 }
 
-/** The color dropdown of what `shown` says, picking another into `onPick`. Its
- *  recents are among those `host`'s ribbon keeps for `channel`. */
+/** The theme's first accent, or docMentis's own color where there is no theme. */
+export function accentPaint(theme: readonly ThemeSwatch[], flat = false): Paint {
+    return themePaint(theme, "accent1", { color: drawingColorOf(DOCMENTIS_LINE), hex: DOCMENTIS_LINE }, flat);
+}
+
+/** The color dropdown of what `shown` says, or of colors that differ where it says
+ *  none, picking another into `onPick`. Its recents are among those `host`'s ribbon
+ *  keeps for `channel`. */
 export function createColorDropdown(
     host: Pick<UIShellHost, "recentPaint" | "pushRecent">,
     i18n: I18n,
     cfg: {
         label: string;
-        channel: () => "fill" | "stroke";
+        channel: "fill" | "stroke";
         /** The theme's colors: none where there is no theme. */
         theme: () => readonly ThemeSwatch[];
         /** Whether a theme color is picked as the color it shows. */
-        flat?: () => boolean;
-        shown: () => Paint;
+        flat?: boolean;
+        shown: () => Paint | null;
         onPick: (paint: Paint) => void;
     },
-): DropdownButton {
+): DropdownButton & { draw(): void } {
     const { label, channel, shown, onPick } = cfg;
     const dd = createDropdownButton(
-        { icon: paintSwatch(ICON_FILL, { kind: "solid", hex: shown().hex }), label, field: true },
+        { icon: paintSwatch("", { kind: "mixed" }), label, field: true },
         {
             menuLabel: label,
-            onOpen: () =>
+            floats: true,
+            onOpen: () => {
+                const paint = shown();
                 buildPaintPanel(dd.menu, {
                     i18n,
                     variant: "fill",
                     theme: cfg.theme(),
-                    recent: host.recentPaint[channel()],
-                    active: displayToActivePaint(resolvedColorDisplay(shown().color, shown().hex)),
+                    recent: host.recentPaint[channel],
+                    active: paint && displayToActivePaint(resolvedColorDisplay(paint.color, paint.hex)),
                     stroke: null,
                     none: false,
                     onPick: (spec) => {
                         dd.controller.close();
                         if (spec.kind === "none") return;
-                        host.pushRecent(channel(), spec.hex);
-                        const color = cfg.flat?.() ? drawingColorOf(spec.hex) : paintToDrawingColor(spec);
+                        host.pushRecent(channel, spec.hex);
+                        const color = cfg.flat ? drawingColorOf(spec.hex) : paintToDrawingColor(spec);
                         if (color) onPick({ color, hex: spec.hex });
                     },
-                }),
+                });
+            },
         },
     );
-    return dd;
+    return {
+        ...dd,
+        draw() {
+            const hex = shown()?.hex;
+            applyPaintBar(dd.trigger, hex === undefined ? { kind: "mixed" } : { kind: "solid", hex });
+        },
+    };
 }

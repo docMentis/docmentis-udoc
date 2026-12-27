@@ -126,6 +126,28 @@ export function alignMenuToBounds(trigger: HTMLElement, panel: HTMLElement): voi
     if (overflowsRight) panel.classList.add("udoc-menu--end");
 }
 
+/**
+ * Place `menu`, open under `trigger`, over the page rather than in the panel both
+ * are in, whose edge would cut it off: below the trigger, or as far up as keeps it
+ * in the app, and no further right than the panel.
+ */
+function floatMenu(trigger: HTMLElement, menu: HTMLElement): void {
+    const MARGIN = 8;
+    const root = trigger.closest(".udoc-ui-root");
+    if (!root) return;
+    const app = root.getBoundingClientRect();
+    const panel = (trigger.closest(".udoc-right-panel") ?? root).getBoundingClientRect();
+    // From the viewport's corner, or that of an element that holds what is fixed in
+    // it, as a transformed one does.
+    Object.assign(menu.style, { position: "fixed", left: "0px", top: "0px", right: "auto" });
+    const { left, top, width, height } = menu.getBoundingClientRect();
+    const at = trigger.getBoundingClientRect();
+    const x = Math.max(app.left + MARGIN, Math.min(at.left, panel.right - MARGIN - width));
+    const y = Math.max(app.top + MARGIN, Math.min(at.bottom + MARGIN / 2, app.bottom - MARGIN - height));
+    menu.style.left = `${x - left}px`;
+    menu.style.top = `${y - top}px`;
+}
+
 /** Build a standard menu item: `[icon] label`, the label alone for no icon,
  *  and a line under the label saying more where `description` does. */
 export function createMenuItem(opts: {
@@ -160,11 +182,18 @@ export interface DropdownButton {
 /**
  * A dropdown button: a trigger that toggles a `.udoc-menu` panel, wired to the
  * shared controller (toggle / outside-click / Escape / `aria-expanded`). The
- * caller fills `menu` with {@link createMenuItem}s and closes on selection.
+ * caller fills `menu` with {@link createMenuItem}s and closes on selection. One
+ * that `floats` opens over the page, for a trigger in a side panel, which would
+ * cut its menu off, and closes as the panel scrolls.
  */
 export function createDropdownButton(
     content: TriggerContent,
-    options: { menuLabel?: string; menuRole?: string; wrapperClass?: string } & MenuControllerOptions = {},
+    options: {
+        menuLabel?: string;
+        menuRole?: string;
+        wrapperClass?: string;
+        floats?: boolean;
+    } & MenuControllerOptions = {},
 ): DropdownButton {
     const el = document.createElement("div");
     el.className = options.wrapperClass ? `udoc-dropdown ${options.wrapperClass}` : "udoc-dropdown";
@@ -181,14 +210,40 @@ export function createDropdownButton(
     // Compose the caller's onOpen (which fills the menu) with the collision flip,
     // running the flip last so it measures the built panel at its real width.
     const userOnOpen = options.onOpen;
+    // A floating one is placed again as what it holds takes more room.
+    let sizes: ResizeObserver | null = null;
+    const onScroll = (e: Event): void => {
+        if ((e.target as Node).contains(trigger)) controller.close();
+    };
+    const settle = (): void => {
+        sizes?.disconnect();
+        document.removeEventListener("scroll", onScroll, true);
+    };
     const controller = createMenuController(trigger, menu, {
         ...options,
         onOpen: () => {
             userOnOpen?.();
-            alignMenuToBounds(trigger, menu);
+            if (!options.floats) return alignMenuToBounds(trigger, menu);
+            sizes ??= new ResizeObserver(() => floatMenu(trigger, menu));
+            sizes.observe(menu);
+            document.addEventListener("scroll", onScroll, true);
+            floatMenu(trigger, menu);
+        },
+        onClose: () => {
+            settle();
+            options.onClose?.();
         },
     });
-    return { el, trigger, menu, controller, destroy: () => controller.destroy() };
+    return {
+        el,
+        trigger,
+        menu,
+        controller,
+        destroy: () => {
+            settle();
+            controller.destroy();
+        },
+    };
 }
 
 export interface SplitButton {

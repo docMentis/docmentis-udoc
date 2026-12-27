@@ -1,20 +1,15 @@
 // A deck's Slide tab's slide commands: New Slide and Layout, with the
-// layout picker they open, Background, with the dialog it opens, and Delete
+// layout picker they open, Background, which opens the Format panel, and Delete
 // Slide.
 import type { PaintFill } from "@docmentis/udoc-wasm";
 import type { UDocCommand } from "@docmentis/udoc-ui";
 import { allowsEdit, ICON_DELETE, ICON_SLIDE_ADD } from "@docmentis/udoc-ui/internal";
 import type { CommandContext, CommandDef, UIState } from "@docmentis/udoc-ui/internal";
 import type { EditHost } from "./edit-client.js";
-import { createFillDialog } from "./components/FillDialog.js";
-import type { FillChoice } from "./components/FillDialog.js";
 import { createSlideLayoutModal } from "./components/SlideLayoutModal.js";
 import type { LayoutOption } from "./components/SlideLayoutModal.js";
 import type { I18n, MessageKey } from "./i18n/index.js";
 import { ICON_CHANGE_LAYOUT, ICON_SLIDE_BACKGROUND } from "./icons.js";
-import { mapThemeColors } from "./paint.js";
-import { stagedFill } from "./shape-fill.js";
-import { editState } from "./state.js";
 
 /** An insert index past any deck's end, which the engine clamps — the end of
  *  the section the slide is put in. */
@@ -27,7 +22,7 @@ function setSlideLayout(ids: string[], layout: string): UDocCommand {
 
 /** Give the slides `ids` a background of their own painted with `fill`, or,
  *  with none, their layout's, in one undo step. */
-function setSlideBackground(ids: string[], fill: PaintFill | undefined): UDocCommand {
+export function setSlideBackground(ids: string[], fill: PaintFill | undefined): UDocCommand {
     return { presentation: { editSlide: { command: { setSlideBackground: fill ? { ids, fill } : { ids } } } } };
 }
 
@@ -178,50 +173,6 @@ export function mountSlideLayouts(host: EditHost, i18n: I18n): SlideLayouts {
 }
 
 /**
- * Mount Format Background, the Fill dialog over the slides Layout acts on, into
- * `host` — once. It holds them as ids: a peer's edit while it is open can move
- * them, or delete one, which the engine then skips. Returns what opens it.
- */
-export function mountSlideBackground(host: EditHost, i18n: I18n): { open(): Promise<void>; destroy(): void } {
-    const dialog = createFillDialog(host, i18n);
-    dialog.mount(host.root);
-    /** Give the slides `ids` the fill chosen. */
-    const give = (ids: string[], choice: FillChoice) =>
-        host.commit(async () => host.client.execute(setSlideBackground(ids, await stagedFill(host, choice))));
-    return {
-        async open() {
-            const slides = targetSlides(host.store.getState());
-            const [ids, shown] = await Promise.all([slideIdsOf(host, slides), host.edit.slideBackground(slides[0]!)]);
-            if (ids.length === 0) return;
-            dialog.open({
-                title: i18n.t("background.title"),
-                theme: mapThemeColors(editState(host.store.getState()).themePalette),
-                shown,
-                kinds: ["solid", "gradient", "pattern", "picture"],
-                apply: async (choice) => {
-                    if (choice) await give(ids, choice);
-                },
-                applyToAll: async (choice) => {
-                    const count = host.store.getState().pageCount;
-                    await give(
-                        await slideIdsOf(
-                            host,
-                            Array.from({ length: count }, (_, slide) => slide),
-                        ),
-                        choice,
-                    );
-                },
-                reset: {
-                    label: i18n.t("background.reset"),
-                    run: () => host.commit(() => host.client.execute(setSlideBackground(ids, undefined))),
-                },
-            });
-        },
-        destroy: () => dialog.destroy(),
-    };
-}
-
-/**
  * The New Slide command, opening the picker with `open` — a document-level
  * action, live whatever is selected: the slide lands after the current one,
  * or the slides or sections picked in the thumbnails. Not in the Slide Master
@@ -284,16 +235,17 @@ export function changeLayoutCommand(open: () => void): CommandDef<MessageKey> {
 }
 
 /**
- * The Background command, opening Format Background with `open` — live whatever
- * is selected, as Layout is, and on the slides Layout acts on.
+ * The Background command, opening the Format panel on the background with `open` —
+ * live whatever is selected, as Layout is, where the panel is `openable`, and on the
+ * slides Layout acts on.
  */
-export function slideBackgroundCommand(open: () => void): CommandDef<MessageKey> {
+export function slideBackgroundCommand(open: () => void, openable: () => boolean): CommandDef<MessageKey> {
     return {
         id: "slideBackground",
         label: "command.slideBackground",
         icon: ICON_SLIDE_BACKGROUND,
         group: "slide",
         run: { kind: "action", press: open },
-        enabledWhen: whenSlides,
+        enabledWhen: (c) => whenSlides(c) && openable(),
     };
 }

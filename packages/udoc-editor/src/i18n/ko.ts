@@ -177,11 +177,14 @@ export const ko: EditMessages = {
     "newSlide.layouts": "슬라이드 레이아웃",
     "newSlide.layout": "레이아웃 {index}",
 
-    // Format Background
-    "background.title": "배경 서식",
+    // Format panel
+    "format.title": "서식",
+    "format.nothing": "서식을 지정할 도형을 선택하세요.",
+    "format.mixed": "혼합",
+    "format.moreEffects": "기타 효과 옵션…",
     "background.reset": "배경 원래대로",
 
-    // Fill dialog
+    // Fill
     "fill.solid": "단색",
     "fill.gradient": "그라데이션",
     "fill.pattern": "패턴",
@@ -213,9 +216,6 @@ export const ko: EditMessages = {
     "fill.tile": "바둑판식",
     "fill.scale": "배율",
     "fill.applyToAll": "모두 적용",
-    "fill.apply": "적용",
-    "fill.formatShape": "도형 서식",
-    "fill.formatCells": "셀 서식",
 
     // Shared
     "common.done": "완료",
@@ -290,8 +290,7 @@ export const ko: EditMessages = {
     "arrange.ungroup": "그룹 해제",
     "arrange.rotationAngle": "{degrees}°",
 
-    // Fill / Line options dialog
-    "line.title": "윤곽선 옵션",
+    // Line
     "line.compound": "겹선",
     "line.single": "단일선",
     "line.double": "이중선",
@@ -325,6 +324,9 @@ export const ko: EditMessages = {
     "effects.glow": "네온",
     "effects.reflection": "반사",
     "effects.softEdges": "부드러운 가장자리",
+    "effects.tight": "근접",
+    "effects.half": "1/2",
+    "effects.full": "전체",
 
     // Busy hold
     "busy.loadingFont": "{font} 글꼴을 불러오는 중…",

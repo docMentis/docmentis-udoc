@@ -178,11 +178,14 @@ export const en: EditMessages = {
     "newSlide.layouts": "Slide layouts",
     "newSlide.layout": "Layout {index}",
 
-    // Format Background
-    "background.title": "Format Background",
+    // Format panel
+    "format.title": "Format",
+    "format.nothing": "Select a shape to format it.",
+    "format.mixed": "Mixed",
+    "format.moreEffects": "More Effect Options…",
     "background.reset": "Reset Background",
 
-    // Fill dialog
+    // Fill
     "fill.solid": "Solid",
     "fill.gradient": "Gradient",
     "fill.pattern": "Pattern",
@@ -214,9 +217,6 @@ export const en: EditMessages = {
     "fill.tile": "Tile",
     "fill.scale": "Scale",
     "fill.applyToAll": "Apply to All",
-    "fill.apply": "Apply",
-    "fill.formatShape": "Format Shape",
-    "fill.formatCells": "Format Cells",
 
     // Shared
     "common.done": "Done",
@@ -291,8 +291,7 @@ export const en: EditMessages = {
     "arrange.ungroup": "Ungroup",
     "arrange.rotationAngle": "{degrees}°",
 
-    // Fill / Line options dialog
-    "line.title": "Line Options",
+    // Line
     "line.compound": "Compound",
     "line.single": "Single",
     "line.double": "Double",
@@ -326,6 +325,9 @@ export const en: EditMessages = {
     "effects.glow": "Glow",
     "effects.reflection": "Reflection",
     "effects.softEdges": "Soft Edges",
+    "effects.tight": "Tight",
+    "effects.half": "Half",
+    "effects.full": "Full",
 
     // Busy hold
     "busy.loadingFont": "Loading {font}…",

@@ -1,5 +1,5 @@
 // Edit mode: the editor's extension of udoc-ui's shell.
-import { selectionPaint, selectionTextFormat, subscribeSelector } from "@docmentis/udoc-ui/internal";
+import { profileFor, selectionPaint, selectionTextFormat, subscribeSelector } from "@docmentis/udoc-ui/internal";
 import type { Automation, SearchMatch } from "@docmentis/udoc-wasm";
 import type { SelectionEdit, UIExtension, UIState, Wrapper } from "@docmentis/udoc-ui/internal";
 import type { UDocEditorOptions } from "./editor.js";
@@ -68,7 +68,6 @@ import { selectionRuler } from "./ruler-edits.js";
 import {
     changeLayoutCommand,
     deleteSlideCommand,
-    mountSlideBackground,
     mountSlideLayouts,
     newSlideCommand,
     slideBackgroundCommand,
@@ -92,6 +91,7 @@ import type { Paragraph } from "./paragraph.js";
 import { editTabs } from "./tabs.js";
 import { createEditTools } from "./tools.js";
 import type { EditTools } from "./tools.js";
+import { formatPanel } from "./format.js";
 import { animationCommands, animationPanel, setMotionPath } from "./animation.js";
 import { mountAnimationMarks } from "./animation-marks.js";
 import { mountMotionPaths } from "./motion-paths.js";
@@ -331,7 +331,6 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
     let host: EditHost | null = null;
     let tools: EditTools | null = null;
     let slideLayouts: SlideLayouts | null = null;
-    let slideBackground: ReturnType<typeof mountSlideBackground> | null = null;
     let imageSize: ImageSize | null = null;
     let tableProperties: TableProperties | null = null;
     let equations: Equations | null = null;
@@ -710,11 +709,16 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             showModeSwitch: options.showModeSwitch ?? allowedModes.length > 1,
         },
         tabs: editTabs,
-        // The Animation Pane, a deck's.
-        rightPanels: (docType, mode) =>
-            docType === "presentation" && editsDocument(mode)
+        // The Animation Pane, a deck's, and the Format panel, where there are shapes
+        // or cells to format.
+        rightPanels: (docType, mode) => [
+            ...(docType === "presentation" && editsDocument(mode)
                 ? [animationPanel(mountedTools, () => slideAnimations)]
-                : [],
+                : []),
+            ...((docType === "spreadsheet" || profileFor(docType).drawingShapes) && editsDocument(mode)
+                ? [formatPanel(mountedTools)]
+                : []),
+        ],
         commands: {
             ...formatCommands(mountedTools),
             ...arrangeCommands(() => tools?.arrange ?? null),
@@ -725,7 +729,17 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             createSlide: newSlideCommand(() => void slideLayouts?.newSlide()),
             deleteSlide: deleteSlideCommand(() => host),
             changeLayout: changeLayoutCommand(() => void slideLayouts?.changeLayout()),
-            slideBackground: slideBackgroundCommand(() => void slideBackground?.open()),
+            // The panel is on the slides picked in the thumbnails, or on the slide
+            // with nothing selected on it.
+            slideBackground: slideBackgroundCommand(
+                () => {
+                    const state = host?.store.getState();
+                    const picked = state && (state.selectedPages.length > 0 || state.selectedSlideSections.length > 0);
+                    if (!picked) host?.client.clearSelection();
+                    tools?.format.open("fill");
+                },
+                () => tools?.format.openable() ?? false,
+            ),
             ...transitionCommands(mountedTools),
             ...animationCommands(mountedTools),
             ...insertCommands(() => {
@@ -816,7 +830,6 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             const unmountRuler = ruler.mount(mounted);
             const unmountPageControls = showPageControls ? mountPageControls(mounted, i18n) : null;
             slideLayouts = mountSlideLayouts(mounted, i18n);
-            slideBackground = mountSlideBackground(mounted, i18n);
             imageSize = mountImageSize(mounted, i18n);
             tableProperties = mountTableProperties(mounted, i18n);
             equations = mountEquations(mounted, i18n);
@@ -873,8 +886,6 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
                 imageSize = null;
                 slideLayouts?.destroy();
                 slideLayouts = null;
-                slideBackground?.destroy();
-                slideBackground = null;
                 unmountPageControls?.();
                 unmountRuler();
                 unmountTrackRevisions();
@@ -884,9 +895,6 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
                 tools?.clipboard.destroy();
                 tools?.crop.destroy();
                 tools?.pathDrawing.cancel();
-                tools?.shapeFill.destroy();
-                tools?.shapeEffects.destroy();
-                tools?.cellFill.destroy();
                 modeSwitch.destroy();
                 tools = null;
                 host = null;

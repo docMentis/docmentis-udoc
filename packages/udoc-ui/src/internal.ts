@@ -120,7 +120,7 @@ export type {
     ZOrder,
 } from "./worker/protocol.js";
 export { ANNOTATE_TAB, arrangementFor, presentTab, profileFor, REVIEW_TAB, viewTab } from "./app/profiles.js";
-export { showsPageless, VIEW_MODE } from "./app/state.js";
+export { panelOpenable, showsPageless, VIEW_MODE } from "./app/state.js";
 export type { CommandId, ShapeKind, ToolbarTab } from "./app/state.js";
 export { segmentsFor, STROKE_WIDTH as SHAPE_STROKE_WIDTH } from "./app/shapes.js";
 export type { ShapePoint } from "./app/shapes.js";

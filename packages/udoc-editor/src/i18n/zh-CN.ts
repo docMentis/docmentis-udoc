@@ -177,11 +177,14 @@ export const zhCN: EditMessages = {
     "newSlide.layouts": "幻灯片版式",
     "newSlide.layout": "版式 {index}",
 
-    // Format Background
-    "background.title": "设置背景格式",
+    // Format panel
+    "format.title": "格式",
+    "format.nothing": "选择一个形状以设置其格式。",
+    "format.mixed": "混合",
+    "format.moreEffects": "其他效果选项…",
     "background.reset": "重置背景",
 
-    // Fill dialog
+    // Fill
     "fill.solid": "纯色",
     "fill.gradient": "渐变",
     "fill.pattern": "图案",
@@ -213,9 +216,6 @@ export const zhCN: EditMessages = {
     "fill.tile": "平铺",
     "fill.scale": "缩放比例",
     "fill.applyToAll": "应用到全部",
-    "fill.apply": "应用",
-    "fill.formatShape": "设置形状格式",
-    "fill.formatCells": "设置单元格格式",
 
     // Shared
     "common.done": "完成",
@@ -290,8 +290,7 @@ export const zhCN: EditMessages = {
     "arrange.ungroup": "取消组合",
     "arrange.rotationAngle": "{degrees}°",
 
-    // Fill / Line options dialog
-    "line.title": "线条选项",
+    // Line
     "line.compound": "复合类型",
     "line.single": "单线",
     "line.double": "双线",
@@ -325,6 +324,9 @@ export const zhCN: EditMessages = {
     "effects.glow": "发光",
     "effects.reflection": "映像",
     "effects.softEdges": "柔化边缘",
+    "effects.tight": "紧密",
+    "effects.half": "一半",
+    "effects.full": "全部",
 
     // Busy hold
     "busy.loadingFont": "正在加载字体 {font}…",

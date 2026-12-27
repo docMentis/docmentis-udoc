@@ -114,8 +114,8 @@ export interface OpacityInput {
     readonly el: HTMLElement;
     /** Draw the strip in `hex`, a `#rrggbb`: the color fading out over the checks. */
     setColor(hex: string): void;
-    /** Show `opacity`, as if it had opened on it. */
-    setValue(opacity: number): void;
+    /** Show `opacity`, as if it had opened on it: none, for null, where what it is of differ. */
+    setValue(opacity: number | null): void;
     /** Report the opacity as settled, if it moved since it last was. */
     commit(): void;
 }
@@ -135,6 +135,8 @@ export function buildOpacityInput(cfg: {
     const { i18n } = cfg;
     let opacity = cfg.value;
     let committed = cfg.value;
+    // Whether it shows none, until one is given.
+    let mixed = false;
     let hex: string | null = null;
 
     const el = document.createElement("div");
@@ -175,15 +177,17 @@ export function buildOpacityInput(cfg: {
             strip.style.setProperty("--swatch-color", hex);
             thumb.style.setProperty("--swatch-color", withAlphaHex(hex, opacity));
         }
+        thumb.style.display = mixed ? "none" : "";
         strip.setAttribute("aria-valuenow", String(value));
-        strip.setAttribute("aria-valuetext", i18n.t("format.percent", { percent: value }));
+        strip.setAttribute("aria-valuetext", mixed ? "" : i18n.t("format.percent", { percent: value }));
         if (!typing) {
-            field.value = String(value);
+            field.value = mixed ? "" : String(value);
             field.removeAttribute("aria-invalid");
         }
     };
     const set = (next: number, typing = false): void => {
         opacity = next;
+        mixed = false;
         draw(typing);
         cfg.onInput?.(opacity);
     };
@@ -230,8 +234,11 @@ export function buildOpacityInput(cfg: {
             draw(document.activeElement === field);
         },
         setValue(next) {
-            opacity = committed = next;
-            draw(document.activeElement === field);
+            mixed = next === null;
+            opacity = committed = next ?? 1;
+            // What is being typed stays as typed, while it says as much.
+            const says = field.value.trim() === "" ? null : Number(field.value);
+            draw(document.activeElement === field && says === (mixed ? null : Math.round(opacity * 100)));
         },
         commit,
     };

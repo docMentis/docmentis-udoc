@@ -19,6 +19,7 @@ import {
     paragraphStyleControl,
     textFormatControl,
 } from "./components/TextControls.js";
+import { effectsMenu } from "./format.js";
 import type { MessageKey } from "./i18n/index.js";
 import {
     ICON_BOLD,
@@ -293,13 +294,13 @@ export function formatCommands(tools: () => EditTools): Readonly<Record<string, 
             },
             enabledWhen: (c) => allowsEdit(c.selection, "shape.setShapeLine"),
         },
-        // Beside them, the dialog of the shapes' shadow, glow, reflection and soft edges.
+        // Beside them, the shapes' shadow, glow, reflection and soft edges.
         shapeEffects: {
             id: "shapeEffects",
             label: "command.shapeEffects",
             icon: ICON_SHAPE_EFFECTS,
             group: "paint",
-            run: { kind: "action", press: () => void tools().shapeEffects.open() },
+            run: { kind: "menu", cluster: "paint", menu: effectsMenu },
             enabledWhen: (c) => allowsEdit(c.selection, "shape.setShapeEffects"),
         },
 

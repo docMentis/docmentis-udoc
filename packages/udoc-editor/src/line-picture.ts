@@ -1,8 +1,8 @@
 // A line as it draws, its paint aside — its weight, dashes, compound bands, caps,
-// joins and arrowheads — as an SVG in `currentColor`: what the Line Options dialog
-// masks its preview with, and its buttons and menus picture their choices by. The
-// lengths and shapes are the engine's (`line_style`, `compound_bands` and
-// `head_path`), so a picture shows what the line will. Pure.
+// joins and arrowheads — as an SVG in `currentColor`: what the Format panel's
+// buttons and menus picture their choices by. The lengths and shapes are the
+// engine's (`line_style`, `compound_bands` and `head_path`), so a picture shows what
+// the line will. Pure.
 import type {
     PaintCompoundLine,
     PaintLine,
@@ -144,11 +144,8 @@ function headOf(end: PaintLineEnd | null | undefined, pen: number, way: 1 | -1) 
     }
 }
 
-/**
- * `look` drawn in a box `width` by `height`, in points: across its middle, or
- * `closed`, around it, with no ends for an arrowhead.
- */
-export function linePicture(look: Partial<LineLook>, width: number, height: number, closed = false): string {
+/** `look` drawn in a box `width` by `height`, in points, across its middle. */
+export function linePicture(look: Partial<LineLook>, width: number, height: number): string {
     const pen = look.width ?? 0.75;
     const { cap } = look;
     const dashes = dashesOf(look).map((ratio) => ratio * pen);
@@ -156,17 +153,14 @@ export function linePicture(look: Partial<LineLook>, width: number, height: numb
         `fill="none" stroke="currentColor" stroke-linecap="${!cap || cap === "flat" ? "butt" : cap}" ` +
         `stroke-linejoin="${joinOf(look)}"` +
         (dashes.length ? ` stroke-dasharray="${dashes.join(" ")}"` : "");
-    const [start, end] = closed ? [null, null] : [headOf(look.headEnd, pen, -1), headOf(look.tailEnd, pen, 1)];
+    const [start, end] = [headOf(look.headEnd, pen, -1), headOf(look.tailEnd, pen, 1)];
     const past = cap && cap !== "flat" ? pen / 2 : 0;
     const left = 1 + Math.max(past, start?.past ?? 0);
     const right = width - 1 - Math.max(past, end?.past ?? 0);
     const y = height / 2;
     const bands = BANDS[look.compound ?? "single"].map(([from, to]) => {
         const across = pen * ((from + to) / 2 - 0.5);
-        const inset = 1 + pen / 2 + across;
-        const d = closed
-            ? `M${inset} ${inset}H${width - inset}V${height - inset}H${inset}Z`
-            : `M${left + (start?.covers ?? 0)} ${y + across}H${right - (end?.covers ?? 0)}`;
+        const d = `M${left + (start?.covers ?? 0)} ${y + across}H${right - (end?.covers ?? 0)}`;
         return `<path ${stroke} stroke-width="${pen * (to - from)}" d="${d}"/>`;
     });
     return (

@@ -305,7 +305,7 @@ export function createPaintEdits(host: EditHost) {
             };
             const spec = { fill: fillOf(fallback.paint), weight: fallback.weight, dash: fallback.dash };
             return changeShapes(host, ({ line }) =>
-                line === undefined ? {} : { line: changedDrawingLine(line, changed, spec) },
+                line ? { line: changedDrawingLine(line.line, changed, spec) } : {},
             );
         }
         const style = portableStroking(properties);
@@ -344,6 +344,11 @@ export const THEMED: ReadonlySet<UDocType> = new Set<UDocType>(["presentation", 
  *  to swatches, or the stand-in when the engine reported no theme. */
 export function mapThemeColors(palette: ThemePalette | null): readonly ThemeSwatch[] {
     return palette ? themeSwatches(palette) : DEFAULT_OFFICE_THEME;
+}
+
+/** The colors of the theme of the document `state` has open: none for one without. */
+export function themeIn(state: UIState): readonly ThemeSwatch[] {
+    return state.docType !== null && THEMED.has(state.docType) ? mapThemeColors(editState(state).themePalette) : [];
 }
 
 /**
@@ -582,12 +587,14 @@ export function paintControl(
                   }
                 : {}),
             // More Fill Options… and More Line Options… on a drawing's shapes: the
-            // Fill dialog, for the fills a menu can't hold.
-            ...((channel === "fill" || channel === "stroke") && profileFor(state.docType).drawingShapes
+            // Format panel, for the fills a menu can't hold.
+            ...((channel === "fill" || channel === "stroke") &&
+            profileFor(state.docType).drawingShapes &&
+            tools.format.openable()
                 ? {
                       onMoreOptions: () => {
                           close();
-                          void (channel === "fill" ? tools.shapeFill.open() : tools.shapeFill.openLine());
+                          tools.format.open(channel === "fill" ? "fill" : "line");
                       },
                   }
                 : {}),

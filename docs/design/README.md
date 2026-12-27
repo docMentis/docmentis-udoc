@@ -45,6 +45,9 @@ the packages here call through — is documented with the engine, not here.
   animations in the order they play, and the right-panel seam an extension
   offers it by; the click numbers over the shapes; a text's paragraphs one by one,
   and a click on a shape as the trigger.
+- [UI Format Panel](ui-format-panel.md) — edit mode's panel for the fill, line and
+  effects of what is selected: its sections and their one pattern, changes made as they
+  are picked with a drag one undo step, and several shapes that differ.
 - [UI Motion Paths](ui-motion-paths.md) — the paths a slide's shapes move along, drawn
   over it: dragging one longer or another way, reversing it, and drawing one of your
   own.

@@ -97,10 +97,6 @@ test("a line that names no join turns round corners", () => {
     assert.equal(joinOf({ join: { miter: { limit: 8 } } }), "miter");
 });
 
-test("a closed line's picture has no arrowheads", () => {
-    assert.doesNotMatch(linePicture({ width: 2, tailEnd: line.tailEnd }, 100, 20, true), /fill="currentColor"/);
-});
-
 test("a drawing dash reads as one the panel offers", () => {
     assert.equal(lineDashOfDrawing(null), "solid");
     assert.equal(lineDashOfDrawing({ preset: "dot" }), "dot");

@@ -177,11 +177,14 @@ export const ar: EditMessages = {
     "newSlide.layouts": "تخطيطات الشرائح",
     "newSlide.layout": "تخطيط {index}",
 
-    // Format Background
-    "background.title": "تنسيق الخلفية",
+    // Format panel
+    "format.title": "تنسيق",
+    "format.nothing": "حدد شكلاً لتنسيقه.",
+    "format.mixed": "مختلط",
+    "format.moreEffects": "خيارات تأثيرات إضافية…",
     "background.reset": "إعادة تعيين الخلفية",
 
-    // Fill dialog
+    // Fill
     "fill.solid": "خالص",
     "fill.gradient": "متدرج",
     "fill.pattern": "نقش",
@@ -213,9 +216,6 @@ export const ar: EditMessages = {
     "fill.tile": "تجانب",
     "fill.scale": "المقياس",
     "fill.applyToAll": "تطبيق على الكل",
-    "fill.apply": "تطبيق",
-    "fill.formatShape": "تنسيق الشكل",
-    "fill.formatCells": "تنسيق الخلايا",
 
     // Shared
     "common.done": "تم",
@@ -290,8 +290,7 @@ export const ar: EditMessages = {
     "arrange.ungroup": "فك التجميع",
     "arrange.rotationAngle": "{degrees}°",
 
-    // Fill / Line options dialog
-    "line.title": "خيارات الخط",
+    // Line
     "line.compound": "خط مركب",
     "line.single": "مفرد",
     "line.double": "مزدوج",
@@ -325,6 +324,9 @@ export const ar: EditMessages = {
     "effects.glow": "التوهج",
     "effects.reflection": "الانعكاس",
     "effects.softEdges": "حواف ناعمة",
+    "effects.tight": "ضيق",
+    "effects.half": "نصف",
+    "effects.full": "كامل",
 
     // Busy hold
     "busy.loadingFont": "جارٍ تحميل {font}…",
