@@ -43,9 +43,14 @@ listed once, by package. Its major and minor version are those of the
   where it doesn't fit, as in Word. The document never finished opening.
 - A row of a Word document's table kept with the next stays with it where a
   hidden row stands between them, as in Word. It stayed on the page before.
-- A Word document's table running over many pages lays out several times faster,
-  as it opens and after an edit. The whole table was laid out again for every
-  page it took.
+- Typing in a long table of a Word document stays fast however long the table is,
+  and a long table opens and takes a new row many times faster, one with
+  footnotes and merged cells most of all. The whole table was laid out again for
+  every page it took and for every page's footnotes, up to 40 seconds a keystroke
+  in a hundred pages.
+- Setting the font size of a long table or a long text, and undoing it, is
+  several times faster in every document. Each cell was looked for from the
+  table's top, and each stretch of text from the first.
 - A Word document's sections number their pages as in Word, each in its own
   format (i, ii, iii or A, B, C) and from its own start, and a save keeps the
   setting. Every page showed its place in the document, and a file saved after
