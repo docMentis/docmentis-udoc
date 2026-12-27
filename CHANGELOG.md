@@ -338,6 +338,8 @@ listed once, by package. Its major and minor version are those of the
   shape, rounded its angle and its stops' positions, and set it to rotate with its
   shape.
 - A new color for a gradient's stop keeps the stop's opacity.
+- A new fill for a slide's table cell shows at once. It showed only once the page
+  was zoomed.
 - A deck with notes made a template keeps its notes master. It was left out of the
   saved file.
 - A slide duplicated or pasted keeps its animations, which played on nothing in
