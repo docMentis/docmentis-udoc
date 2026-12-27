@@ -126,6 +126,9 @@ listed once, by package. Its major and minor version are those of the
 - A picture taller than its line in a Word document's table cell or text box shows
   over the text above it, up to the top of the cell or box, as in Word. It was cut
   off at its line.
+- A picture in the old VML format in a Word document, and an embedded object's,
+  shows whole where it is larger than its line, table cell or text box, as in
+  Word. It was cut off there.
 - Text too tall for the first line of a Word document's text box is cut at the box's
   top margin, as in Word. It was drawn past it.
 - A header or footer of a Word document that shows the heading of its page shows
