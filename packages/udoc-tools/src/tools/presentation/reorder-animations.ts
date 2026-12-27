@@ -17,7 +17,7 @@ import {
 export const presentationReorderAnimations = defineTool({
     name: "reorder_animations",
     description:
-        "Moves animations together, in the order given, as one step to undo, as dragging them in the Animation Pane " +
+        "Moves animations together, in the order given, as one step to undo, as dragging them in the Animation Panel " +
         "does: the first takes place `to`, the others follow it, and the rest keep their order around them. Each " +
         "keeps its start, so one that starts with or after the one before it now goes by whichever that is: the " +
         "clicks they play at can change. Those moved together are all the show's, or all one shape's click's. " +

@@ -307,8 +307,7 @@ export function createPathDrawing(
     return {
         start(kind, menu) {
             stop();
-            const { slideAnimations, pickedAnimations } = editState(store.getState());
-            const from = drawnFor(slideAnimations, pickedAnimations, menu);
+            const from = drawnFor(editState(store.getState()).slideAnimations, menu);
             if (!from) return;
             if (store.getState().slidePreviewing) store.dispatch({ type: "STOP_SLIDE_PREVIEW" });
             if (store.getState().pointerMode.kind === "place") {
@@ -316,9 +315,8 @@ export function createPathDrawing(
             }
             /** End with what it is drawn for: other shapes, or picks, or none. */
             const check = (): void => {
-                const now = editState(store.getState());
                 if (drawing?.writing) return;
-                const said = drawnFor(now.slideAnimations, now.pickedAnimations, menu)?.said;
+                const said = drawnFor(editState(store.getState()).slideAnimations, menu)?.said;
                 if (said === from.said) redraw();
                 else stop();
             };
@@ -329,7 +327,6 @@ export function createPathDrawing(
                     (s) => editState(s).slideAnimations,
                     () => (drawing?.writing ? stop() : check()),
                 ),
-                subscribeSelector(store, (s) => editState(s).pickedAnimations, check),
                 subscribeSelector(store, busy, (is) => {
                     if (is && !drawing?.writing) stop();
                 }),

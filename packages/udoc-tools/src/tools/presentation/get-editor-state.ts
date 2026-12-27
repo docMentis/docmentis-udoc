@@ -4,6 +4,7 @@ import * as z from "zod";
 import { editorState, editorStateDescription, editorStateOutput } from "../../editor-state.ts";
 import { shapeSelection, tellShape } from "../../selection.ts";
 import { defineTool } from "../../tool.ts";
+import { type AnimationRead, animationRead, animationsAnswer } from "./animations.ts";
 
 const slide = z.object({
     id: z.string().describe("Its id: `at`'s `{ slide }` or `{ notes }`, and one of the slide tools' `slides`."),
@@ -12,6 +13,18 @@ const slide = z.object({
 
 /** A slide, by its id and number. */
 type SlideTold = z.output<typeof slide>;
+
+/** An animation selected, by its id and what tells it from the slide's others. */
+const animation = animationRead.pick({
+    id: true,
+    click: true,
+    trigger: true,
+    shape: true,
+    name: true,
+    paragraphs: true,
+    preset: true,
+    class: true,
+});
 
 /** What's selected, as get_editor_state tells it. */
 export const selected = z.union([
@@ -25,6 +38,16 @@ export const selected = z.union([
                 }),
             )
             .describe("Sections of slides, whole, with their slides."),
+    }),
+    z.object({
+        animations: z
+            .object({
+                slide: slide.describe("The slide that plays them."),
+                animations: z
+                    .array(animation)
+                    .describe("Those of its animations, in the order they play, as read_animations gives them."),
+            })
+            .describe("Animations of a slide, picked in the list of them: what plays, not the shapes it plays on."),
     }),
     z.object({
         shapes: z
@@ -48,7 +71,7 @@ export const presentationGetEditorState = defineTool({
     name: "get_editor_state",
     description: editorStateDescription(
         "the slide they're on and what they've selected, nested as the editor holds it: slides, sections of " +
-            "slides, or on one slide or in its speaker notes, shapes whole or what's selected in a shape's text " +
+            "slides, animations of one slide, or on one slide or in its speaker notes, shapes whole or what's selected in a shape's text " +
             "or a table, a cell's text in it, say. Each level is named by id, with a number or a name, and the " +
             "innermost has the text selected. The levels on the way down give the steps of `at` the editing tools " +
             "take: the slide's `id` as `{ slide }`, or `{ notes }` in its speaker notes, then the shape's `id` as " +
@@ -120,6 +143,14 @@ function tell(
             .reduce<SlideTold | undefined>((a, b) => (a === undefined || b.number < a.number ? b : a), undefined);
         return sections.length === 0 ? {} : { selected: { slideSections: sections }, ...(first ? { first } : {}) };
     }
+    if ("animations" in selection) {
+        const { slide: id, ids } = selection.animations;
+        const [slide] = slidesOf([id]);
+        if (!slide) return {};
+        const { animations } = animationsAnswer(session, id, ids);
+        if (animations.length === 0) return { slide };
+        return { slide, selected: { animations: { slide, animations: animations.map(brief) } } };
+    }
     const { container, selection: inside } = selection.shapes;
     const id = "notes" in container ? container.notes : container.slide;
     const number = numbers.get(id);
@@ -130,6 +161,29 @@ function tell(
     if (!told) return { slide };
     const notes = "notes" in container ? { notes: true as const } : {};
     return { slide, selected: { shapes: { slide, ...notes, selection: told } } };
+}
+
+/** `read` less what doesn't tell it from the slide's other animations. */
+function brief({
+    id,
+    click,
+    trigger,
+    shape,
+    name,
+    paragraphs,
+    preset,
+    class: of,
+}: AnimationRead): z.output<typeof animation> {
+    return {
+        id,
+        click,
+        ...(trigger !== undefined ? { trigger } : {}),
+        ...(shape !== undefined ? { shape } : {}),
+        ...(name !== undefined ? { name } : {}),
+        ...(paragraphs ? { paragraphs } : {}),
+        ...(preset ? { preset } : {}),
+        ...(of !== undefined ? { class: of } : {}),
+    };
 }
 
 /** What `selection` selects, told as get_editor_state tells it. Undefined for nothing, and what's gone. */

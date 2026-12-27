@@ -7,7 +7,7 @@ Presentation Motion Paths.
 
 ## On the slide
 
-While the Animation tab or the Animation Pane is open, each path of the slide in hand is
+While the Animation tab or the Animation Panel is open, each path of the slide in hand is
 drawn over it, under the click marks: a dashed line from the shape's middle, a dot where
 it starts and an arrow where it ends. It is an overlay of the editor's own
 (`motion-paths.ts`, `udoc:motion-paths`). Those of one click that go the same way from

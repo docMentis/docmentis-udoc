@@ -2473,6 +2473,11 @@ export type SelectionEdit =
      *  in section order, so the first takes index `to` of the resulting
      *  section order. They stay selected. */
     | { family: "slideSection"; kind: "reorderSlideSections"; to: number }
+    // What a deck's slide plays — the edit of an animation selection, picked in
+    // the list of them.
+    /** Presentation: delete the selected animations, and no shape; nothing is
+     *  selected after. */
+    | { family: "animation"; kind: "deleteAnimations" }
     // A worksheet's cells — the edits of a cell selection, bound to its sheet,
     // its active cell and its block.
     /** Spreadsheet: enter `text` in the active cell as Excel parses an entry —
@@ -2638,6 +2643,7 @@ export type SelectionEditFamily =
     | "shape"
     | "slide"
     | "slideSection"
+    | "animation"
     | "section"
     | "worksheet";
 

@@ -1,4 +1,4 @@
-// What the Animation tab, the Animation Pane and the marks on the slide call what an
+// What the Animation tab, the Animation Panel and the marks on the slide call what an
 // animation plays on: a shape by its text, as someone looking at the slide knows it,
 // and only one with none by the name its file gives it.
 import type { Message } from "@docmentis/udoc-ui/internal";
@@ -27,7 +27,7 @@ const TRIGGER_LENGTH = 40;
 
 /** What the animations a click on the shape `id` of `shown` plays start on. */
 export function triggerLabel(shown: ShownAnimations, id: string, i18n: I18n): Message<MessageKey> {
-    return ["animationPane.onClickOf", { shape: shapeLabel(shown, id, i18n, TRIGGER_LENGTH) }];
+    return ["animationPanel.onClickOf", { shape: shapeLabel(shown, id, i18n, TRIGGER_LENGTH) }];
 }
 
 /** The paragraphs of its shape `animation` plays on, by number, or null for the
@@ -36,15 +36,15 @@ function paragraphNumbers({ target }: Animation, i18n: I18n): string | null {
     if (!target?.paragraphs) return null;
     const [first, last] = [target.paragraphs.first + 1, target.paragraphs.last + 1];
     return first === last
-        ? i18n.t("animationPane.paragraph", { number: first })
-        : i18n.t("animationPane.paragraphs", { first, last });
+        ? i18n.t("animationPanel.paragraph", { number: first })
+        : i18n.t("animationPanel.paragraphs", { first, last });
 }
 
 /** What `animation` of `shown` plays on: the text of its paragraphs, their number
  *  where they have none, or its shape. */
 export function animationTarget(shown: ShownAnimations, animation: Animation, i18n: I18n): string {
     const { target } = animation;
-    if (!target) return i18n.t("animationPane.noShape");
+    if (!target) return i18n.t("animationPanel.noShape");
     if (!target.paragraphs) return shapeLabel(shown, target.shape, i18n);
     return shown.paragraphs[target.shape]?.[target.paragraphs.first]?.text || paragraphNumbers(animation, i18n) || "";
 }

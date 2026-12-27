@@ -1,5 +1,5 @@
 // The paths a slide's shapes move along, while the Animation tab or the Animation
-// Pane is open: each a line over the slide from the middle of its shape, with a dot
+// Panel is open: each a line over the slide from the middle of its shape, with a dot
 // where it starts and an arrow where it ends. Pressing one picks its animations, as
 // their mark does, and one picked has handles: an open path one at the end away from
 // its shape, which turns and stretches it, a closed one those of a box, which make
@@ -156,12 +156,12 @@ export function mountMotionPaths(
     };
 
     function items(frame: OverlayFrame): OverlayItem[] {
-        const { slideAnimations: shown, pickedAnimations: picked } = editState(store.getState());
+        const shown = editState(store.getState()).slideAnimations;
         const view = frame.views.find(({ index }) => index === shown?.index);
         if (!shown || !view) return [];
         const paths = motionPaths(shown.list).filter(({ shape }) => shown.outlines[shape]);
         if (paths.length === 0) return [];
-        const acted = new Set(actedAnimations(shown, picked).map(({ id }) => id));
+        const acted = new Set(actedAnimations(shown).map(({ id }) => id));
         const names = new Map(shown.list.map((animation) => [animation.id, animation]));
         const drawing = paths.map((path): [DrawnPath, Shown] => {
             const dragged = drag?.ids[0] === path.ids[0] ? drag : null;
@@ -171,7 +171,7 @@ export function mountMotionPaths(
                     path: dragged?.path ?? path.path,
                     place: pathPlace(shown.outlines[path.shape]!, view, frame.scale),
                     acted: path.ids.some((id) => acted.has(id)),
-                    picked: shown.editable && path.ids.some((id) => picked.includes(id)),
+                    picked: shown.editable && path.ids.some((id) => shown.picked.includes(id)),
                     held: dragged && { grip: dragged.grip, at: dragged.at },
                     title: path.ids
                         .flatMap((id) => names.get(id) ?? [])
@@ -378,23 +378,20 @@ export function mountMotionPaths(
         redraw();
     }
 
-    const unsubs = [
-        subscribeSelector(
-            store,
-            (s) => editState(s).slideAnimations,
-            (shown) => {
-                // What was let go is in the document now, and what is dragged may be
-                // gone from it.
-                const stands = drag?.ids.every((id) => shown?.list.some((animation) => animation.id === id));
-                if (drag && (drag.dropped || !stands)) cancel(drag);
-                else redraw();
-            },
-        ),
-        subscribeSelector(store, (s) => editState(s).pickedAnimations, redraw),
-    ];
+    const unsubscribe = subscribeSelector(
+        store,
+        (s) => editState(s).slideAnimations,
+        (shown) => {
+            // What was let go is in the document now, and what is dragged may be
+            // gone from it.
+            const stands = drag?.ids.every((id) => shown?.list.some((animation) => animation.id === id));
+            if (drag && (drag.dropped || !stands)) cancel(drag);
+            else redraw();
+        },
+    );
     redraw();
     return () => {
-        for (const unsub of unsubs) unsub();
+        unsubscribe();
         drag?.release();
         drag = null;
         host.removeOverlay(OVERLAY_ID);

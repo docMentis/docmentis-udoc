@@ -35,12 +35,15 @@ test("an image holds its pages and its drawing families by struct variants", () 
     });
 });
 
-test("a deck holds its slides, sections and drawing families by newtypes, a comment bare", () => {
+test("a deck holds its slides, sections, animations and drawing families by newtypes, a comment bare", () => {
     assert.deepEqual(taggedSelectionEdit({ family: "slide", kind: "reorderSlides", to: 2 }, "presentation"), {
         presentation: { slide: { reorderSlides: { to: 2 } } },
     });
     assert.deepEqual(taggedSelectionEdit({ family: "slideSection", kind: "deleteSlideSections" }, "presentation"), {
         presentation: { slideSection: "deleteSlideSections" },
+    });
+    assert.deepEqual(taggedSelectionEdit({ family: "animation", kind: "deleteAnimations" }, "presentation"), {
+        presentation: { animation: "deleteAnimations" },
     });
     assert.deepEqual(
         taggedSelectionEdit({ family: "table", kind: "createRows", before: false, count: 1 }, "presentation"),

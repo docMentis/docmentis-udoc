@@ -14,12 +14,12 @@ interface SlideRead {
     animations: AnimationRead[];
 }
 
-/** What slides play, as the Animation Pane lists it. */
+/** What slides play, as the Animation Panel lists it. */
 export const presentationReadAnimations = defineTool({
     name: "read_animations",
     description:
         "Reads the animations slides `from` to `to` play in a slide show, all of them by default, as the editor's " +
-        "Animation Pane lists them: in the order they play, each with the shape or the paragraphs it plays on, what " +
+        "Animation Panel lists them: in the order they play, each with the shape or the paragraphs it plays on, what " +
         "it plays, what starts it, the click it plays at and how long after that it starts, `at`, how long it takes, " +
         "how often it plays, and where a path takes its shape. Those the show plays come first, then those a click " +
         "on a shape plays, shape by shape. A slide that plays none is left out. The transition a slide arrives by " +

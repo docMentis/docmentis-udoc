@@ -1,4 +1,4 @@
-// The Animation Pane's Timing: when the animations picked play, each setting in a
+// The Animation Panel's Timing: when the animations picked play, each setting in a
 // field of its own, empty where they differ. What an animation plays is the
 // Animation tab's to change.
 import type { Animation, AnimationPatch, AnimationRepeats, AnimationStart } from "@docmentis/udoc-wasm";

@@ -972,12 +972,16 @@ export class SelectionLayer {
 
     /**
      * Stroke the lines a selection marks — a selected Gantt bar's frame, and
-     * the arrows into and out of it — each run through its page's on-screen
-     * box: the peers' first, each in its color, then the local user's, on top.
-     * Nothing for a line whose page is off screen.
+     * the arrows into and out of it, or the outline of the shape a selected
+     * animation plays on — each run through its page's on-screen box: the
+     * peers' first, each in its color, then the local user's, on top. Nothing
+     * for a line whose page is off screen.
      */
     #renderPaths(byPage: Map<number, PageView>): void {
         let used = 0;
+        // A deck's are all outlines of shapes that aren't themselves selected.
+        const { selection } = this.#state;
+        const outlines = selection !== null && "presentation" in selection;
         const lines = [
             ...this.#state.peers.flatMap((peer) =>
                 (peer.selection.paths ?? []).map((path) => ({ path, peer: peer.peer.id })),
@@ -994,10 +998,9 @@ export class SelectionLayer {
                 this.#pathEls.push(el);
             }
             // Pooled, so the class and the peer's color reset every frame.
-            el.setAttribute(
-                "class",
-                peer ? "udoc-ui__selection-path udoc-ui__selection-path--peer" : "udoc-ui__selection-path",
-            );
+            el.setAttribute("class", "udoc-ui__selection-path");
+            el.classList.toggle("udoc-ui__selection-path--outline", outlines);
+            el.classList.toggle("udoc-ui__selection-path--peer", peer !== null);
             el.style.stroke = peer ? peerColor(peer) : "";
             const m = this.#viewportOf(view);
             const d = path.points

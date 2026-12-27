@@ -1,7 +1,7 @@
 # UI Animation
 
 Edit mode's Animation tab: how a person sets a slide's transition and animates its
-shapes. **It is built**, and so is the pane it opens. What the edits do to the deck is the
+shapes. **It is built**, and so is the panel it opens. What the edits do to the deck is the
 engine's design, Presentation Animation Editing.
 
 ## The Animation tab
@@ -14,12 +14,12 @@ transition and its settings go in a menu.
 | ---------- | --------------------------------------------------------------------------------------------------------- |
 | Transition | **Transition**, a menu with None first; **Transition Options**, a menu                                    |
 | Animation  | **Animation**, a gallery with None first; **Effect Options**; **Timing**; **Add Animation**, that gallery |
-| Pane       | **Animation Pane**, a toggle; **Preview**, Present's own command                                          |
+| Panel      | **Animation Panel**, a toggle; **Preview**, Present's own command                                         |
 
-**The tab says what plays on the thing selected; the pane says when, in what order, and
-beside what.** So choosing what plays is the tab's alone, and the order the pane's. When
-something plays is in both: in the pane's open fields, and in one Timing menu for whoever
-works without the pane. A setting of an animation added later goes in the pane, so the
+**The tab says what plays on the thing selected; the panel says when, in what order, and
+beside what.** So choosing what plays is the tab's alone, and the order the panel's. When
+something plays is in both: in the panel's open fields, and in one Timing menu for whoever
+works without the panel. A setting of an animation added later goes in the panel, so the
 tab stays one band at 1024 px.
 
 - **Transition and Animation wear what is set** on their faces, as Number Format does:
@@ -53,17 +53,17 @@ tab stays one band at 1024 px.
   of all it had, from where its first stood (`ReplaceAnimations`), and one that had none
   gets it on a click. What they play is marked where it is one, and None takes it away.
   A text stays built as it was.
-- **Add Animation needs shapes selected**, and is greyed without. It adds an animation
-  beside those a shape has, on a click, the shapes after the first with it, and picks what
-  it added.
-- **The other controls act on the animations picked**, in the pane or by their marks, or
+- **Add Animation adds beside those a shape has**, on a click, the shapes after the first
+  with it, and picks what it added. With animations picked it goes on their shapes. With
+  nothing selected it is greyed.
+- **The other controls act on the animations picked**, in the panel or by their marks, or
   else on those of the shapes selected (`actedAnimations`). Animations that differ leave
   a field empty, as the font size field does.
 - **Effect Options** lists the color, where each of those acted on brings one, then the
   ways the preset comes, where they share one, then Reverse Path for a motion path, then
   how a text plays it. Spin and Grow/Shrink have two things to choose, and a pick of one
   keeps the other. It is greyed for an animation with none of these.
-- **Timing** holds what the pane's fields do, in their order: the three starts, Duration,
+- **Timing** holds what the panel's fields do, in their order: the three starts, Duration,
   Delay, Repeat and Trigger. A start picked keeps it open, as a duration often follows.
 - **Color** shows the one they bring under its icon, the engine's hex for it on this
   slide (`ShownAnimations.colors`), and opens the palette Fill and Line have, with the
@@ -75,7 +75,7 @@ tab stays one band at 1024 px.
   the paragraphs of the first level. The choice is the whole text's, whichever of its
   paragraphs is picked. One whose animations were taken apart has none.
 - **Trigger** names each shape standing on the slide, for its click to play the
-  animations, and None. PowerPoint has it beside the pane's button; here it is with the
+  animations, and None. PowerPoint has it beside the panel's button; here it is with the
   other answers to when one plays.
 - **Duration is greyed for an animation over as it starts**, as Appear is.
 - **It stays open** over any selection on the deck once picked, as Automation does,
@@ -83,8 +83,8 @@ tab stays one band at 1024 px.
 - **Its controls are greyed** in the Slide Master and Notes Page views: neither shows
   a slide's own shapes to animate.
 
-The pane, and the click numbers over the slide's shapes while it or the tab is open, are
-[UI Animation Pane](ui-animation-pane.md)'s.
+The panel, and the click numbers over the slide's shapes while it or the tab is open, are
+[UI Animation Panel](ui-animation-panel.md)'s.
 
 ## Preview as you choose
 
@@ -92,7 +92,7 @@ Choosing a transition, an animation or its options plays it once where the slide
 through the preview's canvas, and it alone rather than the whole slide
 (`PREVIEW_TRANSITION`, `PREVIEW_ANIMATIONS`), leaving the view as it is. A press or a key stops it, as it
 stops Preview. With the system's reduced motion on, it plays only when Preview or the
-pane's Play is pressed.
+panel's Play is pressed.
 
 ## Looping
 
@@ -120,11 +120,11 @@ for a few that name two things alike or say something else, as French's Fall Ove
 ## Order
 
 1. The tab with Transition, Transition Options and Preview. Built.
-2. Add Animation, Effect Options and Timing; the panel seam, the pane and the marks.
+2. Add Animation, Effect Options and Timing; the panel seam, the panel and the marks.
    Built.
-3. By paragraph and triggers, in Effect Options, Timing and the pane. Built.
+3. By paragraph and triggers, in Effect Options, Timing and the panel. Built.
 4. Animation, which switches what is played. Built.
-5. The pane's labels, bars, buttons and fields, and Timing in one menu. Built.
+5. The panel's labels, bars, buttons and fields, and Timing in one menu. Built.
 
 Motion paths, seen, changed and drawn on the slide, have their own design ([UI Motion
 Paths](ui-motion-paths.md)).

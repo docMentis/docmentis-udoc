@@ -404,12 +404,14 @@ export const EDIT_HANDLERS: EditHandlers = {
                 if (!id) return null;
                 const slide = session.presentation.model.slide(id);
                 const { list, editable } = slide.animations();
-                const picked = at === own && selected ? selected.shapes : [];
+                const on = at === own ? selected : null;
+                const picked = list.filter((animation) => on?.animations.includes(animation.id));
+                const chosen = [...(on?.shapes ?? []), ...picked.flatMap(({ target }) => target?.shape ?? [])];
                 // The slide's shapes are asked for only where they say more: of
                 // a shape selected, the group it is in, and of an animation, what
                 // it plays on and what can play it.
-                const tree = picked.length > 0 || list.length > 0 ? slideShapes(session, id) : null;
-                const shown = [...new Set(picked.flatMap((shape) => tree?.get(shape)?.outermost ?? []))];
+                const tree = chosen.length > 0 || list.length > 0 ? slideShapes(session, id) : null;
+                const shown = [...new Set(chosen.flatMap((shape) => tree?.get(shape)?.outermost ?? []))];
                 const parts = shown.length > 0 ? slide.animationParts(shown) : [];
                 animationPresets ??= session.presentation.animationPresets();
                 const presets = animationPresets;
@@ -451,6 +453,7 @@ export const EDIT_HANDLERS: EditHandlers = {
                     index: at,
                     list,
                     editable,
+                    picked: picked.map((animation) => animation.id),
                     selected: shown,
                     unplayable: named(({ part }) => !parts.includes(part)),
                     recoloring: named(({ part }) => part === "fill" || part === "line"),

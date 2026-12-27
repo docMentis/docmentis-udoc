@@ -1733,19 +1733,19 @@ export const editorStyles = css`
         --udoc-animation-path: #8ab4f8;
     }
 
-    /* The Animation Pane, the right panel's Animation tab: a row per animation,
+    /* The Animation Panel, the right panel's Animation tab: a row per animation,
        its click, its class, what it plays on over its name and its bar, and its
        menu. The list scrolls, over the fields of those picked. */
-    .udoc-ui-root .udoc-animation-pane {
+    .udoc-ui-root .udoc-animation-panel {
         display: flex;
         flex-direction: column;
         height: 100%;
     }
-    .udoc-ui-root .udoc-animation-pane__actions {
+    .udoc-ui-root .udoc-animation-panel__actions {
         display: flex;
         gap: 2px;
     }
-    .udoc-ui-root .udoc-animation-pane__list {
+    .udoc-ui-root .udoc-animation-panel__list {
         flex: 1;
         min-height: 96px;
         overflow-y: auto;
@@ -1754,7 +1754,7 @@ export const editorStyles = css`
         user-select: none;
         touch-action: pan-y;
     }
-    .udoc-ui-root .udoc-animation-pane__row {
+    .udoc-ui-root .udoc-animation-panel__row {
         position: relative;
         display: flex;
         align-items: center;
@@ -1765,16 +1765,16 @@ export const editorStyles = css`
         color: var(--udoc-color-on-surface);
         cursor: pointer;
     }
-    .udoc-ui-root .udoc-animation-pane__row:hover {
+    .udoc-ui-root .udoc-animation-panel__row:hover {
         background-image: linear-gradient(var(--udoc-state-hover) 0 0);
     }
-    .udoc-ui-root .udoc-animation-pane__row--selected {
+    .udoc-ui-root .udoc-animation-panel__row--selected {
         background-color: var(--udoc-state-selected);
     }
-    .udoc-ui-root .udoc-animation-pane__list:focus-visible .udoc-animation-pane__row--selected {
+    .udoc-ui-root .udoc-animation-panel__list:focus-visible .udoc-animation-panel__row--selected {
         box-shadow: inset 2px 0 0 var(--udoc-color-primary);
     }
-    .udoc-ui-root .udoc-animation-pane__click {
+    .udoc-ui-root .udoc-animation-panel__click {
         flex: none;
         width: 24px;
         font-size: 12px;
@@ -1782,66 +1782,66 @@ export const editorStyles = css`
         text-align: right;
         color: var(--udoc-color-on-surface-variant);
     }
-    .udoc-ui-root .udoc-animation-pane__icon {
+    .udoc-ui-root .udoc-animation-panel__icon {
         flex: none;
         display: flex;
     }
-    .udoc-ui-root :is(.udoc-animation-pane__icon, .udoc-animation-pane__trigger) svg {
+    .udoc-ui-root :is(.udoc-animation-panel__icon, .udoc-animation-panel__trigger) svg {
         width: var(--udoc-btn-glyph);
         height: var(--udoc-btn-glyph);
     }
-    .udoc-ui-root .udoc-animation-pane__icon--entrance {
+    .udoc-ui-root .udoc-animation-panel__icon--entrance {
         color: var(--udoc-animation-entrance);
     }
-    .udoc-ui-root .udoc-animation-pane__icon--emphasis {
+    .udoc-ui-root .udoc-animation-panel__icon--emphasis {
         color: var(--udoc-animation-emphasis);
     }
-    .udoc-ui-root .udoc-animation-pane__icon--exit {
+    .udoc-ui-root .udoc-animation-panel__icon--exit {
         color: var(--udoc-animation-exit);
     }
-    .udoc-ui-root .udoc-animation-pane__icon--path {
+    .udoc-ui-root .udoc-animation-panel__icon--path {
         color: var(--udoc-animation-path);
     }
-    .udoc-ui-root .udoc-animation-pane__text {
+    .udoc-ui-root .udoc-animation-panel__text {
         flex: 1;
         min-width: 0;
         display: flex;
         flex-direction: column;
     }
-    .udoc-ui-root :is(.udoc-animation-pane__target, .udoc-animation-pane__preset) {
+    .udoc-ui-root :is(.udoc-animation-panel__target, .udoc-animation-panel__preset) {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
         line-height: 1.4;
     }
-    .udoc-ui-root .udoc-animation-pane__target {
+    .udoc-ui-root .udoc-animation-panel__target {
         font-size: 13px;
         text-align: start;
     }
-    .udoc-ui-root .udoc-animation-pane__how {
+    .udoc-ui-root .udoc-animation-panel__how {
         display: flex;
         gap: 8px;
         font-size: 11px;
         color: var(--udoc-color-on-surface-variant);
     }
-    .udoc-ui-root .udoc-animation-pane__preset {
+    .udoc-ui-root .udoc-animation-panel__preset {
         flex: 1;
         min-width: 0;
     }
-    .udoc-ui-root .udoc-animation-pane__time {
+    .udoc-ui-root .udoc-animation-panel__time {
         flex: none;
         line-height: 1.4;
         font-variant-numeric: tabular-nums;
     }
     /* When it plays, from its click at the left, to one scale for the slide. */
-    .udoc-ui-root .udoc-animation-pane__track {
+    .udoc-ui-root .udoc-animation-panel__track {
         position: relative;
         height: 4px;
         margin: 3px 0 2px;
         border-radius: 2px;
         background: var(--udoc-state-hover);
     }
-    .udoc-ui-root .udoc-animation-pane__bar {
+    .udoc-ui-root .udoc-animation-panel__bar {
         position: absolute;
         inset-block: 0;
         left: min(var(--udoc-animation-begin), 100% - 4px);
@@ -1850,37 +1850,39 @@ export const editorStyles = css`
         border-radius: 2px;
         background: var(--udoc-color-on-surface-variant);
     }
-    .udoc-ui-root .udoc-animation-pane__bar--entrance {
+    .udoc-ui-root .udoc-animation-panel__bar--entrance {
         background: var(--udoc-animation-entrance);
     }
-    .udoc-ui-root .udoc-animation-pane__bar--emphasis {
+    .udoc-ui-root .udoc-animation-panel__bar--emphasis {
         background: var(--udoc-animation-emphasis);
     }
-    .udoc-ui-root .udoc-animation-pane__bar--exit {
+    .udoc-ui-root .udoc-animation-panel__bar--exit {
         background: var(--udoc-animation-exit);
     }
-    .udoc-ui-root .udoc-animation-pane__bar--path {
+    .udoc-ui-root .udoc-animation-panel__bar--path {
         background: var(--udoc-animation-path);
     }
-    .udoc-ui-root .udoc-animation-pane__bar--open {
+    .udoc-ui-root .udoc-animation-panel__bar--open {
         -webkit-mask-image: linear-gradient(to right, #000 40%, transparent);
         mask-image: linear-gradient(to right, #000 40%, transparent);
     }
     /* A row's menu shows with the pointer on it, or while it is picked. */
-    .udoc-ui-root .udoc-animation-pane__menu {
+    .udoc-ui-root .udoc-animation-panel__menu {
         flex: none;
         opacity: 0;
     }
-    .udoc-ui-root :is(.udoc-animation-pane__row:hover, .udoc-animation-pane__row--selected) .udoc-animation-pane__menu {
+    .udoc-ui-root
+        :is(.udoc-animation-panel__row:hover, .udoc-animation-panel__row--selected)
+        .udoc-animation-panel__menu {
         opacity: 1;
     }
     @media (hover: none) {
-        .udoc-ui-root .udoc-animation-pane__menu {
+        .udoc-ui-root .udoc-animation-panel__menu {
             opacity: 1;
         }
     }
     /* Where rows dragged land. */
-    .udoc-ui-root :is(.udoc-animation-pane__row--drop-before, .udoc-animation-pane__row--drop-after)::after {
+    .udoc-ui-root :is(.udoc-animation-panel__row--drop-before, .udoc-animation-panel__row--drop-after)::after {
         content: "";
         position: absolute;
         left: 8px;
@@ -1889,18 +1891,18 @@ export const editorStyles = css`
         background: var(--udoc-color-primary);
         pointer-events: none;
     }
-    .udoc-ui-root .udoc-animation-pane__row--drop-before::after {
+    .udoc-ui-root .udoc-animation-panel__row--drop-before::after {
         top: -1px;
     }
-    .udoc-ui-root .udoc-animation-pane__row--drop-after::after {
+    .udoc-ui-root .udoc-animation-panel__row--drop-after::after {
         bottom: -1px;
     }
-    .udoc-ui-root .udoc-animation-pane__list--dragging,
-    .udoc-ui-root .udoc-animation-pane__list--dragging .udoc-animation-pane__row {
+    .udoc-ui-root .udoc-animation-panel__list--dragging,
+    .udoc-ui-root .udoc-animation-panel__list--dragging .udoc-animation-panel__row {
         cursor: grabbing;
     }
     /* The heading over the animations a shape's click plays. */
-    .udoc-ui-root .udoc-animation-pane__trigger {
+    .udoc-ui-root .udoc-animation-panel__trigger {
         display: flex;
         align-items: center;
         gap: 6px;
@@ -1910,18 +1912,18 @@ export const editorStyles = css`
         font-weight: 600;
         color: var(--udoc-color-on-surface-variant);
     }
-    .udoc-ui-root .udoc-animation-pane__trigger span {
+    .udoc-ui-root .udoc-animation-panel__trigger span {
         display: flex;
         overflow-wrap: anywhere;
     }
-    .udoc-ui-root .udoc-animation-pane__list--disabled .udoc-animation-pane__row {
+    .udoc-ui-root .udoc-animation-panel__list--disabled .udoc-animation-panel__row {
         opacity: var(--udoc-state-disabled-opacity);
         cursor: default;
     }
-    .udoc-ui-root .udoc-animation-pane__list--disabled .udoc-animation-pane__row:hover {
+    .udoc-ui-root .udoc-animation-panel__list--disabled .udoc-animation-panel__row:hover {
         background-image: none;
     }
-    .udoc-ui-root .udoc-animation-pane__notice {
+    .udoc-ui-root .udoc-animation-panel__notice {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
@@ -1932,7 +1934,7 @@ export const editorStyles = css`
         color: var(--udoc-color-on-surface-variant);
         border-bottom: 1px solid var(--udoc-color-outline-variant);
     }
-    .udoc-ui-root .udoc-animation-pane__notice .udoc-btn {
+    .udoc-ui-root .udoc-animation-panel__notice .udoc-btn {
         margin-left: -8px;
     }
 

@@ -1,73 +1,111 @@
 // The animations of the slide in hand, kept in edit mode's state for the
-// Animation tab, the Animation Pane and the marks on the slide, and picking some
-// of them.
+// Animation tab, the Animation Panel and the marks on the slide, with those the
+// engine has selected; and selecting some of them.
 import type { AnimationId, UDocSelection } from "@docmentis/udoc-wasm";
-import { subscribeSelector } from "@docmentis/udoc-ui/internal";
+import { allowsEdit, subscribeSelector } from "@docmentis/udoc-ui/internal";
 import type { UIState } from "@docmentis/udoc-ui/internal";
-import { picksKept, selectedSlideShapes, shapesOf } from "./animation-edits.js";
+import { slideSelection, withPicked } from "./animation-edits.js";
 import type { EditHost } from "./edit-client.js";
 import { editsDocument } from "./mode.js";
 import { editState, updateEditState } from "./state.js";
-import type { SlideShapes } from "./worker/protocol.js";
+import type { SlideSelection } from "./worker/protocol.js";
 
 /** The animations of the slide in hand, mounted into a shell. */
 export interface SlideAnimations {
-    /** Pick the animations `ids`, and select the shapes they play on. */
+    /** Select the animations `ids` of it, and nothing else. */
     pick(ids: readonly AnimationId[]): void;
     destroy(): void;
 }
 
-/** Whether `s` shows a slide's animations: with the Animation tab or the Animation
- *  Pane open over a deck's own slides, as edit mode edits it. */
-function showsAnimations(s: UIState): boolean {
+/** Select the animations `ids` of the slide `slide`, or nothing for none. */
+export function selectAnimations(client: EditHost["client"], slide: string, ids: readonly AnimationId[]): void {
+    client.setSelection({ presentation: ids.length > 0 ? { animations: { slide, ids: [...ids] } } : "none" });
+}
+
+/** Whether `s` edits a deck's own slides. */
+function editsSlides(s: UIState): boolean {
     return (
-        s.status === "ready" &&
-        s.docType === "presentation" &&
-        s.presentationView === "normal" &&
-        editsDocument(s.mode) &&
-        (s.activeTab === "animation" || s.activePanel === "animation")
+        s.status === "ready" && s.docType === "presentation" && s.presentationView === "normal" && editsDocument(s.mode)
     );
 }
 
-/** Keep `EditState.slideAnimations` and `EditState.pickedAnimations` in step with
- *  the slide shown, the selection and the document. */
+/** Whether `s` shows a slide's animations: with the Animation tab or the Animation
+ *  Panel open over a deck's own slides, as edit mode edits it. */
+function showsAnimations(s: UIState): boolean {
+    return editsSlides(s) && (s.activeTab === "animation" || s.activePanel === "animation");
+}
+
+/** Keep `EditState.slideAnimations` in step with the slide shown, the selection and
+ *  the document. */
 export function mountSlideAnimations(host: EditHost): SlideAnimations {
     const { store, client, edit } = host;
-    let selected: SlideShapes | null = null;
+    let selected: SlideSelection | null = null;
     /** The pages the last frame showed, 0-based. */
     let visible: readonly number[] = [];
     // Latest-wins: a read overtaken by the next drops its answer.
     let reads = 0;
-    /** The picks whose own selection is still on its way. */
+    /** The picks the engine hasn't answered yet, whose reports of what was selected
+     *  before them say nothing. */
     let picking = 0;
+    /** Whether {@link leave} has selected something the engine hasn't reported. */
+    let leaving = false;
 
     const read = async (): Promise<void> => {
         const current = ++reads;
         const state = store.getState();
         const next = showsAnimations(state) ? await edit.slideAnimations(state.pageIndex, visible, selected) : null;
         if (current !== reads) return;
-        const { slideAnimations: before, pickedAnimations: picked } = editState(store.getState());
-        const kept = picking > 0 && next ? picked : picksKept(picked, before, next);
         // Most edits leave them as they were, and have nothing to draw again.
-        const same = JSON.stringify(next) === JSON.stringify(before);
-        if (same && kept === picked) return;
-        updateEditState(store, { slideAnimations: same ? before : next, pickedAnimations: kept });
+        if (JSON.stringify(next) === JSON.stringify(editState(store.getState()).slideAnimations)) return;
+        updateEditState(store, { slideAnimations: next });
+    };
+
+    const select = (selection: UDocSelection | null): void => {
+        const next = slideSelection(selection);
+        if (JSON.stringify(next) === JSON.stringify(selected)) return;
+        selected = next;
+        void read();
+    };
+
+    /** Select the shapes the animations selected play on in place of them, or in a
+     *  mode or a view that edits none, nothing, once no list of them is on show:
+     *  what is selected can be seen to be. */
+    const leave = (): void => {
+        const state = store.getState();
+        if (!selected || selected.animations.length === 0 || state.status !== "ready") return;
+        const shown = editState(state).slideAnimations;
+        const shapes = editsSlides(state) && shown?.slide === selected.slide ? shown.selected : [];
+        leaving = true;
+        client.setSelection({
+            presentation:
+                shapes.length > 0
+                    ? { shapes: { container: { slide: selected.slide }, selection: { shapes: [...shapes] } } }
+                    : "none",
+        });
     };
 
     const unsubs = [
+        // Shapes selected open the Shape tab, but for these: the reader has just
+        // opened the tab they want.
+        store.subscribeAction((action, before) => {
+            if (!leaving || action.type !== "SET_SELECTION_CAPABILITIES") return;
+            if (allowsEdit(action.capabilities, "animation.deleteAnimations")) return;
+            leaving = false;
+            store.dispatch({ type: "SET_TAB", tab: before.activeTab });
+        }),
         subscribeSelector(
             store,
             (s) => (showsAnimations(s) ? `${s.docGeneration}:${s.pageIndex}` : null),
-            () => void read(),
+            (shows) => {
+                if (shows === null) leave();
+                void read();
+            },
         ),
         client.onDocumentChanged(() => void read()),
         client.onSelection(({ selection }) => {
-            const next = selectedSlideShapes(selection);
-            if (JSON.stringify(next) === JSON.stringify(selected)) return;
-            selected = next;
-            void read();
+            if (picking === 0) select(selection);
         }),
-        // The slide of the shapes selected is the one in hand while it shows.
+        // The slide of what is selected is the one in hand while it shows.
         client.onPageViews(({ views }) => {
             const next = views.map(({ index }) => index);
             if (next.join() === visible.join()) return;
@@ -81,20 +119,18 @@ export function mountSlideAnimations(host: EditHost): SlideAnimations {
         pick(ids) {
             const shown = editState(store.getState()).slideAnimations;
             if (!shown) return;
-            updateEditState(store, { pickedAnimations: [...ids] });
-            const shapes = shapesOf(shown.list.filter(({ id }) => ids.includes(id)));
-            const selection: UDocSelection = {
-                presentation:
-                    shapes.length > 0
-                        ? { shapes: { container: { slide: shown.slide }, selection: { shapes } } }
-                        : "none",
-            };
+            // Shown at once, for the next key or a menu to act on: a read under way
+            // is of what was selected before.
+            selected = ids.length > 0 ? { slide: shown.slide, shapes: [], animations: [...ids] } : null;
+            updateEditState(store, { slideAnimations: withPicked(shown, ids) });
+            selectAnimations(client, shown.slide, ids);
+            void read();
             picking += 1;
-            client.setSelection(selection);
-            // Answered once the selection just made has been reported.
-            void client.selection().finally(() => {
+            const answered = (selection: UDocSelection | null): void => {
                 picking -= 1;
-            });
+                if (picking === 0) select(selection);
+            };
+            client.selection().then(answered, () => answered(null));
         },
         destroy() {
             reads += 1;

@@ -709,7 +709,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             showModeSwitch: options.showModeSwitch ?? allowedModes.length > 1,
         },
         tabs: editTabs,
-        // The Animation Pane, a deck's, and the Format panel, where there are shapes
+        // The Animation Panel, a deck's, and the Format panel, where there are shapes
         // or cells to format.
         rightPanels: (docType, mode) => [
             ...(docType === "presentation" && editsDocument(mode)

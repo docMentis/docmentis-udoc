@@ -1,13 +1,13 @@
-// The Animation Pane, the right panel's Animation tab: the animations of the slide
+// The Animation Panel, the right panel's Animation tab: the animations of the slide
 // in hand in the order they play, as PowerPoint lists them. A row says the click
 // that starts it, what class of animation it is, by icon and color, what it plays
 // on, by its text, and what it is called, over a bar of when it plays after its
 // click; those a shape's click plays stand under a heading naming it. Picking rows
-// selects their shapes, the rows of the animations the Animation tab acts on are
+// selects those animations, the rows of the ones the Animation tab acts on are
 // marked, dragging one moves it in the order, and its menu holds all that is done
 // to one. The list holds the keyboard for all its rows, as a list box does: the
 // arrows pick, with Alt they move, and Delete removes. The buttons beside the
-// pane's title play those picked and move them, and the fields under the list set
+// panel's title play those picked and move them, and the fields under the list set
 // when they play.
 import type { Animation, AnimationId, AnimationPatch } from "@docmentis/udoc-wasm";
 import {
@@ -52,8 +52,8 @@ export const ANIMATION_CLASS_ICONS: Readonly<Record<GalleryClass, string>> = {
 const SCROLL_EDGE = 24;
 const SCROLL_STEP = 8;
 
-export interface AnimationPaneCallbacks {
-    /** Pick the animations `ids`, and select the shapes they play on. */
+export interface AnimationPanelCallbacks {
+    /** Select the animations `ids`. */
     pick(ids: readonly AnimationId[]): void;
     /** Remove those picked, or all the slide's where they aren't edited one by
      *  one. */
@@ -76,43 +76,44 @@ export interface AnimationPaneCallbacks {
 
 const isGalleryClass = (of: Animation["class"]): of is GalleryClass => of !== undefined && of in ANIMATION_CLASS_ICONS;
 
-/** Build the pane. */
-export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallbacks): ExtensionPanelView {
+/** Build the panel. */
+export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallbacks): ExtensionPanelView {
     const el = document.createElement("div");
-    el.className = "udoc-animation-pane";
+    el.className = "udoc-animation-panel";
     const notice = document.createElement("div");
-    notice.className = "udoc-animation-pane__notice";
+    notice.className = "udoc-animation-panel__notice";
     const noticeText = document.createElement("span");
-    noticeText.textContent = i18n.t("animationPane.notEditable");
+    noticeText.textContent = i18n.t("animationPanel.notEditable");
     const removeAll = createButton({
-        text: i18n.t("animationPane.removeAll"),
-        label: i18n.t("animationPane.removeAll"),
+        text: i18n.t("animationPanel.removeAll"),
+        label: i18n.t("animationPanel.removeAll"),
     });
     removeAll.addEventListener("click", () => callbacks.remove());
     notice.append(noticeText, removeAll);
     const empty = document.createElement("div");
     empty.className = "udoc-panel-placeholder";
-    empty.textContent = i18n.t("animationPane.none");
+    empty.textContent = i18n.t("animationPanel.none");
     const list = document.createElement("div");
-    list.className = "udoc-animation-pane__list";
+    list.className = "udoc-animation-panel__list";
     list.setAttribute("role", "listbox");
     list.setAttribute("aria-multiselectable", "true");
-    list.setAttribute("aria-label", i18n.t("command.animationPane"));
+    list.setAttribute("aria-label", i18n.t("command.animationPanel"));
     list.tabIndex = 0;
     const timing = createAnimationTiming(i18n, callbacks);
 
     const actions = document.createElement("div");
-    actions.className = "udoc-animation-pane__actions";
-    const playButton = createButton({ icon: ICON_PREVIEW_SLIDE, label: i18n.t("animationPane.playAll") });
+    actions.className = "udoc-animation-panel__actions";
+    const playButton = createButton({ icon: ICON_PREVIEW_SLIDE, label: i18n.t("animationPanel.playAll") });
     playButton.addEventListener("click", () => callbacks.play());
-    const earlier = createButton({ icon: ICON_SECTION_UP, label: i18n.t("animationPane.moveEarlier") });
+    const earlier = createButton({ icon: ICON_SECTION_UP, label: i18n.t("animationPanel.moveEarlier") });
     earlier.addEventListener("click", () => callbacks.move(-1));
-    const later = createButton({ icon: ICON_SECTION_DOWN, label: i18n.t("animationPane.moveLater") });
+    const later = createButton({ icon: ICON_SECTION_DOWN, label: i18n.t("animationPanel.moveLater") });
     later.addEventListener("click", () => callbacks.move(1));
     actions.append(playButton, earlier, later);
 
     let shown: ShownAnimations | null = null;
-    let picked: readonly AnimationId[] | null = null;
+    /** What the rows say, for a pick alone to leave them as they stand. */
+    let listed: string | null = null;
     /** The rows, by the animations they are of, in the order they stand. */
     let rows = new Map<AnimationId, HTMLElement>();
     let marked: readonly AnimationId[] = [];
@@ -165,11 +166,11 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
      *  out where nothing of its own ends it. */
     function bar({ begin, end }: AnimationSpan, scale: number, kind: GalleryClass | null): HTMLElement {
         const track = document.createElement("span");
-        track.className = "udoc-animation-pane__track";
+        track.className = "udoc-animation-panel__track";
         track.setAttribute("aria-hidden", "true");
         const fill = document.createElement("span");
-        fill.className = `udoc-animation-pane__bar${kind ? ` udoc-animation-pane__bar--${kind}` : ""}`;
-        fill.classList.toggle("udoc-animation-pane__bar--open", end === null);
+        fill.className = `udoc-animation-panel__bar${kind ? ` udoc-animation-panel__bar--${kind}` : ""}`;
+        fill.classList.toggle("udoc-animation-panel__bar--open", end === null);
         const share = (milliseconds: number): string => `${Math.min(100, (milliseconds / scale) * 100)}%`;
         fill.style.setProperty("--udoc-animation-begin", share(begin));
         fill.style.setProperty("--udoc-animation-length", share((end ?? scale) - begin));
@@ -198,29 +199,29 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
                 ? `${i18n.t("animationTiming.delay")} ${secondsLabel(animation.delay, i18n.locale)}`
                 : null;
         const item = document.createElement("div");
-        item.className = "udoc-animation-pane__row";
+        item.className = "udoc-animation-panel__row";
         item.id = `udoc-animation-${id}`;
         item.dataset.animation = id;
         item.setAttribute("role", "option");
         const number = document.createElement("span");
-        number.className = "udoc-animation-pane__click";
+        number.className = "udoc-animation-panel__click";
         number.textContent = click === null ? "" : String(click);
         const icon = document.createElement("span");
-        icon.className = `udoc-animation-pane__icon${kind ? ` udoc-animation-pane__icon--${kind}` : ""}`;
+        icon.className = `udoc-animation-panel__icon${kind ? ` udoc-animation-panel__icon--${kind}` : ""}`;
         icon.innerHTML = kind ? ANIMATION_CLASS_ICONS[kind] : ICON_TAB_ANIMATION;
         const text = document.createElement("span");
-        text.className = "udoc-animation-pane__text";
+        text.className = "udoc-animation-panel__text";
         const title = document.createElement("span");
-        title.className = "udoc-animation-pane__target";
+        title.className = "udoc-animation-panel__target";
         title.dir = "auto";
         title.textContent = target;
         const how = document.createElement("span");
-        how.className = "udoc-animation-pane__how";
+        how.className = "udoc-animation-panel__how";
         const preset = document.createElement("span");
-        preset.className = "udoc-animation-pane__preset";
+        preset.className = "udoc-animation-panel__preset";
         preset.textContent = [name, start === "onClick" ? null : startName].filter(Boolean).join(" · ");
         const time = document.createElement("span");
-        time.className = "udoc-animation-pane__time";
+        time.className = "udoc-animation-panel__time";
         time.textContent = lasts;
         how.append(preset, time);
         text.append(title, how);
@@ -237,9 +238,9 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
         if (of.editable) {
             const menu = createButton({
                 icon: ICON_MORE,
-                label: i18n.t("animationPane.menu", { animation: `${target}, ${name}` }),
+                label: i18n.t("animationPanel.menu", { animation: `${target}, ${name}` }),
             });
-            menu.classList.add("udoc-animation-pane__menu");
+            menu.classList.add("udoc-animation-panel__menu");
             // The list keeps the keyboard, and has the menu by its own key.
             menu.tabIndex = -1;
             menu.addEventListener("pointerdown", (e) => {
@@ -276,7 +277,7 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
                 group.setAttribute("role", "group");
                 group.setAttribute("aria-label", name);
                 const heading = document.createElement("div");
-                heading.className = "udoc-animation-pane__trigger";
+                heading.className = "udoc-animation-panel__trigger";
                 heading.setAttribute("aria-hidden", "true");
                 const icon = document.createElement("span");
                 icon.innerHTML = ICON_ANIMATION_TRIGGER;
@@ -299,7 +300,7 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
             parts.push(group);
         }
         list.replaceChildren(...parts);
-        list.classList.toggle("udoc-animation-pane__list--disabled", !editable);
+        list.classList.toggle("udoc-animation-panel__list--disabled", !editable);
         list.setAttribute("aria-disabled", String(!editable));
         // Left where they are where they stand already, so the list keeps the
         // keyboard through an edit.
@@ -311,14 +312,14 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
 
     function mark(): void {
         const before = marked.join();
-        const acted = actedAnimations(shown, picked ?? []);
+        const acted = actedAnimations(shown);
         marked = acted.map(({ id }) => id);
         timing.show(shown, acted);
         earlier.disabled = moveCommand(shown?.list ?? [], marked, -1) === null;
         later.disabled = moveCommand(shown?.list ?? [], marked, 1) === null;
         for (const [id, item] of rows) {
             const on = marked.includes(id);
-            item.classList.toggle("udoc-animation-pane__row--selected", on);
+            item.classList.toggle("udoc-animation-panel__row--selected", on);
             item.setAttribute("aria-selected", String(on));
         }
         if (cursor === null || !marked.includes(cursor)) cursor = marked[0] ?? cursor;
@@ -335,8 +336,8 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
         const label = playing
             ? "command.stopSlidePreview"
             : marked.length > 0
-              ? "animationPane.playSelected"
-              : "animationPane.playAll";
+              ? "animationPanel.playSelected"
+              : "animationPanel.playAll";
         if (playButton.dataset.does !== label) {
             playButton.dataset.does = label;
             playButton.innerHTML = playing ? ICON_STOP_SLIDE_PREVIEW : ICON_PREVIEW_SLIDE;
@@ -380,9 +381,9 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
     function showDrop(before: AnimationId | null | undefined, id: AnimationId): void {
         const stay = others(id);
         for (const [other, item] of rows) {
-            item.classList.toggle("udoc-animation-pane__row--drop-before", other === before);
+            item.classList.toggle("udoc-animation-panel__row--drop-before", other === before);
             item.classList.toggle(
-                "udoc-animation-pane__row--drop-after",
+                "udoc-animation-panel__row--drop-after",
                 before === null && other === stay[stay.length - 1],
             );
         }
@@ -390,7 +391,7 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
     function endDrag(): { id: AnimationId; before: AnimationId | null | undefined } | null {
         const ended = drag;
         drag = null;
-        list.classList.remove("udoc-animation-pane__list--dragging");
+        list.classList.remove("udoc-animation-panel__list--dragging");
         if (ended) showDrop(undefined, ended.id);
         return ended;
     }
@@ -406,7 +407,7 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
             if (Math.abs(e.clientY - drag.y) < DRAG_THRESHOLD) return;
             dragged = true;
             list.setPointerCapture(e.pointerId);
-            list.classList.add("udoc-animation-pane__list--dragging");
+            list.classList.add("udoc-animation-panel__list--dragging");
         }
         const view = list.getBoundingClientRect();
         if (e.clientY < view.top + SCROLL_EDGE) list.scrollTop -= SCROLL_STEP;
@@ -430,7 +431,7 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
         const at = cursor === null ? -1 : ids.indexOf(cursor);
         const step = { ArrowUp: -1, ArrowDown: 1, Home: -ids.length, End: ids.length }[e.key];
         if (e.key === "Delete" || e.key === "Backspace") {
-            // Never the shapes, which it deletes where the slide has the keyboard.
+            // Of a shape selected, its animations, where the slide's takes it.
             callbacks.remove();
         } else if (e.key === "Escape" && drag && dragged) {
             endDrag();
@@ -455,11 +456,12 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
         actions,
         sync(state: UIState) {
             const next = editState(state);
-            if (next.slideAnimations !== shown || next.pickedAnimations !== picked) {
-                const relist = next.slideAnimations !== shown || picked === null;
+            if (next.slideAnimations !== shown || listed === null) {
                 shown = next.slideAnimations;
-                picked = next.pickedAnimations;
-                if (relist) {
+                const { slide, list, editable, shapes, paragraphs } = shown ?? {};
+                const says = JSON.stringify([slide, list, editable, shapes, paragraphs]);
+                if (says !== listed) {
+                    listed = says;
                     endDrag();
                     renderRows();
                 }

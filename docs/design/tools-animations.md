@@ -1,7 +1,7 @@
 # Tools Animations
 
 How the agent reads and edits the transition each slide arrives by and the
-animations it plays. It has what the editor's Animation tab and Animation Pane
+animations it plays. It has what the editor's Animation tab and Animation Panel
 have, on the same engine commands (the engine repo's Presentation Animation
 Editing design).
 
@@ -37,7 +37,7 @@ Times are in seconds, as PowerPoint's fields are. The engine's are milliseconds.
   none left out. An animation has its `id`, `shape` and the shape's name, the
   `paragraphs` it plays on where not the whole shape, its `preset`, `start`,
   `delay`, `duration`, `repeats`, `color` and `textBuild`, each left out where it says
-  nothing: no delay, played once, no color of its own. More is worked out than the pane shows, as an
+  nothing: no delay, played once, no color of its own. More is worked out than the panel shows, as an
   agent can't watch the slide:
     - `n`, its place in its sequence, which `reorder_animations` takes;
     - `click`, the click it plays at, counted as the marks on the slide count them;

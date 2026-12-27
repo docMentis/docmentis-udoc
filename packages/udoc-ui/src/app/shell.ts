@@ -4429,6 +4429,9 @@ export function mountUIShell(
                     : { family: "page", kind: "deletePages" },
             );
         }
+        // Animations go alone: the shapes they play on aren't selected.
+        if (allowsEdit(state.selectionCaps, "animation.deleteAnimations"))
+            return commit(() => client.executeOnSelection({ family: "animation", kind: "deleteAnimations" }));
         // A range of text deletes as text. The shape it sits in keeps its own
         // delete live while it holds a caret — it moves and restyles with one
         // in it — but deleting what is selected in it must not take it.

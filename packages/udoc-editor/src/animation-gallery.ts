@@ -365,5 +365,5 @@ export function optionsOf(preset: Pick<AnimationPreset, "class" | "key">): reado
 
 /** What `animation` is called: Custom, for one PowerPoint's gallery hasn't. */
 export function animationLabel({ preset }: Animation, i18n: I18n): string {
-    return i18n.t((preset && galleryPresetOf(preset)?.label) ?? "animationPane.custom");
+    return i18n.t((preset && galleryPresetOf(preset)?.label) ?? "animationPanel.custom");
 }

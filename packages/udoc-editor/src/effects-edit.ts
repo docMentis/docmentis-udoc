@@ -108,7 +108,7 @@ export function effectChoice(part: EffectPart, effects: PaintEffectList): string
 export function effectChoices(part: EffectPart, value: string | null = null): readonly EffectChoice[] {
     switch (part) {
         case "shadow":
-            return value === "preset" ? [...SHADOWS, { value, label: "animationPane.custom" }] : SHADOWS;
+            return value === "preset" ? [...SHADOWS, { value, label: "animationPanel.custom" }] : SHADOWS;
         case "glow":
             return pointsChoices([5, 8, 11, 18], value);
         case "reflection":

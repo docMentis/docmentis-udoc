@@ -364,12 +364,13 @@ listed once, by package. Its major and minor version are those of the
   shape of the slide can play an animation instead of the show's next click.
 - A shape copied or cut brings its animations where it's pasted. They play after the
   slide's own, each starting as it did, and one undo takes both away.
-- An Animation Pane, beside the slide, lists its animations in the order they play, each
+- An Animation Panel, beside the slide, lists its animations in the order they play, each
   by the text of what it plays on, with a bar of when it plays after its click. It plays
   those picked, moves them earlier or later, removes them, and has a field for each of
   their start, duration, delay, repeat and trigger. While it or the tab is open, each
   animated shape, and each paragraph of a text built by them, shows the clicks its
-  animations play at; pressing a number picks them.
+  animations play at; pressing a number picks them. An animation is selected apart from
+  its shape, which is outlined, so Delete takes the animation and leaves the shape.
 - The path a motion path takes its shape along is drawn on the slide. Its handle turns
   and stretches it, a closed one's make it larger or smaller, and Effect Options has
   Reverse Path.
@@ -448,6 +449,8 @@ listed once, by package. Its major and minor version are those of the
   the agent's own: the points it goes through, in lines or a curve, closed or not, from
   where the shape stands, to it, or on from where another path left it. `read_animations`
   gives it back the same way.
+- `get_editor_state` tells the animations a person has selected on a slide, by the ids
+  the animation tools take, so "make this slower" is about the one they picked.
 - `patch_slide_show` has a presentation's slide show start again after its last slide,
   for a screen that plays on by itself, and `get_structure` says where it does.
 

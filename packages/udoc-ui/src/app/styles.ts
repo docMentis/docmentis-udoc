@@ -3145,6 +3145,11 @@ export const uiStyles = css`
         stroke-width: 2px;
         stroke-linejoin: round;
     }
+    /* The outline of the shape a selected animation plays on: lighter than a
+   selected shape's box, for one that isn't there to drag. */
+    .udoc-ui-root .udoc-ui__selection-path--outline {
+        stroke-width: 1px;
+    }
     /* A remote collaborator's: in the peer's color (set inline), dashed and more
    transparent, as a peer's box is. */
     .udoc-ui-root .udoc-ui__selection-path--peer {

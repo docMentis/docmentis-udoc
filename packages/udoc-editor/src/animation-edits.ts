@@ -1,4 +1,4 @@
-// What the Animation tab, the Animation Pane and the marks on the slide make of
+// What the Animation tab, the Animation Panel and the marks on the slide make of
 // a slide's animations: which of them they act on, what those agree on, the
 // clicks they play at, and the edits written. Apart from the controls.
 import { clickNumbers, resolvedColorDisplay, reversedPath } from "@docmentis/udoc-ui/internal";
@@ -16,7 +16,7 @@ import type {
     UDocSelection,
 } from "@docmentis/udoc-wasm";
 import type { AnimationOption } from "./animation-gallery.js";
-import type { ShownAnimations, SlideShapes } from "./worker/protocol.js";
+import type { ShownAnimations, SlideSelection } from "./worker/protocol.js";
 
 /** The shortest and longest an animation takes, in milliseconds. */
 export const ANIMATION_DURATION_RANGE = { min: 10, max: 59_000 } as const;
@@ -52,16 +52,21 @@ export function agreedTextBuild(animations: readonly Animation[]): keyof typeof 
     );
 }
 
-/** The shapes of a slide `selection` is of — those picked, or the one whose text
- *  or cells are — or null for a selection of anything else. */
-export function selectedSlideShapes(selection: UDocSelection | null): SlideShapes | null {
+/** What `selection` selects of a slide — shapes, one whose text or cells are, or
+ *  animations — or null for a selection of anything else. */
+export function slideSelection(selection: UDocSelection | null): SlideSelection | null {
     if (!selection || !("presentation" in selection)) return null;
     const on = selection.presentation;
-    if (on === "none" || !("shapes" in on) || !("slide" in on.shapes.container)) return null;
+    if (on === "none") return null;
+    if ("animations" in on) {
+        const { slide, ids } = on.animations;
+        return ids.length > 0 ? { slide, shapes: [], animations: [...ids] } : null;
+    }
+    if (!("shapes" in on) || !("slide" in on.shapes.container)) return null;
     const { container, selection: within } = on.shapes;
     const shapes =
         "shapes" in within ? within.shapes : ["shapeText" in within ? within.shapeText[0] : within.shapeTable[0]];
-    return shapes.length > 0 ? { slide: container.slide, shapes: [...shapes] } : null;
+    return shapes.length > 0 ? { slide: container.slide, shapes: [...shapes], animations: [] } : null;
 }
 
 /** The shapes `animations` play on, each once. */
@@ -76,11 +81,23 @@ export function triggersFor(shown: ShownAnimations, animations: readonly Animati
     return [...new Set([...shown.clickable, ...own])];
 }
 
-/** The animations the controls act on: those `picked`, or else all those of the
+/** `shown` with the animations `ids` picked in it, as it is read once they are
+ *  selected. */
+export function withPicked(shown: ShownAnimations, ids: readonly AnimationId[]): ShownAnimations {
+    const picks = shown.list.filter(({ id }) => ids.includes(id));
+    return { ...shown, picked: picks.map(({ id }) => id), selected: shapesOf(picks) };
+}
+
+/** The animations of `shown` picked. */
+function picksOf(shown: ShownAnimations): readonly Animation[] {
+    return shown.list.filter(({ id }) => shown.picked.includes(id));
+}
+
+/** The animations the controls act on: those picked, or else all those of the
  *  shapes selected. None of a slide whose animations aren't edited one by one. */
-export function actedAnimations(shown: ShownAnimations | null, picked: readonly AnimationId[]): readonly Animation[] {
+export function actedAnimations(shown: ShownAnimations | null): readonly Animation[] {
     if (!shown?.editable) return [];
-    const picks = shown.list.filter(({ id }) => picked.includes(id));
+    const picks = picksOf(shown);
     if (picks.length > 0) return picks;
     return shown.list.filter(({ target }) => target && shown.selected.includes(target.shape));
 }
@@ -88,14 +105,11 @@ export function actedAnimations(shown: ShownAnimations | null, picked: readonly 
 /** What the animations the controls act on play: null where there are none, and
  *  undefined where they differ, as they do beside a shape selected that plays
  *  nothing, or are custom ones. */
-export function shownPreset(
-    shown: ShownAnimations | null,
-    picked: readonly AnimationId[],
-): Pick<AnimationPreset, "class" | "key"> | null | undefined {
-    const animations = actedAnimations(shown, picked);
-    if (animations.length === 0) return null;
+export function shownPreset(shown: ShownAnimations | null): Pick<AnimationPreset, "class" | "key"> | null | undefined {
+    const animations = actedAnimations(shown);
+    if (!shown || animations.length === 0) return null;
     const animated = shapesOf(animations);
-    if (shown?.selected.some((shape) => !animated.includes(shape))) return undefined;
+    if (shown.picked.length === 0 && shown.selected.some((shape) => !animated.includes(shape))) return undefined;
     return agreed(animations, ({ preset }) => preset && { class: preset.class, key: preset.key });
 }
 
@@ -109,13 +123,14 @@ export function shownColor(shown: ShownAnimations | null, animations: readonly A
     return hex ? resolvedColorDisplay(color, hex) : { kind: "unknown" };
 }
 
-/** Whether what is `picked` of `shown` is some of a text's paragraphs, which don't
+/** Whether what is picked of `shown` is some of a text's paragraphs, which don't
  *  play what recolors their shape: all of a text built by them does. */
-export function picksParagraphs(shown: ShownAnimations | null, picked: readonly AnimationId[]): boolean {
-    const picks = shown?.list.filter(({ id }) => picked.includes(id)) ?? [];
+export function picksParagraphs(shown: ShownAnimations): boolean {
+    const picks = picksOf(shown);
     const leaves = (shape: string): boolean =>
-        shown!.list.some(
-            ({ id, target, textBuild }) => textBuild !== undefined && target?.shape === shape && !picked.includes(id),
+        shown.list.some(
+            ({ id, target, textBuild }) =>
+                textBuild !== undefined && target?.shape === shape && !shown.picked.includes(id),
         );
     return (
         picks.length > 0 &&
@@ -123,15 +138,11 @@ export function picksParagraphs(shown: ShownAnimations | null, picked: readonly 
     );
 }
 
-/** The edit that has the animations `picked` of `shown` play `preset`, or, with
- *  none picked, the shapes selected play it and nothing else: on a click, those
+/** The edit that has the animations picked of `shown` play `preset`, or, with none
+ *  picked, the shapes selected play it and nothing else: on a click, those
  *  that played nothing. */
-export function pickCommand(
-    shown: ShownAnimations,
-    picked: readonly AnimationId[],
-    preset: AnimationPreset,
-): AnimationCommand {
-    const ids = shown.list.map(({ id }) => id).filter((id) => picked.includes(id));
+export function pickCommand(shown: ShownAnimations, preset: AnimationPreset): AnimationCommand {
+    const ids = picksOf(shown).map(({ id }) => id);
     return ids.length > 0
         ? { setAnimationPreset: { ids, preset } }
         : { replaceAnimations: { shapes: [...shown.selected], preset, start: "onClick" } };
@@ -146,32 +157,14 @@ export type GalleryMenu = "pickAnimation" | "addAnimation";
  *  that is no longer so. Null where there is none on show. */
 export function drawnFor(
     shown: ShownAnimations | null,
-    picked: readonly AnimationId[],
     menu: GalleryMenu,
 ): { readonly shape: string; readonly said: string } | null {
     if (!shown?.editable) return null;
-    const picks = menu === "pickAnimation" ? shown.list.filter(({ id }) => picked.includes(id)) : [];
+    const picks = menu === "pickAnimation" ? picksOf(shown) : [];
     const shape = picks.length > 0 ? shapesOf(picks)[0] : shown.selected[0];
     if (shape === undefined || !shown.outlines[shape]) return null;
     const ids = picks.map(({ id }) => id);
     return { shape, said: JSON.stringify([shown.slide, ids, ids.length > 0 ? [] : shown.selected]) };
-}
-
-const sameShapes = (a: readonly string[], b: readonly string[]): boolean =>
-    a.length === b.length && a.every((shape) => b.includes(shape));
-
-/** The picks that stand once `next` is read after `before`: all of them, but
- *  none once other shapes than theirs are selected, or another slide shows. */
-export function picksKept(
-    picked: readonly AnimationId[],
-    before: ShownAnimations | null,
-    next: ShownAnimations | null,
-): readonly AnimationId[] {
-    if (picked.length === 0) return picked;
-    if (!next || (before && before.slide !== next.slide)) return [];
-    if (!before || sameShapes(before.selected, next.selected)) return picked;
-    const theirs = shapesOf(next.list.filter(({ id }) => picked.includes(id)));
-    return sameShapes(theirs, next.selected) ? picked : [];
 }
 
 /** What `read` says of each of `animations`, where they all agree, else

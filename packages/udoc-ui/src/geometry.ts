@@ -407,7 +407,7 @@ export type { Peer, Pointer, PeerPointer };
  * its page objects (`object.deleteObjects`) or annotations
  * (`annotation.deleteAnnotations`), a deck's slides (`slide.deleteSlides`), a
  * drawing's shapes (`shape.deleteShapes`), what a slide's shapes play
- * (`animation.createAnimations`), a workbook's rows and columns
+ * (`animation.deleteAnimations`), a workbook's rows and columns
  * (`worksheet.createRows`). The object, annotation and shape reorder kinds gate
  * all four z-order moves (Bring to Front / Forward / Send Backward / to Back).
  */

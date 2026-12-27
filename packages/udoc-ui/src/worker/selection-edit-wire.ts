@@ -69,6 +69,7 @@ const FAMILY_WRAPS: Record<UDocType, Partial<Record<SelectionEditFamily, readonl
     presentation: {
         slide: [newtype("slide")],
         slideSection: [newtype("slideSection")],
+        animation: [newtype("animation")],
         ...drawing(newtype("common")),
     },
     wordprocessing: { section: [newtype("section")], ...drawing(newtype("common")) },

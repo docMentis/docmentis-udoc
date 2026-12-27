@@ -2298,7 +2298,7 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * Open the side panel `panel`, in place of whichever is open.
      * Ignored for a panel the options hide — or the open document's type
      * offers none of, or whose whole side is hidden; the editor's own, as the
-     * Animation Pane is, also outside the modes that edit.
+     * Animation Panel is, also outside the modes that edit.
      */
     openPanel(panel: PanelTab): void {
         this.shell.openPanel(panel);

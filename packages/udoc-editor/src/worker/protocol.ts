@@ -244,16 +244,18 @@ export interface SlideShowLoopRequest {
     type: "slideShowLoop";
 }
 
-/** Shapes of the deck's slide `slide`, by id. */
-export interface SlideShapes {
+/** What is selected of the deck's slide `slide`: some of its shapes, or some of the
+ *  animations it plays, by id. */
+export interface SlideSelection {
     slide: string;
     shapes: string[];
+    animations: AnimationId[];
 }
 
 /**
  * Read the animations of a slide, and what of the shapes `selected` can be
- * animated — what the Animation tab and the Animation Pane show. The slide is
- * that of the shapes selected, while it is one of those in view (`visible`,
+ * animated — what the Animation tab and the Animation Panel show. The slide is
+ * that of what is selected, while it is one of those in view (`visible`,
  * 0-based), else the one at `index`. A pure read. Replies with a
  * {@link ShownAnimations}, or `null` past the last slide or with no
  * presentation open.
@@ -262,10 +264,10 @@ export interface SlideAnimationsRequest {
     type: "slideAnimations";
     index: number;
     visible: number[];
-    selected: SlideShapes | null;
+    selected: SlideSelection | null;
 }
 
-/** A slide's animations, as the Animation tab and the Animation Pane show them. */
+/** A slide's animations, as the Animation tab and the Animation Panel show them. */
 export interface ShownAnimations {
     /** The slide, and its place in the deck, 0-based. */
     slide: string;
@@ -273,8 +275,11 @@ export interface ShownAnimations {
     list: Animation[];
     /** Whether they are edited one by one, or only deleted all together. */
     editable: boolean;
-    /** The shapes selected on it, a shape in a group standing for its outermost
-     *  one, as its animations do. */
+    /** The animations selected, which the controls act on alone. Empty with
+     *  shapes selected, whose animations they then all act on. */
+    picked: AnimationId[];
+    /** The shapes selected on it, or those the animations selected play on, a
+     *  shape in a group standing for its outermost one, as its animations do. */
     selected: string[];
     /** The presets none of `selected` can play, each as `class.key`: those of a
      *  text, a fill or a line it doesn't have. */

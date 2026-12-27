@@ -35,7 +35,7 @@ import type {
     ShapeEdit,
     ShownAnimations,
     ShownFill,
-    SlideShapes,
+    SlideSelection,
 } from "./worker/protocol.js";
 
 /** Edit mode's requests of the render worker, over the shell's client. */
@@ -324,14 +324,14 @@ export class EditClient {
         return this.#request({ type: "slideShowLoop" });
     }
 
-    /** The animations of the slide of the shapes `selected`, while it is one of
-     *  those `visible` (0-based), else of the deck's slide at `index`, and what
-     *  of those shapes can be animated — or `null` past the last slide or with
-     *  no presentation open. */
+    /** The animations of the slide `selected` is of, while it is one of those
+     *  `visible` (0-based), else of the deck's slide at `index`, and what of the
+     *  shapes selected can be animated — or `null` past the last slide or with no
+     *  presentation open. */
     slideAnimations(
         index: number,
         visible: readonly number[],
-        selected: SlideShapes | null,
+        selected: SlideSelection | null,
     ): Promise<ShownAnimations | null> {
         return this.#request({ type: "slideAnimations", index, visible: [...visible], selected });
     }

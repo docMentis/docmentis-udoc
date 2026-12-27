@@ -1,5 +1,5 @@
 // The marks on a slide's animated shapes, while the Animation tab or the Animation
-// Pane is open: at the top-left corner of each, the clicks its animations play at,
+// Panel is open: at the top-left corner of each, the clicks its animations play at,
 // and a bolt for those a shape's click plays; and those of a text's paragraphs
 // beside each. Pressing one picks its animations.
 import type { AnimationId } from "@docmentis/udoc-wasm";
@@ -33,10 +33,10 @@ export function mountAnimationMarks(host: EditHost, i18n: I18n, animations: Slid
     const { store } = host;
 
     function items(frame: OverlayFrame): OverlayItem[] {
-        const { slideAnimations: shown, pickedAnimations } = editState(store.getState());
+        const shown = editState(store.getState()).slideAnimations;
         const view = frame.views.find(({ index }) => index === shown?.index);
         if (!shown || !view) return [];
-        const acted = new Set(actedAnimations(shown, pickedAnimations).map(({ id }) => id));
+        const acted = new Set(actedAnimations(shown).map(({ id }) => id));
         const names = new Map(shown.list.map((animation) => [animation.id, animation]));
         // Below the marks that stand as good as there already.
         const stood: { x: number; top: number; bottom: number }[] = [];
@@ -120,7 +120,7 @@ export function mountAnimationMarks(host: EditHost, i18n: I18n, animations: Slid
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = "udoc-animation-mark";
-        // The pane has the same by the keyboard.
+        // The panel has the same by the keyboard.
         chip.tabIndex = -1;
         if (click === null) chip.innerHTML = ICON_ANIMATION_TRIGGER;
         else chip.textContent = String(click);
@@ -141,13 +141,10 @@ export function mountAnimationMarks(host: EditHost, i18n: I18n, animations: Slid
         if (shown && shown.list.length > 0) host.setOverlay(OVERLAY_ID, items, { aboveSelection: true });
         else host.removeOverlay(OVERLAY_ID);
     };
-    const unsubs = [
-        subscribeSelector(store, (s) => editState(s).slideAnimations, draw),
-        subscribeSelector(store, (s) => editState(s).pickedAnimations, draw),
-    ];
+    const unsubscribe = subscribeSelector(store, (s) => editState(s).slideAnimations, draw);
     draw();
     return () => {
-        for (const unsub of unsubs) unsub();
+        unsubscribe();
         host.removeOverlay(OVERLAY_ID);
     };
 }

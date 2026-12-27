@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type {
+    Animation,
     Peer,
     PresentationSelection,
     ShapeContainerRef,
@@ -31,6 +32,29 @@ interface Someone {
     selection?: PresentationSelection;
     pointer?: { plane: number; page: number };
 }
+
+/** What each slide plays: a fade of a title on a click, and with it a custom entrance of its second paragraph. */
+const ANIMATIONS: Animation[] = [
+    {
+        id: "fade",
+        target: { shape: "title", name: "Title 1" },
+        class: "entrance",
+        preset: { class: "entrance", key: "fade" },
+        start: "onClick",
+        delay: 0,
+        duration: 500,
+        repeats: { times: 1 },
+    },
+    {
+        id: "custom",
+        target: { shape: "title", name: "Title 1", paragraphs: { first: 1, last: 1 } },
+        class: "entrance",
+        start: "withPrevious",
+        delay: 250,
+        duration: 500,
+        repeats: { times: 2 },
+    },
+];
 
 /** The planes of a presentation, by number: three with a page per slide, then the slide masters'. */
 const PLANES = ["slides", "notesPages", "notesText", "slideMasters"];
@@ -56,6 +80,7 @@ function presentationWith(
             }),
         },
         shapeTree: (container: ShapeContainerRef) => ({ dump: () => trees(container) }),
+        slide: () => ({ animations: () => ({ list: ANIMATIONS, editable: true }) }),
     };
     return {
         docType: () => "presentation",
@@ -120,6 +145,43 @@ test("whole sections are told by name, with their slides, the collaborator on th
             selected: { slideSections: [{ name: "Results", slides: [slide("c", 3), slide("d", 4)] }] },
         },
     ]);
+});
+
+test("animations are told by their slide, and each by its id, click, shape and what it plays", async () => {
+    const picked = (...ids: string[]): Someone => ({
+        name: "Cara",
+        selection: { animations: { slide: "b", ids } },
+    });
+    const on = { name: "Cara", slide: slide("b", 2) };
+    assert.deepEqual(await collaborators([picked("custom", "fade", "gone")]), [
+        {
+            ...on,
+            selected: {
+                animations: {
+                    slide: slide("b", 2),
+                    animations: [
+                        {
+                            id: "fade",
+                            click: 1,
+                            shape: "title",
+                            name: "Title 1",
+                            preset: { class: "entrance", name: "fade" },
+                        },
+                        {
+                            id: "custom",
+                            click: 1,
+                            shape: "title",
+                            name: "Title 1",
+                            paragraphs: { from: 2, to: 2 },
+                            class: "entrance",
+                        },
+                    ],
+                },
+            },
+        },
+    ]);
+    // All deleted since.
+    assert.deepEqual(await collaborators([picked("gone")]), [on]);
 });
 
 test("text in a shape is told by its slide, the notes it's in, the shape, and the range with its text", async () => {

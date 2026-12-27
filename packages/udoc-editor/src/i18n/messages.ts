@@ -205,10 +205,10 @@ export interface Messages extends UIMessages {
     "command.addAnimation": string;
     /** Effect Options — the options of the animations acted on */
     "command.animationOptions": string;
-    /** Timing — when the animations acted on play: the menu, and the heading of the pane's fields */
+    /** Timing — when the animations acted on play: the menu, and the heading of the panel's fields */
     "command.animationTiming": string;
-    /** Animation Pane — the panel listing a slide's animations */
-    "command.animationPane": string;
+    /** Animation Panel — the panel listing a slide's animations */
+    "command.animationPanel": string;
     /** Crop */
     "command.cropPage": string;
     /** Image Size */
@@ -1902,7 +1902,7 @@ export interface Messages extends UIMessages {
     /** Zoom and Rotate */
     "transitionOption.zoomAndRotate": string;
 
-    // The Animation tab: the gallery of animations, and the Animation Pane, as
+    // The Animation tab: the gallery of animations, and the Animation Panel, as
     // PowerPoint names them
     /** As One Object — a shape's text plays with the shape, as one */
     "animationOptions.asOneObject": string;
@@ -1968,36 +1968,36 @@ export interface Messages extends UIMessages {
     "animationSection.linesAndCurves": string;
     /** Special */
     "animationSection.special": string;
-    /** This slide has no animations. Select a shape and choose Add Animation. — the pane over a slide that plays none */
-    "animationPane.none": string;
+    /** This slide has no animations. Select a shape and choose Add Animation. — the panel over a slide that plays none */
+    "animationPanel.none": string;
     /** These animations can't be edited one by one, only removed all together. — over a list that can only be removed whole */
-    "animationPane.notEditable": string;
+    "animationPanel.notEditable": string;
     /** Custom — an animation that is no preset */
-    "animationPane.custom": string;
+    "animationPanel.custom": string;
     /** No shape — an animation that plays on no shape */
-    "animationPane.noShape": string;
+    "animationPanel.noShape": string;
     /** Paragraph {number} — a paragraph of a shape's text, which an animation plays on alone */
-    "animationPane.paragraph": string;
+    "animationPanel.paragraph": string;
     /** Paragraphs {first}–{last} — paragraphs of a shape's text, which an animation plays on alone */
-    "animationPane.paragraphs": string;
+    "animationPanel.paragraphs": string;
     /** On Click of {shape} — the heading of the animations a click on a shape plays, and the choice of that shape */
-    "animationPane.onClickOf": string;
+    "animationPanel.onClickOf": string;
     /** Options for {animation} — the button opening an animation's menu */
-    "animationPane.menu": string;
+    "animationPanel.menu": string;
     /** Play — the menu row playing the animations picked */
-    "animationPane.play": string;
-    /** Play Selected — the pane's button, with animations picked */
-    "animationPane.playSelected": string;
-    /** Play All — the pane's button, with none picked: the whole slide */
-    "animationPane.playAll": string;
+    "animationPanel.play": string;
+    /** Play Selected — the panel's button, with animations picked */
+    "animationPanel.playSelected": string;
+    /** Play All — the panel's button, with none picked: the whole slide */
+    "animationPanel.playAll": string;
     /** Move Earlier — an animation, in the order they play */
-    "animationPane.moveEarlier": string;
+    "animationPanel.moveEarlier": string;
     /** Move Later — an animation, in the order they play */
-    "animationPane.moveLater": string;
+    "animationPanel.moveLater": string;
     /** Remove — take the animations picked away */
-    "animationPane.remove": string;
+    "animationPanel.remove": string;
     /** Remove All — take every animation of the slide away */
-    "animationPane.removeAll": string;
+    "animationPanel.removeAll": string;
     /** Shape — what an animation plays on, with no text and no name */
     "animationShape.shape": string;
     /** Picture — the same, of a picture */

@@ -11,7 +11,7 @@ const LIGHT_CHOICES = LIGHTS.map((value) => ({ value, label: `light.${value}` as
 
 /** `choices`, and Custom where that is the `value`. */
 function orCustom(choices: readonly EffectChoice[], value: string | null): readonly EffectChoice[] {
-    return value === "custom" ? [...choices, { value, label: "animationPane.custom" }] : choices;
+    return value === "custom" ? [...choices, { value, label: "animationPanel.custom" }] : choices;
 }
 
 /** What `part` is chosen from where it is `value`: that too, where it is no usual one. */

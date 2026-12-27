@@ -163,7 +163,7 @@ export type LeftPanelTab = "thumbnail" | "outline" | "layers" | "attachments";
  *  text holds — `{{customer.name}}` — for the automation that fills it. */
 export type RightPanelTab = "search" | "comments" | "revisions" | "data" | "details";
 /** The editor's own tabs of the right side panel: `animation`, the Animation
- *  Pane, which lists the animations of a deck's slide while it is edited, and
+ *  Panel, which lists the animations of a deck's slide while it is edited, and
  *  `format`, the Format panel, which edits the fill, line and effects of what is
  *  selected. */
 export type ExtensionPanelTab = "animation" | "format";

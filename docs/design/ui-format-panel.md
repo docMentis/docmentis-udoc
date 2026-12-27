@@ -1,7 +1,7 @@
 # UI Format Panel
 
-Edit mode's Format panel, a tab of the right panel ([the seam](ui-animation.md#the-animation-pane)
-the Animation Pane has too): the fill, the line, the effects and the 3-D of what is
+Edit mode's Format panel, a tab of the right panel ([the seam](ui-animation-panel.md#the-seam)
+the Animation Panel has too): the fill, the line, the effects and the 3-D of what is
 selected.
 More Fill Options…, More Line Options… and More Effect Options…, at the foot of the
 toolbar's menus, open it at their section, and a deck's Background opens it on the slide.

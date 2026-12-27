@@ -50,7 +50,7 @@ export function svg<K extends keyof SVGElementTagNameMap>(
     return el;
 }
 
-/** The layer over a slide paths are drawn in. The pane says the same to a screen
+/** The layer over a slide paths are drawn in. The panel says the same to a screen
  *  reader, and by the keyboard. */
 export const pathLayer = (): SVGSVGElement => svg("svg", "udoc-motion-paths", { "aria-hidden": "true" });
 
