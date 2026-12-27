@@ -205,12 +205,8 @@ export interface Messages extends UIMessages {
     "command.addAnimation": string;
     /** Effect Options — the options of the animations acted on */
     "command.animationOptions": string;
-    /** Start — what the animations acted on start on */
-    "command.animationStart": string;
-    /** Duration — how long an animation takes */
-    "command.animationDuration": string;
-    /** Delay — how long an animation waits before it plays */
-    "command.animationDelay": string;
+    /** Timing — when the animations acted on play: the menu, and the heading of the pane's fields */
+    "command.animationTiming": string;
     /** Animation Pane — the panel listing a slide's animations */
     "command.animationPane": string;
     /** Crop */
@@ -1686,8 +1682,6 @@ export interface Messages extends UIMessages {
 
     // The Animation tab: Transition Options, and the gallery of transitions, as
     // PowerPoint names them
-    /** Effect Options — the row that opens a transition's own options, its directions for one */
-    "transitionOptions.effect": string;
     /** Duration — how long the transition takes, beside the field for it: "1.5 s" */
     "transitionOptions.duration": string;
     /** Advance on Click — a click moves the show past the slide */
@@ -1920,8 +1914,16 @@ export interface Messages extends UIMessages {
     "animationOptions.color": string;
     /** Reverse Path — a motion path is walked from its end to its start */
     "animationOptions.reversePath": string;
+    /** Start — what an animation starts on */
+    "animationTiming.start": string;
+    /** Duration — how long an animation takes */
+    "animationTiming.duration": string;
+    /** Delay — how long an animation waits before it plays */
+    "animationTiming.delay": string;
     /** Repeat — how often an animation plays */
-    "animationOptions.repeat": string;
+    "animationTiming.repeat": string;
+    /** Trigger — the menu of the shapes whose click can play an animation */
+    "animationTiming.trigger": string;
     /** (none) — played the once, not repeated */
     "animationRepeat.once": string;
     /** {times} — played this many times over */
@@ -1936,8 +1938,6 @@ export interface Messages extends UIMessages {
     "animationStart.withPrevious": string;
     /** After Previous — as the animation before it ends */
     "animationStart.afterPrevious": string;
-    /** Trigger — the menu of the shapes whose click can play an animation */
-    "animationTrigger.trigger": string;
     /** None — an animation no shape's click plays: the slide show does as it moves on */
     "animationTrigger.none": string;
     /** Entrance — animations that bring a shape in */
@@ -1984,10 +1984,30 @@ export interface Messages extends UIMessages {
     "animationPane.onClickOf": string;
     /** Options for {animation} — the button opening an animation's menu */
     "animationPane.menu": string;
+    /** Play — the menu row playing the animations picked */
+    "animationPane.play": string;
+    /** Play Selected — the pane's button, with animations picked */
+    "animationPane.playSelected": string;
+    /** Play All — the pane's button, with none picked: the whole slide */
+    "animationPane.playAll": string;
+    /** Move Earlier — an animation, in the order they play */
+    "animationPane.moveEarlier": string;
+    /** Move Later — an animation, in the order they play */
+    "animationPane.moveLater": string;
     /** Remove — take the animations picked away */
     "animationPane.remove": string;
     /** Remove All — take every animation of the slide away */
     "animationPane.removeAll": string;
+    /** Shape — what an animation plays on, with no text and no name */
+    "animationShape.shape": string;
+    /** Picture — the same, of a picture */
+    "animationShape.picture": string;
+    /** Group — the same, of shapes grouped */
+    "animationShape.group": string;
+    /** Line — the same, of a line */
+    "animationShape.connector": string;
+    /** Object — the same, of a table, a chart or a diagram */
+    "animationShape.graphicFrame": string;
     /** None — takes the animations away */
     "animation.none": string;
     /** Appear */

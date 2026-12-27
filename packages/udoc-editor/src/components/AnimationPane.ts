@@ -1,18 +1,32 @@
 // The Animation Pane, the right panel's Animation tab: the animations of the slide
 // in hand in the order they play, as PowerPoint lists them. A row says the click
-// that starts it, what class of animation it is, by icon and color, the shape it
-// plays on and what it is called; those a shape's click plays stand under a
-// heading naming it. Picking rows selects their shapes, the rows of the animations
-// the Animation tab acts on are marked, dragging one moves it in the order, and
-// its menu holds what it starts on and Remove. The list holds the keyboard for all
-// its rows, as a list box does: the arrows pick, with Alt they move, and Delete
-// removes.
-import type { Animation, AnimationId } from "@docmentis/udoc-wasm";
-import { clickNumbers, createButton, DRAG_THRESHOLD, ICON_MORE } from "@docmentis/udoc-ui/internal";
+// that starts it, what class of animation it is, by icon and color, what it plays
+// on, by its text, and what it is called, over a bar of when it plays after its
+// click; those a shape's click plays stand under a heading naming it. Picking rows
+// selects their shapes, the rows of the animations the Animation tab acts on are
+// marked, dragging one moves it in the order, and its menu holds all that is done
+// to one. The list holds the keyboard for all its rows, as a list box does: the
+// arrows pick, with Alt they move, and Delete removes. The buttons beside the
+// pane's title play those picked and move them, and the fields under the list set
+// when they play.
+import type { Animation, AnimationId, AnimationPatch } from "@docmentis/udoc-wasm";
+import {
+    clickNumbers,
+    createButton,
+    DRAG_THRESHOLD,
+    ICON_MORE,
+    ICON_PREVIEW_SLIDE,
+    ICON_SECTION_DOWN,
+    ICON_SECTION_UP,
+    ICON_STOP_SLIDE_PREVIEW,
+    nameButton,
+} from "@docmentis/udoc-ui/internal";
 import type { ExtensionPanelView, UIState } from "@docmentis/udoc-ui/internal";
-import { actedAnimations, sequenceOf } from "../animation-edits.js";
-import { galleryPresetOf } from "../animation-gallery.js";
+import { actedAnimations, animationSpans, moveCommand, sequenceOf, takesTime } from "../animation-edits.js";
+import type { AnimationSpan } from "../animation-edits.js";
+import { animationLabel } from "../animation-gallery.js";
 import type { GalleryClass } from "../animation-gallery.js";
+import { animationPlace, animationTarget, repeatLabel, secondsLabel, triggerLabel } from "../animation-labels.js";
 import type { I18n } from "../i18n/index.js";
 import {
     ICON_ANIMATION_EMPHASIS,
@@ -24,6 +38,7 @@ import {
 } from "../icons.js";
 import { editState } from "../state.js";
 import type { ShownAnimations } from "../worker/protocol.js";
+import { createAnimationTiming } from "./AnimationTiming.js";
 
 /** The icon of each class of animation. */
 export const ANIMATION_CLASS_ICONS: Readonly<Record<GalleryClass, string>> = {
@@ -46,29 +61,17 @@ export interface AnimationPaneCallbacks {
     /** Move `ids` before the animation `before` of their sequence, or past its
      *  last for null. */
     reorder(ids: readonly AnimationId[], before: AnimationId | null): void;
+    /** Move those picked `step` places on in their sequence, or back below 0. */
+    move(step: number): void;
+    /** Write `patch` in those picked. */
+    patch(patch: AnimationPatch): void;
+    /** Have a click on the shape `trigger` play those picked, or, for null, the
+     *  slide show as it moves on. */
+    setTrigger(trigger: string | null): void;
+    /** Play those picked, or all the slide has where none is, or stop. */
+    play(): void;
     /** Open the menu of those picked at a point of the window. */
     openMenu(x: number, y: number): void;
-}
-
-/** The paragraphs of its shape `animation` plays on, in words, or null for the
- *  whole of it. */
-function animationParagraphs({ target }: Animation, i18n: I18n): string | null {
-    if (!target?.paragraphs) return null;
-    const [first, last] = [target.paragraphs.first + 1, target.paragraphs.last + 1];
-    return first === last
-        ? i18n.t("animationPane.paragraph", { number: first })
-        : i18n.t("animationPane.paragraphs", { first, last });
-}
-
-/** What `animation` plays on, in words. */
-export function animationTarget(animation: Animation, i18n: I18n): string {
-    const shape = animation.target?.name ?? i18n.t("animationPane.noShape");
-    return [shape, animationParagraphs(animation, i18n)].filter(Boolean).join(", ");
-}
-
-/** What `animation` is called: Custom, for one PowerPoint's gallery hasn't. */
-export function animationName({ preset }: Animation, i18n: I18n): string {
-    return i18n.t((preset && galleryPresetOf(preset)?.label) ?? "animationPane.custom");
 }
 
 const isGalleryClass = (of: Animation["class"]): of is GalleryClass => of !== undefined && of in ANIMATION_CLASS_ICONS;
@@ -96,6 +99,17 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
     list.setAttribute("aria-multiselectable", "true");
     list.setAttribute("aria-label", i18n.t("command.animationPane"));
     list.tabIndex = 0;
+    const timing = createAnimationTiming(i18n, callbacks);
+
+    const actions = document.createElement("div");
+    actions.className = "udoc-animation-pane__actions";
+    const playButton = createButton({ icon: ICON_PREVIEW_SLIDE, label: i18n.t("animationPane.playAll") });
+    playButton.addEventListener("click", () => callbacks.play());
+    const earlier = createButton({ icon: ICON_SECTION_UP, label: i18n.t("animationPane.moveEarlier") });
+    earlier.addEventListener("click", () => callbacks.move(-1));
+    const later = createButton({ icon: ICON_SECTION_DOWN, label: i18n.t("animationPane.moveLater") });
+    later.addEventListener("click", () => callbacks.move(1));
+    actions.append(playButton, earlier, later);
 
     let shown: ShownAnimations | null = null;
     let picked: readonly AnimationId[] | null = null;
@@ -134,13 +148,55 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
         callbacks.openMenu(x, y);
     }
 
-    /** The row of `animation`, saying `click` where it starts that one. */
-    function row(animation: Animation, click: number | null): HTMLElement {
+    /** How long `animation` plays and how often, in words, where it takes time. */
+    function lasting(animation: Animation): string {
+        const { duration, repeats } = animation;
+        const once = typeof repeats === "object" && repeats.times === 1;
+        const often = typeof repeats === "string" ? "∞" : `×${i18n.t(repeatLabel(repeats))}`;
+        return [
+            duration !== undefined && takesTime(animation) ? secondsLabel(duration, i18n.locale) : null,
+            once ? null : often,
+        ]
+            .filter(Boolean)
+            .join(" ");
+    }
+
+    /** The bar of when an animation of class `kind` plays, drawn to `scale`: fading
+     *  out where nothing of its own ends it. */
+    function bar({ begin, end }: AnimationSpan, scale: number, kind: GalleryClass | null): HTMLElement {
+        const track = document.createElement("span");
+        track.className = "udoc-animation-pane__track";
+        track.setAttribute("aria-hidden", "true");
+        const fill = document.createElement("span");
+        fill.className = `udoc-animation-pane__bar${kind ? ` udoc-animation-pane__bar--${kind}` : ""}`;
+        fill.classList.toggle("udoc-animation-pane__bar--open", end === null);
+        const share = (milliseconds: number): string => `${Math.min(100, (milliseconds / scale) * 100)}%`;
+        fill.style.setProperty("--udoc-animation-begin", share(begin));
+        fill.style.setProperty("--udoc-animation-length", share((end ?? scale) - begin));
+        track.append(fill);
+        return track;
+    }
+
+    /** The row of `animation` of `of`, saying `click` where it starts that one, and
+     *  drawing its `span`, where it says one, to `scale`. */
+    function row(
+        of: ShownAnimations,
+        animation: Animation,
+        click: number | null,
+        span: AnimationSpan | undefined,
+        scale: number,
+    ): HTMLElement {
         const { id, start } = animation;
-        const of = isGalleryClass(animation.class) ? animation.class : null;
-        const target = animationTarget(animation, i18n);
-        const name = animationName(animation, i18n);
+        const kind = isGalleryClass(animation.class) ? animation.class : null;
+        const target = animationTarget(of, animation, i18n);
+        const place = animationPlace(of, animation, i18n);
+        const name = animationLabel(animation, i18n);
         const startName = i18n.t(`animationStart.${start}`);
+        const lasts = lasting(animation);
+        const delay =
+            animation.delay > 0
+                ? `${i18n.t("animationTiming.delay")} ${secondsLabel(animation.delay, i18n.locale)}`
+                : null;
         const item = document.createElement("div");
         item.className = "udoc-animation-pane__row";
         item.id = `udoc-animation-${id}`;
@@ -150,29 +206,35 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
         number.className = "udoc-animation-pane__click";
         number.textContent = click === null ? "" : String(click);
         const icon = document.createElement("span");
-        icon.className = `udoc-animation-pane__icon${of ? ` udoc-animation-pane__icon--${of}` : ""}`;
-        icon.innerHTML = of ? ANIMATION_CLASS_ICONS[of] : ICON_TAB_ANIMATION;
+        icon.className = `udoc-animation-pane__icon${kind ? ` udoc-animation-pane__icon--${kind}` : ""}`;
+        icon.innerHTML = kind ? ANIMATION_CLASS_ICONS[kind] : ICON_TAB_ANIMATION;
         const text = document.createElement("span");
         text.className = "udoc-animation-pane__text";
-        const shape = document.createElement("span");
-        shape.className = "udoc-animation-pane__shape";
-        shape.textContent = animation.target?.name ?? target;
+        const title = document.createElement("span");
+        title.className = "udoc-animation-pane__target";
+        title.dir = "auto";
+        title.textContent = target;
+        const how = document.createElement("span");
+        how.className = "udoc-animation-pane__how";
         const preset = document.createElement("span");
         preset.className = "udoc-animation-pane__preset";
-        // The paragraphs here, where a long name of the shape can't cut them off.
-        preset.textContent = [animationParagraphs(animation, i18n), name, start === "onClick" ? null : startName]
-            .filter(Boolean)
-            .join(" · ");
-        text.append(shape, preset);
-        item.title = `${target}\n${name} · ${startName}`;
+        preset.textContent = [name, start === "onClick" ? null : startName].filter(Boolean).join(" · ");
+        const time = document.createElement("span");
+        time.className = "udoc-animation-pane__time";
+        time.textContent = lasts;
+        how.append(preset, time);
+        text.append(title, how);
+        if (span) text.append(bar(span, scale, kind));
+        const timed = [name, startName, lasts, delay].filter(Boolean);
+        item.title = [target, place, timed.join(" · ")].filter(Boolean).join("\n");
         item.setAttribute(
             "aria-label",
-            [number.textContent, target, of && i18n.t(`animationClass.${of}`), name, startName]
+            [number.textContent, target, place, kind && i18n.t(`animationClass.${kind}`), ...timed]
                 .filter(Boolean)
                 .join(", "),
         );
         item.append(number, icon, text);
-        if (shown?.editable) {
+        if (of.editable) {
             const menu = createButton({
                 icon: ICON_MORE,
                 label: i18n.t("animationPane.menu", { animation: `${target}, ${name}` }),
@@ -202,13 +264,15 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
             el.replaceChildren(...(shown ? [empty] : []));
             return;
         }
-        const { list: animations, editable, triggers } = shown;
+        const of = shown;
+        const { list: animations, editable } = of;
         const clicks = clickNumbers(animations);
+        const { spans, scale } = animationSpans(animations);
         const parts: HTMLElement[] = [];
         for (const trigger of new Set(animations.map((animation) => animation.trigger))) {
             const group = document.createElement("div");
             if (trigger !== undefined) {
-                const name = i18n.t("animationPane.onClickOf", { shape: triggers[trigger] ?? "" });
+                const name = i18n.t(triggerLabel(of, trigger, i18n));
                 group.setAttribute("role", "group");
                 group.setAttribute("aria-label", name);
                 const heading = document.createElement("div");
@@ -227,7 +291,7 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
             let said: number | null = null;
             for (const animation of animations.filter((one) => one.trigger === trigger)) {
                 const click = clicks.get(animation.id)!;
-                const item = row(animation, click === said ? null : click);
+                const item = row(of, animation, click === said ? null : click, spans.get(animation.id), scale);
                 said = click;
                 rows.set(animation.id, item);
                 group.append(item);
@@ -240,23 +304,46 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
         // Left where they are where they stand already, so the list keeps the
         // keyboard through an edit.
         if (list.parentElement !== el || (notice.parentElement === el) === editable) {
-            el.replaceChildren(...(editable ? [] : [notice]), list);
+            el.replaceChildren(...(editable ? [] : [notice]), list, timing.el);
         }
         if (cursor !== null && !rows.has(cursor)) cursor = null;
     }
 
     function mark(): void {
         const before = marked.join();
-        marked = actedAnimations(shown, picked ?? []).map(({ id }) => id);
+        const acted = actedAnimations(shown, picked ?? []);
+        marked = acted.map(({ id }) => id);
+        timing.show(shown, acted);
+        earlier.disabled = moveCommand(shown?.list ?? [], marked, -1) === null;
+        later.disabled = moveCommand(shown?.list ?? [], marked, 1) === null;
         for (const [id, item] of rows) {
             const on = marked.includes(id);
             item.classList.toggle("udoc-animation-pane__row--selected", on);
             item.setAttribute("aria-selected", String(on));
         }
         if (cursor === null || !marked.includes(cursor)) cursor = marked[0] ?? cursor;
+        // Shift goes on from one picked on the slide too.
+        if (anchor === null || !marked.includes(anchor)) anchor = cursor;
         if (cursor !== null && rows.has(cursor)) list.setAttribute("aria-activedescendant", `udoc-animation-${cursor}`);
         else list.removeAttribute("aria-activedescendant");
         if (marked.join() !== before && cursor !== null) rows.get(cursor)?.scrollIntoView({ block: "nearest" });
+    }
+
+    /** Show what the button beside the title plays in `state`. */
+    function showPlay(state: UIState): void {
+        const playing = state.slidePreviewing;
+        const label = playing
+            ? "command.stopSlidePreview"
+            : marked.length > 0
+              ? "animationPane.playSelected"
+              : "animationPane.playAll";
+        if (playButton.dataset.does !== label) {
+            playButton.dataset.does = label;
+            playButton.innerHTML = playing ? ICON_STOP_SLIDE_PREVIEW : ICON_PREVIEW_SLIDE;
+            nameButton(playButton, i18n.t(label));
+        }
+        // Played where the slide is the one shown.
+        playButton.disabled = !playing && !(shown && shown.list.length > 0 && shown.index === state.pageIndex);
     }
 
     /** Move those picked, or `id` alone where it isn't, before `before`. */
@@ -321,12 +408,9 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
             list.setPointerCapture(e.pointerId);
             list.classList.add("udoc-animation-pane__list--dragging");
         }
-        const scroller = list.closest(".udoc-right-panel__content");
-        const view = scroller?.getBoundingClientRect();
-        if (scroller && view) {
-            if (e.clientY < view.top + SCROLL_EDGE) scroller.scrollTop -= SCROLL_STEP;
-            else if (e.clientY > view.bottom - SCROLL_EDGE) scroller.scrollTop += SCROLL_STEP;
-        }
+        const view = list.getBoundingClientRect();
+        if (e.clientY < view.top + SCROLL_EDGE) list.scrollTop -= SCROLL_STEP;
+        else if (e.clientY > view.bottom - SCROLL_EDGE) list.scrollTop += SCROLL_STEP;
         const below = others(drag.id).find((id) => {
             const box = rows.get(id)!.getBoundingClientRect();
             return e.clientY < box.top + box.height / 2;
@@ -352,14 +436,8 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
             endDrag();
         } else if (e.key.toLowerCase() === "a" && (e.ctrlKey || e.metaKey)) {
             callbacks.pick(ids);
-        } else if (step !== undefined && e.altKey && cursor !== null) {
-            const sequence = sequenceOf(shown.list, cursor).map(({ id }) => id);
-            const moved = sequence.filter((id) => (marked.includes(cursor!) ? marked : [cursor!]).includes(id));
-            const next =
-                step < 0
-                    ? sequence[Math.max(0, sequence.indexOf(moved[0]!) + step)]
-                    : sequence[sequence.indexOf(moved[moved.length - 1]!) + step + 1];
-            move(cursor, next ?? null);
+        } else if (step !== undefined && e.altKey) {
+            callbacks.move(step);
         } else if (step !== undefined) {
             // From no row, the first or the last.
             const to = at < 0 ? (step > 0 ? 0 : ids.length - 1) : Math.min(ids.length - 1, Math.max(0, at + step));
@@ -374,17 +452,20 @@ export function createAnimationPane(i18n: I18n, callbacks: AnimationPaneCallback
 
     return {
         el,
+        actions,
         sync(state: UIState) {
             const next = editState(state);
-            if (next.slideAnimations === shown && next.pickedAnimations === picked) return;
-            const relist = next.slideAnimations !== shown || picked === null;
-            shown = next.slideAnimations;
-            picked = next.pickedAnimations;
-            if (relist) {
-                endDrag();
-                renderRows();
+            if (next.slideAnimations !== shown || next.pickedAnimations !== picked) {
+                const relist = next.slideAnimations !== shown || picked === null;
+                shown = next.slideAnimations;
+                picked = next.pickedAnimations;
+                if (relist) {
+                    endDrag();
+                    renderRows();
+                }
+                mark();
             }
-            mark();
+            showPlay(state);
         },
         destroy() {
             el.remove();

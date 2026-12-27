@@ -7,8 +7,10 @@ import type {
     Animation,
     AnimationCommand,
     AnimationId,
+    AnimationPatch,
     AnimationPreset,
     AnimationRepeats,
+    AnimationStart,
     AnimationTextBuild,
     Path,
     UDocSelection,
@@ -21,6 +23,9 @@ export const ANIMATION_DURATION_RANGE = { min: 10, max: 59_000 } as const;
 
 /** The least and most time an animation waits, in milliseconds. */
 export const ANIMATION_DELAY_RANGE = { min: 0, max: 59_000 } as const;
+
+/** What an animation can start on. */
+export const ANIMATION_STARTS: readonly AnimationStart[] = ["onClick", "withPrevious", "afterPrevious"];
 
 /** How often an animation can be made to play, as PowerPoint offers it. */
 export const ANIMATION_REPEATS: readonly AnimationRepeats[] = [
@@ -62,6 +67,13 @@ export function selectedSlideShapes(selection: UDocSelection | null): SlideShape
 /** The shapes `animations` play on, each once. */
 export function shapesOf(animations: readonly Animation[]): string[] {
     return [...new Set(animations.flatMap(({ target }) => target?.shape ?? []))];
+}
+
+/** The shapes a click on which can be made to play `animations` of `shown`, beside
+ *  the one that does. */
+export function triggersFor(shown: ShownAnimations, animations: readonly Animation[]): readonly string[] {
+    const own = animations.flatMap(({ trigger }) => trigger ?? []);
+    return [...new Set([...shown.clickable, ...own])];
 }
 
 /** The animations the controls act on: those `picked`, or else all those of the
@@ -178,25 +190,85 @@ export function takesTime({ duration }: Animation): boolean {
     return duration === undefined || duration >= ANIMATION_DURATION_RANGE.min;
 }
 
-/** A mark at the corner of a shape: the click its animations play at, or null for
- *  those a shape's click plays. */
+/** The times of an animation a field sets. */
+export interface AnimationTime {
+    readonly range: { readonly min: number; readonly max: number };
+    /** What `animation` says, null for none. */
+    read(animation: Animation): number | null;
+    patch(milliseconds: number): AnimationPatch;
+}
+
+export const ANIMATION_DURATION: AnimationTime = {
+    range: ANIMATION_DURATION_RANGE,
+    read: (animation) => (takesTime(animation) ? (animation.duration ?? null) : null),
+    patch: (duration) => ({ duration }),
+};
+
+export const ANIMATION_DELAY: AnimationTime = {
+    range: ANIMATION_DELAY_RANGE,
+    read: (animation) => animation.delay,
+    patch: (delay) => ({ delay }),
+};
+
+/** When an animation plays after its click, in milliseconds: from `begin` to `end`,
+ *  null for one played until something else ends it. */
+export interface AnimationSpan {
+    readonly begin: number;
+    readonly end: number | null;
+}
+
+/** The least the timing bars are drawn to the scale of, in milliseconds. */
+const LEAST_SCALE = 1_000;
+
+/** When each animation of `list` plays, but one that doesn't say, and the time the
+ *  bars drawing them all stand for: the longest one's end, those with none ending
+ *  past where one turn of them does. */
+export function animationSpans(list: readonly Animation[]): {
+    readonly spans: ReadonlyMap<AnimationId, AnimationSpan>;
+    readonly scale: number;
+} {
+    const spans = new Map<AnimationId, AnimationSpan>();
+    let scale = LEAST_SCALE;
+    for (const { id, begin, duration, repeats } of list) {
+        if (begin === undefined) continue;
+        const turns = typeof repeats === "string" ? null : repeats.times;
+        const end = duration === undefined || turns === null ? null : begin + duration * turns;
+        spans.set(id, { begin, end });
+        scale = Math.max(scale, end ?? begin + (duration ?? LEAST_SCALE));
+    }
+    return { spans, scale };
+}
+
+/** A mark of a shape: the click its animations play at, or null for those a
+ *  shape's click plays, and the paragraph of its text they are of, or null for the
+ *  whole shape. */
 export interface AnimationMark {
     readonly click: number | null;
+    readonly paragraph: number | null;
     readonly ids: readonly AnimationId[];
 }
 
-/** The marks of each shape animated, in the order its animations play. */
-export function animationMarks(list: readonly Animation[]): ReadonlyMap<string, readonly AnimationMark[]> {
+/** The marks of each shape animated, in the order its animations play: one for all
+ *  that play at a click, and for a shape some of whose `paragraphs` are placed, one
+ *  for each of those. */
+export function animationMarks(
+    list: readonly Animation[],
+    paragraphs: ShownAnimations["paragraphs"] = {},
+): ReadonlyMap<string, readonly AnimationMark[]> {
     const clicks = clickNumbers(list);
-    const marks = new Map<string, Map<number | null, AnimationId[]>>();
+    const marks = new Map<string, { click: number | null; paragraph: number | null; ids: AnimationId[] }[]>();
     for (const { id, trigger, target } of list) {
         if (!target) continue;
         const click = trigger === undefined ? clicks.get(id)! : null;
-        const own = marks.get(target.shape) ?? new Map<number | null, AnimationId[]>();
+        const first = target.paragraphs?.first;
+        const paragraph = first !== undefined && paragraphs[target.shape]?.[first]?.at ? first : null;
+        const own = marks.get(target.shape) ?? [];
         marks.set(target.shape, own);
-        own.set(click, [...(own.get(click) ?? []), id]);
+        const mark = own.find((other) => other.click === click && other.paragraph === paragraph);
+        if (mark) mark.ids.push(id);
+        else own.push({ click, paragraph, ids: [id] });
     }
-    return new Map([...marks].map(([shape, own]) => [shape, [...own].map(([click, ids]) => ({ click, ids }))]));
+    return marks;
 }
 
 /** A path drawn over a slide: the way a shape goes, and the animations that take it
@@ -268,6 +340,21 @@ export function reorderCommand(
     const rest = sequence.filter((id) => !moved.includes(id));
     const after = [...rest.slice(0, to), ...moved, ...rest.slice(to)];
     return after.every((id, index) => id === sequence[index]) ? null : { reorderAnimations: { ids: moved, to } };
+}
+
+/** The edit that moves `ids` as one `step` places on in their sequence, or back for
+ *  one below 0, or null where they are at its end already. */
+export function moveCommand(
+    list: readonly Animation[],
+    ids: readonly AnimationId[],
+    step: number,
+): AnimationCommand | null {
+    const first = list.find(({ id }) => ids.includes(id));
+    if (!first) return null;
+    const sequence = sequenceOf(list, first.id).map(({ id }) => id);
+    const moved = sequence.filter((id) => ids.includes(id));
+    const at = step < 0 ? sequence.indexOf(moved[0]!) : sequence.indexOf(moved[moved.length - 1]!) + 1;
+    return reorderCommand(list, ids, sequence[Math.max(0, at + step)] ?? null);
 }
 
 /** The edits that give each of `animations`, all of one preset, its option

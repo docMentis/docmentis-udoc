@@ -6,11 +6,18 @@ import {
     PLACEHOLDER_FRAME_WIDTH,
     Transferring,
     allowsTextEdit,
+    anyShape,
+    blocksOf,
+    bodyStory,
     drawingProperties,
+    oneLine,
+    paragraphText,
+    readText,
     taggedSelectionEdit,
 } from "@docmentis/udoc-ui/worker";
 import type { DocumentLayout, SelectionEdit, SlideShowLoop, ThemePalette } from "@docmentis/udoc-ui/internal";
 import type {
+    Affine,
     AnimationCommand,
     AnimationPresetInfo,
     StagedImage,
@@ -33,10 +40,12 @@ import type {
     EditedAnimations,
     EditRequest,
     EquationReading,
+    ParagraphLabel,
     PreviewImage,
     ReplacedMatches,
     SelectedShape,
     ShapeEdit,
+    ShapeNodeKind,
     ShownAnimations,
     ShownFill,
 } from "./protocol.js";
@@ -50,32 +59,60 @@ function takePreview(image: EnginePreviewImage): PreviewImage {
     return { png, width, height, bleed };
 }
 
-/** What `node` is, whichever kind it is of. */
-function shapeOf(node: ShapeNode) {
-    if ("shape" in node) return node.shape;
-    if ("group" in node) return node.group;
-    if ("picture" in node) return node.picture;
-    if ("connector" in node) return node.connector;
-    return node.graphicFrame;
+/** The most of a text its label says, in characters. */
+const LABEL_LENGTH = 100;
+
+/** The start of `text`, on a line, saying where it is cut. */
+function startOf(text: string): string {
+    const line = [...oneLine(text)];
+    return line.length > LABEL_LENGTH ? `${line.slice(0, LABEL_LENGTH).join("").trimEnd()}…` : line.join("");
 }
 
-/** The shapes standing on the slide `slide` itself, each with the ids of all it
- *  holds, its own among them, and what each of them is called. */
-function slideShapes(session: WasmSession, slide: string) {
-    const root = session.presentation.model.shapeTree({ slide }).dump()?.root;
-    const names = new Map<string, string>();
-    const held = (node: ShapeNode): string[] => {
-        const { id, nonVisual } = shapeOf(node);
-        names.set(id, nonVisual.name);
-        return [id, ...("group" in node ? node.group.children.flatMap(held) : [])];
-    };
-    const outermost = new Map<string, string>();
-    for (const node of root && "group" in root ? root.group.children : []) {
-        const { id } = shapeOf(node);
-        for (const inside of held(node)) outermost.set(inside, id);
-    }
-    return { names, outermost };
+/** Which kind `node` is of. */
+function nodeKind(node: ShapeNode): ShapeNodeKind {
+    if ("shape" in node) return "shape";
+    if ("group" in node) return "group";
+    if ("picture" in node) return "picture";
+    return "connector" in node ? "connector" : "graphicFrame";
 }
+
+/** The start of the text `node` holds, or, for a group, the first of its shapes
+ *  that has some. */
+function nodeText(node: ShapeNode): string {
+    if ("group" in node) {
+        for (const child of node.group.children) {
+            const text = nodeText(child);
+            if (text) return text;
+        }
+        return "";
+    }
+    const story = bodyStory(anyShape(node).textBody);
+    return story ? startOf(readText(story)) : "";
+}
+
+/** The shapes on the slide `slide`, by id: those in a group too, each beside the
+ *  shape standing on the slide itself that it is in, or is. */
+function slideShapes(
+    session: WasmSession,
+    slide: string,
+): Map<string, { readonly node: ShapeNode; readonly outermost: string }> {
+    const root = session.presentation.model.shapeTree({ slide }).dump()?.root;
+    const shapes = new Map<string, { node: ShapeNode; outermost: string }>();
+    const add = (node: ShapeNode, within: string | null): void => {
+        const { id } = anyShape(node);
+        const outermost = within ?? id;
+        shapes.set(id, { node, outermost });
+        if ("group" in node) for (const child of node.group.children) add(child, outermost);
+    };
+    for (const node of root && "group" in root ? root.group.children : []) add(node, null);
+    return shapes;
+}
+
+/** Where `t` takes a point. */
+const lifted = (t: Affine, x: number, y: number): Point => ({
+    x: t.scaleX * x + t.skewX * y + t.translateX,
+    y: t.skewY * x + t.scaleY * y + t.translateY,
+});
 
 /** The corners of the box of shape `id` as the deck's slide at `index` lays it out,
  *  round from its own top left. */
@@ -90,10 +127,7 @@ function shapeOutline(session: WasmSession, index: number, id: string): Point[] 
             [x1, y1],
             [x0, y1],
         ] as const;
-        return corners.map(([x, y]) => ({
-            x: t.scaleX * x + t.skewX * y + t.translateX,
-            y: t.skewY * x + t.scaleY * y + t.translateY,
-        }));
+        return corners.map(([x, y]) => lifted(t, x, y));
     } catch {
         return null;
     }
@@ -150,6 +184,25 @@ function colorsOn(session: WasmSession | null, index: number): (color: PaintColo
             ? `#${[color.base.sRgb.r, color.base.sRgb.g, color.base.sRgb.b].map((c) => c.toString(16).padStart(2, "0")).join("")}`
             : null;
     };
+}
+
+/** The paragraphs of the text of the shape `node` on the deck's slide at `index`. */
+function shapeParagraphs(session: WasmSession, index: number, node: ShapeNode): ParagraphLabel[] {
+    const { id, textBody } = anyShape(node);
+    const story = bodyStory(textBody);
+    if (!story) return [];
+    const page = session.presentation.layout.plane(0).page(index);
+    const frame = page.textBody(id).frame;
+    const [onShape, onPage] = [frame.transform(), page.nodePlacement(id)?.[1]];
+    return blocksOf(story).flatMap(({ block, start, end }) => {
+        if (!("paragraph" in block)) return [];
+        const line = frame.selectionRectsOnLines(start.offset, end.offset)[0]?.[1];
+        const inShape = line && onShape && lifted(onShape, line.x0, (line.y0 + line.y1) / 2);
+        return {
+            text: startOf(paragraphText(block.paragraph)),
+            at: inShape && onPage ? lifted(onPage, inShape.x, inShape.y) : null,
+        };
+    });
 }
 
 /** The engine's animation presets, the same for every deck. */
@@ -352,12 +405,11 @@ export const EDIT_HANDLERS: EditHandlers = {
                 const slide = session.presentation.model.slide(id);
                 const { list, editable } = slide.animations();
                 const picked = at === own && selected ? selected.shapes : [];
-                const triggers = new Set(list.flatMap(({ trigger }) => trigger ?? []));
                 // The slide's shapes are asked for only where they say more: of
-                // a shape selected, the group it is in, and for an animation,
-                // those whose click can play it.
-                const shapes = picked.length > 0 || list.length > 0 ? slideShapes(session, id) : null;
-                const shown = [...new Set(picked.flatMap((shape) => shapes?.outermost.get(shape) ?? []))];
+                // a shape selected, the group it is in, and of an animation, what
+                // it plays on and what can play it.
+                const tree = picked.length > 0 || list.length > 0 ? slideShapes(session, id) : null;
+                const shown = [...new Set(picked.flatMap((shape) => tree?.get(shape)?.outermost ?? []))];
                 const parts = shown.length > 0 ? slide.animationParts(shown) : [];
                 animationPresets ??= session.presentation.animationPresets();
                 const presets = animationPresets;
@@ -373,6 +425,27 @@ export const EDIT_HANDLERS: EditHandlers = {
                     const hex = color && slide.resolveColor(color);
                     if (hex) colors[id] = hex;
                 }
+                const clickable =
+                    list.length > 0
+                        ? [...(tree ?? [])].flatMap(([shape, { outermost }]) => (shape === outermost ? shape : []))
+                        : [];
+                const shapes: ShownAnimations["shapes"] = {};
+                const paragraphs: ShownAnimations["paragraphs"] = {};
+                const animated = list.flatMap(({ trigger, target }) => [trigger, target?.shape]);
+                for (const shape of new Set([...clickable, ...animated])) {
+                    const node = shape && tree?.get(shape)?.node;
+                    if (!node) continue;
+                    shapes[shape] = {
+                        text: nodeText(node),
+                        name: anyShape(node).nonVisual.name.trim(),
+                        kind: nodeKind(node),
+                    };
+                }
+                for (const { target } of list) {
+                    if (!target?.paragraphs || paragraphs[target.shape]) continue;
+                    const node = tree?.get(target.shape)?.node;
+                    if (node) paragraphs[target.shape] = shapeParagraphs(session, at, node);
+                }
                 return {
                     slide: id,
                     index: at,
@@ -383,10 +456,9 @@ export const EDIT_HANDLERS: EditHandlers = {
                     recoloring: named(({ part }) => part === "fill" || part === "line"),
                     outlines,
                     colors,
-                    triggers: Object.fromEntries([...triggers].map((shape) => [shape, shapes?.names.get(shape) ?? ""])),
-                    shapes: [...(shapes?.outermost ?? [])]
-                        .filter(([shape, outermost]) => shape === outermost)
-                        .map(([shape]) => ({ id: shape, name: shapes?.names.get(shape) ?? "" })),
+                    clickable,
+                    shapes,
+                    paragraphs,
                 };
             } catch {
                 return null;

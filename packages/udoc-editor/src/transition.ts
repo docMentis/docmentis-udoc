@@ -13,7 +13,7 @@ import type {
 } from "@docmentis/udoc-ui/internal";
 import type { Transition, TransitionPatch } from "@docmentis/udoc-wasm";
 import type { EditHost } from "./edit-client.js";
-import { createSecondsField } from "./components/SecondsField.js";
+import { rowFace, secondsRow } from "./components/menu-rows.js";
 import type { MessageKey } from "./i18n/index.js";
 import {
     ICON_ADVANCE_AFTER,
@@ -21,7 +21,6 @@ import {
     ICON_APPLY_TO_ALL_SLIDES,
     ICON_TRANSITION,
     ICON_DURATION,
-    ICON_EFFECT_OPTIONS,
     ICON_TRANSITION_OPTIONS,
 } from "./icons.js";
 import { editAction } from "./menu-action.js";
@@ -105,17 +104,6 @@ function transitionMenu(): MenuItem<MessageKey>[] {
     ];
 }
 
-/** A row's icon and label, as the shared menu draws them. */
-function rowFace(icon: string, text: string): HTMLElement[] {
-    const glyph = document.createElement("span");
-    glyph.className = "udoc-toolbar__menu-icon";
-    glyph.innerHTML = icon;
-    const label = document.createElement("span");
-    label.className = "udoc-toolbar__menu-label";
-    label.textContent = text;
-    return [glyph, label];
-}
-
 /** A row that is a button. */
 function buttonRow(icon: string, text: string, press: () => void): HTMLButtonElement {
     const row = document.createElement("button");
@@ -130,27 +118,6 @@ function buttonRow(icon: string, text: string, press: () => void): HTMLButtonEle
     return row;
 }
 
-/** A row holding a number of seconds, and what shows and reads its field. */
-function secondsRow(icon: string, text: string, locale: string, range: { readonly min: number; readonly max: number }) {
-    const el = document.createElement("div");
-    el.className = "udoc-toolbar__menu-row";
-    el.setAttribute("role", "group");
-    el.setAttribute("aria-label", text);
-    const field = createSecondsField(text, locale, range);
-    el.append(...rowFace(icon, text), field.el);
-    // A key pressed here is its own: an arrow steps the number, not the slide.
-    // (Escape still closes the menu, which takes it before it gets here.)
-    el.addEventListener("keydown", (e) => e.stopPropagation());
-    return {
-        ...field,
-        el,
-        enable(enabled: boolean): void {
-            field.input.disabled = !enabled;
-            el.classList.toggle("udoc-toolbar__menu-row--disabled", !enabled);
-        },
-    };
-}
-
 /** Show the switch `button` turns, on `row`, as on or off. */
 function turnSwitch(row: HTMLElement, button: HTMLElement, on: boolean): void {
     row.classList.toggle("udoc-toolbar__menu-item--checked", on);
@@ -158,13 +125,12 @@ function turnSwitch(row: HTMLElement, button: HTMLElement, on: boolean): void {
 }
 
 /**
- * The Transition Options menu: the options the slide's transition has — its
- * directions, for one — in a fly-out, and how long it takes; what moves the show
- * past the slide, a click, some time, or both; then Apply to All Slides. Its rows
- * are the shared menu's, but two hold a field. They stand while it is open, and
- * follow the slide, so an edit's report leaves what is being typed alone. A pick
- * of an option closes it and plays the transition once, and Apply to All Slides
- * closes it.
+ * The Transition Options menu: the options the slide's transition has, its
+ * directions, for one; how long it takes; what moves the show past the slide, a
+ * click, some time, or both; then Apply to All Slides. Its rows are the shared
+ * menu's, but two hold a field. They stand while it is open, and follow the slide,
+ * so an edit's report leaves what is being typed alone. A pick of an option closes
+ * it and plays the transition once, and Apply to All Slides closes it.
  */
 function transitionOptionsControl(env: RibbonControlEnv, tools: EditTools): RibbonControl {
     const { host, i18n } = tools;
@@ -227,36 +193,34 @@ function transitionOptionsControl(env: RibbonControlEnv, tools: EditTools): Ribb
     applyToAll.classList.add("udoc-toolbar__menu-item--divider");
     dd.menu.append(effect, duration.el, onClick, after.el, applyToAll);
 
-    /** The Effect Options row, for the transition `shown`. */
-    const effectRow = (shown: Transition | null): MenuItem<MessageKey> => {
+    /** A row for each way the transition `shown` can play, where there is more than
+     *  one. */
+    const effectRows = (shown: Transition | null): MenuItem<MessageKey>[] => {
         const found = shown?.effect ? transitionOf(shown.effect) : null;
         const options = found?.preset.options ?? [];
-        return {
-            submenu: options.map((option) => ({
-                // The slide's own, picked again, keeps the time it was given.
-                action: editAction({
-                    kind: "patchTransition",
-                    patch: option === found?.option ? effectPatch(option.effect) : pickPatch(option),
-                    play: true,
-                }),
-                label: option.label,
-                enabledWhen: whenSlides,
-                activeWhen: () => option === found?.option,
-            })),
-            label: "transitionOptions.effect",
-            icon: ICON_EFFECT_OPTIONS,
-            // A transition with one way to play has none to choose.
-            enabledWhen: () => options.length > 1,
-        };
+        if (options.length < 2) return [];
+        return options.map((option) => ({
+            // The slide's own, picked again, keeps the time it was given.
+            action: editAction({
+                kind: "patchTransition",
+                patch: option === found?.option ? effectPatch(option.effect) : pickPatch(option),
+                play: true,
+            }),
+            label: option.label,
+            enabledWhen: whenSlides,
+            activeWhen: () => option === found?.option,
+        }));
     };
     let listed = "";
     function show(state: UIState, opening = false): void {
         const shown = editState(state).slideTransition;
-        // Built again only for another effect, so a fly-out open stays so.
+        // Built again only for another effect, so a row keeps the keyboard.
         const key = JSON.stringify(shown?.effect ?? null);
         if (opening || key !== listed) {
             listed = key;
-            buildMenuInto(effect, [effectRow(shown)], {
+            const rows = effectRows(shown);
+            duration.el.classList.toggle("udoc-toolbar__menu-item--divider", rows.length > 0);
+            buildMenuInto(effect, rows, {
                 i18n,
                 context: () => commandContext(env.store.getState()),
                 action: (action) => {
@@ -294,7 +258,15 @@ export function transitionCommands(
             label: "command.transition",
             icon: ICON_TRANSITION,
             group: "transition",
-            run: { kind: "menu", menu: transitionMenu },
+            run: {
+                kind: "menu",
+                menu: transitionMenu,
+                // On its face, what the slide has.
+                current: (state) => ({
+                    icon: ICON_TRANSITION,
+                    label: presetIn(editState(state).slideTransition)?.label ?? "command.transition",
+                }),
+            },
             enabledWhen: whenSlides,
         },
         transitionOptions: {

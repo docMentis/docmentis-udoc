@@ -15,8 +15,10 @@ import {
     agreed,
     agreedTextBuild,
     animationMarks,
+    animationSpans,
     drawnFor,
     motionPaths,
+    moveCommand,
     optionCommands,
     pickCommand,
     picksKept,
@@ -27,10 +29,13 @@ import {
     shownColor,
     shownPreset,
     takesTime,
+    triggersFor,
 } from "../src/animation-edits.ts";
 import { ANIMATION_GALLERY, CUSTOM_PATH, galleryPresetOf, optionsOf } from "../src/animation-gallery.ts";
+import { animationPlace, animationTarget, secondsLabel, shapeLabel, triggerLabel } from "../src/animation-labels.ts";
 import { editedAnimations, playedAnimations } from "../src/edited-animations.ts";
 import { en } from "../src/i18n/en.ts";
+import type { I18n } from "../src/i18n/index.ts";
 import type { ShownAnimations } from "../src/worker/protocol.ts";
 
 const PRESETS = ANIMATION_GALLERY.flatMap((section) => section.groups).flatMap((group) => group.presets);
@@ -58,8 +63,9 @@ const shown = (list: Animation[], said: Partial<ShownAnimations> = {}): ShownAni
     recoloring: [],
     outlines: {},
     colors: {},
-    triggers: {},
-    shapes: [],
+    clickable: [],
+    shapes: {},
+    paragraphs: {},
     ...said,
 });
 
@@ -435,4 +441,151 @@ test("paths are reversed each its own way, and only where all have one", () => {
     ]);
     assert.deepEqual(reverseCommands([...list, animation("d", "4")]), []);
     assert.deepEqual(reverseCommands([]), []);
+});
+
+test("a move goes on or back a place in its sequence, and stops at its ends", () => {
+    const list = [
+        ...["a", "b", "c", "d"].map((id) => animation(id, id)),
+        animation("e", "1", { trigger: "9" }),
+        animation("f", "1", { trigger: "9" }),
+    ];
+    const to = (moved: string[], step: number) => {
+        const command = moveCommand(list, moved, step);
+        return command && "reorderAnimations" in command ? command.reorderAnimations : null;
+    };
+    assert.deepEqual(to(["b"], 1), { ids: ["b"], to: 2 });
+    assert.deepEqual(to(["b"], -1), { ids: ["b"], to: 0 });
+    assert.deepEqual(to(["b", "c"], 1), { ids: ["b", "c"], to: 2 });
+    assert.deepEqual(to(["c"], -list.length), { ids: ["c"], to: 0 });
+    assert.deepEqual(to(["b"], list.length), { ids: ["b"], to: 3 });
+    assert.equal(to(["a"], -1), null);
+    assert.equal(to(["d"], 1), null);
+    assert.equal(to(["e"], -1), null);
+    assert.deepEqual(to(["e"], 1), { ids: ["e"], to: 1 });
+    assert.equal(to([], 1), null);
+});
+
+test("a timing bar runs from an animation's start to its last turn's end", () => {
+    const { duration: _, ...endless } = animation("d", "4", { begin: 4000 });
+    const { spans, scale } = animationSpans([
+        animation("a", "1", { begin: 0 }),
+        animation("b", "2", { begin: 500, duration: 1000, repeats: { times: 3 } }),
+        animation("c", "3", { begin: 200, repeats: "untilNextClick" }),
+        endless,
+        animation("e", "5"),
+    ]);
+    assert.deepEqual(Object.fromEntries(spans), {
+        a: { begin: 0, end: 500 },
+        b: { begin: 500, end: 3500 },
+        c: { begin: 200, end: null },
+        d: { begin: 4000, end: null },
+    });
+    // Room for the one nothing ends, past where it starts.
+    assert.equal(scale, 5000);
+    // Short ones aren't drawn as long as a second is.
+    assert.equal(animationSpans([animation("a", "1", { begin: 0 })]).scale, 1000);
+});
+
+test("a paragraph placed has marks of its own, and one that isn't is its shape's", () => {
+    const of = (id: string, paragraph: number, said: Partial<Animation> = {}) =>
+        animation(id, "1", {
+            target: { shape: "1", name: "Body", paragraphs: { first: paragraph, last: paragraph } },
+            ...said,
+        });
+    const list = [
+        animation("a", "1", { start: "withPrevious" }),
+        of("b", 0),
+        of("c", 1),
+        of("d", 1, { start: "withPrevious" }),
+        of("e", 2, { start: "withPrevious" }),
+        of("f", 0),
+    ];
+    const at = { x: 10, y: 10 };
+    const paragraphs = {
+        "1": [
+            { text: "One", at },
+            { text: "Two", at },
+            { text: "", at: null },
+        ],
+    };
+    assert.deepEqual(animationMarks(list, paragraphs).get("1"), [
+        { click: 0, paragraph: null, ids: ["a"] },
+        { click: 1, paragraph: 0, ids: ["b"] },
+        { click: 2, paragraph: 1, ids: ["c", "d"] },
+        { click: 2, paragraph: null, ids: ["e"] },
+        { click: 3, paragraph: 0, ids: ["f"] },
+    ]);
+    // Without their places, one for each click.
+    assert.deepEqual(
+        animationMarks(list)
+            .get("1")!
+            .map(({ click, ids }) => [click, ids.join("")]),
+        [
+            [0, "a"],
+            [1, "b"],
+            [2, "cde"],
+            [3, "f"],
+        ],
+    );
+});
+
+test("what an animation plays on is called by its text, its name, or its kind", () => {
+    const i18n = {
+        t: (message: string | [string, object], params?: object) => {
+            const [key, values] = typeof message === "string" ? [message, params] : message;
+            const said = Object.entries({ ...values }).reduce(
+                (text, [name, value]) => text.replace(`{${name}}`, String(value)),
+                (en as Record<string, string>)[key]!,
+            );
+            return said;
+        },
+    } as unknown as I18n;
+    const on = shown([], {
+        shapes: {
+            "1": { text: "Revenue is up", name: "Title 1", kind: "shape" },
+            "2": { text: "", name: "Picture 4", kind: "picture" },
+            "3": { text: "", name: "", kind: "connector" },
+            "4": { text: "One Two", name: "Content 2", kind: "shape" },
+            "5": { text: "A long line ".repeat(8).trim(), name: "Note", kind: "shape" },
+            "6": { text: "Card", name: "Rectangle 1", kind: "shape" },
+            "7": { text: "Card", name: "Rectangle 2", kind: "shape" },
+            "8": { text: "Copy", name: "Note", kind: "shape" },
+            "9": { text: "Copy", name: "Note", kind: "shape" },
+        },
+        paragraphs: {
+            "4": [
+                { text: "One", at: null },
+                { text: "", at: null },
+            ],
+        },
+    });
+    assert.deepEqual(
+        ["1", "2", "3", "gone"].map((id) => shapeLabel(on, id, i18n)),
+        ["Revenue is up", "Picture 4", "Line", "Shape"],
+    );
+    const paragraph = (first: number, last = first) =>
+        animation("a", "4", { target: { shape: "4", name: "Content 2", paragraphs: { first, last } } });
+    const said = (one: Animation) => [animationTarget(on, one, i18n), animationPlace(on, one, i18n)];
+    assert.deepEqual(said(animation("a", "1")), ["Revenue is up", "Title 1"]);
+    assert.deepEqual(said(animation("a", "2")), ["Picture 4", null]);
+    assert.deepEqual(said(animation("a", "3")), ["Line", null]);
+    assert.deepEqual(said(paragraph(0, 1)), ["One", "Content 2, Paragraphs 1–2"]);
+    assert.deepEqual(said(paragraph(1)), ["Paragraph 2", "Content 2, Paragraph 2"]);
+    const { target: _, ...shapeless } = animation("a", "1");
+    assert.deepEqual(said(shapeless), ["No shape", null]);
+    // Two that say the same are told apart, where their names do.
+    assert.deepEqual(
+        ["6", "7", "8", "9"].map((id) => shapeLabel(on, id, i18n)),
+        ["Card (Rectangle 1)", "Card (Rectangle 2)", "Copy", "Copy"],
+    );
+    // A trigger's is short enough for a menu.
+    assert.equal(i18n.t(triggerLabel(on, "1", i18n)), "On Click of Revenue is up");
+    assert.equal(i18n.t(triggerLabel(on, "5", i18n)), "On Click of A long line A long line A long line A lo…");
+    assert.equal(secondsLabel(1250, "en"), "1.25s");
+});
+
+test("a shape that plays an animation can be picked to, though others can't", () => {
+    const on = shown([], { clickable: ["1", "2"] });
+    assert.deepEqual(triggersFor(on, []), ["1", "2"]);
+    assert.deepEqual(triggersFor(on, [animation("a", "1", { trigger: "7" })]), ["1", "2", "7"]);
 });

@@ -1219,6 +1219,9 @@ export { taggedSelectionEdit } from "./selection-edit-wire.js";
 // What a selection allows and what it reflects, for a product's handler that
 // reads the selection.
 export { allowsTextEdit, drawingProperties } from "../geometry.js";
+// What a shape says, as the tools read it, for a product's handler that names one
+// by its text.
+export { anyShape, blocksOf, bodyStory, oneLine, paragraphText, readText } from "@docmentis/udoc-tools/internal";
 
 /** A reply whose buffers move to the main thread rather than being copied. */
 export class Transferring {

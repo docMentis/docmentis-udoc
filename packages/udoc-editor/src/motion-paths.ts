@@ -21,7 +21,8 @@ import type { PathHandle } from "@docmentis/udoc-ui/internal";
 import type { OverlayFrame, OverlayItem } from "@docmentis/udoc-ui";
 import { actedAnimations, motionPaths } from "./animation-edits.js";
 import type { DrawnPath } from "./animation-edits.js";
-import { animationName, animationTarget } from "./components/AnimationPane.js";
+import { animationLabel } from "./animation-gallery.js";
+import { animationTarget } from "./animation-labels.js";
 import type { EditHost } from "./edit-client.js";
 import type { I18n } from "./i18n/index.js";
 import { createPathLine, offsetAt, pathLayer, pathPlace, placed, ring, svg } from "./path-line.js";
@@ -174,7 +175,10 @@ export function mountMotionPaths(
                     held: dragged && { grip: dragged.grip, at: dragged.at },
                     title: path.ids
                         .flatMap((id) => names.get(id) ?? [])
-                        .map((animation) => `${animationTarget(animation, i18n)}, ${animationName(animation, i18n)}`)
+                        .map(
+                            (animation) =>
+                                `${animationTarget(shown, animation, i18n)}, ${animationLabel(animation, i18n)}`,
+                        )
                         .join("\n"),
                 },
             ];

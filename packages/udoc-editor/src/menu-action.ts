@@ -18,9 +18,11 @@ import {
     addAnimation,
     buildAnimationText,
     deleteAnimations,
+    moveAnimations,
     patchAnimations,
     pickAnimation,
     pickAnimationOption,
+    playAnimations,
     setAnimationTrigger,
 } from "./animation.js";
 import { alignCellsAcross, alignCellsDown, turnCellText } from "./cell-format.js";
@@ -73,8 +75,10 @@ import { patchTransition } from "./transition.js";
  * `pickAnimationOption` an option of the animations acted on, the edits giving
  * it them; `buildAnimationText` how a text plays them; `patchAnimations` their
  * start and how often they play; `setAnimationTrigger` the shape whose click plays
- * them, or null for none; and `deleteAnimations` takes them away. `pickEffect` and
- * `pickThreeD` are rows of the Shape tab's Effects menu, and `openFormat` opens the Format panel.
+ * them, or null for none; `playAnimations` plays them, `moveAnimations` moves them
+ * that many places on in the order, and `deleteAnimations` takes them away.
+ * `pickEffect` and `pickThreeD` are rows of the Shape tab's Effects menu, and
+ * `openFormat` opens the Format panel.
  *
  * The first six are the paragraph menus' rows. `indent` carries a *step*, not
  * a measure: an indent is relative per paragraph — a selection spanning two
@@ -125,6 +129,8 @@ export type EditMenuAction =
     | { kind: "buildAnimationText"; build: AnimationTextBuild }
     | { kind: "patchAnimations"; patch: AnimationPatch }
     | { kind: "setAnimationTrigger"; trigger: string | null }
+    | { kind: "playAnimations" }
+    | { kind: "moveAnimations"; step: number }
     | { kind: "deleteAnimations" }
     | { kind: "pickEffect"; part: EffectPart; value: string }
     | { kind: "pickThreeD"; part: ThreeDPart; value: string }
@@ -288,6 +294,12 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             break;
         case "patchAnimations":
             void patchAnimations(host, action.patch);
+            break;
+        case "playAnimations":
+            playAnimations(host);
+            break;
+        case "moveAnimations":
+            void moveAnimations(host, action.step);
             break;
         case "deleteAnimations":
             void deleteAnimations(host);

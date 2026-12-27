@@ -43,6 +43,7 @@ export {
     createMenuItem,
     createSegmentButton,
     createSplitButton,
+    nameButton,
 } from "./app/components/controls.js";
 export type { DropdownButton, SegmentButton, SplitButton } from "./app/components/controls.js";
 export { applyPaintBar, displayToActivePaint, paintSwatch } from "./app/components/Ribbon.js";

@@ -1733,34 +1733,22 @@ export const editorStyles = css`
         --udoc-animation-path: #8ab4f8;
     }
 
-    /* The Animation tab's Duration and Delay: an icon, a name and a field of
-       seconds, which is a menu row's. */
-    .udoc-ui-root .udoc-animation-time {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--udoc-btn-gap);
-        padding: 0 4px 0 8px;
-        color: var(--udoc-color-on-surface);
-        font-size: 13px;
-        white-space: nowrap;
-    }
-    .udoc-ui-root .udoc-animation-time__icon {
-        display: inline-flex;
-    }
-    .udoc-ui-root .udoc-animation-time__icon svg {
-        width: var(--udoc-btn-glyph);
-        height: var(--udoc-btn-glyph);
-    }
-    .udoc-ui-root .udoc-animation-time .udoc-toolbar__menu-field {
-        margin-left: 4px;
-    }
-    .udoc-ui-root .udoc-animation-time--disabled {
-        opacity: var(--udoc-state-disabled-opacity);
-    }
-
     /* The Animation Pane, the right panel's Animation tab: a row per animation,
-       its click, its class, its shape over its name, and its menu. */
+       its click, its class, what it plays on over its name and its bar, and its
+       menu. The list scrolls, over the fields of those picked. */
+    .udoc-ui-root .udoc-animation-pane {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+    .udoc-ui-root .udoc-animation-pane__actions {
+        display: flex;
+        gap: 2px;
+    }
     .udoc-ui-root .udoc-animation-pane__list {
+        flex: 1;
+        min-height: 96px;
+        overflow-y: auto;
         padding: 4px 0;
         outline: none;
         user-select: none;
@@ -1820,18 +1808,63 @@ export const editorStyles = css`
         display: flex;
         flex-direction: column;
     }
-    .udoc-ui-root :is(.udoc-animation-pane__shape, .udoc-animation-pane__preset) {
+    .udoc-ui-root :is(.udoc-animation-pane__target, .udoc-animation-pane__preset) {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
         line-height: 1.4;
     }
-    .udoc-ui-root .udoc-animation-pane__shape {
+    .udoc-ui-root .udoc-animation-pane__target {
         font-size: 13px;
+        text-align: start;
     }
-    .udoc-ui-root .udoc-animation-pane__preset {
+    .udoc-ui-root .udoc-animation-pane__how {
+        display: flex;
+        gap: 8px;
         font-size: 11px;
         color: var(--udoc-color-on-surface-variant);
+    }
+    .udoc-ui-root .udoc-animation-pane__preset {
+        flex: 1;
+        min-width: 0;
+    }
+    .udoc-ui-root .udoc-animation-pane__time {
+        flex: none;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+    }
+    /* When it plays, from its click at the left, to one scale for the slide. */
+    .udoc-ui-root .udoc-animation-pane__track {
+        position: relative;
+        height: 4px;
+        margin: 3px 0 2px;
+        border-radius: 2px;
+        background: var(--udoc-state-hover);
+    }
+    .udoc-ui-root .udoc-animation-pane__bar {
+        position: absolute;
+        inset-block: 0;
+        left: min(var(--udoc-animation-begin), 100% - 4px);
+        width: max(var(--udoc-animation-length), 4px);
+        max-width: calc(100% - min(var(--udoc-animation-begin), 100% - 4px));
+        border-radius: 2px;
+        background: var(--udoc-color-on-surface-variant);
+    }
+    .udoc-ui-root .udoc-animation-pane__bar--entrance {
+        background: var(--udoc-animation-entrance);
+    }
+    .udoc-ui-root .udoc-animation-pane__bar--emphasis {
+        background: var(--udoc-animation-emphasis);
+    }
+    .udoc-ui-root .udoc-animation-pane__bar--exit {
+        background: var(--udoc-animation-exit);
+    }
+    .udoc-ui-root .udoc-animation-pane__bar--path {
+        background: var(--udoc-animation-path);
+    }
+    .udoc-ui-root .udoc-animation-pane__bar--open {
+        -webkit-mask-image: linear-gradient(to right, #000 40%, transparent);
+        mask-image: linear-gradient(to right, #000 40%, transparent);
     }
     /* A row's menu shows with the pointer on it, or while it is picked. */
     .udoc-ui-root .udoc-animation-pane__menu {
@@ -1903,9 +1936,50 @@ export const editorStyles = css`
         margin-left: -8px;
     }
 
+    /* When those picked play, under the list: a name and a field a row. */
+    .udoc-ui-root .udoc-animation-timing {
+        flex: none;
+        display: grid;
+        grid-template-columns: fit-content(45%) minmax(0, 1fr);
+        align-items: center;
+        gap: 6px 12px;
+        padding: 10px 12px 12px;
+        border-top: 1px solid var(--udoc-color-outline-variant);
+        font-size: 12px;
+        color: var(--udoc-color-on-surface);
+    }
+    .udoc-ui-root .udoc-animation-timing[hidden] {
+        display: none;
+    }
+    .udoc-ui-root .udoc-animation-timing__heading {
+        grid-column: 1 / -1;
+        font-weight: 600;
+        color: var(--udoc-color-on-surface-variant);
+    }
+    .udoc-ui-root .udoc-animation-timing__label {
+        overflow-wrap: anywhere;
+    }
+    .udoc-ui-root .udoc-animation-timing__seconds {
+        width: 100%;
+        height: 26px;
+        margin: 0;
+        border-color: var(--udoc-color-outline-variant);
+        border-radius: 4px;
+        background: var(--udoc-color-surface-container-highest);
+        font-size: 12px;
+    }
+    .udoc-ui-root .udoc-animation-timing__seconds input {
+        text-align: start;
+    }
+    .udoc-ui-root .udoc-animation-timing__seconds--disabled {
+        opacity: var(--udoc-state-disabled-opacity);
+        cursor: default;
+    }
+
     /* The marks on a slide's animated shapes (udoc:animation-marks), in the page's
        colors whatever the theme: a column of the clicks they play at, ending at
-       the shape's top-left corner, those picked filled in. */
+       the shape's top-left corner, or a row of a paragraph's, ending at its first
+       line, those picked filled in. */
     .udoc-ui-root .udoc-animation-marks {
         position: absolute;
         right: 0;
@@ -1913,6 +1987,9 @@ export const editorStyles = css`
         flex-direction: column;
         align-items: flex-end;
         gap: 2px;
+    }
+    .udoc-ui-root .udoc-animation-marks--row {
+        flex-direction: row;
     }
     .udoc-ui-root .udoc-animation-mark {
         display: flex;

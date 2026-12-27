@@ -2,8 +2,8 @@
 // what each one's options are called. Apart from the controls that show them:
 // the presets themselves, and what each plays on, are the engine's.
 import { animationName } from "@docmentis/udoc-ui/internal";
-import type { AnimationPreset } from "@docmentis/udoc-wasm";
-import type { MessageKey } from "./i18n/index.js";
+import type { Animation, AnimationPreset } from "@docmentis/udoc-wasm";
+import type { I18n, MessageKey } from "./i18n/index.js";
 
 /** A kind of animation the gallery has presets of. */
 export type GalleryClass = "entrance" | "emphasis" | "exit" | "path";
@@ -361,4 +361,9 @@ export function optionsOf(preset: Pick<AnimationPreset, "class" | "key">): reado
     const options = OPTIONS[preset.class as GalleryClass]?.[preset.key];
     if (!options) return [];
     return [options.map(([name, label]) => ({ label, pick: () => name, is: (variant) => variant === name }))];
+}
+
+/** What `animation` is called: Custom, for one PowerPoint's gallery hasn't. */
+export function animationLabel({ preset }: Animation, i18n: I18n): string {
+    return i18n.t((preset && galleryPresetOf(preset)?.label) ?? "animationPane.custom");
 }

@@ -41,10 +41,12 @@ the packages here call through — is documented with the engine, not here.
   calendar, and the View tab's Baseline.
 - [UI Animation](ui-animation.md) — edit mode's Animation tab: a slide's
   transition and its options, its shapes' animations on the same band, and
-  playing a choice once as it is made; the Animation Pane it opens, the slide's
-  animations in the order they play, and the right-panel seam an extension
-  offers it by; the click numbers over the shapes; a text's paragraphs one by one,
-  and a click on a shape as the trigger.
+  playing a choice once as it is made; a text's paragraphs one by one, and a
+  click on a shape as the trigger.
+- [UI Animation Pane](ui-animation-pane.md) — the slide's animations in the
+  order they play, by the text of what they play on, with a bar of when; the
+  fields that set it, the click numbers over the shapes, and the right-panel
+  seam an extension offers the pane by.
 - [UI Format Panel](ui-format-panel.md) — edit mode's panel for the fill, line,
   effects and 3-D of what is selected: its sections and their one pattern, changes made
   as they are picked with a drag one undo step, and several shapes that differ.

@@ -104,9 +104,7 @@ export type EditCommandId =
     | "animation"
     | "addAnimation"
     | "animationOptions"
-    | "animationStart"
-    | "animationDuration"
-    | "animationDelay"
+    | "animationTiming"
     | "animationPane"
     | "insertImage"
     | "insertTable"
@@ -526,11 +524,11 @@ const PRESENTATION_SLIDE_TAB: EditTab = {
  * or those picked in the thumbnails — Transition, the gallery of effects, then
  * Transition Options, how the one picked plays and what moves the show on — then
  * how its shapes are animated — Animation, the gallery of what they play, Effect
- * Options, Start, Duration and Delay, on the animations picked or the selected
- * shapes', and Add Animation, one more on the shapes selected — then the Animation
- * Pane, which lists them, and Preview, which plays the slide shown. Each is named beside its icon. Picked, it
- * stays open over every selection the deck's own tabs open for; a tab ahead of
- * it holds for each of those, so no selection opens it.
+ * Options and Timing, on the animations picked or the selected shapes', and Add
+ * Animation, one more on the shapes selected — then the Animation Pane, which lists
+ * them, and Preview, which plays the slide shown. Each is named beside its icon.
+ * Picked, it stays open over every selection the deck's own tabs open for; a tab
+ * ahead of it holds for each of those, so no selection opens it.
  */
 const PRESENTATION_ANIMATION_TAB: EditTab = {
     id: "animation",
@@ -541,10 +539,8 @@ const PRESENTATION_ANIMATION_TAB: EditTab = {
         "transitionOptions",
         "animation",
         "animationOptions",
+        "animationTiming",
         "addAnimation",
-        "animationStart",
-        "animationDuration",
-        "animationDelay",
         "animationPane",
         "previewSlide",
     ] satisfies EditCommandId[],
@@ -553,8 +549,8 @@ const PRESENTATION_ANIMATION_TAB: EditTab = {
         "transitionOptions",
         "animation",
         "animationOptions",
+        "animationTiming",
         "addAnimation",
-        "animationStart",
         "animationPane",
     ],
     opensFor: onDeck,

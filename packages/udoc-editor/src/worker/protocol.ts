@@ -289,11 +289,14 @@ export interface ShownAnimations {
     /** What the color each brings shows as, `#rrggbb`, by the animation's id: none
      *  for one that brings none. */
     colors: Record<AnimationId, string>;
-    /** The names of the shapes whose click plays some, by id. */
-    triggers: Record<string, string>;
-    /** The shapes whose click can: those standing on the slide itself, from the
-     *  back. */
-    shapes: NamedShape[];
+    /** The shapes whose click can play some: those standing on the slide itself,
+     *  from the back. */
+    clickable: string[];
+    /** What each of those says, and each other shape an animation is of, by id. */
+    shapes: Record<string, ShapeLabel>;
+    /** What the paragraphs of a shape's text say, each in its place, by the
+     *  shape's id, where some of them play an animation of their own. */
+    paragraphs: Record<string, ParagraphLabel[]>;
 }
 
 /**
@@ -316,10 +319,23 @@ export interface EditedAnimations {
     layout: DocumentLayout;
 }
 
-/** A shape, and what it is called. */
-export interface NamedShape {
-    id: string;
+/** What tells a shape from the others of its slide: the start of its text, or of
+ *  the first text in a group, on a line; its name; and its kind. The first two can
+ *  be empty. */
+export interface ShapeLabel {
+    text: string;
     name: string;
+    kind: ShapeNodeKind;
+}
+
+/** Which kind of node of a shape tree a shape is. */
+export type ShapeNodeKind = "shape" | "group" | "picture" | "connector" | "graphicFrame";
+
+/** The start of a paragraph, on a line, and the middle of where its first line
+ *  starts, in the page's points: null for one that isn't laid out. */
+export interface ParagraphLabel {
+    text: string;
+    at: Point | null;
 }
 
 /**
