@@ -985,6 +985,8 @@ export const zhTW: EditMessages = {
     "animationOptions.color": "色彩",
     "animationOptions.custom": "自訂",
     "animationOptions.reversePath": "反轉路徑",
+    "animationOptions.smoothStart": "平滑開始",
+    "animationOptions.smoothEnd": "平滑結束",
     "animationTiming.start": "開始",
     "animationTiming.duration": "持續時間",
     "animationTiming.delay": "延遲",

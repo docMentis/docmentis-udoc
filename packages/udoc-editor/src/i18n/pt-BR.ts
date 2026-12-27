@@ -986,6 +986,8 @@ export const ptBR: EditMessages = {
     "animationOptions.color": "Cor",
     "animationOptions.custom": "Personalizado",
     "animationOptions.reversePath": "Inverter Caminho",
+    "animationOptions.smoothStart": "Início Suave",
+    "animationOptions.smoothEnd": "Fim Suave",
     "animationTiming.start": "Início",
     "animationTiming.duration": "Duração",
     "animationTiming.delay": "Atraso",

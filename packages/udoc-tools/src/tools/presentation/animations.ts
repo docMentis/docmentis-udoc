@@ -1,6 +1,7 @@
 import type {
     Animation,
     AnimationCommand,
+    AnimationEasing,
     AnimationId,
     AnimationMotion,
     AnimationPatch,
@@ -21,7 +22,7 @@ import { ToolError } from "../../error.ts";
 import { COLORS, color, colorName, paint } from "../../paint.ts";
 import { type PathGiven, isCustom, pathInput, pathRead } from "./paths.ts";
 import { laidOut } from "./place.ts";
-import { type SettingGiven, parameterOf, settingInput, settingOutput, settingRead } from "./settings.ts";
+import { type SettingGiven, parameterOf, percent, settingInput, settingOutput, settingRead } from "./settings.ts";
 import { shapeOn, slideSizeOf } from "./shapes.ts";
 import { numbered, slideNamed } from "./slides.ts";
 import { DURATION, folded, milliseconds, seconds } from "./timing.ts";
@@ -65,12 +66,27 @@ const DELAYS =
 /** How often an animation plays. */
 const repeats = z.union([z.number().min(1).max(1000), z.enum(["untilNextClick", "untilSlideEnds"])]);
 
+/** How an animation speeds up and slows down, each in percent of its duration. */
+const easing = z.strictObject({
+    start: z.number().min(0).max(100).optional().describe("How much of it speeds up, from its start. Absent for 0."),
+    end: z.number().min(0).max(100).optional().describe("How much of it slows down, to its end. Absent for 0."),
+});
+
 /** What a tool sets of how animations play, each left as it is where it's absent. */
 export const properties = {
     delay: z.number().min(0).max(59).optional().describe(`How long it then waits, in seconds. ${DELAYS}`),
     duration: DURATION.optional().describe(
         "How long it takes to play once, in seconds. One that's there at once, such as `appear`, stays so.",
     ),
+    easing: easing
+        .refine(({ start = 0, end = 0 }) => start + end <= 100, {
+            message: "`start` and `end` are parts of one duration: 100 together at most.",
+        })
+        .optional()
+        .describe(
+            "How it speeds up and slows down, in percent of its duration, 100 together at most: `{}` for one even pace. " +
+                "A `path` has 50 and 50 unless told.",
+        ),
     repeats: repeats.optional().describe("How many times it plays, or `untilNextClick` or `untilSlideEnds`."),
     color: color
         .optional()
@@ -119,6 +135,7 @@ export interface AnimationRead {
     delay?: number;
     at?: number;
     duration?: number;
+    easing?: z.output<typeof easing>;
     repeats?: z.output<typeof repeats>;
     color?: string;
     setting?: SettingGiven;
@@ -175,6 +192,9 @@ export const animationRead = z.object({
         .number()
         .optional()
         .describe("How long it takes to play once, in seconds. Absent for one that's there at once, or never ends."),
+    easing: easing
+        .optional()
+        .describe("How it speeds up and slows down, in percent of its duration. Absent for one even pace."),
     repeats: repeats.optional().describe("How often it plays. Absent for once."),
     color: z
         .string()
@@ -232,6 +252,7 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             delay,
             begin,
             duration,
+            easing: eased,
             repeats: plays,
             color: brings,
             parameter,
@@ -259,6 +280,7 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             ...(delay > 0 ? { delay: seconds(delay) } : {}),
             ...(begin !== undefined ? { at: seconds(begin) } : {}),
             ...(duration !== undefined && duration >= INSTANT ? { duration: seconds(duration) } : {}),
+            ...(eased ? { easing: easingRead(eased) } : {}),
             ...repeatsRead(plays),
             ...(named !== undefined ? { color: named } : {}),
             ...(parameter ? { setting: settingRead(parameter) } : {}),
@@ -305,6 +327,13 @@ function presetRead(preset: AnimationPreset): { class: string; name: string; opt
     };
 }
 
+function easingRead({ start, end }: AnimationEasing): z.output<typeof easing> {
+    return {
+        ...(start > 0 ? { start: percent(start) } : {}),
+        ...(end > 0 ? { end: percent(end) } : {}),
+    };
+}
+
 function repeatsRead(plays: AnimationRepeats): Pick<AnimationRead, "repeats"> {
     if (typeof plays === "string") return { repeats: plays };
     return plays.times === 1 ? {} : { repeats: plays.times };
@@ -325,15 +354,17 @@ export function patchOf(given: {
     start?: AnimationPatch["start"] | undefined;
     delay?: number | undefined;
     duration?: number | undefined;
+    easing?: z.output<typeof easing> | undefined;
     repeats?: z.output<typeof repeats> | undefined;
     color?: string | undefined;
     setting?: SettingGiven | undefined;
 }): AnimationPatch {
-    const { start, delay, duration, repeats: plays, color: brings, setting } = given;
+    const { start, delay, duration, easing: eased, repeats: plays, color: brings, setting } = given;
     return {
         ...(start !== undefined ? { start } : {}),
         ...(delay !== undefined ? { delay: milliseconds(delay) } : {}),
         ...(duration !== undefined ? { duration: milliseconds(duration) } : {}),
+        ...(eased !== undefined ? { easing: { start: (eased.start ?? 0) / 100, end: (eased.end ?? 0) / 100 } } : {}),
         ...(plays !== undefined ? { repeats: typeof plays === "number" ? { times: plays } : plays } : {}),
         ...(brings !== undefined ? { color: paint(brings) } : {}),
         ...(setting !== undefined ? { parameter: parameterOf(setting) } : {}),

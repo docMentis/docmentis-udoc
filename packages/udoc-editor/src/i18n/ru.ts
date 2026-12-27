@@ -985,6 +985,8 @@ export const ru: EditMessages = {
     "animationOptions.color": "Цвет",
     "animationOptions.custom": "Другое",
     "animationOptions.reversePath": "Обратить путь",
+    "animationOptions.smoothStart": "Плавное начало",
+    "animationOptions.smoothEnd": "Плавное окончание",
     "animationTiming.start": "Начало",
     "animationTiming.duration": "Длительность",
     "animationTiming.delay": "Задержка",

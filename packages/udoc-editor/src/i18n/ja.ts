@@ -985,6 +985,8 @@ export const ja: EditMessages = {
     "animationOptions.color": "色",
     "animationOptions.custom": "ユーザー設定",
     "animationOptions.reversePath": "軌跡の反転",
+    "animationOptions.smoothStart": "滑らかに開始",
+    "animationOptions.smoothEnd": "滑らかに終了",
     "animationTiming.start": "開始",
     "animationTiming.duration": "期間",
     "animationTiming.delay": "遅延",

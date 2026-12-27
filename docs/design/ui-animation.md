@@ -69,7 +69,8 @@ goes in the panel, so the tab stays one band at 1024 px.
 - **Animations selected that differ leave a field empty**, as the font size field does.
 - **Effect Options** lists the color, where each of those picked brings one, then the
   value the effect is set to, or the ways the preset comes, then Reverse Path for a motion
-  path, then how a text plays it. It is greyed for an animation with none of these.
+  path, then Smooth Start and Smooth End, then how a text plays it. It is greyed for an
+  animation with none of these, as Appear on a picture is.
 - **Six emphases are set to a value** (`animation-parameters.ts`), which the engine gives
   as the animation's `parameter`. A font is picked in a fly-out of the font box's own list
   (`FontList.ts`), which takes any name too. Bold, italic and underline are a switch each.
@@ -78,6 +79,11 @@ goes in the panel, so the tab stays one band at 1024 px.
 - **A pick changes one thing of a value and keeps the rest**: which way Spin turns keeps how
   far, and Grow/Shrink's Horizontal its size. Of several picked, each keeps its own. It is
   worked out as it is picked, not as the menu opens, so a number just typed counts.
+- **Smooth Start and Smooth End** are how long it speeds up and slows down for, in seconds
+  as PowerPoint has them, for any animation that takes time (`easedOver`). The engine keeps
+  them as parts of the duration, so a longer one is eased for longer. Each is all of it at
+  most, and the other gives way: a path, eased for half its time at each end, can be eased
+  for all of it at one.
 - **A number is typed on a row of the menu** (`MenuItem.field`), as Repeat's Custom is.
   Enter and leaving the field set it, brought within its range. Escape lets it go, in every
   field of a menu: the menu says `cancel` to the field before it closes.

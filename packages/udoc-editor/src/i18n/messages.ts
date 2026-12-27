@@ -1916,6 +1916,10 @@ export interface Messages extends UIMessages {
     "animationOptions.custom": string;
     /** Reverse Path — a motion path is walked from its end to its start */
     "animationOptions.reversePath": string;
+    /** Smooth Start — how long an animation speeds up for as it starts */
+    "animationOptions.smoothStart": string;
+    /** Smooth End — how long an animation slows down for as it ends */
+    "animationOptions.smoothEnd": string;
     /** Start — what an animation starts on */
     "animationTiming.start": string;
     /** Duration — how long an animation takes */

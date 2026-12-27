@@ -46,7 +46,7 @@ type Kind = keyof typeof settingOutput.shape;
 export type SettingGiven = z.output<typeof settingInput>;
 
 /** `part` of one in percent, without what arithmetic adds to it. */
-const percent = (part: number): number => Math.round(part * 1e4) / 100;
+export const percent = (part: number): number => Math.round(part * 1e4) / 100;
 
 /** `parameter`, as the tools take one. */
 export function settingRead(parameter: AnimationParameter): SettingGiven {

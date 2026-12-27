@@ -7,6 +7,7 @@
 import type {
     Animation,
     AnimationCommand,
+    AnimationEasing,
     AnimationId,
     AnimationPatch,
     AnimationPreset,
@@ -47,8 +48,11 @@ import {
     ANIMATION_REPEAT_RANGE,
     ANIMATION_STARTS,
     ANIMATION_TEXT_BUILDS,
+    changeCommands,
     changedPreset,
     drawnFor,
+    easedFor,
+    easedOver,
     moveCommand,
     optionCommand,
     pickCommand,
@@ -57,18 +61,20 @@ import {
     reorderCommand,
     reverseCommands,
     shownColor,
+    takesEasing,
     takesTime,
     triggersFor,
 } from "./animation-edits.js";
-import type { AnimationTime, GalleryMenu } from "./animation-edits.js";
+import type { AnimationChange, AnimationTime, GalleryMenu } from "./animation-edits.js";
 import { ANIMATION_GALLERY, CUSTOM_PATH, galleryPresetOf, optionsOf } from "./animation-gallery.js";
 import type { GalleryPreset, GallerySection } from "./animation-gallery.js";
 import { repeatLabel, triggerLabel } from "./animation-labels.js";
-import { amountIn, FONT_STYLES, parameterCommands, parametersOf } from "./animation-parameters.js";
+import { amountIn, FONT_STYLES, parameterChange, parametersOf } from "./animation-parameters.js";
 import type { ParameterChange, ParameterOption } from "./animation-parameters.js";
 import { ANIMATION_CLASS_ICONS, createAnimationPanel } from "./components/AnimationPanel.js";
 import { buildFontPanel } from "./components/FontList.js";
 import { secondsRow } from "./components/menu-rows.js";
+import { secondsUnit } from "./components/SecondsField.js";
 import type { SecondsRow } from "./components/menu-rows.js";
 import type { EditHost } from "./edit-client.js";
 import { editedAnimations } from "./edited-animations.js";
@@ -201,22 +207,19 @@ export async function pickAnimationOption(host: EditHost, commands: readonly Ani
     );
 }
 
-/** Change the value the effect of each animation picked is set to, and play them
- *  once. */
-export async function changeAnimationParameter(host: EditHost, change: ParameterChange): Promise<void> {
+/** Make `change` to each animation picked, and play them once. */
+export async function changeAnimations(host: EditHost, change: AnimationChange): Promise<void> {
     const state = editState(host.store.getState());
     const { slideAnimations: shown } = state;
     if (!shown) return;
     const animations = picks(state);
     const list = shown.list.map((animation) =>
-        animation.parameter && animations.includes(animation)
-            ? { ...animation, parameter: change(animation.parameter) }
-            : animation,
+        animations.includes(animation) ? { ...animation, ...change(animation) } : animation,
     );
     // Shown at once, for the next change to go by: the press on a row that ends the
     // typing of a number is one more.
     updateEditState(host.store, { slideAnimations: { ...shown, list } });
-    await pickAnimationOption(host, parameterCommands(animations, change));
+    await pickAnimationOption(host, changeCommands(animations, change));
 }
 
 /** Have what a pick of `menu` acts on go along `path`, one drawn for it. */
@@ -376,8 +379,8 @@ const ADD_ANIMATION_MENU: readonly MenuItem<MessageKey>[] = galleryMenu("addAnim
 /** The Effect Options menu, for the animations picked in `state`: the color they
  *  bring, where each brings one, the value their effect is set to, where they share
  *  one, the ways their preset comes, where they share one and it has some, their
- *  motion paths the other way, where each has one, and how a text plays them, where
- *  one does. */
+ *  motion paths the other way, where each has one, how long they speed up and slow
+ *  down for, where each takes time, and how a text plays them, where one does. */
 function animationOptionsMenu(state: EditState, tools: () => EditTools): MenuItem<MessageKey>[] {
     const animations = picks(state);
     const shared = agreed(animations, ({ preset }) => (preset ? { class: preset.class, key: preset.key } : null));
@@ -402,6 +405,7 @@ function animationOptionsMenu(state: EditState, tools: () => EditTools): MenuIte
                       enabledWhen: whenPicked,
                   },
               ],
+        easingRows(animations, tools),
         builds.map((kind) => ({
             action: editAction({ kind: "buildAnimationText", build: ANIMATION_TEXT_BUILDS[kind] }),
             label: `animationOptions.${kind}` as const,
@@ -421,7 +425,8 @@ function parameterRows(animations: readonly Animation[], tools: () => EditTools)
     const values = parametersOf(animations);
     const [first] = values;
     if (!first) return [];
-    const set = (change: ParameterChange): MenuAction => editAction({ kind: "changeAnimationParameter", change });
+    const set = (change: ParameterChange): MenuAction =>
+        editAction({ kind: "changeAnimations", change: parameterChange(change) });
     if ("font" in first) {
         const selected = agreed(animations, ({ parameter }) => parameter);
         const row: MenuItem<MessageKey> = {
@@ -466,7 +471,7 @@ function parameterRows(animations: readonly Animation[], tools: () => EditTools)
     const read = amount.read(first);
     const custom: MenuItem<MessageKey> = {
         field: {
-            value: values.every((value) => amount.read(value) === read) ? read : null,
+            value: () => (values.every((value) => amount.read(value) === read) ? read : null),
             min: amount.min,
             max: amount.max,
             unit: amount.unit,
@@ -479,6 +484,27 @@ function parameterRows(animations: readonly Animation[], tools: () => EditTools)
 }
 
 const FONT_STYLE_ICONS = { bold: ICON_BOLD, italic: ICON_ITALIC, underline: ICON_UNDERLINE } as const;
+
+/** The rows of how long `animations`, those picked, speed up and slow down for,
+ *  where each can: none where one is over as it starts. */
+function easingRows(animations: readonly Animation[], tools: () => EditTools): MenuItem<MessageKey>[] {
+    if (animations.length === 0 || !animations.every(takesEasing)) return [];
+    const row = (at: keyof AnimationEasing, label: MessageKey): MenuItem<MessageKey> => ({
+        field: {
+            value(c) {
+                const milliseconds = agreed(picks(editStateOf(c)), (animation) => easedFor(animation, at));
+                return milliseconds === undefined ? null : milliseconds / 1000;
+            },
+            min: 0,
+            max: Math.max(...animations.map(({ duration = 0 }) => duration)) / 1000,
+            unit: secondsUnit(tools().i18n.locale),
+            set: (seconds) => editAction({ kind: "changeAnimations", change: easedOver(at, seconds * 1000) }),
+        },
+        label,
+        enabledWhen: whenPicked,
+    });
+    return [row("start", "animationOptions.smoothStart"), row("end", "animationOptions.smoothEnd")];
+}
 
 /** The row of the color `animations`, those picked in `state`, bring, its
  *  fly-out the palette they take another from; none where one brings none. */
@@ -548,7 +574,7 @@ function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
                 ...ANIMATION_REPEAT_COUNTS.map((times) => repeat({ times })),
                 {
                     field: {
-                        value: typeof plays === "object" ? plays.times : null,
+                        value: () => (typeof plays === "object" ? plays.times : null),
                         ...ANIMATION_REPEAT_RANGE,
                         set: (times) => editAction({ kind: "patchAnimations", patch: { repeats: { times } } }),
                     },

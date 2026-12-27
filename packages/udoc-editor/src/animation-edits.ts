@@ -6,6 +6,7 @@ import type { PaintDisplay } from "@docmentis/udoc-ui/internal";
 import type {
     Animation,
     AnimationCommand,
+    AnimationEasing,
     AnimationId,
     AnimationPatch,
     AnimationPreset,
@@ -208,6 +209,53 @@ export const ANIMATION_DELAY: AnimationTime = {
     read: (animation) => animation.delay,
     patch: (delay) => ({ delay }),
 };
+
+/** What a change sets of an animation, or null for one it leaves as it is. */
+export type AnimationChange = (animation: Animation) => Pick<AnimationPatch, "easing" | "parameter"> | null;
+
+/** The edits that `change` makes to `animations`: one for all it sets alike. */
+export function changeCommands(animations: readonly Animation[], change: AnimationChange): AnimationCommand[] {
+    const sets = new Map<string, { ids: AnimationId[]; patch: AnimationPatch }>();
+    for (const animation of animations) {
+        const patch = change(animation);
+        if (!patch) continue;
+        const key = JSON.stringify(patch);
+        const ids = sets.get(key)?.ids ?? [];
+        ids.push(animation.id);
+        sets.set(key, { ids, patch });
+    }
+    return [...sets.values()].map((set) => ({ patchAnimations: set }));
+}
+
+/** Whether `animation` can speed up as it starts and slow down as it ends: one that
+ *  takes time, but to play a sound or a video. */
+export function takesEasing(animation: Animation): boolean {
+    const { class: of, duration } = animation;
+    return duration !== undefined && takesTime(animation) && of !== "mediaCall" && of !== "verb";
+}
+
+/** How long `animation` speeds up from its start, or slows down to its end, in
+ *  milliseconds. */
+export function easedFor({ duration = 0, easing }: Animation, at: keyof AnimationEasing): number {
+    return (easing?.[at] ?? 0) * duration;
+}
+
+/** The change that has an animation speed up from its start, or slow down to its
+ *  end, for `milliseconds`, or for all it takes where that is less. The other gives
+ *  way to it where the two are longer than that. */
+export function easedOver(at: keyof AnimationEasing, milliseconds: number): AnimationChange {
+    return (animation) => {
+        if (!takesEasing(animation)) return null;
+        const { start, end } = animation.easing ?? { start: 0, end: 0 };
+        const part = Math.min(1, milliseconds / animation.duration!);
+        return {
+            easing:
+                at === "start"
+                    ? { start: part, end: Math.min(end, 1 - part) }
+                    : { start: Math.min(start, 1 - part), end: part },
+        };
+    };
+}
 
 /** When an animation plays after its click, in milliseconds: from `begin` to `end`,
  *  null for one played until something else ends it. */

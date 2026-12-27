@@ -60,7 +60,7 @@ export const animations: GuideSource = {
 
         "To change what's there, replace_animations has a shape play one thing and nothing else, " +
             "set_animation_preset changes what an animation plays and keeps its timing, and patch_animations changes " +
-            "its timing, its color, its setting and its path. create_animations adds to what a shape plays: on one that comes in already, a second " +
+            "its timing, its easing, its color, its setting and its path. create_animations adds to what a shape plays: on one that comes in already, a second " +
             "entrance is most likely a mistake.",
 
         "## A show that runs by itself",

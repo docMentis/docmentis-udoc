@@ -985,6 +985,8 @@ export const ko: EditMessages = {
     "animationOptions.color": "색",
     "animationOptions.custom": "사용자 지정",
     "animationOptions.reversePath": "경로 반대로",
+    "animationOptions.smoothStart": "부드럽게 시작",
+    "animationOptions.smoothEnd": "부드럽게 종료",
     "animationTiming.start": "시작",
     "animationTiming.duration": "기간",
     "animationTiming.delay": "지연",

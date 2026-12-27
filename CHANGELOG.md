@@ -361,6 +361,8 @@ listed once, by package. Its major and minor version are those of the
   Change Font, Change Font Size and Change Font Style, and any size, turn or transparency
   for Grow/Shrink, Spin and Transparency, typed where PowerPoint's steps have none. A
   repeat count can be typed too.
+- Smooth Start and Smooth End, in Effect Options, set how long an animation speeds up and
+  slows down for. A motion path does both unless told.
 - Its Animation menu has the animations selected play another, or, with a shape selected,
   adds one to it. Add Animation, there and in the Animation Panel, always adds one, beside
   those the shape has.
@@ -454,6 +456,8 @@ listed once, by package. Its major and minor version are those of the
 - `create_animations` and `patch_animations` take a `setting`: the font, size or style an
   emphasis changes text to, how large a shape becomes, how far it turns or how much shows
   through. `read_animations` gives it back the same way.
+- `create_animations` and `patch_animations` take an `easing`: how much of its duration an
+  animation speeds up over from its start, and slows down over to its end.
 - `create_animations`, `replace_animations` and `patch_animations` take a motion path of
   the agent's own: the points it goes through, in lines or a curve, closed or not, from
   where the shape stands, to it, or on from where another path left it. `read_animations`

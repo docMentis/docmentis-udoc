@@ -384,13 +384,14 @@ export type MenuAction =
 
 /** The number a {@link MenuItem.field} row holds. */
 export interface MenuField {
-    /** What it is, null where there is no one number to show. */
-    value: number | null;
+    /** What it is, null where there is no one number to show. Asked again once
+     *  another field of the menu is set, which can change it. */
+    value(c: CommandContext): number | null;
     /** The least and the most it can be: one typed past them is brought in. */
     min: number;
     max: number;
-    /** The sign written after it. Absent for a number of times. */
-    unit?: "%" | "°";
+    /** The sign written after it, as `%`. Absent for a number of times. */
+    unit?: string;
     /** The intent of setting it to `value`. */
     set(value: number): MenuAction;
 }

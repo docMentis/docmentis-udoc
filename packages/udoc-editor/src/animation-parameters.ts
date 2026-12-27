@@ -1,7 +1,8 @@
 // The value of its own an animation's effect is set to, as Effect Options has it:
 // Font's typeface, how far Spin turns. The steps PowerPoint names, and what each
 // makes of the value there is.
-import type { Animation, AnimationCommand, AnimationFontStyle, AnimationParameter } from "@docmentis/udoc-wasm";
+import type { Animation, AnimationFontStyle, AnimationParameter } from "@docmentis/udoc-wasm";
+import type { AnimationChange } from "./animation-edits.js";
 import type { MessageKey } from "./i18n/index.js";
 
 /** Another value in place of `given`, which keeps what it doesn't change. */
@@ -172,17 +173,8 @@ export function parametersOf(animations: readonly Animation[]): readonly Animati
     return values.length === animations.length && kinds.size === 1 ? values : [];
 }
 
-/** The edits that `change` the value each of `animations` is set to: one, but where
- *  they differ in what it keeps. */
-export function parameterCommands(animations: readonly Animation[], change: ParameterChange): AnimationCommand[] {
-    const sets = new Map<string, { ids: string[]; patch: { parameter: AnimationParameter } }>();
-    for (const { id, parameter: given } of animations) {
-        if (!given) continue;
-        const parameter = change(given);
-        const key = JSON.stringify(parameter);
-        const set = sets.get(key) ?? { ids: [], patch: { parameter } };
-        set.ids.push(id);
-        sets.set(key, set);
-    }
-    return [...sets.values()].map((set) => ({ patchAnimations: set }));
-}
+/** `change` of the value an animation is set to, as one of the animation. */
+export const parameterChange =
+    (change: ParameterChange): AnimationChange =>
+    ({ parameter }) =>
+        parameter ? { parameter: change(parameter) } : null;

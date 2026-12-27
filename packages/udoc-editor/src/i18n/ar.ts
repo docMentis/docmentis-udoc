@@ -985,6 +985,8 @@ export const ar: EditMessages = {
     "animationOptions.color": "اللون",
     "animationOptions.custom": "مخصص",
     "animationOptions.reversePath": "عكس المسار",
+    "animationOptions.smoothStart": "بدء متجانس",
+    "animationOptions.smoothEnd": "إنهاء متجانس",
     "animationTiming.start": "البدء",
     "animationTiming.duration": "المدة",
     "animationTiming.delay": "التأخير",

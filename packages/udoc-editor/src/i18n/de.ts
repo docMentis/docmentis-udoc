@@ -986,6 +986,8 @@ export const de: EditMessages = {
     "animationOptions.color": "Farbe",
     "animationOptions.custom": "Benutzerdefiniert",
     "animationOptions.reversePath": "Pfad umkehren",
+    "animationOptions.smoothStart": "Sanft starten",
+    "animationOptions.smoothEnd": "Sanft enden",
     "animationTiming.start": "Start",
     "animationTiming.duration": "Dauer",
     "animationTiming.delay": "Verzögerung",

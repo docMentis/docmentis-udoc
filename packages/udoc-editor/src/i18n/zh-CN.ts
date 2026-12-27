@@ -985,6 +985,8 @@ export const zhCN: EditMessages = {
     "animationOptions.color": "颜色",
     "animationOptions.custom": "自定义",
     "animationOptions.reversePath": "反转路径",
+    "animationOptions.smoothStart": "平滑开始",
+    "animationOptions.smoothEnd": "平滑结束",
     "animationTiming.start": "开始",
     "animationTiming.duration": "持续时间",
     "animationTiming.delay": "延迟",

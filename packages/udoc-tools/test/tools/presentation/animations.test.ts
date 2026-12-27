@@ -627,6 +627,31 @@ test("an effect is made and changed with a setting, and read as the tools take i
     assert.equal(steps.length, 1);
 });
 
+test("an animation speeds up and slows down over parts of its duration", async () => {
+    const slide = slideOf([animation("a", "p", { easing: { start: 0.5, end: 0.333_33 } }), animation("b", "p")]);
+    const { session, commands } = show([slide], () => ({ animationPropertiesUpdated: { ids: ["a", "b"] } }));
+    const patch = (easing: object) =>
+        callTool(session, "patch_animations", { slide: "s1", animations: ["a", "b"], easing });
+    const { animations } = await patch({ start: 25, end: 75 });
+    assert.deepEqual(
+        animations.map(({ easing }) => easing),
+        [{ start: 50, end: 33.33 }, undefined],
+    );
+    await patch({ end: 100 });
+    await patch({});
+    assert.deepEqual(
+        commands.map((command) => edit(command).command),
+        [
+            { start: 0.25, end: 0.75 },
+            { start: 0, end: 1 },
+            { start: 0, end: 0 },
+        ].map((easing) => ({ patchAnimations: { ids: ["a", "b"], patch: { easing } } })),
+    );
+    for (const easing of [{ start: 60, end: 50 }, { start: -1 }, { end: 101 }, { middle: 5 }])
+        await assert.rejects(patch(easing), JSON.stringify(easing));
+    assert.equal(commands.length, 3);
+});
+
 test("a preset that recolors a shape is refused some of its text's paragraphs, and takes them all", async () => {
     const textBuild = { byParagraph: { level: 1 } };
     const on = (at: number) => ({ shape: "p", name: "Oval", paragraphs: { first: at, last: at } });

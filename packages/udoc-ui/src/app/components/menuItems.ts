@@ -85,6 +85,9 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
         if (at >= 0) panel.querySelectorAll("button")[at]?.focus();
     };
 
+    // What has each field show what it is now.
+    const fields: (() => void)[] = [];
+
     for (const { item, divider } of shown) {
         const enabled = item.enabledWhen(ctx);
 
@@ -121,7 +124,10 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
 
         // --- Field row: its label, then the number typed. ---
         if (item.field) {
-            const row = fieldRow(item.field, label(item), host);
+            const { row, sync } = fieldRow(item.field, label(item), host, () => {
+                for (const other of fields) if (other !== sync) other();
+            });
+            fields.push(sync);
             row.insertAdjacentHTML("afterbegin", icon(item));
             if (divider) row.classList.add("udoc-toolbar__menu-item--divider");
             row.classList.toggle("udoc-toolbar__menu-row--disabled", !enabled);
@@ -220,8 +226,14 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
 /** The most decimals a field's number shows. */
 const FIELD_DECIMALS = 2;
 
-/** The row of `field`, called `text`, its number set through `host`. */
-function fieldRow(field: MenuField, text: string, host: MenuHost): HTMLElement {
+/** The row of `field`, called `text`, its number set through `host`, `changed` told
+ *  of it; and what has it show the number it is now. */
+function fieldRow(
+    field: MenuField,
+    text: string,
+    host: MenuHost,
+    changed: () => void,
+): { row: HTMLElement; sync: () => void } {
     const row = document.createElement("div");
     row.className = "udoc-toolbar__menu-row";
     row.setAttribute("role", "group");
@@ -246,18 +258,25 @@ function fieldRow(field: MenuField, text: string, host: MenuHost): HTMLElement {
     }
     row.append(label, box);
 
-    let held = field.value === null ? null : Number(field.value.toFixed(FIELD_DECIMALS));
+    let held: number | null = null;
     const show = (): void => {
         input.value = held === null ? "" : String(held);
     };
-    show();
+    const sync = (): void => {
+        const value = field.value(host.context());
+        held = value === null ? null : Number(value.toFixed(FIELD_DECIMALS));
+        show();
+    };
+    sync();
     const commit = (): void => {
         const typed = input.value.trim() === "" ? NaN : Number(input.value);
         const value = Math.min(field.max, Math.max(field.min, Number(typed.toFixed(FIELD_DECIMALS))));
         const same = Number.isNaN(value) || value === held;
         if (!same) held = value;
         show();
-        if (!same) host.action(field.set(value));
+        if (same) return;
+        host.action(field.set(value));
+        changed();
     };
     input.addEventListener("change", commit);
     input.addEventListener("cancel", show);
@@ -272,5 +291,5 @@ function fieldRow(field: MenuField, text: string, host: MenuHost): HTMLElement {
         commit();
         host.close();
     });
-    return row;
+    return { row, sync };
 }

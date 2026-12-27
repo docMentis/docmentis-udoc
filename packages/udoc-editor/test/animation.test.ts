@@ -23,8 +23,11 @@ import {
     animationMarks,
     animationSpans,
     changedAnimations,
+    changeCommands,
     changedPreset,
     drawnFor,
+    easedFor,
+    easedOver,
     motionPaths,
     moveCommand,
     optionCommand,
@@ -35,13 +38,14 @@ import {
     reverseCommands,
     shownColor,
     slideSelection,
+    takesEasing,
     takesTime,
     triggersFor,
     withPicked,
 } from "../src/animation-edits.ts";
 import { ANIMATION_GALLERY, CUSTOM_PATH, galleryPresetOf, optionsOf } from "../src/animation-gallery.ts";
 import { animationPlace, animationTarget, secondsLabel, shapeLabel, triggerLabel } from "../src/animation-labels.ts";
-import { amountIn, parameterCommands, parametersOf } from "../src/animation-parameters.ts";
+import { amountIn, parameterChange, parametersOf } from "../src/animation-parameters.ts";
 import { editedAnimations, playedAnimations } from "../src/edited-animations.ts";
 import { en } from "../src/i18n/en.ts";
 import type { I18n } from "../src/i18n/index.ts";
@@ -190,13 +194,45 @@ test("those picked are set alike where all have a value of one kind", () => {
     assert.deepEqual(parametersOf([]), []);
     // Those that differ in what a change keeps take an edit each; the rest, one.
     assert.deepEqual(
-        parameterCommands(spins, (given) => amountIn(given)!.write(given, 45)),
+        changeCommands(
+            spins,
+            parameterChange((given) => amountIn(given)!.write(given, 45)),
+        ),
         [
             { patchAnimations: { ids: ["a", "c"], patch: { parameter: { rotation: 45 } } } },
             { patchAnimations: { ids: ["b"], patch: { parameter: { rotation: -45 } } } },
         ],
     );
-    assert.equal(parameterCommands(spins, () => ({ rotation: 45 })).length, 1);
+    const alike = parameterChange(() => ({ rotation: 45 }));
+    assert.equal(changeCommands([...spins, animation("d", "d")], alike).length, 1);
+});
+
+test("an animation speeds up and slows down for as long as is typed, within its time", () => {
+    const eased = (start: number, end: number, said: Partial<Animation> = {}) =>
+        animation("a", "1", { duration: 2000, easing: { start, end }, ...said });
+    assert.deepEqual([easedFor(eased(0.5, 0.25), "start"), easedFor(eased(0.5, 0.25), "end")], [1000, 500]);
+    assert.equal(easedFor(animation("a", "1"), "start"), 0);
+    const over = (at: "start" | "end", ms: number, it: Animation) => easedOver(at, ms)(it)?.easing;
+    assert.deepEqual(over("start", 500, eased(0, 0.5)), { start: 0.25, end: 0.5 });
+    assert.deepEqual(over("end", 500, animation("a", "1", { duration: 2000 })), { start: 0, end: 0.25 });
+    // The other gives way, and neither is more than all there is.
+    assert.deepEqual(over("start", 1500, eased(0.5, 0.5)), { start: 0.75, end: 0.25 });
+    assert.deepEqual(over("end", 9000, eased(0.5, 0.5)), { start: 0, end: 1 });
+    assert.deepEqual(over("start", 0, eased(0.5, 0.5)), { start: 0, end: 0.5 });
+    // Each of several by its own duration, and those that take none left out.
+    const { duration: _, ...endless } = animation("d", "1");
+    const list = [
+        eased(0, 0),
+        animation("b", "1", { duration: 1000 }),
+        animation("c", "1", { duration: 1 }),
+        endless,
+        animation("e", "1", { class: "mediaCall", duration: 9000 }),
+    ];
+    assert.deepEqual(list.map(takesEasing), [true, true, false, false, false]);
+    assert.deepEqual(changeCommands(list, easedOver("start", 500)), [
+        { patchAnimations: { ids: ["a"], patch: { easing: { start: 0.25, end: 0 } } } },
+        { patchAnimations: { ids: ["b"], patch: { easing: { start: 0.5, end: 0 } } } },
+    ]);
 });
 
 test("a shape selected picks none of its animations", () => {

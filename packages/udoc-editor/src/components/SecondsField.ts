@@ -16,7 +16,7 @@ export interface SecondsField {
 }
 
 /** The unit of a field of seconds, as `locale` writes it after a number. */
-function secondsUnit(locale: string): string {
+export function secondsUnit(locale: string): string {
     const parts = new Intl.NumberFormat(locale, { style: "unit", unit: "second", unitDisplay: "narrow" }).formatToParts(
         1,
     );
