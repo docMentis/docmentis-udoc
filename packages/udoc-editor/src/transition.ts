@@ -16,12 +16,12 @@ import type { EditHost } from "./edit-client.js";
 import { rowFace, secondsRow } from "./components/menu-rows.js";
 import type { MessageKey } from "./i18n/index.js";
 import {
-    ICON_ADVANCE_AFTER,
+    ICON_TIMING,
     ICON_ADVANCE_ON_CLICK,
     ICON_APPLY_TO_ALL_SLIDES,
     ICON_TRANSITION,
     ICON_DURATION,
-    ICON_TRANSITION_OPTIONS,
+    ICON_EFFECT_OPTIONS,
 } from "./icons.js";
 import { editAction } from "./menu-action.js";
 import type { EditMenuAction } from "./menu-action.js";
@@ -135,7 +135,7 @@ function turnSwitch(row: HTMLElement, button: HTMLElement, on: boolean): void {
 function transitionOptionsControl(env: RibbonControlEnv, tools: EditTools): RibbonControl {
     const { host, i18n } = tools;
     const dd = createDropdownButton(
-        { icon: ICON_TRANSITION_OPTIONS, label: env.label, text: env.label },
+        { icon: ICON_EFFECT_OPTIONS, label: env.label },
         { menuLabel: env.label, onOpen: () => show(env.store.getState(), true) },
     );
     dd.trigger.dataset.command = "transitionOptions";
@@ -160,7 +160,7 @@ function transitionOptionsControl(env: RibbonControlEnv, tools: EditTools): Ribb
     track.setAttribute("aria-hidden", "true");
     onClick.append(track);
 
-    const after = secondsRow(ICON_ADVANCE_AFTER, i18n.t("transitionOptions.after"), i18n.locale, ADVANCE_RANGE);
+    const after = secondsRow(ICON_TIMING, i18n.t("transitionOptions.after"), i18n.locale, ADVANCE_RANGE);
     const afterSwitch = document.createElement("button");
     afterSwitch.type = "button";
     afterSwitch.className = "udoc-toolbar__menu-switch";
@@ -258,21 +258,13 @@ export function transitionCommands(
             label: "command.transition",
             icon: ICON_TRANSITION,
             group: "transition",
-            run: {
-                kind: "menu",
-                menu: transitionMenu,
-                // On its face, what the slide has.
-                current: (state) => ({
-                    icon: ICON_TRANSITION,
-                    label: presetIn(editState(state).slideTransition)?.label ?? "command.transition",
-                }),
-            },
+            run: { kind: "menu", menu: transitionMenu },
             enabledWhen: whenSlides,
         },
         transitionOptions: {
             id: "transitionOptions",
             label: "command.transitionOptions",
-            icon: ICON_TRANSITION_OPTIONS,
+            icon: ICON_EFFECT_OPTIONS,
             group: "transition",
             // A control of its own, as the menu's rows hold no field.
             run: { kind: "control", create: (env) => transitionOptionsControl(env, tools()) },

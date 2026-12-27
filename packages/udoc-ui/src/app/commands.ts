@@ -1393,7 +1393,6 @@ export const COMMAND_CATALOG: Record<CommandId, CommandDef> = {
         label: "command.previewSlide",
         icon: ICON_PREVIEW_SLIDE,
         group: "preview",
-        labeled: true,
         run: {
             kind: "action",
             press: (store) =>

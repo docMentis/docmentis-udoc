@@ -16,6 +16,8 @@ import {
     agreedTextBuild,
     animationMarks,
     animationSpans,
+    changedAnimations,
+    changedPreset,
     drawnFor,
     motionPaths,
     moveCommand,
@@ -25,7 +27,6 @@ import {
     reorderCommand,
     reverseCommands,
     shownColor,
-    shownPreset,
     slideSelection,
     takesTime,
     triggersFor,
@@ -176,7 +177,28 @@ test("picks bring the shapes they play on, for another to be added to", () => {
     assert.deepEqual([none.picked, none.selected], [[], []]);
 });
 
-test("the gallery marks what the animations acted on play, where that is one", () => {
+test("a pick changes the animations picked, and adds one to a shape selected", () => {
+    // Whatever the shape has: none, one or several.
+    const list = [animation("a", "1"), animation("b", "2"), animation("c", "2")];
+    const preset = { class: "entrance", key: "wipe" } as const;
+    const add = (...shapes: string[]) => ({ createAnimations: { shapes, preset, start: "onClick" } });
+    for (const menu of ["animation", "addAnimation"] as const) {
+        for (const selected of [["1"], ["2"], ["9"], ["9", "1"]]) {
+            const now = shown(list, { selected });
+            assert.deepEqual(pickCommand(now, menu, preset), add(...selected), `${menu} ${selected}`);
+            assert.deepEqual(changedAnimations(now, menu), []);
+        }
+        assert.equal(pickCommand(shown(list), menu, preset), null);
+        assert.deepEqual(changedAnimations(null, menu), []);
+    }
+    // Add Animation adds to the shape of one picked too.
+    const picks = withPicked(shown(list), ["c", "a"]);
+    assert.deepEqual(pickCommand(picks, "animation", preset), { setAnimationPreset: { ids: ["a", "c"], preset } });
+    assert.deepEqual(pickCommand(picks, "addAnimation", preset), add("1", "2"));
+    assert.deepEqual(changedAnimations({ ...picks, editable: false }, "animation"), []);
+});
+
+test("Animation marks what the animations picked play, where that is one", () => {
     const fade = { class: "entrance", key: "fade" } as const;
     const wipe = { class: "entrance", key: "wipe" } as const;
     const { preset: _, ...custom } = animation("d", "3");
@@ -186,18 +208,15 @@ test("the gallery marks what the animations acted on play, where that is one", (
         animation("c", "2", { preset: wipe }),
         custom,
     ];
-    const of = (selected: string[], picked: string[] = []) => shownPreset(shown(list, { selected, picked }));
-    assert.deepEqual(of(["1"]), fade);
-    assert.equal(of(["2"]), undefined);
-    assert.deepEqual(of(["2"], ["c"]), wipe);
-    assert.deepEqual(of(["1", "2"], ["a", "b"]), fade);
-    // Beside one that plays nothing; a custom one; and nothing at all.
-    assert.equal(of(["1", "9"]), undefined);
-    assert.equal(of(["3"]), undefined);
-    assert.equal(of(["9"]), null);
-    assert.equal(shownPreset(null), null);
-    // Those picked say it alone, whatever stands for their shapes.
-    assert.deepEqual(of(["group"], ["a"]), fade);
+    const of = (...picked: string[]) => changedPreset(withPicked(shown(list), picked));
+    assert.deepEqual(of("a"), fade);
+    assert.deepEqual(of("a", "b"), fade);
+    assert.deepEqual(of("c"), wipe);
+    assert.equal(of("b", "c"), undefined);
+    assert.equal(of("d"), undefined);
+    // A shape's own aren't: a pick adds to them.
+    assert.equal(changedPreset(shown(list, { selected: ["1"] })), undefined);
+    assert.equal(changedPreset(null), undefined);
 });
 
 test("the color the animations acted on bring, where each brings one", () => {
@@ -222,14 +241,6 @@ test("the color the animations acted on bring, where each brings one", () => {
     assert.equal(of("a", "d"), null);
     assert.equal(of(), null);
     assert.deepEqual(shownColor(shown(list), [list[0]!]), { kind: "unknown" });
-});
-
-test("a pick is for the animations picked, else all that the shapes selected play", () => {
-    const list = [animation("a", "1"), animation("b", "1")];
-    const preset = { class: "entrance", key: "wipe" } as const;
-    const of = (picked: string[]) => pickCommand(shown(list, { selected: ["1", "2"], picked }), preset);
-    assert.deepEqual(of(["b"]), { setAnimationPreset: { ids: ["b"], preset } });
-    assert.deepEqual(of([]), { replaceAnimations: { shapes: ["1", "2"], preset, start: "onClick" } });
 });
 
 test("some of a text's paragraphs don't recolor their shape", () => {
@@ -380,11 +391,11 @@ test("a path is drawn from the first shape it moves", () => {
     const list = [animation("a", "1"), animation("b", "2"), animation("c", "2")];
     const outlines = { "1": [], "2": [], "3": [] };
     const now = shown(list, { selected: ["3", "1"], outlines });
-    assert.equal(drawnFor(now, "pickAnimation")?.shape, "3");
+    assert.equal(drawnFor(now, "animation")?.shape, "3");
     assert.equal(drawnFor(now, "addAnimation")?.shape, "3");
     // One is changed where it is picked, and another added to its shape.
     const picks = withPicked(now, ["c", "b"]);
-    assert.equal(drawnFor(picks, "pickAnimation")?.shape, "2");
+    assert.equal(drawnFor(picks, "animation")?.shape, "2");
     assert.equal(drawnFor(picks, "addAnimation")?.shape, "2");
     for (const none of [
         null,
@@ -395,7 +406,7 @@ test("a path is drawn from the first shape it moves", () => {
         assert.equal(drawnFor(none, "addAnimation"), null);
     }
     // It is drawn for something else once what it moves changes, and only then.
-    const said = (next: ShownAnimations, picked: string[] = []) => drawnFor({ ...next, picked }, "pickAnimation")?.said;
+    const said = (next: ShownAnimations, picked: string[] = []) => drawnFor({ ...next, picked }, "animation")?.said;
     assert.equal(said(now), said({ ...now, list: list.slice(1) }));
     assert.notEqual(said(now), said({ ...now, selected: ["3"] }));
     assert.notEqual(said(now), said({ ...now, slide: "s2" }));

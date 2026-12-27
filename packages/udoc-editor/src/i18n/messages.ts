@@ -198,10 +198,10 @@ export interface Messages extends UIMessages {
     "command.transition": string;
     /** Transition Options */
     "command.transitionOptions": string;
-    /** Animation — the button that opens the gallery of what the animations acted
-     *  on play */
+    /** Animation — the button that opens the gallery of animations, for one more on
+     *  the shapes selected, or for the animations selected to play instead */
     "command.animation": string;
-    /** Add Animation — the button that opens the gallery of animations to add */
+    /** Add Animation — the panel's button that opens the gallery of animations to add */
     "command.addAnimation": string;
     /** Effect Options — the options of the animations acted on */
     "command.animationOptions": string;

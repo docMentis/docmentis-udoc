@@ -7,8 +7,8 @@
 // marked, dragging one moves it in the order, and its menu holds all that is done
 // to one. The list holds the keyboard for all its rows, as a list box does: the
 // arrows pick, with Alt they move, and Delete removes. The buttons beside the
-// panel's title play those picked and move them, and the fields under the list set
-// when they play.
+// panel's title play those picked and move them, Add Animation over the list adds
+// to the shapes selected, and the fields under it set when those picked play.
 import type { Animation, AnimationId, AnimationPatch } from "@docmentis/udoc-wasm";
 import {
     clickNumbers,
@@ -29,6 +29,7 @@ import type { GalleryClass } from "../animation-gallery.js";
 import { animationPlace, animationTarget, repeatLabel, secondsLabel, triggerLabel } from "../animation-labels.js";
 import type { I18n } from "../i18n/index.js";
 import {
+    ICON_ADD_ANIMATION,
     ICON_ANIMATION_EMPHASIS,
     ICON_ANIMATION_ENTRANCE,
     ICON_ANIMATION_EXIT,
@@ -70,6 +71,10 @@ export interface AnimationPanelCallbacks {
     setTrigger(trigger: string | null): void;
     /** Play those picked, or all the slide has where none is, or stop. */
     play(): void;
+    /** Whether there are shapes selected in `state` to add an animation to. */
+    addable(state: UIState): boolean;
+    /** Open the gallery of animations to add under `opener`, or close it. */
+    openAddMenu(opener: HTMLElement): void;
     /** Open the menu of those picked at a point of the window. */
     openMenu(x: number, y: number): void;
 }
@@ -90,6 +95,22 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
     });
     removeAll.addEventListener("click", () => callbacks.remove());
     notice.append(noticeText, removeAll);
+    const add = document.createElement("div");
+    add.className = "udoc-animation-panel__add";
+    const addButton = createButton({
+        icon: ICON_ADD_ANIMATION,
+        text: i18n.t("command.addAnimation"),
+        label: i18n.t("command.addAnimation"),
+        caret: true,
+    });
+    addButton.setAttribute("aria-haspopup", "menu");
+    addButton.setAttribute("aria-expanded", "false");
+    addButton.addEventListener("click", (e) => {
+        // The menu closes on a press elsewhere, as this would be.
+        e.stopPropagation();
+        callbacks.openAddMenu(addButton);
+    });
+    add.append(addButton);
     const empty = document.createElement("div");
     empty.className = "udoc-panel-placeholder";
     empty.textContent = i18n.t("animationPanel.none");
@@ -262,7 +283,7 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
     function renderRows(): void {
         rows = new Map();
         if (!shown || shown.list.length === 0) {
-            el.replaceChildren(...(shown ? [empty] : []));
+            el.replaceChildren(...(shown ? [add, empty] : []));
             return;
         }
         const of = shown;
@@ -305,7 +326,7 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
         // Left where they are where they stand already, so the list keeps the
         // keyboard through an edit.
         if (list.parentElement !== el || (notice.parentElement === el) === editable) {
-            el.replaceChildren(...(editable ? [] : [notice]), list, timing.el);
+            el.replaceChildren(editable ? add : notice, list, timing.el);
         }
         if (cursor !== null && !rows.has(cursor)) cursor = null;
     }
@@ -468,6 +489,7 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
                 mark();
             }
             showPlay(state);
+            addButton.disabled = !callbacks.addable(state);
         },
         destroy() {
             el.remove();

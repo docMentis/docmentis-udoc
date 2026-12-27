@@ -68,6 +68,9 @@ export function createContextMenu(i18n: I18n) {
     // open (when a late selection report lands), and that rebuild must show the
     // same menu the open did.
     let items: readonly MenuItem<string>[] = [];
+    // The button that opened it, while it is open: `open` and `onClose` keep its
+    // `aria-expanded`.
+    let hungFrom: HTMLElement | null = null;
 
     // No trigger: a context menu is opened by a `contextmenu` event at a point,
     // not by clicking a button, so there is nothing to toggle or to carry
@@ -76,6 +79,10 @@ export function createContextMenu(i18n: I18n) {
     const controller = createMenuController(null, el, {
         isInside: (t) => el.contains(t),
         onOpen: () => build(),
+        onClose() {
+            hungFrom?.setAttribute("aria-expanded", "false");
+            hungFrom = null;
+        },
     });
 
     let unsubRender: (() => void) | null = null;
@@ -118,11 +125,16 @@ export function createContextMenu(i18n: I18n) {
      * Open the menu of `rows` at viewport `(clientX, clientY)`. Re-opens
      * (rebuilds and re-places) when already open, so a second right-click
      * elsewhere moves it rather than leaving it parked at the first point.
+     * Opened by a button, `opener`, it is closed by that button's next press.
      */
-    function open(clientX: number, clientY: number, rows: readonly MenuItem<string>[]): void {
-        items = rows;
+    function open(clientX: number, clientY: number, rows: readonly MenuItem<string>[], opener?: HTMLElement): void {
+        const pressedAgain = opener !== undefined && opener === hungFrom;
         controller.close();
+        if (pressedAgain) return;
+        items = rows;
         controller.open();
+        hungFrom = opener ?? null;
+        hungFrom?.setAttribute("aria-expanded", "true");
         place(clientX, clientY);
     }
 

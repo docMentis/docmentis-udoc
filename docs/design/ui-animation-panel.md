@@ -21,14 +21,16 @@ says when, in what order, and beside what.
   has none.
 - **Picking a row selects that animation**, and picking a shape marks the rows of all it
   plays. Ctrl/Cmd and Shift pick several, of one shape or more.
+- **Add Animation** heads the list, and adds to the shapes selected, or to those of the
+  animations picked. The tab's Animation does the first of these too.
 - **Play, Move Earlier and Move Later** stand beside the title. Play plays those picked,
   or the slide with none picked, and stops what plays. Dragging a row moves it too, all
   within its sequence.
 - **Timing, under the list, sets when those picked play**, a field for each setting
   (`components/AnimationTiming.ts`), and goes while none is picked. The list scrolls above
   it.
-- **A row's menu**, the shell's own context menu, holds all there is to do to it: Play,
-  its timing, Effect Options, the moves and Remove.
+- **A row's menu**, the shell's own context menu as Add Animation's is, holds all there
+  is to do to it: Play, its timing, Effect Options, the moves and Remove.
 - **A paragraph has a row of its own**, saying its text.
 - **The list keeps the keyboard**, as a list box: the arrows pick, with Alt they move,
   and Delete removes the animations marked, never a shape.

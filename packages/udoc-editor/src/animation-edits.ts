@@ -102,15 +102,37 @@ export function actedAnimations(shown: ShownAnimations | null): readonly Animati
     return shown.list.filter(({ target }) => target && shown.selected.includes(target.shape));
 }
 
-/** What the animations the controls act on play: null where there are none, and
- *  undefined where they differ, as they do beside a shape selected that plays
- *  nothing, or are custom ones. */
-export function shownPreset(shown: ShownAnimations | null): Pick<AnimationPreset, "class" | "key"> | null | undefined {
-    const animations = actedAnimations(shown);
-    if (!shown || animations.length === 0) return null;
-    const animated = shapesOf(animations);
-    if (shown.picked.length === 0 && shown.selected.some((shape) => !animated.includes(shape))) return undefined;
-    return agreed(animations, ({ preset }) => preset && { class: preset.class, key: preset.key });
+/** The menus that are the gallery: the tab's Animation and the Animation Panel's Add
+ *  Animation. */
+export type GalleryMenu = "animation" | "addAnimation";
+
+/** The animations a pick of `menu` changes: those picked, for Animation. With none,
+ *  it adds one to the shapes selected, as Add Animation always does. */
+export function changedAnimations(shown: ShownAnimations | null, menu: GalleryMenu): readonly Animation[] {
+    return shown?.editable && menu === "animation" ? picksOf(shown) : [];
+}
+
+/** The preset those a pick of Animation changes all play, or undefined where it adds,
+ *  or they differ or are custom ones. */
+export function changedPreset(shown: ShownAnimations | null): Pick<AnimationPreset, "class" | "key"> | undefined {
+    return agreed(
+        changedAnimations(shown, "animation"),
+        ({ preset }) => preset && { class: preset.class, key: preset.key },
+    );
+}
+
+/** The edit a pick of `preset` in `menu` is: the animations it changes play that, or
+ *  the shapes selected play it too, on a click, beside what they have. Null with
+ *  nothing selected. */
+export function pickCommand(
+    shown: ShownAnimations,
+    menu: GalleryMenu,
+    preset: AnimationPreset,
+): AnimationCommand | null {
+    const ids = changedAnimations(shown, menu).map(({ id }) => id);
+    if (ids.length > 0) return { setAnimationPreset: { ids, preset } };
+    if (shown.selected.length === 0) return null;
+    return { createAnimations: { shapes: [...shown.selected], preset, start: "onClick" } };
 }
 
 /** What the color `animations`, some of `shown`, bring shows as: null where one
@@ -138,20 +160,6 @@ export function picksParagraphs(shown: ShownAnimations): boolean {
     );
 }
 
-/** The edit that has the animations picked of `shown` play `preset`, or, with none
- *  picked, the shapes selected play it and nothing else: on a click, those
- *  that played nothing. */
-export function pickCommand(shown: ShownAnimations, preset: AnimationPreset): AnimationCommand {
-    const ids = picksOf(shown).map(({ id }) => id);
-    return ids.length > 0
-        ? { setAnimationPreset: { ids, preset } }
-        : { replaceAnimations: { shapes: [...shown.selected], preset, start: "onClick" } };
-}
-
-/** What a pick of the gallery does: has what is acted on play it, or adds it to
- *  the shapes selected. */
-export type GalleryMenu = "pickAnimation" | "addAnimation";
-
 /** What a path drawn on `shown` for `menu` would move: the shape it is drawn from,
  *  the first of them, and all it depends on, for one drawn meanwhile to end once
  *  that is no longer so. Null where there is none on show. */
@@ -160,10 +168,10 @@ export function drawnFor(
     menu: GalleryMenu,
 ): { readonly shape: string; readonly said: string } | null {
     if (!shown?.editable) return null;
-    const picks = menu === "pickAnimation" ? picksOf(shown) : [];
-    const shape = picks.length > 0 ? shapesOf(picks)[0] : shown.selected[0];
+    const changed = changedAnimations(shown, menu);
+    const shape = (changed.length > 0 ? shapesOf(changed) : shown.selected)[0];
     if (shape === undefined || !shown.outlines[shape]) return null;
-    const ids = picks.map(({ id }) => id);
+    const ids = changed.map(({ id }) => id);
     return { shape, said: JSON.stringify([shown.slide, ids, ids.length > 0 ? [] : shown.selected]) };
 }
 

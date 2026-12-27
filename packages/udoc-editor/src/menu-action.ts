@@ -15,7 +15,6 @@ import { tableEdit } from "@docmentis/udoc-ui/internal";
 import type { AlignEdge, EditAxis, MenuAction, TextParagraphAlign, ZOrder } from "@docmentis/udoc-ui/internal";
 import type { GalleryMenu } from "./animation-edits.js";
 import {
-    addAnimation,
     buildAnimationText,
     deleteAnimations,
     moveAnimations,
@@ -69,9 +68,9 @@ import { patchTransition } from "./transition.js";
  * `insertSectionBreak` a word document's Breaks menu's. `patchTransition` is the
  * Animation tab's Transition and Transition Options menus' rows: a patch of the
  * transition of the slides acted on, played once where `play` says.
- * `pickAnimation` is a row of its gallery of what the animations acted on play, or
- * null for none; `addAnimation` a row of the one that adds, on the shapes selected;
- * `drawMotionPath` draws a path on the slide for either;
+ * `pickAnimation` is a row of the gallery of animations, in Animation or in the
+ * Animation Panel's Add Animation, and `drawMotionPath` draws a path on the slide
+ * for either;
  * `pickAnimationOption` an option of the animations acted on, the edits giving
  * it them; `buildAnimationText` how a text plays them; `patchAnimations` their
  * start and how often they play; `setAnimationTrigger` the shape whose click plays
@@ -122,8 +121,7 @@ export type EditMenuAction =
     | { kind: "insertBreak"; breakKind: TextBreakKind }
     | { kind: "insertSectionBreak"; start: SectionStart }
     | { kind: "patchTransition"; patch: TransitionPatch; play: boolean }
-    | { kind: "pickAnimation"; preset: AnimationPreset | null }
-    | { kind: "addAnimation"; preset: AnimationPreset }
+    | { kind: "pickAnimation"; menu: GalleryMenu; preset: AnimationPreset }
     | { kind: "drawMotionPath"; menu: GalleryMenu; draw: DrawnKind }
     | { kind: "pickAnimationOption"; commands: readonly AnimationCommand[] }
     | { kind: "buildAnimationText"; build: AnimationTextBuild }
@@ -275,10 +273,7 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             void patchTransition(host, action.patch, action.play);
             break;
         case "pickAnimation":
-            void pickAnimation(host, action.preset);
-            break;
-        case "addAnimation":
-            void addAnimation(host, action.preset);
+            void pickAnimation(host, action.menu, action.preset);
             break;
         case "drawMotionPath":
             pathDrawing.start(action.draw, action.menu);

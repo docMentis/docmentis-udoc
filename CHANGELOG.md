@@ -357,8 +357,9 @@ listed once, by package. Its major and minor version are those of the
   exit and motion path PowerPoint offers. It sets an animation's direction and other
   options, the color Fill Color and its like bring, how often it repeats, what it
   starts on, how long it takes and its delay.
-- Its Animation menu switches the animations picked to another, or gives the shapes
-  selected one in place of all they had, and Add Animation adds one beside them.
+- Its Animation menu adds one to the shapes selected, beside those they have, or has the
+  animations selected play another. Only None takes any away. The Animation Panel's Add
+  Animation always adds.
 - A shape's text comes in as one object, all at once or by paragraph, and goes on so
   as it's edited: a new paragraph plays as the one before it does. A click on another
   shape of the slide can play an animation instead of the show's next click.

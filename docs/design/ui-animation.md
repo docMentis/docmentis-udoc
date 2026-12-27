@@ -10,20 +10,23 @@ A deck's strip gets one tab for both, after Shape and before Automation. PowerPo
 splits them over two; one short band has room for both, since a slide has one
 transition and its settings go in a menu.
 
-| Group      | Controls                                                                                                  |
-| ---------- | --------------------------------------------------------------------------------------------------------- |
-| Transition | **Transition**, a menu with None first; **Transition Options**, a menu                                    |
-| Animation  | **Animation**, a gallery with None first; **Effect Options**; **Timing**; **Add Animation**, that gallery |
-| Panel      | **Animation Panel**, a toggle; **Preview**, Present's own command                                         |
+| Group      | Controls                                                                                 |
+| ---------- | ---------------------------------------------------------------------------------------- |
+| Transition | **Transition**, a menu with None first; **Transition Options**, a menu                   |
+| Animation  | **Animation**, a gallery with None first; **Effect Options**, a menu; **Timing**, a menu |
+| Panel      | **Animation Panel**, a toggle; **Preview**, Present's own command                        |
 
 **The tab says what plays on the thing selected; the panel says when, in what order, and
-beside what.** So choosing what plays is the tab's alone, and the order the panel's. When
-something plays is in both: in the panel's open fields, and in one Timing menu for whoever
-works without the panel. A setting of an animation added later goes in the panel, so the
-tab stays one band at 1024 px.
+beside what.** So the order is the panel's alone, and so is a button that only adds, beside
+the list it adds to. When something plays is in both: in the panel's open fields, and in
+one Timing menu for whoever works without the panel. A setting of an animation added later
+goes in the panel, so the tab stays one band at 1024 px.
 
-- **Transition and Animation wear what is set** on their faces, as Number Format does:
-  the slide's transition, and the preset of the animations acted on where they share one.
+- **The galleries and the panel are named; the rest are icons**: sliders for the options, a
+  clock for Timing, each beside the gallery it goes with, and Preview's play triangle.
+- **No button wears what is set**, as Number Format does: Transition and Animation would
+  both say Fade, and the buttons after them would shift at each selection. The menu marks
+  it, and the panel lists it.
 - **Transition lists names**, in a fly-out for each of PowerPoint's headings
   (`transition-gallery.ts`): the icon sets have no picture of each, and the chrome
   draws none of its own. The names, what each writes and how long it takes are
@@ -48,14 +51,19 @@ tab stays one band at 1024 px.
 - **The gallery** is a fly-out for each of Entrance, Emphasis, Exit and Motion Paths: what PowerPoint's own shows, then every preset
   under its More Effects headings (`animation-gallery.ts`). A preset of a text, a fill or
   a line the shapes don't have is greyed.
-- **Animation switches, Add Animation adds**, as in PowerPoint. Of animations picked, a
-  pick of Animation changes those alone; of shapes selected, each plays the pick in place
-  of all it had, from where its first stood (`ReplaceAnimations`), and one that had none
-  gets it on a click. What they play is marked where it is one, and None takes it away.
-  A text stays built as it was.
-- **Add Animation adds beside those a shape has**, on a click, the shapes after the first
-  with it, and picks what it added. With animations picked it goes on their shapes. With
-  nothing selected it is greyed.
+- **What is selected says what a pick of Animation does** (`pickCommand`). On a shape it is
+  one more, on a click, the shapes after the first with it, whatever the shape has. On
+  animations, in the panel or by their marks, it is what they play instead, each keeping
+  its place, its start and its text's build. PowerPoint's gallery replaces all a shape had,
+  which loses an entrance to the exit meant to follow it.
+- **What was added is then selected**, so picking again tries another in its place rather
+  than piling them up.
+- **Only None takes any away**: the animations selected, or all the shape's.
+- **What animations selected play is marked in the gallery**, for a pick to change. A
+  shape's own aren't, since a pick adds to them.
+- **Add Animation, at the head of the panel, always adds**, on the shapes of the animations
+  selected too. It is the gallery without None or marks, and both are greyed with nothing
+  selected.
 - **The other controls act on the animations picked**, in the panel or by their marks, or
   else on those of the shapes selected (`actedAnimations`). Animations that differ leave
   a field empty, as the font size field does.
@@ -120,10 +128,9 @@ for a few that name two things alike or say something else, as French's Fall Ove
 ## Order
 
 1. The tab with Transition, Transition Options and Preview. Built.
-2. Add Animation, Effect Options and Timing; the panel seam, the panel and the marks.
-   Built.
+2. Animation, Effect Options and Timing; the panel seam, the panel and the marks. Built.
 3. By paragraph and triggers, in Effect Options, Timing and the panel. Built.
-4. Animation, which switches what is played. Built.
+4. Another preset for an animation there is, and Add Animation in the panel. Built.
 5. The panel's labels, bars, buttons and fields, and Timing in one menu. Built.
 
 Motion paths, seen, changed and drawn on the slide, have their own design ([UI Motion

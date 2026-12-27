@@ -102,7 +102,6 @@ export type EditCommandId =
     | "transition"
     | "transitionOptions"
     | "animation"
-    | "addAnimation"
     | "animationOptions"
     | "animationTiming"
     | "animationPanel"
@@ -523,10 +522,12 @@ const PRESENTATION_SLIDE_TAB: EditTab = {
  * The presentation Animation tab: how a slide show arrives at the current slide
  * or those picked in the thumbnails — Transition, the gallery of effects, then
  * Transition Options, how the one picked plays and what moves the show on — then
- * how its shapes are animated — Animation, the gallery of what they play, Effect
- * Options and Timing, on the animations picked or the selected shapes', and Add
- * Animation, one more on the shapes selected — then the Animation Panel, which lists
- * them, and Preview, which plays the slide shown. Each is named beside its icon.
+ * how its shapes are animated — Animation, the gallery of what they can play, for
+ * one more on the shapes selected or another in place of the animations picked, then
+ * Effect Options and Timing, on the animations picked or the selected shapes' — then
+ * the Animation Panel, which lists them, and Preview, which plays the slide shown.
+ * The galleries and the panel are named beside their icons. The settings are icons
+ * alone, each beside the gallery it goes with, and so is Preview.
  * Picked, it stays open over every selection the deck's own tabs open for; a tab
  * ahead of it holds for each of those, so no selection opens it.
  */
@@ -540,19 +541,10 @@ const PRESENTATION_ANIMATION_TAB: EditTab = {
         "animation",
         "animationOptions",
         "animationTiming",
-        "addAnimation",
         "animationPanel",
         "previewSlide",
     ] satisfies EditCommandId[],
-    labeled: [
-        "transition",
-        "transitionOptions",
-        "animation",
-        "animationOptions",
-        "animationTiming",
-        "addAnimation",
-        "animationPanel",
-    ],
+    labeled: ["transition", "animation", "animationPanel"],
     opensFor: onDeck,
     staysOpen: true,
 };

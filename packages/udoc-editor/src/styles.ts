@@ -1745,6 +1745,12 @@ export const editorStyles = css`
         display: flex;
         gap: 2px;
     }
+    .udoc-ui-root .udoc-animation-panel__add {
+        flex: none;
+        display: flex;
+        padding: 4px;
+        border-bottom: 1px solid var(--udoc-color-outline-variant);
+    }
     .udoc-ui-root .udoc-animation-panel__list {
         flex: 1;
         min-height: 96px;
