@@ -983,6 +983,7 @@ export const zhCN: EditMessages = {
     "animationOptions.allAtOnce": "全部一起",
     "animationOptions.byParagraph": "按段落",
     "animationOptions.color": "颜色",
+    "animationOptions.custom": "自定义",
     "animationOptions.reversePath": "反转路径",
     "animationTiming.start": "开始",
     "animationTiming.duration": "持续时间",

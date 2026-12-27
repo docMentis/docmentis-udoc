@@ -36,8 +36,8 @@ Times are in seconds, as PowerPoint's fields are. The engine's are milliseconds.
 - **`read_animations`** gives them for slides `from` to `to`, a slide that plays
   none left out. An animation has its `id`, `shape` and the shape's name, the
   `paragraphs` it plays on where not the whole shape, its `preset`, `start`,
-  `delay`, `duration`, `repeats`, `color` and `textBuild`, each left out where it says
-  nothing: no delay, played once, no color of its own. More is worked out than the panel shows, as an
+  `delay`, `duration`, `repeats`, `color`, `setting` and `textBuild`, each left out where it
+  says nothing: no delay, played once, no color of its own. More is worked out than the panel shows, as an
   agent can't watch the slide:
     - `n`, its place in its sequence, which `reorder_animations` takes;
     - `click`, the click it plays at, counted as the marks on the slide count them;
@@ -49,7 +49,8 @@ Times are in seconds, as PowerPoint's fields are. The engine's are milliseconds.
     - `path`, of one along a path of its own, as the editing tools take it.
 - **`list_animation_presets`** lists the presets of a class or of all four, each
   with its options, the first the one it plays unless told, what it plays on, and for
-  the eleven emphases that bring a color, which it brings unless given another.
+  the eleven emphases that bring a color, which it brings unless given another. The six set
+  to a value have it as their `setting`.
 
 Transitions have no such list. Their names are in `patch_slide_transition`'s
 schema, and an option there is none of is refused with those there are.
@@ -65,7 +66,7 @@ Each tool runs the engine command it is named after, one step to undo:
 | `create_animations`        | an animation on each shape, beside those it has                            |
 | `replace_animations`       | the shapes play this one and nothing else                                  |
 | `set_animation_preset`     | another preset, or another option, on animations                           |
-| `patch_animations`         | start, delay, duration, repeats, color                                     |
+| `patch_animations`         | start, delay, duration, repeats, color, setting                            |
 | `set_animation_trigger`    | a click on a shape plays them, or the show does                            |
 | `set_animation_text_build` | the shape's text whole, all at once, or by paragraph                       |
 | `reorder_animations`       | where they play in their sequence                                          |
@@ -76,6 +77,11 @@ Each tool runs the engine command it is named after, one step to undo:
 - **`create_animations` takes the timing, the color and the text build too**, as inserting a
   shape takes its fill: bullets that come in one by one are one call. It then runs
   `PatchAnimations` and `SetAnimationTextBuild` in the same step.
+- **A `setting` is the value an effect is set to**, under the one key its preset has:
+  `font`, `fontSize`, `fontStyle`, `scale`, `rotation` or `transparency`, sizes and
+  transparency in percent as Effect Options has them (`settings.ts`). `create_animations`
+  and `patch_animations` take it. A file's own can be past what they take, and is read as
+  it is.
 - **A path of one's own is the preset `custom` with a `path`**, in `create_animations`
   and `replace_animations`: the `points` it goes through, in points from where the shape
   stands, as `moves` is read, and whether it is `curved`, `closed` or walked `backwards`,
@@ -94,6 +100,7 @@ Each tool runs the engine command it is named after, one step to undo:
 - **What can't be is refused before anything runs**: `no_shape`, `no_animation`,
   `no_preset` naming those there are, `no_part` for a preset that plays on text, a
   fill or a line the shape hasn't, `no_color` for a color given to what brings none,
+  `no_setting` for a setting that isn't the preset's, naming the one it has,
   `no_path` for a `path` missing, going nowhere or given to what goes its own way, and
   `not_editable` for a slide whose animations
   aren't built as a list. Those can only be deleted, all together.
@@ -113,10 +120,11 @@ editor doesn't do either.
 ## What it costs
 
 Measured as the Claude API takes them, name, description and input schema, the
-twelve tools are 22,000 characters, some 5,500 tokens, cached after the first call.
-They take a presentation's 117 other tools from 202,100 to 224,100. The preset is
-most of three of them, and a `path` is some 1,300 in each that takes one. The names of all 185 presets would add 2,000 characters to
-each, so `list_animation_presets` gives them instead, in 6,700.
+twelve tools are 24,500 characters, some 6,100 tokens, cached after the first call.
+They take a presentation's 117 other tools from 202,100 to 226,600. The preset is
+most of three of them, and a `path` is some 1,300 in each that takes one, a `setting`
+1,200. The names of all 185 presets would add 2,000 characters to each, so
+`list_animation_presets` gives them instead, in 6,900.
 
 ## Tests
 

@@ -1050,7 +1050,7 @@ export const editorStyles = css`
     /* Font picker — virtualized for the large catalog (~2000 families): a bounded
    scroll viewport holding a full-height sizer that only the visible rows float
    over (absolutely positioned, their top set in JS). The row height is fixed and
-   must match FONT_ROW_H in Ribbon.ts. The width is explicit because the
+   must match FONT_ROW_H in FontList.ts. The width is explicit because the
    absolutely-positioned rows can't give the panel an intrinsic width — wide
    enough that most family names sit on one line before the ellipsis.
 
@@ -1069,6 +1069,11 @@ export const editorStyles = css`
        holding the scrollbar short of both edges. The viewport takes the padding
        instead, so it fills the panel and the bar runs corner to corner. */
         padding: 0;
+    }
+    /* The box over the list where no font box drops it down (Effect Options' Font). */
+    .udoc-ui-root .udoc-font-find {
+        display: flex;
+        margin: 8px 8px 2px;
     }
     .udoc-ui-root .udoc-font-scroll {
         max-height: 320px;

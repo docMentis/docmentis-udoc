@@ -107,6 +107,9 @@ export function createMenuController(
     // side panel, drop the armed tool — waits for the next press.
     const onKeydown = (e: KeyboardEvent) => {
         if (!open || e.key !== "Escape") return;
+        // A field being typed in is told first, to put back what it held: it
+        // would take the panel closing over it for the end of the typing.
+        if (panel.contains(e.target as Node)) e.target?.dispatchEvent(new Event("cancel"));
         setOpen(false);
         e.stopPropagation();
     };

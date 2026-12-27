@@ -14,8 +14,10 @@ import type {
 import { tableEdit } from "@docmentis/udoc-ui/internal";
 import type { AlignEdge, EditAxis, MenuAction, TextParagraphAlign, ZOrder } from "@docmentis/udoc-ui/internal";
 import type { GalleryMenu } from "./animation-edits.js";
+import type { ParameterChange } from "./animation-parameters.js";
 import {
     buildAnimationText,
+    changeAnimationParameter,
     deleteAnimations,
     moveAnimations,
     patchAnimations,
@@ -71,7 +73,8 @@ import { patchTransition } from "./transition.js";
  * `pickAnimation` is a row of the gallery of animations, in Animation or in Add
  * Animation, and `drawMotionPath` draws a path on the slide for either;
  * `pickAnimationOption` an option of the animations picked, the edits giving
- * it them; `buildAnimationText` how a text plays them; `patchAnimations` their
+ * it them, and `changeAnimationParameter` the value their effect is set to, from
+ * what it is; `buildAnimationText` how a text plays them; `patchAnimations` their
  * start and how often they play; `setAnimationTrigger` the shape whose click plays
  * them, or null for none; `playAnimations` plays them, `moveAnimations` moves them
  * that many places on in the order, and `deleteAnimations` takes them away.
@@ -123,6 +126,7 @@ export type EditMenuAction =
     | { kind: "pickAnimation"; menu: GalleryMenu; preset: AnimationPreset }
     | { kind: "drawMotionPath"; menu: GalleryMenu; draw: DrawnKind }
     | { kind: "pickAnimationOption"; commands: readonly AnimationCommand[] }
+    | { kind: "changeAnimationParameter"; change: ParameterChange }
     | { kind: "buildAnimationText"; build: AnimationTextBuild }
     | { kind: "patchAnimations"; patch: AnimationPatch }
     | { kind: "setAnimationTrigger"; trigger: string | null }
@@ -279,6 +283,9 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             break;
         case "pickAnimationOption":
             void pickAnimationOption(host, action.commands);
+            break;
+        case "changeAnimationParameter":
+            void changeAnimationParameter(host, action.change);
             break;
         case "buildAnimationText":
             void buildAnimationText(host, action.build);

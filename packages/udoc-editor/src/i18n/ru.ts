@@ -983,6 +983,7 @@ export const ru: EditMessages = {
     "animationOptions.allAtOnce": "Все одновременно",
     "animationOptions.byParagraph": "По абзацам",
     "animationOptions.color": "Цвет",
+    "animationOptions.custom": "Другое",
     "animationOptions.reversePath": "Обратить путь",
     "animationTiming.start": "Начало",
     "animationTiming.duration": "Длительность",

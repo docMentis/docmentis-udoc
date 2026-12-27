@@ -1912,6 +1912,8 @@ export interface Messages extends UIMessages {
     "animationOptions.byParagraph": string;
     /** Color — the color an animation brings, as Fill Color does */
     "animationOptions.color": string;
+    /** Custom — the number typed for how large, how far or how often, beside the steps named */
+    "animationOptions.custom": string;
     /** Reverse Path — a motion path is walked from its end to its start */
     "animationOptions.reversePath": string;
     /** Start — what an animation starts on */

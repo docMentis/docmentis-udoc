@@ -8,7 +8,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { animationName, animationOptionName, clickNumbers } from "@docmentis/udoc-ui/internal";
-import type { Animation, AnimationPreset, PaintColor, Path, UDocSelection } from "@docmentis/udoc-wasm";
+import type {
+    Animation,
+    AnimationParameter,
+    AnimationPreset,
+    PaintColor,
+    Path,
+    UDocSelection,
+} from "@docmentis/udoc-wasm";
 
 import {
     agreed,
@@ -20,7 +27,7 @@ import {
     drawnFor,
     motionPaths,
     moveCommand,
-    optionCommands,
+    optionCommand,
     pickCommand,
     pickedAnimations,
     picksParagraphs,
@@ -34,12 +41,21 @@ import {
 } from "../src/animation-edits.ts";
 import { ANIMATION_GALLERY, CUSTOM_PATH, galleryPresetOf, optionsOf } from "../src/animation-gallery.ts";
 import { animationPlace, animationTarget, secondsLabel, shapeLabel, triggerLabel } from "../src/animation-labels.ts";
+import { amountIn, parameterCommands, parametersOf } from "../src/animation-parameters.ts";
 import { editedAnimations, playedAnimations } from "../src/edited-animations.ts";
 import { en } from "../src/i18n/en.ts";
 import type { I18n } from "../src/i18n/index.ts";
 import type { ShownAnimations } from "../src/worker/protocol.ts";
 
 const PRESETS = ANIMATION_GALLERY.flatMap((section) => section.groups).flatMap((group) => group.presets);
+
+/** A value of each kind that is a number. */
+const AMOUNTS: readonly AnimationParameter[] = [
+    { fontSize: 1.5 },
+    { scale: { width: 1.5, height: 1.5 } },
+    { rotation: 360 },
+    { transparency: 0.5 },
+];
 
 /** An animation as the engine lists it: the slide's own, on `shape`. */
 const animation = (id: string, shape: string, said: Partial<Animation> = {}): Animation => ({
@@ -77,10 +93,8 @@ test("every name of the gallery is worded, and every wording is a name's", () =>
     const named = new Set<string>([
         "animation.none",
         ...ANIMATION_GALLERY.flatMap((section) => [section.label, ...section.groups.map((group) => group.label)]),
-        ...PRESETS.flatMap((preset) => [
-            preset.label,
-            ...optionsOf(preset).flatMap((group) => group.map((o) => o.label)),
-        ]),
+        ...PRESETS.flatMap((preset) => [preset.label, ...optionsOf(preset).map((option) => option.label)]),
+        ...AMOUNTS.flatMap((given) => [...amountIn(given)!.ways, ...amountIn(given)!.steps].map((o) => o.label)),
     ]);
     // Some options are called as the transitions' are.
     const worded = Object.keys(en).filter((key) => /^animation(Option|Section|Class)?\./.test(key));
@@ -109,54 +123,80 @@ test("the names an agent is told are those the gallery shows", () => {
     const last = (label: string) => label.slice(label.indexOf(".") + 1).replace(/Path$/u, "");
     for (const preset of PRESETS) {
         assert.equal(last(preset.label), animationName(preset));
-        for (const option of optionsOf(preset).flat()) {
+        for (const option of optionsOf(preset)) {
             const side = /^(from|to)(Top|Bottom|Left|Right)/u.test(last(option.label));
-            if (side) assert.equal(last(option.label), animationOptionName(preset, option.pick(undefined)));
+            if (side) assert.equal(last(option.label), animationOptionName(preset, option.variant));
         }
     }
 });
 
-test("an option is the variant it picks, and no other of its group is", () => {
+test("an option gives every animation picked its variant, each other of its preset another", () => {
     for (const preset of PRESETS) {
-        for (const group of optionsOf(preset)) {
-            for (const option of group) {
-                const variant = option.pick(undefined);
-                assert.deepEqual(
-                    group.filter((other) => other.is(variant)),
-                    [option],
-                    `${preset.label} ${option.label}`,
-                );
-                assert.ok(!option.is(undefined));
-            }
-        }
+        const variants = optionsOf(preset).map(({ variant }) => variant);
+        assert.equal(new Set(variants).size, variants.length, preset.label);
     }
+    const fly = (id: string) => animation(id, id, { preset: { class: "entrance", key: "fly", variant: "top" } });
+    const left = optionsOf({ class: "entrance", key: "fly" }).find(({ variant }) => variant === "left")!;
+    assert.deepEqual(optionCommand([fly("a"), fly("b")], left), {
+        setAnimationPreset: { ids: ["a", "b"], preset: { class: "entrance", key: "fly", variant: "left" } },
+    });
 });
 
-test("an option of a preset with two things to choose keeps the other", () => {
-    const [ways, amounts] = optionsOf({ class: "emphasis", key: "spin" });
-    const counterclockwise = ways!.find((option) => option.label === "transitionOption.counterclockwise")!;
-    const half = amounts!.find((option) => option.label === "animationOption.halfSpin")!;
-    assert.equal(counterclockwise.pick("quarterClockwise"), "quarterCounterclockwise");
-    assert.equal(half.pick("quarterCounterclockwise"), "halfCounterclockwise");
-    // Two that differ in the other take an edit each; two that don't, one.
-    const spin = (id: string, variant: string) =>
-        animation(id, id, { preset: { class: "emphasis", key: "spin", variant } });
-    const differ = optionCommands([spin("a", "quarterClockwise"), spin("b", "fullClockwise")], counterclockwise);
-    assert.deepEqual(differ, [
-        {
-            setAnimationPreset: {
-                ids: ["a"],
-                preset: { class: "emphasis", key: "spin", variant: "quarterCounterclockwise" },
-            },
-        },
-        {
-            setAnimationPreset: {
-                ids: ["b"],
-                preset: { class: "emphasis", key: "spin", variant: "fullCounterclockwise" },
-            },
-        },
-    ]);
-    assert.equal(optionCommands([spin("a", "quarterClockwise"), spin("b", "fullClockwise")], half).length, 1);
+test("an amount is one of its steps and ways, and changing one keeps the other", () => {
+    /** What `given` shows as: its number, and the names of its step and its way. */
+    const says = (given: AnimationParameter) => {
+        const amount = amountIn(given)!;
+        const named = [...amount.steps, ...amount.ways].filter((option) => option.is(given));
+        return [amount.read(given), ...named.map(({ label }) => label.slice(label.indexOf(".") + 1))];
+    };
+    const change = (given: AnimationParameter, name: string) => {
+        const { steps, ways } = amountIn(given)!;
+        return [...steps, ...ways].find(({ label }) => label.endsWith(`.${name}`))!.change(given);
+    };
+    const typed = (given: AnimationParameter, amount: number) => amountIn(given)!.write(given, amount);
+    const scale = (width: number, height: number): AnimationParameter => ({ scale: { width, height } });
+
+    assert.deepEqual(says({ rotation: 360 }), [360, "fullSpin", "clockwise"]);
+    assert.deepEqual(says({ rotation: -45.5 }), [45.5, "counterclockwise"]);
+    assert.deepEqual(change({ rotation: -45.5 }, "halfSpin"), { rotation: -180 });
+    assert.deepEqual(change({ rotation: -45.5 }, "clockwise"), { rotation: 45.5 });
+    assert.deepEqual(typed({ rotation: -90 }, 30), { rotation: -30 });
+
+    assert.deepEqual(says(scale(1.5, 1.5)), [150, "larger", "both"]);
+    assert.deepEqual(says(scale(1.33, 1)), [133, "horizontal"]);
+    assert.deepEqual(says(scale(1, 0.25)), [25, "tiny", "vertical"]);
+    // One of two sizes, as a file can have it, is no one number until it is given one.
+    assert.deepEqual(says(scale(0.25, 0.6)), [null, "both"]);
+    assert.deepEqual(typed(scale(0.25, 0.6), 80), scale(0.8, 0.8));
+    assert.deepEqual(change(scale(1.33, 1.33), "horizontal"), scale(1.33, 1));
+    assert.deepEqual(change(scale(1.33, 1), "vertical"), scale(1, 1.33));
+    assert.deepEqual(change(scale(1.33, 1), "both"), scale(1.33, 1.33));
+    assert.deepEqual(typed(scale(1, 1.5), 70), scale(1, 0.7));
+
+    assert.deepEqual(says({ fontSize: 0.5 }), [50, "smaller"]);
+    assert.deepEqual(typed({ fontSize: 0.5 }, 115), { fontSize: 1.15 });
+    assert.deepEqual(says({ transparency: 0.3 }), [30]);
+    assert.deepEqual(change({ transparency: 0.3 }, "percent75"), { transparency: 0.75 });
+    assert.equal(amountIn({ font: "Georgia" }), null);
+    assert.equal(amountIn({ fontStyle: { bold: true, italic: false, underline: false } }), null);
+});
+
+test("those picked are set alike where all have a value of one kind", () => {
+    const set = (id: string, parameter: AnimationParameter) => animation(id, id, { parameter });
+    const spins = [set("a", { rotation: 90 }), set("b", { rotation: -360 }), set("c", { rotation: 90 })];
+    assert.deepEqual(parametersOf(spins), [{ rotation: 90 }, { rotation: -360 }, { rotation: 90 }]);
+    assert.deepEqual(parametersOf([...spins, set("d", { transparency: 0.5 })]), []);
+    assert.deepEqual(parametersOf([...spins, animation("d", "d")]), []);
+    assert.deepEqual(parametersOf([]), []);
+    // Those that differ in what a change keeps take an edit each; the rest, one.
+    assert.deepEqual(
+        parameterCommands(spins, (given) => amountIn(given)!.write(given, 45)),
+        [
+            { patchAnimations: { ids: ["a", "c"], patch: { parameter: { rotation: 45 } } } },
+            { patchAnimations: { ids: ["b"], patch: { parameter: { rotation: -45 } } } },
+        ],
+    );
+    assert.equal(parameterCommands(spins, () => ({ rotation: 45 })).length, 1);
 });
 
 test("a shape selected picks none of its animations", () => {

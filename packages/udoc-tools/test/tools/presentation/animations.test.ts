@@ -14,6 +14,7 @@ import type {
     Affine,
     Animation,
     AnimationCommand,
+    AnimationParameter,
     PaintColor,
     Path,
     Rect,
@@ -330,6 +331,8 @@ test("list_animation_presets gives PowerPoint's names, by class", async () => {
         { name: "boldFlash", playsOn: "text" },
         { name: "fillColor", playsOn: "fill", color: "accent2" },
         { name: "lineColor", playsOn: "outline", color: "accent2" },
+        { name: "changeFont", playsOn: "text", setting: { font: "Times New Roman" } },
+        { name: "spin", options: ["fullClockwise", "halfClockwise"], setting: { rotation: 360 } },
     ]);
 });
 
@@ -520,6 +523,24 @@ test("what can't be is refused before anything runs, saying what can", async () 
         "no_color",
         /^Animations `own`, `b` have no one color/u,
     );
+    await refused(
+        make("fade", { setting: { rotation: 90 } }),
+        "no_setting",
+        /^`fade` has no `rotation` to set: it has no `setting`\./u,
+    );
+    await refused(
+        call("create_animations", { shapes: ["p"], ...preset("emphasis", "spin"), setting: { fontSize: 90 } }),
+        "no_setting",
+        /^`spin` has no `fontSize` to set: its `setting` is `rotation`\./u,
+    );
+    await refused(
+        call("patch_animations", { animations: ["b"], setting: { font: "Georgia" } }),
+        "no_setting",
+        /^Animation `b` has no `font`/u,
+    );
+    for (const setting of [{}, { rotation: 90, fontSize: 90 }, { transparency: 101 }, { font: " " }, { fontSize: 0 }]) {
+        await assert.rejects(call("patch_animations", { animations: ["b"], setting }), JSON.stringify(setting));
+    }
     await assert.rejects(call("patch_animations", { animations: ["b"], color: "red" }), /`#RRGGBB` or a theme's/u);
     await assert.rejects(call("patch_animations", { animations: ["b"] }), /Give at least one property to set/u);
     assert.equal(commands.length, 0);
@@ -567,6 +588,43 @@ test("one that brings a color is made and changed with another, and read as the 
             { patchAnimations: { ids: ["a", "b"], patch: { color: accent5 } } },
         ],
     );
+});
+
+test("an effect is made and changed with a setting, and read as the tools take it", async () => {
+    const settings: [setting: object, parameter: AnimationParameter][] = [
+        [{ font: "Georgia" }, { font: "Georgia" }],
+        [{ fontSize: 115 }, { fontSize: 1.15 }],
+        [{ fontStyle: ["italic", "underline"] }, { fontStyle: { bold: false, italic: true, underline: true } }],
+        [{ fontStyle: [] }, { fontStyle: { bold: false, italic: false, underline: false } }],
+        [{ scale: { width: 133, height: 100 } }, { scale: { width: 1.33, height: 1 } }],
+        [{ rotation: -45.5 }, { rotation: -45.5 }],
+        [{ transparency: 7 }, { transparency: 0.07 }],
+    ];
+    for (const [setting, parameter] of settings) {
+        const slide = slideOf([animation("a", "p", { class: "emphasis", parameter })]);
+        const { session, commands } = show([slide], () => ({ animationPropertiesUpdated: { ids: ["a"] } }));
+        const { animations } = await callTool(session, "patch_animations", { slide: "s1", animations: ["a"], setting });
+        assert.deepEqual(animations[0]!.setting, setting);
+        assert.deepEqual(edit(commands[0]!).command, { patchAnimations: { ids: ["a"], patch: { parameter } } });
+    }
+    const slide = slideOf([]);
+    const { session, commands, steps } = show([slide], (command) => {
+        if (!("createAnimations" in command)) return { animationPropertiesUpdated: { ids: ["new"] } };
+        // One a file holds can be past what the tools take.
+        slide.animations!.push(animation("new", "p", { class: "emphasis", parameter: { rotation: 7200 } }));
+        return { animationsInserted: { ids: ["new"] } };
+    });
+    const made = await callTool(session, "create_animations", {
+        slide: "s1",
+        shapes: ["p"],
+        preset: { class: "emphasis", name: "spin" },
+        setting: { rotation: 45 },
+    });
+    assert.deepEqual(made.animations[0]!.setting, { rotation: 7200 });
+    assert.deepEqual(edit(commands[1]!).command, {
+        patchAnimations: { ids: ["new"], patch: { parameter: { rotation: 45 } } },
+    });
+    assert.equal(steps.length, 1);
 });
 
 test("a preset that recolors a shape is refused some of its text's paragraphs, and takes them all", async () => {

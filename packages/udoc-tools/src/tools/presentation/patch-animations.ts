@@ -20,6 +20,7 @@ import {
     slideId,
 } from "./animations.ts";
 import { CUSTOM, isCustom, noPath, pathDrawn, pathInput } from "./paths.ts";
+import { checkSetting } from "./settings.ts";
 
 /** What the tool sets of animations, each left as it is where it's absent. */
 const fields = {
@@ -30,20 +31,21 @@ const fields = {
         .describe("Another path, for those that move their shape, whose preset is then `custom`."),
 };
 
-/** When, how long, in what color and along what path animations play: the engine's `patchAnimations`. */
+/** When, how long, in what color, how much and along what path animations play: the engine's `patchAnimations`. */
 export const presentationPatchAnimations = defineTool({
     name: "patch_animations",
     description:
         "Sets when animations play, as one step to undo, as the Timing group of PowerPoint's Animations tab does: " +
         "what starts each, how long it waits, how long it takes and how often it plays; the color of those that bring " +
-        "one; and the path of those that move their shape. What isn't given stays as it was. Returns the animations.",
+        "one; how much the effect of those that say so does, such as how far one spins; and the path of those that " +
+        "move their shape. What isn't given stays as it was. Returns the animations.",
     input: z
         .strictObject({ slide: slideId, animations: animationIds, ...fields })
         .refine((given: object) => Object.keys(fields).some((key) => key in given), {
             message: `Give at least one property to set: ${Object.keys(fields).join(", ")}.`,
         }),
     output: animationsNow,
-    errors: [...ANIMATION_ERRORS, "no_color", "no_path"],
+    errors: [...ANIMATION_ERRORS, "no_color", "no_setting", "no_path"],
     readOnly: false,
     docTypes: ["presentation"],
     run: async (session, { slide, animations, path, ...given }) => {
@@ -53,6 +55,8 @@ export const presentationPatchAnimations = defineTool({
             const which = without.map(({ id }) => `\`${id}\``).join(", ");
             throw noColor(without.length === 1 ? `Animation ${which} has` : `Animations ${which} have`);
         }
+        if (given.setting)
+            for (const { id, parameter } of named) checkSetting(given.setting, parameter, `Animation \`${id}\``);
         const still = path ? named.filter((animation) => animation.class !== "path") : [];
         if (still.length > 0) throw movesNone(still);
         const going = path && pathDrawn(session, path);

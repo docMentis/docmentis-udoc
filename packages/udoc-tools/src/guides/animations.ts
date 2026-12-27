@@ -44,6 +44,8 @@ export const animations: GuideSource = {
             "- **At a click on a shape**, a question that shows its answer: animate the answer, then " +
             "set_animation_trigger with the question's shape. A click anywhere else moves the show on without it.\n" +
             "- **Turned another color**: the emphasis `fillColor`, `fontColor` or `lineColor`, with `color`.\n" +
+            "- **Larger, turned, faded, or in another font**: the emphasis `growShrink`, `spin`, `transparency`, " +
+            "`changeFont`, `changeFontSize` or `changeFontStyle`, with `setting` for how much, or which.\n" +
             "- **Along a path**: a `path` takes the shape from where it sits, most of them a quarter of the slide on, " +
             "or round and back. Its answer's `moves` says where to, and `offSlide` that it leaves the slide: give it a " +
             "`path` that stays on it, or tell the person.\n" +
@@ -58,7 +60,7 @@ export const animations: GuideSource = {
 
         "To change what's there, replace_animations has a shape play one thing and nothing else, " +
             "set_animation_preset changes what an animation plays and keeps its timing, and patch_animations changes " +
-            "its timing, its color and its path. create_animations adds to what a shape plays: on one that comes in already, a second " +
+            "its timing, its color, its setting and its path. create_animations adds to what a shape plays: on one that comes in already, a second " +
             "entrance is most likely a mistake.",
 
         "## A show that runs by itself",

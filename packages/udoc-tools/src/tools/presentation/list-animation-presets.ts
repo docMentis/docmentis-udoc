@@ -4,6 +4,7 @@ import { animationName, animationOptionName } from "../../animations.ts";
 import { colorName } from "../../paint.ts";
 import { defineTool } from "../../tool.ts";
 import { CLASSES, PARTS } from "./animations.ts";
+import { settingOutput, settingRead } from "./settings.ts";
 
 /** The animations there are, as PowerPoint's gallery and its More Effects list them. */
 export const presentationListAnimationPresets = defineTool({
@@ -37,6 +38,9 @@ export const presentationListAnimationPresets = defineTool({
                             .string()
                             .optional()
                             .describe("The color it brings unless given another. Absent for one that takes none."),
+                        setting: settingOutput
+                            .optional()
+                            .describe("What its effect is set to unless told. Absent for one with nothing to set."),
                     }),
                 ),
             }),
@@ -59,6 +63,7 @@ export const presentationListAnimationPresets = defineTool({
                             : {}),
                         ...(preset.part !== "shape" ? { playsOn: PARTS[preset.part] } : {}),
                         ...(preset.color !== undefined ? { color: preset.color } : {}),
+                        ...(preset.parameter ? { setting: settingRead(preset.parameter) } : {}),
                     })),
             })),
         };

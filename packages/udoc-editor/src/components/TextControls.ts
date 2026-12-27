@@ -4,7 +4,6 @@
 // engine's selection properties into edit mode's state — rather than its own
 // click-state; a click fires the edit, and the control's look follows when the
 // resulting selection report lands.
-import type { FontFamilySummary } from "@docmentis/udoc-wasm";
 import { createButton, createDropdownButton, createMenuItem, createSplitButton } from "@docmentis/udoc-ui/internal";
 import type {
     DropdownButton,
@@ -13,14 +12,13 @@ import type {
     TextFormatState,
     UIState,
 } from "@docmentis/udoc-ui/internal";
-import { cssFontFamily, isEngineDrawn } from "../fonts/preview.js";
-import type { FontPreviewLoader } from "../fonts/preview.js";
 import { editState } from "../state.js";
 import { listStyles, paragraphStyleName } from "../text-format.js";
 import type { ListKind, ListStyle, TextFormatProperty } from "../text-format.js";
 import type { EditTools } from "../tools.js";
 import { createComboBox } from "./ComboBox.js";
 import type { ComboBox } from "./ComboBox.js";
+import { renderFontList } from "./FontList.js";
 
 /** The point sizes the Text tab's size dropdown offers — the sizes the engine's
  *  Increase / Decrease Font Size step lands on, so a stepped size is always a
@@ -32,92 +30,12 @@ const SIZE_PRESETS: readonly number[] = [
     88, 96,
 ];
 
-// Font dropdown virtualization knobs. FONT_ROW_H must match the fixed
-// `.udoc-font-item` height in styles.ts; FONT_MENU_ROWS is how many rows
-// the menu's (height-capped) max-height shows. The number of selectable
-// fonts is unbounded — the list scrolls the whole catalog.
-const FONT_ROW_H = 30;
-const FONT_MENU_ROWS = 10;
-const FONT_OVERSCAN = 4;
-
-/** The em an engine-drawn specimen is rasterized at, in CSS px — matched to the
- *  row's own text size so a masked row and a live-text row read at the same
- *  weight beside each other. */
-export const FONT_SPECIMEN_EM = 14;
-
 /** A text-format toggle's `aria-pressed` for the tri-state selection format —
  *  `"mixed"` for a split selection, else the plain boolean string. The active
  *  tint lights for both `"on"` and `"mixed"` (the format is present); the aria
  *  value is what distinguishes them for assistive tech. */
 function textFormatAria(state: TextFormatState): string {
     return state === "on" ? "true" : state === "mixed" ? "mixed" : "false";
-}
-
-/**
- * Whether a family answers what has been typed into the font box.
- *
- * **Prefix, not substring.** Across ~2000 families a match anywhere in the name
- * buries what you meant: `ar` used to return 227 rows — Akshar, Almarai and
- * Amaranth ahead of Arimo — where it now returns 31, and `oto` matched Roboto
- * without you having typed its start. Type-ahead is for a name you already know,
- * so the match has to begin where the name does.
- *
- * Every **word** is a starting point, not just the first, because a family's
- * distinguishing word is often not the one it leads with — `sans` has to keep
- * finding Open Sans, Noto Sans and PT Sans, and `mono` Roboto Mono. That is
- * still a prefix rule: it drops the mid-word matches and keeps the ones a reader
- * would call "starts with".
- *
- * Splitting on spaces is exhaustive for this catalog — every name in it is
- * letters, digits and spaces, with no hyphens or punctuation to miss.
- */
-function matchesFontQuery(name: string, query: string): boolean {
-    const lower = name.toLowerCase();
-    return lower.startsWith(query) || lower.split(" ").some((word) => word.startsWith(query));
-}
-
-/**
- * Put a font-picker row's family into its label — as its own typeface where we
- * can, and as plain text where we can't yet.
- *
- * Three states, and the row is legible in all of them. A Google or local family
- * is **live text** with `font-family` set to it from the start, and the browser
- * swaps its face in once it arrives, with no work here. A URL family shows the
- * plain name in the UI face until its face has loaded, then turns live text the
- * same way. A family only the engine can draw shows the plain name until its
- * specimen lands, then the mask replaces it. A specimen the engine had nothing
- * to draw for stays plain text, which is exactly what the picker looked like
- * before specimens existed.
- *
- * The engine specimen is a `background: currentColor` box with the PNG as its
- * mask, so it takes the row's text color: the hovered row, the dark theme and
- * the forced-colors mode all come out right without a second raster. `width`
- * and `height` are the CSS box the engine sized it for, and `bleed` the
- * transparent margin inside it that a negative offset takes back out.
- */
-function fillFontLabel(label: HTMLElement, family: FontFamilySummary, loader: FontPreviewLoader): void {
-    const specimen = isEngineDrawn(family.sourceType) ? loader.specimen(family.name) : undefined;
-    if (specimen) {
-        const ink = document.createElement("span");
-        ink.className = "udoc-font-specimen";
-        ink.style.setProperty("--udoc-font-specimen", `url("${specimen.url}")`);
-        ink.style.width = `${specimen.width}px`;
-        ink.style.height = `${specimen.height}px`;
-        // Pull the raster back by its bleed so the specimen's pen origin lands
-        // where a live-text row's does; without it every engine row sits an
-        // eighth of an em right of its neighbours.
-        ink.style.marginLeft = `${-specimen.bleed}px`;
-        label.replaceChildren(ink);
-        return;
-    }
-    label.textContent = family.name;
-    // An engine-drawn family keeps the UI face while it waits: naming it to CSS
-    // would let a same-named OS font answer for a face the document isn't using.
-    // A URL family keeps it until its face has loaded: until then nothing in the
-    // page answers to its name, and a `font-family` naming it alone falls to the
-    // browser's default font, not the UI's.
-    const named = family.sourceType === "url" ? loader.urlFaceLoaded(family.name) : !isEngineDrawn(family.sourceType);
-    if (named) label.style.fontFamily = cssFontFamily(family.name);
 }
 
 // Reflect a value in a combobox's input. Skipped while the input is focused so
@@ -175,7 +93,6 @@ function wireComboInput(combo: ComboBox, commit: (raw: string) => void, mirror: 
  */
 export function fontFamilyControl(env: RibbonControlEnv, id: string, tools: EditTools): RibbonControl {
     const { store, label } = env;
-    const { i18n } = tools;
     const selectedFont = () => editState(store.getState()).selectionText.font;
 
     // Re-render the open font list. Set while a list is open, so a specimen
@@ -184,116 +101,15 @@ export function fontFamilyControl(env: RibbonControlEnv, id: string, tools: Edit
     let refreshFontMenu: (() => void) | null = null;
     const unlisten = tools.onSpecimens(() => refreshFontMenu?.());
 
-    // Render the font combobox's list (a listbox) — one row per family name,
-    // the current pick checked. Every listed family is pickable whether or not
-    // its bytes are here yet: the engine shapes a still-downloading family in a
-    // stand-in and re-shapes when it lands, so the row has no load state to
-    // show. The catalog can run to ~2000 families, so the list is **filtered by
-    // `query` and virtualized**: a full-height sizer the menu scrolls, with only
-    // the visible rows (plus overscan) mounted, each absolutely positioned.
-    //
-    // The list is in **two sections**: the families already loaded, then a
-    // divider, then the rest of the catalog. Both sections are filtered by the
-    // same query, so a section can empty out and the divider goes with it. The
-    // divider is a border on the first row below it rather than a row of its
-    // own — a row of its own would have to carry a height through the virtual
-    // list's index-to-offset arithmetic, and this needs nothing from it.
     const renderFontMenu = (dd: ComboBox, query: string, keepScroll = false): void => {
-        const state = editState(store.getState());
-        // A full rebuild replaces the scroll viewport, so where the list was has
-        // to be carried across by hand. `keepScroll` marks the renders that are
-        // *not* a new list — a specimen arriving mid-scroll — where jumping back
-        // to the selection would yank the rows out from under the pointer.
-        const wasAt = dd.menu.querySelector<HTMLElement>(".udoc-font-scroll")?.scrollTop ?? 0;
-        const q = query.trim().toLowerCase();
-        const matches = q
-            ? state.fontFamilies.filter((family) => matchesFontQuery(family.name, q))
-            : state.fontFamilies;
-        // A Set because this runs over the whole ~2000-family list.
-        const here = new Set(state.loadedFontFamilyNames);
-        const loaded = matches.filter((family) => here.has(family.name));
-        const rest = matches.filter((family) => !here.has(family.name));
-        // Every match — the virtual list mounts only the visible rows, so the
-        // whole (unfiltered) ~2000-family catalog scrolls just as cheaply.
-        const shown = [...loaded, ...rest];
-        // Where the second section starts, so its first row draws the divider.
-        // -1 when either section is empty: nothing to divide.
-        const dividerAt = loaded.length > 0 && rest.length > 0 ? loaded.length : -1;
-        const selected = state.selectionText.font;
-
         dd.menu.classList.add("udoc-font-menu");
-        dd.menu.innerHTML = "";
-        if (shown.length === 0) {
-            const empty = document.createElement("div");
-            empty.className = "udoc-menu__empty";
-            empty.textContent = i18n.t("ribbon.noMatchingFonts");
-            dd.menu.appendChild(empty);
-            return;
-        }
-        // The scroll viewport is a child of the panel, not the panel — the
-        // panel's rounded corners have to clip the native scrollbar. See
-        // udoc-font-scroll in styles.ts.
-        const viewport = document.createElement("div");
-        viewport.className = "udoc-font-scroll";
-        const sizer = document.createElement("div");
-        sizer.className = "udoc-font-sizer";
-        sizer.style.height = `${shown.length * FONT_ROW_H}px`;
-        viewport.appendChild(sizer);
-        dd.menu.appendChild(viewport);
-
-        // Mount only the rows in view (+ overscan); recycle on scroll.
-        const loader = tools.fontPreviews;
-        const renderWindow = (): void => {
-            const scrollTop = viewport.scrollTop;
-            const viewH = viewport.clientHeight || FONT_ROW_H * FONT_MENU_ROWS;
-            const first = Math.max(0, Math.floor(scrollTop / FONT_ROW_H) - FONT_OVERSCAN);
-            const last = Math.min(shown.length, Math.ceil((scrollTop + viewH) / FONT_ROW_H) + FONT_OVERSCAN);
-            sizer.replaceChildren();
-            for (let i = first; i < last; i++) {
-                const family = shown[i]!;
-                const name = family.name;
-                const item = document.createElement("button");
-                item.type = "button";
-                item.className =
-                    i === dividerAt
-                        ? "udoc-menu__item udoc-font-item udoc-font-item--section"
-                        : "udoc-menu__item udoc-font-item";
-                item.setAttribute("role", "option");
-                // The label is the family drawn in its own face, so the row's
-                // accessible name has to be stated rather than read off the text
-                // — for an engine specimen there is no text to read.
-                item.setAttribute("aria-label", name);
-                item.title = name;
-                item.style.top = `${i * FONT_ROW_H}px`;
-                const isSelected = name === selected;
-                item.classList.toggle("udoc-menu__item--selected", isSelected);
-                item.setAttribute("aria-selected", String(isSelected));
-                item.innerHTML = `<span class="udoc-menu__item-label"></span>`;
-                fillFontLabel(item.lastElementChild as HTMLElement, family, loader);
-                item.addEventListener("click", (e) => {
-                    e.stopPropagation();
-                    // The trigger mirrors the selection, so it updates when the
-                    // resulting report lands.
-                    void tools.text.fontFamilySelection(name);
-                    dd.controller.close();
-                });
-                sizer.appendChild(item);
-            }
-            // Ask for the window's specimens once the rows are up, so the list
-            // is on screen before any of this starts. Families already worked
-            // on are skipped inside, which is what makes calling this on every
-            // scroll step cheap.
-            loader.request(shown.slice(first, last).map((f) => ({ family: f.name, sourceType: f.sourceType })));
+        const pick = (name: string): void => {
+            // The trigger mirrors the selection, so it updates when the resulting
+            // report lands.
+            void tools.text.fontFamilySelection(name);
+            dd.controller.close();
         };
-        viewport.onscroll = renderWindow;
-        // On open (no filter), reveal the current selection; on a filter, top.
-        const selectedIndex = q ? -1 : shown.findIndex((family) => family.name === selected);
-        viewport.scrollTop = keepScroll
-            ? wasAt
-            : selectedIndex > 0
-              ? Math.max(0, selectedIndex * FONT_ROW_H - (FONT_ROW_H * FONT_MENU_ROWS) / 2)
-              : 0;
-        renderWindow();
+        renderFontList(dd.menu, tools, { selected: selectedFont(), pick }, query, keepScroll);
     };
 
     // What the open list is filtered by — deliberately *not* the input's value.

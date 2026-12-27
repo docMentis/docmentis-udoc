@@ -27,12 +27,18 @@ export const ANIMATION_DELAY_RANGE = { min: 0, max: 59_000 } as const;
 /** What an animation can start on. */
 export const ANIMATION_STARTS: readonly AnimationStart[] = ["onClick", "withPrevious", "afterPrevious"];
 
-/** How often an animation can be made to play, as PowerPoint offers it. */
+/** How many times an animation can be made to play, as PowerPoint offers it. */
+export const ANIMATION_REPEAT_COUNTS = [1, 2, 3, 4, 5, 10] as const;
+
+/** How often one can be made to play, as PowerPoint offers it. */
 export const ANIMATION_REPEATS: readonly AnimationRepeats[] = [
-    ...[1, 2, 3, 4, 5, 10].map((times) => ({ times })),
+    ...ANIMATION_REPEAT_COUNTS.map((times) => ({ times })),
     "untilNextClick",
     "untilSlideEnds",
 ];
+
+/** The least and most times one can be typed to play. */
+export const ANIMATION_REPEAT_RANGE = { min: 1, max: 1000 } as const;
 
 /** How a shape's text can play its animation, as PowerPoint's Effect Options have
  *  it. Built by its paragraphs, those of the first level start on a click. */
@@ -350,17 +356,8 @@ export function moveCommand(
     return reorderCommand(list, ids, sequence[Math.max(0, at + step)] ?? null);
 }
 
-/** The edits that give each of `animations`, all of one preset, its option
- *  `option`: one, but where a preset has two things to choose and they differ in
- *  the other, which each keeps. */
-export function optionCommands(animations: readonly Animation[], option: AnimationOption): AnimationCommand[] {
-    const sets = new Map<string, { ids: AnimationId[]; preset: AnimationPreset }>();
-    for (const { id, preset } of animations) {
-        if (!preset) continue;
-        const variant = option.pick(preset.variant);
-        const set = sets.get(variant) ?? { ids: [], preset: { class: preset.class, key: preset.key, variant } };
-        set.ids.push(id);
-        sets.set(variant, set);
-    }
-    return [...sets.values()].map((set) => ({ setAnimationPreset: set }));
+/** The edit that gives `animations`, all of one preset, its option `option`. */
+export function optionCommand(animations: readonly Animation[], { variant }: AnimationOption): AnimationCommand {
+    const { class: of, key } = animations[0]!.preset!;
+    return { setAnimationPreset: { ids: animations.map(({ id }) => id), preset: { class: of, key, variant } } };
 }

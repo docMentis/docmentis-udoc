@@ -121,6 +121,26 @@ for (const [version, mode] of [
             start: "withPrevious",
             color: "accent5",
         });
+        // And larger, by an amount of its own, then wider alone.
+        const grown = await deckTool("create_animations", {
+            slide: slide.id,
+            shapes: [slide.shapes[0].id],
+            preset: { class: "emphasis", name: "growShrink" },
+            start: "withPrevious",
+            setting: { scale: { width: 130, height: 130 } },
+        });
+        const wider = { scale: { width: 130, height: 100 } };
+        const set = await deckTool("patch_animations", {
+            slide: slide.id,
+            animations: [grown.animations?.[0]?.id],
+            setting: wider,
+        });
+        check(
+            `${version}: an effect takes a setting, and another`,
+            grown.animations?.[0]?.setting?.scale.height === 130 &&
+                JSON.stringify(set.animations?.[0]?.setting) === JSON.stringify(wider),
+            JSON.stringify([grown, set]),
+        );
         // And then its picture down and along by a path of its own.
         const way = {
             points: [
@@ -173,9 +193,11 @@ for (const [version, mode] of [
         check(
             `${version}: a slide takes a transition and animations, its points at a click each and its title in a color`,
             plays.includes(JSON.stringify({ ...push, advanceOnClick: true })) &&
+                plays.includes(JSON.stringify(wider)) &&
                 JSON.stringify(
                     JSON.parse(plays).plays.map(({ paragraphs, click, color }) => [paragraphs?.from, click, color]),
-                ) === '[[2,1,null],[1,2,null],[null,2,null],[null,2,"accent5"],[null,3,null],[null,4,null]]',
+                ) ===
+                    '[[2,1,null],[1,2,null],[null,2,null],[null,2,"accent5"],[null,2,null],[null,3,null],[null,4,null]]',
             plays,
         );
         check(

@@ -12,7 +12,7 @@
  * DOM construction + wiring only — the caller owns the panel, its placement, and
  * what an activated row does (see {@link MenuHost}).
  */
-import type { CommandContext, MenuAction, MenuItem, RibbonControlEnv } from "../commands.js";
+import type { CommandContext, MenuAction, MenuField, MenuItem, RibbonControlEnv } from "../commands.js";
 import type { Message } from "../i18n/index.js";
 import type { I18n } from "../i18n/index.js";
 import { ICON_CHEVRON_RIGHT } from "../icons.js";
@@ -43,11 +43,12 @@ export interface MenuHost {
  * per-item enablement, the Align toggle's checked state, and submenu contents
  * reflect the current selection.
  *
- * Handles five row kinds: a submenu row (a fly-out of nested items — Arrange ▸
+ * Handles six row kinds: a submenu row (a fly-out of nested items — Arrange ▸
  * Order / Align / Rotate), a panel row (a fly-out its item fills — Effect
  * Options ▸ Color), a row of segments (the View menu's Pages and Pageless), a
- * checkable toggle row, and a plain action row. A row whose
- * `shownWhen` is false is left out, as is a row of segments none of which shows.
+ * field row (a number typed — Effect Options' Custom), a checkable toggle row,
+ * and a plain action row. A row whose `shownWhen` is false is left out, as is a
+ * row of segments none of which shows.
  */
 export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<string>[], host: MenuHost): void {
     panel.innerHTML = "";
@@ -111,8 +112,22 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
 
             const { panel: fill } = item;
             // A panel stays until another row is pointed at: a color being mixed
-            // in it outlasts a pointer that strays off.
-            panel.appendChild(flyouts.add(row, sub, fill && { fill: () => fill(sub, host), stays: true }));
+            // in it outlasts a pointer that strays off, as does a number being
+            // typed in a submenu's field.
+            const stays = fill !== undefined || item.submenu!.some(({ field }) => field);
+            panel.appendChild(flyouts.add(row, sub, { stays, ...(fill && { fill: () => fill(sub, host) }) }));
+            continue;
+        }
+
+        // --- Field row: its label, then the number typed. ---
+        if (item.field) {
+            const row = fieldRow(item.field, label(item), host);
+            row.insertAdjacentHTML("afterbegin", icon(item));
+            if (divider) row.classList.add("udoc-toolbar__menu-item--divider");
+            row.classList.toggle("udoc-toolbar__menu-row--disabled", !enabled);
+            row.querySelector("input")!.disabled = !enabled;
+            row.addEventListener("mouseenter", flyouts.close);
+            panel.appendChild(row);
             continue;
         }
 
@@ -200,4 +215,62 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
     const clusters = [...panel.querySelectorAll<HTMLElement>(":scope > .udoc-toolbar__menu-row > :last-child")];
     const widest = Math.max(0, ...clusters.map((cluster) => cluster.offsetWidth));
     for (const cluster of clusters) cluster.style.minWidth = `${widest}px`;
+}
+
+/** The most decimals a field's number shows. */
+const FIELD_DECIMALS = 2;
+
+/** The row of `field`, called `text`, its number set through `host`. */
+function fieldRow(field: MenuField, text: string, host: MenuHost): HTMLElement {
+    const row = document.createElement("div");
+    row.className = "udoc-toolbar__menu-row";
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", text);
+    const label = document.createElement("span");
+    label.className = "udoc-toolbar__menu-label";
+    label.textContent = text;
+    const box = document.createElement("label");
+    box.className = "udoc-toolbar__menu-field";
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = String(field.min);
+    input.max = String(field.max);
+    input.step = "any";
+    input.setAttribute("aria-label", text);
+    box.append(input);
+    if (field.unit) {
+        const unit = document.createElement("span");
+        unit.textContent = field.unit;
+        unit.setAttribute("aria-hidden", "true");
+        box.append(unit);
+    }
+    row.append(label, box);
+
+    let held = field.value === null ? null : Number(field.value.toFixed(FIELD_DECIMALS));
+    const show = (): void => {
+        input.value = held === null ? "" : String(held);
+    };
+    show();
+    const commit = (): void => {
+        const typed = input.value.trim() === "" ? NaN : Number(input.value);
+        const value = Math.min(field.max, Math.max(field.min, Number(typed.toFixed(FIELD_DECIMALS))));
+        const same = Number.isNaN(value) || value === held;
+        if (!same) held = value;
+        show();
+        if (!same) host.action(field.set(value));
+    };
+    input.addEventListener("change", commit);
+    input.addEventListener("cancel", show);
+    input.addEventListener("focus", () => input.select());
+    row.addEventListener("keydown", (e) => {
+        // A key pressed here is its own: an arrow steps the number, not the
+        // slide. (Escape still closes the menu, which takes it before it gets
+        // here.)
+        e.stopPropagation();
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        commit();
+        host.close();
+    });
+    return row;
 }

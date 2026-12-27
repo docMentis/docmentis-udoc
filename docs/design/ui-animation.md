@@ -68,11 +68,23 @@ goes in the panel, so the tab stays one band at 1024 px.
   controls are, and all of them with nothing selected.
 - **Animations selected that differ leave a field empty**, as the font size field does.
 - **Effect Options** lists the color, where each of those picked brings one, then the
-  ways the preset comes, where they share one, then Reverse Path for a motion path, then
-  how a text plays it. Spin and Grow/Shrink have two things to choose, and a pick of one
-  keeps the other. It is greyed for an animation with none of these.
+  value the effect is set to, or the ways the preset comes, then Reverse Path for a motion
+  path, then how a text plays it. It is greyed for an animation with none of these.
+- **Six emphases are set to a value** (`animation-parameters.ts`), which the engine gives
+  as the animation's `parameter`. A font is picked in a fly-out of the font box's own list
+  (`FontList.ts`), which takes any name too. Bold, italic and underline are a switch each.
+  A size, a turn or a transparency has the steps PowerPoint names, then **Custom**, a field
+  for any other: 1% to 1000%, 1° to 3600°, 0% to 100%.
+- **A pick changes one thing of a value and keeps the rest**: which way Spin turns keeps how
+  far, and Grow/Shrink's Horizontal its size. Of several picked, each keeps its own. It is
+  worked out as it is picked, not as the menu opens, so a number just typed counts.
+- **A number is typed on a row of the menu** (`MenuItem.field`), as Repeat's Custom is.
+  Enter and leaving the field set it, brought within its range. Escape lets it go, in every
+  field of a menu: the menu says `cancel` to the field before it closes.
 - **Timing** holds what the panel's fields do, in their order: the three starts, Duration,
   Delay, Repeat and Trigger. A start picked keeps it open, as a duration often follows.
+  Repeat has PowerPoint's counts, a Custom one up to 1000, and until the next click or
+  the slide's end. The panel's field lists what is set, but none is typed there.
 - **Color** shows the one they bring under its icon, the engine's hex for it on this
   slide (`ShownAnimations.colors`), and opens the palette Fill and Line have, with the
   theme's colors, the standard ones, the recent ones Fill shares and More Colors. It is

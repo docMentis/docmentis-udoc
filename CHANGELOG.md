@@ -357,6 +357,10 @@ listed once, by package. Its major and minor version are those of the
   exit and motion path PowerPoint offers. It sets an animation's direction and other
   options, the color Fill Color and its like bring, how often it repeats, what it
   starts on, how long it takes and its delay.
+- Effect Options sets what an emphasis changes a shape to: the font, size or style of
+  Change Font, Change Font Size and Change Font Style, and any size, turn or transparency
+  for Grow/Shrink, Spin and Transparency, typed where PowerPoint's steps have none. A
+  repeat count can be typed too.
 - Its Animation menu has the animations selected play another, or, with a shape selected,
   adds one to it. Add Animation, there and in the Animation Panel, always adds one, beside
   those the shape has.
@@ -447,6 +451,9 @@ listed once, by package. Its major and minor version are those of the
   `patch_animations`, `set_animation_trigger`, `set_animation_text_build`,
   `reorder_animations` and `delete_animations` change those there are. An `animations`
   guide says how to pace a slide with them.
+- `create_animations` and `patch_animations` take a `setting`: the font, size or style an
+  emphasis changes text to, how large a shape becomes, how far it turns or how much shows
+  through. `read_animations` gives it back the same way.
 - `create_animations`, `replace_animations` and `patch_animations` take a motion path of
   the agent's own: the points it goes through, in lines or a curve, closed or not, from
   where the shape stands, to it, or on from where another path left it. `read_animations`

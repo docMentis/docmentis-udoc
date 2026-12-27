@@ -24,6 +24,7 @@ import {
     slideId,
 } from "./animations.ts";
 import { pathGiven, pathWith } from "./paths.ts";
+import { checkSetting } from "./settings.ts";
 
 /** An animation on each of a slide's shapes: the engine's `createAnimations`, timed and built in the same step. */
 export const presentationCreateAnimations = defineTool({
@@ -53,7 +54,7 @@ export const presentationCreateAnimations = defineTool({
             .describe("The id of the animation they're to follow, in its sequence. Absent for the slide's last."),
     }),
     output: animationsNow,
-    errors: [...ANIMATION_ERRORS, "no_shape", "no_preset", "no_part", "no_color", "no_path"],
+    errors: [...ANIMATION_ERRORS, "no_shape", "no_preset", "no_part", "no_color", "no_setting", "no_path"],
     readOnly: false,
     docTypes: ["presentation"],
     run: async (
@@ -64,6 +65,7 @@ export const presentationCreateAnimations = defineTool({
         if (after !== undefined) animationsNamed(list, [after]);
         const { preset, info } = presetNamed(session, given);
         if (played.color !== undefined && !info.color) throw noColor(`\`${given.name}\` has`);
+        if (played.setting) checkSetting(played.setting, info.parameter, `\`${given.name}\``);
         const path = pathWith(session, preset, way);
         const ids = shapesPlay(session, slide, shapes, info);
         return inOneStep(session, () => {

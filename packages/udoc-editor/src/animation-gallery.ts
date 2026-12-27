@@ -146,11 +146,8 @@ export function galleryPresetOf(preset: { class: string; key: string }): Gallery
 /** One way an animation comes. */
 export interface AnimationOption {
     readonly label: MessageKey;
-    /** The preset's variant that is it, for an animation that is now `variant`:
-     *  of a preset with two things to choose, the other left as it is. */
-    pick(variant: string | undefined): string;
-    /** Whether `variant` is it. */
-    is(variant: string | undefined): boolean;
+    /** The preset's variant that is it. */
+    readonly variant: string;
 }
 
 /** A name of an option: one of the animations' own, or one it shares with the
@@ -249,7 +246,7 @@ const EITHER: Readonly<Record<string, Variants>> = {
     ],
 };
 
-/** The options of each preset that has some and one thing to choose. */
+/** The options of each preset that comes in several ways. */
 const OPTIONS: Readonly<Record<GalleryClass, Readonly<Record<string, Variants>>>> = {
     entrance: {
         ...EITHER,
@@ -281,14 +278,7 @@ const OPTIONS: Readonly<Record<GalleryClass, Readonly<Record<string, Variants>>>
             ["inSlightly", "animationOption.zoomInSlightly"],
         ],
     },
-    emphasis: {
-        transparency: [
-            ["percent25", "animationOption.percent25"],
-            ["percent50", "animationOption.percent50"],
-            ["percent75", "animationOption.percent75"],
-            ["percent100", "animationOption.percent100"],
-        ],
-    },
+    emphasis: {},
     path: {
         line: WAYS,
         arc: WAYS,
@@ -301,66 +291,11 @@ const OPTIONS: Readonly<Record<GalleryClass, Readonly<Record<string, Variants>>>
     },
 };
 
-/** The emphases with two things to choose, a variant naming one of each: how
- *  much, then which way. The first of each is what the preset starts with. */
-const PAIRED: Readonly<Record<string, { readonly amounts: Variants; readonly ways: Variants }>> = {
-    growShrink: {
-        amounts: [
-            ["tiny", "animationOption.tiny"],
-            ["smaller", "animationOption.smaller"],
-            ["larger", "animationOption.larger"],
-            ["huge", "animationOption.huge"],
-        ],
-        ways: [
-            ["Horizontal", "transitionOption.horizontal"],
-            ["Vertical", "transitionOption.vertical"],
-            ["", "animationOption.both"],
-        ],
-    },
-    spin: {
-        amounts: [
-            ["quarter", "animationOption.quarterSpin"],
-            ["half", "animationOption.halfSpin"],
-            ["full", "animationOption.fullSpin"],
-            ["twice", "animationOption.twoSpins"],
-        ],
-        ways: [
-            ["Clockwise", "transitionOption.clockwise"],
-            ["Counterclockwise", "transitionOption.counterclockwise"],
-        ],
-    },
-};
-const PAIRED_FIRST: Readonly<Record<string, readonly [amount: string, way: string]>> = {
-    growShrink: ["larger", ""],
-    spin: ["full", "Clockwise"],
-};
-
-/** The options of `preset`, in groups of which one each is picked: none for an
- *  animation that comes one way. */
-export function optionsOf(preset: Pick<AnimationPreset, "class" | "key">): readonly (readonly AnimationOption[])[] {
-    const paired = preset.class === "emphasis" ? PAIRED[preset.key] : undefined;
-    if (paired) {
-        const first = PAIRED_FIRST[preset.key]!;
-        const parts = (variant: string | undefined): readonly [string, string] | null => {
-            const amount = paired.amounts.find(([name]) => variant?.startsWith(name))?.[0];
-            return variant === undefined || amount === undefined ? null : [amount, variant.slice(amount.length)];
-        };
-        return [
-            paired.ways.map(([way, label]) => ({
-                label,
-                pick: (variant) => (parts(variant) ?? first)[0] + way,
-                is: (variant) => parts(variant)?.[1] === way,
-            })),
-            paired.amounts.map(([amount, label]) => ({
-                label,
-                pick: (variant) => amount + (parts(variant) ?? first)[1],
-                is: (variant) => parts(variant)?.[0] === amount,
-            })),
-        ];
-    }
-    const options = OPTIONS[preset.class as GalleryClass]?.[preset.key];
-    if (!options) return [];
-    return [options.map(([name, label]) => ({ label, pick: () => name, is: (variant) => variant === name }))];
+/** The options of `preset`, of which one is picked: none for an animation that comes
+ *  one way, or whose ways are values its effect is set to (`amountIn`). */
+export function optionsOf(preset: Pick<AnimationPreset, "class" | "key">): readonly AnimationOption[] {
+    const options = OPTIONS[preset.class as GalleryClass]?.[preset.key] ?? [];
+    return options.map(([variant, label]) => ({ label, variant }));
 }
 
 /** What `animation` is called: Custom, for one PowerPoint's gallery hasn't. */

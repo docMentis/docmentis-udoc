@@ -983,6 +983,7 @@ export const zhTW: EditMessages = {
     "animationOptions.allAtOnce": "一次全部",
     "animationOptions.byParagraph": "依段落",
     "animationOptions.color": "色彩",
+    "animationOptions.custom": "自訂",
     "animationOptions.reversePath": "反轉路徑",
     "animationTiming.start": "開始",
     "animationTiming.duration": "持續時間",

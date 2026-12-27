@@ -21,6 +21,7 @@ import { ToolError } from "../../error.ts";
 import { COLORS, color, colorName, paint } from "../../paint.ts";
 import { type PathGiven, isCustom, pathInput, pathRead } from "./paths.ts";
 import { laidOut } from "./place.ts";
+import { type SettingGiven, parameterOf, settingInput, settingOutput, settingRead } from "./settings.ts";
 import { shapeOn, slideSizeOf } from "./shapes.ts";
 import { numbered, slideNamed } from "./slides.ts";
 import { DURATION, folded, milliseconds, seconds } from "./timing.ts";
@@ -76,6 +77,9 @@ export const properties = {
         .describe(
             `The color it turns its shape, for one that brings a color, such as the emphasis \`fillColor\`: ${COLORS}`,
         ),
+    setting: settingInput
+        .optional()
+        .describe("How much its effect does, for an emphasis that lets it be set: the one of these that is its own."),
 };
 
 /** How a shape's text plays an animation. */
@@ -117,6 +121,7 @@ export interface AnimationRead {
     duration?: number;
     repeats?: z.output<typeof repeats>;
     color?: string;
+    setting?: SettingGiven;
     moves?: { x: number; y: number; offSlide?: "end" | "onTheWay" };
     path?: PathGiven;
     textBuild?: (typeof TEXT_BUILDS)[number];
@@ -175,6 +180,9 @@ export const animationRead = z.object({
         .string()
         .optional()
         .describe("The color it brings, as patch_animations takes one. Absent for one that brings none, or several."),
+    setting: settingOutput
+        .optional()
+        .describe("What its effect is set to, as patch_animations takes it. Absent for one with nothing to set."),
     moves: z
         .object({
             x: z.number().describe("How far to the right, in points; less than 0 for the left."),
@@ -226,6 +234,7 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             duration,
             repeats: plays,
             color: brings,
+            parameter,
             motion,
             textBuild,
         } = animation;
@@ -252,6 +261,7 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             ...(duration !== undefined && duration >= INSTANT ? { duration: seconds(duration) } : {}),
             ...repeatsRead(plays),
             ...(named !== undefined ? { color: named } : {}),
+            ...(parameter ? { setting: settingRead(parameter) } : {}),
             ...(motion && target ? { moves: movesRead(session, slide, target.shape, motion) } : {}),
             ...(motion?.path && (!preset || isCustom(preset)) ? pathRead(session, motion.path) : {}),
             ...(textBuild !== undefined ? buildRead(textBuild) : {}),
@@ -317,14 +327,16 @@ export function patchOf(given: {
     duration?: number | undefined;
     repeats?: z.output<typeof repeats> | undefined;
     color?: string | undefined;
+    setting?: SettingGiven | undefined;
 }): AnimationPatch {
-    const { start, delay, duration, repeats: plays, color: brings } = given;
+    const { start, delay, duration, repeats: plays, color: brings, setting } = given;
     return {
         ...(start !== undefined ? { start } : {}),
         ...(delay !== undefined ? { delay: milliseconds(delay) } : {}),
         ...(duration !== undefined ? { duration: milliseconds(duration) } : {}),
         ...(plays !== undefined ? { repeats: typeof plays === "number" ? { times: plays } : plays } : {}),
         ...(brings !== undefined ? { color: paint(brings) } : {}),
+        ...(setting !== undefined ? { parameter: parameterOf(setting) } : {}),
     };
 }
 

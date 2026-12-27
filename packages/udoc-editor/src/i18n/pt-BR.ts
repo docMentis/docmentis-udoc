@@ -984,6 +984,7 @@ export const ptBR: EditMessages = {
     "animationOptions.allAtOnce": "Tudo de uma Vez",
     "animationOptions.byParagraph": "Por Parágrafo",
     "animationOptions.color": "Cor",
+    "animationOptions.custom": "Personalizado",
     "animationOptions.reversePath": "Inverter Caminho",
     "animationTiming.start": "Início",
     "animationTiming.duration": "Duração",

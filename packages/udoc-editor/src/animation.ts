@@ -10,6 +10,7 @@ import type {
     AnimationId,
     AnimationPatch,
     AnimationPreset,
+    AnimationRepeats,
     AnimationTextBuild,
     Path,
 } from "@docmentis/udoc-wasm";
@@ -31,6 +32,7 @@ import type {
     CommandContext,
     CommandDef,
     ExtensionPanel,
+    MenuAction,
     MenuItem,
     Message,
     RibbonControl,
@@ -41,13 +43,14 @@ import {
     agreedTextBuild,
     ANIMATION_DELAY,
     ANIMATION_DURATION,
-    ANIMATION_REPEATS,
+    ANIMATION_REPEAT_COUNTS,
+    ANIMATION_REPEAT_RANGE,
     ANIMATION_STARTS,
     ANIMATION_TEXT_BUILDS,
     changedPreset,
     drawnFor,
     moveCommand,
-    optionCommands,
+    optionCommand,
     pickCommand,
     pickedAnimations,
     picksParagraphs,
@@ -61,7 +64,10 @@ import type { AnimationTime, GalleryMenu } from "./animation-edits.js";
 import { ANIMATION_GALLERY, CUSTOM_PATH, galleryPresetOf, optionsOf } from "./animation-gallery.js";
 import type { GalleryPreset, GallerySection } from "./animation-gallery.js";
 import { repeatLabel, triggerLabel } from "./animation-labels.js";
+import { amountIn, FONT_STYLES, parameterCommands, parametersOf } from "./animation-parameters.js";
+import type { ParameterChange, ParameterOption } from "./animation-parameters.js";
 import { ANIMATION_CLASS_ICONS, createAnimationPanel } from "./components/AnimationPanel.js";
+import { buildFontPanel } from "./components/FontList.js";
 import { secondsRow } from "./components/menu-rows.js";
 import type { SecondsRow } from "./components/menu-rows.js";
 import type { EditHost } from "./edit-client.js";
@@ -73,10 +79,14 @@ import {
     ICON_ANIMATION_PANEL,
     ICON_ANIMATION_REPEAT,
     ICON_ANIMATION_TRIGGER,
+    ICON_BOLD,
     ICON_DURATION,
     ICON_EFFECT_OPTIONS,
+    ICON_FONTS,
+    ICON_ITALIC,
     ICON_TAB_ANIMATION,
     ICON_TIMING,
+    ICON_UNDERLINE,
 } from "./icons.js";
 import { editAction, runEditMenuAction } from "./menu-action.js";
 import type { EditMenuAction } from "./menu-action.js";
@@ -85,7 +95,7 @@ import type { DrawnKind } from "./path-drawing.js";
 import { selectAnimations } from "./slide-animations.js";
 import type { SlideAnimations } from "./slide-animations.js";
 import { whenSlides } from "./slide-commands.js";
-import { editState, editStateOf } from "./state.js";
+import { editState, editStateOf, updateEditState } from "./state.js";
 import type { EditState } from "./state.js";
 import type { EditTools } from "./tools.js";
 import type { ShownAnimations } from "./worker/protocol.js";
@@ -189,6 +199,24 @@ export async function pickAnimationOption(host: EditHost, commands: readonly Ani
             return "patchAnimations" in command ? command.patchAnimations.ids : [];
         }),
     );
+}
+
+/** Change the value the effect of each animation picked is set to, and play them
+ *  once. */
+export async function changeAnimationParameter(host: EditHost, change: ParameterChange): Promise<void> {
+    const state = editState(host.store.getState());
+    const { slideAnimations: shown } = state;
+    if (!shown) return;
+    const animations = picks(state);
+    const list = shown.list.map((animation) =>
+        animation.parameter && animations.includes(animation)
+            ? { ...animation, parameter: change(animation.parameter) }
+            : animation,
+    );
+    // Shown at once, for the next change to go by: the press on a row that ends the
+    // typing of a number is one more.
+    updateEditState(host.store, { slideAnimations: { ...shown, list } });
+    await pickAnimationOption(host, parameterCommands(animations, change));
 }
 
 /** Have what a pick of `menu` acts on go along `path`, one drawn for it. */
@@ -346,18 +374,25 @@ const ANIMATION_MENU: readonly MenuItem<MessageKey>[] = [
 const ADD_ANIMATION_MENU: readonly MenuItem<MessageKey>[] = galleryMenu("addAnimation");
 
 /** The Effect Options menu, for the animations picked in `state`: the color they
- *  bring, where each brings one, the ways their preset comes, where they share one
- *  and it has some, their motion paths the other way, where each has one, and how a
- *  text plays them, where one does. */
-function animationOptionsMenu(state: EditState): MenuItem<MessageKey>[] {
+ *  bring, where each brings one, the value their effect is set to, where they share
+ *  one, the ways their preset comes, where they share one and it has some, their
+ *  motion paths the other way, where each has one, and how a text plays them, where
+ *  one does. */
+function animationOptionsMenu(state: EditState, tools: () => EditTools): MenuItem<MessageKey>[] {
     const animations = picks(state);
     const shared = agreed(animations, ({ preset }) => (preset ? { class: preset.class, key: preset.key } : null));
-    const groups = shared ? optionsOf(shared) : [];
     const build = agreedTextBuild(animations);
     const builds = animations.some(({ textBuild }) => textBuild !== undefined) ? TEXT_BUILDS : [];
-    const colors = colorRows(state, animations);
     const reversed = reverseCommands(animations);
-    const paths: MenuItem<MessageKey>[] =
+    const sections: MenuItem<MessageKey>[][] = [
+        colorRows(state, animations),
+        ...parameterRows(animations, tools),
+        (shared ? optionsOf(shared) : []).map((option) => ({
+            action: editAction({ kind: "pickAnimationOption", commands: [optionCommand(animations, option)] }),
+            label: option.label,
+            enabledWhen: whenPicked,
+            activeWhen: () => animations.every(({ preset }) => preset?.variant === option.variant),
+        })),
         reversed.length === 0
             ? []
             : [
@@ -365,35 +400,85 @@ function animationOptionsMenu(state: EditState): MenuItem<MessageKey>[] {
                       action: editAction({ kind: "pickAnimationOption", commands: reversed }),
                       label: "animationOptions.reversePath",
                       enabledWhen: whenPicked,
-                      separatorBefore: groups.length > 0,
                   },
-              ];
-    return [
-        ...colors,
-        ...groups.flatMap((options, group) =>
-            options.map((option, index) => ({
-                action: editAction({ kind: "pickAnimationOption", commands: optionCommands(animations, option) }),
-                label: option.label,
-                enabledWhen: whenPicked,
-                activeWhen: () => animations.every(({ preset }) => option.is(preset?.variant)),
-                separatorBefore: colors.length + group > 0 && index === 0,
-            })),
-        ),
-        ...paths,
-        ...builds.map((kind, index) => ({
+              ],
+        builds.map((kind) => ({
             action: editAction({ kind: "buildAnimationText", build: ANIMATION_TEXT_BUILDS[kind] }),
             label: `animationOptions.${kind}` as const,
             enabledWhen: whenPicked,
             activeWhen: () => build === kind,
-            separatorBefore: colors.length + groups.length + paths.length > 0 && index === 0,
         })),
     ];
+    return sections
+        .filter((rows) => rows.length > 0)
+        .flatMap((rows, section) => rows.map((row, i) => ({ ...row, separatorBefore: section > 0 && i === 0 })));
 }
 
-/** Whether the animations picked have options to choose. */
-function whenOptions(c: CommandContext): boolean {
-    return whenPicked(c) && animationOptionsMenu(editStateOf(c)).length > 0;
+/** The rows of the value `animations`, those picked, are set to, in sections: a font's
+ *  is a fly-out of them all, a font style's a switch for each part, and any other's
+ *  which way, then how much, in steps or typed. */
+function parameterRows(animations: readonly Animation[], tools: () => EditTools): MenuItem<MessageKey>[][] {
+    const values = parametersOf(animations);
+    const [first] = values;
+    if (!first) return [];
+    const set = (change: ParameterChange): MenuAction => editAction({ kind: "changeAnimationParameter", change });
+    if ("font" in first) {
+        const selected = agreed(animations, ({ parameter }) => parameter);
+        const row: MenuItem<MessageKey> = {
+            panel: (el, host) =>
+                buildFontPanel(el, tools(), {
+                    selected: selected && "font" in selected ? selected.font : "",
+                    pick(font) {
+                        host.action(set(() => ({ font })));
+                        host.close();
+                    },
+                }),
+            label: "command.fontFamily",
+            icon: ICON_FONTS,
+            enabledWhen: whenPicked,
+        };
+        return [[row]];
+    }
+    if ("fontStyle" in first) {
+        const styles = values.flatMap((value) => ("fontStyle" in value ? value.fontStyle : []));
+        const rows = FONT_STYLES.map((part): MenuItem<MessageKey> => {
+            const on = styles.every((style) => style[part]);
+            return {
+                action: set((given) =>
+                    "fontStyle" in given ? { fontStyle: { ...given.fontStyle, [part]: !on } } : given,
+                ),
+                label: `command.${part}`,
+                icon: FONT_STYLE_ICONS[part],
+                enabledWhen: whenPicked,
+                checked: () => on,
+            };
+        });
+        return [rows];
+    }
+    const amount = amountIn(first);
+    if (!amount) return [];
+    const row = (option: ParameterOption): MenuItem<MessageKey> => ({
+        action: set(option.change),
+        label: option.label,
+        enabledWhen: whenPicked,
+        activeWhen: () => values.every(option.is),
+    });
+    const read = amount.read(first);
+    const custom: MenuItem<MessageKey> = {
+        field: {
+            value: values.every((value) => amount.read(value) === read) ? read : null,
+            min: amount.min,
+            max: amount.max,
+            unit: amount.unit,
+            set: (typed) => set((given) => amount.write(given, typed)),
+        },
+        label: "animationOptions.custom",
+        enabledWhen: whenPicked,
+    };
+    return [amount.ways.map(row), [...amount.steps.map(row), custom]];
 }
+
+const FONT_STYLE_ICONS = { bold: ICON_BOLD, italic: ICON_ITALIC, underline: ICON_UNDERLINE } as const;
 
 /** The row of the color `animations`, those picked in `state`, bring, its
  *  fly-out the palette they take another from; none where one brings none. */
@@ -441,8 +526,15 @@ const START_ROWS: readonly MenuItem<MessageKey>[] = ANIMATION_STARTS.map((start)
 function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
     const { slideAnimations: shown } = state;
     const animations = picks(state);
-    const repeated = JSON.stringify(agreed(animations, ({ repeats }) => repeats));
+    const plays = agreed(animations, ({ repeats }) => repeats);
+    const repeated = JSON.stringify(plays);
     const trigger = agreed(animations, (animation) => animation.trigger ?? null);
+    const repeat = (repeats: AnimationRepeats): MenuItem<MessageKey> => ({
+        action: editAction({ kind: "patchAnimations", patch: { repeats } }),
+        label: repeatLabel(repeats),
+        enabledWhen: whenPicked,
+        activeWhen: () => repeated === JSON.stringify(repeats),
+    });
     const row = (shape: string | null, label: Message<MessageKey>, separatorBefore = false): MenuItem<MessageKey> => ({
         action: editAction({ kind: "setAnimationTrigger", trigger: shape }),
         label,
@@ -452,14 +544,20 @@ function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
     });
     return [
         {
-            submenu: ANIMATION_REPEATS.map((repeats, index) => ({
-                action: editAction({ kind: "patchAnimations", patch: { repeats } }),
-                label: repeatLabel(repeats),
-                enabledWhen: whenPicked,
-                activeWhen: () => repeated === JSON.stringify(repeats),
-                separatorBefore:
-                    index > 0 && typeof repeats === "string" && typeof ANIMATION_REPEATS[index - 1] !== "string",
-            })),
+            submenu: [
+                ...ANIMATION_REPEAT_COUNTS.map((times) => repeat({ times })),
+                {
+                    field: {
+                        value: typeof plays === "object" ? plays.times : null,
+                        ...ANIMATION_REPEAT_RANGE,
+                        set: (times) => editAction({ kind: "patchAnimations", patch: { repeats: { times } } }),
+                    },
+                    label: "animationOptions.custom",
+                    enabledWhen: whenPicked,
+                },
+                { ...repeat("untilNextClick"), separatorBefore: true },
+                repeat("untilSlideEnds"),
+            ],
             label: "animationTiming.repeat",
             icon: ICON_ANIMATION_REPEAT,
             enabledWhen: whenPicked,
@@ -480,7 +578,8 @@ function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
 }
 
 /** The menu of a row of the panel: all there is to do to the animations picked. */
-function animationMenu(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
+function animationMenu(state: EditState, tools: EditTools): MenuItem<MessageKey>[] {
+    const { i18n } = tools;
     const list = state.slideAnimations?.list ?? [];
     const ids = picks(state).map(({ id }) => id);
     const move = (step: number, label: MessageKey, icon: string): MenuItem<MessageKey> => ({
@@ -489,7 +588,7 @@ function animationMenu(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
         icon,
         enabledWhen: () => moveCommand(list, ids, step) !== null,
     });
-    const options = animationOptionsMenu(state);
+    const options = animationOptionsMenu(state, () => tools);
     return [
         {
             action: editAction({ kind: "playAnimations" }),
@@ -503,7 +602,7 @@ function animationMenu(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
             submenu: options,
             label: "command.animationOptions",
             icon: ICON_EFFECT_OPTIONS,
-            enabledWhen: whenOptions,
+            enabledWhen: () => options.length > 0,
         },
         { ...move(-1, "animationPanel.moveEarlier", ICON_SECTION_UP), separatorBefore: true },
         move(1, "animationPanel.moveLater", ICON_SECTION_DOWN),
@@ -615,8 +714,8 @@ export function animationCommands(
             label: "command.animationOptions",
             icon: ICON_EFFECT_OPTIONS,
             group: "animation",
-            run: { kind: "menu", menu: (state) => animationOptionsMenu(editState(state)) },
-            enabledWhen: whenOptions,
+            run: { kind: "menu", menu: (state) => animationOptionsMenu(editState(state), tools) },
+            enabledWhen: (c) => whenPicked(c) && animationOptionsMenu(editStateOf(c), tools).length > 0,
         },
         animationTiming: {
             id: "animationTiming",
@@ -679,7 +778,8 @@ export function animationPanel(tools: () => EditTools, animations: () => SlideAn
                     const { left, bottom } = opener.getBoundingClientRect();
                     host.openContextMenu(left, bottom, ADD_ANIMATION_MENU, opener);
                 },
-                openMenu: (x, y) => host.openContextMenu(x, y, animationMenu(editState(host.store.getState()), i18n)),
+                openMenu: (x, y) =>
+                    host.openContextMenu(x, y, animationMenu(editState(host.store.getState()), tools())),
             });
         },
     };

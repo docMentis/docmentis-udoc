@@ -382,12 +382,25 @@ export type MenuAction =
     | { kind: "command"; id: string }
     | { kind: "extension"; action: unknown };
 
+/** The number a {@link MenuItem.field} row holds. */
+export interface MenuField {
+    /** What it is, null where there is no one number to show. */
+    value: number | null;
+    /** The least and the most it can be: one typed past them is brought in. */
+    min: number;
+    max: number;
+    /** The sign written after it. Absent for a number of times. */
+    unit?: "%" | "°";
+    /** The intent of setting it to `value`. */
+    set(value: number): MenuAction;
+}
+
 /** One entry in a command's dropdown menu (see the `menu` {@link CommandRun}).
  *  An item is an *action* row (`action` set), a *submenu* row (`submenu` set —
  *  a fly-out of nested items, e.g. Arrange's Order / Align / Rotate), a *panel*
  *  row (`panel` set — a fly-out of something other than items, a color's
- *  swatches) or a row of *segments* (`segments` set); exactly one of the four is
- *  present. */
+ *  swatches), a row of *segments* (`segments` set) or a *field* row (`field`
+ *  set); exactly one of the five is present. */
 export interface MenuItem<K extends string = MessageKey> {
     /** The intent dispatched when the item is activated. Absent on a submenu row. */
     action?: MenuAction;
@@ -403,6 +416,10 @@ export interface MenuItem<K extends string = MessageKey> {
      *  and Right). Each shows its glyph, its label its tooltip, or its label
      *  where it has none. A press keeps the menu open, rebuilt to show it. */
     segments?: readonly MenuItem<K>[];
+    /** A number typed on this row, after its label: one none of the rows around
+     *  it has (Effect Options' Custom). Enter sets it and dismisses the menu, and
+     *  leaving the field sets it too; Escape lets what was typed go. */
+    field?: MenuField;
     /** Its label: a message of the shell's — udoc-ui's, or an extension's. */
     label: Message<K>;
     /** Set only where the glyph tells this row apart from its neighbours — an

@@ -45,6 +45,8 @@ export function createSecondsField(
     const revert = (): void => {
         input.value = held === null ? "" : secondsText(held);
     };
+    // A menu it is in closing on Escape.
+    input.addEventListener("cancel", revert);
     return {
         el,
         input,

@@ -983,6 +983,7 @@ export const ja: EditMessages = {
     "animationOptions.allAtOnce": "すべて同時",
     "animationOptions.byParagraph": "段落別",
     "animationOptions.color": "色",
+    "animationOptions.custom": "ユーザー設定",
     "animationOptions.reversePath": "軌跡の反転",
     "animationTiming.start": "開始",
     "animationTiming.duration": "期間",

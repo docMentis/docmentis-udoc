@@ -983,6 +983,7 @@ export const ko: EditMessages = {
     "animationOptions.allAtOnce": "한 번에",
     "animationOptions.byParagraph": "단락별로",
     "animationOptions.color": "색",
+    "animationOptions.custom": "사용자 지정",
     "animationOptions.reversePath": "경로 반대로",
     "animationTiming.start": "시작",
     "animationTiming.duration": "기간",
