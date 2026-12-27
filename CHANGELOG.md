@@ -60,6 +60,10 @@ listed once, by package. Its major and minor version are those of the
   still being laid out. They passed over the text on pages not laid out yet, or
   went by the ones that were. The Up, Down, Home and End keys do the same there,
   where they did nothing.
+- Growing or shrinking the font and indenting go from what a Word document's
+  Pageless view shows. They went from the pages as they were when the view was
+  turned to, so text set to 40 points there grew to 10.5, and passed over the
+  text on pages not laid out by then.
 - A Word document's sections number their pages as in Word, each in its own
   format (i, ii, iii or A, B, C) and from its own start, and a save keeps the
   setting. Every page showed its place in the document, and a file saved after
