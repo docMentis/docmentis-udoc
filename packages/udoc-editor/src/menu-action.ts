@@ -68,10 +68,9 @@ import { patchTransition } from "./transition.js";
  * `insertSectionBreak` a word document's Breaks menu's. `patchTransition` is the
  * Animation tab's Transition and Transition Options menus' rows: a patch of the
  * transition of the slides acted on, played once where `play` says.
- * `pickAnimation` is a row of the gallery of animations, in Animation or in the
- * Animation Panel's Add Animation, and `drawMotionPath` draws a path on the slide
- * for either;
- * `pickAnimationOption` an option of the animations acted on, the edits giving
+ * `pickAnimation` is a row of the gallery of animations, in Animation or in Add
+ * Animation, and `drawMotionPath` draws a path on the slide for either;
+ * `pickAnimationOption` an option of the animations picked, the edits giving
  * it them; `buildAnimationText` how a text plays them; `patchAnimations` their
  * start and how often they play; `setAnimationTrigger` the shape whose click plays
  * them, or null for none; `playAnimations` plays them, `moveAnimations` moves them

@@ -14,12 +14,13 @@ transition and its settings go in a menu.
 | ---------- | ---------------------------------------------------------------------------------------- |
 | Transition | **Transition**, a menu with None first; **Transition Options**, a menu                   |
 | Animation  | **Animation**, a gallery with None first; **Effect Options**, a menu; **Timing**, a menu |
-| Panel      | **Animation Panel**, a toggle; **Preview**, Present's own command                        |
+| Panel      | **Add Animation**, the gallery again; **Animation Panel**, a toggle                      |
+| Preview    | **Preview**, Present's own command                                                       |
 
 **The tab says what plays on the thing selected; the panel says when, in what order, and
-beside what.** So the order is the panel's alone, and so is a button that only adds, beside
-the list it adds to. When something plays is in both: in the panel's open fields, and in
-one Timing menu for whoever works without the panel. A setting of an animation added later
+beside what.** So the order is the panel's alone. Adding is in both, and so is when
+something plays: in the panel's open fields, and in one Timing menu for whoever works
+without the panel. A setting of an animation added later
 goes in the panel, so the tab stays one band at 1024 px.
 
 - **The galleries and the panel are named; the rest are icons**: sliders for the options, a
@@ -51,23 +52,22 @@ goes in the panel, so the tab stays one band at 1024 px.
 - **The gallery** is a fly-out for each of Entrance, Emphasis, Exit and Motion Paths: what PowerPoint's own shows, then every preset
   under its More Effects headings (`animation-gallery.ts`). A preset of a text, a fill or
   a line the shapes don't have is greyed.
-- **What is selected says what a pick of Animation does** (`pickCommand`). On a shape it is
-  one more, on a click, the shapes after the first with it, whatever the shape has. On
-  animations, in the panel or by their marks, it is what they play instead, each keeping
-  its place, its start and its text's build. PowerPoint's gallery replaces all a shape had,
-  which loses an entrance to the exit meant to follow it.
-- **What was added is then selected**, so picking again tries another in its place rather
-  than piling them up.
-- **Only None takes any away**: the animations selected, or all the shape's.
-- **What animations selected play is marked in the gallery**, for a pick to change. A
-  shape's own aren't, since a pick adds to them.
-- **Add Animation, at the head of the panel, always adds**, on the shapes of the animations
-  selected too. It is the gallery without None or marks, and both are greyed with nothing
-  selected.
-- **The other controls act on the animations picked**, in the panel or by their marks, or
-  else on those of the shapes selected (`actedAnimations`). Animations that differ leave
-  a field empty, as the font size field does.
-- **Effect Options** lists the color, where each of those acted on brings one, then the
+- **Selecting a shape selects only the shape**, none of its animations. Those are selected
+  in the panel or by their marks, and are all the other controls act on
+  (`pickedAnimations`). A shape is only what an animation is added to, so nothing done to
+  one of its animations reaches the others.
+- **Animation changes the animations selected, or adds one to the shapes selected**
+  (`pickCommand`). One changed keeps its place, its start and its text's build, and what
+  it plays is marked in the gallery. One added starts on a click, the shapes after the
+  first with it, whatever the shape has.
+- **Add Animation always adds**, on the shapes of the animations selected too. It is the
+  gallery without None or marks, here and in the panel.
+- **What was added is then selected**, so Animation tries another in its place, and Add
+  Animation goes on to the exit that follows an entrance.
+- **None takes away the animations selected.** It is greyed for a shape, as the other
+  controls are, and all of them with nothing selected.
+- **Animations selected that differ leave a field empty**, as the font size field does.
+- **Effect Options** lists the color, where each of those picked brings one, then the
   ways the preset comes, where they share one, then Reverse Path for a motion path, then
   how a text plays it. Spin and Grow/Shrink have two things to choose, and a pick of one
   keeps the other. It is greyed for an animation with none of these.
@@ -130,7 +130,7 @@ for a few that name two things alike or say something else, as French's Fall Ove
 1. The tab with Transition, Transition Options and Preview. Built.
 2. Animation, Effect Options and Timing; the panel seam, the panel and the marks. Built.
 3. By paragraph and triggers, in Effect Options, Timing and the panel. Built.
-4. Another preset for an animation there is, and Add Animation in the panel. Built.
+4. Another preset for an animation there is, and Add Animation. Built.
 5. The panel's labels, bars, buttons and fields, and Timing in one menu. Built.
 
 Motion paths, seen, changed and drawn on the slide, have their own design ([UI Motion

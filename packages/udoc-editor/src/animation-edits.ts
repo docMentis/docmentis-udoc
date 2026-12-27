@@ -1,5 +1,5 @@
 // What the Animation tab, the Animation Panel and the marks on the slide make of
-// a slide's animations: which of them they act on, what those agree on, the
+// a slide's animations: which of them are picked, what those agree on, the
 // clicks they play at, and the edits written. Apart from the controls.
 import { clickNumbers, resolvedColorDisplay, reversedPath } from "@docmentis/udoc-ui/internal";
 import type { PaintDisplay } from "@docmentis/udoc-ui/internal";
@@ -88,28 +88,20 @@ export function withPicked(shown: ShownAnimations, ids: readonly AnimationId[]):
     return { ...shown, picked: picks.map(({ id }) => id), selected: shapesOf(picks) };
 }
 
-/** The animations of `shown` picked. */
-function picksOf(shown: ShownAnimations): readonly Animation[] {
-    return shown.list.filter(({ id }) => shown.picked.includes(id));
+/** The animations picked, which are all the controls act on: a shape selected picks
+ *  none of its own. None of a slide whose animations aren't edited one by one. */
+export function pickedAnimations(shown: ShownAnimations | null): readonly Animation[] {
+    return shown?.editable ? shown.list.filter(({ id }) => shown.picked.includes(id)) : [];
 }
 
-/** The animations the controls act on: those picked, or else all those of the
- *  shapes selected. None of a slide whose animations aren't edited one by one. */
-export function actedAnimations(shown: ShownAnimations | null): readonly Animation[] {
-    if (!shown?.editable) return [];
-    const picks = picksOf(shown);
-    if (picks.length > 0) return picks;
-    return shown.list.filter(({ target }) => target && shown.selected.includes(target.shape));
-}
-
-/** The menus that are the gallery: the tab's Animation and the Animation Panel's Add
- *  Animation. */
+/** The menus that are the gallery: Animation, and Add Animation, the tab's and the
+ *  Animation Panel's. */
 export type GalleryMenu = "animation" | "addAnimation";
 
 /** The animations a pick of `menu` changes: those picked, for Animation. With none,
  *  it adds one to the shapes selected, as Add Animation always does. */
 export function changedAnimations(shown: ShownAnimations | null, menu: GalleryMenu): readonly Animation[] {
-    return shown?.editable && menu === "animation" ? picksOf(shown) : [];
+    return menu === "animation" ? pickedAnimations(shown) : [];
 }
 
 /** The preset those a pick of Animation changes all play, or undefined where it adds,
@@ -148,7 +140,7 @@ export function shownColor(shown: ShownAnimations | null, animations: readonly A
 /** Whether what is picked of `shown` is some of a text's paragraphs, which don't
  *  play what recolors their shape: all of a text built by them does. */
 export function picksParagraphs(shown: ShownAnimations): boolean {
-    const picks = picksOf(shown);
+    const picks = pickedAnimations(shown);
     const leaves = (shape: string): boolean =>
         shown.list.some(
             ({ id, target, textBuild }) =>

@@ -104,6 +104,7 @@ export type EditCommandId =
     | "animation"
     | "animationOptions"
     | "animationTiming"
+    | "addAnimation"
     | "animationPanel"
     | "insertImage"
     | "insertTable"
@@ -523,9 +524,10 @@ const PRESENTATION_SLIDE_TAB: EditTab = {
  * or those picked in the thumbnails — Transition, the gallery of effects, then
  * Transition Options, how the one picked plays and what moves the show on — then
  * how its shapes are animated — Animation, the gallery of what they can play, for
- * one more on the shapes selected or another in place of the animations picked, then
- * Effect Options and Timing, on the animations picked or the selected shapes' — then
- * the Animation Panel, which lists them, and Preview, which plays the slide shown.
+ * another in place of the animations picked or one on the shapes selected, then
+ * Effect Options and Timing, on the animations picked — then Add Animation, the
+ * gallery again, which always adds, the Animation Panel, which lists them, and
+ * Preview, which plays the slide shown.
  * The galleries and the panel are named beside their icons. The settings are icons
  * alone, each beside the gallery it goes with, and so is Preview.
  * Picked, it stays open over every selection the deck's own tabs open for; a tab
@@ -541,10 +543,11 @@ const PRESENTATION_ANIMATION_TAB: EditTab = {
         "animation",
         "animationOptions",
         "animationTiming",
+        "addAnimation",
         "animationPanel",
         "previewSlide",
     ] satisfies EditCommandId[],
-    labeled: ["transition", "animation", "animationPanel"],
+    labeled: ["transition", "animation", "addAnimation", "animationPanel"],
     opensFor: onDeck,
     staysOpen: true,
 };

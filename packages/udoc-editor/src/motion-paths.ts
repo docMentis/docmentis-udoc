@@ -19,7 +19,7 @@ import {
 } from "@docmentis/udoc-ui/internal";
 import type { PathHandle } from "@docmentis/udoc-ui/internal";
 import type { OverlayFrame, OverlayItem } from "@docmentis/udoc-ui";
-import { actedAnimations, motionPaths } from "./animation-edits.js";
+import { pickedAnimations, motionPaths } from "./animation-edits.js";
 import type { DrawnPath } from "./animation-edits.js";
 import { animationLabel } from "./animation-gallery.js";
 import { animationTarget } from "./animation-labels.js";
@@ -71,7 +71,6 @@ interface Drag extends Held {
 interface Shown {
     readonly path: Path;
     readonly place: PathPlace;
-    readonly acted: boolean;
     readonly picked: boolean;
     /** What of it is held, while it is dragged. */
     readonly held: Held | null;
@@ -161,7 +160,7 @@ export function mountMotionPaths(
         if (!shown || !view) return [];
         const paths = motionPaths(shown.list).filter(({ shape }) => shown.outlines[shape]);
         if (paths.length === 0) return [];
-        const acted = new Set(actedAnimations(shown).map(({ id }) => id));
+        const picked = new Set(pickedAnimations(shown).map(({ id }) => id));
         const names = new Map(shown.list.map((animation) => [animation.id, animation]));
         const drawing = paths.map((path): [DrawnPath, Shown] => {
             const dragged = drag?.ids[0] === path.ids[0] ? drag : null;
@@ -170,8 +169,7 @@ export function mountMotionPaths(
                 {
                     path: dragged?.path ?? path.path,
                     place: pathPlace(shown.outlines[path.shape]!, view, frame.scale),
-                    acted: path.ids.some((id) => acted.has(id)),
-                    picked: shown.editable && path.ids.some((id) => shown.picked.includes(id)),
+                    picked: path.ids.some((id) => picked.has(id)),
                     held: dragged && { grip: dragged.grip, at: dragged.at },
                     title: path.ids
                         .flatMap((id) => names.get(id) ?? [])
@@ -213,7 +211,7 @@ export function mountMotionPaths(
             drawn.get(key)!.el.remove();
             drawn.delete(key);
         }
-        const over = ({ shown }: Drawn): number => (shown.picked ? 2 : shown.acted ? 1 : 0);
+        const over = ({ shown }: Drawn): number => Number(shown.picked);
         const order = paths.map(([{ ids }]) => drawn.get(ids[0]!)!).sort((a, b) => over(a) - over(b));
         // One moved in the page lets go of the pointer that holds it.
         if (order.some(({ el }, index) => layer!.children[index] !== el)) layer!.append(...order.map(({ el }) => el));
@@ -273,7 +271,7 @@ export function mountMotionPaths(
             const { path, place, picked, held } = shown;
             // One held stays as it was taken hold of, whatever it passes on the way.
             const closes = held ? held.grip !== "end" : pathCloses(path);
-            el.classList.toggle("udoc-motion-path--selected", shown.acted);
+            el.classList.toggle("udoc-motion-path--selected", picked);
             title.textContent = shown.title;
             // Where the shape is at the end it is held by.
             const ghost = picked && !closes ? gripAt(path, "end", held) : null;

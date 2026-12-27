@@ -357,9 +357,9 @@ listed once, by package. Its major and minor version are those of the
   exit and motion path PowerPoint offers. It sets an animation's direction and other
   options, the color Fill Color and its like bring, how often it repeats, what it
   starts on, how long it takes and its delay.
-- Its Animation menu adds one to the shapes selected, beside those they have, or has the
-  animations selected play another. Only None takes any away. The Animation Panel's Add
-  Animation always adds.
+- Its Animation menu has the animations selected play another, or, with a shape selected,
+  adds one to it. Add Animation, there and in the Animation Panel, always adds one, beside
+  those the shape has.
 - A shape's text comes in as one object, all at once or by paragraph, and goes on so
   as it's edited: a new paragraph plays as the one before it does. A click on another
   shape of the slide can play an animation instead of the show's next click.
@@ -367,11 +367,12 @@ listed once, by package. Its major and minor version are those of the
   slide's own, each starting as it did, and one undo takes both away.
 - An Animation Panel, beside the slide, lists its animations in the order they play, each
   by the text of what it plays on, with a bar of when it plays after its click. It plays
-  those picked, moves them earlier or later, removes them, and has a field for each of
+  those picked, adds and removes them, moves them by a drag, and has a field for each of
   their start, duration, delay, repeat and trigger. While it or the tab is open, each
   animated shape, and each paragraph of a text built by them, shows the clicks its
   animations play at; pressing a number picks them. An animation is selected apart from
-  its shape, which is outlined, so Delete takes the animation and leaves the shape.
+  its shape: selecting a shape selects none of its animations, and Delete takes an
+  animation selected and leaves its shape, which is outlined.
 - The path a motion path takes its shape along is drawn on the slide. Its handle turns
   and stretches it, a closed one's make it larger or smaller, and Effect Options has
   Reverse Path.

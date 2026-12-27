@@ -1,9 +1,9 @@
 // The Animation tab's animation controls: Animation, the gallery of what a shape can
-// play, for one more on the shapes selected, or, with animations selected in the
-// Animation Panel or by their marks on the slide, for those to play instead; and
-// Effect Options and Timing, on the animations selected, or else on all those of the
-// shapes selected. Then the panel itself, whose Add Animation is the same gallery and
-// always adds, and its toggle.
+// play, for the animations selected in the Animation Panel or by their marks on the
+// slide to play instead, or, with none, for the shapes selected to play; Effect
+// Options and Timing, on the animations selected; and Add Animation, the same gallery,
+// which always adds. Then the panel itself, which has Add Animation too, and its
+// toggle.
 import type {
     Animation,
     AnimationCommand,
@@ -37,7 +37,6 @@ import type {
     RibbonControlEnv,
 } from "@docmentis/udoc-ui/internal";
 import {
-    actedAnimations,
     agreed,
     agreedTextBuild,
     ANIMATION_DELAY,
@@ -50,6 +49,7 @@ import {
     moveCommand,
     optionCommands,
     pickCommand,
+    pickedAnimations,
     picksParagraphs,
     reorderCommand,
     reverseCommands,
@@ -68,6 +68,7 @@ import type { EditHost } from "./edit-client.js";
 import { editedAnimations } from "./edited-animations.js";
 import type { I18n, MessageKey } from "./i18n/index.js";
 import {
+    ICON_ADD_ANIMATION,
     ICON_ANIMATION_DELAY,
     ICON_ANIMATION_PANEL,
     ICON_ANIMATION_REPEAT,
@@ -93,9 +94,9 @@ const DRAWN: readonly DrawnKind[] = ["line", "curve", "freeform"];
 
 const TEXT_BUILDS = ["asOneObject", "allAtOnce", "byParagraph"] as const;
 
-/** The animations the controls act on in `state`. */
-function acted(state: EditState): readonly Animation[] {
-    return actedAnimations(state.slideAnimations);
+/** The animations picked in `state`, which the controls act on. */
+function picks(state: EditState): readonly Animation[] {
+    return pickedAnimations(state.slideAnimations);
 }
 
 /** Run `commands` on the slide in hand, all one undo step, those they are of going
@@ -136,21 +137,21 @@ function play(host: EditHost, ids: readonly AnimationId[]): void {
     if (!globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches) preview(host, ids);
 }
 
-/** Play the animations acted on. */
+/** Play the animations picked. */
 export function playAnimations(host: EditHost): void {
     preview(
         host,
-        acted(editState(host.store.getState())).map(({ id }) => id),
+        picks(editState(host.store.getState())).map(({ id }) => id),
     );
 }
 
-/** Move the animations acted on `step` places on in their sequence, or back for one
+/** Move the animations picked `step` places on in their sequence, or back for one
  *  below 0. */
 export async function moveAnimations(host: EditHost, step: number): Promise<void> {
     const state = editState(host.store.getState());
     const command = moveCommand(
         state.slideAnimations?.list ?? [],
-        acted(state).map(({ id }) => id),
+        picks(state).map(({ id }) => id),
         step,
     );
     if (command) await edit(host, [command]);
@@ -177,7 +178,7 @@ export async function pickAnimation(
     play(host, edited);
 }
 
-/** Run `commands`, which give the animations acted on an option, and play them
+/** Run `commands`, which give the animations picked an option, and play them
  *  once. */
 export async function pickAnimationOption(host: EditHost, commands: readonly AnimationCommand[]): Promise<void> {
     await edit(host, commands);
@@ -203,48 +204,46 @@ export async function setMotionPath(host: EditHost, ids: readonly AnimationId[],
     return set.length > 0;
 }
 
-/** Have the texts the animations acted on build play as `build` says, and play
+/** Have the texts the animations picked build play as `build` says, and play
  *  them once. What was picked of them is what builds them now. */
 export async function buildAnimationText(host: EditHost, build: AnimationTextBuild): Promise<void> {
     const state = editState(host.store.getState());
-    const ids = acted(state).flatMap(({ id, textBuild }) => (textBuild === undefined ? [] : id));
+    const ids = picks(state).flatMap(({ id, textBuild }) => (textBuild === undefined ? [] : id));
     if (ids.length === 0) return;
     const built = await edit(host, [{ setAnimationTextBuild: { ids, build } }]);
     if (built.length === 0) return;
     const shown = state.slideAnimations;
-    if (shown && shown.picked.length > 0)
-        pickEdited(host, shown, [...shown.picked.filter((id) => !ids.includes(id)), ...built]);
+    if (shown) pickEdited(host, shown, [...shown.picked.filter((id) => !ids.includes(id)), ...built]);
     play(host, built);
 }
 
-/** Have a click on the shape `trigger` play the animations acted on, or, for null,
+/** Have a click on the shape `trigger` play the animations picked, or, for null,
  *  the slide show as it moves on. */
 export async function setAnimationTrigger(host: EditHost, trigger: string | null): Promise<void> {
-    const ids = acted(editState(host.store.getState())).map(({ id }) => id);
+    const ids = picks(editState(host.store.getState())).map(({ id }) => id);
     if (ids.length > 0) await edit(host, [{ setAnimationTrigger: { ids, ...(trigger !== null && { trigger }) } }]);
 }
 
-/** Write `patch` in the animations acted on. */
+/** Write `patch` in the animations picked. */
 export async function patchAnimations(host: EditHost, patch: AnimationPatch): Promise<void> {
-    const ids = acted(editState(host.store.getState())).map(({ id }) => id);
+    const ids = picks(editState(host.store.getState())).map(({ id }) => id);
     if (ids.length > 0) await edit(host, [{ patchAnimations: { ids, patch } }]);
 }
 
-/** Take away the animations acted on, or all the slide's where they aren't edited
- *  one by one. Those picked go as the slide's Delete takes them, which leaves
- *  nothing selected. */
+/** Take away the animations picked, as the slide's Delete does, which leaves nothing
+ *  selected, or all the slide's where they aren't edited one by one. */
 export async function deleteAnimations(host: EditHost): Promise<void> {
     const state = editState(host.store.getState());
-    const shown = state.slideAnimations;
-    if (shown?.editable && shown.picked.length > 0)
+    if (picks(state).length > 0)
         return host.commit(() => host.client.executeOnSelection({ family: "animation", kind: "deleteAnimations" }));
-    const gone = shown?.editable === false ? shown.list : acted(state);
-    if (gone.length > 0) await edit(host, [{ deleteAnimations: { ids: gone.map(({ id }) => id) } }]);
+    const shown = state.slideAnimations;
+    if (shown && !shown.editable && shown.list.length > 0)
+        await edit(host, [{ deleteAnimations: { ids: shown.list.map(({ id }) => id) } }]);
 }
 
-/** Whether there are animations to act on, over a deck's slides. */
-function whenActed(c: CommandContext): boolean {
-    return whenSlides(c) && acted(editStateOf(c)).length > 0;
+/** Whether animations are picked, over a deck's slides. */
+function whenPicked(c: CommandContext): boolean {
+    return whenSlides(c) && picks(editStateOf(c)).length > 0;
 }
 
 /** Whether shapes are selected that can be animated. */
@@ -261,7 +260,7 @@ function whenAnimatable(c: CommandContext): boolean {
 
 /** Whether there are animations or shapes for a pick of Animation. */
 function whenPickable(c: CommandContext): boolean {
-    return whenActed(c) || whenAnimatable(c);
+    return whenPicked(c) || whenAnimatable(c);
 }
 
 /** Whether what a pick of `menu` acts on can play `preset`. */
@@ -332,26 +331,26 @@ function galleryMenu(menu: GalleryMenu): MenuItem<MessageKey>[] {
     }));
 }
 
-/** The Animation menu: None, then the gallery, as the Transition menu has its own. */
+/** The Animation menu: None, for the animations picked, then the gallery, as the
+ *  Transition menu has its own. */
 const ANIMATION_MENU: readonly MenuItem<MessageKey>[] = [
     {
         action: editAction({ kind: "deleteAnimations" }),
         label: "animation.none",
-        enabledWhen: whenPickable,
-        activeWhen: (c) => !whenActed(c),
+        enabledWhen: whenPicked,
     },
     ...galleryMenu("animation").map((item, index) => ({ ...item, separatorBefore: index === 0 })),
 ];
 
-/** The panel's Add Animation menu. */
+/** The Add Animation menu, the tab's and the panel's. */
 const ADD_ANIMATION_MENU: readonly MenuItem<MessageKey>[] = galleryMenu("addAnimation");
 
-/** The Effect Options menu, for the animations acted on in `state`: the color they
+/** The Effect Options menu, for the animations picked in `state`: the color they
  *  bring, where each brings one, the ways their preset comes, where they share one
  *  and it has some, their motion paths the other way, where each has one, and how a
  *  text plays them, where one does. */
 function animationOptionsMenu(state: EditState): MenuItem<MessageKey>[] {
-    const animations = acted(state);
+    const animations = picks(state);
     const shared = agreed(animations, ({ preset }) => (preset ? { class: preset.class, key: preset.key } : null));
     const groups = shared ? optionsOf(shared) : [];
     const build = agreedTextBuild(animations);
@@ -365,7 +364,7 @@ function animationOptionsMenu(state: EditState): MenuItem<MessageKey>[] {
                   {
                       action: editAction({ kind: "pickAnimationOption", commands: reversed }),
                       label: "animationOptions.reversePath",
-                      enabledWhen: whenActed,
+                      enabledWhen: whenPicked,
                       separatorBefore: groups.length > 0,
                   },
               ];
@@ -375,7 +374,7 @@ function animationOptionsMenu(state: EditState): MenuItem<MessageKey>[] {
             options.map((option, index) => ({
                 action: editAction({ kind: "pickAnimationOption", commands: optionCommands(animations, option) }),
                 label: option.label,
-                enabledWhen: whenActed,
+                enabledWhen: whenPicked,
                 activeWhen: () => animations.every(({ preset }) => option.is(preset?.variant)),
                 separatorBefore: colors.length + group > 0 && index === 0,
             })),
@@ -384,19 +383,19 @@ function animationOptionsMenu(state: EditState): MenuItem<MessageKey>[] {
         ...builds.map((kind, index) => ({
             action: editAction({ kind: "buildAnimationText", build: ANIMATION_TEXT_BUILDS[kind] }),
             label: `animationOptions.${kind}` as const,
-            enabledWhen: whenActed,
+            enabledWhen: whenPicked,
             activeWhen: () => build === kind,
             separatorBefore: colors.length + groups.length + paths.length > 0 && index === 0,
         })),
     ];
 }
 
-/** Whether the animations acted on have options to choose. */
+/** Whether the animations picked have options to choose. */
 function whenOptions(c: CommandContext): boolean {
-    return whenActed(c) && animationOptionsMenu(editStateOf(c)).length > 0;
+    return whenPicked(c) && animationOptionsMenu(editStateOf(c)).length > 0;
 }
 
-/** The row of the color `animations`, those acted on in `state`, bring, its
+/** The row of the color `animations`, those picked in `state`, bring, its
  *  fly-out the palette they take another from; none where one brings none. */
 function colorRows(state: EditState, animations: readonly Animation[]): MenuItem<MessageKey>[] {
     const { slideAnimations, themePalette } = state;
@@ -424,30 +423,30 @@ function colorRows(state: EditState, animations: readonly Animation[]): MenuItem
             }),
         label: "animationOptions.color",
         icon: paintSwatch(ICON_PALETTE, display),
-        enabledWhen: whenActed,
+        enabledWhen: whenPicked,
     };
     return [row];
 }
 
-/** The rows of what an animation starts on, the one of those acted on marked. */
+/** The rows of what an animation starts on, the one of those picked marked. */
 const START_ROWS: readonly MenuItem<MessageKey>[] = ANIMATION_STARTS.map((start) => ({
     action: editAction({ kind: "patchAnimations", patch: { start } }),
     label: `animationStart.${start}`,
-    enabledWhen: whenActed,
-    activeWhen: (c) => agreed(acted(editStateOf(c)), (animation) => animation.start) === start,
+    enabledWhen: whenPicked,
+    activeWhen: (c) => agreed(picks(editStateOf(c)), (animation) => animation.start) === start,
 }));
 
-/** The rows of how often the animations acted on in `state` play, and of the shape
+/** The rows of how often the animations picked in `state` play, and of the shape
  *  whose click plays them, if one's does: each a fly-out. */
 function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
     const { slideAnimations: shown } = state;
-    const animations = acted(state);
+    const animations = picks(state);
     const repeated = JSON.stringify(agreed(animations, ({ repeats }) => repeats));
     const trigger = agreed(animations, (animation) => animation.trigger ?? null);
     const row = (shape: string | null, label: Message<MessageKey>, separatorBefore = false): MenuItem<MessageKey> => ({
         action: editAction({ kind: "setAnimationTrigger", trigger: shape }),
         label,
-        enabledWhen: whenActed,
+        enabledWhen: whenPicked,
         activeWhen: () => trigger === shape,
         separatorBefore,
     });
@@ -456,14 +455,14 @@ function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
             submenu: ANIMATION_REPEATS.map((repeats, index) => ({
                 action: editAction({ kind: "patchAnimations", patch: { repeats } }),
                 label: repeatLabel(repeats),
-                enabledWhen: whenActed,
+                enabledWhen: whenPicked,
                 activeWhen: () => repeated === JSON.stringify(repeats),
                 separatorBefore:
                     index > 0 && typeof repeats === "string" && typeof ANIMATION_REPEATS[index - 1] !== "string",
             })),
             label: "animationTiming.repeat",
             icon: ICON_ANIMATION_REPEAT,
-            enabledWhen: whenActed,
+            enabledWhen: whenPicked,
         },
         {
             submenu: [
@@ -474,7 +473,7 @@ function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
             ],
             label: "animationTiming.trigger",
             icon: ICON_ANIMATION_TRIGGER,
-            enabledWhen: whenActed,
+            enabledWhen: whenPicked,
             activeWhen: () => typeof trigger === "string",
         },
     ];
@@ -483,7 +482,7 @@ function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
 /** The menu of a row of the panel: all there is to do to the animations picked. */
 function animationMenu(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
     const list = state.slideAnimations?.list ?? [];
-    const ids = acted(state).map(({ id }) => id);
+    const ids = picks(state).map(({ id }) => id);
     const move = (step: number, label: MessageKey, icon: string): MenuItem<MessageKey> => ({
         action: editAction({ kind: "moveAnimations", step }),
         label,
@@ -496,7 +495,7 @@ function animationMenu(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
             action: editAction({ kind: "playAnimations" }),
             label: "animationPanel.play",
             icon: ICON_PREVIEW_SLIDE,
-            enabledWhen: whenActed,
+            enabledWhen: whenPicked,
         },
         ...START_ROWS.map((row, index) => ({ ...row, separatorBefore: index === 0 })),
         ...timingRows(state, i18n).map((row, index) => ({ ...row, separatorBefore: index === 0 })),
@@ -512,14 +511,14 @@ function animationMenu(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
             action: editAction({ kind: "deleteAnimations" }),
             label: "animationPanel.remove",
             icon: ICON_DELETE,
-            enabledWhen: whenActed,
+            enabledWhen: whenPicked,
             separatorBefore: true,
         },
     ];
 }
 
 /**
- * The Timing menu: what the animations acted on start on, how long they take and
+ * The Timing menu: what the animations picked start on, how long they take and
  * wait, how often they play and whose click plays them, as the panel's fields have
  * it for one who works without it. Its rows are the shared menu's, but two hold a
  * field. They stand while it is open, and follow the animations, so an edit's
@@ -563,7 +562,7 @@ function animationTimingControl(env: RibbonControlEnv, tools: EditTools): Ribbon
     };
     let listed = "";
     function show(state: EditState, opening = false): void {
-        const animations = acted(state);
+        const animations = picks(state);
         // Built again only for something they show, so a fly-out open stays so.
         const { clickable, shapes } = state.slideAnimations ?? {};
         const key = JSON.stringify([
@@ -598,7 +597,10 @@ function animationTimingControl(env: RibbonControlEnv, tools: EditTools): Ribbon
 /** The Animation tab's animation commands. */
 export function animationCommands(
     tools: () => EditTools,
-): Record<"animation" | "animationOptions" | "animationTiming" | "animationPanel", CommandDef<MessageKey>> {
+): Record<
+    "animation" | "animationOptions" | "animationTiming" | "addAnimation" | "animationPanel",
+    CommandDef<MessageKey>
+> {
     return {
         animation: {
             id: "animation",
@@ -623,7 +625,15 @@ export function animationCommands(
             group: "animation",
             // A control of its own, as the menu's rows hold no field.
             run: { kind: "control", create: (env) => animationTimingControl(env, tools()) },
-            enabledWhen: whenActed,
+            enabledWhen: whenPicked,
+        },
+        addAnimation: {
+            id: "addAnimation",
+            label: "command.addAnimation",
+            icon: ICON_ADD_ANIMATION,
+            group: "animationPanel",
+            run: { kind: "menu", menu: ADD_ANIMATION_MENU },
+            enabledWhen: whenAnimatable,
         },
         animationPanel: {
             id: "animationPanel",
@@ -661,7 +671,7 @@ export function animationPanel(tools: () => EditTools, animations: () => SlideAn
                 play() {
                     const state = host.store.getState();
                     if (state.slidePreviewing) host.store.dispatch({ type: "STOP_SLIDE_PREVIEW" });
-                    else if (acted(editState(state)).length > 0) playAnimations(host);
+                    else if (picks(editState(state)).length > 0) playAnimations(host);
                     else host.store.dispatch({ type: "PREVIEW_SLIDE" });
                 },
                 addable: (state) => whenAnimatable(commandContext(state)),

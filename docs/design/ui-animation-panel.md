@@ -19,13 +19,13 @@ says when, in what order, and beside what.
   click or the slide's end stops fades out. The times are the engine's (`begin`), so one
   that waits on another starts where that one ends; an animation the engine can't edit
   has none.
-- **Picking a row selects that animation**, and picking a shape marks the rows of all it
-  plays. Ctrl/Cmd and Shift pick several, of one shape or more.
-- **Add Animation** heads the list, and adds to the shapes selected, or to those of the
-  animations picked. The tab's Animation does the first of these too.
-- **Play, Move Earlier and Move Later** stand beside the title. Play plays those picked,
-  or the slide with none picked, and stops what plays. Dragging a row moves it too, all
-  within its sequence.
+- **Picking a row selects that animation**, and a shape selected marks no row. Ctrl/Cmd
+  and Shift pick several, of one shape or more.
+- **Play, Add Animation and Remove** stand beside the title. Play plays those picked, or
+  the slide with none picked, and stops what plays. Add Animation is the tab's own, and
+  Remove takes those picked.
+- **Dragging a row moves it**, within its sequence. Its menu and Alt with the arrows do
+  too, so the order has no buttons.
 - **Timing, under the list, sets when those picked play**, a field for each setting
   (`components/AnimationTiming.ts`), and goes while none is picked. The list scrolls above
   it.

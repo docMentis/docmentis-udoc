@@ -11,7 +11,6 @@ import { animationName, animationOptionName, clickNumbers } from "@docmentis/udo
 import type { Animation, AnimationPreset, PaintColor, Path, UDocSelection } from "@docmentis/udoc-wasm";
 
 import {
-    actedAnimations,
     agreed,
     agreedTextBuild,
     animationMarks,
@@ -23,6 +22,7 @@ import {
     moveCommand,
     optionCommands,
     pickCommand,
+    pickedAnimations,
     picksParagraphs,
     reorderCommand,
     reverseCommands,
@@ -159,13 +159,14 @@ test("an option of a preset with two things to choose keeps the other", () => {
     assert.equal(optionCommands([spin("a", "quarterClockwise"), spin("b", "fullClockwise")], half).length, 1);
 });
 
-test("the controls act on the picks, else on the selected shapes' animations", () => {
+test("a shape selected picks none of its animations", () => {
     const list = [animation("a", "1"), animation("b", "2"), animation("c", "1")];
-    assert.deepEqual(ids(actedAnimations(shown(list))), []);
-    assert.deepEqual(ids(actedAnimations(shown(list, { selected: ["1"] }))), ["a", "c"]);
-    assert.deepEqual(ids(actedAnimations(shown(list, { selected: ["1"], picked: ["c"] }))), ["c"]);
-    assert.deepEqual(actedAnimations(shown(list, { selected: ["1"], picked: ["a"], editable: false })), []);
-    assert.deepEqual(actedAnimations(null), []);
+    assert.deepEqual(ids(pickedAnimations(shown(list))), []);
+    assert.deepEqual(ids(pickedAnimations(shown(list, { selected: ["1"] }))), []);
+    assert.deepEqual(ids(pickedAnimations(shown(list, { selected: ["1"], picked: ["c"] }))), ["c"]);
+    assert.deepEqual(ids(pickedAnimations(withPicked(shown(list), ["c", "b"]))), ["b", "c"]);
+    assert.deepEqual(pickedAnimations(shown(list, { selected: ["1"], picked: ["a"], editable: false })), []);
+    assert.deepEqual(pickedAnimations(null), []);
 });
 
 test("picks bring the shapes they play on, for another to be added to", () => {
@@ -219,7 +220,7 @@ test("Animation marks what the animations picked play, where that is one", () =>
     assert.equal(changedPreset(null), undefined);
 });
 
-test("the color the animations acted on bring, where each brings one", () => {
+test("the color the animations picked bring, where each brings one", () => {
     const accent = { base: { scheme: "accent2" }, transforms: [{ tint: 0.4 }] } as const satisfies PaintColor;
     const red: PaintColor = { base: { sRgb: { r: 255, g: 0, b: 0 } }, transforms: [] };
     const list = [

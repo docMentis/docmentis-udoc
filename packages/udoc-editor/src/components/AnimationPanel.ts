@@ -3,33 +3,32 @@
 // that starts it, what class of animation it is, by icon and color, what it plays
 // on, by its text, and what it is called, over a bar of when it plays after its
 // click; those a shape's click plays stand under a heading naming it. Picking rows
-// selects those animations, the rows of the ones the Animation tab acts on are
-// marked, dragging one moves it in the order, and its menu holds all that is done
-// to one. The list holds the keyboard for all its rows, as a list box does: the
-// arrows pick, with Alt they move, and Delete removes. The buttons beside the
-// panel's title play those picked and move them, Add Animation over the list adds
-// to the shapes selected, and the fields under it set when those picked play.
+// selects those animations, and no other way are any marked: a shape selected marks
+// none of its own. Dragging one moves it in the order, and its menu holds all that
+// is done to one. The list holds the keyboard for all its rows, as a list box does:
+// the arrows pick, with Alt they move, and Delete removes. The buttons beside the
+// panel's title play those picked, add one to the shapes selected and delete those
+// picked, and the fields under the list set when those picked play.
 import type { Animation, AnimationId, AnimationPatch } from "@docmentis/udoc-wasm";
 import {
     clickNumbers,
     createButton,
     DRAG_THRESHOLD,
+    ICON_ADD,
+    ICON_DELETE,
     ICON_MORE,
     ICON_PREVIEW_SLIDE,
-    ICON_SECTION_DOWN,
-    ICON_SECTION_UP,
     ICON_STOP_SLIDE_PREVIEW,
     nameButton,
 } from "@docmentis/udoc-ui/internal";
 import type { ExtensionPanelView, UIState } from "@docmentis/udoc-ui/internal";
-import { actedAnimations, animationSpans, moveCommand, sequenceOf, takesTime } from "../animation-edits.js";
+import { animationSpans, pickedAnimations, sequenceOf, takesTime } from "../animation-edits.js";
 import type { AnimationSpan } from "../animation-edits.js";
 import { animationLabel } from "../animation-gallery.js";
 import type { GalleryClass } from "../animation-gallery.js";
 import { animationPlace, animationTarget, repeatLabel, secondsLabel, triggerLabel } from "../animation-labels.js";
 import type { I18n } from "../i18n/index.js";
 import {
-    ICON_ADD_ANIMATION,
     ICON_ANIMATION_EMPHASIS,
     ICON_ANIMATION_ENTRANCE,
     ICON_ANIMATION_EXIT,
@@ -95,22 +94,6 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
     });
     removeAll.addEventListener("click", () => callbacks.remove());
     notice.append(noticeText, removeAll);
-    const add = document.createElement("div");
-    add.className = "udoc-animation-panel__add";
-    const addButton = createButton({
-        icon: ICON_ADD_ANIMATION,
-        text: i18n.t("command.addAnimation"),
-        label: i18n.t("command.addAnimation"),
-        caret: true,
-    });
-    addButton.setAttribute("aria-haspopup", "menu");
-    addButton.setAttribute("aria-expanded", "false");
-    addButton.addEventListener("click", (e) => {
-        // The menu closes on a press elsewhere, as this would be.
-        e.stopPropagation();
-        callbacks.openAddMenu(addButton);
-    });
-    add.append(addButton);
     const empty = document.createElement("div");
     empty.className = "udoc-panel-placeholder";
     empty.textContent = i18n.t("animationPanel.none");
@@ -126,11 +109,17 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
     actions.className = "udoc-animation-panel__actions";
     const playButton = createButton({ icon: ICON_PREVIEW_SLIDE, label: i18n.t("animationPanel.playAll") });
     playButton.addEventListener("click", () => callbacks.play());
-    const earlier = createButton({ icon: ICON_SECTION_UP, label: i18n.t("animationPanel.moveEarlier") });
-    earlier.addEventListener("click", () => callbacks.move(-1));
-    const later = createButton({ icon: ICON_SECTION_DOWN, label: i18n.t("animationPanel.moveLater") });
-    later.addEventListener("click", () => callbacks.move(1));
-    actions.append(playButton, earlier, later);
+    const addButton = createButton({ icon: ICON_ADD, label: i18n.t("command.addAnimation") });
+    addButton.setAttribute("aria-haspopup", "menu");
+    addButton.setAttribute("aria-expanded", "false");
+    addButton.addEventListener("click", (e) => {
+        // The menu closes on a press elsewhere, as this would be.
+        e.stopPropagation();
+        callbacks.openAddMenu(addButton);
+    });
+    const removeButton = createButton({ icon: ICON_DELETE, label: i18n.t("animationPanel.remove") });
+    removeButton.addEventListener("click", () => callbacks.remove());
+    actions.append(playButton, addButton, removeButton);
 
     let shown: ShownAnimations | null = null;
     /** What the rows say, for a pick alone to leave them as they stand. */
@@ -283,7 +272,7 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
     function renderRows(): void {
         rows = new Map();
         if (!shown || shown.list.length === 0) {
-            el.replaceChildren(...(shown ? [add, empty] : []));
+            el.replaceChildren(...(shown ? [empty] : []));
             return;
         }
         const of = shown;
@@ -326,18 +315,17 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
         // Left where they are where they stand already, so the list keeps the
         // keyboard through an edit.
         if (list.parentElement !== el || (notice.parentElement === el) === editable) {
-            el.replaceChildren(editable ? add : notice, list, timing.el);
+            el.replaceChildren(...(editable ? [] : [notice]), list, timing.el);
         }
         if (cursor !== null && !rows.has(cursor)) cursor = null;
     }
 
     function mark(): void {
         const before = marked.join();
-        const acted = actedAnimations(shown);
-        marked = acted.map(({ id }) => id);
-        timing.show(shown, acted);
-        earlier.disabled = moveCommand(shown?.list ?? [], marked, -1) === null;
-        later.disabled = moveCommand(shown?.list ?? [], marked, 1) === null;
+        const picked = pickedAnimations(shown);
+        marked = picked.map(({ id }) => id);
+        timing.show(shown, picked);
+        removeButton.disabled = marked.length === 0;
         for (const [id, item] of rows) {
             const on = marked.includes(id);
             item.classList.toggle("udoc-animation-panel__row--selected", on);
@@ -452,7 +440,7 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
         const at = cursor === null ? -1 : ids.indexOf(cursor);
         const step = { ArrowUp: -1, ArrowDown: 1, Home: -ids.length, End: ids.length }[e.key];
         if (e.key === "Delete" || e.key === "Backspace") {
-            // Of a shape selected, its animations, where the slide's takes it.
+            // Never a shape selected, as the slide's would.
             callbacks.remove();
         } else if (e.key === "Escape" && drag && dragged) {
             endDrag();

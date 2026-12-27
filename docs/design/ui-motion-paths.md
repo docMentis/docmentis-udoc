@@ -15,8 +15,8 @@ one shape, as a text's paragraphs do, are one path. Pressing a path picks its
 animations, as their mark does. Where it crosses its own shape a press is the shape's,
 but for a path that never leaves it.
 
-A path picked has handles, and an outline of the shape where the path takes it. The
-paths of a shape that is only selected are marked, and leave its own handles clear:
+A path picked has handles, and an outline of the shape where the path takes it. A shape
+selected picks none of its paths:
 
 - **An open path has one at its end.** Dragging it turns and stretches the whole path
   about its start, so one drag sets both how far and which way, for a line, an arc or a
@@ -30,7 +30,7 @@ paths of a shape that is only selected are marked, and leave its own handles cle
 - The path follows the pointer, and letting go writes it, one undo step, and plays it
   once. Escape puts it back, and so does an edit that takes the animation away.
 
-**Effect Options** has **Reverse Path**, where all of those acted on go along one: the
+**Effect Options** has **Reverse Path**, where all of those picked go along one: the
 same way, walked from its end, so the shape starts out there and comes home. A path that
 was turned marks none of its directions, and picking one gives it that one, as long as it
 first was.

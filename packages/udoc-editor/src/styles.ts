@@ -1745,12 +1745,6 @@ export const editorStyles = css`
         display: flex;
         gap: 2px;
     }
-    .udoc-ui-root .udoc-animation-panel__add {
-        flex: none;
-        display: flex;
-        padding: 4px;
-        border-bottom: 1px solid var(--udoc-color-outline-variant);
-    }
     .udoc-ui-root .udoc-animation-panel__list {
         flex: 1;
         min-height: 96px;
@@ -2034,7 +2028,7 @@ export const editorStyles = css`
 
     /* The paths a slide's shapes move along (udoc:motion-paths), under those marks
        and in the page's colors too: a line that a white one keeps clear of the
-       slide, in the selection's blue for the animations acted on. */
+       slide, in the selection's blue for the animations picked. */
     .udoc-ui-root .udoc-motion-paths {
         position: absolute;
         top: 0;

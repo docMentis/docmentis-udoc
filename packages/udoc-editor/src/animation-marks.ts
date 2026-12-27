@@ -5,7 +5,7 @@
 import type { AnimationId } from "@docmentis/udoc-wasm";
 import { subscribeSelector } from "@docmentis/udoc-ui/internal";
 import type { OverlayFrame, OverlayItem } from "@docmentis/udoc-ui";
-import { actedAnimations, animationMarks } from "./animation-edits.js";
+import { pickedAnimations, animationMarks } from "./animation-edits.js";
 import type { AnimationMark } from "./animation-edits.js";
 import { animationLabel } from "./animation-gallery.js";
 import { animationTarget } from "./animation-labels.js";
@@ -36,7 +36,7 @@ export function mountAnimationMarks(host: EditHost, i18n: I18n, animations: Slid
         const shown = editState(store.getState()).slideAnimations;
         const view = frame.views.find(({ index }) => index === shown?.index);
         if (!shown || !view) return [];
-        const acted = new Set(actedAnimations(shown).map(({ id }) => id));
+        const picked = new Set(pickedAnimations(shown).map(({ id }) => id));
         const names = new Map(shown.list.map((animation) => [animation.id, animation]));
         // Below the marks that stand as good as there already.
         const stood: { x: number; top: number; bottom: number }[] = [];
@@ -80,7 +80,7 @@ export function mountAnimationMarks(host: EditHost, i18n: I18n, animations: Slid
 
         /** The overlay's item `key`, holding `marks`, ending at `x`. */
         function item(key: string, x: number, y: number, marks: readonly AnimationMark[]): OverlayItem {
-            // Built again only for other marks, and marked as those acted on are.
+            // Built again only for other marks, and shown pressed for those picked.
             const said = JSON.stringify(marks);
             return {
                 key,
@@ -99,7 +99,7 @@ export function mountAnimationMarks(host: EditHost, i18n: I18n, animations: Slid
                     }
                     marks.forEach(({ ids }, index) => {
                         const chip = el.children[index] as HTMLElement;
-                        const on = ids.some((id) => acted.has(id));
+                        const on = ids.some((id) => picked.has(id));
                         chip.classList.toggle("udoc-animation-mark--selected", on);
                         chip.setAttribute("aria-pressed", String(on));
                         chip.title = ids

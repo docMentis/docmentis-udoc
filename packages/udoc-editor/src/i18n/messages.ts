@@ -198,14 +198,14 @@ export interface Messages extends UIMessages {
     "command.transition": string;
     /** Transition Options */
     "command.transitionOptions": string;
-    /** Animation — the button that opens the gallery of animations, for one more on
-     *  the shapes selected, or for the animations selected to play instead */
+    /** Animation — the button that opens the gallery of animations, for the animations
+     *  selected to play instead, or for one on the shapes selected */
     "command.animation": string;
-    /** Add Animation — the panel's button that opens the gallery of animations to add */
+    /** Add Animation — the button that opens the gallery of animations to add, the tab's and the panel's */
     "command.addAnimation": string;
-    /** Effect Options — the options of the animations acted on */
+    /** Effect Options — the options of the animations picked */
     "command.animationOptions": string;
-    /** Timing — when the animations acted on play: the menu, and the heading of the panel's fields */
+    /** Timing — when the animations picked play: the menu, and the heading of the panel's fields */
     "command.animationTiming": string;
     /** Animation Panel — the panel listing a slide's animations */
     "command.animationPanel": string;
@@ -1990,11 +1990,11 @@ export interface Messages extends UIMessages {
     "animationPanel.playSelected": string;
     /** Play All — the panel's button, with none picked: the whole slide */
     "animationPanel.playAll": string;
-    /** Move Earlier — an animation, in the order they play */
+    /** Move Earlier — the menu row moving an animation in the order they play */
     "animationPanel.moveEarlier": string;
-    /** Move Later — an animation, in the order they play */
+    /** Move Later — the menu row moving an animation in the order they play */
     "animationPanel.moveLater": string;
-    /** Remove — take the animations picked away */
+    /** Remove — take the animations picked away: the panel's button, and a menu row */
     "animationPanel.remove": string;
     /** Remove All — take every animation of the slide away */
     "animationPanel.removeAll": string;
