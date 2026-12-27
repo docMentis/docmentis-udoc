@@ -77,8 +77,10 @@ export interface FillTarget {
     /** The rest of the look of a target that's a line, to edit beside its fill, and
      *  whether it has ends, for arrowheads. */
     line?: { look: LineLook; hasEnds: boolean };
-    /** Give the target the fill chosen, and a line the look. */
-    apply(choice: FillChoice, look: LineLook | null): Promise<void>;
+    /** Whether it is several, whose fills differ: Apply gives them none until one is chosen. */
+    differs?: boolean;
+    /** Give the target the fill chosen, null for none chosen, and a line the look. */
+    apply(choice: FillChoice | null, look: LineLook | null): Promise<void>;
     /** Give every target of its kind the fill chosen: Apply to All, shown when given. */
     applyToAll?(choice: FillChoice): Promise<void>;
     /** Take the target's own fill away, so it shows the one it inherits: Reset Background. */
@@ -403,6 +405,8 @@ export function createFillDialog(
 
     // --- state ---
     let target: FillTarget | null = null;
+    // The fill it opened on, which a target that differs hasn't.
+    let openedOn = "";
     let kind: FillKind = "solid";
     let solid: Paint = WHITE;
     let type: GradientType = "linear";
@@ -1042,7 +1046,9 @@ export function createFillDialog(
 
     on(applyBtn, "click", () => {
         const fill = choice();
-        if (fill) act((opened) => opened.apply(fill, opened.line ? lineRows.look() : null));
+        if (!fill) return;
+        const chosen = !target?.differs || "file" in Object(fill) || JSON.stringify(fill) !== openedOn;
+        act((opened) => opened.apply(chosen ? fill : null, opened.line ? lineRows.look() : null));
     });
     on(allBtn, "click", () => {
         const fill = choice();
@@ -1059,6 +1065,7 @@ export function createFillDialog(
         allBtn.style.display = opened.applyToAll ? "" : "none";
         offer(opened);
         seed(opened);
+        openedOn = JSON.stringify(choice());
         // Shown first, as the preview draws a line at its own size.
         el.style.display = "";
         render();

@@ -169,7 +169,7 @@ export function createCellFill(host: EditHost, i18n: I18n): CellFill {
                 flat: true,
                 stretched: true,
                 apply: async (choice) => {
-                    if (typeof choice === "object" && "file" in choice) return;
+                    if (!choice || (typeof choice === "object" && "file" in choice)) return;
                     const fill = gridFillOf(choice);
                     if (!fill && choice !== "none") return;
                     const edit = { family: "worksheet", kind: "setCellFill", fill } as const;

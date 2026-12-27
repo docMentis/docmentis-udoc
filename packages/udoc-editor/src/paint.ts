@@ -41,20 +41,22 @@ import type {
     StrokeStyle,
     ThemePalette,
     ThemeSwatch,
-    UIShellHost,
     UIState,
 } from "@docmentis/udoc-ui/internal";
 import { DOCMENTIS_LINE } from "./docmentis-theme.js";
+import type { EditHost } from "./edit-client.js";
 import {
     changedDrawingEnd,
     changedDrawingLine,
     changedPortableLine,
     DRAWING_ENDINGS,
+    drawingDash,
     endingOfDrawing,
     lineDashOfDrawing,
     lineDashOfPortable,
 } from "./line-edit.js";
 import { fillOpacity, fillWithOpacity, specifiedFill } from "./opacity.js";
+import { changeShapes } from "./shape-edits.js";
 import { editState } from "./state.js";
 import type { EditTools } from "./tools.js";
 
@@ -260,7 +262,7 @@ function selectionStroke(properties: UDocSelectionProperties | null): {
 }
 
 /** The Fill / Line edits of the selection, on the shell `host` lends. */
-export function createPaintEdits(host: UIShellHost) {
+export function createPaintEdits(host: EditHost) {
     const { store, client, commit } = host;
 
     // Fill / Line — the picker's paint applied to the current selection. The
@@ -286,20 +288,25 @@ export function createPaintEdits(host: UIShellHost) {
     // A change to the line — its color, its weight or its dash — over the line the
     // selection has, carrying the rest, since the engine sets the outline as one
     // value: a new weight keeps the line's color, and an arrow keeps its head.
-    // `fallback` is for what it hasn't: a side with no line, or lines that differ.
+    // `fallback` is for what it hasn't: a side with no line.
     function strokeSelection(change: StrokeChange, fallback: StrokeSpec): Promise<void> {
         const state = store.getState();
-        const { selectionLine: current, selectionProperties: properties } = editState(state);
+        const { selectionProperties: properties } = editState(state);
         const alpha = change.opacity ?? selectionOpacity(properties, "stroke") ?? 1;
         const { weight, dash, paint, headEnd, tailEnd } = change;
         if (profileFor(state.docType).drawingShapes) {
             const fillOf = (spec: PaintSpec): PaintFill => fillWithOpacity(paintToDrawingFill(spec), alpha);
-            const line = changedDrawingLine(
-                current,
-                { weight, dash, fill: paint && fillOf(paint), headEnd, tailEnd },
-                { fill: fillOf(fallback.paint), weight: fallback.weight, dash: fallback.dash },
+            const changed: Partial<PaintLine> = {
+                ...(weight === undefined ? {} : { width: weight }),
+                ...(dash ? { dash: drawingDash(dash) } : {}),
+                ...(paint ? { fill: fillOf(paint) } : {}),
+                ...(headEnd ? { headEnd } : {}),
+                ...(tailEnd ? { tailEnd } : {}),
+            };
+            const spec = { fill: fillOf(fallback.paint), weight: fallback.weight, dash: fallback.dash };
+            return changeShapes(host, ({ line }) =>
+                line === undefined ? {} : { line: changedDrawingLine(line, changed, spec) },
             );
-            return commit(() => client.executeOnSelection({ family: "shape", kind: "setShapeLine", line }));
         }
         const style = portableStroking(properties);
         const brush = paint ? paintToBrush(paint) : (style?.brush ?? paintToBrush(fallback.paint));

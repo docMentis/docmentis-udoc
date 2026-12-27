@@ -79,27 +79,40 @@ export function effectsPicture(effects: PaintEffectList, colors: EffectColors, w
         return `mask="url(#${id})"`;
     };
 
+    // The shape's edges as they are softened: less a band as wide as the edge
+    // eats into it, then blurred. The other effects are cast from what is left.
+    let soft = "";
+    if (softEdge) {
+        const eaten = `<rect ${box} fill="#fff" stroke="#000" stroke-width="${softEdge * 1.76}" stroke-linejoin="round"/>`;
+        soft = masked("soft", `<g ${blurred("edge", softEdge * 0.38)}>${eaten}</g>`);
+    }
+
     let shape = "";
     if (outerShadow) {
         const { transform } = castOf(outerShadow, x, y, w, h);
         shape +=
             `<g ${blurred("shadow", outerShadow.blurRadius / 3)} opacity="${colorOpacity(outerShadow.color)}">` +
-            `<rect ${box} fill="${colors.shadow}" transform="${transform}"/></g>`;
+            `<g transform="${transform}"><rect ${box} fill="${colors.shadow}" ${soft}/></g></g>`;
     }
     if (glow) {
+        const eaten = (softEdge ?? 0) * 0.88;
+        const [wide, tall] = [w, h].map((side) => Math.max(0, side - 2 * eaten));
+        const around = `x="${x + eaten}" y="${y + eaten}" width="${wide}" height="${tall}"`;
+        const deviation = Math.hypot(glow.radius / 6, (softEdge ?? 0) * 0.38);
         shape +=
-            `<rect ${box} fill="${colors.glow}" stroke="${colors.glow}" stroke-width="${glow.radius}" ` +
-            `stroke-linejoin="round" ${blurred("glow", glow.radius / 6)} opacity="${colorOpacity(glow.color)}"/>`;
+            `<rect ${around} fill="${colors.glow}" stroke="${colors.glow}" stroke-width="${glow.radius}" ` +
+            `stroke-linejoin="round" ${blurred("glow", deviation)} opacity="${colorOpacity(glow.color)}"/>`;
     }
-    shape += `<rect ${box} fill="${colors.fill}"/>`;
+    let face = `<rect ${box} fill="${colors.fill}"/>`;
     if (innerShadow) {
         // All but the shape, moved away from the edges it falls inside.
         const [dx, dy] = offsetOf(innerShadow);
-        shape +=
+        face +=
             `<g clip-path="url(#face)"><path fill-rule="evenodd" fill="${colors.shadow}" ` +
             `opacity="${colorOpacity(innerShadow.color)}" ${blurred("inner", innerShadow.blurRadius / 3)} ` +
             `d="M${-width} ${-height}H${2 * width}V${2 * height}H${-width}ZM${x - dx} ${y - dy}h${w}v${h}h${-w}Z"/></g>`;
     }
+    shape += `<g ${soft}>${face}</g>`;
     let picture = shape;
     if (reflection) {
         const { transform, top, bottom } = castOf(reflection, x, y, w, h);
@@ -113,12 +126,6 @@ export function effectsPicture(effects: PaintEffectList, colors: EffectColors, w
         picture =
             `<g ${fade}><g ${blurred("reflection", reflection.blurRadius / 3)}>` +
             `<g transform="${transform}">${shape}</g></g></g>${shape}`;
-    }
-    if (softEdge) {
-        // The shape, less a band as wide as the edge eats into it, then blurred.
-        const eaten = `<rect ${box} fill="#fff" stroke="#000" stroke-width="${softEdge * 1.76}" stroke-linejoin="round"/>`;
-        const soft = masked("soft", `<g ${blurred("edge", softEdge * 0.38)}>${eaten}</g>`);
-        picture = `<g ${soft}>${picture}</g>`;
     }
     return (
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">` +

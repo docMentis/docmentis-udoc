@@ -13,6 +13,7 @@ import type { I18n } from "./i18n/index.js";
 import { changedDrawingLine } from "./line-edit.js";
 import { linesHaveEnds, mapThemeColors, THEMED } from "./paint.js";
 import type { PaintMemory } from "./paint.js";
+import { changedParts, changeShapes } from "./shape-edits.js";
 import { editState } from "./state.js";
 
 /** The Fill dialog over the selected shapes, or cells of a slide's table. */
@@ -50,8 +51,10 @@ export function createShapeFill(host: EditHost, i18n: I18n, memory: PaintMemory)
     const shownOf = async (fill: PaintFill | null, state: UIState) =>
         fill && (await host.edit.shownFill(fill, state.pageIndex));
     /** Run the edit `editOf` makes of the fill chosen, as one undo step. */
-    const give = (choice: FillChoice, editOf: (fill: PaintFill) => SelectionEdit) =>
-        host.commit(async () => host.client.executeOnSelection(editOf(await stagedFill(host, choice))));
+    const give = async (choice: FillChoice | null, editOf: (fill: PaintFill) => SelectionEdit) => {
+        if (choice)
+            await host.commit(async () => host.client.executeOnSelection(editOf(await stagedFill(host, choice))));
+    };
     const kindsIn = (state: UIState): FillKind[] => [
         "none",
         "solid",
@@ -69,6 +72,7 @@ export function createShapeFill(host: EditHost, i18n: I18n, memory: PaintMemory)
                 theme: themeIn(state),
                 shown: await shownOf(typeof fill === "object" ? fill.value : null, state),
                 kinds: kindsIn(state),
+                differs: fill === "mixed",
                 rotates: true,
                 apply: (choice) => give(choice, (fill) => ({ family: "shape", kind: "setShapeFill", fill })),
             });
@@ -89,13 +93,19 @@ export function createShapeFill(host: EditHost, i18n: I18n, memory: PaintMemory)
                 shown: await shownOf(fill, state),
                 kinds: ["none", "solid", "gradient", "pattern"],
                 rotates: true,
+                differs: line === "mixed",
                 line: { look: current, hasEnds: linesHaveEnds(state) },
-                apply: (choice, look) =>
-                    give(choice, (fill) => ({
-                        family: "shape",
-                        kind: "setShapeLine",
-                        line: { ...current, ...look, fill },
-                    })),
+                // Lines that differ keep what they have of what wasn't changed.
+                apply: async (choice, look) => {
+                    const fill = choice && (await stagedFill(host, choice));
+                    const changed = { ...changedParts(current, { ...current, ...look }), ...(fill ? { fill } : {}) };
+                    if (Object.keys(changed).length === 0) return;
+                    await changeShapes(host, (shape) =>
+                        shape.line === undefined
+                            ? {}
+                            : { line: changedDrawingLine(shape.line, changed, { fill: "none", ...memory.lastStroke }) },
+                    );
+                },
             });
         },
         async openCells() {
@@ -106,6 +116,7 @@ export function createShapeFill(host: EditHost, i18n: I18n, memory: PaintMemory)
                 theme: themeIn(state),
                 shown: await shownOf(typeof fill === "object" ? fill.value : null, state),
                 kinds: kindsIn(state),
+                differs: fill === "mixed",
                 apply: (choice) => give(choice, (fill) => tableEdit({ patchCellProperties: { properties: { fill } } })),
             });
         },

@@ -37,12 +37,12 @@ const line: PaintLine = {
 };
 
 test("a new weight keeps a line's color, dash and arrowhead", () => {
-    const changed = changedDrawingLine(line, { weight: 6 }, fallback);
+    const changed = changedDrawingLine(line, { width: 6 }, fallback);
     assert.deepEqual(changed, { ...line, width: 6 });
 });
 
 test("a new dash keeps a line's color and weight", () => {
-    const changed = changedDrawingLine(line, { dash: "dot" }, fallback);
+    const changed = changedDrawingLine(line, { dash: { preset: "dot" } }, fallback);
     assert.deepEqual(changed, { ...line, dash: { preset: "dot" } });
 });
 
@@ -52,19 +52,19 @@ test("a new color keeps a line's weight and dash", () => {
 });
 
 test("no line takes what the panel last set, and the change", () => {
-    const changed = changedDrawingLine(null, { weight: 3 }, fallback);
+    const changed = changedDrawingLine(null, { width: 3 }, fallback);
     assert.equal(changed.width, 3);
     assert.deepEqual(changed.fill, fallback.fill);
     assert.deepEqual(changed.dash, { preset: "solid" });
 });
 
 test("a line painting nothing is turned on in the panel's color", () => {
-    const changed = changedDrawingLine({ ...line, fill: "none" }, { weight: 3 }, fallback);
+    const changed = changedDrawingLine({ ...line, fill: "none" }, { width: 3 }, fallback);
     assert.deepEqual(changed.fill, fallback.fill);
 });
 
 test("a line with no paint of its own keeps taking it from its style", () => {
-    const changed = changedDrawingLine({ ...line, fill: null }, { weight: 3 }, fallback);
+    const changed = changedDrawingLine({ ...line, fill: null }, { width: 3 }, fallback);
     assert.equal(changed.fill, null);
 });
 

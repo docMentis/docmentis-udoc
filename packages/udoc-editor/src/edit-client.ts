@@ -31,6 +31,8 @@ import type {
     EquationReading,
     PreviewImage,
     ReplacedMatches,
+    SelectedShape,
+    ShapeEdit,
     ShownAnimations,
     ShownFill,
     SlideShapes,
@@ -361,6 +363,21 @@ export class EditClient {
      *  theme's resolved, `null` where it can't be. */
     shownFill(fill: PaintFill, index: number): Promise<ShownFill> {
         return this.#request({ type: "shownFill", fill, index });
+    }
+
+    /** What each of the shapes selected is drawn with, in the selection's order:
+     *  none where it picks no shape, or the document's shapes aren't drawings. */
+    selectedShapes(): Promise<SelectedShape[]> {
+        return this.#request({ type: "selectedShapes" });
+    }
+
+    /**
+     * Give each of the shapes selected its own of `edits`, all in one undo step,
+     * passing over one no longer selected. A committing edit, so it resolves
+     * with the document's new layout.
+     */
+    editShapes(edits: ShapeEdit[]): Promise<DocumentLayout> {
+        return this.#request({ type: "editShapes", edits }, { changesDocument: true });
     }
 }
 

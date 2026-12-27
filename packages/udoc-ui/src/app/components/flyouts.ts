@@ -57,15 +57,24 @@ export function createFlyouts(panel: HTMLElement): Flyouts {
         // Hover opens; moving onto the fly-out stays inside the wrap (the
         // panel is its DOM child) so it doesn't close prematurely. Click
         // toggles for touch / keyboard: a finger arriving isn't a hover, or
-        // the tap that opened it would close it.
-        const hover = (run: () => void) => (e: PointerEvent) => {
-            if (e.pointerType === "mouse") run();
+        // the tap that opened it would close it. A mouse's click, on a row it
+        // opened by pointing at it, leaves it open.
+        let hovered = false;
+        const hover = (over: boolean, run: () => void) => (e: PointerEvent) => {
+            if (e.pointerType !== "mouse") return;
+            hovered = over;
+            run();
         };
-        wrap.addEventListener("pointerenter", hover(open));
-        if (!stays) wrap.addEventListener("pointerleave", hover(closeSub));
+        wrap.addEventListener("pointerenter", hover(true, open));
+        wrap.addEventListener(
+            "pointerleave",
+            hover(false, () => stays || closeSub()),
+        );
         row.addEventListener("click", (e) => {
             e.stopPropagation();
-            if (openSub?.panel === sub) closeSub();
+            // A key's click counts no presses.
+            const byMouse = hovered && e.detail > 0;
+            if (openSub?.panel === sub && !byMouse) closeSub();
             else open();
         });
         wrap.append(row, sub);

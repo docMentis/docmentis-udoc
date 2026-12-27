@@ -533,11 +533,14 @@ export const editorStyles = css`
         width: 72px;
     }
 
+    /* Over white, as a page is, for a dark line or a shadow to show on in a dark
+   theme too. */
     .udoc-ui-root .udoc-fill-dialog__preview {
         height: 80px;
         margin-top: 12px;
         border: 1px solid var(--udoc-color-outline-variant);
         border-radius: 6px;
+        background: #fff;
         overflow: hidden;
     }
 
@@ -691,10 +694,8 @@ export const editorStyles = css`
         cursor: default;
     }
 
-    /* Over white, as a page is, for a shadow to show on in a dark theme too. */
     .udoc-ui-root .udoc-effects-dialog__preview {
         height: 128px;
-        background: #fff;
     }
 
     .udoc-ui-root .udoc-effects-dialog__panes {

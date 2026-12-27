@@ -1,12 +1,13 @@
 // Effects, on the Shape tab: the Effects dialog over the shapes selected, opening
-// on the effects they share.
+// on the effects they share. Each of them is given what was changed, and keeps
+// what it has of the rest.
 
 import type { PaintColor } from "@docmentis/udoc-wasm";
-import { drawingProperties } from "@docmentis/udoc-ui/internal";
 import { createEffectsDialog } from "./components/EffectsDialog.js";
 import type { EditHost } from "./edit-client.js";
-import { NO_EFFECTS } from "./effects-edit.js";
+import { sharedEffects } from "./effects-edit.js";
 import type { I18n } from "./i18n/index.js";
+import { changedParts, changeShapes } from "./shape-edits.js";
 import { themeIn } from "./shape-fill.js";
 import { editState } from "./state.js";
 
@@ -24,9 +25,9 @@ export function createShapeEffects(host: EditHost, i18n: I18n): ShapeEffects {
     return {
         async open() {
             const state = host.store.getState();
-            const { selectionProperties, selectionPaint } = editState(state);
-            const shown = drawingProperties(selectionProperties)?.shape.effects;
-            const effects = typeof shown === "object" ? shown.value : NO_EFFECTS;
+            const { selectionPaint } = editState(state);
+            const shapes = await host.edit.selectedShapes();
+            const effects = sharedEffects(shapes.flatMap((shape) => shape.effects ?? []));
             const hexOf = async (color: PaintColor | undefined) =>
                 color ? ((await host.edit.shownFill({ solid: color }, state.pageIndex)).colors[0] ?? null) : null;
             const [shadow, glow] = await Promise.all([
@@ -38,10 +39,13 @@ export function createShapeEffects(host: EditHost, i18n: I18n): ShapeEffects {
                 theme: themeIn(state),
                 effects,
                 colors: { fill: "hex" in fill ? fill.hex : null, shadow, glow },
-                apply: (chosen) =>
-                    host.commit(() =>
-                        host.client.executeOnSelection({ family: "shape", kind: "setShapeEffects", effects: chosen }),
-                    ),
+                apply: async (chosen) => {
+                    const changed = changedParts(effects, chosen);
+                    if (Object.keys(changed).length === 0) return;
+                    await changeShapes(host, (shape) =>
+                        shape.effects ? { effects: { ...shape.effects, ...changed } } : {},
+                    );
+                },
             });
         },
         destroy: () => dialog.destroy(),

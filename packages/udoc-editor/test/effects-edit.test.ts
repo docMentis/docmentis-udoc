@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NO_EFFECTS, resizedShadow, SHADOW, shadowKind, withShadow, withShadowKind } from "../src/effects-edit.ts";
+import {
+    NO_EFFECTS,
+    resizedShadow,
+    SHADOW,
+    shadowKind,
+    sharedEffects,
+    withShadow,
+    withShadowKind,
+} from "../src/effects-edit.ts";
 
 const INNER = { blurRadius: 2, distance: 1, direction: 90, color: SHADOW.color };
 const PRESET = { preset: 3, distance: 5, direction: 45, color: SHADOW.color };
@@ -30,4 +38,12 @@ test("a shadow is resized in its own proportion", () => {
     const flat = { ...SHADOW, scaleX: 1, scaleY: -0.5 };
     assert.deepEqual(resizedShadow(flat, 1.2), { ...flat, scaleX: 1.2, scaleY: -0.6 });
     assert.deepEqual(resizedShadow({ ...flat, scaleX: 0 }, 1.2), { ...flat, scaleX: 1.2, scaleY: 1.2 });
+});
+
+test("shapes share the effects all of them have, and none of those they differ in", () => {
+    const soft = { ...NO_EFFECTS, softEdge: 5, outerShadow: SHADOW };
+    const shared = sharedEffects([soft, { ...soft, outerShadow: { ...SHADOW, blurRadius: 9 } }]);
+    assert.deepEqual(shared, { ...NO_EFFECTS, softEdge: 5 });
+    assert.deepEqual(sharedEffects([soft]), soft);
+    assert.deepEqual(sharedEffects([]), NO_EFFECTS);
 });

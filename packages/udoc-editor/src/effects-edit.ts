@@ -50,6 +50,15 @@ export const REFLECTION: PaintReflectionEffect = {
     rotateWithShape: false,
 };
 
+/** The effects all of `each` have: none of those they differ in. */
+export function sharedEffects(each: readonly PaintEffectList[]): PaintEffectList {
+    const [first = NO_EFFECTS, ...others] = each;
+    const shared = (Object.keys(NO_EFFECTS) as (keyof PaintEffectList)[]).filter((key) =>
+        others.every((other) => JSON.stringify(other[key]) === JSON.stringify(first[key])),
+    );
+    return { ...NO_EFFECTS, ...Object.fromEntries(shared.map((key) => [key, first[key]])) };
+}
+
 /** The shadow a shape casts: behind it, or inside its edges. */
 export type ShadowKind = "none" | "outer" | "inner";
 

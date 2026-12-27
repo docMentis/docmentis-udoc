@@ -9,7 +9,7 @@ import {
     drawingProperties,
     taggedSelectionEdit,
 } from "@docmentis/udoc-ui/worker";
-import type { SlideShowLoop, ThemePalette } from "@docmentis/udoc-ui/internal";
+import type { DocumentLayout, SelectionEdit, SlideShowLoop, ThemePalette } from "@docmentis/udoc-ui/internal";
 import type {
     AnimationCommand,
     AnimationPresetInfo,
@@ -21,8 +21,10 @@ import type {
     Rect,
     ResolvedGridFill,
     ShapeNode,
+    ShapeNodeId,
     Transition,
     UDocOutcome,
+    UDocSelection,
     WasmSession,
 } from "@docmentis/udoc-wasm";
 import { playedAnimations } from "../edited-animations.js";
@@ -32,6 +34,8 @@ import type {
     EquationReading,
     PreviewImage,
     ReplacedMatches,
+    SelectedShape,
+    ShapeEdit,
     ShownAnimations,
     ShownFill,
 } from "./protocol.js";
@@ -91,6 +95,34 @@ function shapeOutline(session: WasmSession, index: number, id: string): Point[] 
         }));
     } catch {
         return null;
+    }
+}
+
+/** Run `run` over each of the shapes `viewer` has selected, by its id, with it
+ *  alone selected, and then select them all again. */
+function eachSelectedShape(session: WasmSession, viewer: number, run: (id: ShapeNodeId) => void): void {
+    const selection = session.selection();
+    let ids: ShapeNodeId[] = [];
+    // However deep the doc type holds them: on a slide, say, or in a story.
+    const withShapes = (shapes: (ids: ShapeNodeId[]) => ShapeNodeId[]) =>
+        JSON.parse(
+            JSON.stringify(selection ?? null, (key, value) =>
+                key === "shapes" && Array.isArray(value) ? shapes(value) : value,
+            ),
+        ) as UDocSelection;
+    withShapes((picked) => (ids = picked));
+    // One's text or its table selected is that one's, in the selection it is.
+    if (ids.length < 2) return run(ids[0] ?? "");
+    try {
+        for (const id of ids) {
+            session.setSelection(
+                viewer,
+                withShapes(() => [id]),
+            );
+            run(id);
+        }
+    } finally {
+        session.setSelection(viewer, selection!);
     }
 }
 
@@ -395,6 +427,53 @@ export const EDIT_HANDLERS: EditHandlers = {
                     : null;
             };
             return { fill, colors: fillColors(fill).map(resolve), ...(session && pictureOf(session, fill)) };
+        },
+    },
+    selectedShapes: {
+        // A pure read, lenient as `slideBackground` is.
+        handle(_, { session, viewer }): SelectedShape[] {
+            const shapes: SelectedShape[] = [];
+            try {
+                if (session)
+                    eachSelectedShape(session, viewer, (id) => {
+                        const shape = drawingProperties(session.selectionProperties(viewer) ?? null)?.shape;
+                        if (!shape) return;
+                        const { fill, line, effects } = shape;
+                        shapes.push({
+                            id,
+                            ...(typeof fill === "object" ? { fill: fill.value } : {}),
+                            ...(typeof line === "object" ? { line: line.value } : {}),
+                            ...(typeof effects === "object" ? { effects: effects.value } : {}),
+                        });
+                    });
+            } catch {
+                return [];
+            }
+            return shapes;
+        },
+    },
+    editShapes: {
+        handle({ edits }, worker): DocumentLayout {
+            const { session, viewer } = worker;
+            if (!session) throw new Error("engine worker: editShapes before open");
+            const run = (edit: SelectionEdit) =>
+                session.executeOnSelection(viewer, taggedSelectionEdit(edit, session.docType()));
+            const give = ({ fill, line, effects }: Omit<ShapeEdit, "id">) => {
+                if (fill) run({ family: "shape", kind: "setShapeFill", fill });
+                if (line) run({ family: "shape", kind: "setShapeLine", line });
+                if (effects) run({ family: "shape", kind: "setShapeEffects", effects });
+            };
+            // The same for all is one edit of the selection.
+            const [first, ...others] = edits.map(({ id: _, ...given }) => given);
+            const alike = others.every((given) => JSON.stringify(given) === JSON.stringify(first));
+            session.beginUndoGroup();
+            try {
+                if (alike) give(first ?? {});
+                else eachSelectedShape(session, viewer, (id) => give(edits.find((each) => each.id === id) ?? {}));
+            } finally {
+                session.endUndoGroup();
+            }
+            return worker.committed(session);
         },
     },
     paste: {

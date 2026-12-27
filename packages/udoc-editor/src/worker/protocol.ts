@@ -6,11 +6,14 @@ import type {
     AnimationId,
     MathContent,
     MathLatexProblem,
+    PaintEffectList,
     PaintFill,
+    PaintLine,
     Path,
     Point,
     SearchMatchLocation,
     ShapeNode,
+    ShapeNodeId,
     UDocFragment,
     UDocOutcome,
 } from "@docmentis/udoc-wasm";
@@ -329,6 +332,42 @@ export interface ShownFillRequest {
 }
 
 /**
+ * Read what each of the shapes selected is drawn with, where the selection's
+ * properties say only that they differ. A pure read, replying with a
+ * {@link SelectedShape} each, in the selection's order.
+ */
+export interface SelectedShapesRequest {
+    type: "selectedShapes";
+}
+
+/** One of the shapes selected, with what it is drawn with, its style's included:
+ *  each part absent where it has none to change, as a group has no fill. */
+export interface SelectedShape {
+    id: ShapeNodeId;
+    fill?: PaintFill;
+    line?: PaintLine | null;
+    effects?: PaintEffectList;
+}
+
+/** What one of the shapes selected is given: a part left out stays as it is. */
+export interface ShapeEdit {
+    id: ShapeNodeId;
+    fill?: PaintFill;
+    line?: PaintLine;
+    effects?: PaintEffectList;
+}
+
+/**
+ * Give each of the shapes selected its own of `edits`, passing over one no
+ * longer selected. A committing edit, one undo step, replying with the
+ * document's layout.
+ */
+export interface EditShapesRequest {
+    type: "editShapes";
+    edits: ShapeEdit[];
+}
+
+/**
  * Read the fill of the cell at `address` (A1) on the sheet of plane `plane`,
  * as it draws, its colors resolved: what Format Cells opens on. A pure read,
  * replying with a `ResolvedGridFill`, or `null` with no workbook open or the
@@ -502,6 +541,8 @@ export type EditRequest =
     | SlideAnimationsRequest
     | EditAnimationsRequest
     | ShownFillRequest
+    | SelectedShapesRequest
+    | EditShapesRequest
     | CellFillRequest
     | PasteRequest
     | StageImageRequest

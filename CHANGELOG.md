@@ -204,6 +204,8 @@ listed once, by package. Its major and minor version are those of the
   after Set Up Presentation. Page Down, Cmd+Z and other keys did nothing until a click.
 - A menu row that opens a fly-out, as a line's Weight and Dashes do, opens it at the
   first tap on a touch screen. The tap closed it again.
+- A click on a menu row that opens a fly-out leaves it open. The mouse opened it by
+  pointing at the row, and the click closed it.
 - The fly-outs of a color menu stay inside the viewer on a narrow screen, and one opened
   by keyboard closes the one before.
 
@@ -322,6 +324,8 @@ listed once, by package. Its major and minor version are those of the
 
 - Applying the Fill dialog to a shape with no fill, unchanged, leaves it with
   none. It gave it a color.
+- A new weight, dash or arrowhead for several shapes whose lines differ keeps the
+  rest of each line. It gave them all one color.
 - Applying the Fill dialog to a gradient keeps what wasn't changed in it. It
   turned a rectangular or path gradient radial, changed the direction of one
   scaled to its shape, rounded its angle and its stops' positions, and set it to

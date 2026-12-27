@@ -14,7 +14,7 @@ import type {
 } from "@docmentis/udoc-wasm";
 import type { LineDash } from "@docmentis/udoc-ui/internal";
 
-/** The line's weight and dash a Line panel change states. */
+/** The weight and dash a Line panel change states of a PDF's line. */
 export interface LineChange {
     /** The weight, in points. */
     weight?: number | undefined;
@@ -48,7 +48,7 @@ export function changedDrawingEnd(
 }
 
 /** A dash the panel offers as a `DrawingML` dash. */
-function drawingDash(dash: LineDash): PaintLineDash {
+export function drawingDash(dash: LineDash): PaintLineDash {
     return { preset: dash };
 }
 
@@ -61,29 +61,34 @@ export function lineDashOfDrawing(dash: PaintLineDash | null | undefined): LineD
     return preset === "solid" || preset === "dash" || preset === "dot" || preset === "dashDot" ? preset : null;
 }
 
-/** `current` with `change` and the color `fill` when given, over `fallback` for
- *  what it lacks: no line, or one painting nothing, takes the fallback's color, as
- *  setting its weight turns it on. Arrowheads, caps and joins are carried. */
+/** What a line with none of its own is turned on with. */
+export interface LineFallback {
+    fill: PaintFill;
+    /** The weight, in points. */
+    weight: number;
+    dash: LineDash;
+}
+
+/** `current` with `change`, over `fallback` for what it lacks: no line, or one
+ *  painting nothing, takes the fallback's color, as setting its weight turns it
+ *  on. The rest of it is carried. */
 export function changedDrawingLine(
     current: PaintLine | null,
-    change: LineChange & {
-        fill?: PaintFill | undefined;
-        headEnd?: PaintLineEnd | undefined;
-        tailEnd?: PaintLineEnd | undefined;
-    },
-    fallback: { fill: PaintFill; weight: number; dash: LineDash },
+    change: Partial<PaintLine>,
+    fallback: LineFallback,
 ): PaintLine {
-    const fill = current && current.fill !== "none" ? current.fill : fallback.fill;
     return {
-        width: change.weight ?? current?.width ?? fallback.weight,
-        cap: current?.cap ?? null,
-        compound: current?.compound ?? null,
-        align: current?.align ?? null,
-        fill: change.fill ?? fill,
-        dash: change.dash ? drawingDash(change.dash) : (current?.dash ?? drawingDash(fallback.dash)),
-        join: current?.join ?? null,
-        headEnd: change.headEnd ?? current?.headEnd ?? null,
-        tailEnd: change.tailEnd ?? current?.tailEnd ?? null,
+        cap: null,
+        compound: null,
+        align: null,
+        join: null,
+        headEnd: null,
+        tailEnd: null,
+        ...current,
+        width: current?.width ?? fallback.weight,
+        fill: current && current.fill !== "none" ? current.fill : fallback.fill,
+        dash: current?.dash ?? drawingDash(fallback.dash),
+        ...change,
     };
 }
 
