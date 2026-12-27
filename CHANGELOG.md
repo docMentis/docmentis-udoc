@@ -178,6 +178,8 @@ listed once, by package. Its major and minor version are those of the
   the page.
 - A word with no room beside a picture in a Word document goes below the picture,
   as in Word. It was split into letters down the side of it.
+- A thick-thin, thin-thick or triple border in a slide's table shows its separate
+  lines, as in PowerPoint. It was drawn as one thick line.
 - An indented paragraph beside a picture in a Word document starts where Word
   starts it, and a list's text at the same tab stop. The indent was added on to
   the picture's edge.
