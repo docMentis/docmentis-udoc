@@ -123,6 +123,11 @@ listed once, by package. Its major and minor version are those of the
   right, starts where the paragraph does, as in Word. It ran off to the left.
 - A shape in line with a Word document's text shows whole where it, its glow or its
   shadow reaches above its line, as in Word. Its top was cut off.
+- A picture taller than its line in a Word document's table cell or text box shows
+  over the text above it, up to the top of the cell or box, as in Word. It was cut
+  off at its line.
+- Text too tall for the first line of a Word document's text box is cut at the box's
+  top margin, as in Word. It was drawn past it.
 - A header or footer of a Word document that shows the heading of its page shows
   the one standing there, or its number, as in Word, and follows an edit. Every
   page showed the heading Word had last saved.
