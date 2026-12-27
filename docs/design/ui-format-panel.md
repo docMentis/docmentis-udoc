@@ -1,7 +1,8 @@
 # UI Format Panel
 
 Edit mode's Format panel, a tab of the right panel ([the seam](ui-animation.md#the-animation-pane)
-the Animation Pane has too): the fill, the line and the effects of what is selected.
+the Animation Pane has too): the fill, the line, the effects and the 3-D of what is
+selected.
 More Fill Options…, More Line Options… and More Effect Options…, at the foot of the
 toolbar's menus, open it at their section, and a deck's Background opens it on the slide.
 **Format Panel**, a toggle at the end of the Shape tab, opens and closes it. It took the
@@ -14,7 +15,8 @@ It follows the selection (`format-target.ts`), and says so when there is nothing
 format:
 
 - **Shapes**, in a deck, a Word document or an image: Fill, Line, Shadow, Glow,
-  Reflection and Soft Edges, each shown while one of the shapes takes it.
+  Reflection and Soft Edges, then Bevel, 3-D Rotation, Depth, Contour and Material,
+  each shown while one of the shapes takes it. A group has effects and no 3-D.
 - **The cells of a slide's table, and a workbook's cells**: Fill alone, with the kinds the
   cells take. A workbook's fill has no opacity, and Excel's own patterns.
 - **A slide's background**, with nothing selected on it: Fill, over Reset Background and
@@ -29,6 +31,25 @@ picking anything else opens it. What is open stays open from shape to shape. The
 parts of a line, its cap, join and compound type, are in a part of their own, closed.
 
 The panel's color and dash menus float over the page, as its edge would cut them off.
+
+Effects and 3-D are built of the same parts (`part-sections.ts`), each section a name, its
+choices and its rows.
+
+## 3-D
+
+A shape's 3-D is two things in the file, the scene it is seen in and its own depth and
+surface, which are always given together (`three-d-edit.ts`):
+
+- **No 3-D is said outright**, as a camera square to the shape and an even light, which
+  leaves its colors as they are, so that a bevel of its style's doesn't come back.
+- **The first part turned on brings PowerPoint's light, and the last turned off takes it
+  away.** Material, and the light with it, shows only for shapes that have some.
+- **An angle typed over a preset's** goes on from the preset's, written as PowerPoint writes
+  its own: a camera square to the shape, turned that far. The format names the presets and
+  doesn't give their angles, so they are listed here as the engine draws them. An oblique
+  camera has none, and no rows.
+- **Depth shows once a shape is turned**, as its face hides it, so the Effects menu has only
+  the bevel and the rotation.
 
 ## Changes as they are made
 

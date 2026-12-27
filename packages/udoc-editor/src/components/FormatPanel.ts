@@ -1,5 +1,5 @@
-// The Format panel, the right panel's Format tab: the fill, the line and the effects
-// of what is selected, a section each, or a slide's background with nothing selected
+// The Format panel, the right panel's Format tab: the fill, the line, the effects and
+// the 3-D of what is selected, a section each, or a slide's background with nothing selected
 // on it. A change goes to it as it is made, a whole drag one undo step, so the panel
 // needs no preview, and nothing to apply. It follows the selection and the document,
 // but while it is itself changing them.
@@ -22,9 +22,11 @@ import { createFillSection } from "./FillSection.js";
 import { showWhile } from "./format-rows.js";
 import type { Section } from "./format-rows.js";
 import { createLineRows } from "./LineRows.js";
+import { createThreeDSections } from "./ThreeDSections.js";
+import type { ThreeDSection } from "./ThreeDSections.js";
 
 /** The panel's sections: a slide's background, and cells, are its fill. */
-export type FormatSection = "fill" | "line" | EffectPart;
+export type FormatSection = "fill" | "line" | EffectPart | ThreeDSection;
 
 /** The panel, while it is open. */
 export interface FormatPanel extends ExtensionPanelView {
@@ -271,21 +273,22 @@ export function createFormatPanel(
             onToggle: onToggle("line"),
             more: [rows.el],
         });
-        const effects = createEffectSections(host, i18n, {
-            theme,
-            onChange: (made) => change("effects", made),
-            onToggle: (part, open) => onToggle(part)(open),
-        });
+        const toggled = (section: FormatSection, open: boolean) => onToggle(section)(open);
+        const effects = createEffectSections(
+            host,
+            i18n,
+            { theme, onChange: (made) => change("effects", made) },
+            toggled,
+        );
+        const threeD = createThreeDSections(host, i18n, { theme, onChange: (made) => change("threeD", made) }, toggled);
         return {
-            sections: { fill, line, ...effects.sections },
+            sections: { fill, line, ...effects.sections, ...threeD.sections },
             foot: [],
             draw(items, fresh) {
                 const fills = items.flatMap((item) => (item.fill === undefined ? [] : [item.fill]));
                 const lines = items.flatMap((item) => item.line ?? []);
-                const each = items.flatMap((item) => item.effects ?? []);
                 showWhile(fill.el, fills.length > 0);
                 showWhile(line.el, lines.length > 0);
-                for (const section of Object.values(effects.sections)) showWhile(section.el, each.length > 0);
                 fill.show(fills, fresh);
                 line.show(
                     lines.map(({ line, colors }) => ({ fill: line?.fill ?? "none", colors })),
@@ -295,13 +298,15 @@ export function createFormatPanel(
                     lines.map((own) => own.line),
                     linesHaveEnds(store.getState()),
                 );
-                effects.show(each);
+                effects.show(items.flatMap((item) => item.effects ?? []));
+                threeD.show(items.flatMap((item) => item.threeD ?? []));
             },
             destroy() {
                 fill.destroy();
                 line.destroy();
                 rows.destroy();
                 effects.destroy();
+                threeD.destroy();
             },
         };
     }

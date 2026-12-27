@@ -36,6 +36,8 @@ import type {
     PaintEffectList,
     PaintFill,
     PaintLine,
+    PaintScene3d,
+    PaintShape3d,
     PresentationBindingEntry,
     PresentationBindingOptionRef,
     PresentationBindingOtherwiseRef,
@@ -2211,6 +2213,9 @@ export type SelectionEdit =
     /** Shapes: set the effects of the selected shapes, all of them at once — none
      *  in the list takes every one off. */
     | { family: "shape"; kind: "setShapeEffects"; effects: PaintEffectList }
+    /** Shapes: set the 3-D of the selected shapes, whole: the scene each is seen in,
+     *  and its own depth and surface. */
+    | { family: "shape"; kind: "setShape3d"; scene3d: PaintScene3d; shape3d: PaintShape3d }
     /** Shapes: overlay `properties` onto the text body of the selected shapes, or
      *  of the shape whose text the caret is in — its insets (a ruler's margin
      *  edges), anchor, autofit. */

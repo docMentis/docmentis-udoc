@@ -9,14 +9,18 @@ import type { FormatPanel, FormatSection } from "./components/FormatPanel.js";
 import { accentPaint, atOpacity } from "./components/paint-fields.js";
 import type { EditHost } from "./edit-client.js";
 import { EFFECT_PARTS, effectChoice, effectChoices, withEffect } from "./effects-edit.js";
-import type { EffectPart } from "./effects-edit.js";
+import type { EffectChoice, EffectPart } from "./effects-edit.js";
 import type { I18n, MessageKey } from "./i18n/index.js";
 import { ICON_FORMAT_PANEL } from "./icons.js";
 import { editAction } from "./menu-action.js";
+import type { EditMenuAction } from "./menu-action.js";
 import { themeIn } from "./paint.js";
 import type { PaintMemory } from "./paint.js";
 import { changeShapes } from "./shape-edits.js";
 import { editState } from "./state.js";
+import { threeDChoices } from "./three-d-choices.js";
+import { THREE_D_PARTS, threeDChoice, threeDOf, withThreeD } from "./three-d-edit.js";
+import type { ThreeDPart } from "./three-d-edit.js";
 import type { EditTools } from "./tools.js";
 
 /** The Format panel, open or not. */
@@ -86,37 +90,61 @@ export function formatPanelCommand(openable: () => boolean): CommandDef<MessageK
 export function pickEffect(host: EditHost, part: EffectPart, value: string): Promise<void> {
     const accent = atOpacity(accentPaint(themeIn(host.store.getState())), 0.4).color;
     return changeShapes(host, ({ effects }) =>
-        effects ? { effects: withEffect(effects.effects, part, value, accent) } : {},
+        effects ? { effects: withEffect(effects.value, part, value, accent) } : {},
     );
 }
 
-/** The Effects menu: each effect's choices, the one the shapes have marked, over the
- *  panel's, where that opens. */
+/** Give the shapes selected the choice of `value` for `part` of their 3-D. */
+export function pickThreeD(host: EditHost, part: ThreeDPart, value: string): Promise<void> {
+    return changeShapes(host, ({ threeD }) => (threeD ? { threeD: withThreeD(threeD.value, part, value) } : {}));
+}
+
+/** The Effects menu: each effect's choices, and the bevel's and the 3-D rotation's, the
+ *  one the shapes have marked, over the panel's, where that opens. */
 export function effectsMenu(state: UIState): MenuItem<MessageKey>[] {
-    const effects = drawingProperties(editState(state).selectionProperties)?.shape.effects;
-    const enabledWhen: MenuItem["enabledWhen"] = (c) => allowsEdit(c.selection, "shape.setShapeEffects");
+    const shape = drawingProperties(editState(state).selectionProperties)?.shape;
+    const { effects, scene3d, shape3d } = shape ?? {};
+    const threeD =
+        typeof scene3d === "object" && typeof shape3d === "object" ? threeDOf(scene3d.value, shape3d.value) : null;
+    const submenu = (
+        label: MessageKey,
+        edit: "setShapeEffects" | "setShape3d",
+        choices: readonly EffectChoice[],
+        has: string | null,
+        action: (value: string) => EditMenuAction,
+    ): MenuItem<MessageKey> => {
+        const enabledWhen: MenuItem["enabledWhen"] = (c) => allowsEdit(c.selection, `shape.${edit}`);
+        return {
+            label,
+            enabledWhen,
+            submenu: choices.map(({ value, label }) => ({
+                label,
+                enabledWhen,
+                activeWhen: () => value === has,
+                action: editAction(action(value)),
+            })),
+        };
+    };
     return [
         ...EFFECT_PARTS.map(({ part, label }) => {
             const has = typeof effects === "object" ? effectChoice(part, effects.value) : null;
-            return {
-                label,
-                enabledWhen,
-                submenu: effectChoices(part).map(({ value, label }) => ({
-                    label,
-                    enabledWhen,
-                    activeWhen: () => value === has,
-                    action: editAction({ kind: "pickEffect", part, value }),
-                })),
-            };
+            const action = (value: string) => ({ kind: "pickEffect", part, value }) as const;
+            return submenu(label, "setShapeEffects", effectChoices(part), has, action);
+        }),
+        // Depth and contour show little until a shape is turned: the panel has them.
+        ...THREE_D_PARTS.filter(({ part }) => part === "bevel" || part === "rotation").map(({ part, label }) => {
+            const has = threeD && threeDChoice(part, threeD);
+            const action = (value: string) => ({ kind: "pickThreeD", part, value }) as const;
+            return submenu(label, "setShape3d", threeDChoices(part), has, action);
         }),
         ...(panelOpenable(state, "format")
             ? [
                   {
                       label: "format.moreEffects",
-                      enabledWhen,
+                      enabledWhen: (c) => allowsEdit(c.selection, "shape.setShapeEffects"),
                       separatorBefore: true,
                       action: editAction({ kind: "openFormat", section: "shadow" }),
-                  } as const,
+                  } satisfies MenuItem<MessageKey>,
               ]
             : []),
     ];

@@ -9,6 +9,8 @@ import type {
     PaintEffectList,
     PaintFill,
     PaintLine,
+    PaintScene3d,
+    PaintShape3d,
     Path,
     Point,
     SearchMatchLocation,
@@ -348,7 +350,8 @@ export interface SelectedShape {
     id: ShapeNodeId;
     fill?: ShownFill;
     line?: ShownLine;
-    effects?: ShownEffects;
+    effects?: Shown<PaintEffectList, "shadow" | "glow">;
+    threeD?: Shown<ThreeD, "depth" | "contour">;
 }
 
 /** What one of the shapes selected is given: a part left out stays as it is. */
@@ -357,6 +360,7 @@ export interface ShapeEdit {
     fill?: PaintFill;
     line?: PaintLine;
     effects?: PaintEffectList;
+    threeD?: ThreeD;
 }
 
 /**
@@ -403,12 +407,17 @@ export interface ShownLine {
     colors: (string | null)[];
 }
 
-/** A shape's effects, with the `#rrggbb` the colors of its shadow, the outer where
- *  it has both, and its glow paint as: `null` for one it hasn't. */
-export interface ShownEffects {
-    effects: PaintEffectList;
-    shadow: string | null;
-    glow: string | null;
+/** What a shape has, its effects or its 3-D, with the `#rrggbb` the colors `Of` it
+ *  paint as, by name: `null` for one it hasn't. */
+export interface Shown<T, Of extends string> {
+    value: T;
+    hexes: Record<Of, string | null>;
+}
+
+/** A shape's 3-D: the scene it is seen in, and its own depth and surface. */
+export interface ThreeD {
+    scene3d: PaintScene3d;
+    shape3d: PaintShape3d;
 }
 
 /**

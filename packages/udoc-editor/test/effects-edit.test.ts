@@ -72,7 +72,7 @@ test("another size of an effect keeps the rest of it, and one turned on starts a
 
 test("a size that is no usual one is offered among them, in its place", () => {
     const glow = effectChoice("glow", { ...NONE, glow: { radius: 10, color: ACCENT } });
-    const values = (choices: { value: string }[]) => choices.map(({ value }) => value);
+    const values = (choices: readonly { value: string }[]) => choices.map(({ value }) => value);
     assert.deepEqual(values(effectChoices("glow", glow)), ["none", "5", "8", "10", "11", "18"]);
     assert.deepEqual(values(effectChoices("glow", "8")), values(effectChoices("glow")));
     assert.deepEqual(values(effectChoices("softEdges", "60")).slice(-2), ["50", "60"]);

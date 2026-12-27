@@ -236,6 +236,10 @@ listed once, by package. Its major and minor version are those of the
   pictures and groups an outer or inner shadow, a glow, a reflection and soft
   edges from its menu, and the Format panel sets each one's color, opacity and
   measures.
+- Shapes, pictures and connectors can be made 3-D. The Effects menu gives them a
+  bevel or a 3-D rotation, and the Format panel sets a bevel's size, the angles of
+  a rotation and its perspective, a depth and a contour, and the material and the
+  light they show in.
 - The Line menu sets the arrowheads of a connector, or of any open line: Start
   and End.
 - The color menus of a gradient or a pattern list the recent colors and ring the

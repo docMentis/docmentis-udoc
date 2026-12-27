@@ -10,7 +10,7 @@ import { gridFillOf, shownCellFill } from "./cell-fill.js";
 import type { EditHost } from "./edit-client.js";
 import { setSlideBackground, slideIdsOf, targetSlides } from "./slide-commands.js";
 import { editState } from "./state.js";
-import type { ShownEffects, ShownFill, ShownLine } from "./worker/protocol.js";
+import type { SelectedShape, ShownFill } from "./worker/protocol.js";
 
 /** The kinds of what is formatted. */
 export type FormatKind = "shapes" | "tableCells" | "cells" | "background";
@@ -18,15 +18,12 @@ export type FormatKind = "shapes" | "tableCells" | "cells" | "background";
 /** One of what is formatted, a shape or a slide, or the cells selected together:
  *  each part absent where it has none to change, and its fill null where that isn't
  *  known, as of cells that differ. */
-export interface FormatItem {
-    id: string;
+export interface FormatItem extends Omit<SelectedShape, "fill"> {
     fill?: ShownFill | null;
-    line?: ShownLine;
-    effects?: ShownEffects;
 }
 
 /** The parts of one that are changed apart. */
-export type FormatPart = "fill" | "line" | "effects";
+export type FormatPart = Exclude<keyof FormatItem, "id">;
 
 /** What `state` has to format, or null for nothing. */
 export function formatKind(state: UIState): FormatKind | null {
@@ -78,11 +75,12 @@ export async function giveFormat(
     switch (kind) {
         case "shapes":
             return host.edit.editShapes(
-                items.map(({ id, fill, line, effects }) => ({
+                items.map(({ id, fill, line, effects, threeD }) => ({
                     id,
                     ...(parts.has("fill") && fill ? { fill: fill.fill } : {}),
                     ...(parts.has("line") && line?.line ? { line: line.line } : {}),
-                    ...(parts.has("effects") && effects ? { effects: effects.effects } : {}),
+                    ...(parts.has("effects") && effects ? { effects: effects.value } : {}),
+                    ...(parts.has("threeD") && threeD ? { threeD: threeD.value } : {}),
                 })),
             );
         case "tableCells":

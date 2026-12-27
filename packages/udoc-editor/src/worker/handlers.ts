@@ -28,6 +28,7 @@ import type {
     WasmSession,
 } from "@docmentis/udoc-wasm";
 import { playedAnimations } from "../edited-animations.js";
+import { threeDOf } from "../three-d-edit.js";
 import type {
     EditedAnimations,
     EditRequest,
@@ -444,12 +445,16 @@ export const EDIT_HANDLERS: EditHandlers = {
                     eachSelectedShape(session, viewer, (id) => {
                         const shape = drawingProperties(session.selectionProperties(viewer) ?? null)?.shape;
                         if (!shape) return;
-                        const [fill, line, effects] = [
+                        const [fill, line, effects, scene3d, shape3d] = [
                             valueOf(shape.fill),
                             valueOf(shape.line),
                             valueOf(shape.effects),
+                            valueOf(shape.scene3d),
+                            valueOf(shape.shape3d),
                         ];
                         const shadow = effects?.outerShadow ?? effects?.innerShadow;
+                        const [face = null] = fillColors(fill ?? "none");
+                        const depth = shape3d?.extrusionColor ?? face;
                         shapes.push({
                             id,
                             ...(fill === undefined ? {} : { fill: { fill, colors: fillColors(fill).map(hexOf) } }),
@@ -460,9 +465,24 @@ export const EDIT_HANDLERS: EditHandlers = {
                                 ? {}
                                 : {
                                       effects: {
-                                          effects,
-                                          shadow: shadow ? hexOf(shadow.color) : null,
-                                          glow: effects.glow ? hexOf(effects.glow.color) : null,
+                                          value: effects,
+                                          hexes: {
+                                              shadow: shadow ? hexOf(shadow.color) : null,
+                                              glow: effects.glow ? hexOf(effects.glow.color) : null,
+                                          },
+                                      },
+                                  }),
+                            ...(scene3d === undefined || shape3d === undefined
+                                ? {}
+                                : {
+                                      threeD: {
+                                          value: threeDOf(scene3d, shape3d),
+                                          // What the engine paints one with no color of its own in: its
+                                          // depth in its face's, and its contour in a gray.
+                                          hexes: {
+                                              depth: depth && hexOf(depth),
+                                              contour: shape3d?.contourColor ? hexOf(shape3d.contourColor) : "#4d4d4d",
+                                          },
                                       },
                                   }),
                         });
@@ -479,10 +499,11 @@ export const EDIT_HANDLERS: EditHandlers = {
             if (!session) throw new Error("engine worker: editShapes before open");
             const run = (edit: SelectionEdit) =>
                 session.executeOnSelection(viewer, taggedSelectionEdit(edit, session.docType()));
-            const give = ({ fill, line, effects }: Omit<ShapeEdit, "id">) => {
+            const give = ({ fill, line, effects, threeD }: Omit<ShapeEdit, "id">) => {
                 if (fill) run({ family: "shape", kind: "setShapeFill", fill });
                 if (line) run({ family: "shape", kind: "setShapeLine", line });
                 if (effects) run({ family: "shape", kind: "setShapeEffects", effects });
+                if (threeD) run({ family: "shape", kind: "setShape3d", ...threeD });
             };
             const given = new Map(edits.map(({ id, ...parts }) => [id, parts]));
             const picked = pickedShapes(session.selection());

@@ -625,6 +625,156 @@ export interface Messages extends UIMessages {
     "effects.half": string;
     /** Full — a reflection of most of the shape */
     "effects.full": string;
+    /** Bevel — how a shape's edge is cut */
+    "effects.bevel": string;
+    /** 3-D Rotation */
+    "effects.rotation3d": string;
+    /** Depth — how far back a shape in 3-D reaches */
+    "effects.depth": string;
+    /** Contour — a rim round a shape in 3-D */
+    "effects.contour": string;
+    /** Material — what a shape in 3-D is made of */
+    "effects.material": string;
+    /** {axis} Rotation — how far a shape in 3-D is turned about an axis: X, Y or Z */
+    "effects.rotationAxis": string;
+    /** Perspective — how wide the camera sees, which is how much nearer edges grow */
+    "effects.perspective": string;
+    /** Lighting — the lights a shape in 3-D is seen in */
+    "effects.lighting": string;
+
+    // Bevels, the shapes an edge is cut to
+    /** Round — a rounded edge */
+    "bevel.circle": string;
+    /** Relaxed Inset */
+    "bevel.relaxedInset": string;
+    /** Cross */
+    "bevel.cross": string;
+    /** Cool Slant */
+    "bevel.coolSlant": string;
+    /** Angle */
+    "bevel.angle": string;
+    /** Soft Round */
+    "bevel.softRound": string;
+    /** Convex */
+    "bevel.convex": string;
+    /** Slope */
+    "bevel.slope": string;
+    /** Divot */
+    "bevel.divot": string;
+    /** Riblet */
+    "bevel.riblet": string;
+    /** Hard Edge */
+    "bevel.hardEdge": string;
+    /** Art Deco */
+    "bevel.artDeco": string;
+
+    // 3-D rotations, by their cameras
+    /** Isometric: Left Down */
+    "camera.isometricLeftDown": string;
+    /** Isometric: Right Up */
+    "camera.isometricRightUp": string;
+    /** Isometric: Top Up */
+    "camera.isometricTopUp": string;
+    /** Isometric: Bottom Down */
+    "camera.isometricBottomDown": string;
+    /** Off Axis 1: Left */
+    "camera.isometricOffAxis1Left": string;
+    /** Off Axis 1: Right */
+    "camera.isometricOffAxis1Right": string;
+    /** Off Axis 1: Top */
+    "camera.isometricOffAxis1Top": string;
+    /** Off Axis 2: Left */
+    "camera.isometricOffAxis2Left": string;
+    /** Off Axis 2: Right */
+    "camera.isometricOffAxis2Right": string;
+    /** Off Axis 2: Top */
+    "camera.isometricOffAxis2Top": string;
+    /** Perspective: Front */
+    "camera.perspectiveFront": string;
+    /** Perspective: Left */
+    "camera.perspectiveLeft": string;
+    /** Perspective: Right */
+    "camera.perspectiveRight": string;
+    /** Perspective: Below */
+    "camera.perspectiveBelow": string;
+    /** Perspective: Above */
+    "camera.perspectiveAbove": string;
+    /** Perspective: Relaxed Moderately */
+    "camera.perspectiveRelaxedModerately": string;
+    /** Perspective: Relaxed */
+    "camera.perspectiveRelaxed": string;
+    /** Perspective: Contrasting Left */
+    "camera.perspectiveContrastingLeftFacing": string;
+    /** Perspective: Contrasting Right */
+    "camera.perspectiveContrastingRightFacing": string;
+    /** Perspective: Heroic Extreme Left */
+    "camera.perspectiveHeroicExtremeLeftFacing": string;
+    /** Perspective: Heroic Extreme Right */
+    "camera.perspectiveHeroicExtremeRightFacing": string;
+    /** Oblique: Top Left */
+    "camera.obliqueTopLeft": string;
+    /** Oblique: Top Right */
+    "camera.obliqueTopRight": string;
+    /** Oblique: Bottom Left */
+    "camera.obliqueBottomLeft": string;
+    /** Oblique: Bottom Right */
+    "camera.obliqueBottomRight": string;
+
+    // Materials of a shape in 3-D
+    /** Matte */
+    "material.matte": string;
+    /** Warm Matte */
+    "material.warmMatte": string;
+    /** Plastic */
+    "material.plastic": string;
+    /** Metal */
+    "material.metal": string;
+    /** Dark Edge */
+    "material.darkEdge": string;
+    /** Soft Edge */
+    "material.softEdge": string;
+    /** Flat — a material with no shading of its edges */
+    "material.flat": string;
+    /** Wire Frame */
+    "material.legacyWireframe": string;
+    /** Powder */
+    "material.powder": string;
+    /** Translucent Powder */
+    "material.translucentPowder": string;
+    /** Clear */
+    "material.clear": string;
+
+    // Lights on a shape in 3-D
+    /** Three Point */
+    "light.threePoint": string;
+    /** Balanced */
+    "light.balanced": string;
+    /** Soft */
+    "light.soft": string;
+    /** Harsh */
+    "light.harsh": string;
+    /** Flood */
+    "light.flood": string;
+    /** Contrasting */
+    "light.contrasting": string;
+    /** Morning */
+    "light.morning": string;
+    /** Sunrise */
+    "light.sunrise": string;
+    /** Sunset */
+    "light.sunset": string;
+    /** Chilly */
+    "light.chilly": string;
+    /** Freezing */
+    "light.freezing": string;
+    /** Flat — a light the same from everywhere */
+    "light.flat": string;
+    /** Two Point */
+    "light.twoPoint": string;
+    /** Glow */
+    "light.glow": string;
+    /** Bright Room */
+    "light.brightRoom": string;
 
     // Busy hold
     /** Loading {font}… */

@@ -59,23 +59,23 @@ export interface EffectChoice {
     label: Message<MessageKey>;
 }
 
-const NONE: EffectChoice = { value: "none", label: "effects.none" };
+/** What a part that is off is chosen by. */
+export const NONE: EffectChoice = { value: "none", label: "effects.none" };
 
-/** What each effect is chosen from but None: a shadow's kinds, a reflection's
- *  sizes, as shares of its shape's height, and the others' in points. */
-const CHOICES: Readonly<Record<EffectPart, readonly EffectChoice[]>> = {
-    shadow: [
-        { value: "outer", label: "effects.outer" },
-        { value: "inner", label: "effects.inner" },
-    ],
-    glow: [5, 8, 11, 18].map(pointsChoice),
-    reflection: [
-        { value: "0.35", label: "effects.tight" },
-        { value: "0.55", label: "effects.half" },
-        { value: "0.9", label: "effects.full" },
-    ],
-    softEdges: [1, 2.5, 5, 10, 25, 50].map(pointsChoice),
-};
+/** What a shadow is chosen from: none, or its kinds. */
+const SHADOWS: readonly EffectChoice[] = [
+    NONE,
+    { value: "outer", label: "effects.outer" },
+    { value: "inner", label: "effects.inner" },
+];
+
+/** What a reflection is chosen from: none, or its size, as a share of its shape's height. */
+const REFLECTIONS: readonly EffectChoice[] = [
+    NONE,
+    { value: "0.35", label: "effects.tight" },
+    { value: "0.55", label: "effects.half" },
+    { value: "0.9", label: "effects.full" },
+];
 
 function pointsChoice(points: number): EffectChoice {
     return { value: String(points), label: ["format.points", { points: Math.round(points * 100) / 100 }] };
@@ -105,16 +105,37 @@ export function effectChoice(part: EffectPart, effects: PaintEffectList): string
 }
 
 /** What `part` is chosen from where it is `value`: that too, where it is no usual one. */
-export function effectChoices(part: EffectPart, value: string | null = null): EffectChoice[] {
-    const usual = [NONE, ...CHOICES[part]];
+export function effectChoices(part: EffectPart, value: string | null = null): readonly EffectChoice[] {
+    switch (part) {
+        case "shadow":
+            return value === "preset" ? [...SHADOWS, { value, label: "animationPane.custom" }] : SHADOWS;
+        case "glow":
+            return pointsChoices([5, 8, 11, 18], value);
+        case "reflection":
+            return withSize(REFLECTIONS, value, (share) => ({
+                value: sizeValue(share),
+                label: ["format.percent", { percent: Math.round(share * 100) }],
+            }));
+        case "softEdges":
+            return pointsChoices([1, 2.5, 5, 10, 25, 50], value);
+    }
+}
+
+/** None and the `usual` sizes in points, with the one that is `value` among them. */
+export function pointsChoices(usual: readonly number[], value: string | null): readonly EffectChoice[] {
+    return withSize([NONE, ...usual.map(pointsChoice)], value, pointsChoice);
+}
+
+/** `usual`, with the size `value` is in its place among them, as `choice` offers it. */
+function withSize(
+    usual: readonly EffectChoice[],
+    value: string | null,
+    choice: (size: number) => EffectChoice,
+): readonly EffectChoice[] {
     if (value === null || usual.some((each) => each.value === value)) return usual;
-    if (value === "preset") return [...usual, { value, label: "animationPane.custom" }];
-    const own: EffectChoice =
-        part === "reflection"
-            ? { value, label: ["format.percent", { percent: Math.round(Number(value) * 100) }] }
-            : pointsChoice(Number(value));
     const next = usual.findIndex((each) => Number(each.value) > Number(value));
-    return next < 0 ? [...usual, own] : [...usual.slice(0, next), own, ...usual.slice(next)];
+    const at = next < 0 ? usual.length : next;
+    return [...usual.slice(0, at), choice(Number(value)), ...usual.slice(at)];
 }
 
 /** `effects` with `part` as the choice of `value`, the rest of one they have kept: a
