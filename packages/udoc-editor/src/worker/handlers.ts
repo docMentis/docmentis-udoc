@@ -423,9 +423,12 @@ export const EDIT_HANDLERS: EditHandlers = {
                     if (outline) outlines[shape] = outline;
                 }
                 const colors: ShownAnimations["colors"] = {};
-                for (const { id, color } of list) {
+                const dims: ShownAnimations["dims"] = {};
+                for (const { id, color, afterEffect } of list) {
                     const hex = color && slide.resolveColor(color);
                     if (hex) colors[id] = hex;
+                    const dim = typeof afterEffect === "object" && slide.resolveColor(afterEffect.dim);
+                    if (dim) dims[id] = dim;
                 }
                 const clickable =
                     list.length > 0
@@ -459,6 +462,7 @@ export const EDIT_HANDLERS: EditHandlers = {
                     recoloring: named(({ part }) => part === "fill" || part === "line"),
                     outlines,
                     colors,
+                    dims,
                     clickable,
                     shapes,
                     paragraphs,

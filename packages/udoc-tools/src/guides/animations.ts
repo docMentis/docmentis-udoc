@@ -37,7 +37,8 @@ export const animations: GuideSource = {
         "- **Points one by one**: create_animations on the shape of the text, `textBuild` `byParagraph`. Each " +
             "paragraph takes a click, and those under it come with it. `textBackwards` counts down, the last first, and `textAdvanceAfter` " +
             "has them follow one another without the clicks. The text's shape, where it has a fill or an outline, takes the first " +
-            "click by itself: with `textWithShape` false it's there already.\n" +
+            "click by itself: with `textWithShape` false it's there already. For each to dim as the next comes in, " +
+            "`afterEffect` `{ dim }`, in a color that still reads on the slide.\n" +
             "- **Things that belong together**, a picture and its caption: give both to one create_animations, and " +
             "they come in at one click.\n" +
             "- **One after another without a click**: a create_animations each, the first `onClick` and the rest " +
@@ -68,7 +69,7 @@ export const animations: GuideSource = {
 
         "To change what's there, replace_animations has a shape play one thing and nothing else, " +
             "set_animation_preset changes what an animation plays and keeps its timing, and patch_animations changes " +
-            "its timing, its easing, what its text plays by, its color, its setting and its path. create_animations adds to what a shape plays: on one that comes in already, a second " +
+            "its timing, its easing, what its text plays by, what becomes of its shape after it, its color, its setting and its path. create_animations adds to what a shape plays: on one that comes in already, a second " +
             "entrance is most likely a mistake.",
 
         "## A show that runs by itself",

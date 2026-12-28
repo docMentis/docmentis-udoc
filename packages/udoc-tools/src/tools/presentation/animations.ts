@@ -1,5 +1,6 @@
 import type {
     Animation,
+    AnimationAfterEffect,
     AnimationCommand,
     AnimationEasing,
     AnimationId,
@@ -10,6 +11,7 @@ import type {
     AnimationRepeats,
     AnimationTextBuild,
     AnimationTextUnit,
+    PaintColor,
     Rect,
     SlideAnimations,
     UDocOutcome,
@@ -97,6 +99,12 @@ const textUnitOf = (part: z.ZodNumber, time: z.ZodNumber) =>
             .describe("Whether the text's last word or letter comes first. As it was unless given."),
     });
 
+/** What can become of a shape once its animation has played, beside its turning a color. */
+const AFTER_EFFECTS = ["stay", "hide", "hideOnNextClick"] as const;
+
+/** What becomes of a shape once its animation has played, `dim` the color it can turn. */
+const afterEffectOf = (dim: z.ZodString) => z.union([z.enum(AFTER_EFFECTS), z.strictObject({ dim })]);
+
 /** What a tool sets of how animations play, each left as it is where it's absent. */
 export const properties = {
     delay: z.number().min(0).max(59).optional().describe(`How long it then waits, in seconds. ${DELAYS}`),
@@ -136,6 +144,14 @@ export const properties = {
         .describe(
             "Whether its shape's text plays it word by word or letter by letter, as typing does. A long text takes " +
                 "long: its answer's `lasts` says.",
+        ),
+    afterEffect: afterEffectOf(color)
+        .optional()
+        .describe(
+            "What becomes of its shape after it: `{ dim }` turns it that color, as `color` takes one, on the next " +
+                "click, so that what comes in then stands out; `hide` hides it as the animation ends, " +
+                "`hideOnNextClick` on the next click; `stay` leaves it. With no click after it on the slide, " +
+                "`dim` and `hideOnNextClick` do nothing.",
         ),
     color: color
         .optional()
@@ -194,6 +210,9 @@ export const animationIds = z
 /** What an animation plays its text by, as read. */
 const textUnitRead = textUnitOf(z.number(), z.number());
 
+/** What becomes of a shape once its animation has played, as read. */
+const afterEffectRead = afterEffectOf(z.string());
+
 /** An animation as read. */
 export interface AnimationRead {
     id: string;
@@ -215,6 +234,7 @@ export interface AnimationRead {
     rewind?: boolean;
     textUnit?: z.output<typeof textUnitRead>;
     lasts?: number;
+    afterEffect?: z.output<typeof afterEffectRead>;
     color?: string;
     setting?: SettingGiven;
     moves?: { x: number; y: number; offSlide?: "end" | "onTheWay" };
@@ -294,6 +314,9 @@ export const animationRead = z.object({
             "How long it plays in all, in seconds, where that isn't its `duration`: back again, each repeat, each word " +
                 "or letter. Absent too for one that plays until something else ends it.",
         ),
+    afterEffect: afterEffectRead
+        .optional()
+        .describe("What becomes of its shape after it, as patch_animations takes it. Absent where it stays."),
     color: z
         .string()
         .optional()
@@ -352,6 +375,8 @@ const INSTANT = 10;
 export function animationsRead(session: WasmSession, slide: string, list: readonly Animation[]): AnimationRead[] {
     const clicks = clickNumbers(list);
     const counts = new Map<string | undefined, number>();
+    const nameOf = (given: PaintColor) =>
+        colorName(given, (color) => session.presentation.model.slide(slide).resolveColor(color));
     return list.map((animation) => {
         const {
             id,
@@ -367,6 +392,7 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             repeats: plays,
             rewind,
             totalDuration,
+            afterEffect,
             color: brings,
             parameter,
             motion,
@@ -374,8 +400,7 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             textUnit,
             withShape,
         } = animation;
-        const named =
-            brings && colorName(brings, (given) => session.presentation.model.slide(slide).resolveColor(given));
+        const named = brings && nameOf(brings);
         const n = (counts.get(trigger) ?? 0) + 1;
         counts.set(trigger, n);
         const { paragraphs } = target ?? {};
@@ -403,6 +428,7 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             ...(totalDuration !== undefined && totalDuration >= INSTANT && totalDuration !== duration
                 ? { lasts: seconds(totalDuration) }
                 : {}),
+            ...afterEffectSaid(afterEffect, nameOf),
             ...(named !== undefined ? { color: named } : {}),
             ...(parameter ? { setting: settingRead(parameter) } : {}),
             ...(motion && target ? { moves: movesRead(session, slide, target.shape, motion) } : {}),
@@ -488,6 +514,17 @@ function unitOf({ by, percent: part, seconds: time, backwards }: z.output<typeof
     return by === "word" ? { word: pace } : { letter: pace };
 }
 
+/** What `after` says becomes of a shape, the color it turns called what `nameOf` gives it. */
+function afterEffectSaid(
+    after: AnimationAfterEffect | undefined,
+    nameOf: (color: PaintColor) => string | undefined,
+): Pick<AnimationRead, "afterEffect"> {
+    if (after === undefined || after === "stay") return {};
+    if (typeof after === "string") return { afterEffect: after };
+    const dim = nameOf(after.dim);
+    return dim !== undefined ? { afterEffect: { dim } } : {};
+}
+
 function buildRead(build: AnimationTextBuild): Pick<AnimationRead, keyof TextBuildGiven> {
     if (typeof build === "string") return { textBuild: build };
     const { level, backwards, advanceAfter: after } = build.byParagraph;
@@ -529,6 +566,7 @@ export function patchOf(given: {
     repeats?: z.output<typeof repeats> | undefined;
     rewind?: boolean | undefined;
     textUnit?: z.output<typeof textUnitRead> | undefined;
+    afterEffect?: z.output<typeof afterEffectRead> | undefined;
     color?: string | undefined;
     setting?: SettingGiven | undefined;
 }): AnimationPatch {
@@ -541,6 +579,7 @@ export function patchOf(given: {
         repeats: plays,
         rewind,
         textUnit,
+        afterEffect: after,
         color: brings,
         setting,
     } = given;
@@ -553,6 +592,7 @@ export function patchOf(given: {
         ...(plays !== undefined ? { repeats: repeatsOf(plays) } : {}),
         ...(rewind !== undefined ? { rewind } : {}),
         ...(textUnit !== undefined ? { textUnit: unitOf(textUnit) } : {}),
+        ...(after !== undefined ? { afterEffect: typeof after === "string" ? after : { dim: paint(after.dim) } } : {}),
         ...(brings !== undefined ? { color: paint(brings) } : {}),
         ...(setting !== undefined ? { parameter: parameterOf(setting) } : {}),
     };

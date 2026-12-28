@@ -294,6 +294,8 @@ export interface ShownAnimations {
     /** What the color each brings shows as, `#rrggbb`, by the animation's id: none
      *  for one that brings none. */
     colors: Record<AnimationId, string>;
+    /** What the color each dims its shape to shows as, likewise. */
+    dims: Record<AnimationId, string>;
     /** The shapes whose click can play some: those standing on the slide itself,
      *  from the back. */
     clickable: string[];

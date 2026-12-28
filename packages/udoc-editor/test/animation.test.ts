@@ -28,6 +28,7 @@ import {
     buildTextLevel,
     animationMarks,
     animationSpans,
+    becoming,
     changedAnimations,
     changeCommands,
     changedPreset,
@@ -43,6 +44,7 @@ import {
     reorderCommand,
     reverseCommands,
     shownColor,
+    shownDim,
     slideSelection,
     takesEasing,
     takesTime,
@@ -123,6 +125,7 @@ const shown = (list: Animation[], said: Partial<ShownAnimations> = {}): ShownAni
     recoloring: [],
     outlines: {},
     colors: {},
+    dims: {},
     clickable: [],
     shapes: {},
     paragraphs: {},
@@ -387,6 +390,28 @@ test("the color the animations picked bring, where each brings one", () => {
     assert.equal(of("a", "d"), null);
     assert.equal(of(), null);
     assert.deepEqual(shownColor(shown(list), [list[0]!]), { kind: "unknown" });
+});
+
+test("what becomes of the shapes of the animations picked after them", () => {
+    const grey: PaintColor = { base: { sRgb: { r: 128, g: 128, b: 128 } }, transforms: [] };
+    const list = [
+        animation("a", "1", { afterEffect: { dim: grey } }),
+        animation("b", "2", { afterEffect: { dim: { ...grey } } }),
+        animation("c", "3", { afterEffect: "hide" }),
+        // A sound, which has no shape to dim.
+        animation("d", "4"),
+    ];
+    const slide = shown(list, { dims: { a: "#808080", b: "#808080" } });
+    const of = (...picked: string[]) =>
+        shownDim(
+            slide,
+            list.filter(({ id }) => picked.includes(id)),
+        );
+    assert.deepEqual(of("a", "b"), { kind: "solid", hex: "#808080" });
+    assert.equal(of("a", "c"), null);
+    assert.deepEqual(changeCommands(list, becoming("stay")), [
+        { patchAnimations: { ids: ["a", "b", "c"], patch: { afterEffect: "stay" } } },
+    ]);
 });
 
 test("some of a text's paragraphs don't recolor their shape", () => {

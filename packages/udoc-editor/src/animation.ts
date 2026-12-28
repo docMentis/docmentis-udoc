@@ -12,6 +12,7 @@ import type {
     AnimationPatch,
     AnimationPreset,
     AnimationRepeats,
+    PaintColor,
     Path,
 } from "@docmentis/udoc-wasm";
 import {
@@ -35,12 +36,14 @@ import type {
     MenuAction,
     MenuItem,
     Message,
+    PaintDisplay,
     RibbonControl,
     RibbonControlEnv,
 } from "@docmentis/udoc-ui/internal";
 import {
     agreed,
     agreedTextBuild,
+    ANIMATION_AFTER_EFFECTS,
     ANIMATION_DELAY,
     ANIMATION_DELAY_RANGE,
     ANIMATION_DURATION,
@@ -51,6 +54,7 @@ import {
     ANIMATION_TEXT_LEVELS,
     ANIMATION_TEXT_UNIT_TIME,
     ANIMATION_TEXT_UNITS,
+    becoming,
     buildTextAfter,
     buildTextBackwards,
     buildTextBy,
@@ -69,6 +73,7 @@ import {
     reorderCommand,
     reverseCommands,
     shownColor,
+    shownDim,
     takesEasing,
     takesTime,
     textBackwards,
@@ -402,8 +407,8 @@ const ADD_ANIMATION_MENU: readonly MenuItem<MessageKey>[] = galleryMenu("addAnim
  *  bring, where each brings one, the value their effect is set to, where they share
  *  one, the ways their preset comes, where they share one and it has some, their
  *  motion paths the other way, where each has one, how long they speed up and slow
- *  down for and whether they play back again, where each takes time, and how a text
- *  plays them, where one does. */
+ *  down for and whether they play back again, where each takes time, what becomes of
+ *  their shapes after them, and how a text plays them, where one does. */
 function animationOptionsMenu(state: EditState, tools: () => EditTools): MenuItem<MessageKey>[] {
     const animations = picks(state);
     const shared = agreed(animations, ({ preset }) => (preset ? { class: preset.class, key: preset.key } : null));
@@ -429,7 +434,7 @@ function animationOptionsMenu(state: EditState, tools: () => EditTools): MenuIte
                   },
               ],
         easingRows(animations, tools),
-        textUnitRows(animations, tools),
+        [...afterEffectRows(state, animations), ...textUnitRows(animations, tools)],
         [
             ...builds.map((kind) => ({
                 action: textBuildAction(buildTextBy(kind)),
@@ -615,6 +620,27 @@ function easingRows(animations: readonly Animation[], tools: () => EditTools): M
     ];
 }
 
+/** The row of what becomes of the shapes of `animations`, those picked in `state`, once
+ *  they have played: a menu of that, with the palette of the colors they dim to. None
+ *  where they play on none. */
+function afterEffectRows(state: EditState, animations: readonly Animation[]): MenuItem<MessageKey>[] {
+    const those = animations.filter(({ afterEffect }) => afterEffect !== undefined);
+    if (those.length === 0) return [];
+    const after = agreed(those, ({ afterEffect }) => afterEffect);
+    const dim = shownDim(state.slideAnimations, those);
+    const rows: MenuItem<MessageKey>[] = ANIMATION_AFTER_EFFECTS.map((effect) => ({
+        action: editAction({ kind: "changeAnimations", change: becoming(effect) }),
+        label: `animationAfterEffect.${effect}` as const,
+        enabledWhen: whenPicked,
+        activeWhen: () => after === effect,
+    }));
+    const palette = paletteRow(state, dim, "animationAfterEffect.dim", (color) =>
+        changeCommands(those, becoming({ dim: color })),
+    );
+    rows.push({ ...palette, activeWhen: () => dim !== null, separatorBefore: true });
+    return [{ submenu: rows, label: "animationOptions.afterAnimation", enabledWhen: whenPicked }];
+}
+
 /** The row of what `animations`, those picked, play their text by, how long after one
  *  word or letter the next starts, where they all play by one: a part of the time each
  *  takes, or a time for ones that take none, and whether they start with the last. None
@@ -670,34 +696,46 @@ function textUnitRows(animations: readonly Animation[], tools: () => EditTools):
 /** The row of the color `animations`, those picked in `state`, bring, its
  *  fly-out the palette they take another from; none where one brings none. */
 function colorRows(state: EditState, animations: readonly Animation[]): MenuItem<MessageKey>[] {
-    const { slideAnimations, themePalette } = state;
-    const display = shownColor(slideAnimations, animations);
+    const display = shownColor(state.slideAnimations, animations);
     if (!display) return [];
     const ids = animations.map(({ id }) => id);
-    const row: MenuItem<MessageKey> = {
+    return [
+        paletteRow(state, display, "animationOptions.color", (color) => [
+            { patchAnimations: { ids, patch: { color } } },
+        ]),
+    ];
+}
+
+/** The row `label` whose fly-out is the palette, `display` the color it has, if any: one
+ *  picked runs the commands `take` makes of it. */
+function paletteRow(
+    { themePalette }: EditState,
+    display: PaintDisplay | null,
+    label: MessageKey,
+    take: (color: PaintColor) => AnimationCommand[],
+): MenuItem<MessageKey> {
+    return {
         panel: (el, host) =>
             buildPaintPanel(el, {
                 i18n: host.i18n,
                 variant: "fill",
                 theme: mapThemeColors(themePalette),
                 recent: host.recentColors?.recentPaint.fill ?? [],
-                active: displayToActivePaint(display),
+                active: display && displayToActivePaint(display),
                 stroke: null,
                 none: false,
                 onPick: (paint) => {
                     const color = paintToDrawingColor(paint);
                     if (paint.kind === "none" || !color) return;
                     host.recentColors?.pushRecent("fill", paint.hex);
-                    const commands = [{ patchAnimations: { ids, patch: { color } } }];
-                    host.action(editAction({ kind: "pickAnimationOption", commands }));
+                    host.action(editAction({ kind: "pickAnimationOption", commands: take(color) }));
                     host.close();
                 },
             }),
-        label: "animationOptions.color",
-        icon: paintSwatch(ICON_PALETTE, display),
+        label,
+        icon: display ? paintSwatch(ICON_PALETTE, display) : ICON_PALETTE,
         enabledWhen: whenPicked,
     };
-    return [row];
 }
 
 /** The rows of what an animation starts on, the one of those picked marked. */

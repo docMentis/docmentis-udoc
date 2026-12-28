@@ -36,7 +36,7 @@ Times are in seconds, as PowerPoint's fields are. The engine's are milliseconds.
 - **`read_animations`** gives them for slides `from` to `to`, a slide that plays
   none left out. An animation has its `id`, `shape` and the shape's name, the
   `paragraphs` it plays on where not the whole shape, its `preset`, `start`,
-  `delay`, `duration`, `easing`, `autoReverse`, `repeats`, `rewind`, `textUnit`, `color`, `setting` and
+  `delay`, `duration`, `easing`, `autoReverse`, `repeats`, `rewind`, `textUnit`, `afterEffect`, `color`, `setting` and
   `textBuild`, each left out
   where it says nothing: no delay, played once, no color of its own. More is worked out than the panel shows, as an
   agent can't watch the slide:
@@ -101,6 +101,9 @@ Each tool runs the engine command it is named after, one step to undo:
   unless given, and one there at once takes seconds alone.
 - **`autoReverse` and `rewind` are read where they are on.** A `duration` is one way, and
   `moves` is nothing for a shape that comes back by either.
+- **An `afterEffect` is what becomes of the shape after it**: `{ dim }`, a color it turns on
+  the next click, `hide`, as the animation ends, `hideOnNextClick`, or `stay`, which is not
+  read. Points already talked through dim that way, in one call with the build.
 - **A path of one's own is the preset `custom` with a `path`**, in `create_animations`
   and `replace_animations`: the `points` it goes through, in points from where the shape
   stands, as `moves` is read, and whether it is `curved`, `closed` or walked `backwards`,
@@ -140,8 +143,8 @@ editor doesn't do either.
 ## What it costs
 
 Measured as the Claude API takes them, name, description and input schema, the
-twelve tools are 29,800 characters, some 7,500 tokens, cached after the first call.
-They take a presentation's 117 other tools from 202,100 to 232,000. The preset is
+twelve tools are 31,200 characters, some 7,800 tokens, cached after the first call.
+They take a presentation's 117 other tools from 202,100 to 233,300. The preset is
 most of three of them, and a `path` is some 1,300 in each that takes one, a `setting`
 1,200. The names of all 185 presets would add 2,000 characters to each, so
 `list_animation_presets` gives them instead, in 6,900.

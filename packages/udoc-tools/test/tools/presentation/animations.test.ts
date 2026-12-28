@@ -13,6 +13,7 @@ import { test } from "node:test";
 import type {
     Affine,
     Animation,
+    AnimationAfterEffect,
     AnimationCommand,
     AnimationParameter,
     AnimationTextUnit,
@@ -744,6 +745,34 @@ test("a text is played by word or by letter, and read so with how long that take
     for (const wrong of [{}, { by: "line" }, { by: "word", percent: 101 }, { by: "word", percent: 5, seconds: 1 }]) {
         const patch = call("patch_animations", { animations: ["a"], textUnit: wrong });
         await assert.rejects(patch, JSON.stringify(wrong));
+    }
+    assert.equal(commands.length, 0);
+});
+
+test("a shape dims or goes after its animation, and is read so", async () => {
+    const accent: PaintColor = { base: { scheme: "accent3" }, transforms: [] };
+    const rgb: PaintColor = { base: { sRgb: { r: 128, g: 128, b: 128 } }, transforms: [] };
+    const effects: [given: "stay" | "hide" | "hideOnNextClick" | { dim: string }, held: AnimationAfterEffect][] = [
+        ["stay", "stay"],
+        ["hide", "hide"],
+        ["hideOnNextClick", "hideOnNextClick"],
+        [{ dim: "accent3" }, { dim: accent }],
+        [{ dim: "#808080" }, { dim: rgb }],
+    ];
+    for (const [given, afterEffect] of effects) {
+        const slide = slideOf([animation("a", "p", { afterEffect })]);
+        const { session, commands } = show([slide], () => ({ animationPropertiesUpdated: { ids: ["a"] } }));
+        const [first] = (
+            await callTool(session, "patch_animations", { slide: "s1", animations: ["a"], afterEffect: given })
+        ).animations;
+        assert.deepEqual(edit(commands[0]!).command, { patchAnimations: { ids: ["a"], patch: { afterEffect } } });
+        // One that stays goes unsaid.
+        assert.deepEqual(first!.afterEffect, given === "stay" ? undefined : given);
+    }
+    const { session, commands } = show([slideOf([animation("a", "p")])]);
+    for (const wrong of ["dim", {}, { dim: "grey" }, { dim: "accent3", hide: true }]) {
+        const input = { slide: "s1", animations: ["a"], afterEffect: wrong } as never;
+        await assert.rejects(callTool(session, "patch_animations", input), JSON.stringify(wrong));
     }
     assert.equal(commands.length, 0);
 });

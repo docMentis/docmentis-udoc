@@ -69,7 +69,7 @@ goes in the panel, so the tab stays one band at 1024 px.
 - **Animations selected that differ leave a field empty**, as the font size field does.
 - **Effect Options** lists the color, where each of those picked brings one, then the
   value the effect is set to, or the ways the preset comes, then Reverse Path for a motion
-  path, then Smooth Start, Smooth End and Auto-Reverse, then Animate Text and how a text plays it. It is greyed for an
+  path, then Smooth Start, Smooth End and Auto-Reverse, then After Animation, then Animate Text and how a text plays it. It is greyed for an
   animation with none of these, as Appear on a picture is.
 - **Six emphases are set to a value** (`animation-parameters.ts`), which the engine gives
   as the animation's `parameter`. A font is picked in a fly-out of the font box's own list
@@ -87,6 +87,11 @@ goes in the panel, so the tab stays one band at 1024 px.
 - **Auto-Reverse is a switch**, for the same animations. Duration stays one way, as
   PowerPoint's does, and the bar in the panel is drawn there and back (`animationSpans`),
   for as long as the engine says it plays in all (`totalDuration`).
+- **After Animation** is what becomes of the shape once it has played, PowerPoint's four
+  choices (`afterEffectRows`): Don't Dim, Hide After Animation, Hide on Next Click, and Dim
+  to Color, the palette Color opens, which marks the color it has (`ShownAnimations.dims`).
+  It shows for any animation on a shape, so only a sound's or a video's lacks it. A preview
+  has no next click, so it plays only Hide After Animation.
 - **Animate Text** is All at Once, By Word or By Letter, for an animation on a shape with
   text or on paragraphs of one (`textUnitRows`). Played by one, it has a field for the delay
   between them, in percent of the time each takes, or in seconds for one there at once, as

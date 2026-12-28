@@ -5,6 +5,7 @@ import { clickNumbers, resolvedColorDisplay, reversedPath } from "@docmentis/udo
 import type { PaintDisplay } from "@docmentis/udoc-ui/internal";
 import type {
     Animation,
+    AnimationAfterEffect,
     AnimationCommand,
     AnimationEasing,
     AnimationId,
@@ -16,6 +17,7 @@ import type {
     AnimationTextPace,
     AnimationTextUnit,
     AnimationTextUnitDelay,
+    PaintColor,
     Path,
     UDocSelection,
 } from "@docmentis/udoc-wasm";
@@ -215,10 +217,27 @@ export function pickCommand(
 /** What the color `animations`, some of `shown`, bring shows as: null where one
  *  brings none. */
 export function shownColor(shown: ShownAnimations | null, animations: readonly Animation[]): PaintDisplay | null {
-    if (animations.length === 0 || animations.some(({ color }) => !color)) return null;
-    const color = agreed(animations, (animation) => animation.color);
+    return colorDisplay(animations, ({ color }) => color, shown?.colors);
+}
+
+/** What the color `animations`, some of `shown`, dim their shapes to shows as: null
+ *  where one dims its to none. */
+export function shownDim(shown: ShownAnimations | null, animations: readonly Animation[]): PaintDisplay | null {
+    const dim = ({ afterEffect }: Animation) => (typeof afterEffect === "object" ? afterEffect.dim : undefined);
+    return colorDisplay(animations, dim, shown?.dims);
+}
+
+/** What the color `read` finds in each of `animations` shows as, one of `hexes`: null
+ *  where it finds none in one. */
+function colorDisplay(
+    animations: readonly Animation[],
+    read: (animation: Animation) => PaintColor | undefined,
+    hexes: Readonly<Record<AnimationId, string>> = {},
+): PaintDisplay | null {
+    if (animations.length === 0 || animations.some((animation) => !read(animation))) return null;
+    const color = agreed(animations, read);
     if (!color) return { kind: "mixed" };
-    const hex = shown?.colors[animations[0]!.id];
+    const hex = hexes[animations[0]!.id];
     return hex ? resolvedColorDisplay(color, hex) : { kind: "unknown" };
 }
 
@@ -291,7 +310,7 @@ export const ANIMATION_DELAY: AnimationTime = {
 /** What a change sets of an animation, or null for one it leaves as it is. */
 export type AnimationChange = (
     animation: Animation,
-) => Pick<AnimationPatch, "autoReverse" | "easing" | "parameter" | "textUnit"> | null;
+) => Pick<AnimationPatch, "afterEffect" | "autoReverse" | "easing" | "parameter" | "textUnit"> | null;
 
 /** The edits that `change` makes to `animations`: one for all it sets alike. */
 export function changeCommands(animations: readonly Animation[], change: AnimationChange): AnimationCommand[] {
@@ -339,6 +358,16 @@ export function easedOver(at: keyof AnimationEasing, milliseconds: number): Anim
                     : { start: Math.min(start, 1 - part), end: part },
         };
     };
+}
+
+/** What can become of a shape once its animation has played, beside its dimming to a
+ *  color: it stays as it is, or goes, then or on the next click. */
+export const ANIMATION_AFTER_EFFECTS = ["stay", "hide", "hideOnNextClick"] as const satisfies AnimationAfterEffect[];
+
+/** The change that has `afterEffect` become of an animation's shape: none of one that
+ *  plays on none, or plays a sound or a video. */
+export function becoming(afterEffect: AnimationAfterEffect): AnimationChange {
+    return ({ afterEffect: held }) => (held === undefined ? null : { afterEffect });
 }
 
 /** What an animation can play a text by: all of it together, its words or its letters. */

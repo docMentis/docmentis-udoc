@@ -1937,6 +1937,16 @@ export interface Messages extends UIMessages {
     "animationOptions.smoothEnd": string;
     /** Auto-Reverse — an animation plays back again each time it has played */
     "animationOptions.autoReverse": string;
+    /** After Animation — the menu of what becomes of a shape once its animation has played */
+    "animationOptions.afterAnimation": string;
+    /** Don't Dim — the shape stays as its animation leaves it */
+    "animationAfterEffect.stay": string;
+    /** Hide After Animation — the shape goes as its animation ends */
+    "animationAfterEffect.hide": string;
+    /** Hide on Next Click — the shape goes on the click after its animation */
+    "animationAfterEffect.hideOnNextClick": string;
+    /** Dim to Color — the shape turns the color picked on the click after its animation */
+    "animationAfterEffect.dim": string;
     /** Animate Text — the menu of what an animation plays its shape's text by */
     "animationOptions.animateText": string;
     /** All at Once — an animation plays all of a text together, no word or letter on its own */

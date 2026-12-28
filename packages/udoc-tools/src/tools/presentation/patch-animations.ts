@@ -38,8 +38,8 @@ export const presentationPatchAnimations = defineTool({
     description:
         "Sets when animations play, as one step to undo, as the Timing group of PowerPoint's Animations tab does: " +
         "what starts each, how long it waits, how long it takes, how it speeds up and slows down, whether it plays " +
-        "back again, how often it plays and whether it is rewound; whether a text plays it by word or by letter; the " +
-        "color of those that bring one; how much the " +
+        "back again, how often it plays and whether it is rewound; whether a text plays it by word or by letter; whether " +
+        "its shape dims or goes after it; the color of those that bring one; how much the " +
         "effect of those that say so does, such as how far one spins; and the path of those that move their shape. " +
         "What isn't given stays as it was. Returns the animations.",
     input: z

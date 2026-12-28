@@ -261,6 +261,9 @@ listed once, by package. Its major and minor version are those of the
 - An animation a file has repeat for a time, with no count, plays until that time is up.
   It played once. One with a time of 0, which PowerPoint takes for none, plays in full. It
   was over as it started.
+- A slide show dims a shape to a color or hides it after its animation, then or on the
+  next click, where a PowerPoint file says to. It left the shape as it was.
+- Line Color and the other animations of a color play on a line or a connector.
 - A slide show or preview frees the graphics memory it drew with as it ends.
   After some sixteen in a row the browser logged an error for each more.
 - The document has the keyboard after a slide show started from the Present menu, and
@@ -373,6 +376,9 @@ listed once, by package. Its major and minor version are those of the
 - Auto-Reverse, in Effect Options, has an animation play back again each time. Rewind When
   Done Playing, in Timing and in the Animation Panel, has its shape go back to how it was
   before it.
+- After Animation, in Effect Options, has a shape turn a color picked on the click after
+  its animation, as points already talked through do, or hides it, then or as the
+  animation ends.
 - Animate Text, in Effect Options, has an animation play its shape's text word by word or
   letter by letter, with the delay between them, as PowerPoint's does, or in reverse order,
   the last first. By Paragraph has In Reverse Order too, for the last paragraph to come in
@@ -485,6 +491,9 @@ listed once, by package. Its major and minor version are those of the
   back, and says how long an animation `lasts` in all. A text built `byParagraph` comes in
   from its last paragraph with `textBackwards`, without a click for each with
   `textAdvanceAfter`, and over its shape, there already, with `textWithShape` false.
+- `create_animations` and `patch_animations` take an `afterEffect`: a color the shape dims
+  to on the next click, or that it hides, then or as the animation ends. `read_animations`
+  gives it back the same way.
 - `create_animations`, `replace_animations` and `patch_animations` take a motion path of
   the agent's own: the points it goes through, in lines or a curve, closed or not, from
   where the shape stands, to it, or on from where another path left it. `read_animations`
