@@ -187,6 +187,10 @@ listed once, by package. Its major and minor version are those of the
   same point. Round a picture it was drawn as one thick line.
 - A box drawn by an older Word keeps its square corners under a thick line. They
   were rounded.
+- A shape, a picture or text with one of the twenty preset shadows casts it as in
+  PowerPoint and Word: leaning, larger or smaller as its number says, sharp, and
+  with a second, lighter one for three of them. Most were out of place or blurred.
+  A group casts none.
 - An indented paragraph beside a picture in a Word document starts where Word
   starts it, and a list's text at the same tab stop. The indent was added on to
   the picture's edge.
