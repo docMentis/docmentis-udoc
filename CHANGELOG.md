@@ -210,6 +210,17 @@ listed once, by package. Its major and minor version are those of the
   plastic.
 - A group turned in 3-D turns as one, its shapes, pictures and text together. It
   was drawn flat.
+- A gradient of two colors in an Office document eases from one to the other, as
+  in PowerPoint, Word and Excel. It ran straight, and looked darker through the
+  middle. An Excel cell's gradient still runs straight, as Excel's does.
+- A theme color made more saturated than it can be is as bright as in PowerPoint.
+  It was too pale, most of all in the gradients of PowerPoint's themed table
+  styles.
+- The header row of a slide's table in Themed Style 1 no longer has faint lines
+  between its cells.
+- A diagonal border of a slide's table cell runs from corner to corner, over the
+  borders it meets. Its ends were cut off, and in a right-to-left table the lines
+  of a thick-thin one were the wrong way round.
 - An indented paragraph beside a picture in a Word document starts where Word
   starts it, and a list's text at the same tab stop. The indent was added on to
   the picture's edge.
