@@ -43,6 +43,8 @@ listed once, by package. Its major and minor version are those of the
 - A Word document opens where a paragraph kept with the next one goes on to the
   next page together with a floating picture in it, and what follows doesn't fit
   below them there. The document never finished opening.
+- A Word document opens where a table row kept with the next one has footnotes
+  that fill its page. The document never finished opening.
 - An edit to a Word document leaves every page as opening the file would lay it
   out. Now and then a footnote stayed on the page its table row had left, or a
   floating picture on the page after its text had moved up.
