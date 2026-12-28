@@ -91,8 +91,10 @@ goes in the panel, so the tab stays one band at 1024 px.
   field of a menu: the menu says `cancel` to the field before it closes.
 - **Timing** holds what the panel's fields do, in their order: the three starts, Duration,
   Delay, Repeat, Rewind When Done Playing and Trigger. A start picked keeps it open, as a duration often follows.
-  Repeat has PowerPoint's counts, a Custom one up to 1000, and until the next click or
-  the slide's end. The panel's field lists what is set, but none is typed there. Rewind is a
+  Repeat has PowerPoint's counts, a Custom one up to 1000, then For, a time in seconds that
+  PowerPoint has in its scripting alone, and until the next click or the slide's end: one
+  choice, so typing either number takes the place of what was picked. The panel's field lists
+  what is set, but none is typed there. A row says both times, `2s for 7s`. Rewind is a
   switch here and a checkbox there, greyed for a sound or a video.
 - **Color** shows the one they bring under its icon, the engine's hex for it on this
   slide (`ShownAnimations.colors`), and opens the palette Fill and Line have, with the

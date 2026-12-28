@@ -130,16 +130,22 @@ for (const [version, mode] of [
             setting: { scale: { width: 130, height: 130 } },
         });
         const wider = { scale: { width: 130, height: 100 } };
-        const pace = { easing: { start: 20, end: 30 }, autoReverse: true, rewind: true };
+        const pace = {
+            easing: { start: 20, end: 30 },
+            autoReverse: true,
+            repeats: { seconds: 7.5 },
+            rewind: true,
+        };
         const set = await deckTool("patch_animations", {
             slide: slide.id,
             animations: [grown.animations?.[0]?.id],
             setting: wider,
             ...pace,
         });
-        const paced = ({ easing, autoReverse, rewind } = {}) => JSON.stringify({ easing, autoReverse, rewind });
+        const paced = ({ easing, autoReverse, repeats, rewind } = {}) =>
+            JSON.stringify({ easing, autoReverse, repeats, rewind });
         check(
-            `${version}: an effect takes a setting, and another, sped up and slowed down, played back and rewound`,
+            `${version}: an effect takes a setting, and another, sped up and slowed down, played back, repeated for a time and rewound`,
             grown.animations?.[0]?.setting?.scale.height === 130 &&
                 JSON.stringify(set.animations?.[0]?.setting) === JSON.stringify(wider) &&
                 paced(set.animations[0]) === JSON.stringify(pace),

@@ -64,7 +64,11 @@ const DELAYS =
     "one before it waits.";
 
 /** How often an animation plays. */
-const repeats = z.union([z.number().min(1).max(1000), z.enum(["untilNextClick", "untilSlideEnds"])]);
+const repeats = z.union([
+    z.number().min(1).max(1000),
+    z.strictObject({ seconds: z.number().min(0.01).max(3600) }),
+    z.enum(["untilNextClick", "untilSlideEnds"]),
+]);
 
 /** How an animation speeds up and slows down, each in percent of its duration. */
 const easing = z.strictObject({
@@ -91,7 +95,12 @@ export const properties = {
         .boolean()
         .optional()
         .describe("Whether it plays back again each time, over as long again, such as one that grows and shrinks."),
-    repeats: repeats.optional().describe("How many times it plays, or `untilNextClick` or `untilSlideEnds`."),
+    repeats: repeats
+        .optional()
+        .describe(
+            "How many times it plays, the `seconds` it plays again and again for, or `untilNextClick` or " +
+                "`untilSlideEnds`.",
+        ),
     rewind: z
         .boolean()
         .optional()
@@ -359,7 +368,13 @@ function easingRead({ start, end }: AnimationEasing): z.output<typeof easing> {
 
 function repeatsRead(plays: AnimationRepeats): Pick<AnimationRead, "repeats"> {
     if (typeof plays === "string") return { repeats: plays };
+    if ("for" in plays) return { repeats: { seconds: seconds(plays.for) } };
     return plays.times === 1 ? {} : { repeats: plays.times };
+}
+
+function repeatsOf(plays: z.output<typeof repeats>): AnimationRepeats {
+    if (typeof plays === "string") return plays;
+    return typeof plays === "number" ? { times: plays } : { for: milliseconds(plays.seconds) };
 }
 
 function buildRead(build: AnimationTextBuild): Pick<AnimationRead, "textBuild" | "textLevel"> {
@@ -401,7 +416,7 @@ export function patchOf(given: {
         ...(duration !== undefined ? { duration: milliseconds(duration) } : {}),
         ...(eased !== undefined ? { easing: { start: (eased.start ?? 0) / 100, end: (eased.end ?? 0) / 100 } } : {}),
         ...(autoReverse !== undefined ? { autoReverse } : {}),
-        ...(plays !== undefined ? { repeats: typeof plays === "number" ? { times: plays } : plays } : {}),
+        ...(plays !== undefined ? { repeats: repeatsOf(plays) } : {}),
         ...(rewind !== undefined ? { rewind } : {}),
         ...(brings !== undefined ? { color: paint(brings) } : {}),
         ...(setting !== undefined ? { parameter: parameterOf(setting) } : {}),

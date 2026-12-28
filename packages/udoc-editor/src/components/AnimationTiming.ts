@@ -150,7 +150,7 @@ export function createAnimationTiming(i18n: I18n, callbacks: AnimationTimingCall
             repeat.show(
                 [...(offered || !repeats ? [] : [repeats]), ...ANIMATION_REPEATS].map((value) => ({
                     value,
-                    label: i18n.t(repeatLabel(value)),
+                    label: i18n.t(repeatLabel(value, i18n.locale)),
                 })),
                 repeats,
             );

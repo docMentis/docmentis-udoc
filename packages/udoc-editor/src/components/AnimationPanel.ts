@@ -22,11 +22,11 @@ import {
     nameButton,
 } from "@docmentis/udoc-ui/internal";
 import type { ExtensionPanelView, UIState } from "@docmentis/udoc-ui/internal";
-import { animationSpans, pickedAnimations, sequenceOf, takesTime } from "../animation-edits.js";
+import { ANIMATION_DURATION, animationSpans, pickedAnimations, sequenceOf } from "../animation-edits.js";
 import type { AnimationSpan } from "../animation-edits.js";
 import { animationLabel } from "../animation-gallery.js";
 import type { GalleryClass } from "../animation-gallery.js";
-import { animationPlace, animationTarget, repeatLabel, secondsLabel, triggerLabel } from "../animation-labels.js";
+import { animationPlace, animationTarget, lastingLabel, secondsLabel, triggerLabel } from "../animation-labels.js";
 import type { I18n } from "../i18n/index.js";
 import {
     ICON_ANIMATION_EMPHASIS,
@@ -159,19 +159,6 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
         callbacks.openMenu(x, y);
     }
 
-    /** How long `animation` plays and how often, in words, where it takes time. */
-    function lasting(animation: Animation): string {
-        const { duration, repeats } = animation;
-        const once = typeof repeats === "object" && repeats.times === 1;
-        const often = typeof repeats === "string" ? "∞" : `×${i18n.t(repeatLabel(repeats))}`;
-        return [
-            duration !== undefined && takesTime(animation) ? secondsLabel(duration, i18n.locale) : null,
-            once ? null : often,
-        ]
-            .filter(Boolean)
-            .join(" ");
-    }
-
     /** The bar of when an animation of class `kind` plays, drawn to `scale`: fading
      *  out where nothing of its own ends it. */
     function bar({ begin, end }: AnimationSpan, scale: number, kind: GalleryClass | null): HTMLElement {
@@ -203,7 +190,7 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
         const place = animationPlace(of, animation, i18n);
         const name = animationLabel(animation, i18n);
         const startName = i18n.t(`animationStart.${start}`);
-        const lasts = lasting(animation);
+        const lasts = lastingLabel(ANIMATION_DURATION.read(animation), animation.repeats, i18n);
         const delay =
             animation.delay > 0
                 ? `${i18n.t("animationTiming.delay")} ${secondsLabel(animation.delay, i18n.locale)}`

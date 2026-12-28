@@ -1938,6 +1938,10 @@ export interface Messages extends UIMessages {
     "animationRepeat.once": string;
     /** {times} — played this many times over */
     "animationRepeat.times": string;
+    /** For — played again and again for a time, typed beside it in seconds */
+    "animationRepeat.time": string;
+    /** For {time} — played again and again for `time`, as `7s` */
+    "animationRepeat.for": string;
     /** Until Next Click */
     "animationRepeat.untilNextClick": string;
     /** Until End of Slide */
@@ -1990,6 +1994,8 @@ export interface Messages extends UIMessages {
     "animationPanel.paragraph": string;
     /** Paragraphs {first}–{last} — paragraphs of a shape's text, which an animation plays on alone */
     "animationPanel.paragraphs": string;
+    /** {duration} for {time} — each play of an animation, as `2s`, and how long it repeats for */
+    "animationPanel.playsFor": string;
     /** On Click of {shape} — the heading of the animations a click on a shape plays, and the choice of that shape */
     "animationPanel.onClickOf": string;
     /** Options for {animation} — the button opening an animation's menu */

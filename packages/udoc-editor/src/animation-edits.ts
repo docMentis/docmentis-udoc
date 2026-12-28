@@ -41,6 +41,9 @@ export const ANIMATION_REPEATS: readonly AnimationRepeats[] = [
 /** The least and most times one can be typed to play. */
 export const ANIMATION_REPEAT_RANGE = { min: 1, max: 1000 } as const;
 
+/** The shortest and longest one can be typed to play again and again for, in milliseconds. */
+export const ANIMATION_REPEAT_TIME_RANGE = { min: 10, max: 3_600_000 } as const;
+
 /** How a shape's text can play its animation, as PowerPoint's Effect Options have
  *  it. Built by its paragraphs, those of the first level start on a click. */
 export const ANIMATION_TEXT_BUILDS = {
@@ -273,6 +276,12 @@ export interface AnimationSpan {
 /** The least the timing bars are drawn to the scale of, in milliseconds. */
 const LEAST_SCALE = 1_000;
 
+/** How long an animation plays that `repeats` so often, one turn of it lasting `turn`. */
+function playingTime(repeats: AnimationRepeats, turn = Infinity): number {
+    if (typeof repeats === "string") return Infinity;
+    return "for" in repeats ? repeats.for : turn * repeats.times;
+}
+
 /** When each animation of `list` plays, but one that doesn't say, and the time the
  *  bars drawing them all stand for: the longest one's end, those with none ending
  *  past where one turn of them does. */
@@ -284,11 +293,10 @@ export function animationSpans(list: readonly Animation[]): {
     let scale = LEAST_SCALE;
     for (const { id, begin, duration, autoReverse, repeats } of list) {
         if (begin === undefined) continue;
-        const times = typeof repeats === "string" ? null : repeats.times;
         const turn = duration === undefined ? undefined : autoReverse ? duration * 2 : duration;
-        const end = turn === undefined || times === null ? null : begin + turn * times;
-        spans.set(id, { begin, end });
-        scale = Math.max(scale, end ?? begin + (turn ?? LEAST_SCALE));
+        const end = begin + playingTime(repeats, turn);
+        spans.set(id, { begin, end: Number.isFinite(end) ? end : null });
+        scale = Math.max(scale, Number.isFinite(end) ? end : begin + (turn ?? LEAST_SCALE));
     }
     return { spans, scale };
 }

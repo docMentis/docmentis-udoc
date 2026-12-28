@@ -46,6 +46,7 @@ import {
     ANIMATION_DURATION,
     ANIMATION_REPEAT_COUNTS,
     ANIMATION_REPEAT_RANGE,
+    ANIMATION_REPEAT_TIME_RANGE,
     ANIMATION_STARTS,
     ANIMATION_TEXT_BUILDS,
     changeCommands,
@@ -572,7 +573,7 @@ function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
     const trigger = agreed(animations, (animation) => animation.trigger ?? null);
     const repeat = (repeats: AnimationRepeats): MenuItem<MessageKey> => ({
         action: editAction({ kind: "patchAnimations", patch: { repeats } }),
-        label: repeatLabel(repeats),
+        label: repeatLabel(repeats, i18n.locale),
         enabledWhen: whenPicked,
         activeWhen: () => repeated === JSON.stringify(repeats),
     });
@@ -589,14 +590,30 @@ function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
                 ...ANIMATION_REPEAT_COUNTS.map((times) => repeat({ times })),
                 {
                     field: {
-                        value: () => (typeof plays === "object" ? plays.times : null),
+                        value: () => (typeof plays === "object" && "times" in plays ? plays.times : null),
                         ...ANIMATION_REPEAT_RANGE,
                         set: (times) => editAction({ kind: "patchAnimations", patch: { repeats: { times } } }),
                     },
                     label: "animationOptions.custom",
                     enabledWhen: whenPicked,
                 },
-                { ...repeat("untilNextClick"), separatorBefore: true },
+                {
+                    field: {
+                        value: () => (typeof plays === "object" && "for" in plays ? plays.for / 1000 : null),
+                        min: ANIMATION_REPEAT_TIME_RANGE.min / 1000,
+                        max: ANIMATION_REPEAT_TIME_RANGE.max / 1000,
+                        unit: secondsUnit(i18n.locale),
+                        set: (seconds) =>
+                            editAction({
+                                kind: "patchAnimations",
+                                patch: { repeats: { for: Math.round(seconds * 1000) } },
+                            }),
+                    },
+                    label: "animationRepeat.time",
+                    enabledWhen: whenPicked,
+                    separatorBefore: true,
+                },
+                repeat("untilNextClick"),
                 repeat("untilSlideEnds"),
             ],
             label: "animationTiming.repeat",

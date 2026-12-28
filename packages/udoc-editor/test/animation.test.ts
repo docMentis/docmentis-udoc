@@ -44,7 +44,15 @@ import {
     withPicked,
 } from "../src/animation-edits.ts";
 import { ANIMATION_GALLERY, CUSTOM_PATH, galleryPresetOf, optionsOf } from "../src/animation-gallery.ts";
-import { animationPlace, animationTarget, secondsLabel, shapeLabel, triggerLabel } from "../src/animation-labels.ts";
+import {
+    animationPlace,
+    animationTarget,
+    lastingLabel,
+    repeatLabel,
+    secondsLabel,
+    shapeLabel,
+    triggerLabel,
+} from "../src/animation-labels.ts";
 import { amountIn, parameterChange, parametersOf } from "../src/animation-parameters.ts";
 import { editedAnimations, playedAnimations } from "../src/edited-animations.ts";
 import { en } from "../src/i18n/en.ts";
@@ -60,6 +68,19 @@ const AMOUNTS: readonly AnimationParameter[] = [
     { rotation: 360 },
     { transparency: 0.5 },
 ];
+
+/** The English messages, as the shell says them. */
+const i18n = {
+    locale: "en",
+    t: (message: string | [string, object], params?: object) => {
+        const [key, values] = typeof message === "string" ? [message, params] : message;
+        const said = Object.entries({ ...values }).reduce(
+            (text, [name, value]) => text.replace(`{${name}}`, String(value)),
+            (en as Record<string, string>)[key]!,
+        );
+        return said;
+    },
+} as unknown as I18n;
 
 /** An animation as the engine lists it: the slide's own, on `shape`. */
 const animation = (id: string, shape: string, said: Partial<Animation> = {}): Animation => ({
@@ -567,6 +588,9 @@ test("a timing bar runs from an animation's start to its last turn's end", () =>
         animation("e", "5"),
         // One that plays back again takes as long again, each time.
         animation("f", "6", { begin: 0, autoReverse: true, repeats: { times: 2 } }),
+        // One that repeats for a time ends as that is up, whatever a turn takes.
+        animation("g", "7", { begin: 250, autoReverse: true, repeats: { for: 1200 } }),
+        { ...endless, id: "h", begin: 0, repeats: { for: 4500 } },
     ]);
     assert.deepEqual(Object.fromEntries(spans), {
         a: { begin: 0, end: 500 },
@@ -574,6 +598,8 @@ test("a timing bar runs from an animation's start to its last turn's end", () =>
         c: { begin: 200, end: null },
         d: { begin: 4000, end: null },
         f: { begin: 0, end: 2000 },
+        g: { begin: 250, end: 1450 },
+        h: { begin: 0, end: 4500 },
     });
     // Room for the one nothing ends, past where it starts.
     assert.equal(scale, 5000);
@@ -625,16 +651,6 @@ test("a paragraph placed has marks of its own, and one that isn't is its shape's
 });
 
 test("what an animation plays on is called by its text, its name, or its kind", () => {
-    const i18n = {
-        t: (message: string | [string, object], params?: object) => {
-            const [key, values] = typeof message === "string" ? [message, params] : message;
-            const said = Object.entries({ ...values }).reduce(
-                (text, [name, value]) => text.replace(`{${name}}`, String(value)),
-                (en as Record<string, string>)[key]!,
-            );
-            return said;
-        },
-    } as unknown as I18n;
     const on = shown([], {
         shapes: {
             "1": { text: "Revenue is up", name: "Title 1", kind: "shape" },
@@ -677,6 +693,19 @@ test("what an animation plays on is called by its text, its name, or its kind", 
     assert.equal(i18n.t(triggerLabel(on, "1", i18n)), "On Click of Revenue is up");
     assert.equal(i18n.t(triggerLabel(on, "5", i18n)), "On Click of A long line A long line A long line A lo…");
     assert.equal(secondsLabel(1250, "en"), "1.25s");
+});
+
+test("a row says how long a turn takes and how often, one for a time how long in all", () => {
+    const said = (duration: number | null, repeats: Animation["repeats"]) => lastingLabel(duration, repeats, i18n);
+    assert.equal(said(2000, { times: 1 }), "2s");
+    assert.equal(said(2000, { times: 3 }), "2s ×3");
+    assert.equal(said(2000, "untilSlideEnds"), "2s ∞");
+    assert.equal(said(2000, { for: 7500 }), "2s for 7.5s");
+    // One that takes no time to speak of: what it plays for in all.
+    assert.equal(said(null, { for: 7500 }), "7.5s");
+    assert.equal(said(null, { times: 1 }), "");
+    assert.equal(i18n.t(repeatLabel({ for: 7500 }, "en")), "For 7.5s");
+    assert.equal(i18n.t(repeatLabel({ times: 1 }, "en")), "(none)");
 });
 
 test("a shape that plays an animation can be picked to, though others can't", () => {

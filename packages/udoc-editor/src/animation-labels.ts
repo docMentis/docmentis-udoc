@@ -60,9 +60,22 @@ export function animationPlace(shown: ShownAnimations, animation: Animation, i18
 }
 
 /** What playing `repeats` often is called. */
-export function repeatLabel(repeats: Animation["repeats"]): Message<MessageKey> {
+export function repeatLabel(repeats: Animation["repeats"], locale: string): Message<MessageKey> {
     if (typeof repeats === "string") return `animationRepeat.${repeats}`;
+    if ("for" in repeats) return ["animationRepeat.for", { time: secondsLabel(repeats.for, locale) }];
     return repeats.times === 1 ? "animationRepeat.once" : ["animationRepeat.times", { times: repeats.times }];
+}
+
+/** How long one that takes `duration` milliseconds, null for no time to speak of, and
+ *  `repeats` so often plays, as `2s ×3`: nothing for one there at once, the once. */
+export function lastingLabel(duration: number | null, repeats: Animation["repeats"], i18n: I18n): string {
+    const turn = duration === null ? "" : secondsLabel(duration, i18n.locale);
+    if (typeof repeats === "string") return `${turn} ∞`.trim();
+    if ("for" in repeats) {
+        const time = secondsLabel(repeats.for, i18n.locale);
+        return turn ? i18n.t("animationPanel.playsFor", { duration: turn, time }) : time;
+    }
+    return repeats.times === 1 ? turn : `${turn} ×${i18n.t(repeatLabel(repeats, i18n.locale))}`.trim();
 }
 
 /** `milliseconds` in seconds, with their unit. */

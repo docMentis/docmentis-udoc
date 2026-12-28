@@ -234,7 +234,7 @@ test("read_animations gives the slides that play any, as their pane lists them",
     const slides: StandInSlide[] = [
         { id: "s1" },
         { id: "s2", animations: played },
-        { id: "s3", animations: [animation("d", "p")], fixed: true },
+        { id: "s3", animations: [animation("d", "p", { repeats: { for: 7500 } })], fixed: true },
     ];
     const read = await callTool(slidesSession(slides), "read_animations", {});
     assert.deepEqual(read, {
@@ -298,6 +298,7 @@ test("read_animations gives the slides that play any, as their pane lists them",
                         preset: { class: "entrance", name: "fade" },
                         start: "onClick",
                         duration: 0.5,
+                        repeats: { seconds: 7.5 },
                     },
                 ],
             },
@@ -455,6 +456,7 @@ test("each edit is its one command, of each animation once", async () => {
         }),
         ["a", "b"],
     );
+    assert.deepEqual(await now("patch_animations", { animations: ["b"], repeats: { seconds: 7.5 } }), ["b"]);
     assert.deepEqual(await now("set_animation_trigger", { animations: ["a"], trigger: "p" }), ["a"]);
     assert.deepEqual(await now("set_animation_trigger", { animations: ["c"] }), ["c"]);
     assert.deepEqual(await now("set_animation_text_build", { animations: ["a"], textBuild: "allAtOnce" }), ["a"]);
@@ -470,6 +472,7 @@ test("each edit is its one command, of each animation once", async () => {
             { replaceAnimations: { shapes: ["p"], preset: { class: "entrance", key: "wipe" }, start: "onClick" } },
             { setAnimationPreset: { ids: ["b"], preset: { class: "emphasis", key: "fillColor" } } },
             { patchAnimations: { ids: ["b", "a"], patch: { start: "withPrevious", repeats: "untilSlideEnds" } } },
+            { patchAnimations: { ids: ["b"], patch: { repeats: { for: 7500 } } } },
             { setAnimationTrigger: { ids: ["a"], trigger: "p" } },
             { setAnimationTrigger: { ids: ["c"] } },
             { setAnimationTextBuild: { ids: ["a"], build: "allAtOnce" } },
