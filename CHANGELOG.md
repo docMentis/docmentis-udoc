@@ -221,6 +221,9 @@ listed once, by package. Its major and minor version are those of the
 - A diagonal border of a slide's table cell runs from corner to corner, over the
   borders it meets. Its ends were cut off, and in a right-to-left table the lines
   of a thick-thin one were the wrong way round.
+- A gradient on a shape in a Word, PowerPoint or Excel 97–2003 file keeps its
+  direction, its bands and its spread from a corner or the center, as in Word and
+  PowerPoint. Most ran as a plain blend, often the wrong way round.
 - An indented paragraph beside a picture in a Word document starts where Word
   starts it, and a list's text at the same tab stop. The indent was added on to
   the picture's edge.
