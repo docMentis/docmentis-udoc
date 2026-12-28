@@ -15,8 +15,8 @@ It follows the selection (`format-target.ts`), and says so when there is nothing
 format:
 
 - **Shapes**, in a deck, a Word document or an image: Fill, Line, Shadow, Glow,
-  Reflection and Soft Edges, then Bevel, 3-D Rotation, Depth, Contour and Material,
-  each shown while one of the shapes takes it. A group has effects and no 3-D.
+  Reflection and Soft Edges, then 3-D Bevel, 3-D Rotation, 3-D Depth, 3-D Contour
+  and 3-D Material, each shown while one of the shapes takes it. A group has effects and no 3-D.
 - **The cells of a slide's table, and a workbook's cells**: Fill alone, with the kinds the
   cells take. A workbook's fill has no opacity, and Excel's own patterns.
 - **A slide's background**, with nothing selected on it: Fill, over Reset Background and

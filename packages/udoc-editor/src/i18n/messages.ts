@@ -625,15 +625,15 @@ export interface Messages extends UIMessages {
     "effects.half": string;
     /** Full — a reflection of most of the shape */
     "effects.full": string;
-    /** Bevel — how a shape's edge is cut */
+    /** 3-D Bevel — how a shape's edge is cut */
     "effects.bevel": string;
     /** 3-D Rotation */
     "effects.rotation3d": string;
-    /** Depth — how far back a shape in 3-D reaches */
+    /** 3-D Depth — how far back a shape in 3-D reaches */
     "effects.depth": string;
-    /** Contour — a rim round a shape in 3-D */
+    /** 3-D Contour — a rim round a shape in 3-D */
     "effects.contour": string;
-    /** Material — what a shape in 3-D is made of */
+    /** 3-D Material — what a shape in 3-D is made of */
     "effects.material": string;
     /** {axis} Rotation — how far a shape in 3-D is turned about an axis: X, Y or Z */
     "effects.rotationAxis": string;
