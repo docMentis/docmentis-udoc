@@ -59,6 +59,10 @@
         "./internal": {
             "types": "./dist/internal.d.ts",
             "import": "./dist/internal.js"
+        },
+        "./internal-worker": {
+            "types": "./dist/internal-worker.d.ts",
+            "import": "./dist/internal-worker.js"
         }
     },
     "scripts": {
