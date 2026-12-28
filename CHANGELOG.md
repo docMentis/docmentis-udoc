@@ -254,6 +254,12 @@ listed once, by package. Its major and minor version are those of the
 - A slide show's first slide arrives by its transition whichever it is, from
   black as in PowerPoint. Uncover, Comb, Page Curl, Curtains, Airplane and others
   that move the slide before showed the first slide at once.
+- A slide show puts a shape back once an animation set to rewind when done playing ends,
+  as PowerPoint does. It left the shape as the animation did.
+- A shape that fades or wipes in and, set to auto-reverse, back out shows once the
+  animation ends, as in PowerPoint. It stayed hidden.
+- An animation a file has repeat for a time, with no count, plays until that time is up.
+  It played once.
 - A slide show or preview frees the graphics memory it drew with as it ends.
   After some sixteen in a row the browser logged an error for each more.
 - The document has the keyboard after a slide show started from the Present menu, and
@@ -363,6 +369,9 @@ listed once, by package. Its major and minor version are those of the
   repeat count can be typed too.
 - Smooth Start and Smooth End, in Effect Options, set how long an animation speeds up and
   slows down for. A motion path does both unless told.
+- Auto-Reverse, in Effect Options, has an animation play back again each time. Rewind When
+  Done Playing, in Timing and in the Animation Panel, has its shape go back to how it was
+  before it.
 - Its Animation menu has the animations selected play another, or, with a shape selected,
   adds one to it. Add Animation, there and in the Animation Panel, always adds one, beside
   those the shape has.
@@ -457,7 +466,8 @@ listed once, by package. Its major and minor version are those of the
   emphasis changes text to, how large a shape becomes, how far it turns or how much shows
   through. `read_animations` gives it back the same way.
 - `create_animations` and `patch_animations` take an `easing`: how much of its duration an
-  animation speeds up over from its start, and slows down over to its end.
+  animation speeds up over from its start, and slows down over to its end; an `autoReverse`,
+  which plays it back again; and a `rewind`, which puts its shape back as it ends.
 - `create_animations`, `replace_animations` and `patch_animations` take a motion path of
   the agent's own: the points it goes through, in lines or a curve, closed or not, from
   where the shape stands, to it, or on from where another path left it. `read_animations`

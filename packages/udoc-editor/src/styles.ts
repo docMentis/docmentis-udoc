@@ -578,6 +578,11 @@ export const editorStyles = css`
         cursor: pointer;
     }
 
+    .udoc-ui-root .udoc-format__check:has(input:disabled) {
+        opacity: var(--udoc-state-disabled-opacity);
+        cursor: default;
+    }
+
     /* A color's button is a swatch of it, not a tool's icon over a strip. */
     .udoc-ui-root .udoc-format .udoc-paint {
         width: 28px;
@@ -1965,6 +1970,9 @@ export const editorStyles = css`
     }
     .udoc-ui-root .udoc-animation-timing__label {
         overflow-wrap: anywhere;
+    }
+    .udoc-ui-root .udoc-animation-timing .udoc-format__check {
+        grid-column: 1 / -1;
     }
     .udoc-ui-root .udoc-animation-timing__seconds {
         width: 100%;

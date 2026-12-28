@@ -69,7 +69,7 @@ goes in the panel, so the tab stays one band at 1024 px.
 - **Animations selected that differ leave a field empty**, as the font size field does.
 - **Effect Options** lists the color, where each of those picked brings one, then the
   value the effect is set to, or the ways the preset comes, then Reverse Path for a motion
-  path, then Smooth Start and Smooth End, then how a text plays it. It is greyed for an
+  path, then Smooth Start, Smooth End and Auto-Reverse, then how a text plays it. It is greyed for an
   animation with none of these, as Appear on a picture is.
 - **Six emphases are set to a value** (`animation-parameters.ts`), which the engine gives
   as the animation's `parameter`. A font is picked in a fly-out of the font box's own list
@@ -84,13 +84,16 @@ goes in the panel, so the tab stays one band at 1024 px.
   them as parts of the duration, so a longer one is eased for longer. Each is all of it at
   most, and the other gives way: a path, eased for half its time at each end, can be eased
   for all of it at one.
+- **Auto-Reverse is a switch**, for the same animations. Duration stays one way, as
+  PowerPoint's does, and the bar in the panel is drawn there and back (`animationSpans`).
 - **A number is typed on a row of the menu** (`MenuItem.field`), as Repeat's Custom is.
   Enter and leaving the field set it, brought within its range. Escape lets it go, in every
   field of a menu: the menu says `cancel` to the field before it closes.
 - **Timing** holds what the panel's fields do, in their order: the three starts, Duration,
-  Delay, Repeat and Trigger. A start picked keeps it open, as a duration often follows.
+  Delay, Repeat, Rewind When Done Playing and Trigger. A start picked keeps it open, as a duration often follows.
   Repeat has PowerPoint's counts, a Custom one up to 1000, and until the next click or
-  the slide's end. The panel's field lists what is set, but none is typed there.
+  the slide's end. The panel's field lists what is set, but none is typed there. Rewind is a
+  switch here and a checkbox there, greyed for a sound or a video.
 - **Color** shows the one they bring under its icon, the engine's hex for it on this
   slide (`ShownAnimations.colors`), and opens the palette Fill and Line have, with the
   theme's colors, the standard ones, the recent ones Fill shares and More Colors. It is

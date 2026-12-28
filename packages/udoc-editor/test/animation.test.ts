@@ -70,7 +70,9 @@ const animation = (id: string, shape: string, said: Partial<Animation> = {}): An
     start: "onClick",
     delay: 0,
     duration: 500,
+    autoReverse: false,
     repeats: { times: 1 },
+    rewind: false,
     ...said,
 });
 
@@ -563,12 +565,15 @@ test("a timing bar runs from an animation's start to its last turn's end", () =>
         animation("c", "3", { begin: 200, repeats: "untilNextClick" }),
         endless,
         animation("e", "5"),
+        // One that plays back again takes as long again, each time.
+        animation("f", "6", { begin: 0, autoReverse: true, repeats: { times: 2 } }),
     ]);
     assert.deepEqual(Object.fromEntries(spans), {
         a: { begin: 0, end: 500 },
         b: { begin: 500, end: 3500 },
         c: { begin: 200, end: null },
         d: { begin: 4000, end: null },
+        f: { begin: 0, end: 2000 },
     });
     // Room for the one nothing ends, past where it starts.
     assert.equal(scale, 5000);

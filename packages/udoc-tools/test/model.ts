@@ -486,7 +486,9 @@ export function animation(id: string, shape: string, said: Partial<Animation> = 
         start: "onClick",
         delay: 0,
         duration: 500,
+        autoReverse: false,
         repeats: { times: 1 },
+        rewind: false,
         ...said,
     };
 }

@@ -130,18 +130,19 @@ for (const [version, mode] of [
             setting: { scale: { width: 130, height: 130 } },
         });
         const wider = { scale: { width: 130, height: 100 } };
-        const easing = { start: 20, end: 30 };
+        const pace = { easing: { start: 20, end: 30 }, autoReverse: true, rewind: true };
         const set = await deckTool("patch_animations", {
             slide: slide.id,
             animations: [grown.animations?.[0]?.id],
             setting: wider,
-            easing,
+            ...pace,
         });
+        const paced = ({ easing, autoReverse, rewind } = {}) => JSON.stringify({ easing, autoReverse, rewind });
         check(
-            `${version}: an effect takes a setting, and another, sped up and slowed down`,
+            `${version}: an effect takes a setting, and another, sped up and slowed down, played back and rewound`,
             grown.animations?.[0]?.setting?.scale.height === 130 &&
                 JSON.stringify(set.animations?.[0]?.setting) === JSON.stringify(wider) &&
-                JSON.stringify(set.animations[0].easing) === JSON.stringify(easing),
+                paced(set.animations[0]) === JSON.stringify(pace),
             JSON.stringify([grown, set]),
         );
         // And then its picture down and along by a path of its own.
@@ -197,7 +198,7 @@ for (const [version, mode] of [
             `${version}: a slide takes a transition and animations, its points at a click each and its title in a color`,
             plays.includes(JSON.stringify({ ...push, advanceOnClick: true })) &&
                 plays.includes(JSON.stringify(wider)) &&
-                plays.includes(JSON.stringify(easing)) &&
+                JSON.parse(plays).plays.some((animation) => paced(animation) === JSON.stringify(pace)) &&
                 JSON.stringify(
                     JSON.parse(plays).plays.map(({ paragraphs, click, color }) => [paragraphs?.from, click, color]),
                 ) ===

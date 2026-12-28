@@ -224,7 +224,12 @@ test("read_animations gives the slides that play any, as their pane lists them",
             begin: 1250,
         }),
         animation("b", "p", { duration: 1, repeats: "untilNextClick", preset: { class: "entrance", key: "appear" } }),
-        { ...animation("c", "p", { trigger: "t", class: "exit", repeats: { times: 3 } }), preset: undefined },
+        {
+            ...animation("c", "p", { trigger: "t", class: "exit", repeats: { times: 3 } }),
+            preset: undefined,
+            autoReverse: true,
+            rewind: true,
+        },
     ] as Animation[];
     const slides: StandInSlide[] = [
         { id: "s1" },
@@ -273,7 +278,9 @@ test("read_animations gives the slides that play any, as their pane lists them",
                         class: "exit",
                         start: "onClick",
                         duration: 0.5,
+                        autoReverse: true,
                         repeats: 3,
+                        rewind: true,
                     },
                 ],
             },
@@ -356,7 +363,9 @@ test("an animation is made, timed and built by paragraph in one step", async () 
         after: "old",
         delay: 0.25,
         duration: 0.75,
+        autoReverse: true,
         repeats: 2,
+        rewind: false,
         textBuild: "byParagraph",
     });
     assert.deepEqual(
@@ -382,7 +391,10 @@ test("an animation is made, timed and built by paragraph in one step", async () 
         {
             slide: "s1",
             command: {
-                patchAnimations: { ids: ["new"], patch: { delay: 250, duration: 750, repeats: { times: 2 } } },
+                patchAnimations: {
+                    ids: ["new"],
+                    patch: { delay: 250, duration: 750, autoReverse: true, repeats: { times: 2 }, rewind: false },
+                },
             },
         },
         {

@@ -135,6 +135,9 @@ export const ICON_ANIMATION_DELAY = `<svg viewBox="0 -960 960 960" fill="current
 /** `repeat` */
 export const ICON_ANIMATION_REPEAT = `<svg viewBox="0 -960 960 960" fill="currentColor"><path d="M288-96 144-240l144-144 51 51-57 57h414v-156h72v228H282l57 57-51 51Zm-96-432v-228h486l-57-57 51-51 144 144-144 144-51-51 57-57H264v156h-72Z"/></svg>`;
 
+/** `fast_rewind` */
+export const ICON_ANIMATION_REWIND = `<svg viewBox="0 -960 960 960" fill="currentColor"><path d="M816-264 480-480l336-216v432Zm-384 0L96-480l336-216v432Zm-72-216Zm384 0Zm-384 84v-168l-131 84 131 84Zm384 0v-168l-131 84 131 84Z"/></svg>`;
+
 /** `format_list_numbered` */
 export const ICON_ANIMATION_PANEL = `<svg viewBox="0 -960 960 960" fill="currentColor"><path d="M144-144v-48h96v-24h-48v-48h48v-24h-96v-48h120q10.2 0 17.1 6.9 6.9 6.9 6.9 17.1v48q0 10.2-6.9 17.1-6.9 6.9-17.1 6.9 10.2 0 17.1 6.9 6.9 6.9 6.9 17.1v48q0 10.2-6.9 17.1-6.9 6.9-17.1 6.9H144Zm0-240v-96q0-10.2 6.9-17.1 6.9-6.9 17.1-6.9h72v-24h-96v-48h120q10.2 0 17.1 6.9 6.9 6.9 6.9 17.1v72q0 10.2-6.9 17.1-6.9 6.9-17.1 6.9h-72v24h96v48H144Zm48-240v-144h-48v-48h96v192h-48Zm168 384v-72h456v72H360Zm0-204v-72h456v72H360Zm0-204v-72h456v72H360Z"/></svg>`;
 

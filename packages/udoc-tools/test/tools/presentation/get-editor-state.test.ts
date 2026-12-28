@@ -43,7 +43,9 @@ const ANIMATIONS: Animation[] = [
         start: "onClick",
         delay: 0,
         duration: 500,
+        autoReverse: false,
         repeats: { times: 1 },
+        rewind: false,
     },
     {
         id: "custom",
@@ -52,7 +54,9 @@ const ANIMATIONS: Animation[] = [
         start: "withPrevious",
         delay: 250,
         duration: 500,
+        autoReverse: false,
         repeats: { times: 2 },
+        rewind: false,
     },
 ];
 

@@ -36,7 +36,8 @@ Times are in seconds, as PowerPoint's fields are. The engine's are milliseconds.
 - **`read_animations`** gives them for slides `from` to `to`, a slide that plays
   none left out. An animation has its `id`, `shape` and the shape's name, the
   `paragraphs` it plays on where not the whole shape, its `preset`, `start`,
-  `delay`, `duration`, `easing`, `repeats`, `color`, `setting` and `textBuild`, each left out
+  `delay`, `duration`, `easing`, `autoReverse`, `repeats`, `rewind`, `color`, `setting` and
+  `textBuild`, each left out
   where it says nothing: no delay, played once, no color of its own. More is worked out than the panel shows, as an
   agent can't watch the slide:
     - `n`, its place in its sequence, which `reorder_animations` takes;
@@ -66,7 +67,7 @@ Each tool runs the engine command it is named after, one step to undo:
 | `create_animations`        | an animation on each shape, beside those it has                            |
 | `replace_animations`       | the shapes play this one and nothing else                                  |
 | `set_animation_preset`     | another preset, or another option, on animations                           |
-| `patch_animations`         | start, delay, duration, easing, repeats, color, setting                    |
+| `patch_animations`         | start, delay, duration, easing, reversing, repeats, rewind, color, setting |
 | `set_animation_trigger`    | a click on a shape plays them, or the show does                            |
 | `set_animation_text_build` | the shape's text whole, all at once, or by paragraph                       |
 | `reorder_animations`       | where they play in their sequence                                          |
@@ -84,6 +85,8 @@ Each tool runs the engine command it is named after, one step to undo:
   it is.
 - **An `easing` is in percent of the duration**, not in seconds as the other times are:
   one call can ease animations of several lengths. `{}` is one even pace.
+- **`autoReverse` and `rewind` are read where they are on.** A `duration` is one way, and
+  `moves` is nothing for a shape that comes back by either.
 - **A path of one's own is the preset `custom` with a `path`**, in `create_animations`
   and `replace_animations`: the `points` it goes through, in points from where the shape
   stands, as `moves` is read, and whether it is `curved`, `closed` or walked `backwards`,
@@ -122,8 +125,8 @@ editor doesn't do either.
 ## What it costs
 
 Measured as the Claude API takes them, name, description and input schema, the
-twelve tools are 25,500 characters, some 6,400 tokens, cached after the first call.
-They take a presentation's 117 other tools from 202,100 to 227,600. The preset is
+twelve tools are 26,100 characters, some 6,500 tokens, cached after the first call.
+They take a presentation's 117 other tools from 202,100 to 228,300. The preset is
 most of three of them, and a `path` is some 1,300 in each that takes one, a `setting`
 1,200. The names of all 185 presets would add 2,000 characters to each, so
 `list_animation_presets` gives them instead, in 6,900.

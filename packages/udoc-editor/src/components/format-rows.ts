@@ -87,10 +87,11 @@ export function createCheck(label: string, onChange: (checked: boolean) => void)
     el.append(input, label);
     return {
         el,
-        /** Show whether it is on, or null for of some and not others. */
-        show(checked: boolean | null): void {
+        /** Show whether it is on, or null for of some and not others, and whether it can be. */
+        show(checked: boolean | null, enabled = true): void {
             input.checked = checked ?? false;
             input.indeterminate = checked === null;
+            input.disabled = !enabled;
         },
     };
 }

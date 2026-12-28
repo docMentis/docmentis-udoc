@@ -211,7 +211,9 @@ export const ANIMATION_DELAY: AnimationTime = {
 };
 
 /** What a change sets of an animation, or null for one it leaves as it is. */
-export type AnimationChange = (animation: Animation) => Pick<AnimationPatch, "easing" | "parameter"> | null;
+export type AnimationChange = (
+    animation: Animation,
+) => Pick<AnimationPatch, "autoReverse" | "easing" | "parameter"> | null;
 
 /** The edits that `change` makes to `animations`: one for all it sets alike. */
 export function changeCommands(animations: readonly Animation[], change: AnimationChange): AnimationCommand[] {
@@ -227,11 +229,15 @@ export function changeCommands(animations: readonly Animation[], change: Animati
     return [...sets.values()].map((set) => ({ patchAnimations: set }));
 }
 
-/** Whether `animation` can speed up as it starts and slow down as it ends: one that
- *  takes time, but to play a sound or a video. */
+/** Whether `animation` plays its shape's sound or video. */
+export function playsMedia({ class: of }: Animation): boolean {
+    return of === "mediaCall" || of === "verb";
+}
+
+/** Whether `animation` can speed up as it starts, slow down as it ends and play back
+ *  again: one that takes time, but to play a sound or a video. */
 export function takesEasing(animation: Animation): boolean {
-    const { class: of, duration } = animation;
-    return duration !== undefined && takesTime(animation) && of !== "mediaCall" && of !== "verb";
+    return animation.duration !== undefined && takesTime(animation) && !playsMedia(animation);
 }
 
 /** How long `animation` speeds up from its start, or slows down to its end, in
@@ -276,12 +282,13 @@ export function animationSpans(list: readonly Animation[]): {
 } {
     const spans = new Map<AnimationId, AnimationSpan>();
     let scale = LEAST_SCALE;
-    for (const { id, begin, duration, repeats } of list) {
+    for (const { id, begin, duration, autoReverse, repeats } of list) {
         if (begin === undefined) continue;
-        const turns = typeof repeats === "string" ? null : repeats.times;
-        const end = duration === undefined || turns === null ? null : begin + duration * turns;
+        const times = typeof repeats === "string" ? null : repeats.times;
+        const turn = duration === undefined ? undefined : autoReverse ? duration * 2 : duration;
+        const end = turn === undefined || times === null ? null : begin + turn * times;
         spans.set(id, { begin, end });
-        scale = Math.max(scale, end ?? begin + (duration ?? LEAST_SCALE));
+        scale = Math.max(scale, end ?? begin + (turn ?? LEAST_SCALE));
     }
     return { spans, scale };
 }

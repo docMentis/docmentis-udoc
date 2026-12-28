@@ -56,6 +56,7 @@ import {
     moveCommand,
     optionCommand,
     pickCommand,
+    playsMedia,
     pickedAnimations,
     picksParagraphs,
     reorderCommand,
@@ -84,6 +85,7 @@ import {
     ICON_ANIMATION_DELAY,
     ICON_ANIMATION_PANEL,
     ICON_ANIMATION_REPEAT,
+    ICON_ANIMATION_REWIND,
     ICON_ANIMATION_TRIGGER,
     ICON_BOLD,
     ICON_DURATION,
@@ -380,7 +382,8 @@ const ADD_ANIMATION_MENU: readonly MenuItem<MessageKey>[] = galleryMenu("addAnim
  *  bring, where each brings one, the value their effect is set to, where they share
  *  one, the ways their preset comes, where they share one and it has some, their
  *  motion paths the other way, where each has one, how long they speed up and slow
- *  down for, where each takes time, and how a text plays them, where one does. */
+ *  down for and whether they play back again, where each takes time, and how a text
+ *  plays them, where one does. */
 function animationOptionsMenu(state: EditState, tools: () => EditTools): MenuItem<MessageKey>[] {
     const animations = picks(state);
     const shared = agreed(animations, ({ preset }) => (preset ? { class: preset.class, key: preset.key } : null));
@@ -485,8 +488,9 @@ function parameterRows(animations: readonly Animation[], tools: () => EditTools)
 
 const FONT_STYLE_ICONS = { bold: ICON_BOLD, italic: ICON_ITALIC, underline: ICON_UNDERLINE } as const;
 
-/** The rows of how long `animations`, those picked, speed up and slow down for,
- *  where each can: none where one is over as it starts. */
+/** The rows of how long `animations`, those picked, speed up and slow down for, and
+ *  of whether they play back again, where each can: none where one is over as it
+ *  starts. */
 function easingRows(animations: readonly Animation[], tools: () => EditTools): MenuItem<MessageKey>[] {
     if (animations.length === 0 || !animations.every(takesEasing)) return [];
     const row = (at: keyof AnimationEasing, label: MessageKey): MenuItem<MessageKey> => ({
@@ -503,7 +507,17 @@ function easingRows(animations: readonly Animation[], tools: () => EditTools): M
         label,
         enabledWhen: whenPicked,
     });
-    return [row("start", "animationOptions.smoothStart"), row("end", "animationOptions.smoothEnd")];
+    const back = animations.every(({ autoReverse }) => autoReverse);
+    return [
+        row("start", "animationOptions.smoothStart"),
+        row("end", "animationOptions.smoothEnd"),
+        {
+            action: editAction({ kind: "changeAnimations", change: () => ({ autoReverse: !back }) }),
+            label: "animationOptions.autoReverse",
+            enabledWhen: whenPicked,
+            checked: () => back,
+        },
+    ];
 }
 
 /** The row of the color `animations`, those picked in `state`, bring, its
@@ -547,13 +561,14 @@ const START_ROWS: readonly MenuItem<MessageKey>[] = ANIMATION_STARTS.map((start)
     activeWhen: (c) => agreed(picks(editStateOf(c)), (animation) => animation.start) === start,
 }));
 
-/** The rows of how often the animations picked in `state` play, and of the shape
- *  whose click plays them, if one's does: each a fly-out. */
+/** The rows of how often the animations picked in `state` play, of whether they are
+ *  rewound, and of the shape whose click plays them, if one's does. */
 function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
     const { slideAnimations: shown } = state;
     const animations = picks(state);
     const plays = agreed(animations, ({ repeats }) => repeats);
     const repeated = JSON.stringify(plays);
+    const rewound = animations.every(({ rewind }) => rewind);
     const trigger = agreed(animations, (animation) => animation.trigger ?? null);
     const repeat = (repeats: AnimationRepeats): MenuItem<MessageKey> => ({
         action: editAction({ kind: "patchAnimations", patch: { repeats } }),
@@ -587,6 +602,13 @@ function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
             label: "animationTiming.repeat",
             icon: ICON_ANIMATION_REPEAT,
             enabledWhen: whenPicked,
+        },
+        {
+            action: editAction({ kind: "patchAnimations", patch: { rewind: !rewound } }),
+            label: "animationTiming.rewind",
+            icon: ICON_ANIMATION_REWIND,
+            enabledWhen: (c) => whenPicked(c) && !animations.every(playsMedia),
+            checked: () => rewound,
         },
         {
             submenu: [
@@ -691,7 +713,7 @@ function animationTimingControl(env: RibbonControlEnv, tools: EditTools): Ribbon
         // Built again only for something they show, so a fly-out open stays so.
         const { clickable, shapes } = state.slideAnimations ?? {};
         const key = JSON.stringify([
-            animations.map(({ start, repeats, trigger }) => [start, repeats, trigger]),
+            animations.map(({ start, repeats, rewind, trigger }) => [start, repeats, rewind, trigger]),
             clickable,
             shapes,
         ]);

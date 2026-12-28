@@ -46,6 +46,8 @@ export const animations: GuideSource = {
             "- **Turned another color**: the emphasis `fillColor`, `fontColor` or `lineColor`, with `color`.\n" +
             "- **Larger, turned, faded, or in another font**: the emphasis `growShrink`, `spin`, `transparency`, " +
             "`changeFont`, `changeFontSize` or `changeFontStyle`, with `setting` for how much, or which.\n" +
+            "- **There and back**, a pulse or a sway: `autoReverse`, which plays it back again and takes as long again. " +
+            "Leave it off an entrance or an exit: what comes in would go out again.\n" +
             "- **Along a path**: a `path` takes the shape from where it sits, most of them a quarter of the slide on, " +
             "or round and back. Its answer's `moves` says where to, and `offSlide` that it leaves the slide: give it a " +
             "`path` that stays on it, or tell the person.\n" +

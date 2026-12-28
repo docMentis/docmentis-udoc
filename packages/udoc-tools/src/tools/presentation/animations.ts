@@ -76,7 +76,7 @@ const easing = z.strictObject({
 export const properties = {
     delay: z.number().min(0).max(59).optional().describe(`How long it then waits, in seconds. ${DELAYS}`),
     duration: DURATION.optional().describe(
-        "How long it takes to play once, in seconds. One that's there at once, such as `appear`, stays so.",
+        "How long it takes to play once, one way, in seconds. One that's there at once, such as `appear`, stays so.",
     ),
     easing: easing
         .refine(({ start = 0, end = 0 }) => start + end <= 100, {
@@ -87,7 +87,17 @@ export const properties = {
             "How it speeds up and slows down, in percent of its duration, 100 together at most: `{}` for one even pace. " +
                 "A `path` has 50 and 50 unless told.",
         ),
+    autoReverse: z
+        .boolean()
+        .optional()
+        .describe("Whether it plays back again each time, over as long again, such as one that grows and shrinks."),
     repeats: repeats.optional().describe("How many times it plays, or `untilNextClick` or `untilSlideEnds`."),
+    rewind: z
+        .boolean()
+        .optional()
+        .describe(
+            "Whether its shape goes back, once it ends, to how it was before it: one it brings in is gone again.",
+        ),
     color: color
         .optional()
         .describe(
@@ -136,7 +146,9 @@ export interface AnimationRead {
     at?: number;
     duration?: number;
     easing?: z.output<typeof easing>;
+    autoReverse?: boolean;
     repeats?: z.output<typeof repeats>;
+    rewind?: boolean;
     color?: string;
     setting?: SettingGiven;
     moves?: { x: number; y: number; offSlide?: "end" | "onTheWay" };
@@ -191,11 +203,18 @@ export const animationRead = z.object({
     duration: z
         .number()
         .optional()
-        .describe("How long it takes to play once, in seconds. Absent for one that's there at once, or never ends."),
+        .describe(
+            "How long it takes to play once, one way, in seconds. Absent for one that's there at once, or never ends.",
+        ),
     easing: easing
         .optional()
         .describe("How it speeds up and slows down, in percent of its duration. Absent for one even pace."),
+    autoReverse: z.boolean().optional().describe("Whether it plays back again each time. Absent for one way."),
     repeats: repeats.optional().describe("How often it plays. Absent for once."),
+    rewind: z
+        .boolean()
+        .optional()
+        .describe("Whether its shape goes back, once it ends, to how it was before it. Absent where it stays."),
     color: z
         .string()
         .optional()
@@ -253,7 +272,9 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             begin,
             duration,
             easing: eased,
+            autoReverse,
             repeats: plays,
+            rewind,
             color: brings,
             parameter,
             motion,
@@ -281,7 +302,9 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             ...(begin !== undefined ? { at: seconds(begin) } : {}),
             ...(duration !== undefined && duration >= INSTANT ? { duration: seconds(duration) } : {}),
             ...(eased ? { easing: easingRead(eased) } : {}),
+            ...(autoReverse ? { autoReverse } : {}),
             ...repeatsRead(plays),
+            ...(rewind ? { rewind } : {}),
             ...(named !== undefined ? { color: named } : {}),
             ...(parameter ? { setting: settingRead(parameter) } : {}),
             ...(motion && target ? { moves: movesRead(session, slide, target.shape, motion) } : {}),
@@ -355,17 +378,31 @@ export function patchOf(given: {
     delay?: number | undefined;
     duration?: number | undefined;
     easing?: z.output<typeof easing> | undefined;
+    autoReverse?: boolean | undefined;
     repeats?: z.output<typeof repeats> | undefined;
+    rewind?: boolean | undefined;
     color?: string | undefined;
     setting?: SettingGiven | undefined;
 }): AnimationPatch {
-    const { start, delay, duration, easing: eased, repeats: plays, color: brings, setting } = given;
+    const {
+        start,
+        delay,
+        duration,
+        easing: eased,
+        autoReverse,
+        repeats: plays,
+        rewind,
+        color: brings,
+        setting,
+    } = given;
     return {
         ...(start !== undefined ? { start } : {}),
         ...(delay !== undefined ? { delay: milliseconds(delay) } : {}),
         ...(duration !== undefined ? { duration: milliseconds(duration) } : {}),
         ...(eased !== undefined ? { easing: { start: (eased.start ?? 0) / 100, end: (eased.end ?? 0) / 100 } } : {}),
+        ...(autoReverse !== undefined ? { autoReverse } : {}),
         ...(plays !== undefined ? { repeats: typeof plays === "number" ? { times: plays } : plays } : {}),
+        ...(rewind !== undefined ? { rewind } : {}),
         ...(brings !== undefined ? { color: paint(brings) } : {}),
         ...(setting !== undefined ? { parameter: parameterOf(setting) } : {}),
     };

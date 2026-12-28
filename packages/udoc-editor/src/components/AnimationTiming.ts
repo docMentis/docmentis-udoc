@@ -9,6 +9,7 @@ import {
     ANIMATION_DURATION,
     ANIMATION_REPEATS,
     ANIMATION_STARTS,
+    playsMedia,
     takesTime,
     triggersFor,
 } from "../animation-edits.js";
@@ -16,6 +17,7 @@ import type { AnimationTime } from "../animation-edits.js";
 import { repeatLabel, triggerLabel } from "../animation-labels.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import type { ShownAnimations } from "../worker/protocol.js";
+import { createCheck } from "./format-rows.js";
 import { createSecondsField } from "./SecondsField.js";
 
 export interface AnimationTimingCallbacks {
@@ -127,6 +129,8 @@ export function createAnimationTiming(i18n: I18n, callbacks: AnimationTimingCall
     const duration = seconds("animationTiming.duration", ANIMATION_DURATION);
     const delay = seconds("animationTiming.delay", ANIMATION_DELAY);
     const repeat = choice<AnimationRepeats>("animationTiming.repeat", (repeats) => callbacks.patch({ repeats }));
+    const rewind = createCheck(i18n.t("animationTiming.rewind"), (checked) => callbacks.patch({ rewind: checked }));
+    el.append(rewind.el);
     const trigger = choice<string | null>("animationTiming.trigger", (shape) => callbacks.setTrigger(shape));
 
     return {
@@ -150,6 +154,7 @@ export function createAnimationTiming(i18n: I18n, callbacks: AnimationTimingCall
                 })),
                 repeats,
             );
+            rewind.show(agreed(animations, (animation) => animation.rewind) ?? null, !animations.every(playsMedia));
             trigger.show(
                 [
                     { value: null, label: i18n.t("animationTrigger.none") },

@@ -1920,6 +1920,8 @@ export interface Messages extends UIMessages {
     "animationOptions.smoothStart": string;
     /** Smooth End — how long an animation slows down for as it ends */
     "animationOptions.smoothEnd": string;
+    /** Auto-Reverse — an animation plays back again each time it has played */
+    "animationOptions.autoReverse": string;
     /** Start — what an animation starts on */
     "animationTiming.start": string;
     /** Duration — how long an animation takes */
@@ -1928,6 +1930,8 @@ export interface Messages extends UIMessages {
     "animationTiming.delay": string;
     /** Repeat — how often an animation plays */
     "animationTiming.repeat": string;
+    /** Rewind When Done Playing — what an animation plays on is as it was before it once it ends */
+    "animationTiming.rewind": string;
     /** Trigger — the menu of the shapes whose click can play an animation */
     "animationTiming.trigger": string;
     /** (none) — played the once, not repeated */
