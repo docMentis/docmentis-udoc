@@ -193,6 +193,8 @@ listed once, by package. Its major and minor version are those of the
   A group casts none.
 - The scaled or skewed shadow of an arrow, or of any line with two ends, and its
   reflection land where PowerPoint puts them. They sat too close to the line.
+- An open arrowhead ends in a sharp point and has PowerPoint's proportions. Its
+  point was rounded, and a long one was too long.
 - An indented paragraph beside a picture in a Word document starts where Word
   starts it, and a list's text at the same tab stop. The indent was added on to
   the picture's edge.
