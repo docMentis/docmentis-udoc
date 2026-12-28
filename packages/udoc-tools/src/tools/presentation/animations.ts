@@ -149,7 +149,8 @@ export const properties = {
         .optional()
         .describe(
             "What becomes of its shape after it: `{ dim }` turns it that color, as `color` takes one, on the next " +
-                "click, so that what comes in then stands out; `hide` hides it as the animation ends, " +
+                "click, so that what comes in then stands out. That is for text: a filled shape, a picture or a table " +
+                "turns a plain block of it, and a group doesn't change. `hide` hides it as the animation ends, " +
                 "`hideOnNextClick` on the next click; `stay` leaves it. With no click after it on the slide, " +
                 "`dim` and `hideOnNextClick` do nothing.",
         ),

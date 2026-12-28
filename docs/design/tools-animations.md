@@ -143,8 +143,8 @@ editor doesn't do either.
 ## What it costs
 
 Measured as the Claude API takes them, name, description and input schema, the
-twelve tools are 31,200 characters, some 7,800 tokens, cached after the first call.
-They take a presentation's 117 other tools from 202,100 to 233,300. The preset is
+twelve tools are 31,400 characters, some 7,900 tokens, cached after the first call.
+They take a presentation's 117 other tools from 202,100 to 233,600. The preset is
 most of three of them, and a `path` is some 1,300 in each that takes one, a `setting`
 1,200. The names of all 185 presets would add 2,000 characters to each, so
 `list_animation_presets` gives them instead, in 6,900.
