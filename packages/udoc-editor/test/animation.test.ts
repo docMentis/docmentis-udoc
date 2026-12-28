@@ -12,6 +12,7 @@ import type {
     Animation,
     AnimationParameter,
     AnimationPreset,
+    AnimationTextUnit,
     PaintColor,
     Path,
     UDocSelection,
@@ -40,6 +41,10 @@ import {
     slideSelection,
     takesEasing,
     takesTime,
+    textBy,
+    textUnitDelay,
+    textUnitKind,
+    textUnitsOf,
     triggersFor,
     withPicked,
 } from "../src/animation-edits.ts";
@@ -91,6 +96,7 @@ const animation = (id: string, shape: string, said: Partial<Animation> = {}): An
     start: "onClick",
     delay: 0,
     duration: 500,
+    totalDuration: 500,
     autoReverse: false,
     repeats: { times: 1 },
     rewind: false,
@@ -256,6 +262,27 @@ test("an animation speeds up and slows down for as long as is typed, within its 
         { patchAnimations: { ids: ["a"], patch: { easing: { start: 0.25, end: 0 } } } },
         { patchAnimations: { ids: ["b"], patch: { easing: { start: 0.5, end: 0 } } } },
     ]);
+});
+
+test("a text plays by word or by letter, waiting as long between them as it did", () => {
+    const by = (id: string, textUnit: AnimationTextUnit) => animation(id, "1", { textUnit });
+    const list = [
+        by("a", "together"),
+        by("b", { word: { delay: { part: 0.1 } } }),
+        by("c", { letter: { delay: { time: 75 } } }),
+        animation("d", "2"),
+    ];
+    const units = textUnitsOf(list);
+    assert.deepEqual(units.map(textUnitKind), ["together", "word", "letter"]);
+    assert.deepEqual(units.map(textUnitDelay), [null, { part: 0.1 }, { time: 75 }]);
+    // None for one on no text.
+    const said = (change: ReturnType<typeof textBy>) => changeCommands(list, change);
+    const patched = (textUnit: AnimationTextUnit) => [
+        { patchAnimations: { ids: ["a", "b", "c"], patch: { textUnit } } },
+    ];
+    assert.deepEqual(said(textBy("letter")), patched({ letter: {} }));
+    assert.deepEqual(said(textBy("word", { part: 0.5 })), patched({ word: { delay: { part: 0.5 } } }));
+    assert.deepEqual(said(textBy("together")), patched("together"));
 });
 
 test("a shape selected picks none of its animations", () => {
@@ -579,30 +606,28 @@ test("a move goes on or back a place in its sequence, and stops at its ends", ()
 });
 
 test("a timing bar runs from an animation's start to its last turn's end", () => {
-    const { duration: _, ...endless } = animation("d", "4", { begin: 4000 });
+    const until = (id: string, said: Partial<Animation>) => {
+        const { totalDuration: _, ...endless } = animation(id, "4", said);
+        return endless;
+    };
     const { spans, scale } = animationSpans([
         animation("a", "1", { begin: 0 }),
-        animation("b", "2", { begin: 500, duration: 1000, repeats: { times: 3 } }),
-        animation("c", "3", { begin: 200, repeats: "untilNextClick" }),
-        endless,
+        // Whatever makes it longer than one turn.
+        animation("b", "2", { begin: 500, duration: 1000, totalDuration: 3000 }),
+        until("c", { begin: 200, repeats: "untilNextClick" }),
+        { ...until("d", { begin: 4000 }), duration: undefined },
         animation("e", "5"),
-        // One that plays back again takes as long again, each time.
-        animation("f", "6", { begin: 0, autoReverse: true, repeats: { times: 2 } }),
-        // One that repeats for a time ends as that is up, whatever a turn takes.
-        animation("g", "7", { begin: 250, autoReverse: true, repeats: { for: 1200 } }),
-        { ...endless, id: "h", begin: 0, repeats: { for: 4500 } },
-    ]);
+        until("f", { begin: 4200, autoReverse: true, repeats: "untilSlideEnds" }),
+    ] as Animation[]);
     assert.deepEqual(Object.fromEntries(spans), {
         a: { begin: 0, end: 500 },
         b: { begin: 500, end: 3500 },
         c: { begin: 200, end: null },
         d: { begin: 4000, end: null },
-        f: { begin: 0, end: 2000 },
-        g: { begin: 250, end: 1450 },
-        h: { begin: 0, end: 4500 },
+        f: { begin: 4200, end: null },
     });
-    // Room for the one nothing ends, past where it starts.
-    assert.equal(scale, 5000);
+    // Room for one turn of those nothing ends, there and back, past where they start.
+    assert.equal(scale, 5200);
     // Short ones aren't drawn as long as a second is.
     assert.equal(animationSpans([animation("a", "1", { begin: 0 })]).scale, 1000);
 });

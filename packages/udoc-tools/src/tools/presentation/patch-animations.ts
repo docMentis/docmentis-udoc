@@ -15,6 +15,7 @@ import {
     editAnimations,
     editableAnimations,
     noColor,
+    noText,
     patchOf,
     properties,
     slideId,
@@ -37,7 +38,8 @@ export const presentationPatchAnimations = defineTool({
     description:
         "Sets when animations play, as one step to undo, as the Timing group of PowerPoint's Animations tab does: " +
         "what starts each, how long it waits, how long it takes, how it speeds up and slows down, whether it plays " +
-        "back again, how often it plays and whether it is rewound; the color of those that bring one; how much the " +
+        "back again, how often it plays and whether it is rewound; whether a text plays it by word or by letter; the " +
+        "color of those that bring one; how much the " +
         "effect of those that say so does, such as how far one spins; and the path of those that move their shape. " +
         "What isn't given stays as it was. Returns the animations.",
     input: z
@@ -46,11 +48,16 @@ export const presentationPatchAnimations = defineTool({
             message: `Give at least one property to set: ${Object.keys(fields).join(", ")}.`,
         }),
     output: animationsNow,
-    errors: [...ANIMATION_ERRORS, "no_color", "no_setting", "no_path"],
+    errors: [...ANIMATION_ERRORS, "no_text", "no_color", "no_setting", "no_path"],
     readOnly: false,
     docTypes: ["presentation"],
     run: async (session, { slide, animations, path, ...given }) => {
         const named = animationsNamed(editableAnimations(session, slide), animations);
+        const silent = given.textUnit ? named.filter(({ textUnit }) => textUnit === undefined) : [];
+        if (silent.length > 0) {
+            const which = silent.map(({ id }) => `\`${id}\``).join(", ");
+            throw noText(silent.length === 1 ? `Animation ${which} plays` : `Animations ${which} play`);
+        }
         const without = given.color !== undefined ? named.filter(({ color }) => !color) : [];
         if (without.length > 0) {
             const which = without.map(({ id }) => `\`${id}\``).join(", ");

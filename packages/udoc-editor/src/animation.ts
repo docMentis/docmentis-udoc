@@ -49,6 +49,8 @@ import {
     ANIMATION_REPEAT_TIME_RANGE,
     ANIMATION_STARTS,
     ANIMATION_TEXT_BUILDS,
+    ANIMATION_TEXT_UNIT_TIME,
+    ANIMATION_TEXT_UNITS,
     changeCommands,
     changedPreset,
     drawnFor,
@@ -65,6 +67,10 @@ import {
     shownColor,
     takesEasing,
     takesTime,
+    textBy,
+    textUnitDelay,
+    textUnitKind,
+    textUnitsOf,
     triggersFor,
 } from "./animation-edits.js";
 import type { AnimationChange, AnimationTime, GalleryMenu } from "./animation-edits.js";
@@ -410,6 +416,7 @@ function animationOptionsMenu(state: EditState, tools: () => EditTools): MenuIte
                   },
               ],
         easingRows(animations, tools),
+        textUnitRows(animations, tools),
         builds.map((kind) => ({
             action: editAction({ kind: "buildAnimationText", build: ANIMATION_TEXT_BUILDS[kind] }),
             label: `animationOptions.${kind}` as const,
@@ -519,6 +526,46 @@ function easingRows(animations: readonly Animation[], tools: () => EditTools): M
             checked: () => back,
         },
     ];
+}
+
+/** The row of what `animations`, those picked, play their text by, and how long after one
+ *  word or letter the next starts, where they all play by one: a part of the time each
+ *  takes, or a time for ones that take none. None where none plays on a text. */
+function textUnitRows(animations: readonly Animation[], tools: () => EditTools): MenuItem<MessageKey>[] {
+    const units = textUnitsOf(animations);
+    if (units.length === 0) return [];
+    const change = (by: AnimationChange): MenuAction => editAction({ kind: "changeAnimations", change: by });
+    const only = <T extends string>(kinds: readonly T[]): T | undefined =>
+        new Set(kinds).size === 1 ? kinds[0] : undefined;
+    const kind = only(units.map(textUnitKind));
+    const delays = units.map(textUnitDelay);
+    const [first] = delays;
+    const measure = only(delays.map((delay) => (delay && "time" in delay ? "time" : "part")));
+    const rows: MenuItem<MessageKey>[] = ANIMATION_TEXT_UNITS.map((unit) => ({
+        action: change(textBy(unit)),
+        label: `animationTextUnit.${unit}` as const,
+        enabledWhen: whenPicked,
+        activeWhen: () => kind === unit,
+    }));
+    if (kind && kind !== "together" && first && measure) {
+        const same = delays.every((delay) => JSON.stringify(delay) === JSON.stringify(first));
+        rows.push({
+            field: {
+                value: () => (!same ? null : "part" in first ? first.part * 100 : first.time / 1000),
+                min: 0,
+                max: measure === "part" ? 100 : ANIMATION_TEXT_UNIT_TIME / 1000,
+                unit: measure === "part" ? "%" : secondsUnit(tools().i18n.locale),
+                set: (typed) =>
+                    change(
+                        textBy(kind, measure === "part" ? { part: typed / 100 } : { time: Math.round(typed * 1000) }),
+                    ),
+            },
+            label: `animationTextUnit.${kind}Delay`,
+            enabledWhen: whenPicked,
+            separatorBefore: true,
+        });
+    }
+    return [{ submenu: rows, label: "animationOptions.animateText", enabledWhen: whenPicked }];
 }
 
 /** The row of the color `animations`, those picked in `state`, bring, its

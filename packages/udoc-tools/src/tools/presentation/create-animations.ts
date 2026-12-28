@@ -1,3 +1,4 @@
+import type { AnimationPresetInfo, WasmSession } from "@docmentis/udoc-wasm";
 import * as z from "zod";
 
 import { inOneStep } from "../../edit.ts";
@@ -16,6 +17,7 @@ import {
     editAnimations,
     editableAnimations,
     noColor,
+    noText,
     patchOf,
     presetInput,
     presetNamed,
@@ -54,7 +56,7 @@ export const presentationCreateAnimations = defineTool({
             .describe("The id of the animation they're to follow, in its sequence. Absent for the slide's last."),
     }),
     output: animationsNow,
-    errors: [...ANIMATION_ERRORS, "no_shape", "no_preset", "no_part", "no_color", "no_setting", "no_path"],
+    errors: [...ANIMATION_ERRORS, "no_shape", "no_preset", "no_part", "no_text", "no_color", "no_setting", "no_path"],
     readOnly: false,
     docTypes: ["presentation"],
     run: async (
@@ -68,6 +70,7 @@ export const presentationCreateAnimations = defineTool({
         if (played.setting) checkSetting(played.setting, info.parameter, `\`${given.name}\``);
         const path = pathWith(session, preset, way);
         const ids = shapesPlay(session, slide, shapes, info);
+        if (played.textUnit) checkText(session, slide, ids, given.name, info.part);
         return inOneStep(session, () => {
             const placed = after !== undefined ? { after } : {};
             const made = editAnimations(session, slide, {
@@ -84,3 +87,21 @@ export const presentationCreateAnimations = defineTool({
         });
     },
 });
+
+/**
+ * Checks that the preset `name`, which plays on `part` of a shape, plays on a text
+ * in each of `shapes`, shapes of slide `slide`. Rejects with a `no_text`
+ * `ToolError` where it doesn't.
+ */
+function checkText(
+    session: WasmSession,
+    slide: string,
+    shapes: readonly string[],
+    name: string,
+    part: AnimationPresetInfo["part"],
+): void {
+    if (part === "fill" || part === "line") throw noText(`\`${name}\` plays`);
+    const model = session.presentation.model.slide(slide);
+    const silent = shapes.filter((id) => !model.animationParts([id]).includes("text"));
+    if (silent.length > 0) throw noText(`On ${silent.map((id) => `\`${id}\``).join(", ")} it plays`);
+}

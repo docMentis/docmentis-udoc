@@ -135,6 +135,7 @@ for (const [version, mode] of [
             autoReverse: true,
             repeats: { seconds: 7.5 },
             rewind: true,
+            textUnit: { by: "word", percent: 20 },
         };
         const set = await deckTool("patch_animations", {
             slide: slide.id,
@@ -142,10 +143,10 @@ for (const [version, mode] of [
             setting: wider,
             ...pace,
         });
-        const paced = ({ easing, autoReverse, repeats, rewind } = {}) =>
-            JSON.stringify({ easing, autoReverse, repeats, rewind });
+        const paced = ({ easing, autoReverse, repeats, rewind, textUnit } = {}) =>
+            JSON.stringify({ easing, autoReverse, repeats, rewind, textUnit });
         check(
-            `${version}: an effect takes a setting, and another, sped up and slowed down, played back, repeated for a time and rewound`,
+            `${version}: an effect takes a setting, and another, sped up and slowed down, played back, repeated for a time, rewound and by word`,
             grown.animations?.[0]?.setting?.scale.height === 130 &&
                 JSON.stringify(set.animations?.[0]?.setting) === JSON.stringify(wider) &&
                 paced(set.animations[0]) === JSON.stringify(pace),

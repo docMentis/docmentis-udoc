@@ -1922,6 +1922,18 @@ export interface Messages extends UIMessages {
     "animationOptions.smoothEnd": string;
     /** Auto-Reverse — an animation plays back again each time it has played */
     "animationOptions.autoReverse": string;
+    /** Animate Text — the menu of what an animation plays its shape's text by */
+    "animationOptions.animateText": string;
+    /** All at Once — an animation plays all of a text together, no word or letter on its own */
+    "animationTextUnit.together": string;
+    /** By Word — an animation plays a text word by word */
+    "animationTextUnit.word": string;
+    /** By Letter — an animation plays a text letter by letter */
+    "animationTextUnit.letter": string;
+    /** Delay Between Words — how long after one word the next starts, typed beside it */
+    "animationTextUnit.wordDelay": string;
+    /** Delay Between Letters — how long after one letter the next starts, typed beside it */
+    "animationTextUnit.letterDelay": string;
     /** Start — what an animation starts on */
     "animationTiming.start": string;
     /** Duration — how long an animation takes */

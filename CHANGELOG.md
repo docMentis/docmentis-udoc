@@ -373,6 +373,8 @@ listed once, by package. Its major and minor version are those of the
 - Auto-Reverse, in Effect Options, has an animation play back again each time. Rewind When
   Done Playing, in Timing and in the Animation Panel, has its shape go back to how it was
   before it.
+- Animate Text, in Effect Options, has an animation play its shape's text word by word or
+  letter by letter, with the delay between them, as PowerPoint's does.
 - Repeat can have an animation play again and again for a time typed in seconds, which
   PowerPoint plays but has no field for. An animation a file already repeats that way shows
   its time.
@@ -473,6 +475,9 @@ listed once, by package. Its major and minor version are those of the
   animation speeds up over from its start, and slows down over to its end; an `autoReverse`,
   which plays it back again; and a `rewind`, which puts its shape back as it ends. Their
   `repeats` can be `{ seconds }`, to play again and again for that long.
+- `create_animations` and `patch_animations` take a `textUnit`, which plays a text word by
+  word or letter by letter. `read_animations` gives it back, and says how long an animation
+  `lasts` in all.
 - `create_animations`, `replace_animations` and `patch_animations` take a motion path of
   the agent's own: the points it goes through, in lines or a curve, closed or not, from
   where the shape stands, to it, or on from where another path left it. `read_animations`

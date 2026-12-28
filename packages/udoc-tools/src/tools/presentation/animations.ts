@@ -9,6 +9,7 @@ import type {
     AnimationPresetInfo,
     AnimationRepeats,
     AnimationTextBuild,
+    AnimationTextUnit,
     Rect,
     SlideAnimations,
     UDocOutcome,
@@ -76,6 +77,22 @@ const easing = z.strictObject({
     end: z.number().min(0).max(100).optional().describe("How much of it slows down, to its end. Absent for 0."),
 });
 
+/** What an animation plays its text by. */
+const UNITS = ["together", "word", "letter"] as const;
+
+/** What an animation plays its text by, as the tools give it: a file's delays can be longer than they take. */
+const textUnitOf = (part: z.ZodNumber, time: z.ZodNumber) =>
+    z.strictObject({
+        by: z.enum(UNITS).describe("`together`, all of it at once, or a `word` or a `letter` after another."),
+        percent: part
+            .optional()
+            .describe(
+                "How long after one the next starts, in percent of the time each takes: 100 for one at a time. As it " +
+                    "was unless given, or else 10.",
+            ),
+        seconds: time.optional().describe("The same in seconds, for one that's there at once, such as `appear`."),
+    });
+
 /** What a tool sets of how animations play, each left as it is where it's absent. */
 export const properties = {
     delay: z.number().min(0).max(59).optional().describe(`How long it then waits, in seconds. ${DELAYS}`),
@@ -106,6 +123,15 @@ export const properties = {
         .optional()
         .describe(
             "Whether its shape goes back, once it ends, to how it was before it: one it brings in is gone again.",
+        ),
+    textUnit: textUnitOf(z.number().min(0).max(100), z.number().min(0).max(59))
+        .refine(({ percent: part, seconds: time }) => part === undefined || time === undefined, {
+            message: "Give `percent` or `seconds`, not both.",
+        })
+        .optional()
+        .describe(
+            "Whether its shape's text plays it word by word or letter by letter, as typing does. A long text takes " +
+                "long: its answer's `lasts` says.",
         ),
     color: color
         .optional()
@@ -139,6 +165,9 @@ export const animationIds = z
     .min(1)
     .describe("The ids of the animations, as read_animations gives them.");
 
+/** What an animation plays its text by, as read. */
+const textUnitRead = textUnitOf(z.number(), z.number());
+
 /** An animation as read. */
 export interface AnimationRead {
     id: string;
@@ -158,6 +187,8 @@ export interface AnimationRead {
     autoReverse?: boolean;
     repeats?: z.output<typeof repeats>;
     rewind?: boolean;
+    textUnit?: z.output<typeof textUnitRead>;
+    lasts?: number;
     color?: string;
     setting?: SettingGiven;
     moves?: { x: number; y: number; offSlide?: "end" | "onTheWay" };
@@ -224,6 +255,16 @@ export const animationRead = z.object({
         .boolean()
         .optional()
         .describe("Whether its shape goes back, once it ends, to how it was before it. Absent where it stays."),
+    textUnit: textUnitRead
+        .optional()
+        .describe("What its shape's text plays it by. Absent for all at once, and for a shape without text."),
+    lasts: z
+        .number()
+        .optional()
+        .describe(
+            "How long it plays in all, in seconds, where that isn't its `duration`: back again, each repeat, each word " +
+                "or letter. Absent too for one that plays until something else ends it.",
+        ),
     color: z
         .string()
         .optional()
@@ -284,10 +325,12 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             autoReverse,
             repeats: plays,
             rewind,
+            totalDuration,
             color: brings,
             parameter,
             motion,
             textBuild,
+            textUnit,
         } = animation;
         const named =
             brings && colorName(brings, (given) => session.presentation.model.slide(slide).resolveColor(given));
@@ -314,6 +357,10 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             ...(autoReverse ? { autoReverse } : {}),
             ...repeatsRead(plays),
             ...(rewind ? { rewind } : {}),
+            ...(textUnit !== undefined ? unitRead(textUnit) : {}),
+            ...(totalDuration !== undefined && totalDuration >= INSTANT && totalDuration !== duration
+                ? { lasts: seconds(totalDuration) }
+                : {}),
             ...(named !== undefined ? { color: named } : {}),
             ...(parameter ? { setting: settingRead(parameter) } : {}),
             ...(motion && target ? { moves: movesRead(session, slide, target.shape, motion) } : {}),
@@ -377,6 +424,23 @@ function repeatsOf(plays: z.output<typeof repeats>): AnimationRepeats {
     return typeof plays === "number" ? { times: plays } : { for: milliseconds(plays.seconds) };
 }
 
+function unitRead(unit: AnimationTextUnit): Pick<AnimationRead, "textUnit"> {
+    if (unit === "together") return {};
+    const [by, { delay }] = "word" in unit ? (["word", unit.word] as const) : (["letter", unit.letter] as const);
+    if (!delay) return { textUnit: { by } };
+    return {
+        textUnit: { by, ...("part" in delay ? { percent: percent(delay.part) } : { seconds: seconds(delay.time) }) },
+    };
+}
+
+function unitOf({ by, percent: part, seconds: time }: z.output<typeof textUnitRead>): AnimationTextUnit {
+    if (by === "together") return by;
+    const delay =
+        part !== undefined ? { part: part / 100 } : time !== undefined ? { time: milliseconds(time) } : undefined;
+    const waits = delay ? { delay } : {};
+    return by === "word" ? { word: waits } : { letter: waits };
+}
+
 function buildRead(build: AnimationTextBuild): Pick<AnimationRead, "textBuild" | "textLevel"> {
     if (typeof build === "string") return { textBuild: build };
     return { textBuild: "byParagraph", textLevel: build.byParagraph.level };
@@ -396,6 +460,7 @@ export function patchOf(given: {
     autoReverse?: boolean | undefined;
     repeats?: z.output<typeof repeats> | undefined;
     rewind?: boolean | undefined;
+    textUnit?: z.output<typeof textUnitRead> | undefined;
     color?: string | undefined;
     setting?: SettingGiven | undefined;
 }): AnimationPatch {
@@ -407,6 +472,7 @@ export function patchOf(given: {
         autoReverse,
         repeats: plays,
         rewind,
+        textUnit,
         color: brings,
         setting,
     } = given;
@@ -418,6 +484,7 @@ export function patchOf(given: {
         ...(autoReverse !== undefined ? { autoReverse } : {}),
         ...(plays !== undefined ? { repeats: repeatsOf(plays) } : {}),
         ...(rewind !== undefined ? { rewind } : {}),
+        ...(textUnit !== undefined ? { textUnit: unitOf(textUnit) } : {}),
         ...(brings !== undefined ? { color: paint(brings) } : {}),
         ...(setting !== undefined ? { parameter: parameterOf(setting) } : {}),
     };
@@ -429,6 +496,15 @@ export function noColor(what: string): ToolError {
         "no_color",
         `${what} no one color to change. list_animation_presets gives each preset that brings one its \`color\`: the ` +
             "emphasis `fillColor` turns a shape's fill, `fontColor` its text and `lineColor` its outline.",
+    );
+}
+
+/** The `ToolError` a `textUnit` meets in what plays on no text, `what` saying it. */
+export function noText(what: string): ToolError {
+    return new ToolError(
+        "no_text",
+        `${what} on no text, so there are no words or letters to play one after another. A \`textUnit\` is for a ` +
+            "shape with text in it, or for paragraphs of one, and for a preset that isn't one of a fill or an outline.",
     );
 }
 

@@ -13,6 +13,8 @@ import type {
     AnimationRepeats,
     AnimationStart,
     AnimationTextBuild,
+    AnimationTextUnit,
+    AnimationTextUnitDelay,
     Path,
     UDocSelection,
 } from "@docmentis/udoc-wasm";
@@ -216,7 +218,7 @@ export const ANIMATION_DELAY: AnimationTime = {
 /** What a change sets of an animation, or null for one it leaves as it is. */
 export type AnimationChange = (
     animation: Animation,
-) => Pick<AnimationPatch, "autoReverse" | "easing" | "parameter"> | null;
+) => Pick<AnimationPatch, "autoReverse" | "easing" | "parameter" | "textUnit"> | null;
 
 /** The edits that `change` makes to `animations`: one for all it sets alike. */
 export function changeCommands(animations: readonly Animation[], change: AnimationChange): AnimationCommand[] {
@@ -266,6 +268,42 @@ export function easedOver(at: keyof AnimationEasing, milliseconds: number): Anim
     };
 }
 
+/** What an animation can play a text by: all of it together, its words or its letters. */
+export const ANIMATION_TEXT_UNITS = ["together", "word", "letter"] as const;
+
+export type AnimationTextUnitKind = (typeof ANIMATION_TEXT_UNITS)[number];
+
+/** The longest one word or letter can be typed to wait after the one before, in
+ *  milliseconds. */
+export const ANIMATION_TEXT_UNIT_TIME = 59_000;
+
+/** What `unit` plays a text by. */
+export function textUnitKind(unit: AnimationTextUnit): AnimationTextUnitKind {
+    return unit === "together" ? unit : "word" in unit ? "word" : "letter";
+}
+
+/** What those of `animations` that play on a text play it by, each: none for ones that
+ *  play on none. */
+export function textUnitsOf(animations: readonly Animation[]): AnimationTextUnit[] {
+    return animations.flatMap(({ textUnit }) => textUnit ?? []);
+}
+
+/** How long after one word or letter `unit` plays the next, null for all together. */
+export function textUnitDelay(unit: AnimationTextUnit): AnimationTextUnitDelay | null {
+    if (unit === "together") return null;
+    return ("word" in unit ? unit.word : unit.letter).delay ?? null;
+}
+
+/** The change that has an animation play its text by `kind`, waiting `delay` between
+ *  them, or as long as it does. */
+export function textBy(kind: AnimationTextUnitKind, delay?: AnimationTextUnitDelay): AnimationChange {
+    const waits = delay ? { delay } : {};
+    return ({ textUnit }) => {
+        if (textUnit === undefined) return null;
+        return { textUnit: kind === "together" ? kind : kind === "word" ? { word: waits } : { letter: waits } };
+    };
+}
+
 /** When an animation plays after its click, in milliseconds: from `begin` to `end`,
  *  null for one played until something else ends it. */
 export interface AnimationSpan {
@@ -276,12 +314,6 @@ export interface AnimationSpan {
 /** The least the timing bars are drawn to the scale of, in milliseconds. */
 const LEAST_SCALE = 1_000;
 
-/** How long an animation plays that `repeats` so often, one turn of it lasting `turn`. */
-function playingTime(repeats: AnimationRepeats, turn = Infinity): number {
-    if (typeof repeats === "string") return Infinity;
-    return "for" in repeats ? repeats.for : turn * repeats.times;
-}
-
 /** When each animation of `list` plays, but one that doesn't say, and the time the
  *  bars drawing them all stand for: the longest one's end, those with none ending
  *  past where one turn of them does. */
@@ -291,12 +323,11 @@ export function animationSpans(list: readonly Animation[]): {
 } {
     const spans = new Map<AnimationId, AnimationSpan>();
     let scale = LEAST_SCALE;
-    for (const { id, begin, duration, autoReverse, repeats } of list) {
+    for (const { id, begin, duration = LEAST_SCALE, autoReverse, totalDuration } of list) {
         if (begin === undefined) continue;
-        const turn = duration === undefined ? undefined : autoReverse ? duration * 2 : duration;
-        const end = begin + playingTime(repeats, turn);
-        spans.set(id, { begin, end: Number.isFinite(end) ? end : null });
-        scale = Math.max(scale, Number.isFinite(end) ? end : begin + (turn ?? LEAST_SCALE));
+        const end = totalDuration === undefined ? null : begin + totalDuration;
+        spans.set(id, { begin, end });
+        scale = Math.max(scale, end ?? begin + (autoReverse ? duration * 2 : duration));
     }
     return { spans, scale };
 }

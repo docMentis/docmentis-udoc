@@ -69,7 +69,7 @@ goes in the panel, so the tab stays one band at 1024 px.
 - **Animations selected that differ leave a field empty**, as the font size field does.
 - **Effect Options** lists the color, where each of those picked brings one, then the
   value the effect is set to, or the ways the preset comes, then Reverse Path for a motion
-  path, then Smooth Start, Smooth End and Auto-Reverse, then how a text plays it. It is greyed for an
+  path, then Smooth Start, Smooth End and Auto-Reverse, then Animate Text and how a text plays it. It is greyed for an
   animation with none of these, as Appear on a picture is.
 - **Six emphases are set to a value** (`animation-parameters.ts`), which the engine gives
   as the animation's `parameter`. A font is picked in a fly-out of the font box's own list
@@ -85,7 +85,12 @@ goes in the panel, so the tab stays one band at 1024 px.
   most, and the other gives way: a path, eased for half its time at each end, can be eased
   for all of it at one.
 - **Auto-Reverse is a switch**, for the same animations. Duration stays one way, as
-  PowerPoint's does, and the bar in the panel is drawn there and back (`animationSpans`).
+  PowerPoint's does, and the bar in the panel is drawn there and back (`animationSpans`),
+  for as long as the engine says it plays in all (`totalDuration`).
+- **Animate Text** is All at Once, By Word or By Letter, for an animation on a shape with
+  text or on paragraphs of one (`textUnitRows`). Played by one, it has a field for the delay
+  between them, in percent of the time each takes, or in seconds for one there at once, as
+  Appear is. Going from words to letters keeps the delay.
 - **A number is typed on a row of the menu** (`MenuItem.field`), as Repeat's Custom is.
   Enter and leaving the field set it, brought within its range. Escape lets it go, in every
   field of a menu: the menu says `cancel` to the field before it closes.

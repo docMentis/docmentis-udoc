@@ -15,6 +15,7 @@ import type {
     Animation,
     AnimationCommand,
     AnimationParameter,
+    AnimationTextUnit,
     PaintColor,
     Path,
     Rect,
@@ -665,6 +666,56 @@ test("an animation speeds up and slows down over parts of its duration", async (
     for (const easing of [{ start: 60, end: 50 }, { start: -1 }, { end: 101 }, { middle: 5 }])
         await assert.rejects(patch(easing), JSON.stringify(easing));
     assert.equal(commands.length, 3);
+});
+
+/** A `textUnit`, as the tools take one. */
+type TextUnitGiven = { by: "together" | "word" | "letter"; percent?: number; seconds?: number };
+
+test("a text is played by word or by letter, and read so with how long that takes", async () => {
+    const units: [given: TextUnitGiven, unit: AnimationTextUnit][] = [
+        [{ by: "letter" }, { letter: {} }],
+        [{ by: "letter", percent: 7 }, { letter: { delay: { part: 0.07 } } }],
+        [{ by: "word", seconds: 0.3 }, { word: { delay: { time: 300 } } }],
+        [{ by: "together" }, "together"],
+    ];
+    for (const [given, textUnit] of units) {
+        const slide = slideOf([animation("a", "t", { textUnit, totalDuration: 4000 })]);
+        const { session, commands } = show([slide], () => ({ animationPropertiesUpdated: { ids: ["a"] } }));
+        const [first] = (
+            await callTool(session, "patch_animations", { slide: "s1", animations: ["a"], textUnit: given })
+        ).animations;
+        assert.deepEqual(edit(commands[0]!).command, { patchAnimations: { ids: ["a"], patch: { textUnit } } });
+        assert.deepEqual([first!.textUnit, first!.lasts], [textUnit === "together" ? undefined : given, 4]);
+    }
+    const slide = slideOf([
+        animation("a", "t", { textUnit: "together", totalDuration: 500 }),
+        animation("b", "p", { totalDuration: 500 }),
+        animation("c", "t", { textUnit: "together", duration: 1, totalDuration: 3 }),
+    ]);
+    const { session, commands } = show([slide]);
+    const call = (name: Parameters<typeof callTool>[1], input: object) =>
+        callTool(session, name, { slide: "s1", ...input });
+    const [read] = (await callTool(session, "read_animations", {})).slides;
+    // As long as its duration says, or no time to speak of.
+    assert.deepEqual(
+        read!.animations.map(({ lasts }) => lasts),
+        [undefined, undefined, undefined],
+    );
+    const textUnit = { by: "letter" };
+    await refused(
+        call("patch_animations", { animations: ["a", "b"], textUnit }),
+        "no_text",
+        /^Animation `b` plays on/u,
+    );
+    const made = (shapes: string[], of: string, name: string) =>
+        call("create_animations", { shapes, preset: { class: of, name }, textUnit });
+    await refused(made(["t", "p"], "entrance", "fade"), "no_text", /^On `p` it plays on no text/u);
+    await refused(made(["p"], "emphasis", "fillColor"), "no_text", /^`fillColor` plays on no text/u);
+    for (const wrong of [{}, { by: "line" }, { by: "word", percent: 101 }, { by: "word", percent: 5, seconds: 1 }]) {
+        const patch = call("patch_animations", { animations: ["a"], textUnit: wrong });
+        await assert.rejects(patch, JSON.stringify(wrong));
+    }
+    assert.equal(commands.length, 0);
 });
 
 test("a preset that recolors a shape is refused some of its text's paragraphs, and takes them all", async () => {
