@@ -994,6 +994,7 @@ export const ar: EditMessages = {
     "animationTextUnit.letter": "حسب الحرف",
     "animationTextUnit.wordDelay": "التأخير بين الكلمات",
     "animationTextUnit.letterDelay": "التأخير بين الحروف",
+    "animationTextUnit.backwards": "بترتيب عكسي",
     "animationTiming.start": "البدء",
     "animationTiming.duration": "المدة",
     "animationTiming.delay": "التأخير",

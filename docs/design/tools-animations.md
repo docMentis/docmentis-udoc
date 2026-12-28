@@ -91,7 +91,8 @@ Each tool runs the engine command it is named after, one step to undo:
   until the next click or the slide's end. A file's count and time together are read as the
   first of the two to end.
 - **A `textUnit` plays a text `by` word or letter**, each starting `percent` of the time it
-  takes after the one before, or `seconds` after it. The engine's own delay is what it has
+  takes after the one before, or `seconds` after it, the last first where it goes
+  `backwards`. The engine's own delay is what it has
   unless given, and one there at once takes seconds alone.
 - **`autoReverse` and `rewind` are read where they are on.** A `duration` is one way, and
   `moves` is nothing for a shape that comes back by either.
@@ -134,8 +135,8 @@ editor doesn't do either.
 ## What it costs
 
 Measured as the Claude API takes them, name, description and input schema, the
-twelve tools are 28,000 characters, some 7,000 tokens, cached after the first call.
-They take a presentation's 117 other tools from 202,100 to 230,100. The preset is
+twelve tools are 28,200 characters, some 7,100 tokens, cached after the first call.
+They take a presentation's 117 other tools from 202,100 to 230,400. The preset is
 most of three of them, and a `path` is some 1,300 in each that takes one, a `setting`
 1,200. The names of all 185 presets would add 2,000 characters to each, so
 `list_animation_presets` gives them instead, in 6,900.

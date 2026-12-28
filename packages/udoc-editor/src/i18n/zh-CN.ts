@@ -994,6 +994,7 @@ export const zhCN: EditMessages = {
     "animationTextUnit.letter": "按字母顺序",
     "animationTextUnit.wordDelay": "字词之间延迟",
     "animationTextUnit.letterDelay": "字母之间延迟",
+    "animationTextUnit.backwards": "逆序",
     "animationTiming.start": "开始",
     "animationTiming.duration": "持续时间",
     "animationTiming.delay": "延迟",

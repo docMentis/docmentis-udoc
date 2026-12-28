@@ -994,6 +994,7 @@ export const ru: EditMessages = {
     "animationTextUnit.letter": "По буквам",
     "animationTextUnit.wordDelay": "Задержка между словами",
     "animationTextUnit.letterDelay": "Задержка между буквами",
+    "animationTextUnit.backwards": "В обратном порядке",
     "animationTiming.start": "Начало",
     "animationTiming.duration": "Длительность",
     "animationTiming.delay": "Задержка",

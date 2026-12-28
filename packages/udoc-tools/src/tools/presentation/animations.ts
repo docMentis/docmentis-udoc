@@ -91,6 +91,10 @@ const textUnitOf = (part: z.ZodNumber, time: z.ZodNumber) =>
                     "was unless given, or else 10.",
             ),
         seconds: time.optional().describe("The same in seconds, for one that's there at once, such as `appear`."),
+        backwards: z
+            .boolean()
+            .optional()
+            .describe("Whether the text's last word or letter comes first. As it was unless given."),
     });
 
 /** What a tool sets of how animations play, each left as it is where it's absent. */
@@ -426,19 +430,23 @@ function repeatsOf(plays: z.output<typeof repeats>): AnimationRepeats {
 
 function unitRead(unit: AnimationTextUnit): Pick<AnimationRead, "textUnit"> {
     if (unit === "together") return {};
-    const [by, { delay }] = "word" in unit ? (["word", unit.word] as const) : (["letter", unit.letter] as const);
-    if (!delay) return { textUnit: { by } };
+    const [by, { delay, backwards }] =
+        "word" in unit ? (["word", unit.word] as const) : (["letter", unit.letter] as const);
     return {
-        textUnit: { by, ...("part" in delay ? { percent: percent(delay.part) } : { seconds: seconds(delay.time) }) },
+        textUnit: {
+            by,
+            ...(delay ? ("part" in delay ? { percent: percent(delay.part) } : { seconds: seconds(delay.time) }) : {}),
+            ...(backwards ? { backwards } : {}),
+        },
     };
 }
 
-function unitOf({ by, percent: part, seconds: time }: z.output<typeof textUnitRead>): AnimationTextUnit {
+function unitOf({ by, percent: part, seconds: time, backwards }: z.output<typeof textUnitRead>): AnimationTextUnit {
     if (by === "together") return by;
     const delay =
         part !== undefined ? { part: part / 100 } : time !== undefined ? { time: milliseconds(time) } : undefined;
-    const waits = delay ? { delay } : {};
-    return by === "word" ? { word: waits } : { letter: waits };
+    const pace = { ...(delay ? { delay } : {}), ...(backwards !== undefined ? { backwards } : {}) };
+    return by === "word" ? { word: pace } : { letter: pace };
 }
 
 function buildRead(build: AnimationTextBuild): Pick<AnimationRead, "textBuild" | "textLevel"> {

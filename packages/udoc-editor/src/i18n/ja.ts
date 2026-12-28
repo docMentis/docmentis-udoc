@@ -994,6 +994,7 @@ export const ja: EditMessages = {
     "animationTextUnit.letter": "文字単位で表示",
     "animationTextUnit.wordDelay": "単語間の遅延",
     "animationTextUnit.letterDelay": "文字間の遅延",
+    "animationTextUnit.backwards": "表示順序を逆にする",
     "animationTiming.start": "開始",
     "animationTiming.duration": "期間",
     "animationTiming.delay": "遅延",

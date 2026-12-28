@@ -995,6 +995,7 @@ export const ptBR: EditMessages = {
     "animationTextUnit.letter": "Por Letra",
     "animationTextUnit.wordDelay": "Atraso entre Palavras",
     "animationTextUnit.letterDelay": "Atraso entre Letras",
+    "animationTextUnit.backwards": "Na Ordem Inversa",
     "animationTiming.start": "Início",
     "animationTiming.duration": "Duração",
     "animationTiming.delay": "Atraso",

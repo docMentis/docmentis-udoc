@@ -994,6 +994,7 @@ export const zhTW: EditMessages = {
     "animationTextUnit.letter": "依字母",
     "animationTextUnit.wordDelay": "字詞之間延遲",
     "animationTextUnit.letterDelay": "字母之間延遲",
+    "animationTextUnit.backwards": "反向順序",
     "animationTiming.start": "開始",
     "animationTiming.duration": "持續時間",
     "animationTiming.delay": "延遲",

@@ -41,9 +41,10 @@ import {
     slideSelection,
     takesEasing,
     takesTime,
+    textBackwards,
     textBy,
-    textUnitDelay,
     textUnitKind,
+    textUnitPace,
     textUnitsOf,
     triggersFor,
     withPicked,
@@ -264,17 +265,21 @@ test("an animation speeds up and slows down for as long as is typed, within its 
     ]);
 });
 
-test("a text plays by word or by letter, waiting as long between them as it did", () => {
+test("a text plays by word or by letter, waiting between them and going as it did", () => {
     const by = (id: string, textUnit: AnimationTextUnit) => animation(id, "1", { textUnit });
     const list = [
         by("a", "together"),
         by("b", { word: { delay: { part: 0.1 } } }),
-        by("c", { letter: { delay: { time: 75 } } }),
+        by("c", { letter: { delay: { time: 500 }, backwards: true } }),
         animation("d", "2"),
     ];
     const units = textUnitsOf(list);
     assert.deepEqual(units.map(textUnitKind), ["together", "word", "letter"]);
-    assert.deepEqual(units.map(textUnitDelay), [null, { part: 0.1 }, { time: 75 }]);
+    assert.deepEqual(units.map(textUnitPace), [
+        null,
+        { delay: { part: 0.1 } },
+        { delay: { time: 500 }, backwards: true },
+    ]);
     // None for one on no text.
     const said = (change: ReturnType<typeof textBy>) => changeCommands(list, change);
     const patched = (textUnit: AnimationTextUnit) => [
@@ -283,6 +288,12 @@ test("a text plays by word or by letter, waiting as long between them as it did"
     assert.deepEqual(said(textBy("letter")), patched({ letter: {} }));
     assert.deepEqual(said(textBy("word", { part: 0.5 })), patched({ word: { delay: { part: 0.5 } } }));
     assert.deepEqual(said(textBy("together")), patched("together"));
+    // Each by what it plays by, and none for one that plays all of it together.
+    for (const backwards of [true, false])
+        assert.deepEqual(said(textBackwards(backwards)), [
+            { patchAnimations: { ids: ["b"], patch: { textUnit: { word: { backwards } } } } },
+            { patchAnimations: { ids: ["c"], patch: { textUnit: { letter: { backwards } } } } },
+        ]);
 });
 
 test("a shape selected picks none of its animations", () => {

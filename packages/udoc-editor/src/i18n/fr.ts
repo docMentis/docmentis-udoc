@@ -995,6 +995,7 @@ export const fr: EditMessages = {
     "animationTextUnit.letter": "Par lettre",
     "animationTextUnit.wordDelay": "Retard entre les mots",
     "animationTextUnit.letterDelay": "Retard entre les lettres",
+    "animationTextUnit.backwards": "Dans l’ordre inverse",
     "animationTiming.start": "Début",
     "animationTiming.duration": "Durée",
     "animationTiming.delay": "Retard",

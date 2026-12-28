@@ -994,6 +994,7 @@ export const ko: EditMessages = {
     "animationTextUnit.letter": "문자 단위로",
     "animationTextUnit.wordDelay": "단어 사이의 지연",
     "animationTextUnit.letterDelay": "문자 사이의 지연",
+    "animationTextUnit.backwards": "역순으로 실행",
     "animationTiming.start": "시작",
     "animationTiming.duration": "기간",
     "animationTiming.delay": "지연",

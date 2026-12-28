@@ -13,6 +13,7 @@ import type {
     AnimationRepeats,
     AnimationStart,
     AnimationTextBuild,
+    AnimationTextPace,
     AnimationTextUnit,
     AnimationTextUnitDelay,
     Path,
@@ -288,10 +289,10 @@ export function textUnitsOf(animations: readonly Animation[]): AnimationTextUnit
     return animations.flatMap(({ textUnit }) => textUnit ?? []);
 }
 
-/** How long after one word or letter `unit` plays the next, null for all together. */
-export function textUnitDelay(unit: AnimationTextUnit): AnimationTextUnitDelay | null {
+/** How `unit` goes through the words or letters of a text, null for all together. */
+export function textUnitPace(unit: AnimationTextUnit): AnimationTextPace | null {
     if (unit === "together") return null;
-    return ("word" in unit ? unit.word : unit.letter).delay ?? null;
+    return "word" in unit ? unit.word : unit.letter;
 }
 
 /** The change that has an animation play its text by `kind`, waiting `delay` between
@@ -301,6 +302,16 @@ export function textBy(kind: AnimationTextUnitKind, delay?: AnimationTextUnitDel
     return ({ textUnit }) => {
         if (textUnit === undefined) return null;
         return { textUnit: kind === "together" ? kind : kind === "word" ? { word: waits } : { letter: waits } };
+    };
+}
+
+/** The change that has an animation play its words or letters from the last to the
+ *  first, or from the first, as `backwards` says. One that plays all of its text
+ *  together has no way to go. */
+export function textBackwards(backwards: boolean): AnimationChange {
+    return ({ textUnit }) => {
+        if (textUnit === undefined || textUnit === "together") return null;
+        return { textUnit: "word" in textUnit ? { word: { backwards } } : { letter: { backwards } } };
     };
 }
 

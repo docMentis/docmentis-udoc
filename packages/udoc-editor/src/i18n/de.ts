@@ -995,6 +995,7 @@ export const de: EditMessages = {
     "animationTextUnit.letter": "Zeichenweise",
     "animationTextUnit.wordDelay": "Verzögerung zwischen Wörtern",
     "animationTextUnit.letterDelay": "Verzögerung zwischen Buchstaben",
+    "animationTextUnit.backwards": "In umgekehrter Reihenfolge",
     "animationTiming.start": "Start",
     "animationTiming.duration": "Dauer",
     "animationTiming.delay": "Verzögerung",

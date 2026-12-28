@@ -67,9 +67,10 @@ import {
     shownColor,
     takesEasing,
     takesTime,
+    textBackwards,
     textBy,
-    textUnitDelay,
     textUnitKind,
+    textUnitPace,
     textUnitsOf,
     triggersFor,
 } from "./animation-edits.js";
@@ -528,9 +529,10 @@ function easingRows(animations: readonly Animation[], tools: () => EditTools): M
     ];
 }
 
-/** The row of what `animations`, those picked, play their text by, and how long after one
+/** The row of what `animations`, those picked, play their text by, how long after one
  *  word or letter the next starts, where they all play by one: a part of the time each
- *  takes, or a time for ones that take none. None where none plays on a text. */
+ *  takes, or a time for ones that take none, and whether they start with the last. None
+ *  where none plays on a text. */
 function textUnitRows(animations: readonly Animation[], tools: () => EditTools): MenuItem<MessageKey>[] {
     const units = textUnitsOf(animations);
     if (units.length === 0) return [];
@@ -538,7 +540,8 @@ function textUnitRows(animations: readonly Animation[], tools: () => EditTools):
     const only = <T extends string>(kinds: readonly T[]): T | undefined =>
         new Set(kinds).size === 1 ? kinds[0] : undefined;
     const kind = only(units.map(textUnitKind));
-    const delays = units.map(textUnitDelay);
+    const paces = units.map(textUnitPace);
+    const delays = paces.map((pace) => pace?.delay);
     const [first] = delays;
     const measure = only(delays.map((delay) => (delay && "time" in delay ? "time" : "part")));
     const rows: MenuItem<MessageKey>[] = ANIMATION_TEXT_UNITS.map((unit) => ({
@@ -563,6 +566,16 @@ function textUnitRows(animations: readonly Animation[], tools: () => EditTools):
             label: `animationTextUnit.${kind}Delay`,
             enabledWhen: whenPicked,
             separatorBefore: true,
+        });
+    }
+    if (paces.every((pace) => pace !== null)) {
+        const back = paces.every((pace) => pace.backwards);
+        rows.push({
+            action: change(textBackwards(!back)),
+            label: "animationTextUnit.backwards",
+            enabledWhen: whenPicked,
+            checked: () => back,
+            separatorBefore: rows.length === ANIMATION_TEXT_UNITS.length,
         });
     }
     return [{ submenu: rows, label: "animationOptions.animateText", enabledWhen: whenPicked }];

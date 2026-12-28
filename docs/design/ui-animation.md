@@ -90,7 +90,8 @@ goes in the panel, so the tab stays one band at 1024 px.
 - **Animate Text** is All at Once, By Word or By Letter, for an animation on a shape with
   text or on paragraphs of one (`textUnitRows`). Played by one, it has a field for the delay
   between them, in percent of the time each takes, or in seconds for one there at once, as
-  Appear is. Going from words to letters keeps the delay.
+  Appear is, and a check, In Reverse Order, which has the last come first. Going from words
+  to letters keeps both.
 - **A number is typed on a row of the menu** (`MenuItem.field`), as Repeat's Custom is.
   Enter and leaving the field set it, brought within its range. Escape lets it go, in every
   field of a menu: the menu says `cancel` to the field before it closes.

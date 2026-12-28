@@ -669,13 +669,20 @@ test("an animation speeds up and slows down over parts of its duration", async (
 });
 
 /** A `textUnit`, as the tools take one. */
-type TextUnitGiven = { by: "together" | "word" | "letter"; percent?: number; seconds?: number };
+interface TextUnitGiven {
+    by: "together" | "word" | "letter";
+    percent?: number;
+    seconds?: number;
+    backwards?: boolean;
+}
 
 test("a text is played by word or by letter, and read so with how long that takes", async () => {
     const units: [given: TextUnitGiven, unit: AnimationTextUnit][] = [
         [{ by: "letter" }, { letter: {} }],
         [{ by: "letter", percent: 7 }, { letter: { delay: { part: 0.07 } } }],
         [{ by: "word", seconds: 0.3 }, { word: { delay: { time: 300 } } }],
+        [{ by: "letter", percent: 7, backwards: true }, { letter: { delay: { part: 0.07 }, backwards: true } }],
+        [{ by: "word", backwards: false }, { word: { backwards: false } }],
         [{ by: "together" }, "together"],
     ];
     for (const [given, textUnit] of units) {
@@ -685,7 +692,10 @@ test("a text is played by word or by letter, and read so with how long that take
             await callTool(session, "patch_animations", { slide: "s1", animations: ["a"], textUnit: given })
         ).animations;
         assert.deepEqual(edit(commands[0]!).command, { patchAnimations: { ids: ["a"], patch: { textUnit } } });
-        assert.deepEqual([first!.textUnit, first!.lasts], [textUnit === "together" ? undefined : given, 4]);
+        // From the first goes unsaid.
+        const { backwards, ...rest } = given;
+        const said = textUnit === "together" ? undefined : backwards ? given : rest;
+        assert.deepEqual([first!.textUnit, first!.lasts], [said, 4]);
     }
     const slide = slideOf([
         animation("a", "t", { textUnit: "together", totalDuration: 500 }),
