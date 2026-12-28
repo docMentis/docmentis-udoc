@@ -100,7 +100,7 @@ for (const [version, mode] of [
         // How a slide show plays it: its transition, and its points in one by one.
         const push = { effect: "push", option: "fromRight", duration: 1.5 };
         await deckTool("patch_slide_transition", { slides: [slide.id], ...push });
-        const points = await deckTool("create_animations", {
+        let points = await deckTool("create_animations", {
             slide: slide.id,
             shapes: [slide.shapes[1].id],
             preset: { class: "entrance", name: "wipe", option: "fromLeft" },
@@ -114,6 +114,15 @@ for (const [version, mode] of [
             JSON.stringify(from) === "[[2,1],[1,2]]" && points.animations.every(({ textBackwards }) => textBackwards),
             JSON.stringify(points),
         );
+        const build = { slide: slide.id, animations: [points.animations?.[0]?.id], textBuild: "byParagraph" };
+        const itself = await deckTool("set_animation_text_build", { ...build, textAdvanceAfter: 0.5 });
+        check(
+            `${version}: and by themselves, half a second apart`,
+            JSON.stringify(itself.animations?.map(({ click, start, delay }) => [click, start, delay])) ===
+                '[[1,"onClick",null],[1,"afterPrevious",0.5]]' && itself.animations[1].textAdvanceAfter === 0.5,
+            JSON.stringify(itself),
+        );
+        points = await deckTool("set_animation_text_build", { ...build, textBackwards: true });
         await deckTool("create_animations", {
             slide: slide.id,
             shapes: [pictured.shape.id],

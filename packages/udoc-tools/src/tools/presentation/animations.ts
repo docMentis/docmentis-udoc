@@ -165,6 +165,17 @@ export const BACKWARDS =
     "With `byParagraph`, whether the last paragraph comes first, as for a countdown: a click brings each and those " +
     "under it, from the last of them. Not unless given.";
 
+/** What `textAdvanceAfter` takes, in a tool that takes it. */
+export const textAdvanceAfter = z
+    .number()
+    .min(0)
+    .max(59)
+    .optional()
+    .describe(
+        "With `byParagraph`, how many seconds after one paragraph and those under it the next comes in by itself, for " +
+            "a text that takes no click but its first. On a click each unless given.",
+    );
+
 /** The slide whose animations a tool edits. */
 export const slideId = z.string().describe("The slide's id, as get_structure gives it.");
 
@@ -205,6 +216,7 @@ export interface AnimationRead {
     textBuild?: (typeof TEXT_BUILDS)[number];
     textLevel?: number;
     textBackwards?: boolean;
+    textAdvanceAfter?: number;
 }
 
 /** An animation, as read. */
@@ -308,6 +320,10 @@ export const animationRead = z.object({
         .describe(`${BUILDS} Absent for a shape without text, and for a paragraph that plays on its own.`),
     textLevel: z.int().min(1).optional().describe("With `byParagraph`, how many list levels each wait for a click."),
     textBackwards: z.boolean().optional().describe("Whether its last paragraph comes first."),
+    textAdvanceAfter: z
+        .number()
+        .optional()
+        .describe("How many seconds after one paragraph the next comes in by itself. Absent where each takes a click."),
 });
 
 /** What an edit answers with: the animations it made or changed. */
@@ -458,8 +474,13 @@ function unitOf({ by, percent: part, seconds: time, backwards }: z.output<typeof
 
 function buildRead(build: AnimationTextBuild): Pick<AnimationRead, keyof TextBuildGiven> {
     if (typeof build === "string") return { textBuild: build };
-    const { level, backwards } = build.byParagraph;
-    return { textBuild: "byParagraph", textLevel: level, ...(backwards ? { textBackwards: true } : {}) };
+    const { level, backwards, advanceAfter: after } = build.byParagraph;
+    return {
+        textBuild: "byParagraph",
+        textLevel: level,
+        ...(backwards ? { textBackwards: true } : {}),
+        ...(after !== undefined ? { textAdvanceAfter: seconds(after) } : {}),
+    };
 }
 
 /** How a shape's text plays an animation, as a tool takes it. */
@@ -467,13 +488,19 @@ interface TextBuildGiven {
     textBuild: (typeof TEXT_BUILDS)[number];
     textLevel?: number | undefined;
     textBackwards?: boolean | undefined;
+    textAdvanceAfter?: number | undefined;
 }
 
 /** The build a tool is given, as the engine takes it. */
-export function buildOf({ textBuild, textLevel, textBackwards }: TextBuildGiven): AnimationTextBuild {
-    return textBuild === "byParagraph"
-        ? { byParagraph: { level: textLevel ?? 1, backwards: textBackwards ?? false } }
-        : textBuild;
+export function buildOf({
+    textBuild,
+    textLevel: level = 1,
+    textBackwards: backwards = false,
+    textAdvanceAfter: after,
+}: TextBuildGiven): AnimationTextBuild {
+    if (textBuild !== "byParagraph") return textBuild;
+    const advances = after !== undefined ? { advanceAfter: milliseconds(after) } : {};
+    return { byParagraph: { level, backwards, ...advances } };
 }
 
 /** What `given` sets of how animations play, as the engine takes it. */

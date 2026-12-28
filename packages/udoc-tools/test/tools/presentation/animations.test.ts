@@ -214,7 +214,7 @@ test("read_animations says where a path takes its shape, and whether off the sli
 });
 
 test("read_animations gives the slides that play any, as their pane lists them", async () => {
-    const built = { byParagraph: { level: 2, backwards: true } };
+    const built = { byParagraph: { level: 2, backwards: true, advanceAfter: 250 } };
     const played = [
         animation("a", "t", {
             start: "afterPrevious",
@@ -259,6 +259,7 @@ test("read_animations gives the slides that play any, as their pane lists them",
                         textBuild: "byParagraph",
                         textLevel: 2,
                         textBackwards: true,
+                        textAdvanceAfter: 0.25,
                     },
                     {
                         id: "b",
@@ -466,6 +467,8 @@ test("each edit is its one command, of each animation once", async () => {
     assert.deepEqual(await now("set_animation_text_build", { animations: ["a"], textBuild: "allAtOnce" }), ["a"]);
     const byParagraph = { textBuild: "byParagraph", textLevel: 2, textBackwards: true };
     assert.deepEqual(await now("set_animation_text_build", { animations: ["a"], ...byParagraph }), ["a"]);
+    const itself = { textBuild: "byParagraph", textAdvanceAfter: 1.5 };
+    assert.deepEqual(await now("set_animation_text_build", { animations: ["a"], ...itself }), ["a"]);
     // Every one the show plays, and none a click on the text does.
     assert.deepEqual(await now("reorder_animations", { animations: ["b"], to: 1 }), ["a", "b"]);
     assert.deepEqual(await callTool(session, "delete_animations", { slide: "s1", animations: ["a", "b"] }), {
@@ -483,6 +486,12 @@ test("each edit is its one command, of each animation once", async () => {
             { setAnimationTrigger: { ids: ["c"] } },
             { setAnimationTextBuild: { ids: ["a"], build: "allAtOnce" } },
             { setAnimationTextBuild: { ids: ["a"], build: { byParagraph: { level: 2, backwards: true } } } },
+            {
+                setAnimationTextBuild: {
+                    ids: ["a"],
+                    build: { byParagraph: { level: 1, backwards: false, advanceAfter: 1500 } },
+                },
+            },
             { reorderAnimations: { ids: ["b"], to: 0 } },
             { deleteAnimations: { ids: ["a", "b"] } },
         ],

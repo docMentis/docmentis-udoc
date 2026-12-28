@@ -69,7 +69,8 @@ export function agreedTextBuild(animations: readonly Animation[]): keyof typeof 
 export type AnimationTextBuildChange = (held: AnimationTextBuild) => AnimationTextBuild;
 
 /** The change that has a text built as `kind` of {@link ANIMATION_TEXT_BUILDS} says.
- *  One built by its paragraphs goes on as it is, whatever their levels and order. */
+ *  One built by its paragraphs goes on as it is, whatever their levels, order and
+ *  clicks. */
 export function buildTextBy(kind: keyof typeof ANIMATION_TEXT_BUILDS): AnimationTextBuildChange {
     return (held) => (kind === "byParagraph" && typeof held === "object" ? held : ANIMATION_TEXT_BUILDS[kind]);
 }
@@ -77,7 +78,18 @@ export function buildTextBy(kind: keyof typeof ANIMATION_TEXT_BUILDS): Animation
 /** The change that has a text's last paragraph come first, or its first, as
  *  `backwards` says, where it is built by them. */
 export function buildTextBackwards(backwards: boolean): AnimationTextBuildChange {
-    return (held) => (typeof held === "object" ? { byParagraph: { level: held.byParagraph.level, backwards } } : held);
+    return (held) => (typeof held === "object" ? { byParagraph: { ...held.byParagraph, backwards } } : held);
+}
+
+/** The change that has a text's paragraphs come in by themselves, each `after`
+ *  milliseconds behind those before it, or each on a click for null, where it is
+ *  built by them. */
+export function buildTextAfter(after: number | null): AnimationTextBuildChange {
+    return (held) => {
+        if (typeof held === "string") return held;
+        const { advanceAfter: _, ...clicked } = held.byParagraph;
+        return { byParagraph: after === null ? clicked : { ...clicked, advanceAfter: after } };
+    };
 }
 
 /** The commands that make `change` of the texts `animations` build, one for each way

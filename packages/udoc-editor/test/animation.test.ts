@@ -21,6 +21,7 @@ import type {
 import {
     agreed,
     agreedTextBuild,
+    buildTextAfter,
     buildTextBackwards,
     buildTextBy,
     animationMarks,
@@ -440,6 +441,18 @@ test("each text is built another way, and by its paragraphs from the last", () =
             { ids: ["d"], build: by(3, backwards) },
         ]);
     assert.deepEqual(textBuildCommands([built("picture")], buildTextBy("asOneObject")), []);
+});
+
+test("a text goes on by itself, or on clicks again, in its order", () => {
+    const by = (level: number, backwards: boolean, advanceAfter?: number): Animation["textBuild"] => ({
+        byParagraph: { level, backwards, ...(advanceAfter !== undefined && { advanceAfter }) },
+    });
+    assert.deepEqual(buildTextAfter(500)(by(2, true)!), by(2, true, 500));
+    assert.deepEqual(buildTextAfter(0)(by(1, false, 500)!), by(1, false, 0));
+    assert.deepEqual(buildTextAfter(null)(by(2, true, 500)!), by(2, true));
+    assert.deepEqual(buildTextBackwards(true)(by(1, false, 500)!), by(1, true, 500));
+    assert.deepEqual(buildTextBy("byParagraph")(by(1, true, 500)!), by(1, true, 500));
+    assert.equal(buildTextAfter(500)("allAtOnce"), "allAtOnce");
 });
 
 test("what animations agree on, or nothing", () => {

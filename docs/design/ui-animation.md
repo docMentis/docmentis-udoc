@@ -114,8 +114,10 @@ goes in the panel, so the tab stays one band at 1024 px.
 - **A text plays As One Object, All at Once or By Paragraph**, PowerPoint's Sequence, by
   the paragraphs of the first level. The choice is the whole text's, whichever of its
   paragraphs is picked. One whose animations were taken apart has none. By paragraph, it
-  has a check too, In Reverse Order, for its last paragraph to come first. A text of
-  deeper levels keeps them.
+  has a check too, In Reverse Order, for its last paragraph to come first, and Advance
+  Automatically, for each to follow the ones before it without a click. That one brings the
+  delay between them, typed below it. PowerPoint has both in one, Automatically after. A
+  text of deeper levels keeps them.
 - **Trigger** names each shape standing on the slide, for its click to play the
   animations, and None. PowerPoint has it beside the panel's button; here it is with the
   other answers to when one plays.

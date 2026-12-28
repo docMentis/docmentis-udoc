@@ -984,6 +984,8 @@ export const es: EditMessages = {
     "animationOptions.allAtOnce": "Todo a la vez",
     "animationOptions.byParagraph": "Por párrafo",
     "animationOptions.reverseOrder": "En orden inverso",
+    "animationOptions.advanceAutomatically": "Avanzar automáticamente",
+    "animationOptions.paragraphDelay": "Retraso entre párrafos",
     "animationOptions.color": "Color",
     "animationOptions.custom": "Personalizado",
     "animationOptions.reversePath": "Invertir trayectoria",

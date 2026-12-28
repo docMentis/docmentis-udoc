@@ -1912,6 +1912,10 @@ export interface Messages extends UIMessages {
     "animationOptions.byParagraph": string;
     /** In Reverse Order — a text's last paragraph plays first, or its last word or letter */
     "animationOptions.reverseOrder": string;
+    /** Advance Automatically — a text's paragraphs come in one after another, without a click for each */
+    "animationOptions.advanceAutomatically": string;
+    /** Delay Between Paragraphs — how long after one paragraph the next starts, typed beside it */
+    "animationOptions.paragraphDelay": string;
     /** Color — the color an animation brings, as Fill Color does */
     "animationOptions.color": string;
     /** Custom — the number typed for how large, how far or how often, beside the steps named */

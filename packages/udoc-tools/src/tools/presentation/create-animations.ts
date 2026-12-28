@@ -25,6 +25,7 @@ import {
     properties,
     shapesPlay,
     slideId,
+    textAdvanceAfter,
 } from "./animations.ts";
 import { pathGiven, pathWith } from "./paths.ts";
 import { checkSetting } from "./settings.ts";
@@ -52,6 +53,7 @@ export const presentationCreateAnimations = defineTool({
         textBuild: z.enum(TEXT_BUILDS).optional().describe(`${BUILDS} \`whole\` unless given.`),
         textLevel: z.int().min(1).max(9).optional().describe(LEVELS),
         textBackwards: z.boolean().optional().describe(BACKWARDS),
+        textAdvanceAfter,
         after: z
             .string()
             .optional()
@@ -63,7 +65,19 @@ export const presentationCreateAnimations = defineTool({
     docTypes: ["presentation"],
     run: async (
         session,
-        { slide, shapes, preset: given, start, path: way, textBuild, textLevel, textBackwards, after, ...played },
+        {
+            slide,
+            shapes,
+            preset: given,
+            start,
+            path: way,
+            textBuild,
+            textLevel,
+            textBackwards,
+            textAdvanceAfter,
+            after,
+            ...played
+        },
     ) => {
         const list = editableAnimations(session, slide);
         if (after !== undefined) animationsNamed(list, [after]);
@@ -83,7 +97,7 @@ export const presentationCreateAnimations = defineTool({
                 editAnimations(session, slide, { patchAnimations: { ids: made, patch } });
             }
             if (textBuild === undefined) return animationsAnswer(session, slide, made);
-            const build = buildOf({ textBuild, textLevel, textBackwards });
+            const build = buildOf({ textBuild, textLevel, textBackwards, textAdvanceAfter });
             const built = editAnimations(session, slide, { setAnimationTextBuild: { ids: made, build } });
             return animationsAnswer(session, slide, [...made, ...built]);
         });

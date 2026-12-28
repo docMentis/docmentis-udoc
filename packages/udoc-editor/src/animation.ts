@@ -42,6 +42,7 @@ import {
     agreed,
     agreedTextBuild,
     ANIMATION_DELAY,
+    ANIMATION_DELAY_RANGE,
     ANIMATION_DURATION,
     ANIMATION_REPEAT_COUNTS,
     ANIMATION_REPEAT_RANGE,
@@ -49,6 +50,7 @@ import {
     ANIMATION_STARTS,
     ANIMATION_TEXT_UNIT_TIME,
     ANIMATION_TEXT_UNITS,
+    buildTextAfter,
     buildTextBackwards,
     buildTextBy,
     changeCommands,
@@ -426,7 +428,7 @@ function animationOptionsMenu(state: EditState, tools: () => EditTools): MenuIte
                 enabledWhen: whenPicked,
                 activeWhen: () => build === kind,
             })),
-            ...(build === "byParagraph" ? [paragraphOrderRow(animations)] : []),
+            ...(build === "byParagraph" ? paragraphRows(animations, tools) : []),
         ],
     ];
     return sections
@@ -434,16 +436,44 @@ function animationOptionsMenu(state: EditState, tools: () => EditTools): MenuIte
         .flatMap((rows, section) => rows.map((row, i) => ({ ...row, separatorBefore: section > 0 && i === 0 })));
 }
 
-/** The row of whether the last paragraph of the texts `animations`, those picked,
- *  build by their paragraphs comes first. */
-function paragraphOrderRow(animations: readonly Animation[]): MenuItem<MessageKey> {
-    const back = animations.every(({ textBuild }) => typeof textBuild !== "object" || textBuild.byParagraph.backwards);
-    return {
-        action: editAction({ kind: "buildAnimationText", change: buildTextBackwards(!back) }),
-        label: "animationOptions.reverseOrder",
-        enabledWhen: whenPicked,
-        checked: () => back,
-    };
+/** The rows of the texts `animations`, those picked, build by their paragraphs:
+ *  whether the last comes first, and whether each comes in without a click, then how
+ *  long after the ones before it. */
+function paragraphRows(animations: readonly Animation[], tools: () => EditTools): MenuItem<MessageKey>[] {
+    const texts = animations.flatMap(({ textBuild }) => (typeof textBuild === "object" ? textBuild.byParagraph : []));
+    const back = texts.every(({ backwards }) => backwards);
+    const waits = texts.map(({ advanceAfter }) => advanceAfter);
+    const [first] = waits;
+    const change = (by: AnimationTextBuildChange): MenuAction => editAction({ kind: "buildAnimationText", change: by });
+    const itself = waits.every((wait) => wait !== undefined);
+    const rows: MenuItem<MessageKey>[] = [
+        {
+            action: change(buildTextBackwards(!back)),
+            label: "animationOptions.reverseOrder",
+            enabledWhen: whenPicked,
+            checked: () => back,
+        },
+        {
+            action: change(buildTextAfter(itself ? null : ANIMATION_DELAY_RANGE.min)),
+            label: "animationOptions.advanceAutomatically",
+            enabledWhen: whenPicked,
+            checked: () => itself,
+        },
+    ];
+    if (itself && first !== undefined) {
+        rows.push({
+            field: {
+                value: () => (waits.every((wait) => wait === first) ? first / 1000 : null),
+                min: ANIMATION_DELAY_RANGE.min / 1000,
+                max: ANIMATION_DELAY_RANGE.max / 1000,
+                unit: secondsUnit(tools().i18n.locale),
+                set: (typed) => change(buildTextAfter(Math.round(typed * 1000))),
+            },
+            label: "animationOptions.paragraphDelay",
+            enabledWhen: whenPicked,
+        });
+    }
+    return rows;
 }
 
 /** The rows of the value `animations`, those picked, are set to, in sections: a font's

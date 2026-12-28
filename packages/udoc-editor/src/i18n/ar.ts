@@ -983,6 +983,8 @@ export const ar: EditMessages = {
     "animationOptions.allAtOnce": "الكل في وقت واحد",
     "animationOptions.byParagraph": "حسب الفقرة",
     "animationOptions.reverseOrder": "بترتيب عكسي",
+    "animationOptions.advanceAutomatically": "التقدم تلقائيًا",
+    "animationOptions.paragraphDelay": "التأخير بين الفقرات",
     "animationOptions.color": "اللون",
     "animationOptions.custom": "مخصص",
     "animationOptions.reversePath": "عكس المسار",
