@@ -195,6 +195,9 @@ listed once, by package. Its major and minor version are those of the
   reflection land where PowerPoint puts them. They sat too close to the line.
 - An open arrowhead ends in a sharp point and has PowerPoint's proportions. Its
   point was rounded, and a long one was too long.
+- A line joins its stealth arrowhead, whose notch is as deep as PowerPoint's. There
+  was a gap between the two. A curved line is no longer cut too short before an
+  arrowhead of any kind.
 - An indented paragraph beside a picture in a Word document starts where Word
   starts it, and a list's text at the same tab stop. The indent was added on to
   the picture's edge.
