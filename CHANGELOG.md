@@ -191,6 +191,8 @@ listed once, by package. Its major and minor version are those of the
   PowerPoint and Word: leaning, larger or smaller as its number says, sharp, and
   with a second, lighter one for three of them. Most were out of place or blurred.
   A group casts none.
+- The scaled or skewed shadow of an arrow, or of any line with two ends, and its
+  reflection land where PowerPoint puts them. They sat too close to the line.
 - An indented paragraph beside a picture in a Word document starts where Word
   starts it, and a list's text at the same tab stop. The indent was added on to
   the picture's edge.
