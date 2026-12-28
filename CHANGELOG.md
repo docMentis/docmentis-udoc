@@ -64,6 +64,9 @@ listed once, by package. Its major and minor version are those of the
 - A merged cell of a Word document's table going on onto the next page keeps its
   text there when a row beside it grows shorter. The text on the next page
   disappeared.
+- Merging cells in a Word document's table beside a merged cell going on onto the
+  next page no longer crashes the app, lays the table out without end or loses
+  the text that cell has there.
 - Setting the font size of a long table or a long text, and undoing it, is
   several times faster in every document. Each cell was looked for from the
   table's top, and each stretch of text from the first, and each row of a Word
