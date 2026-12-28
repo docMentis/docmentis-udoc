@@ -200,6 +200,16 @@ listed once, by package. Its major and minor version are those of the
   arrowhead of any kind.
 - No thin seam shows between a line and its triangle, dot or diamond end, and a
   see-through line is no longer darker where it runs under its arrowhead.
+- A shape, a picture or text in 3-D stands as one solid, as in PowerPoint. Its
+  line follows its bevel, its depth takes the line's color and begins behind the
+  bevel, a contour runs along every edge in sight, and each side is shaded by the
+  way it faces. The line lay flat over the bevel, and text's depth was all one
+  color.
+- Every 3-D light and material looks as in PowerPoint, wireframe included. All
+  but a few lights had the wrong color or side, and several materials looked like
+  plastic.
+- A group turned in 3-D turns as one, its shapes, pictures and text together. It
+  was drawn flat.
 - An indented paragraph beside a picture in a Word document starts where Word
   starts it, and a list's text at the same tab stop. The indent was added on to
   the picture's edge.
