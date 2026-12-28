@@ -29,7 +29,8 @@ export const animations: GuideSource = {
         "## Order and clicks",
 
         "The show plays a slide's animations in order. One that starts `onClick` waits for a click; `withPrevious` " +
-            "plays together with the one before it, and `afterPrevious` once all those together have ended. `delay` " +
+            "plays together with the one before it, and `afterPrevious` once all those together have ended, " +
+            "but one that `repeats` for `seconds` or until something counts as played once. `delay` " +
             "waits after that, and those that play together all count it from the same moment: one that waits 1 second " +
             "and one `withPrevious` it that waits 3 start 2 seconds apart.",
 

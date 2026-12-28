@@ -93,7 +93,9 @@ goes in the panel, so the tab stays one band at 1024 px.
   Delay, Repeat, Rewind When Done Playing and Trigger. A start picked keeps it open, as a duration often follows.
   Repeat has PowerPoint's counts, a Custom one up to 1000, then For, a time in seconds that
   PowerPoint has in its scripting alone, and until the next click or the slide's end: one
-  choice, so typing either number takes the place of what was picked. The panel's field lists
+  choice, so typing either number takes the place of what was picked. What starts after one
+  that repeats for a time starts after a play of it, as in PowerPoint, and as after one that
+  repeats until a click. The panel's field lists
   what is set, but none is typed there. A row says both times, `2s for 7s`. Rewind is a
   switch here and a checkbox there, greyed for a sound or a video.
 - **Color** shows the one they bring under its icon, the engine's hex for it on this

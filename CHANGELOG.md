@@ -259,7 +259,8 @@ listed once, by package. Its major and minor version are those of the
 - A shape that fades or wipes in and, set to auto-reverse, back out shows once the
   animation ends, as in PowerPoint. It stayed hidden.
 - An animation a file has repeat for a time, with no count, plays until that time is up.
-  It played once.
+  It played once. One with a time of 0, which PowerPoint takes for none, plays in full. It
+  was over as it started.
 - A slide show or preview frees the graphics memory it drew with as it ends.
   After some sixteen in a row the browser logged an error for each more.
 - The document has the keyboard after a slide show started from the Present menu, and
