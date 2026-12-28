@@ -1910,6 +1910,8 @@ export interface Messages extends UIMessages {
     "animationOptions.allAtOnce": string;
     /** By Paragraph — a shape's text plays a paragraph at a time */
     "animationOptions.byParagraph": string;
+    /** In Reverse Order — a text's last paragraph plays first, or its last word or letter */
+    "animationOptions.reverseOrder": string;
     /** Color — the color an animation brings, as Fill Color does */
     "animationOptions.color": string;
     /** Custom — the number typed for how large, how far or how often, beside the steps named */
@@ -1934,8 +1936,6 @@ export interface Messages extends UIMessages {
     "animationTextUnit.wordDelay": string;
     /** Delay Between Letters — how long after one letter the next starts, typed beside it */
     "animationTextUnit.letterDelay": string;
-    /** In Reverse Order — an animation plays a text's last word or letter first */
-    "animationTextUnit.backwards": string;
     /** Start — what an animation starts on */
     "animationTiming.start": string;
     /** Duration — how long an animation takes */

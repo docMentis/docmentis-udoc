@@ -106,7 +106,14 @@ for (const [version, mode] of [
             preset: { class: "entrance", name: "wipe", option: "fromLeft" },
             duration: 0.75,
             textBuild: "byParagraph",
+            textBackwards: true,
         });
+        const from = points.animations?.map(({ paragraphs, click }) => [paragraphs?.from, click]);
+        check(
+            `${version}: its points come in from the last`,
+            JSON.stringify(from) === "[[2,1],[1,2]]" && points.animations.every(({ textBackwards }) => textBackwards),
+            JSON.stringify(points),
+        );
         await deckTool("create_animations", {
             slide: slide.id,
             shapes: [pictured.shape.id],
@@ -209,7 +216,7 @@ for (const [version, mode] of [
                 JSON.stringify(
                     JSON.parse(plays).plays.map(({ paragraphs, click, color }) => [paragraphs?.from, click, color]),
                 ) ===
-                    '[[2,1,null],[1,2,null],[null,2,null],[null,2,"accent5"],[null,2,null],[null,3,null],[null,4,null]]',
+                    '[[1,1,null],[2,2,null],[null,2,null],[null,2,"accent5"],[null,2,null],[null,3,null],[null,4,null]]',
             plays,
         );
         check(

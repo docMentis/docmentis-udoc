@@ -4,6 +4,7 @@ import { ToolError } from "../../error.ts";
 import { defineTool } from "../../tool.ts";
 import {
     ANIMATION_ERRORS,
+    BACKWARDS,
     BUILDS,
     LEVELS,
     TEXT_BUILDS,
@@ -33,12 +34,13 @@ export const presentationSetAnimationTextBuild = defineTool({
         ),
         textBuild: z.enum(TEXT_BUILDS).describe(BUILDS),
         textLevel: z.int().min(1).max(9).optional().describe(LEVELS),
+        textBackwards: z.boolean().optional().describe(BACKWARDS),
     }),
     output: animationsNow,
     errors: [...ANIMATION_ERRORS, "no_text"],
     readOnly: false,
     docTypes: ["presentation"],
-    run: async (session, { slide, animations, textBuild, textLevel }) => {
+    run: async (session, { slide, animations, ...given }) => {
         const named = animationsNamed(editableAnimations(session, slide), animations);
         const without = named.find((animation) => animation.textBuild === undefined);
         if (without) {
@@ -51,7 +53,7 @@ export const presentationSetAnimationTextBuild = defineTool({
             );
         }
         const ids = named.map(({ id }) => id);
-        const build = buildOf(textBuild, textLevel);
+        const build = buildOf(given);
         const now = editAnimations(session, slide, { setAnimationTextBuild: { ids, build } });
         return animationsAnswer(session, slide, now);
     },

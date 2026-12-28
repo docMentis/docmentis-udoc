@@ -92,7 +92,7 @@ goes in the panel, so the tab stays one band at 1024 px.
   between them, in percent of the time each takes, or in seconds for one there at once, as
   Appear is, and a check, In Reverse Order, which has the last come first. Going from words
   to letters keeps both. PowerPoint plays that and has no check for it: its own In reverse
-  order turns a text's paragraphs round.
+  order turns a text's paragraphs round, as ours under By Paragraph does.
 - **A number is typed on a row of the menu** (`MenuItem.field`), as Repeat's Custom is.
   Enter and leaving the field set it, brought within its range. Escape lets it go, in every
   field of a menu: the menu says `cancel` to the field before it closes.
@@ -113,7 +113,9 @@ goes in the panel, so the tab stays one band at 1024 px.
   being mixed isn't lost.
 - **A text plays As One Object, All at Once or By Paragraph**, PowerPoint's Sequence, by
   the paragraphs of the first level. The choice is the whole text's, whichever of its
-  paragraphs is picked. One whose animations were taken apart has none.
+  paragraphs is picked. One whose animations were taken apart has none. By paragraph, it
+  has a check too, In Reverse Order, for its last paragraph to come first. A text of
+  deeper levels keeps them.
 - **Trigger** names each shape standing on the slide, for its click to play the
   animations, and None. PowerPoint has it beside the panel's button; here it is with the
   other answers to when one plays.

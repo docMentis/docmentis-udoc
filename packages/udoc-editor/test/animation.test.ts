@@ -21,6 +21,8 @@ import type {
 import {
     agreed,
     agreedTextBuild,
+    buildTextBackwards,
+    buildTextBy,
     animationMarks,
     animationSpans,
     changedAnimations,
@@ -42,6 +44,7 @@ import {
     takesEasing,
     takesTime,
     textBackwards,
+    textBuildCommands,
     textBy,
     textUnitKind,
     textUnitPace,
@@ -49,6 +52,7 @@ import {
     triggersFor,
     withPicked,
 } from "../src/animation-edits.ts";
+import type { AnimationTextBuildChange } from "../src/animation-edits.ts";
 import { ANIMATION_GALLERY, CUSTOM_PATH, galleryPresetOf, optionsOf } from "../src/animation-gallery.ts";
 import {
     animationPlace,
@@ -411,6 +415,31 @@ test("the text of the animations acted on plays one way, or several", () => {
     assert.equal(agreedTextBuild([first, second]), "byParagraph");
     assert.equal(agreedTextBuild([whole, once]), undefined);
     assert.equal(agreedTextBuild([built("picture")]), undefined);
+});
+
+test("each text is built another way, and by its paragraphs from the last", () => {
+    const built = (id: string, textBuild?: Animation["textBuild"]) => animation(id, id, textBuild && { textBuild });
+    const by = (level: number, backwards?: boolean) => ({
+        byParagraph: { level, ...(backwards !== undefined && { backwards }) },
+    });
+    const list = [built("a", "whole"), built("b", by(1)), built("c", by(1)), built("d", by(3, true)), built("picture")];
+    const said = (change: AnimationTextBuildChange) =>
+        textBuildCommands(list, change).map(
+            (command) => "setAnimationTextBuild" in command && command.setAnimationTextBuild,
+        );
+    assert.deepEqual(said(buildTextBy("allAtOnce")), [{ ids: ["a", "b", "c", "d"], build: "allAtOnce" }]);
+    // By their paragraphs already, they are built as they were.
+    assert.deepEqual(said(buildTextBy("byParagraph")), [
+        { ids: ["a", "b", "c"], build: by(1) },
+        { ids: ["d"], build: by(3, true) },
+    ]);
+    for (const backwards of [true, false])
+        assert.deepEqual(said(buildTextBackwards(backwards)), [
+            { ids: ["a"], build: "whole" },
+            { ids: ["b", "c"], build: by(1, backwards) },
+            { ids: ["d"], build: by(3, backwards) },
+        ]);
+    assert.deepEqual(textBuildCommands([built("picture")], buildTextBy("asOneObject")), []);
 });
 
 test("what animations agree on, or nothing", () => {

@@ -4,7 +4,6 @@ import type {
     AnimationCommand,
     AnimationPatch,
     AnimationPreset,
-    AnimationTextBuild,
     SectionStart,
     TableLook,
     TableSelectionEdit,
@@ -13,7 +12,7 @@ import type {
 } from "@docmentis/udoc-wasm";
 import { tableEdit } from "@docmentis/udoc-ui/internal";
 import type { AlignEdge, EditAxis, MenuAction, TextParagraphAlign, ZOrder } from "@docmentis/udoc-ui/internal";
-import type { AnimationChange, GalleryMenu } from "./animation-edits.js";
+import type { AnimationChange, AnimationTextBuildChange, GalleryMenu } from "./animation-edits.js";
 import {
     buildAnimationText,
     changeAnimations,
@@ -126,7 +125,7 @@ export type EditMenuAction =
     | { kind: "drawMotionPath"; menu: GalleryMenu; draw: DrawnKind }
     | { kind: "pickAnimationOption"; commands: readonly AnimationCommand[] }
     | { kind: "changeAnimations"; change: AnimationChange }
-    | { kind: "buildAnimationText"; build: AnimationTextBuild }
+    | { kind: "buildAnimationText"; change: AnimationTextBuildChange }
     | { kind: "patchAnimations"; patch: AnimationPatch }
     | { kind: "setAnimationTrigger"; trigger: string | null }
     | { kind: "playAnimations" }
@@ -287,7 +286,7 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             void changeAnimations(host, action.change);
             break;
         case "buildAnimationText":
-            void buildAnimationText(host, action.build);
+            void buildAnimationText(host, action.change);
             break;
         case "setAnimationTrigger":
             void setAnimationTrigger(host, action.trigger);

@@ -12,7 +12,6 @@ import type {
     AnimationPatch,
     AnimationPreset,
     AnimationRepeats,
-    AnimationTextBuild,
     Path,
 } from "@docmentis/udoc-wasm";
 import {
@@ -48,9 +47,10 @@ import {
     ANIMATION_REPEAT_RANGE,
     ANIMATION_REPEAT_TIME_RANGE,
     ANIMATION_STARTS,
-    ANIMATION_TEXT_BUILDS,
     ANIMATION_TEXT_UNIT_TIME,
     ANIMATION_TEXT_UNITS,
+    buildTextBackwards,
+    buildTextBy,
     changeCommands,
     changedPreset,
     drawnFor,
@@ -68,13 +68,14 @@ import {
     takesEasing,
     takesTime,
     textBackwards,
+    textBuildCommands,
     textBy,
     textUnitKind,
     textUnitPace,
     textUnitsOf,
     triggersFor,
 } from "./animation-edits.js";
-import type { AnimationChange, AnimationTime, GalleryMenu } from "./animation-edits.js";
+import type { AnimationChange, AnimationTextBuildChange, AnimationTime, GalleryMenu } from "./animation-edits.js";
 import { ANIMATION_GALLERY, CUSTOM_PATH, galleryPresetOf, optionsOf } from "./animation-gallery.js";
 import type { GalleryPreset, GallerySection } from "./animation-gallery.js";
 import { repeatLabel, triggerLabel } from "./animation-labels.js";
@@ -245,16 +246,16 @@ export async function setMotionPath(host: EditHost, ids: readonly AnimationId[],
     return set.length > 0;
 }
 
-/** Have the texts the animations picked build play as `build` says, and play
+/** Make `change` of how the texts the animations picked build are built, and play
  *  them once. What was picked of them is what builds them now. */
-export async function buildAnimationText(host: EditHost, build: AnimationTextBuild): Promise<void> {
+export async function buildAnimationText(host: EditHost, change: AnimationTextBuildChange): Promise<void> {
     const state = editState(host.store.getState());
-    const ids = picks(state).flatMap(({ id, textBuild }) => (textBuild === undefined ? [] : id));
-    if (ids.length === 0) return;
-    const built = await edit(host, [{ setAnimationTextBuild: { ids, build } }]);
+    const texts = picks(state).filter(({ textBuild }) => textBuild !== undefined);
+    const built = await edit(host, textBuildCommands(texts, change));
     if (built.length === 0) return;
     const shown = state.slideAnimations;
-    if (shown) pickEdited(host, shown, [...shown.picked.filter((id) => !ids.includes(id)), ...built]);
+    const others = shown?.picked.filter((id) => !texts.some((text) => text.id === id)) ?? [];
+    if (shown) pickEdited(host, shown, [...others, ...built]);
     play(host, built);
 }
 
@@ -418,16 +419,31 @@ function animationOptionsMenu(state: EditState, tools: () => EditTools): MenuIte
               ],
         easingRows(animations, tools),
         textUnitRows(animations, tools),
-        builds.map((kind) => ({
-            action: editAction({ kind: "buildAnimationText", build: ANIMATION_TEXT_BUILDS[kind] }),
-            label: `animationOptions.${kind}` as const,
-            enabledWhen: whenPicked,
-            activeWhen: () => build === kind,
-        })),
+        [
+            ...builds.map((kind) => ({
+                action: editAction({ kind: "buildAnimationText", change: buildTextBy(kind) }),
+                label: `animationOptions.${kind}` as const,
+                enabledWhen: whenPicked,
+                activeWhen: () => build === kind,
+            })),
+            ...(build === "byParagraph" ? [paragraphOrderRow(animations)] : []),
+        ],
     ];
     return sections
         .filter((rows) => rows.length > 0)
         .flatMap((rows, section) => rows.map((row, i) => ({ ...row, separatorBefore: section > 0 && i === 0 })));
+}
+
+/** The row of whether the last paragraph of the texts `animations`, those picked,
+ *  build by their paragraphs comes first. */
+function paragraphOrderRow(animations: readonly Animation[]): MenuItem<MessageKey> {
+    const back = animations.every(({ textBuild }) => typeof textBuild !== "object" || textBuild.byParagraph.backwards);
+    return {
+        action: editAction({ kind: "buildAnimationText", change: buildTextBackwards(!back) }),
+        label: "animationOptions.reverseOrder",
+        enabledWhen: whenPicked,
+        checked: () => back,
+    };
 }
 
 /** The rows of the value `animations`, those picked, are set to, in sections: a font's
@@ -572,7 +588,7 @@ function textUnitRows(animations: readonly Animation[], tools: () => EditTools):
         const back = paces.every((pace) => pace.backwards);
         rows.push({
             action: change(textBackwards(!back)),
-            label: "animationTextUnit.backwards",
+            label: "animationOptions.reverseOrder",
             enabledWhen: whenPicked,
             checked: () => back,
             separatorBefore: rows.length === ANIMATION_TEXT_UNITS.length,

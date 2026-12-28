@@ -160,6 +160,11 @@ export const LEVELS =
     "With `byParagraph`, how many list levels of paragraphs each wait for a click, 1 unless given: a deeper one " +
     "comes with the paragraph before it.";
 
+/** What `textBackwards` says, in a tool that takes it. */
+export const BACKWARDS =
+    "With `byParagraph`, whether the last paragraph comes first, as for a countdown: a click brings each and those " +
+    "under it, from the last of them. Not unless given.";
+
 /** The slide whose animations a tool edits. */
 export const slideId = z.string().describe("The slide's id, as get_structure gives it.");
 
@@ -199,6 +204,7 @@ export interface AnimationRead {
     path?: PathGiven;
     textBuild?: (typeof TEXT_BUILDS)[number];
     textLevel?: number;
+    textBackwards?: boolean;
 }
 
 /** An animation, as read. */
@@ -301,6 +307,7 @@ export const animationRead = z.object({
         .optional()
         .describe(`${BUILDS} Absent for a shape without text, and for a paragraph that plays on its own.`),
     textLevel: z.int().min(1).optional().describe("With `byParagraph`, how many list levels each wait for a click."),
+    textBackwards: z.boolean().optional().describe("Whether its last paragraph comes first."),
 });
 
 /** What an edit answers with: the animations it made or changed. */
@@ -449,14 +456,24 @@ function unitOf({ by, percent: part, seconds: time, backwards }: z.output<typeof
     return by === "word" ? { word: pace } : { letter: pace };
 }
 
-function buildRead(build: AnimationTextBuild): Pick<AnimationRead, "textBuild" | "textLevel"> {
+function buildRead(build: AnimationTextBuild): Pick<AnimationRead, keyof TextBuildGiven> {
     if (typeof build === "string") return { textBuild: build };
-    return { textBuild: "byParagraph", textLevel: build.byParagraph.level };
+    const { level, backwards } = build.byParagraph;
+    return { textBuild: "byParagraph", textLevel: level, ...(backwards ? { textBackwards: true } : {}) };
 }
 
-/** The build `textBuild` names, down to `textLevel`, as the engine takes it. */
-export function buildOf(textBuild: (typeof TEXT_BUILDS)[number], textLevel: number | undefined): AnimationTextBuild {
-    return textBuild === "byParagraph" ? { byParagraph: { level: textLevel ?? 1 } } : textBuild;
+/** How a shape's text plays an animation, as a tool takes it. */
+interface TextBuildGiven {
+    textBuild: (typeof TEXT_BUILDS)[number];
+    textLevel?: number | undefined;
+    textBackwards?: boolean | undefined;
+}
+
+/** The build a tool is given, as the engine takes it. */
+export function buildOf({ textBuild, textLevel, textBackwards }: TextBuildGiven): AnimationTextBuild {
+    return textBuild === "byParagraph"
+        ? { byParagraph: { level: textLevel ?? 1, backwards: textBackwards ?? false } }
+        : textBuild;
 }
 
 /** What `given` sets of how animations play, as the engine takes it. */

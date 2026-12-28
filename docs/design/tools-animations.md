@@ -80,6 +80,8 @@ Each tool runs the engine command it is named after, one step to undo:
 - **`create_animations` takes the timing, the color and the text build too**, as inserting a
   shape takes its fill: bullets that come in one by one are one call. It then runs
   `PatchAnimations` and `SetAnimationTextBuild` in the same step.
+- **A text built `byParagraph` has a `textLevel`**, how many levels of paragraphs wait for a
+  click each, and `textBackwards`, for its last paragraph to come first.
 - **A `setting` is the value an effect is set to**, under the one key its preset has:
   `font`, `fontSize`, `fontStyle`, `scale`, `rotation` or `transparency`, sizes and
   transparency in percent as Effect Options has them (`settings.ts`). `create_animations`
@@ -135,8 +137,8 @@ editor doesn't do either.
 ## What it costs
 
 Measured as the Claude API takes them, name, description and input schema, the
-twelve tools are 28,200 characters, some 7,100 tokens, cached after the first call.
-They take a presentation's 117 other tools from 202,100 to 230,400. The preset is
+twelve tools are 28,700 characters, some 7,200 tokens, cached after the first call.
+They take a presentation's 117 other tools from 202,100 to 230,800. The preset is
 most of three of them, and a `path` is some 1,300 in each that takes one, a `setting`
 1,200. The names of all 185 presets would add 2,000 characters to each, so
 `list_animation_presets` gives them instead, in 6,900.

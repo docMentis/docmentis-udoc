@@ -65,6 +65,39 @@ export function agreedTextBuild(animations: readonly Animation[]): keyof typeof 
     );
 }
 
+/** How a text built as `held` is to be built. */
+export type AnimationTextBuildChange = (held: AnimationTextBuild) => AnimationTextBuild;
+
+/** The change that has a text built as `kind` of {@link ANIMATION_TEXT_BUILDS} says.
+ *  One built by its paragraphs goes on as it is, whatever their levels and order. */
+export function buildTextBy(kind: keyof typeof ANIMATION_TEXT_BUILDS): AnimationTextBuildChange {
+    return (held) => (kind === "byParagraph" && typeof held === "object" ? held : ANIMATION_TEXT_BUILDS[kind]);
+}
+
+/** The change that has a text's last paragraph come first, or its first, as
+ *  `backwards` says, where it is built by them. */
+export function buildTextBackwards(backwards: boolean): AnimationTextBuildChange {
+    return (held) => (typeof held === "object" ? { byParagraph: { level: held.byParagraph.level, backwards } } : held);
+}
+
+/** The commands that make `change` of the texts `animations` build, one for each way
+ *  they are to be built. */
+export function textBuildCommands(
+    animations: readonly Animation[],
+    change: AnimationTextBuildChange,
+): AnimationCommand[] {
+    const builds = new Map<string, { ids: AnimationId[]; build: AnimationTextBuild }>();
+    for (const { id, textBuild } of animations) {
+        if (textBuild === undefined) continue;
+        const build = change(textBuild);
+        const key = JSON.stringify(build);
+        const same = builds.get(key);
+        if (same) same.ids.push(id);
+        else builds.set(key, { ids: [id], build });
+    }
+    return [...builds.values()].map((setAnimationTextBuild) => ({ setAnimationTextBuild }));
+}
+
 /** What `selection` selects of a slide — shapes, one whose text or cells are, or
  *  animations — or null for a selection of anything else. */
 export function slideSelection(selection: UDocSelection | null): SlideSelection | null {

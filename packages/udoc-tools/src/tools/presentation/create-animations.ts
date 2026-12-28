@@ -5,6 +5,7 @@ import { inOneStep } from "../../edit.ts";
 import { defineTool } from "../../tool.ts";
 import {
     ANIMATION_ERRORS,
+    BACKWARDS,
     BUILDS,
     LEVELS,
     START,
@@ -50,6 +51,7 @@ export const presentationCreateAnimations = defineTool({
         ...properties,
         textBuild: z.enum(TEXT_BUILDS).optional().describe(`${BUILDS} \`whole\` unless given.`),
         textLevel: z.int().min(1).max(9).optional().describe(LEVELS),
+        textBackwards: z.boolean().optional().describe(BACKWARDS),
         after: z
             .string()
             .optional()
@@ -61,7 +63,7 @@ export const presentationCreateAnimations = defineTool({
     docTypes: ["presentation"],
     run: async (
         session,
-        { slide, shapes, preset: given, start, path: way, textBuild, textLevel, after, ...played },
+        { slide, shapes, preset: given, start, path: way, textBuild, textLevel, textBackwards, after, ...played },
     ) => {
         const list = editableAnimations(session, slide);
         if (after !== undefined) animationsNamed(list, [after]);
@@ -81,7 +83,7 @@ export const presentationCreateAnimations = defineTool({
                 editAnimations(session, slide, { patchAnimations: { ids: made, patch } });
             }
             if (textBuild === undefined) return animationsAnswer(session, slide, made);
-            const build = buildOf(textBuild, textLevel);
+            const build = buildOf({ textBuild, textLevel, textBackwards });
             const built = editAnimations(session, slide, { setAnimationTextBuild: { ids: made, build } });
             return animationsAnswer(session, slide, [...made, ...built]);
         });

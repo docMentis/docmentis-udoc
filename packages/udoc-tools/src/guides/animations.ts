@@ -35,7 +35,7 @@ export const animations: GuideSource = {
             "and one `withPrevious` it that waits 3 start 2 seconds apart.",
 
         "- **Points one by one**: create_animations on the shape of the text, `textBuild` `byParagraph`. Each " +
-            "paragraph takes a click, and those under it come with it.\n" +
+            "paragraph takes a click, and those under it come with it. `textBackwards` counts down, the last first.\n" +
             "- **Things that belong together**, a picture and its caption: give both to one create_animations, and " +
             "they come in at one click.\n" +
             "- **One after another without a click**: a create_animations each, the first `onClick` and the rest " +
