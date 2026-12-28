@@ -180,6 +180,13 @@ listed once, by package. Its major and minor version are those of the
   as in Word. It was split into letters down the side of it.
 - A thick-thin, thin-thick or triple border in a slide's table shows its separate
   lines, as in PowerPoint. It was drawn as one thick line.
+- A line set to draw inside its shape's edge does, as in PowerPoint and Word. It
+  was drawn over the edge, half of it outside.
+- A double, thick-thin or triple line round a picture shows its separate lines,
+  and round a shape its corners are Office's: every line in it turns about the
+  same point. Round a picture it was drawn as one thick line.
+- A box drawn by an older Word keeps its square corners under a thick line. They
+  were rounded.
 - An indented paragraph beside a picture in a Word document starts where Word
   starts it, and a list's text at the same tab stop. The indent was added on to
   the picture's edge.
