@@ -56,6 +56,12 @@ listed once, by package. Its major and minor version are those of the
   where it doesn't fit, as in Word. The document never finished opening.
 - A row of a Word document's table kept with the next stays with it where a
   hidden row stands between them, as in Word. It stayed on the page before.
+- Deleting the paragraph above a table with a footnote, on a Word document's page
+  in columns, lets the table take the whole column. It could break where it had
+  under the paragraph until the document was opened again.
+- A paragraph of a Word document that is all hidden takes no line and draws no
+  list number, as in Word. It left an empty line. A table row goes where all its
+  text is hidden, and one marked hidden whose text isn't stays.
 - Typing in a long table of a Word document stays fast however long the table is,
   and a long table opens and takes a new row many times faster, one with
   footnotes and merged cells most of all. The whole table was laid out again for
