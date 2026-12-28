@@ -38,6 +38,17 @@ listed once, by package. Its major and minor version are those of the
   the next page where it doesn't fit, and no longer runs past the page's foot.
 - An edit to a Word document's table no longer adds page after page without end
   where a merged cell in its rows is cut between pages.
+- An edit to a Word document no longer adds page after page without end where a
+  paragraph kept with the next one has a footnote, and the next one has too.
+- A Word document opens where a paragraph kept with the next one goes on to the
+  next page together with a floating picture in it, and what follows doesn't fit
+  below them there. The document never finished opening.
+- An edit to a Word document leaves every page as opening the file would lay it
+  out. Now and then a footnote stayed on the page its table row had left, or a
+  floating picture on the page after its text had moved up.
+- A table row of a Word document that doesn't fit above a long footnote goes on
+  past the pages the footnote fills, as text does. It could print over the
+  footnote.
 - A Word document opens where a table's last row is hidden and kept with the
   paragraph after it, and the table goes to the next page with that paragraph
   where it doesn't fit, as in Word. The document never finished opening.
