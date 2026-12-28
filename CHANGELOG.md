@@ -198,6 +198,8 @@ listed once, by package. Its major and minor version are those of the
 - A line joins its stealth arrowhead, whose notch is as deep as PowerPoint's. There
   was a gap between the two. A curved line is no longer cut too short before an
   arrowhead of any kind.
+- No thin seam shows between a line and its triangle, dot or diamond end, and a
+  see-through line is no longer darker where it runs under its arrowhead.
 - An indented paragraph beside a picture in a Word document starts where Word
   starts it, and a list's text at the same tab stop. The indent was added on to
   the picture's edge.
