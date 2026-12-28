@@ -123,6 +123,34 @@ for (const [version, mode] of [
             JSON.stringify(itself),
         );
         points = await deckTool("set_animation_text_build", { ...build, textBackwards: true });
+        // A panel its points come in over, then with.
+        const panel = await deckTool("insert_shape", {
+            at: [{ slide: slide.id }],
+            geometry: "rect",
+            ...{ x: 40, y: 40, width: 200, height: 120 },
+            text: "One\nTwo",
+        });
+        const over = await deckTool("create_animations", {
+            slide: slide.id,
+            shapes: [panel.shape?.id],
+            preset: { class: "entrance", name: "fade" },
+            textBuild: "byParagraph",
+            textWithShape: false,
+        });
+        const panelPlays = ({ animations }) =>
+            JSON.stringify(animations?.map(({ paragraphs, textWithShape }) => [paragraphs?.from ?? 0, textWithShape]));
+        const along = await deckTool("set_animation_text_build", {
+            slide: slide.id,
+            animations: [over.animations?.[1]?.id],
+            textBuild: "byParagraph",
+            textWithShape: true,
+        });
+        check(
+            `${version}: a panel stands as its points come in, or comes in ahead of them`,
+            panelPlays(over) === "[[1,false],[2,false]]" && panelPlays(along) === "[[0,true],[1,true],[2,true]]",
+            panelPlays(over) + panelPlays(along),
+        );
+        await deckTool("delete_shapes", { at: [{ slide: slide.id }], shapes: [panel.shape?.id] });
         await deckTool("create_animations", {
             slide: slide.id,
             shapes: [pictured.shape.id],

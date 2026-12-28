@@ -19,11 +19,13 @@ import type {
 } from "@docmentis/udoc-wasm";
 
 import {
+    ANIMATION_TEXT_LEVELS,
     agreed,
     agreedTextBuild,
     buildTextAfter,
     buildTextBackwards,
     buildTextBy,
+    buildTextLevel,
     animationMarks,
     animationSpans,
     changedAnimations,
@@ -46,6 +48,7 @@ import {
     takesTime,
     textBackwards,
     textBuildCommands,
+    textShapeCommands,
     textBy,
     textUnitKind,
     textUnitPace,
@@ -453,6 +456,31 @@ test("a text goes on by itself, or on clicks again, in its order", () => {
     assert.deepEqual(buildTextBackwards(true)(by(1, false, 500)!), by(1, true, 500));
     assert.deepEqual(buildTextBy("byParagraph")(by(1, true, 500)!), by(1, true, 500));
     assert.equal(buildTextAfter(500)("allAtOnce"), "allAtOnce");
+});
+
+test("a text comes in by deeper levels, in its order and on its clicks", () => {
+    const by = (level: number) => ({ byParagraph: { level, backwards: true, advanceAfter: 500 } });
+    for (const level of ANIMATION_TEXT_LEVELS) assert.deepEqual(buildTextLevel(level)(by(2)), by(level));
+    assert.equal(buildTextLevel(2)("whole"), "whole");
+});
+
+test("a text's shape plays with it, or stays out, where it has a fill or a line", () => {
+    const text = (id: string, textBuild: Animation["textBuild"], withShape?: boolean) =>
+        animation(id, id, { ...(textBuild && { textBuild }), ...(withShape !== undefined && { withShape }) });
+    const by = { byParagraph: { level: 1 } };
+    const list = [
+        text("a", by, true),
+        text("b", by, false),
+        text("c", "allAtOnce", true),
+        text("bare", by),
+        text("whole", "whole"),
+        text("picture", undefined),
+    ];
+    for (const withShape of [true, false])
+        assert.deepEqual(textShapeCommands(list, withShape), [
+            { setAnimationTextBuild: { ids: ["a", "b"], build: by, withShape } },
+            { setAnimationTextBuild: { ids: ["c"], build: "allAtOnce", withShape } },
+        ]);
 });
 
 test("what animations agree on, or nothing", () => {

@@ -220,6 +220,7 @@ test("read_animations gives the slides that play any, as their pane lists them",
             start: "afterPrevious",
             target: { shape: "t", name: "Points", paragraphs: { first: 0, last: 0 } },
             textBuild: built,
+            withShape: false,
             preset: { class: "entrance", key: "fly", variant: "left" },
             delay: 250,
             begin: 1250,
@@ -260,6 +261,7 @@ test("read_animations gives the slides that play any, as their pane lists them",
                         textLevel: 2,
                         textBackwards: true,
                         textAdvanceAfter: 0.25,
+                        textWithShape: false,
                     },
                     {
                         id: "b",
@@ -469,6 +471,8 @@ test("each edit is its one command, of each animation once", async () => {
     assert.deepEqual(await now("set_animation_text_build", { animations: ["a"], ...byParagraph }), ["a"]);
     const itself = { textBuild: "byParagraph", textAdvanceAfter: 1.5 };
     assert.deepEqual(await now("set_animation_text_build", { animations: ["a"], ...itself }), ["a"]);
+    const alone = { textBuild: "allAtOnce", textWithShape: false };
+    assert.deepEqual(await now("set_animation_text_build", { animations: ["a"], ...alone }), ["a"]);
     // Every one the show plays, and none a click on the text does.
     assert.deepEqual(await now("reorder_animations", { animations: ["b"], to: 1 }), ["a", "b"]);
     assert.deepEqual(await callTool(session, "delete_animations", { slide: "s1", animations: ["a", "b"] }), {
@@ -492,6 +496,7 @@ test("each edit is its one command, of each animation once", async () => {
                     build: { byParagraph: { level: 1, backwards: false, advanceAfter: 1500 } },
                 },
             },
+            { setAnimationTextBuild: { ids: ["a"], build: "allAtOnce", withShape: false } },
             { reorderAnimations: { ids: ["b"], to: 0 } },
             { deleteAnimations: { ids: ["a", "b"] } },
         ],

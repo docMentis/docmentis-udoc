@@ -114,10 +114,18 @@ goes in the panel, so the tab stays one band at 1024 px.
 - **A text plays As One Object, All at Once or By Paragraph**, PowerPoint's Sequence, by
   the paragraphs of the first level. The choice is the whole text's, whichever of its
   paragraphs is picked. One whose animations were taken apart has none. By paragraph, it
-  has a check too, In Reverse Order, for its last paragraph to come first, and Advance
-  Automatically, for each to follow the ones before it without a click. That one brings the
-  delay between them, typed below it. PowerPoint has both in one, Automatically after, on
-  Windows alone. A text of deeper levels keeps them.
+  has rows of its own (`paragraphRows`):
+    - **Group Text**, 1st Level to 5th Level, for how deep a paragraph still comes in on its
+      own. A file's can be deeper, and marks none.
+    - **In Reverse Order**, a switch, for its last paragraph to come first.
+    - **Advance Automatically**, a switch, for each to follow the ones before it without a
+      click. It brings the delay between them, typed below it. PowerPoint has both in one,
+      Automatically after, on Windows alone.
+- **Animate Attached Shape** is a switch, as in PowerPoint, under By Paragraph and All at
+  Once: whether the shape's own fill and line come in ahead of its text (`textShapeRows`).
+  It shows only where there is something to come in, which the engine says of each
+  animation (`withShape`): most bulleted text has neither, and its shape would take a click
+  that shows nothing.
 - **Trigger** names each shape standing on the slide, for its click to play the
   animations, and None. PowerPoint has it beside the panel's button; here it is with the
   other answers to when one plays.

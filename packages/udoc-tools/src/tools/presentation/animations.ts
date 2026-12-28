@@ -165,6 +165,12 @@ export const BACKWARDS =
     "With `byParagraph`, whether the last paragraph comes first, as for a countdown: a click brings each and those " +
     "under it, from the last of them. Not unless given.";
 
+/** What `textWithShape` says, in a tool that takes it. */
+export const WITH_SHAPE =
+    "With `allAtOnce` or `byParagraph`, whether the shape's own fill and outline play too, ahead of its paragraphs. " +
+    "False leaves the shape out of it, on the slide already as its points come in. Unless given, they play where it " +
+    "has any, or as they did.";
+
 /** What `textAdvanceAfter` takes, in a tool that takes it. */
 export const textAdvanceAfter = z
     .number()
@@ -217,6 +223,7 @@ export interface AnimationRead {
     textLevel?: number;
     textBackwards?: boolean;
     textAdvanceAfter?: number;
+    textWithShape?: boolean;
 }
 
 /** An animation, as read. */
@@ -324,6 +331,13 @@ export const animationRead = z.object({
         .number()
         .optional()
         .describe("How many seconds after one paragraph the next comes in by itself. Absent where each takes a click."),
+    textWithShape: z
+        .boolean()
+        .optional()
+        .describe(
+            "Whether the shape's own fill and outline play ahead of its paragraphs. Absent for one that has neither, " +
+                "and for a text played `whole`.",
+        ),
 });
 
 /** What an edit answers with: the animations it made or changed. */
@@ -358,6 +372,7 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             motion,
             textBuild,
             textUnit,
+            withShape,
         } = animation;
         const named =
             brings && colorName(brings, (given) => session.presentation.model.slide(slide).resolveColor(given));
@@ -393,6 +408,7 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             ...(motion && target ? { moves: movesRead(session, slide, target.shape, motion) } : {}),
             ...(motion?.path && (!preset || isCustom(preset)) ? pathRead(session, motion.path) : {}),
             ...(textBuild !== undefined ? buildRead(textBuild) : {}),
+            ...(withShape !== undefined ? { textWithShape: withShape } : {}),
         };
     });
 }

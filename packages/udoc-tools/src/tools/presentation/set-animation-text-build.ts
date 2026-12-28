@@ -8,6 +8,7 @@ import {
     BUILDS,
     LEVELS,
     TEXT_BUILDS,
+    WITH_SHAPE,
     animationIds,
     animationsAnswer,
     animationsNamed,
@@ -25,9 +26,9 @@ export const presentationSetAnimationTextBuild = defineTool({
     description:
         "Sets how the text of the shapes that animations play on plays them, as one step to undo, as PowerPoint's " +
         "Effect Options do: with its shape as one, all its paragraphs at once, or one by one, on clicks or by themselves. By " +
-        "paragraph, the shape's own fill and outline come first where it has any. The text's animations are made " +
-        "again from the first of them, which keeps its place, its start and what it plays; a paragraph written " +
-        "later plays as the one before it. Returns the animations, one for each paragraph where it's built so.",
+        "paragraph, the shape's own fill and outline come first where it has any, unless `textWithShape` is false. Built " +
+        "another way, the text's animations are made again from the first of them, which keeps its place, its start and " +
+        "what it plays; a paragraph written later plays as the one before it. Returns the animations, one for each paragraph where it's built so.",
     input: z.strictObject({
         slide: slideId,
         animations: animationIds.describe(
@@ -37,12 +38,13 @@ export const presentationSetAnimationTextBuild = defineTool({
         textLevel: z.int().min(1).max(9).optional().describe(LEVELS),
         textBackwards: z.boolean().optional().describe(BACKWARDS),
         textAdvanceAfter,
+        textWithShape: z.boolean().optional().describe(WITH_SHAPE),
     }),
     output: animationsNow,
     errors: [...ANIMATION_ERRORS, "no_text"],
     readOnly: false,
     docTypes: ["presentation"],
-    run: async (session, { slide, animations, ...given }) => {
+    run: async (session, { slide, animations, textWithShape: withShape, ...given }) => {
         const named = animationsNamed(editableAnimations(session, slide), animations);
         const without = named.find((animation) => animation.textBuild === undefined);
         if (without) {
@@ -56,7 +58,9 @@ export const presentationSetAnimationTextBuild = defineTool({
         }
         const ids = named.map(({ id }) => id);
         const build = buildOf(given);
-        const now = editAnimations(session, slide, { setAnimationTextBuild: { ids, build } });
+        const now = editAnimations(session, slide, {
+            setAnimationTextBuild: { ids, build, ...(withShape !== undefined ? { withShape } : {}) },
+        });
         return animationsAnswer(session, slide, now);
     },
 });

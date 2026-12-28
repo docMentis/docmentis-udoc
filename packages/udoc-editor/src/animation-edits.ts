@@ -75,6 +75,15 @@ export function buildTextBy(kind: keyof typeof ANIMATION_TEXT_BUILDS): Animation
     return (held) => (kind === "byParagraph" && typeof held === "object" ? held : ANIMATION_TEXT_BUILDS[kind]);
 }
 
+/** How many levels of paragraphs a text can be built by, PowerPoint's Group Text. */
+export const ANIMATION_TEXT_LEVELS = [1, 2, 3, 4, 5] as const;
+
+/** The change that has each paragraph of a text's first `level` levels come in on its
+ *  own, and those under them with the one before, where it is built by them. */
+export function buildTextLevel(level: number): AnimationTextBuildChange {
+    return (held) => (typeof held === "object" ? { byParagraph: { ...held.byParagraph, level } } : held);
+}
+
 /** The change that has a text's last paragraph come first, or its first, as
  *  `backwards` says, where it is built by them. */
 export function buildTextBackwards(backwards: boolean): AnimationTextBuildChange {
@@ -92,12 +101,30 @@ export function buildTextAfter(after: number | null): AnimationTextBuildChange {
     };
 }
 
+/** The commands that build the texts `animations` play another way. */
+export type AnimationTextEdit = (animations: readonly Animation[]) => AnimationCommand[];
+
 /** The commands that make `change` of the texts `animations` build, one for each way
  *  they are to be built. */
 export function textBuildCommands(
     animations: readonly Animation[],
     change: AnimationTextBuildChange,
 ): AnimationCommand[] {
+    return textBuildsOf(animations, change).map((setAnimationTextBuild) => ({ setAnimationTextBuild }));
+}
+
+/** The commands that have the shapes whose text `animations` build play with it, or
+ *  stay out, as `withShape` says: those that have a fill or a line to play. */
+export function textShapeCommands(animations: readonly Animation[], withShape: boolean): AnimationCommand[] {
+    const texts = animations.filter((animation) => animation.withShape !== undefined);
+    return textBuildsOf(texts, (held) => held).map((built) => ({ setAnimationTextBuild: { ...built, withShape } }));
+}
+
+/** Those of `animations` that build a text, by what `change` makes of how they do. */
+function textBuildsOf(
+    animations: readonly Animation[],
+    change: AnimationTextBuildChange,
+): { ids: AnimationId[]; build: AnimationTextBuild }[] {
     const builds = new Map<string, { ids: AnimationId[]; build: AnimationTextBuild }>();
     for (const { id, textBuild } of animations) {
         if (textBuild === undefined) continue;
@@ -107,7 +134,7 @@ export function textBuildCommands(
         if (same) same.ids.push(id);
         else builds.set(key, { ids: [id], build });
     }
-    return [...builds.values()].map((setAnimationTextBuild) => ({ setAnimationTextBuild }));
+    return [...builds.values()];
 }
 
 /** What `selection` selects of a slide — shapes, one whose text or cells are, or

@@ -48,11 +48,13 @@ import {
     ANIMATION_REPEAT_RANGE,
     ANIMATION_REPEAT_TIME_RANGE,
     ANIMATION_STARTS,
+    ANIMATION_TEXT_LEVELS,
     ANIMATION_TEXT_UNIT_TIME,
     ANIMATION_TEXT_UNITS,
     buildTextAfter,
     buildTextBackwards,
     buildTextBy,
+    buildTextLevel,
     changeCommands,
     changedPreset,
     drawnFor,
@@ -72,12 +74,19 @@ import {
     textBackwards,
     textBuildCommands,
     textBy,
+    textShapeCommands,
     textUnitKind,
     textUnitPace,
     textUnitsOf,
     triggersFor,
 } from "./animation-edits.js";
-import type { AnimationChange, AnimationTextBuildChange, AnimationTime, GalleryMenu } from "./animation-edits.js";
+import type {
+    AnimationChange,
+    AnimationTextBuildChange,
+    AnimationTextEdit,
+    AnimationTime,
+    GalleryMenu,
+} from "./animation-edits.js";
 import { ANIMATION_GALLERY, CUSTOM_PATH, galleryPresetOf, optionsOf } from "./animation-gallery.js";
 import type { GalleryPreset, GallerySection } from "./animation-gallery.js";
 import { repeatLabel, triggerLabel } from "./animation-labels.js";
@@ -248,12 +257,12 @@ export async function setMotionPath(host: EditHost, ids: readonly AnimationId[],
     return set.length > 0;
 }
 
-/** Make `change` of how the texts the animations picked build are built, and play
- *  them once. What was picked of them is what builds them now. */
-export async function buildAnimationText(host: EditHost, change: AnimationTextBuildChange): Promise<void> {
+/** Run what `textEdit` makes of the animations picked that build a text, and play them
+ *  once. What was picked of them is what builds them now. */
+export async function buildAnimationText(host: EditHost, textEdit: AnimationTextEdit): Promise<void> {
     const state = editState(host.store.getState());
     const texts = picks(state).filter(({ textBuild }) => textBuild !== undefined);
-    const built = await edit(host, textBuildCommands(texts, change));
+    const built = await edit(host, textEdit(texts));
     if (built.length === 0) return;
     const shown = state.slideAnimations;
     const others = shown?.picked.filter((id) => !texts.some((text) => text.id === id)) ?? [];
@@ -423,12 +432,13 @@ function animationOptionsMenu(state: EditState, tools: () => EditTools): MenuIte
         textUnitRows(animations, tools),
         [
             ...builds.map((kind) => ({
-                action: editAction({ kind: "buildAnimationText", change: buildTextBy(kind) }),
+                action: textBuildAction(buildTextBy(kind)),
                 label: `animationOptions.${kind}` as const,
                 enabledWhen: whenPicked,
                 activeWhen: () => build === kind,
             })),
             ...(build === "byParagraph" ? paragraphRows(animations, tools) : []),
+            ...textShapeRows(animations),
         ],
     ];
     return sections
@@ -436,25 +446,55 @@ function animationOptionsMenu(state: EditState, tools: () => EditTools): MenuIte
         .flatMap((rows, section) => rows.map((row, i) => ({ ...row, separatorBefore: section > 0 && i === 0 })));
 }
 
-/** The rows of the texts `animations`, those picked, build by their paragraphs:
- *  whether the last comes first, and whether each comes in without a click, then how
- *  long after the ones before it. */
+function textBuildAction(change: AnimationTextBuildChange): MenuAction {
+    return editAction({ kind: "buildAnimationText", edit: (texts) => textBuildCommands(texts, change) });
+}
+
+/** The row of whether the shapes whose text `animations`, those picked, build play
+ *  with it. None where none has a fill or a line to play, and where the text plays as
+ *  one with its shape. */
+function textShapeRows(animations: readonly Animation[]): MenuItem<MessageKey>[] {
+    const texts = animations.filter(({ withShape }) => withShape !== undefined);
+    if (texts.length === 0) return [];
+    const on = texts.every(({ withShape }) => withShape);
+    return [
+        {
+            action: editAction({ kind: "buildAnimationText", edit: (texts) => textShapeCommands(texts, !on) }),
+            label: "animationOptions.attachedShape",
+            enabledWhen: whenPicked,
+            checked: () => on,
+        },
+    ];
+}
+
+/** The rows of the texts `animations`, those picked, build by their paragraphs: which
+ *  levels of them come in on their own, whether the last comes first, and whether each
+ *  comes in without a click, then how long after the ones before it. */
 function paragraphRows(animations: readonly Animation[], tools: () => EditTools): MenuItem<MessageKey>[] {
     const texts = animations.flatMap(({ textBuild }) => (typeof textBuild === "object" ? textBuild.byParagraph : []));
     const back = texts.every(({ backwards }) => backwards);
     const waits = texts.map(({ advanceAfter }) => advanceAfter);
     const [first] = waits;
-    const change = (by: AnimationTextBuildChange): MenuAction => editAction({ kind: "buildAnimationText", change: by });
     const itself = waits.every((wait) => wait !== undefined);
     const rows: MenuItem<MessageKey>[] = [
         {
-            action: change(buildTextBackwards(!back)),
+            submenu: ANIMATION_TEXT_LEVELS.map((level) => ({
+                action: textBuildAction(buildTextLevel(level)),
+                label: `animationOptions.level${level}` as const,
+                enabledWhen: whenPicked,
+                activeWhen: () => texts.every((text) => text.level === level),
+            })),
+            label: "animationOptions.groupText",
+            enabledWhen: whenPicked,
+        },
+        {
+            action: textBuildAction(buildTextBackwards(!back)),
             label: "animationOptions.reverseOrder",
             enabledWhen: whenPicked,
             checked: () => back,
         },
         {
-            action: change(buildTextAfter(itself ? null : ANIMATION_DELAY_RANGE.min)),
+            action: textBuildAction(buildTextAfter(itself ? null : ANIMATION_DELAY_RANGE.min)),
             label: "animationOptions.advanceAutomatically",
             enabledWhen: whenPicked,
             checked: () => itself,
@@ -467,7 +507,7 @@ function paragraphRows(animations: readonly Animation[], tools: () => EditTools)
                 min: ANIMATION_DELAY_RANGE.min / 1000,
                 max: ANIMATION_DELAY_RANGE.max / 1000,
                 unit: secondsUnit(tools().i18n.locale),
-                set: (typed) => change(buildTextAfter(Math.round(typed * 1000))),
+                set: (typed) => textBuildAction(buildTextAfter(Math.round(typed * 1000))),
             },
             label: "animationOptions.paragraphDelay",
             enabledWhen: whenPicked,

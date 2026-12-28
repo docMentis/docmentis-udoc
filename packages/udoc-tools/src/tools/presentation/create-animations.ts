@@ -11,6 +11,7 @@ import {
     START,
     STARTS,
     TEXT_BUILDS,
+    WITH_SHAPE,
     animationsAnswer,
     animationsNamed,
     animationsNow,
@@ -54,6 +55,7 @@ export const presentationCreateAnimations = defineTool({
         textLevel: z.int().min(1).max(9).optional().describe(LEVELS),
         textBackwards: z.boolean().optional().describe(BACKWARDS),
         textAdvanceAfter,
+        textWithShape: z.boolean().optional().describe(WITH_SHAPE),
         after: z
             .string()
             .optional()
@@ -75,6 +77,7 @@ export const presentationCreateAnimations = defineTool({
             textLevel,
             textBackwards,
             textAdvanceAfter,
+            textWithShape: withShape,
             after,
             ...played
         },
@@ -98,7 +101,9 @@ export const presentationCreateAnimations = defineTool({
             }
             if (textBuild === undefined) return animationsAnswer(session, slide, made);
             const build = buildOf({ textBuild, textLevel, textBackwards, textAdvanceAfter });
-            const built = editAnimations(session, slide, { setAnimationTextBuild: { ids: made, build } });
+            const built = editAnimations(session, slide, {
+                setAnimationTextBuild: { ids: made, build, ...(withShape !== undefined ? { withShape } : {}) },
+            });
             return animationsAnswer(session, slide, [...made, ...built]);
         });
     },

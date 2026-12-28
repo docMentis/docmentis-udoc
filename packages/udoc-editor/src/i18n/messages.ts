@@ -1910,12 +1910,21 @@ export interface Messages extends UIMessages {
     "animationOptions.allAtOnce": string;
     /** By Paragraph — a shape's text plays a paragraph at a time */
     "animationOptions.byParagraph": string;
+    /** Group Text — which levels of a text's paragraphs each come in on their own, those under them with the one before: 1st Level to 5th Level */
+    "animationOptions.groupText": string;
+    "animationOptions.level1": string;
+    "animationOptions.level2": string;
+    "animationOptions.level3": string;
+    "animationOptions.level4": string;
+    "animationOptions.level5": string;
     /** In Reverse Order — a text's last paragraph plays first, or its last word or letter */
     "animationOptions.reverseOrder": string;
     /** Advance Automatically — a text's paragraphs come in one after another, without a click for each */
     "animationOptions.advanceAutomatically": string;
     /** Delay Between Paragraphs — how long after one paragraph the next starts, typed beside it */
     "animationOptions.paragraphDelay": string;
+    /** Animate Attached Shape — the shape a text is in, its fill and outline, plays ahead of the text's paragraphs */
+    "animationOptions.attachedShape": string;
     /** Color — the color an animation brings, as Fill Color does */
     "animationOptions.color": string;
     /** Custom — the number typed for how large, how far or how often, beside the steps named */
