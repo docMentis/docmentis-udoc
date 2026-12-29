@@ -55,8 +55,8 @@ export const wordprocessingSetDrawingPlacement = defineTool({
         "`inline`, in its line as a character, or floating on its page, placed as `placement` says, with the " +
         "text wrapping around it as `wrap` says. A floating one keeps each field not given. One in the line now " +
         "starts where it stands on its page, measured from the page, or at its paragraph's start where it isn't " +
-        "laid out, in front of the text, as `wrap: none` has it. read_shape_properties gives each one's " +
-        `placement as this takes it.${ENDING}`,
+        "laid out, in front of the text, as `wrap: none` has it, and may overlap others. read_shape_properties " +
+        `gives each one's placement as this takes it.${ENDING}`,
     input: z.strictObject({
         ...address,
         placement: z
@@ -80,12 +80,14 @@ export const wordprocessingSetDrawingPlacement = defineTool({
                 continue;
             }
             const was = drawing.placement;
+            // One made to float may overlap others, as one Word makes float may.
             const floating =
                 typeof was === "object" && "floating" in was
                     ? was.floating
-                    : placement.horizontal && placement.vertical
-                      ? {}
-                      : await standing(drawing.id);
+                    : {
+                          ...(placement.horizontal && placement.vertical ? {} : await standing(drawing.id)),
+                          allowOverlap: true,
+                      };
             commands.push(
                 edit(offset, { setDrawingPlacement: { placement: { floating: floatingOf(placement, floating) } } }),
             );

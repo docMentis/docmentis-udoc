@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { initSync } from "@docmentis/udoc-wasm";
-import type { TextBlock, TextSpan, UDocCommand } from "@docmentis/udoc-wasm";
+import type { TextBlock, TextDrawingPlacement, TextSpan, UDocCommand } from "@docmentis/udoc-wasm";
 import { bundledWasmUrl } from "@docmentis/udoc-wasm/meta-url";
 
 import { callTool } from "../../../src/call.ts";
@@ -26,9 +26,11 @@ import { VERSION, documentSession, executing, bodyRead, group, paragraph, shape 
 // A preset's definition is the engine's, read with no session.
 initSync({ module: readFileSync(new URL(bundledWasmUrl)) });
 
-/** A drawing `id` of `node`, in the text. */
-function drawing(id: string, node: unknown): TextSpan {
-    return { drawing: { id, extents: { width: 1, height: 1 }, tree: { root: node } } } as unknown as TextSpan;
+/** A drawing `id` of `node`, in the text, standing as `placement` says: in its line by default. */
+function drawing(id: string, node: unknown, placement?: TextDrawingPlacement): TextSpan {
+    return {
+        drawing: { id, extents: { width: 1, height: 1 }, tree: { root: node }, placement },
+    } as unknown as TextSpan;
 }
 
 /**
@@ -112,6 +114,38 @@ test("drawings are turned and flipped, each drawing's tree its own command, all 
         onDrawing(1, { flipShapes: { ids: ["p"], axis: "horizontal" } }),
     ]);
     assert.equal(steps.length, 2);
+});
+
+test("a drawing made to float may overlap others unless told not to, and one that floats stays as it was", async () => {
+    const floating = (placement: object) => ({ floating: { wrap: "topAndBottom", ...placement } }) as const;
+    const drawn = {
+        paragraph: {
+            properties: { props: [] },
+            spans: [
+                drawing("inline", shape("a", "Shape 1")),
+                drawing("apart", shape("b", "Shape 2"), floating({})),
+                drawing("over", shape("c", "Shape 3"), floating({ allowOverlap: true })),
+            ],
+        },
+    } as unknown as TextBlock;
+    const placed = async (drawing: string, placement: object) => {
+        const { session, commands } = executing(documentSession([drawn]));
+        await callTool(session, "set_drawing_placement", { ...at, drawings: [drawing], placement });
+        const [edit] = edits(commands) as [
+            { editDrawing: { command: { setDrawingPlacement: { placement: TextDrawingPlacement } } } },
+        ];
+        const now = edit.editDrawing.command.setDrawingPlacement.placement;
+        assert.ok(typeof now === "object" && "floating" in now);
+        return now.floating.allowOverlap ?? false;
+    };
+    const corner = { horizontal: { from: "page", offset: 0 }, vertical: { from: "page", offset: 0 } };
+    assert.equal(await placed("inline", corner), true);
+    assert.equal(await placed("inline", { wrap: "square" }), true);
+    assert.equal(await placed("inline", { ...corner, allowOverlap: false }), false);
+    assert.equal(await placed("apart", corner), false);
+    assert.equal(await placed("apart", { allowOverlap: true }), true);
+    assert.equal(await placed("over", { wrap: "square" }), true);
+    assert.equal(await placed("over", { allowOverlap: false }), false);
 });
 
 test("drawings are deleted with the text each is in, the last first, as one step", async () => {
@@ -286,6 +320,7 @@ test(
             assert.equal(placed.vertical?.from, "page");
             assert.equal(placed.wrap, "square");
             assert.equal(placed.side, "bothSides");
+            assert.equal(placed.allowOverlap, true);
 
             // Placed against the margin, its vertical position kept.
             const centered = await callTool(session, "set_drawing_placement", {

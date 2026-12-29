@@ -136,7 +136,13 @@ export const floatingPlacement = z.strictObject({
         .optional()
         .describe("Where it stacks among the page's floating drawings: one with a higher one stands in front."),
     locked: z.boolean().optional().describe("Whether its anchor stays in its paragraph, as Word's Lock Anchor does."),
-    allowOverlap: z.boolean().optional().describe("Whether it may overlap another floating drawing."),
+    allowOverlap: z
+        .boolean()
+        .optional()
+        .describe(
+            "Whether it may overlap another float its text wraps around. Where either of two may not, the later one " +
+                "in the text moves off the other.",
+        ),
     layoutInCell: z.boolean().optional().describe("In a table cell, whether it's placed in the cell, not on the page."),
 });
 
