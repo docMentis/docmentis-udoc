@@ -8,6 +8,13 @@ listed once, by package. Its major and minor version are those of the
 
 ### All packages
 
+#### Changed
+
+- The fonts the packages ship are WOFF2, less than half the size to fetch. In
+  `@docmentis/udoc-wasm`'s `dist/fonts/` each `.ttf` is now a `.woff2`, so an app
+  that copies them by name or by ending has that to change. Two are new, Noto Sans
+  Symbols and Noto Sans Symbols 2.
+
 #### Fixed
 
 - In a Word document, the footnotes of the sections sharing a page stand
@@ -34,6 +41,10 @@ listed once, by package. Its major and minor version are those of the
   level. It stood in one column alone and took more pages than in Word.
 - A line stands between the columns of a Word document's footnotes where the
   page's text has one, and none beside a column no text reaches, as in Word.
+- A footnote in a Word document's table stands at the foot of the page its row is
+  on, as in Word. It didn't show.
+- A Word document's footnotes set to start again on each page do, those in its
+  tables too, as in Word. They numbered on from page to page.
 - A Word document's table over the end of a long footnote in columns goes on to
   the next page where it doesn't fit, and no longer runs past the page's foot.
 - An edit to a Word document's table no longer adds page after page without end
@@ -129,6 +140,14 @@ listed once, by package. Its major and minor version are those of the
   ran past the margin after one, and a tab after one jumped too far.
 - A word in a Word document no longer breaks across lines where a bookmark, a
   comment or hidden text stands inside it.
+- A symbol put in a Word document by Word's Insert > Symbol shows. It was missing
+  from the page, and from a file saved after an edit.
+- A symbol in Wingdings, Webdings or another symbol font is drawn from the font
+  itself where the app gives it, the file embeds it or the device has it. A
+  lookalike or a bullet was drawn.
+- Where Wingdings or Webdings isn't there, its symbols look closer to Office's, take
+  the text's color and need nothing from Google Fonts. Some were blank, a bullet, a
+  letter or a color emoji.
 - A Word document's list numbers on through a table, from cell to cell and out
   below it, as in Word. It started again in every cell.
 - A list number in a Word document's table cell narrower than it stays whole and
@@ -225,8 +244,29 @@ listed once, by package. Its major and minor version are those of the
   as in Word. It was split into letters down the side of it.
 - A thick-thin, thin-thick or triple border in a slide's table shows its separate
   lines, as in PowerPoint. It was drawn as one thick line.
+- The borders of a slide's table run on from cell to cell as one line and meet
+  square at the corners, as in PowerPoint, and a double one shows both its lines.
+  Dashes started again at every cell, and the corners had notches. Where two cells
+  set the border between them, the upper or left one's shows, not the wider, and a
+  table that names no style has PowerPoint's plain grid.
+- A picture that fills a cell of a slide's table shows. It wasn't drawn, and a saved
+  file could lose it.
 - A line set to draw inside its shape's edge does, as in PowerPoint and Word. It
   was drawn over the edge, half of it outside.
+- A line that doesn't say how its corners join rounds them, as in PowerPoint, round a
+  shape, a picture or text and in a chart. They came to a point, and a thick line's
+  sharpest ones to a spike.
+- A horizontal or vertical line with a radial, rectangular or path gradient shows. It
+  wasn't drawn.
+- A glow, a shadow and soft edges follow what a shape shows, as in PowerPoint: the
+  line of one with no fill, dashes and all, the opaque part of a picture, a group's
+  shapes together. A shape with no fill had a solid box of its glow's color behind it.
+- Soft edges leave a shape's glow and shadow whole, as in PowerPoint. They faded with
+  the shape. A glow and a shadow on one shape are no longer cut off.
+- A shadow or a reflection set not to turn with its shape stays as it is on the page,
+  as in PowerPoint. It turned and flipped with the shape.
+- Reflections, and text with soft edges or an inner shadow, show in an exported PDF
+  opened in macOS's Preview. They were cut off, solid or missing.
 - A double, thick-thin or triple line round a picture shows its separate lines,
   and round a shape its corners are Office's: every line in it turns about the
   same point. Round a picture it was drawn as one thick line.
@@ -472,6 +512,8 @@ listed once, by package. Its major and minor version are those of the
 - `execute` resolves with `headerInserted` and `footerInserted` for the Word
   commands `createHeader` and `createFooter`, named as every other outcome of
   something put in is. They were `headerCreated` and `footerCreated`.
+- The Word command `setSectionProperties` is `patchSectionProperties`, as it keeps what
+  it isn't given. It takes the same, and the section's footnote and endnote settings.
 
 #### Fixed
 
@@ -486,6 +528,9 @@ listed once, by package. Its major and minor version are those of the
   was zoomed.
 - A deck with notes made a template keeps its notes master. It was left out of the
   saved file.
+- A section started by a section break has its header and footer linked to the ones
+  before in the saved file, Same as Previous in Word, as one made there has. They
+  weren't linked.
 - A slide duplicated or pasted keeps its animations, which played on nothing in
   the copy, and its connectors stay joined to its shapes.
 - Deleting a shape takes its animations with it. The others start as they do once
