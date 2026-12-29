@@ -69,7 +69,7 @@ goes in the panel, so the tab stays one band at 1024 px.
 - **Animations selected that differ leave a field empty**, as the font size field does.
 - **Effect Options** lists the color, where each of those picked brings one, then the
   value the effect is set to, or the ways the preset comes, then Reverse Path for a motion
-  path, then Smooth Start, Smooth End and Auto-Reverse, then After Animation, then Animate Text and how a text plays it. It is greyed for an
+  path, then Smooth Start, Smooth End, Bounce End and Auto-Reverse, then After Animation, then Animate Text and how a text plays it. It is greyed for an
   animation with none of these, as Appear on a picture is.
 - **Six emphases are set to a value** (`animation-parameters.ts`), which the engine gives
   as the animation's `parameter`. A font is picked in a fly-out of the font box's own list
@@ -84,6 +84,10 @@ goes in the panel, so the tab stays one band at 1024 px.
   them as parts of the duration, so a longer one is eased for longer. Each is all of it at
   most, and the other gives way: a path, eased for half its time at each end, can be eased
   for all of it at one.
+- **Bounce End** is how long it bounces for as it ends, for one that moves, turns or sizes
+  its shape: the engine says which can (`takesBounce`). It takes the place of Smooth End,
+  as Smooth End does its, so that an animation slows down or bounces, and Smooth Start
+  gives way to either.
 - **Auto-Reverse is a switch**, for the same animations. Duration stays one way, as
   PowerPoint's does, and the bar in the panel is drawn there and back (`animationSpans`),
   for as long as the engine says it plays in all (`totalDuration`).

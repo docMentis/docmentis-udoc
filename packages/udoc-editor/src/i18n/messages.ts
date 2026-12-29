@@ -1937,6 +1937,8 @@ export interface Messages extends UIMessages {
     "animationOptions.smoothStart": string;
     /** Smooth End — how long an animation slows down for as it ends */
     "animationOptions.smoothEnd": string;
+    /** Bounce End — how long an animation bounces for as it ends: past where it stops, and back */
+    "animationOptions.bounceEnd": string;
     /** Auto-Reverse — an animation plays back again each time it has played */
     "animationOptions.autoReverse": string;
     /** After Animation — the menu of what becomes of a shape once its animation has played */

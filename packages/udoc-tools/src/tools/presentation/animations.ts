@@ -73,10 +73,16 @@ const repeats = z.union([
     z.enum(["untilNextClick", "untilSlideEnds"]),
 ]);
 
-/** How an animation speeds up and slows down, each in percent of its duration. */
+/** How an animation speeds up, and slows down or bounces, each in percent of its duration. */
 const easing = z.strictObject({
     start: z.number().min(0).max(100).optional().describe("How much of it speeds up, from its start. Absent for 0."),
     end: z.number().min(0).max(100).optional().describe("How much of it slows down, to its end. Absent for 0."),
+    bounce: z
+        .number()
+        .min(0)
+        .max(100)
+        .optional()
+        .describe("How much of it bounces, at its end: past where it stops, and back until it stands. Absent for 0."),
 });
 
 /** What an animation plays its text by. */
@@ -112,13 +118,17 @@ export const properties = {
         "How long it takes to play once, one way, in seconds. One that's there at once, such as `appear`, stays so.",
     ),
     easing: easing
-        .refine(({ start = 0, end = 0 }) => start + end <= 100, {
-            message: "`start` and `end` are parts of one duration: 100 together at most.",
+        .refine(({ start = 0, end = 0, bounce = 0 }) => start + end + bounce <= 100, {
+            message: "`start`, `end` and `bounce` are parts of one duration: 100 together at most.",
+        })
+        .refine(({ end = 0, bounce = 0 }) => end === 0 || bounce === 0, {
+            message: "One that bounces doesn't slow down first: give `end` or `bounce`, not both.",
         })
         .optional()
         .describe(
-            "How it speeds up and slows down, in percent of its duration, 100 together at most: `{}` for one even pace. " +
-                "A `path` has 50 and 50 unless told.",
+            "How it speeds up, and slows down or bounces, in percent of its duration, 100 together at most: `{}` for " +
+                "one even pace. `bounce` is for one that moves, turns or sizes its shape. A `path` has 50 and 50 " +
+                "unless told.",
         ),
     autoReverse: z
         .boolean()
@@ -298,7 +308,7 @@ export const animationRead = z.object({
         ),
     easing: easing
         .optional()
-        .describe("How it speeds up and slows down, in percent of its duration. Absent for one even pace."),
+        .describe("How it speeds up, and slows down or bounces, in percent of its duration. Absent for one even pace."),
     autoReverse: z.boolean().optional().describe("Whether it plays back again each time. Absent for one way."),
     repeats: repeats.optional().describe("How often it plays. Absent for once."),
     rewind: z
@@ -389,6 +399,7 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             begin,
             duration,
             easing: eased,
+            bounce,
             autoReverse,
             repeats: plays,
             rewind,
@@ -421,7 +432,7 @@ export function animationsRead(session: WasmSession, slide: string, list: readon
             ...(delay > 0 ? { delay: seconds(delay) } : {}),
             ...(begin !== undefined ? { at: seconds(begin) } : {}),
             ...(duration !== undefined && duration >= INSTANT ? { duration: seconds(duration) } : {}),
-            ...(eased ? { easing: easingRead(eased) } : {}),
+            ...(eased || bounce ? { easing: easingRead(eased, bounce) } : {}),
             ...(autoReverse ? { autoReverse } : {}),
             ...repeatsRead(plays),
             ...(rewind ? { rewind } : {}),
@@ -476,10 +487,11 @@ function presetRead(preset: AnimationPreset): { class: string; name: string; opt
     };
 }
 
-function easingRead({ start, end }: AnimationEasing): z.output<typeof easing> {
+function easingRead({ start, end }: AnimationEasing = { start: 0, end: 0 }, bounce = 0): z.output<typeof easing> {
     return {
         ...(start > 0 ? { start: percent(start) } : {}),
         ...(end > 0 ? { end: percent(end) } : {}),
+        ...(bounce > 0 ? { bounce: percent(bounce) } : {}),
     };
 }
 
@@ -557,6 +569,11 @@ export function buildOf({
     return { byParagraph: { level, backwards, ...advances } };
 }
 
+/** The easing a tool is given, as the engine takes it: what it says none of, none. */
+function easingOf({ start = 0, end = 0, bounce = 0 }: z.output<typeof easing>): AnimationPatch {
+    return { easing: { start: start / 100, end: end / 100 }, bounce: bounce / 100 };
+}
+
 /** What `given` sets of how animations play, as the engine takes it. */
 export function patchOf(given: {
     start?: AnimationPatch["start"] | undefined;
@@ -588,7 +605,7 @@ export function patchOf(given: {
         ...(start !== undefined ? { start } : {}),
         ...(delay !== undefined ? { delay: milliseconds(delay) } : {}),
         ...(duration !== undefined ? { duration: milliseconds(duration) } : {}),
-        ...(eased !== undefined ? { easing: { start: (eased.start ?? 0) / 100, end: (eased.end ?? 0) / 100 } } : {}),
+        ...(eased !== undefined ? easingOf(eased) : {}),
         ...(autoReverse !== undefined ? { autoReverse } : {}),
         ...(plays !== undefined ? { repeats: repeatsOf(plays) } : {}),
         ...(rewind !== undefined ? { rewind } : {}),
@@ -605,6 +622,16 @@ export function noColor(what: string): ToolError {
         "no_color",
         `${what} no one color to change. list_animation_presets gives each preset that brings one its \`color\`: the ` +
             "emphasis `fillColor` turns a shape's fill, `fontColor` its text and `lineColor` its outline.",
+    );
+}
+
+/** The `ToolError` a `bounce` meets in what doesn't take one, `what` saying it. */
+export function noBounce(what: string): ToolError {
+    return new ToolError(
+        "no_bounce",
+        `${what} bounce. An \`easing\` has a \`bounce\` for what moves, turns or sizes its shape all along, as every ` +
+            "`path`, the emphases `spin` and `growShrink`, and entrances and exits such as `flyIn`, `flyOut` and " +
+            "`zoom` do.",
     );
 }
 

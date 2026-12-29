@@ -18,6 +18,7 @@ import {
     buildOf,
     editAnimations,
     editableAnimations,
+    noBounce,
     noColor,
     noText,
     patchOf,
@@ -62,7 +63,17 @@ export const presentationCreateAnimations = defineTool({
             .describe("The id of the animation they're to follow, in its sequence. Absent for the slide's last."),
     }),
     output: animationsNow,
-    errors: [...ANIMATION_ERRORS, "no_shape", "no_preset", "no_part", "no_text", "no_color", "no_setting", "no_path"],
+    errors: [
+        ...ANIMATION_ERRORS,
+        "no_shape",
+        "no_preset",
+        "no_part",
+        "no_text",
+        "no_bounce",
+        "no_color",
+        "no_setting",
+        "no_path",
+    ],
     readOnly: false,
     docTypes: ["presentation"],
     run: async (
@@ -85,6 +96,7 @@ export const presentationCreateAnimations = defineTool({
         const list = editableAnimations(session, slide);
         if (after !== undefined) animationsNamed(list, [after]);
         const { preset, info } = presetNamed(session, given);
+        if (played.easing?.bounce && !info.bounces) throw noBounce(`\`${given.name}\` doesn't`);
         if (played.color !== undefined && !info.color) throw noColor(`\`${given.name}\` has`);
         if (played.setting) checkSetting(played.setting, info.parameter, `\`${given.name}\``);
         const path = pathWith(session, preset, way);

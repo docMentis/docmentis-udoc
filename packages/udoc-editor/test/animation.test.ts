@@ -46,6 +46,7 @@ import {
     shownColor,
     shownDim,
     slideSelection,
+    takesBounce,
     takesEasing,
     takesTime,
     textBackwards,
@@ -274,6 +275,28 @@ test("an animation speeds up and slows down for as long as is typed, within its 
         { patchAnimations: { ids: ["a"], patch: { easing: { start: 0.25, end: 0 } } } },
         { patchAnimations: { ids: ["b"], patch: { easing: { start: 0.5, end: 0 } } } },
     ]);
+});
+
+test("an animation that moves its shape bounces for as long as is typed, in place of slowing down", () => {
+    const eased = (start: number, end: number, bounce?: number) =>
+        animation("a", "1", { duration: 2000, easing: { start, end }, ...(bounce === undefined ? {} : { bounce }) });
+    assert.equal(easedFor(eased(0, 0, 0.4), "bounce"), 800);
+    const over = (at: "start" | "end" | "bounce", ms: number, it: Animation) => easedOver(at, ms)(it);
+    // Slowing down goes for it, and speeding up gives way to it.
+    assert.deepEqual(over("bounce", 1000, eased(0.25, 0.5, 0)), { easing: { start: 0.25, end: 0 }, bounce: 0.5 });
+    assert.deepEqual(over("bounce", 1500, eased(0.5, 0, 0)), { easing: { start: 0.25, end: 0 }, bounce: 0.75 });
+    assert.deepEqual(over("bounce", 9000, eased(0, 0, 0)), { easing: { start: 0, end: 0 }, bounce: 1 });
+    // It goes for slowing down, and gives way to speeding up.
+    assert.deepEqual(over("end", 500, eased(0.25, 0, 0.5)), { easing: { start: 0.25, end: 0.25 }, bounce: 0 });
+    assert.deepEqual(over("start", 1500, eased(0, 0, 0.5)), { easing: { start: 0.75, end: 0 }, bounce: 0.25 });
+    // None of one leaves the other, and one with room is left out.
+    assert.deepEqual(over("bounce", 0, eased(0, 0.5, 0)), { easing: { start: 0, end: 0.5 } });
+    assert.deepEqual(over("end", 0, eased(0, 0, 0.5)), { easing: { start: 0, end: 0 } });
+    assert.deepEqual(over("start", 500, eased(0, 0, 0.5)), { easing: { start: 0.25, end: 0 } });
+    // One that moves nothing takes none, nor one over as it starts.
+    const list = [eased(0, 0, 0), eased(0, 0), animation("b", "1", { duration: 1, bounce: 0 })];
+    assert.deepEqual(list.map(takesBounce), [true, false, false]);
+    assert.equal(over("bounce", 500, eased(0, 0)), null);
 });
 
 test("a text plays by word or by letter, waiting between them and going as it did", () => {

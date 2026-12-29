@@ -998,6 +998,7 @@ export const ar: EditMessages = {
     "animationOptions.reversePath": "عكس المسار",
     "animationOptions.smoothStart": "بدء متجانس",
     "animationOptions.smoothEnd": "إنهاء متجانس",
+    "animationOptions.bounceEnd": "إنهاء مع وثب",
     "animationOptions.autoReverse": "عكس تلقائي",
     "animationOptions.afterAnimation": "بعد الحركة",
     "animationAfterEffect.stay": "عدم التعتيم",

@@ -310,7 +310,7 @@ export const ANIMATION_DELAY: AnimationTime = {
 /** What a change sets of an animation, or null for one it leaves as it is. */
 export type AnimationChange = (
     animation: Animation,
-) => Pick<AnimationPatch, "afterEffect" | "autoReverse" | "easing" | "parameter" | "textUnit"> | null;
+) => Pick<AnimationPatch, "afterEffect" | "autoReverse" | "bounce" | "easing" | "parameter" | "textUnit"> | null;
 
 /** The edits that `change` makes to `animations`: one for all it sets alike. */
 export function changeCommands(animations: readonly Animation[], change: AnimationChange): AnimationCommand[] {
@@ -337,26 +337,37 @@ export function takesEasing(animation: Animation): boolean {
     return animation.duration !== undefined && takesTime(animation) && !playsMedia(animation);
 }
 
-/** How long `animation` speeds up from its start, or slows down to its end, in
- *  milliseconds. */
-export function easedFor({ duration = 0, easing }: Animation, at: keyof AnimationEasing): number {
-    return (easing?.[at] ?? 0) * duration;
+/** Whether `animation` can bounce as it ends: one that moves, turns or sizes its shape. */
+export function takesBounce(animation: Animation): boolean {
+    return animation.bounce !== undefined && takesEasing(animation);
 }
 
-/** The change that has an animation speed up from its start, or slow down to its
- *  end, for `milliseconds`, or for all it takes where that is less. The other gives
- *  way to it where the two are longer than that. */
-export function easedOver(at: keyof AnimationEasing, milliseconds: number): AnimationChange {
+/** A part of an animation's time it is eased for: it speeds up from its `start`, and
+ *  slows down to its `end` or has a `bounce` there. */
+export type AnimationEasedPart = keyof AnimationEasing | "bounce";
+
+/** How long `animation` is eased for `at` that part of its time, in milliseconds. */
+export function easedFor({ bounce, duration = 0, easing }: Animation, at: AnimationEasedPart): number {
+    return ((at === "bounce" ? bounce : easing?.[at]) ?? 0) * duration;
+}
+
+/** The change that has an animation eased `at` that part of its time for
+ *  `milliseconds`, or for all it takes where that is less. What it does at the other
+ *  end gives way where the two are longer than that, and slowing down and bouncing take
+ *  each other's place. None for one that can't. */
+export function easedOver(at: AnimationEasedPart, milliseconds: number): AnimationChange {
     return (animation) => {
-        if (!takesEasing(animation)) return null;
-        const { start, end } = animation.easing ?? { start: 0, end: 0 };
+        if (!(at === "bounce" ? takesBounce : takesEasing)(animation)) return null;
+        const { bounce = 0, easing = { start: 0, end: 0 } } = animation;
         const part = Math.min(1, milliseconds / animation.duration!);
-        return {
-            easing:
-                at === "start"
-                    ? { start: part, end: Math.min(end, 1 - part) }
-                    : { start: Math.min(start, 1 - part), end: part },
-        };
+        const left = (held: number) => Math.min(held, 1 - part);
+        const replaced = (held: number) => (part > 0 ? 0 : held);
+        const [eased, bounced] = {
+            start: [{ start: part, end: left(easing.end) }, left(bounce)] as const,
+            end: [{ start: left(easing.start), end: part }, replaced(bounce)] as const,
+            bounce: [{ start: left(easing.start), end: replaced(easing.end) }, part] as const,
+        }[at];
+        return { easing: eased, ...(bounced === bounce ? {} : { bounce: bounced }) };
     };
 }
 

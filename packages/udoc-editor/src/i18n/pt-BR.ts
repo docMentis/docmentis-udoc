@@ -999,6 +999,7 @@ export const ptBR: EditMessages = {
     "animationOptions.reversePath": "Inverter Caminho",
     "animationOptions.smoothStart": "Início Suave",
     "animationOptions.smoothEnd": "Fim Suave",
+    "animationOptions.bounceEnd": "Fim com Salto",
     "animationOptions.autoReverse": "Reversão Automática",
     "animationOptions.afterAnimation": "Após a Animação",
     "animationAfterEffect.stay": "Não Esmaecer",

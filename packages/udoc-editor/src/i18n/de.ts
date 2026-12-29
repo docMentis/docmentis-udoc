@@ -999,6 +999,7 @@ export const de: EditMessages = {
     "animationOptions.reversePath": "Pfad umkehren",
     "animationOptions.smoothStart": "Sanft starten",
     "animationOptions.smoothEnd": "Sanft enden",
+    "animationOptions.bounceEnd": "Mit Sprung enden",
     "animationOptions.autoReverse": "Automatisch umkehren",
     "animationOptions.afterAnimation": "Nach der Animation",
     "animationAfterEffect.stay": "Nicht abblenden",

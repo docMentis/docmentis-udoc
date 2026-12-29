@@ -175,7 +175,7 @@ for (const [version, mode] of [
         });
         const wider = { scale: { width: 130, height: 100 } };
         const pace = {
-            easing: { start: 20, end: 30 },
+            easing: { start: 20, bounce: 30 },
             autoReverse: true,
             repeats: { seconds: 7.5 },
             rewind: true,
@@ -191,7 +191,7 @@ for (const [version, mode] of [
         const paced = ({ easing, autoReverse, repeats, rewind, textUnit, afterEffect } = {}) =>
             JSON.stringify({ easing, autoReverse, repeats, rewind, textUnit, afterEffect });
         check(
-            `${version}: an effect takes a setting, and another, sped up and slowed down, played back, repeated for a time, rewound, by word from the last and dimmed after`,
+            `${version}: an effect takes a setting, and another, sped up and bouncing, played back, repeated for a time, rewound, by word from the last and dimmed after`,
             grown.animations?.[0]?.setting?.scale.height === 130 &&
                 JSON.stringify(set.animations?.[0]?.setting) === JSON.stringify(wider) &&
                 paced(set.animations[0]) === JSON.stringify(pace),

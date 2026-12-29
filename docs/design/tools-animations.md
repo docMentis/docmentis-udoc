@@ -91,7 +91,8 @@ Each tool runs the engine command it is named after, one step to undo:
   and `patch_animations` take it. A file's own can be past what they take, and is read as
   it is.
 - **An `easing` is in percent of the duration**, not in seconds as the other times are:
-  one call can ease animations of several lengths. `{}` is one even pace.
+  one call can ease animations of several lengths. `{}` is one even pace. Its `bounce`
+  takes the place of its `end`, for an animation that moves, turns or sizes its shape.
 - **`repeats` is one choice**: a number of plays, `{ seconds }` to play again and again for, or
   until the next click or the slide's end. A file's count and time together are read as the
   first of the two to end.
@@ -122,7 +123,8 @@ Each tool runs the engine command it is named after, one step to undo:
 - **What can't be is refused before anything runs**: `no_shape`, `no_animation`,
   `no_preset` naming those there are, `no_part` for a preset that plays on text, a
   fill or a line the shape hasn't, `no_text` for a `textUnit` where there is no text,
-  `no_color` for a color given to what brings none,
+  `no_bounce` for a `bounce` given to what can't, `no_color` for a color given to what
+  brings none,
   `no_setting` for a setting that isn't the preset's, naming the one it has,
   `no_path` for a `path` missing, going nowhere or given to what goes its own way, and
   `not_editable` for a slide whose animations

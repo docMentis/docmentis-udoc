@@ -998,6 +998,7 @@ export const ko: EditMessages = {
     "animationOptions.reversePath": "경로 반대로",
     "animationOptions.smoothStart": "부드럽게 시작",
     "animationOptions.smoothEnd": "부드럽게 종료",
+    "animationOptions.bounceEnd": "바운드 종료",
     "animationOptions.autoReverse": "자동 역재생",
     "animationOptions.afterAnimation": "애니메이션 후",
     "animationAfterEffect.stay": "흐리게 표시 안 함",

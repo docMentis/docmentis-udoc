@@ -7,7 +7,6 @@
 import type {
     Animation,
     AnimationCommand,
-    AnimationEasing,
     AnimationId,
     AnimationPatch,
     AnimationPreset,
@@ -74,6 +73,7 @@ import {
     reverseCommands,
     shownColor,
     shownDim,
+    takesBounce,
     takesEasing,
     takesTime,
     textBackwards,
@@ -87,6 +87,7 @@ import {
 } from "./animation-edits.js";
 import type {
     AnimationChange,
+    AnimationEasedPart,
     AnimationTextBuildChange,
     AnimationTextEdit,
     AnimationTime,
@@ -588,12 +589,12 @@ function parameterRows(animations: readonly Animation[], tools: () => EditTools)
 
 const FONT_STYLE_ICONS = { bold: ICON_BOLD, italic: ICON_ITALIC, underline: ICON_UNDERLINE } as const;
 
-/** The rows of how long `animations`, those picked, speed up and slow down for, and
- *  of whether they play back again, where each can: none where one is over as it
+/** The rows of how long `animations`, those picked, speed up, slow down and bounce for,
+ *  and of whether they play back again, where each can: none where one is over as it
  *  starts. */
 function easingRows(animations: readonly Animation[], tools: () => EditTools): MenuItem<MessageKey>[] {
     if (animations.length === 0 || !animations.every(takesEasing)) return [];
-    const row = (at: keyof AnimationEasing, label: MessageKey): MenuItem<MessageKey> => ({
+    const row = (at: AnimationEasedPart, label: MessageKey): MenuItem<MessageKey> => ({
         field: {
             value(c) {
                 const milliseconds = agreed(picks(editStateOf(c)), (animation) => easedFor(animation, at));
@@ -611,6 +612,7 @@ function easingRows(animations: readonly Animation[], tools: () => EditTools): M
     return [
         row("start", "animationOptions.smoothStart"),
         row("end", "animationOptions.smoothEnd"),
+        ...(animations.every(takesBounce) ? [row("bounce", "animationOptions.bounceEnd")] : []),
         {
             action: editAction({ kind: "changeAnimations", change: () => ({ autoReverse: !back }) }),
             label: "animationOptions.autoReverse",

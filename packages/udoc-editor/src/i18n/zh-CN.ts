@@ -998,6 +998,7 @@ export const zhCN: EditMessages = {
     "animationOptions.reversePath": "反转路径",
     "animationOptions.smoothStart": "平滑开始",
     "animationOptions.smoothEnd": "平滑结束",
+    "animationOptions.bounceEnd": "弹跳结束",
     "animationOptions.autoReverse": "自动翻转",
     "animationOptions.afterAnimation": "动画播放后",
     "animationAfterEffect.stay": "不变暗",

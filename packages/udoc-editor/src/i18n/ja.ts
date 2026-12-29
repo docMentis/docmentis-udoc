@@ -998,6 +998,7 @@ export const ja: EditMessages = {
     "animationOptions.reversePath": "軌跡の反転",
     "animationOptions.smoothStart": "滑らかに開始",
     "animationOptions.smoothEnd": "滑らかに終了",
+    "animationOptions.bounceEnd": "バウンドして終了",
     "animationOptions.autoReverse": "オートリバース",
     "animationOptions.afterAnimation": "アニメーションの後の動作",
     "animationAfterEffect.stay": "淡色表示にしない",

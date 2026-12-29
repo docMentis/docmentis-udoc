@@ -998,6 +998,7 @@ export const zhTW: EditMessages = {
     "animationOptions.reversePath": "反轉路徑",
     "animationOptions.smoothStart": "平滑開始",
     "animationOptions.smoothEnd": "平滑結束",
+    "animationOptions.bounceEnd": "彈跳結束",
     "animationOptions.autoReverse": "自動回復",
     "animationOptions.afterAnimation": "播放動畫後",
     "animationAfterEffect.stay": "不變暗",

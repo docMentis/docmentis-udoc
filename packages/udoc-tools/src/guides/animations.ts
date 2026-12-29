@@ -55,6 +55,8 @@ export const animations: GuideSource = {
             "exit `disappear` by letter, `backwards`.\n" +
             "- **There and back**, a pulse or a sway: `autoReverse`, which plays it back again and takes as long again. " +
             "Leave it off an entrance or an exit: what comes in would go out again.\n" +
+            "- **Landing with a bounce**: an `easing` with `bounce`, 30 to 50, on what moves, turns or grows, such as " +
+            "`flyIn`. Give it a `duration` of a second or more, or it's over before it's seen. Keep it for a light tone.\n" +
             "- **Along a path**: a `path` takes the shape from where it sits, most of them a quarter of the slide on, " +
             "or round and back. Its answer's `moves` says where to, and `offSlide` that it leaves the slide: give it a " +
             "`path` that stays on it, or tell the person.\n" +

@@ -682,10 +682,53 @@ test("an animation speeds up and slows down over parts of its duration", async (
             { start: 0.25, end: 0.75 },
             { start: 0, end: 1 },
             { start: 0, end: 0 },
-        ].map((easing) => ({ patchAnimations: { ids: ["a", "b"], patch: { easing } } })),
+        ].map((easing) => ({ patchAnimations: { ids: ["a", "b"], patch: { easing, bounce: 0 } } })),
     );
     for (const easing of [{ start: 60, end: 50 }, { start: -1 }, { end: 101 }, { middle: 5 }])
         await assert.rejects(patch(easing), JSON.stringify(easing));
+    assert.equal(commands.length, 3);
+});
+
+test("an animation that moves its shape bounces over a part of its duration", async () => {
+    const slide = slideOf([
+        animation("a", "p", { bounce: 0.4, easing: { start: 0.25, end: 0 } }),
+        animation("b", "p", { bounce: 0.333_33 }),
+        animation("c", "p", { bounce: 0 }),
+        animation("d", "p"),
+    ]);
+    const { session, commands } = show([slide], (command) =>
+        "patchAnimations" in command
+            ? { animationPropertiesUpdated: { ids: ["a"] } }
+            : { animationsCreated: { ids: ["a"] } },
+    );
+    const call = (name: "patch_animations" | "create_animations", given: object) =>
+        callTool(session, name, { slide: "s1", ...given } as never);
+    const read = await callTool(session, "read_animations", { from: 1, to: 1 });
+    assert.deepEqual(
+        read.slides[0]!.animations.map(({ easing }) => easing),
+        [{ start: 25, bounce: 40 }, { bounce: 33.33 }, undefined, undefined],
+    );
+    await call("patch_animations", { animations: ["a", "c"], easing: { start: 10, bounce: 50 } });
+    assert.deepEqual(edit(commands[0]!).command, {
+        patchAnimations: { ids: ["a", "c"], patch: { easing: { start: 0.1, end: 0 }, bounce: 0.5 } },
+    });
+    // Only what moves its shape, and in place of slowing down.
+    const easing = { bounce: 50 };
+    const made = (of: string, name: string) =>
+        call("create_animations", { shapes: ["p"], preset: { class: of, name }, easing });
+    await refused(
+        call("patch_animations", { animations: ["a", "d"], easing }),
+        "no_bounce",
+        /^Animation `d` doesn't bounce/u,
+    );
+    await refused(made("entrance", "fade"), "no_bounce", /^`fade` doesn't bounce/u);
+    for (const wrong of [
+        { end: 10, bounce: 10 },
+        { start: 60, bounce: 50 },
+    ])
+        await assert.rejects(call("patch_animations", { animations: ["a"], easing: wrong }), JSON.stringify(wrong));
+    assert.equal(commands.length, 1);
+    await made("entrance", "flyIn");
     assert.equal(commands.length, 3);
 });
 

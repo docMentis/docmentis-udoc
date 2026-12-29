@@ -14,6 +14,7 @@ import {
     animationsNow,
     editAnimations,
     editableAnimations,
+    noBounce,
     noColor,
     noText,
     patchOf,
@@ -48,7 +49,7 @@ export const presentationPatchAnimations = defineTool({
             message: `Give at least one property to set: ${Object.keys(fields).join(", ")}.`,
         }),
     output: animationsNow,
-    errors: [...ANIMATION_ERRORS, "no_text", "no_color", "no_setting", "no_path"],
+    errors: [...ANIMATION_ERRORS, "no_text", "no_bounce", "no_color", "no_setting", "no_path"],
     readOnly: false,
     docTypes: ["presentation"],
     run: async (session, { slide, animations, path, ...given }) => {
@@ -57,6 +58,11 @@ export const presentationPatchAnimations = defineTool({
         if (silent.length > 0) {
             const which = silent.map(({ id }) => `\`${id}\``).join(", ");
             throw noText(silent.length === 1 ? `Animation ${which} plays` : `Animations ${which} play`);
+        }
+        const stiff = given.easing?.bounce ? named.filter(({ bounce }) => bounce === undefined) : [];
+        if (stiff.length > 0) {
+            const which = stiff.map(({ id }) => `\`${id}\``).join(", ");
+            throw noBounce(stiff.length === 1 ? `Animation ${which} doesn't` : `Animations ${which} don't`);
         }
         const without = given.color !== undefined ? named.filter(({ color }) => !color) : [];
         if (without.length > 0) {

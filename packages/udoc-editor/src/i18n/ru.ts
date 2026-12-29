@@ -998,6 +998,7 @@ export const ru: EditMessages = {
     "animationOptions.reversePath": "Обратить путь",
     "animationOptions.smoothStart": "Плавное начало",
     "animationOptions.smoothEnd": "Плавное окончание",
+    "animationOptions.bounceEnd": "Окончание с отскоком",
     "animationOptions.autoReverse": "Автоматический реверс",
     "animationOptions.afterAnimation": "После анимации",
     "animationAfterEffect.stay": "Не затемнять",
