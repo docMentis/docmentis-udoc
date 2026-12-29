@@ -76,10 +76,11 @@ udoc-ui's generated engine version and the CDN URLs the docs write out.
   `npm run release -- <patch|minor|major|version>` tags a release and
   `.github/workflows/release.yml` publishes it
   ([`docs/design/releasing.md`](docs/design/releasing.md)). Never
-  `npm publish` by hand. A change a package's users will notice gets a line
-  under `## [Unreleased]` in `CHANGELOG.md`, under the package's heading; the
-  `changelog` skill (`.claude/skills/changelog/`) collects what's missing before
-  a release, the engine's changes included.
+  `npm publish` by hand. `CHANGELOG.md` is a short, high-level summary that the
+  `changelog` skill (`.claude/skills/changelog/`) writes before a release, the
+  engine's changes included. Don't add to it as changes land, but for one that
+  breaks a documented setup or a public call: that gets a line under
+  `### Changed` in `## [Unreleased]`, saying what to do about it.
 - Everything Prettier formats is formatted: the pre-commit hook
   (`.githooks/pre-commit`, turned on by `npm install`) rejects a commit whose
   staged files `prettier --check` fails. `npm run format` fixes them.

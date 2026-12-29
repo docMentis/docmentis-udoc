@@ -13,8 +13,8 @@ MCP server, udoc-node) and each pins the
 `@docmentis/udoc-wasm` it is built against, so a fix to udoc-ui is already a
 release of the viewer and the editor, and an engine release is a release of
 every package that runs it. Versions apart would be bookkeeping with nothing
-behind it. One changelog, `CHANGELOG.md` at the root, lists each release by
-package.
+behind it. One changelog, `CHANGELOG.md` at the root, lists each release once,
+in a few high-level lines written when it is cut.
 
 ## On the engine's minor
 

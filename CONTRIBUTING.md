@@ -82,7 +82,7 @@ npm run clean          # Clean build outputs
 2. **Fork the repository** and create your branch from `main`.
 3. **Make your changes** — keep the scope focused; one feature or fix per PR.
 4. **Build and verify** — run `npm run build`, `npm run typecheck`, `npm test`, `npm run lint` and `npm run format:check`, and try your changes in the demo app.
-5. **Add a changelog entry** — a change users will notice gets a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md), under its package's heading.
+5. **Note a breaking change** — a change that breaks a documented setup or public call gets a line under `### Changed` in the `## [Unreleased]` section of [CHANGELOG.md](CHANGELOG.md), saying what to do about it. A maintainer writes the rest of the changelog at release time.
 6. **Write a clear PR description** — explain what changed and why.
 7. **Submit the PR** — a maintainer will review it.
 

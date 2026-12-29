@@ -1,13 +1,14 @@
 ---
 name: changelog
-description: Collect the changes since the last release — this repo's commits, and the engine's across the releases the udoc-wasm pin moved over — and write them into CHANGELOG.md's [Unreleased] section, by package, as a user of the packages sees them. Use before a release, or when asked to update the changelog.
+description: Write CHANGELOG.md's [Unreleased] section for a release — a short, high-level summary of what changed since the last one, from this repo's commits and the engine's across the releases the udoc-wasm pin moved over. Use before a release, or when asked to update the changelog.
 ---
 
 # Update the changelog
 
-Write what changed since the last release into the `## [Unreleased]` section
-of `CHANGELOG.md`. `$ARGUMENTS`, when given, is a git ref to collect from in
-place of the last release tag.
+Sum up what changed since the last release in the `## [Unreleased]` section of
+`CHANGELOG.md`, for a developer deciding whether to upgrade. It is a summary,
+not a list of commits: the 0.9.10 section is the model. `$ARGUMENTS`, when
+given, is a git ref to collect from in place of the last release tag.
 
 ## Confidentiality: read first, it applies to every entry
 
@@ -41,9 +42,9 @@ API it changes: an option, a method, an event.
   a user sees. Skip `chore`, `docs`, `test`, and the `demo`, `docs` and
   `examples` scopes, but for an engine update (`chore: Build on udoc-wasm …`),
   which step 3 covers.
-- The scope names the package: `viewer`, `editor`, `node`, `cli`, `server`.
-  A `ui` change reaches users through the viewer and the editor, so it is
-  theirs, as they show it.
+- The scope names the package: `viewer`, `editor`, `node`, `cli`, `server`,
+  `mcp`, `tools`. A `ui` change reaches users through the viewer and the editor,
+  so it is theirs, as they show it.
 
 ## 3. The engine's commits
 
@@ -59,29 +60,44 @@ without it, say the engine's changes weren't collected, and write this repo's.
 
 ## 4. The entries
 
-Read the last released section first, and write in its voice: plain, short,
-what changed for the user, one change a line.
+Group the candidates by topic first (tables in Word documents, slide shows,
+export), then write a line for a topic, not for a commit. Aim for 20 entries or
+fewer however many commits there are, most of them one line.
 
-- Under `## [Unreleased]`, a `### <package>` heading for each package with
-  something to say, in the order udoc-viewer, udoc-editor, udoc-ui, udoc-node,
-  udoc-cli, udoc-server, udoc-mcp. A change two packages show alike goes under one
-  heading naming both (`### udoc-viewer and udoc-editor`), and an engine change
-  every package shows (how a document renders, opens or saves) under
-  `### All packages`, first.
-- Under each, `#### Added`, `#### Changed`, `#### Removed`, `#### Fixed`, in
-  that order, leaving out the empty ones. Choose by what the user gets, not the
-  commit's type: an engine `feat` may be a fix to them, and a `refactor` with
-  nothing to see is no entry at all.
-- Rewrite, don't copy: no prefixes, no scopes, no hashes. Fold small related
-  changes into one line.
+Under `## [Unreleased]`, these headings in this order, leaving out the empty
+ones. There are no package headings.
+
+- `### Changed`: only what breaks a customer's app, which most releases have none
+  of. A setup the docs or examples show, or a public call, worked in the last
+  release and stops working after the upgrade. Check each against the last tag
+  (`git grep <what> <tag> -- '*.md' packages/udoc-docs examples`), and say what
+  to do: "add … to your import map". A renamed file no one is told to name, a
+  string no longer shown or a new default look is not one.
+- `### Added`: features, one line each, however many options one has.
+- `### Improved`: rendering quality and speed, by area: "Rendering of tables and
+  footnotes in Word documents."
+- `### Fixed`: the bugs someone would look for: a file that won't open, a crash,
+  content lost on save, a control that doesn't work. Say what went wrong. A
+  small rendering fix belongs in a line under Improved, or nowhere.
+
+The wording:
+
+- Never compare with Office or another product: no "as in Word", "matches
+  PowerPoint" or "closer to Excel". "Word document" and "presentation", as the
+  names of formats, are fine.
+- Outside Fixed, leave out how it behaved before.
+- Start a line with the package only when the change is limited to it:
+  "Editor: …", "Viewer and editor: …", "Tools: …".
+- No commit prefixes or hashes, and an API name only where the reader has to
+  type it.
 - Don't write the "Built on `@docmentis/udoc-wasm` …" line: `npm run release`
   adds it when it dates the section.
 
 ## 5. Write it
 
-- `[Unreleased]` runs from its heading to the next `## [`. Keep the entries
-  already there, written by hand as changes landed: add what they miss, fold
-  duplicates together, and leave their wording be.
+- `[Unreleased]` runs from its heading to the next `## [`. Keep what the lines
+  already under `### Changed` say, as they were added when the change landed.
+  Fold any others into the summary. Leave released sections alone.
 - Edit `CHANGELOG.md` in place, run `npx prettier --write CHANGELOG.md`, and
-  don't commit: show what was added, by package, for review, and say which
-  commits you left out as having nothing for a user to see.
+  don't commit: show the section for review, and name the notable changes you
+  folded or left out, so the user can ask for one back.
