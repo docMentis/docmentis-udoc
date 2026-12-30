@@ -9,6 +9,10 @@ has every change up to then in detail.
 
 ## [Unreleased]
 
+## [0.9.11] - 2026-12-29
+
+Built on `@docmentis/udoc-wasm` 0.9.11.
+
 ### Added
 
 - Slide animations can end with a bounce: slide shows play it, and the editor and
