@@ -46,7 +46,9 @@ udoc-ui's generated engine version and the CDN URLs the docs write out.
   from npm. `npm run examples` (`scripts/examples.mjs`) packs udoc-ui, the
   viewer and the editor, installs them in a copy of each example outside the
   repo, builds it and opens it in headless Chrome; the Examples workflow runs
-  it on a change to the browser packages or the examples, and nightly. A change to how the packages load (the engine, its
+  it on a change to the browser packages or the examples. Nightly, it tests the
+  latest release instead: the packages from npm (`-- --published <version>`) and
+  the examples at its tag. A change to how the packages load (the engine, its
   fonts, the workers, a new bare import) runs it before it lands.
 - `scripts/e2e*` are the end-to-end suites: the real `udoc-server`, the real
   engine, and editors joined over its WebSocket, in Node and in headless Chrome;

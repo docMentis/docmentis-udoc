@@ -12,6 +12,10 @@
 // console error, no uncaught error and no failed request: the bundler kept the
 // engine's binary, its fonts and the workers where the packages find them.
 //
+// With `--published <version>` it packs nothing, and needs no build: it installs
+// that version of the viewer and the editor from npm (`latest` for the latest
+// release), as the nightly run does.
+//
 // Run by `npm run examples` (every example) or `npm run examples -- <name>…`,
 // after `npm run build`, and by .github/workflows/examples.yml, an example a
 // job. A run here packs the dist/ as built, so with an engine checkout linked
@@ -33,6 +37,7 @@ import {
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { basename, extname, join, normalize, sep } from "node:path";
+import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { root } from "./packages.mjs";
 
@@ -123,9 +128,22 @@ function pack(into) {
 }
 
 /**
+ * Say which @docmentis packages `dir` installed, and from where; throws when
+ * one isn't from the registry, as a link or a tarball isn't.
+ */
+function checkPublished(dir) {
+    const { packages } = JSON.parse(readFileSync(join(dir, "node_modules/.package-lock.json"), "utf8"));
+    for (const [path, { version, resolved }] of Object.entries(packages)) {
+        if (!path.includes("node_modules/@docmentis/")) continue;
+        if (!resolved?.startsWith("https://")) throw new Error(`${path} isn't from npm, but from ${resolved}`);
+        console.log(`[examples] ${path} is ${version}, from ${resolved}`);
+    }
+}
+
+/**
  * Point a page that maps the packages to a CDN, as the no-bundler example's
  * import map does, at what was installed instead: the packages packed here
- * aren't on any CDN.
+ * aren't on any CDN, and those from npm are the same files there.
  */
 function localize(dir) {
     const cdn = /https:\/\/cdn\.jsdelivr\.net\/npm\/(@docmentis\/udoc-[a-z]+)@[^/"]+\//g;
@@ -243,9 +261,11 @@ async function check(browser, site) {
     return { problems, elsewhere: [...elsewhere].sort() };
 }
 
+const { values, positionals } = parseArgs({ options: { published: { type: "string" } }, allowPositionals: true });
+const { published } = values;
 const names =
-    process.argv.length > 2
-        ? process.argv.slice(2)
+    positionals.length > 0
+        ? positionals
         : readdirSync(examples).filter(
               (name) => existsSync(join(examples, name, "package.json")) && !NOT_RECIPES.has(name),
           );
@@ -255,7 +275,9 @@ for (const name of names) {
 }
 
 const work = mkdtempSync(join(tmpdir(), "udoc-examples-"));
-const tarballs = pack(work);
+const installed = published
+    ? [`@docmentis/udoc-viewer@${published}`, `@docmentis/udoc-editor@${published}`]
+    : pack(work);
 const browser = await chromium
     .launch({ channel: "chrome" })
     .catch(() => chromium.launch())
@@ -266,7 +288,8 @@ for (const name of names) {
     const dir = join(work, name);
     try {
         cpSync(join(examples, name), dir, { recursive: true, filter: (source) => !LEFT_OUT.has(basename(source)) });
-        run(dir, "npm", "install", "--no-audit", "--no-fund", ...tarballs);
+        run(dir, "npm", "install", "--no-audit", "--no-fund", ...installed);
+        if (published) checkPublished(dir);
         run(dir, "npm", "run", "build", "--if-present");
         localize(dir);
         const site = await serve(join(dir, SITE[name] ?? "dist"));

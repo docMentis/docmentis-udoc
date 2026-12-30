@@ -53,7 +53,18 @@ and the editor each show a rendered page, with no console error, no uncaught
 error, no failed request, and the engine's binary fetched from the app rather
 than from its fallback on the CDN, which would hide a bundler that didn't emit
 it. The Examples workflow runs it for each example on a pull request or a push
-that changes the browser packages or the examples, and nightly.
+that changes the browser packages or the examples.
+
+To test the packages on npm instead, with no build, name a version of them, or
+`latest`:
+
+```sh
+npm run examples -- --published latest react-vite
+```
+
+The workflow does that nightly, on the latest release and the examples at its
+tag, so that a framework's new release that breaks one shows. A fix to an
+example on `main` reaches the nightly run with the next release.
 
 A new example is a folder here with a `package.json` whose `build` script
 writes a static site: `dist/`, or a folder `SITE` in `scripts/examples.mjs`
