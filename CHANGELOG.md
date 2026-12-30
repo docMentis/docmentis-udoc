@@ -9,6 +9,37 @@ has every change up to then in detail.
 
 ## [Unreleased]
 
+### Added
+
+- Slide animations can end with a bounce: slide shows play it, and the editor and
+  AI agents can set it.
+- Floating tables in `.docx` documents stand where they are placed, with the text
+  around them, and continue across pages.
+
+### Improved
+
+- Rendering of gradients and adjusted colors.
+- Rendering of `.ppt` presentations: numbered lists, text boxes, and Thai, Hindi,
+  Arabic and Hebrew text.
+- Rendering of lists numbered in custom formats and in scripts other than Latin.
+- Placement of floating pictures and shapes that overlap or run into the margins
+  in Word documents.
+- Playback of motion paths, Smooth Start and Smooth End in slide shows.
+- Viewer and editor: dropdowns that work alike in every panel and dialog, and
+  number fields with up and down buttons.
+
+### Fixed
+
+- Viewer and editor: a crafted document could run a script in the page that showed
+  it, through a sheet's name or a shape's text.
+- Saving after an edit could lose the position of a floating table in a Word
+  document, and an animation's bounce or a list's numbering style in a
+  presentation.
+- Editor: an outline, shadow, glow or reflection set on a picture or shape in a
+  line of text covered the lines around it.
+- Tools: a picture or shape set to float in a Word document could end up away from
+  where it was put.
+
 ## [0.9.10] - 2026-12-28
 
 Built on `@docmentis/udoc-wasm` 0.9.10.
