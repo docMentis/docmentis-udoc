@@ -21,6 +21,7 @@ import { createEffectSections } from "./EffectSections.js";
 import { createFillSection } from "./FillSection.js";
 import { showWhile } from "./format-rows.js";
 import type { Section } from "./format-rows.js";
+import { historyOf, runHistory } from "./history-keys.js";
 import { createLineRows } from "./LineRows.js";
 import { createThreeDSections } from "./ThreeDSections.js";
 import type { ThreeDSection } from "./ThreeDSections.js";
@@ -73,8 +74,8 @@ export function createFormatPanel(
     // last a drag comes to is what follows it.
     const changed = new Set<FormatPart>();
     let sending = false;
-    // While a slider is held, by the pointer or a key, or an opacity typed, its edits
-    // are one undo step.
+    // While a slider or a number's stepper is held, by the pointer or a key, or an
+    // opacity typed, its edits are one undo step.
     let held: "slider" | "opacity" | null = null;
     let grouped = false;
     // Whether the panel's own edit is what there is to read, and whether anything is.
@@ -311,9 +312,12 @@ export function createFormatPanel(
         };
     }
 
-    // --- its keys and its sliders ---
+    // --- its keys, its sliders and its steppers ---
     const isIn = (e: Event, selector: string) => (e.target as Element).closest(selector) !== null;
     const isCommand = (e: KeyboardEvent) => e.ctrlKey || e.metaKey;
+    /** Whether `e` steps a number by its arrow keys, as its buttons do. */
+    const isStep = (e: KeyboardEvent) =>
+        (e.key === "ArrowUp" || e.key === "ArrowDown") && isIn(e, "input") && !isIn(e, ".udoc-opacity-input");
     /** Hold `as` from here on, as another step than what was. */
     const hold = (as: typeof held): void => {
         if (held === as) return;
@@ -322,8 +326,12 @@ export function createFormatPanel(
     };
     // On their way down: before the slider makes its first change, which is of the step.
     const holds = {
-        pointerdown: (e: Event) => isIn(e, '[role="slider"]') && hold("slider"),
-        keydown: (e: Event) => isIn(e, '[role="slider"]') && !isCommand(e as KeyboardEvent) && hold("slider"),
+        pointerdown: (e: Event) =>
+            isIn(e, '[role="slider"], .udoc-toolbar__menu-field .udoc-stepper') && hold("slider"),
+        keydown(e: Event) {
+            const steps = isIn(e, '[role="slider"]') || isStep(e as KeyboardEvent);
+            if (steps && !isCommand(e as KeyboardEvent)) hold("slider");
+        },
         input: (e: Event) => isIn(e, ".udoc-opacity-input") && hold("opacity"),
     };
     for (const [type, listener] of Object.entries(holds)) el.addEventListener(type, listener, true);
@@ -332,16 +340,12 @@ export function createFormatPanel(
     on(el, "change", entered);
     on(el, "focusout", entered);
     on(el, "keydown", (e) => {
-        const key = e.key.toLowerCase();
         const command = isCommand(e);
-        // The shell leaves an undo in a field to the browser, for what is being typed:
-        // with nothing being, it is the document's.
-        if (command && (key === "z" || key === "y") && e.target instanceof HTMLInputElement) {
+        const op = historyOf(e);
+        if (op && e.target instanceof HTMLInputElement) {
             e.preventDefault();
-            const redoes = e.shiftKey || key === "y";
             release();
-            const { canUndo, canRedo } = store.getState();
-            if (redoes ? canRedo : canUndo) void host.commit(() => (redoes ? client.redo() : client.undo()));
+            runHistory(host, op);
         }
         // A key pressed in the panel is its own: the shell's, past it, would delete
         // the selection on Backspace. Escape closes the panel, and F6 leaves it.

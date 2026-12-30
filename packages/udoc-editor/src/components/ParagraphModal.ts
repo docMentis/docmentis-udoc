@@ -13,15 +13,24 @@
 
 import type { TextParagraphAlign } from "@docmentis/udoc-wasm";
 import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
-import type { I18n, MessageKey } from "../i18n/index.js";
+import type { I18n } from "../i18n/index.js";
 import { FIXED_RULES } from "../paragraph-edits.js";
 import type { FirstLineIndent, LineSpacingRule, ParagraphSeed, ParagraphValues } from "../paragraph-edits.js";
+import { dialogSelect, fieldRow, numberField, numberInput, offers, selectField } from "./dialog-fields.js";
+import type { Choices } from "./dialog-fields.js";
 
 /** The largest measure a field takes, in points — 22 inches, as Word's. */
 const MAX_POINTS = 1584;
 
-/** The largest multiple a Multiple rule takes, as Word's. */
+/** The least and the largest multiple a Multiple rule takes, as Word's. */
+const MIN_LINES = 0.06;
 const MAX_LINES = 132;
+
+/** The least a line's height is set to, in points. */
+const MIN_LINE_HEIGHT = 0.7;
+
+/** What a paragraph's spacing steps by, in points, as Word's. */
+const SPACING_STEP = 6;
 
 /** What By opens on when a first line or a hanging indent is picked with
  *  none: half an inch, Word's. */
@@ -30,7 +39,7 @@ const DEFAULT_BY = 36;
 /** What At opens on when a rule that takes one is picked, as Word fills it. */
 const DEFAULT_AT: Partial<Record<LineSpacingRule, number>> = { atLeast: 12, exactly: 12, multiple: 3 };
 
-const ALIGNS: readonly (readonly [TextParagraphAlign, MessageKey])[] = [
+const ALIGNS: Choices<TextParagraphAlign> = [
     ["left", "paragraphDialog.alignLeft"],
     ["center", "paragraphDialog.alignCenter"],
     ["right", "paragraphDialog.alignRight"],
@@ -38,13 +47,13 @@ const ALIGNS: readonly (readonly [TextParagraphAlign, MessageKey])[] = [
     ["distributed", "paragraphDialog.alignDistributed"],
 ];
 
-const SPECIALS: readonly (readonly [FirstLineIndent, MessageKey])[] = [
+const SPECIALS: Choices<FirstLineIndent> = [
     ["none", "paragraphDialog.none"],
     ["firstLine", "paragraphDialog.firstLine"],
     ["hanging", "paragraphDialog.hanging"],
 ];
 
-const RULES: readonly (readonly [LineSpacingRule, MessageKey])[] = [
+const RULES: Choices<LineSpacingRule> = [
     ["single", "paragraph.lineSpacingSingle"],
     ["onePointFive", "paragraphDialog.onePointFiveLines"],
     ["double", "paragraph.lineSpacingDouble"],
@@ -65,46 +74,6 @@ function parseMeasure(text: string, min: number, max: number): number | null {
 /** A measure as a field shows it: up to two decimals, no trailing zeros. */
 function formatMeasure(value: number | null): string {
     return value === null ? "" : String(Math.round(value * 100) / 100);
-}
-
-/** `control` under the label `labelText`, which names it. */
-function labeledField(labelText: string, control: HTMLElement): HTMLLabelElement {
-    const field = document.createElement("label");
-    field.className = "udoc-page-modal__field";
-    const label = document.createElement("span");
-    label.className = "udoc-page-modal__field-label";
-    label.textContent = labelText;
-    field.append(label, control);
-    return field;
-}
-
-/** A select offering `options`, each value by its label, after a blank one
- *  for paragraphs that disagree. */
-function select<T extends string>(
-    i18n: I18n,
-    options: readonly (readonly [T, MessageKey])[],
-): { el: HTMLSelectElement; blank: HTMLOptionElement } {
-    const el = document.createElement("select");
-    el.className = "udoc-page-modal__select";
-    const blank = document.createElement("option");
-    blank.value = "";
-    el.append(blank);
-    for (const [value, label] of options) {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = i18n.t(label);
-        el.append(option);
-    }
-    return { el, blank };
-}
-
-/** A measure field. */
-function measureInput(): HTMLInputElement {
-    const input = document.createElement("input");
-    input.type = "text";
-    input.inputMode = "decimal";
-    input.className = "udoc-page-modal__input";
-    return input;
 }
 
 /** A checkbox after its label, which a selection of paragraphs that disagree
@@ -182,19 +151,40 @@ export function createParagraphModal(i18n: I18n) {
     // --- body ---
     const body = document.createElement("div");
     body.className = "udoc-page-modal__body";
-    const align = select(i18n, ALIGNS);
-    const left = measureInput();
-    const leftField = labeledField("", left);
-    const right = measureInput();
-    const rightField = labeledField(i18n.t("paragraphDialog.indentRight"), right);
-    const special = select(i18n, SPECIALS);
-    const by = measureInput();
+    const align = dialogSelect(i18n, "paragraphDialog.alignment", ALIGNS);
+    // Word takes an indent out past the margin; PowerPoint's starts at it.
+    const indentSteps = () => ({ step: 1, min: word ? -MAX_POINTS : 0, max: MAX_POINTS });
+    const left = numberInput("decimal");
+    const leftField = numberField("", left, indentSteps);
+    const right = numberInput("decimal");
+    const rightField = numberField(i18n.t("paragraphDialog.indentRight"), right, indentSteps);
+    const special = dialogSelect(i18n, "paragraphDialog.special", SPECIALS, () => {
+        settle();
+        if (!by.disabled && by.value === "") by.value = formatMeasure(DEFAULT_BY);
+    });
+    const by = numberInput("decimal");
+    const bySteps = { step: 1, min: 0, max: MAX_POINTS };
     const mirror = checkbox(i18n.t("paragraphDialog.mirrorIndents"));
-    const before = measureInput();
-    const after = measureInput();
-    const rule = select(i18n, RULES);
-    const atLeastOption = [...rule.el.options].find((option) => option.value === "atLeast")!;
-    const at = measureInput();
+    const spacingSteps = { step: SPACING_STEP, min: 0, max: MAX_POINTS };
+    const before = numberInput("decimal");
+    const after = numberInput("decimal");
+    // At keeps what it holds from one rule to another measuring alike, and
+    // opens on the rule's own where it held nothing or a measure of the other
+    // kind: points for At least and Exactly, a multiple for Multiple.
+    const rule = dialogSelect(i18n, "paragraphDialog.lineSpacing", RULES, (chosen) => {
+        const held = at.value;
+        settle();
+        const measured = ruleBefore !== undefined && !FIXED_RULES.has(ruleBefore);
+        const alike = measured && (chosen === "multiple") === (ruleBefore === "multiple");
+        const fill = DEFAULT_AT[chosen];
+        if (fill !== undefined) at.value = held !== "" && alike ? held : formatMeasure(fill);
+        ruleBefore = chosen;
+    });
+    const atSteps = () =>
+        rule.value === "multiple"
+            ? { step: 0.1, min: MIN_LINES, max: MAX_LINES }
+            : { step: 1, min: MIN_LINE_HEIGHT, max: MAX_POINTS };
+    const at = numberInput("decimal");
     const atUnit = unitLabel(points);
     const contextual = checkbox(i18n.t("paragraphDialog.contextualSpacing"));
     const widow = checkbox(i18n.t("paragraphDialog.widowControl"));
@@ -203,36 +193,22 @@ export function createParagraphModal(i18n: I18n) {
     const pageBreak = checkbox(i18n.t("paragraphDialog.pageBreakBefore"));
     const pagination = groupHeading(i18n.t("paragraphDialog.pagination"));
 
-    const alignRow = labeledField(i18n.t("paragraphDialog.alignment"), align.el);
-    alignRow.classList.add("udoc-page-modal__row");
     body.append(
         groupHeading(i18n.t("paragraphDialog.general")),
-        alignRow,
+        fieldRow(selectField(align)),
         groupHeading(i18n.t("paragraphDialog.indentation")),
         dims([leftField, rightField], unitLabel(points)),
-        dims(
-            [
-                labeledField(i18n.t("paragraphDialog.special"), special.el),
-                labeledField(i18n.t("paragraphDialog.by"), by),
-            ],
-            unitLabel(points),
-        ),
+        dims([selectField(special), numberField(i18n.t("paragraphDialog.by"), by, () => bySteps)], unitLabel(points)),
         mirror.el,
         groupHeading(i18n.t("paragraphDialog.spacing")),
         dims(
             [
-                labeledField(i18n.t("paragraphDialog.before"), before),
-                labeledField(i18n.t("paragraphDialog.after"), after),
+                numberField(i18n.t("paragraphDialog.before"), before, () => spacingSteps),
+                numberField(i18n.t("paragraphDialog.after"), after, () => spacingSteps),
             ],
             unitLabel(points),
         ),
-        dims(
-            [
-                labeledField(i18n.t("paragraphDialog.lineSpacing"), rule.el),
-                labeledField(i18n.t("paragraphDialog.at"), at),
-            ],
-            atUnit,
-        ),
+        dims([selectField(rule), numberField(i18n.t("paragraphDialog.at"), at, atSteps)], atUnit),
         contextual.el,
         pagination,
         widow.el,
@@ -266,44 +242,22 @@ export function createParagraphModal(i18n: I18n) {
     let onApply: ((values: ParagraphValues) => void) | null = null;
     let isOpen = false;
     let word = true;
+    let ruleBefore: LineSpacingRule | undefined;
     const unsubEvents: Array<() => void> = [];
 
     /** Grey By where Special is none or blank, and At where the rule fixes its
      *  own multiple or is blank, as Word's dialog does; At's unit shows where
      *  the rule measures in points. */
     function settle(): void {
-        by.disabled = special.el.value === "" || special.el.value === "none";
+        by.disabled = special.value === undefined || special.value === "none";
         if (by.disabled) by.value = "";
-        const chosen = rule.el.value as LineSpacingRule | "";
-        at.disabled = chosen === "" || FIXED_RULES.has(chosen);
+        const chosen = rule.value;
+        at.disabled = chosen === undefined || FIXED_RULES.has(chosen);
         if (at.disabled) at.value = "";
         // Hidden, not emptied, so At keeps the width of the fields above it.
         atUnit.style.visibility = chosen === "atLeast" || chosen === "exactly" ? "" : "hidden";
         for (const input of [by, at]) input.removeAttribute("aria-invalid");
     }
-    on(special.el, "change", () => {
-        special.blank.hidden = true;
-        settle();
-        if (!by.disabled && by.value === "") by.value = formatMeasure(DEFAULT_BY);
-    });
-    // At keeps what it holds from one rule to another measuring alike, and
-    // opens on the rule's own where it held nothing or a measure of the other
-    // kind: points for At least and Exactly, a multiple for Multiple.
-    let ruleBefore = "";
-    on(rule.el, "change", () => {
-        rule.blank.hidden = true;
-        const held = at.value;
-        settle();
-        const chosen = rule.el.value as LineSpacingRule;
-        const alike =
-            (chosen === "multiple") === (ruleBefore === "multiple") && !FIXED_RULES.has(ruleBefore as LineSpacingRule);
-        const fill = DEFAULT_AT[chosen];
-        if (fill !== undefined) at.value = held !== "" && alike ? held : formatMeasure(fill);
-        ruleBefore = chosen;
-    });
-    on(align.el, "change", () => {
-        align.blank.hidden = true;
-    });
 
     /** A checkbox's value: `null` while it stays mixed. */
     function flag(box: { input: HTMLInputElement }): boolean | null {
@@ -319,18 +273,17 @@ export function createParagraphModal(i18n: I18n) {
             fields.push([input, value]);
             return value;
         };
-        const chosenRule = rule.el.value === "" ? null : (rule.el.value as LineSpacingRule);
+        const chosenRule = rule.value ?? null;
         const values: ParagraphValues = {
-            align: align.el.value === "" ? null : (align.el.value as TextParagraphAlign),
-            // Word takes an indent out past the margin; PowerPoint's starts at it.
+            align: align.value ?? null,
             indentLeft: measure(left, word ? -MAX_POINTS : 0),
             indentRight: word ? measure(right, -MAX_POINTS) : null,
-            special: special.el.value === "" ? null : (special.el.value as FirstLineIndent),
+            special: special.value ?? null,
             by: measure(by, 0),
             spacingBefore: measure(before, 0),
             spacingAfter: measure(after, 0),
             rule: chosenRule,
-            at: chosenRule === "multiple" ? measure(at, 0.06, MAX_LINES) : measure(at, 0.7),
+            at: chosenRule === "multiple" ? measure(at, MIN_LINES, MAX_LINES) : measure(at, MIN_LINE_HEIGHT),
             mirrorIndents: word ? flag(mirror) : null,
             contextualSpacing: word ? flag(contextual) : null,
             widowOrphanControl: word ? flag(widow) : null,
@@ -371,12 +324,6 @@ export function createParagraphModal(i18n: I18n) {
     on(closeBtn, "click", () => close());
     on(backdrop, "click", () => close());
 
-    /** Show `value` in `choice`, its blank where the paragraphs disagree. */
-    function choose(choice: { el: HTMLSelectElement; blank: HTMLOptionElement }, value: string | null): void {
-        choice.blank.hidden = value !== null;
-        choice.el.value = value ?? "";
-    }
-
     /** Show `value` in `box`, mixed where the paragraphs disagree. */
     function tick(box: { input: HTMLInputElement }, value: boolean | null): void {
         box.input.checked = value === true;
@@ -390,16 +337,21 @@ export function createParagraphModal(i18n: I18n) {
         for (const node of wordOnly) node.style.display = word ? "" : "none";
         // Hidden, not taken out, so Before text keeps the width of Special.
         rightField.style.visibility = word ? "" : "hidden";
-        atLeastOption.hidden = !word;
+        rule.offer(
+            offers(
+                i18n,
+                RULES.filter(([value]) => word || value !== "atLeast"),
+            ),
+        );
         leftField.querySelector("span")!.textContent = i18n.t(
             word ? "paragraphDialog.indentLeft" : "paragraphDialog.beforeText",
         );
-        choose(align, values.align);
+        // None is picked where the paragraphs disagree.
+        align.value = values.align ?? undefined;
         left.value = formatMeasure(values.indentLeft);
         right.value = formatMeasure(values.indentRight);
-        choose(special, values.special);
-        choose(rule, values.rule);
-        ruleBefore = values.rule ?? "";
+        special.value = values.special ?? undefined;
+        rule.value = ruleBefore = values.rule ?? undefined;
         before.value = formatMeasure(values.spacingBefore);
         after.value = formatMeasure(values.spacingAfter);
         settle();
@@ -414,7 +366,7 @@ export function createParagraphModal(i18n: I18n) {
         for (const input of el.querySelectorAll("input")) input.removeAttribute("aria-invalid");
         isOpen = true;
         el.style.display = "";
-        align.el.focus();
+        align.trigger.focus();
     }
 
     function close(): void {

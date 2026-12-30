@@ -188,18 +188,6 @@ export const editorStyles = css`
         padding: 14px 16px 4px;
     }
 
-    .udoc-ui-root .udoc-page-modal__select {
-        width: 100%;
-        height: 32px;
-        padding: 0 8px;
-        border: 1px solid var(--udoc-color-outline);
-        border-radius: 6px;
-        background: transparent;
-        color: var(--udoc-color-on-surface);
-        font-size: 13px;
-        cursor: pointer;
-    }
-
     .udoc-ui-root .udoc-page-modal__dims {
         display: flex;
         align-items: flex-end;
@@ -262,8 +250,7 @@ export const editorStyles = css`
     }
 
     .udoc-ui-root .udoc-page-modal__json:focus,
-    .udoc-ui-root .udoc-page-modal__input:focus,
-    .udoc-ui-root .udoc-page-modal__select:focus {
+    .udoc-ui-root .udoc-page-modal__input:focus {
         outline: none;
         border-color: var(--udoc-color-primary);
     }
@@ -436,8 +423,8 @@ export const editorStyles = css`
     /* --- The Format panel, the right panel's Format tab ---
    A section for the fill, the line and each effect: its heading, which opens and
    closes it, at the left and what it is at the right, then its rows, a label and
-   its control each. It is its own scroller, for a menu open over it to close as it
-   scrolls. */
+   its control each. It is its own scroller, for a menu open over it to go with its
+   button as it scrolls. */
     .udoc-ui-root .udoc-format {
         --udoc-btn-h: 28px;
         height: 100%;
@@ -507,27 +494,9 @@ export const editorStyles = css`
         visibility: hidden;
     }
 
-    .udoc-ui-root .udoc-format__choice {
+    .udoc-ui-root .udoc-format .udoc-select {
         flex: none;
         width: 128px;
-        height: 28px;
-        padding: 0 4px;
-        border: 1px solid var(--udoc-color-outline);
-        border-radius: 6px;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-        cursor: pointer;
-    }
-
-    .udoc-ui-root .udoc-format__choice:focus {
-        outline: none;
-        border-color: var(--udoc-color-primary);
-    }
-
-    .udoc-ui-root .udoc-format__choice option {
-        background: var(--udoc-color-surface-container-highest);
-        color: var(--udoc-color-on-surface);
     }
 
     .udoc-ui-root .udoc-format__rows {
@@ -562,7 +531,7 @@ export const editorStyles = css`
     }
 
     .udoc-ui-root .udoc-format :is(.udoc-toolbar__menu-field, .udoc-opacity-input__percent) {
-        width: 64px;
+        width: 80px;
         margin: 0;
     }
 
@@ -1950,6 +1919,7 @@ export const editorStyles = css`
 
     /* When those picked play, under the list: a name and a field a row. */
     .udoc-ui-root .udoc-animation-timing {
+        --udoc-btn-h: 28px;
         flex: none;
         display: grid;
         grid-template-columns: fit-content(45%) minmax(0, 1fr);
@@ -1976,12 +1946,7 @@ export const editorStyles = css`
     }
     .udoc-ui-root .udoc-animation-timing__seconds {
         width: 100%;
-        height: 26px;
         margin: 0;
-        border-color: var(--udoc-color-outline-variant);
-        border-radius: 4px;
-        background: var(--udoc-color-surface-container-highest);
-        font-size: 12px;
     }
     .udoc-ui-root .udoc-animation-timing__seconds input {
         text-align: start;

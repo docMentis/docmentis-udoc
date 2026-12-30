@@ -11,8 +11,8 @@
 // caller turns into the edit of what changed.
 
 import type { SectionNoteNumberRestart, TextNumberFormat } from "@docmentis/udoc-wasm";
-import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
-import type { I18n, MessageKey } from "../i18n/index.js";
+import { createSelect, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import type { I18n } from "../i18n/index.js";
 import type {
     EndnoteLocation,
     FootnoteLocation,
@@ -20,32 +20,29 @@ import type {
     NoteNumberingValues,
     NoteOptionsValues,
 } from "../note-options-edits.js";
+import { dialogSelect, fieldRow, numberField, numberInput, offers, selectField } from "./dialog-fields.js";
+import type { Choices } from "./dialog-fields.js";
 
 /** The number formats the dialog offers, each by the numbers it paints, in
  *  the order Word's Number format lists them. */
-const FORMATS: readonly (readonly [TextNumberFormat & string, string])[] = [
-    ["decimal", "1, 2, 3, …"],
-    ["lowerLetter", "a, b, c, …"],
-    ["upperLetter", "A, B, C, …"],
-    ["lowerRoman", "i, ii, iii, …"],
-    ["upperRoman", "I, II, III, …"],
-    ["chicago", "*, †, ‡, §, …"],
+const FORMATS: readonly { value: TextNumberFormat; label: string }[] = [
+    { value: "decimal", label: "1, 2, 3, …" },
+    { value: "lowerLetter", label: "a, b, c, …" },
+    { value: "upperLetter", label: "A, B, C, …" },
+    { value: "lowerRoman", label: "i, ii, iii, …" },
+    { value: "upperRoman", label: "I, II, III, …" },
+    { value: "chicago", label: "*, †, ‡, §, …" },
+];
+
+/** Whether a kind of note's numbers start again, in the order Word lists them. */
+const RESTARTS: Choices<SectionNoteNumberRestart> = [
+    ["continuous", "noteOptions.continuous"],
+    ["eachSection", "noteOptions.restartEachSection"],
+    ["eachPage", "noteOptions.restartEachPage"],
 ];
 
 /** The largest number a kind of note starts at: what a `w:numStart` holds. */
 const MAX_START = 2 ** 31 - 1;
-
-/** `format` as a select's value. */
-function formatValue(format: TextNumberFormat): string {
-    return typeof format === "string" ? format : `bullet:${format.bullet}`;
-}
-
-/** The format a select's `value` stands for. */
-function formatOf(value: string): TextNumberFormat {
-    return value.startsWith("bullet:")
-        ? { bullet: value.slice("bullet:".length) }
-        : (value as TextNumberFormat & string);
-}
 
 /** The numbers a format the dialog doesn't offer paints, for the option
  *  standing for a section's own. */
@@ -53,33 +50,6 @@ function formatSample(format: TextNumberFormat): string {
     if (typeof format !== "string") return `${format.bullet}, ${format.bullet}, ${format.bullet}, …`;
     if (format === "decimalZero") return "01, 02, 03, …";
     return format === "numberInDash" ? "- 1 -, - 2 -, - 3 -, …" : "—";
-}
-
-/** `control` beside the label `labelText`, on a row of its own. */
-function row(labelText: string, control: HTMLElement): HTMLLabelElement {
-    const field = document.createElement("label");
-    field.className = "udoc-page-modal__field udoc-page-modal__row";
-    const label = document.createElement("span");
-    label.className = "udoc-page-modal__field-label";
-    label.textContent = labelText;
-    field.append(label, control);
-    return field;
-}
-
-/** An option of `value`, reading `label`. */
-function option(value: string, label: string): HTMLOptionElement {
-    const el = document.createElement("option");
-    el.value = value;
-    el.textContent = label;
-    return el;
-}
-
-/** A select offering `options`, each value by its label. */
-function select(options: readonly (readonly [string, string])[]): HTMLSelectElement {
-    const el = document.createElement("select");
-    el.className = "udoc-page-modal__select";
-    el.append(...options.map(([value, label]) => option(value, label)));
-    return el;
 }
 
 /** A group's heading. */
@@ -90,50 +60,34 @@ function groupHeading(text: string): HTMLDivElement {
     return el;
 }
 
-/** Show `value` in `el`, offering it as `extra` last where the select's own
- *  options don't hold it, and dropping an extra offered before. */
-function choose(el: HTMLSelectElement, extra: HTMLOptionElement, value: string, label: string): void {
-    extra.remove();
-    if (![...el.options].some((o) => o.value === value)) {
-        extra.value = value;
-        extra.textContent = label;
-        el.append(extra);
-    }
-    el.value = value;
-}
-
 /** A kind of note's number format, start and restart fields, its restart
  *  offering each page where `eachPage`, as Word's does a footnote's. */
 function numberingFields(i18n: I18n, eachPage: boolean) {
-    const format = select(FORMATS);
-    const formatExtra = option("", "");
-    const start = document.createElement("input");
-    start.type = "number";
-    start.min = "1";
-    start.step = "1";
-    start.className = "udoc-page-modal__input";
-    const restarts: readonly (readonly [SectionNoteNumberRestart, MessageKey])[] = [
-        ["continuous", "noteOptions.continuous"],
-        ["eachSection", "noteOptions.restartEachSection"],
-        ...(eachPage ? [["eachPage", "noteOptions.restartEachPage"] as const] : []),
-    ];
-    const restart = select(restarts.map(([value, label]) => [value, i18n.t(label)] as const));
-    const restartExtra = option("", "");
+    const format = createSelect(i18n.t("noteOptions.numberFormat"), FORMATS);
+    const start = numberInput("numeric");
+    const startSteps = { step: 1, min: 1, max: MAX_START };
+    const restart = dialogSelect(i18n, "noteOptions.numbering", RESTARTS);
     return {
         rows: [
-            row(i18n.t("noteOptions.numberFormat"), format),
-            row(i18n.t("noteOptions.startAt"), start),
-            row(i18n.t("noteOptions.numbering"), restart),
+            fieldRow(selectField(format)),
+            fieldRow(numberField(i18n.t("noteOptions.startAt"), start, () => startSteps)),
+            fieldRow(selectField(restart)),
         ],
         start,
         /** Show `values`. A section's own format or restart the dialog doesn't
          *  offer — an endnote's each page, which Word doesn't offer — is
          *  offered while it's the section's, so it stays unless changed. */
         set(values: NoteNumberingValues): void {
-            choose(format, formatExtra, formatValue(values.numberFormat), formatSample(values.numberFormat));
+            const { numberFormat, numberRestart } = values;
+            const own = JSON.stringify(numberFormat);
+            const offered = FORMATS.some(({ value }) => JSON.stringify(value) === own);
+            format.offer(offered ? FORMATS : [...FORMATS, { value: numberFormat, label: formatSample(numberFormat) }]);
+            format.value = numberFormat;
             start.value = String(values.numberStart);
             start.removeAttribute("aria-invalid");
-            choose(restart, restartExtra, values.numberRestart, i18n.t("noteOptions.restartEachPage"));
+            const restarts = RESTARTS.filter(([value]) => eachPage || value !== "eachPage" || value === numberRestart);
+            restart.offer(offers(i18n, restarts));
+            restart.value = numberRestart;
         },
         /** The fields' values, or `null` while the start isn't a whole number
          *  from 1. */
@@ -142,9 +96,9 @@ function numberingFields(i18n: I18n, eachPage: boolean) {
             const bad = start.value.trim() === "" || !Number.isInteger(numberStart);
             if (bad || numberStart < 1 || numberStart > MAX_START) return null;
             return {
-                numberFormat: formatOf(format.value),
+                numberFormat: format.value!,
                 numberStart,
-                numberRestart: restart.value as SectionNoteNumberRestart,
+                numberRestart: restart.value!,
             };
         },
     };
@@ -185,34 +139,34 @@ export function createNoteOptionsModal(i18n: I18n) {
     // --- body ---
     const body = document.createElement("div");
     body.className = "udoc-page-modal__body";
-    const locations: readonly (readonly [FootnoteLocation, MessageKey])[] = [
+    const locations: Choices<FootnoteLocation> = [
         ["pageBottom", "noteOptions.bottomOfPage"],
         ["beneathText", "noteOptions.belowText"],
     ];
-    const location = select(locations.map(([value, label]) => [value, i18n.t(label)] as const));
-    const endnoteLocations: readonly (readonly [EndnoteLocation, MessageKey])[] = [
+    const location = dialogSelect(i18n, "noteOptions.location", locations);
+    const endnoteLocations: Choices<EndnoteLocation> = [
         ["sectionEnd", "noteOptions.endOfSection"],
         ["documentEnd", "noteOptions.endOfDocument"],
     ];
-    const endnoteLocation = select(endnoteLocations.map(([value, label]) => [value, i18n.t(label)] as const));
+    const endnoteLocation = dialogSelect(i18n, "noteOptions.location", endnoteLocations);
     const footnotes = numberingFields(i18n, true);
     const endnotes = numberingFields(i18n, false);
-    const conversions: readonly (readonly [NoteConversion, MessageKey])[] = [
+    const conversions: Choices<NoteConversion> = [
         ["none", "noteOptions.convertNone"],
         ["footnotesToEndnotes", "noteOptions.footnotesToEndnotes"],
         ["endnotesToFootnotes", "noteOptions.endnotesToFootnotes"],
         ["swap", "noteOptions.swapNotes"],
     ];
-    const convert = select(conversions.map(([value, label]) => [value, i18n.t(label)] as const));
+    const convert = dialogSelect(i18n, "noteOptions.convert", conversions);
     body.append(
         groupHeading(i18n.t("noteOptions.footnotes")),
-        row(i18n.t("noteOptions.location"), location),
+        fieldRow(selectField(location)),
         ...footnotes.rows,
         groupHeading(i18n.t("noteOptions.endnotes")),
-        row(i18n.t("noteOptions.location"), endnoteLocation),
+        fieldRow(selectField(endnoteLocation)),
         ...endnotes.rows,
         groupHeading(i18n.t("noteOptions.convertNotes")),
-        row(i18n.t("noteOptions.convert"), convert),
+        fieldRow(selectField(convert)),
     );
 
     // --- footer ---
@@ -263,11 +217,11 @@ export function createNoteOptionsModal(i18n: I18n) {
             return null;
         }
         return {
-            footnoteLocation: location.value as FootnoteLocation,
-            endnoteLocation: endnoteLocation.value as EndnoteLocation,
+            footnoteLocation: location.value!,
+            endnoteLocation: endnoteLocation.value!,
             footnotes: footnoteValues,
             endnotes: endnoteValues,
-            convert: convert.value as NoteConversion,
+            convert: convert.value!,
         };
     }
 
@@ -292,7 +246,7 @@ export function createNoteOptionsModal(i18n: I18n) {
         endnotes.set(seed.endnotes);
         isOpen = true;
         el.style.display = "";
-        location.focus();
+        location.trigger.focus();
     }
 
     function close(): void {

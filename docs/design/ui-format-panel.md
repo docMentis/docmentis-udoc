@@ -30,7 +30,8 @@ blur, distance, angle, in that order (`format-rows.ts`). One that is None has no
 picking anything else opens it. What is open stays open from shape to shape. The rare
 parts of a line, its cap, join and compound type, are in a part of their own, closed.
 
-The panel's color and dash menus float over the page, as its edge would cut them off.
+The panel's selects and its color and dash menus float over the page, as its edge would
+cut them off, each hung from its button as every menu is ([UI Controls](ui-controls.md)).
 
 Effects and 3-D are built of the same parts (`part-sections.ts`), each section a name, its
 choices and its rows.
@@ -58,8 +59,8 @@ it (`FormatPanel.ts`).
 
 - **One edit is under way at a time.** What a drag comes to meanwhile is sent once it is
   done, so a slow document skips steps rather than falls behind.
-- **A drag is one undo step**, as is a key held on a slider and an opacity typed: an undo
-  group opens at the first edit and closes at the release.
+- **A drag is one undo step**, as is a key held on a slider, a number's stepper held and an
+  opacity typed: an undo group opens at the first edit and closes at the release.
 - **It reads what is selected again** after its own edits, a peer's or an undo, but never
   while a slider is held.
 - **It keeps the keyboard.** Its buttons and sliders hold the focus as its fields do, being

@@ -73,6 +73,7 @@ export function createMenuController(
     function setOpen(next: boolean): void {
         if (next === open) return;
         open = next;
+        listen(next);
         if (next) {
             // Close every other open menu before showing this one, but one this
             // one's trigger sits on.
@@ -114,9 +115,19 @@ export function createMenuController(
         e.stopPropagation();
     };
 
+    /** Follow the page while the menu is open, and leave it alone while it isn't: a
+     *  panel's selects are many, and built again and again. */
+    function listen(on: boolean): void {
+        if (on) {
+            document.addEventListener("click", onDocClick);
+            document.addEventListener("keydown", onKeydown, true);
+        } else {
+            document.removeEventListener("click", onDocClick);
+            document.removeEventListener("keydown", onKeydown, true);
+        }
+    }
+
     trigger?.addEventListener("click", onTriggerClick);
-    document.addEventListener("click", onDocClick);
-    document.addEventListener("keydown", onKeydown, true);
 
     panel.style.display = "none";
     trigger?.setAttribute("aria-expanded", "false");
@@ -131,8 +142,7 @@ export function createMenuController(
         destroy() {
             openMenus.delete(forceClose);
             trigger?.removeEventListener("click", onTriggerClick);
-            document.removeEventListener("click", onDocClick);
-            document.removeEventListener("keydown", onKeydown, true);
+            listen(false);
         },
     };
 }

@@ -46,6 +46,10 @@ export {
     nameButton,
 } from "./app/components/controls.js";
 export type { DropdownButton, SegmentButton, SplitButton } from "./app/components/controls.js";
+export { createSelect } from "./app/components/Select.js";
+export type { Select, SelectOption } from "./app/components/Select.js";
+export { createStepper, withStepper } from "./app/components/Stepper.js";
+export type { Steps } from "./app/stepping.js";
 export { applyPaintBar, displayToActivePaint, paintSwatch } from "./app/components/Ribbon.js";
 export type { BandCanvas, BandColors, BandLayer, BandStrip, GuideBand } from "./app/components/GuideBands.js";
 export { DRAG_THRESHOLD } from "./app/components/Canvas.js";

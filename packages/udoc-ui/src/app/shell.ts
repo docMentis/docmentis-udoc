@@ -5406,6 +5406,7 @@ export function mountUIShell(
         deleteSelection,
         runMenuAction,
         openContextMenu: contextMenu.open,
+        openMenuFrom: contextMenu.openFrom,
         insertSelectionText,
         followTextLink: (link) => followTextLink(link, store.getState().pageIndex),
         setStandIn: (next) => {

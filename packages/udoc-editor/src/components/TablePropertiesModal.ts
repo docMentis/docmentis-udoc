@@ -14,6 +14,7 @@ import type { I18n } from "../i18n/index.js";
 import type { MessageKey } from "../i18n/index.js";
 import { MARGIN_SIDES } from "../table-edits.js";
 import type { MarginSide, TablePropertiesSeed, TablePropertiesValues } from "../table-edits.js";
+import { numberField, numberInput } from "./dialog-fields.js";
 
 /** The largest measure a field takes, in points — 22 inches, past the widest
  *  page an Office document lays out. */
@@ -35,18 +36,10 @@ function formatPoints(value: number | null): string {
     return value === null ? "" : String(Math.round(value * 100) / 100);
 }
 
-function labeledField(labelText: string): { field: HTMLLabelElement; input: HTMLInputElement } {
-    const field = document.createElement("label");
-    field.className = "udoc-page-modal__field";
-    const label = document.createElement("span");
-    label.className = "udoc-page-modal__field-label";
-    label.textContent = labelText;
-    const input = document.createElement("input");
-    input.type = "text";
-    input.inputMode = "decimal";
-    input.className = "udoc-page-modal__input";
-    field.append(label, input);
-    return { field, input };
+/** A field called `labelText` of points, `min` at least. */
+function pointsField(labelText: string, min: number): { field: HTMLLabelElement; input: HTMLInputElement } {
+    const input = numberInput("decimal");
+    return { field: numberField(labelText, input, () => ({ step: 1, min, max: MAX_POINTS })), input };
 }
 
 /** A titled row of fields, the unit after them. */
@@ -108,11 +101,11 @@ export function createTablePropertiesModal(i18n: I18n) {
     // --- body ---
     const body = document.createElement("div");
     body.className = "udoc-page-modal__body";
-    const height = labeledField(i18n.t("table.rowHeight"));
-    const width = labeledField(i18n.t("table.columnWidth"));
+    const height = pointsField(i18n.t("table.rowHeight"), 1);
+    const width = pointsField(i18n.t("table.columnWidth"), 1);
     const margins = Object.fromEntries(
-        MARGIN_SIDES.map((side) => [side, labeledField(i18n.t(SIDE_LABELS[side]))]),
-    ) as Record<MarginSide, ReturnType<typeof labeledField>>;
+        MARGIN_SIDES.map((side) => [side, pointsField(i18n.t(SIDE_LABELS[side]), 0)]),
+    ) as Record<MarginSide, ReturnType<typeof pointsField>>;
 
     const repeat = document.createElement("label");
     repeat.className = "udoc-page-modal__check";

@@ -18,6 +18,7 @@ import type { I18n } from "../i18n/index.js";
 import { ICON_CHEVRON_RIGHT } from "../icons.js";
 import { checkSegment, createButton, setLabel } from "./controls.js";
 import { createFlyouts } from "./flyouts.js";
+import { createStepper } from "./Stepper.js";
 
 /** What a built menu needs from its owner. */
 export interface MenuHost {
@@ -262,6 +263,7 @@ function fieldRow(
         unit.setAttribute("aria-hidden", "true");
         box.append(unit);
     }
+    box.append(createStepper(input, () => ({ step: field.step ?? 1, min: field.min, max: field.max })));
     row.append(label, box);
 
     let held: number | null = null;

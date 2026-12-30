@@ -1535,9 +1535,9 @@ export const uiStyles = css`
         display: inline-flex;
         align-items: center;
         gap: 2px;
-        width: 60px;
+        width: 76px;
         height: 28px;
-        padding: 0 8px;
+        padding: 0 2px 0 8px;
         border: 1px solid var(--udoc-color-outline);
         border-radius: 6px;
         color: var(--udoc-color-on-surface);
@@ -1562,6 +1562,72 @@ export const uiStyles = css`
         color: inherit;
         font: inherit;
         text-align: right;
+    }
+    /* The up and down buttons in a number's field, a half of its height each, in
+   place of the browser's own. */
+    .udoc-ui-root input[type="number"] {
+        appearance: textfield;
+        -moz-appearance: textfield;
+    }
+    .udoc-ui-root input[type="number"]::-webkit-inner-spin-button,
+    .udoc-ui-root input[type="number"]::-webkit-outer-spin-button {
+        display: none;
+    }
+    .udoc-ui-root .udoc-stepper {
+        flex: none;
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+        width: 16px;
+        margin: 2px 0;
+    }
+    .udoc-ui-root .udoc-stepper__button {
+        flex: 1 1 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        padding: 0;
+        border: none;
+        border-radius: 3px;
+        background: transparent;
+        color: var(--udoc-color-on-surface-variant);
+        cursor: pointer;
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+    .udoc-ui-root .udoc-stepper__button:hover {
+        background-image: linear-gradient(var(--udoc-state-hover) 0 0);
+        color: var(--udoc-color-on-surface);
+    }
+    .udoc-ui-root .udoc-stepper__button:active {
+        background-image: linear-gradient(var(--udoc-state-pressed) 0 0);
+    }
+    .udoc-ui-root .udoc-stepper__button > svg {
+        flex: none;
+        width: 14px;
+        height: 14px;
+    }
+    /* A field with a border of its own, its stepper laid over its end. */
+    .udoc-ui-root .udoc-stepped {
+        position: relative;
+        display: flex;
+        min-width: 0;
+    }
+    .udoc-ui-root .udoc-stepped > input {
+        padding-inline-end: 22px;
+    }
+    .udoc-ui-root .udoc-stepped > .udoc-stepper {
+        position: absolute;
+        inset-block: 1px;
+        inset-inline-end: 3px;
+    }
+    /* A press of a disabled field's goes to what is under them, as the field's does. */
+    .udoc-ui-root input:disabled ~ .udoc-stepper {
+        opacity: var(--udoc-state-disabled-opacity);
+        pointer-events: none;
     }
     /* An Opacity button's strip, below its presets. */
     .udoc-ui-root .udoc-opacitypanel__input {
@@ -1709,6 +1775,49 @@ export const uiStyles = css`
     .udoc-ui-root .udoc-menu--end {
         left: auto;
         right: 0;
+    }
+    /* A select: a field as wide as its place, the one picked cut short to fit it, over a
+   list that is never narrower. The option the keys or the pointer are on is filled as
+   one hovered is. */
+    .udoc-ui-root .udoc-select {
+        display: flex;
+        min-width: 0;
+    }
+    .udoc-ui-root .udoc-select > .udoc-btn {
+        flex: 1;
+        min-width: 0;
+        padding-left: 8px;
+        border-radius: 6px;
+        font-weight: 400;
+    }
+    .udoc-ui-root .udoc-select > .udoc-btn:is(:focus-visible, [aria-expanded="true"]) {
+        outline: none;
+        border-color: var(--udoc-color-primary);
+    }
+    .udoc-ui-root .udoc-select .udoc-btn__label {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        text-align: start;
+    }
+    .udoc-ui-root .udoc-select > .udoc-menu {
+        max-width: min(320px, 90vw);
+        max-height: min(400px, 70vh);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        box-sizing: border-box;
+    }
+    .udoc-ui-root .udoc-select .udoc-menu__item {
+        padding-block: 6px;
+    }
+    .udoc-ui-root .udoc-select .udoc-menu__item:hover {
+        background-image: none;
+    }
+    .udoc-ui-root .udoc-select .udoc-menu__item--active,
+    .udoc-ui-root .udoc-select .udoc-menu__item--active:hover {
+        background-image: linear-gradient(var(--udoc-state-hover) 0 0);
     }
     /* Canvas context menu — the same .udoc-menu panel, but placed at the pointer
    instead of hung under a trigger, so it drops the trigger-relative anchor and
@@ -4366,12 +4475,11 @@ export const uiStyles = css`
         align-items: stretch;
         padding: 3px 0;
     }
-    .udoc-ui-root .udoc-data-panel__value--stacked > .udoc-data-panel__select,
+    .udoc-ui-root .udoc-data-panel__value--stacked > .udoc-select,
     .udoc-ui-root .udoc-data-panel__value--stacked > .udoc-data-panel__input {
         flex: none;
     }
-    .udoc-ui-root .udoc-data-panel__input,
-    .udoc-ui-root .udoc-data-panel__select select {
+    .udoc-ui-root .udoc-data-panel__input {
         flex: 1;
         width: 100%;
         min-width: 0;
@@ -4389,49 +4497,27 @@ export const uiStyles = css`
         color: var(--udoc-color-on-surface-variant);
         opacity: 0.7;
     }
-    .udoc-ui-root .udoc-data-panel__input:hover:not(:disabled),
-    .udoc-ui-root .udoc-data-panel__select select:hover:not(:disabled) {
+    .udoc-ui-root .udoc-data-panel__input:hover:not(:disabled) {
         border-color: var(--udoc-color-outline);
     }
-    .udoc-ui-root .udoc-data-panel__input:focus,
-    .udoc-ui-root .udoc-data-panel__select select:focus {
+    .udoc-ui-root .udoc-data-panel__input:focus {
         border-color: var(--udoc-color-primary);
         box-shadow: inset 0 0 0 1px var(--udoc-color-primary);
     }
-    .udoc-ui-root .udoc-data-panel__input:disabled,
-    .udoc-ui-root .udoc-data-panel__select select:disabled {
+    .udoc-ui-root .udoc-data-panel__input:disabled {
         color: var(--udoc-color-on-surface-variant);
         background: transparent;
     }
-    /* A choice's menu, drawn as an input with the menu's chevron. */
-    .udoc-ui-root .udoc-data-panel__select {
-        position: relative;
-        display: flex;
+    /* A choice's select, drawn as an input. */
+    .udoc-ui-root .udoc-data-panel__value .udoc-select {
+        --udoc-btn-h: 26px;
         flex: 1;
-        min-width: 0;
     }
-    .udoc-ui-root .udoc-data-panel__select select {
-        appearance: none;
-        -webkit-appearance: none;
-        padding-right: 24px;
-        text-overflow: ellipsis;
-        cursor: pointer;
-    }
-    .udoc-ui-root .udoc-data-panel__select select:disabled {
-        cursor: default;
-    }
-    .udoc-ui-root .udoc-data-panel__chevron {
-        position: absolute;
-        top: 50%;
-        right: 6px;
-        display: flex;
-        color: var(--udoc-color-on-surface-variant);
-        transform: translateY(-50%);
-        pointer-events: none;
-    }
-    .udoc-ui-root .udoc-data-panel__chevron svg {
-        width: var(--udoc-caret);
-        height: var(--udoc-caret);
+    .udoc-ui-root .udoc-data-panel__value .udoc-select > .udoc-btn {
+        border-color: var(--udoc-color-outline-variant);
+        border-radius: 4px;
+        background-color: var(--udoc-color-surface-container-highest);
+        font: inherit;
     }
     /* A bool's switch, a size down from a dialog's. */
     .udoc-ui-root .udoc-data-panel__switch {
@@ -4664,12 +4750,6 @@ export const uiStyles = css`
     .udoc-ui-root .udoc-toolbar__menu-field {
         margin-left: calc(16px - var(--udoc-btn-gap));
         cursor: text;
-    }
-    .udoc-ui-root .udoc-toolbar__menu-field input {
-        appearance: textfield;
-    }
-    .udoc-ui-root .udoc-toolbar__menu-field input::-webkit-inner-spin-button {
-        display: none;
     }
     .udoc-ui-root .udoc-toolbar__menu-row--disabled > .udoc-toolbar__menu-field {
         opacity: var(--udoc-state-disabled-opacity);
@@ -5629,8 +5709,7 @@ export const uiStyles = css`
         accent-color: var(--udoc-color-primary);
     }
 
-    .udoc-ui-root .udoc-print-modal__input,
-    .udoc-ui-root .udoc-print-modal__select {
+    .udoc-ui-root .udoc-print-modal__input {
         height: 32px;
         padding: 0 8px;
         border: 1px solid var(--udoc-color-outline);
@@ -5646,7 +5725,7 @@ export const uiStyles = css`
     }
 
     .udoc-ui-root .udoc-print-modal__input--page {
-        width: 64px;
+        width: 72px;
         font-variant-numeric: tabular-nums;
     }
 
@@ -5655,13 +5734,7 @@ export const uiStyles = css`
         min-width: 0;
     }
 
-    .udoc-ui-root .udoc-print-modal__select {
-        width: 100%;
-        cursor: pointer;
-    }
-
-    .udoc-ui-root .udoc-print-modal__input:focus,
-    .udoc-ui-root .udoc-print-modal__select:focus {
+    .udoc-ui-root .udoc-print-modal__input:focus {
         outline: none;
         border-color: var(--udoc-color-primary);
     }

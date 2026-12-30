@@ -52,6 +52,7 @@ import {
     ANIMATION_STARTS,
     ANIMATION_TEXT_LEVELS,
     ANIMATION_TEXT_UNIT_TIME,
+    TEXT_UNIT_STEP,
     ANIMATION_TEXT_UNITS,
     becoming,
     buildTextAfter,
@@ -100,8 +101,9 @@ import { amountIn, FONT_STYLES, parameterChange, parametersOf } from "./animatio
 import type { ParameterChange, ParameterOption } from "./animation-parameters.js";
 import { ANIMATION_CLASS_ICONS, createAnimationPanel } from "./components/AnimationPanel.js";
 import { buildFontPanel } from "./components/FontList.js";
+import { runHistory } from "./components/history-keys.js";
 import { secondsRow } from "./components/menu-rows.js";
-import { secondsUnit } from "./components/SecondsField.js";
+import { SECONDS_STEP, secondsUnit } from "./components/SecondsField.js";
 import type { SecondsRow } from "./components/menu-rows.js";
 import type { EditHost } from "./edit-client.js";
 import { editedAnimations } from "./edited-animations.js";
@@ -512,6 +514,7 @@ function paragraphRows(animations: readonly Animation[], tools: () => EditTools)
                 value: () => (waits.every((wait) => wait === first) ? first / 1000 : null),
                 min: ANIMATION_DELAY_RANGE.min / 1000,
                 max: ANIMATION_DELAY_RANGE.max / 1000,
+                step: SECONDS_STEP,
                 unit: secondsUnit(tools().i18n.locale),
                 set: (typed) => textBuildAction(buildTextAfter(Math.round(typed * 1000))),
             },
@@ -602,6 +605,7 @@ function easingRows(animations: readonly Animation[], tools: () => EditTools): M
             },
             min: 0,
             max: Math.max(...animations.map(({ duration = 0 }) => duration)) / 1000,
+            step: SECONDS_STEP,
             unit: secondsUnit(tools().i18n.locale),
             set: (seconds) => editAction({ kind: "changeAnimations", change: easedOver(at, seconds * 1000) }),
         },
@@ -671,6 +675,7 @@ function textUnitRows(animations: readonly Animation[], tools: () => EditTools):
                 value: () => (!same ? null : "part" in first ? first.part * 100 : first.time / 1000),
                 min: 0,
                 max: measure === "part" ? 100 : ANIMATION_TEXT_UNIT_TIME / 1000,
+                step: measure === "part" ? 1 : TEXT_UNIT_STEP,
                 unit: measure === "part" ? "%" : secondsUnit(tools().i18n.locale),
                 set: (typed) =>
                     change(
@@ -788,6 +793,7 @@ function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
                         value: () => (typeof plays === "object" && "for" in plays ? plays.for / 1000 : null),
                         min: ANIMATION_REPEAT_TIME_RANGE.min / 1000,
                         max: ANIMATION_REPEAT_TIME_RANGE.max / 1000,
+                        step: SECONDS_STEP,
                         unit: secondsUnit(i18n.locale),
                         set: (seconds) =>
                             editAction({
@@ -828,9 +834,9 @@ function timingRows(state: EditState, i18n: I18n): MenuItem<MessageKey>[] {
     ];
 }
 
-/** The menu of a row of the panel: all there is to do to the animations picked. */
+/** The menu of a row of the panel: what there is to do to the animations picked. When
+ *  they play is set under the list, in fields that show it while any is picked. */
 function animationMenu(state: EditState, tools: EditTools): MenuItem<MessageKey>[] {
-    const { i18n } = tools;
     const list = state.slideAnimations?.list ?? [];
     const ids = picks(state).map(({ id }) => id);
     const move = (step: number, label: MessageKey, icon: string): MenuItem<MessageKey> => ({
@@ -847,8 +853,6 @@ function animationMenu(state: EditState, tools: EditTools): MenuItem<MessageKey>
             icon: ICON_PREVIEW_SLIDE,
             enabledWhen: whenPicked,
         },
-        ...START_ROWS.map((row, index) => ({ ...row, separatorBefore: index === 0 })),
-        ...timingRows(state, i18n).map((row, index) => ({ ...row, separatorBefore: index === 0 })),
         {
             submenu: options,
             label: "command.animationOptions",
@@ -1018,6 +1022,7 @@ export function animationPanel(tools: () => EditTools, animations: () => SlideAn
                 move: (step) => void moveAnimations(host, step),
                 patch: (patch) => void patchAnimations(host, patch),
                 setTrigger: (trigger) => void setAnimationTrigger(host, trigger),
+                history: (op) => runHistory(host, op),
                 play() {
                     const state = host.store.getState();
                     if (state.slidePreviewing) host.store.dispatch({ type: "STOP_SLIDE_PREVIEW" });
@@ -1025,12 +1030,12 @@ export function animationPanel(tools: () => EditTools, animations: () => SlideAn
                     else host.store.dispatch({ type: "PREVIEW_SLIDE" });
                 },
                 addable: (state) => whenAnimatable(commandContext(state)),
-                openAddMenu(opener) {
-                    const { left, bottom } = opener.getBoundingClientRect();
-                    host.openContextMenu(left, bottom, ADD_ANIMATION_MENU, opener);
+                openAddMenu: (opener) => host.openMenuFrom(opener, ADD_ANIMATION_MENU),
+                openMenu(at) {
+                    const rows = animationMenu(editState(host.store.getState()), tools());
+                    if (at instanceof HTMLElement) host.openMenuFrom(at, rows);
+                    else host.openContextMenu(at.x, at.y, rows);
                 },
-                openMenu: (x, y) =>
-                    host.openContextMenu(x, y, animationMenu(editState(host.store.getState()), tools())),
             });
         },
     };

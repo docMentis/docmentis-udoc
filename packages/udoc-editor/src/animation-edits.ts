@@ -390,6 +390,9 @@ export type AnimationTextUnitKind = (typeof ANIMATION_TEXT_UNITS)[number];
  *  milliseconds. */
 export const ANIMATION_TEXT_UNIT_TIME = 59_000;
 
+/** What that wait steps by, in seconds. */
+export const TEXT_UNIT_STEP = 0.05;
+
 /** What `unit` plays a text by. */
 export function textUnitKind(unit: AnimationTextUnit): AnimationTextUnitKind {
     return unit === "together" ? unit : "word" in unit ? "word" : "letter";

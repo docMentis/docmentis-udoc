@@ -1,7 +1,8 @@
 // What the Format panel is built of: its sections, each a heading that opens and
 // closes over its rows, with what it is chosen beside it, and the rows' fields.
 
-import { ICON_CHEVRON_DOWN, on } from "@docmentis/udoc-ui/internal";
+import { createSelect, createStepper, ICON_CHEVRON_DOWN, on } from "@docmentis/udoc-ui/internal";
+import type { SelectOption } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
 
 /** A row of a section: `label`, then its controls. */
@@ -27,13 +28,19 @@ export interface NumberField {
     show(value: number | null): void;
 }
 
-/** A field called `label` for a number of `unit`, `max` at most and `min` at least,
- *  giving one entered, or stepped to, to `onEnter`. */
-export function createNumberField(
-    label: string,
-    { unit, min = 0, max }: { unit: string; min?: number; max: number },
-    onEnter: (value: number) => void,
-): NumberField {
+/** What a number's field takes: its unit, the least, 0 where left out, and the most it
+ *  can be, and what it steps by, 1 where left out. */
+export interface NumberLimits {
+    unit: string;
+    min?: number;
+    max: number;
+    step?: number;
+}
+
+/** A field called `label` for a number in `limits`, giving one entered, and each one
+ *  stepped to as it is, to `onEnter`. */
+export function createNumberField(label: string, limits: NumberLimits, onEnter: (value: number) => void): NumberField {
+    const { unit, min = 0, max, step = 1 } = limits;
     const el = document.createElement("label");
     el.className = "udoc-toolbar__menu-field";
     const input = document.createElement("input");
@@ -42,7 +49,12 @@ export function createNumberField(
     const sign = document.createElement("span");
     sign.textContent = unit;
     sign.setAttribute("aria-hidden", "true");
-    el.append(input, sign);
+    const steps = { step, min, max };
+    el.append(
+        input,
+        sign,
+        createStepper(input, () => steps, enter),
+    );
 
     let held: number | null = null;
     let typing = false;
@@ -52,14 +64,16 @@ export function createNumberField(
         input.value = held === null ? "" : String(Math.round(held * 100) / 100);
     };
     on(input, "input", () => (typing = true));
-    on(input, "change", () => {
-        const typed = input.value.trim() === "" ? NaN : Number(input.value);
+    on(input, "change", enter);
+    function enter(): void {
+        // As it was, it stays the exact one held: a step held to its end, let go.
+        const typed = !typing || input.value.trim() === "" ? NaN : Number(input.value);
         const entered = Number.isFinite(typed) ? Math.min(max, Math.max(min, typed)) : held;
         const changed = entered !== null && entered !== held;
         held = entered;
         settle();
         if (changed) onEnter(entered);
-    });
+    }
     // Escape takes back what is being typed, and is the panel's to close it after. An
     // undo then is the browser's, of the typing.
     on(input, "keydown", (e) => {
@@ -96,33 +110,18 @@ export function createCheck(label: string, onChange: (checked: boolean) => void)
     };
 }
 
-/** One of the choices of a {@link createChoice}. */
-export interface Choice {
-    value: string;
-    label: string;
-}
-
-/** A select of choices called `label`, giving the one picked to `onPick`. */
-export function createChoice(i18n: I18n, label: string, onPick: (value: string) => void) {
-    const el = document.createElement("select");
-    el.className = "udoc-format__choice";
-    el.setAttribute("aria-label", label);
-    on(el, "change", () => onPick(el.value));
-    let shown = "";
+/** A select called `label`, giving the one picked to `onPick`. It says Mixed where what
+ *  is formatted has several. */
+export function createChoice<T extends string>(i18n: I18n, label: string, onPick: (value: T) => void) {
+    const select = createSelect<T>(label, [], onPick, i18n.t("format.mixed"));
     return {
-        el,
+        el: select.el,
         /** Offer `choices`, with `value` picked, or null for several. */
-        show(choices: readonly Choice[], value: string | null): void {
-            const offered = JSON.stringify(choices);
-            if (offered !== shown) {
-                shown = offered;
-                // Several is shown, never picked.
-                const mixed = new Option(i18n.t("format.mixed"), "");
-                mixed.hidden = true;
-                el.replaceChildren(mixed, ...choices.map((choice) => new Option(choice.label, choice.value)));
-            }
-            el.value = value ?? "";
+        show(choices: readonly SelectOption<T>[], value: T | null): void {
+            select.offer(choices);
+            select.value = value ?? undefined;
         },
+        destroy: select.destroy,
     };
 }
 

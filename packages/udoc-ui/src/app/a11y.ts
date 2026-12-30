@@ -14,7 +14,7 @@ export function trapFocus(container: HTMLElement): () => void {
         if (e.key !== "Tab") return;
 
         const focusable = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-            (el) => el.offsetParent !== null,
+            (el) => el.offsetParent !== null && el.tabIndex >= 0,
         );
 
         if (focusable.length === 0) return;

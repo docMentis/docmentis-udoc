@@ -21,6 +21,9 @@ import { createNumberField, createSection, formatRow, showWhile } from "./format
 /** The heaviest line `DrawingML` takes, in points. */
 const MAX_WEIGHT = 1584;
 
+/** What a weight steps by, in points, as in PowerPoint's field. */
+const WEIGHT_STEP = 0.25;
+
 /** The dashes, from the Dashes menu's own to the shorter and longer ones beyond it. */
 const DASHES: readonly { dash: PaintPresetDash; label: MessageKey }[] = [
     { dash: "solid", label: "paint.solid" },
@@ -118,9 +121,8 @@ export function createLineRows(i18n: I18n, onChange: (changed: Partial<PaintLine
     }
 
     const weightLabel = i18n.t("paint.weight");
-    const weight = createNumberField(weightLabel, { unit: i18n.t("pageSettings.points"), max: MAX_WEIGHT }, (width) =>
-        onChange({ width }),
-    );
+    const weights = { unit: i18n.t("pageSettings.points"), max: MAX_WEIGHT, step: WEIGHT_STEP };
+    const weight = createNumberField(weightLabel, weights, (width) => onChange({ width }));
 
     const dashesLabel = i18n.t("paint.dashes");
     const dashPicture = (dash: LineLook["dash"]) => linePicture({ width: 1.5, dash }, 64, 16);

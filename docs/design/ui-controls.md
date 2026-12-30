@@ -1,0 +1,47 @@
+# UI Controls
+
+The chrome has one of each control, in `udoc-ui/src/app/components/`, for its panels, its
+dialogs and its menus, the editor's too. A browser's own look and open as the system has
+them, so the chrome uses none: no `<select>`, and no spin buttons of an
+`<input type="number">`. A PDF's form field is the exception, being the document's own.
+
+## Where a menu opens
+
+`placement.ts` has the one rule for a menu that floats over the page (`menuPlace`):
+
+- Under its button, 4px off, their left edges in line, or their right edges where it
+  would run past the app's right.
+- Over the button where it doesn't fit under it and there is more room above.
+- Never on the button. One taller than its room scrolls.
+- With the button as its panel scrolls, closing once that is out of sight. A trackpad
+  scrolls a little under many a press, so any scroll closing it would shut it at once.
+
+A dropdown floats with `floats: true` (`createDropdownButton`), as one in a panel or a
+dialog has to: their edges would cut it off. The shared context menu opens at a point for a
+right-click (`openContextMenu`) and hangs from a button for a press of one
+(`openMenuFrom`), which a second press closes.
+
+## The select
+
+`createSelect` (`Select.ts`) is a field over a list, with a browser's keys: the arrows,
+Home, End, Page Up and Down, letters, Enter and Escape. The field keeps the focus, and a
+screen reader hears a combo box and its options. Set to `undefined`, it shows its blank,
+as where several shapes differ.
+
+## The stepper
+
+`createStepper` (`Stepper.ts`) puts up and down buttons in a number's field, and gives its
+arrow keys the same steps.
+
+- **A step goes to the next whole step**, as in Office: 1.2 seconds goes up to 1.25 and
+  down to 1. Each field says its step: a quarter of a second or a point, a tenth of an
+  inch, else 1.
+- **A button held goes on stepping.** Each step is an `input` event and letting go is the
+  one `change`, so a field that applies on `change` makes one edit of a press. The Format
+  panel applies each step, in one undo step.
+- **Cmd+Z after a step** undoes it in the document, as nothing is being typed.
+
+## Text in a control
+
+A label is written as text (`setLabel`), never as markup: many come from the document, a
+shape's text or a sheet's name, and a document isn't to be trusted.

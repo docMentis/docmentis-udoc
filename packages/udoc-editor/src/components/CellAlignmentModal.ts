@@ -14,6 +14,7 @@ import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import { degreesOf, INDENTED, MAX_INDENT, rotationOf, STACKED_TEXT } from "../cell-alignment-edits.js";
 import type { CellAlignmentValues } from "../cell-alignment-edits.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
+import { dialogSelect, fieldRow, numberField, numberInput, selectField } from "./dialog-fields.js";
 
 const HORIZONTALS: readonly (readonly [GridHorizontalAlignment, MessageKey])[] = [
     ["general", "cellAlignment.general"],
@@ -46,42 +47,6 @@ function parseWhole(text: string, min: number, max: number): number {
     if (!/^[-+]?\d+$/.test(trimmed)) return Number.NaN;
     const n = Number(trimmed);
     return n >= min && n <= max ? n : Number.NaN;
-}
-
-/** `control` under the label `labelText`, which names it. */
-function labeledField(labelText: string, control: HTMLElement): HTMLLabelElement {
-    const field = document.createElement("label");
-    field.className = "udoc-page-modal__field";
-    const label = document.createElement("span");
-    label.className = "udoc-page-modal__field-label";
-    label.textContent = labelText;
-    field.append(label, control);
-    return field;
-}
-
-/** A select offering `options`, each value by its label. */
-function select<T extends string | number>(
-    i18n: I18n,
-    options: readonly (readonly [T, MessageKey])[],
-): HTMLSelectElement {
-    const el = document.createElement("select");
-    el.className = "udoc-page-modal__select";
-    for (const [value, label] of options) {
-        const option = document.createElement("option");
-        option.value = String(value);
-        option.textContent = i18n.t(label);
-        el.append(option);
-    }
-    return el;
-}
-
-/** A whole-number field. */
-function wholeInput(): HTMLInputElement {
-    const input = document.createElement("input");
-    input.type = "text";
-    input.inputMode = "numeric";
-    input.className = "udoc-page-modal__input";
-    return input;
 }
 
 /** A checkbox after its label. */
@@ -147,33 +112,31 @@ export function createCellAlignmentModal(i18n: I18n) {
     // --- body ---
     const body = document.createElement("div");
     body.className = "udoc-page-modal__body";
-    const horizontal = select(i18n, HORIZONTALS);
-    const indent = wholeInput();
-    const indentField = labeledField(i18n.t("cellAlignment.indent"), indent);
+    const horizontal = dialogSelect(i18n, "cellAlignment.horizontal", HORIZONTALS, () => settle());
+    const indent = numberInput("numeric");
+    const indentSteps = { step: 1, min: 0, max: MAX_INDENT };
+    const indentField = numberField(i18n.t("cellAlignment.indent"), indent, () => indentSteps);
     indentField.classList.add("udoc-page-modal__unit");
-    const vertical = select(i18n, VERTICALS);
+    const vertical = dialogSelect(i18n, "cellAlignment.vertical", VERTICALS);
     const justifyLastLine = checkbox(i18n.t("cellAlignment.justifyDistributed"));
     const wrapText = checkbox(i18n.t("cellAlignment.wrapText"));
     const shrinkToFit = checkbox(i18n.t("cellAlignment.shrinkToFit"));
-    const direction = select(i18n, DIRECTIONS);
-    const degrees = wholeInput();
-    const degreesField = labeledField(i18n.t("cellAlignment.degrees"), degrees);
+    const direction = dialogSelect(i18n, "cellAlignment.textDirection", DIRECTIONS);
+    const degrees = numberInput("numeric");
+    const degreesSteps = { step: 1, min: -90, max: 90 };
+    const degreesField = numberField(i18n.t("cellAlignment.degrees"), degrees, () => degreesSteps);
     degreesField.classList.add("udoc-page-modal__unit");
     const stacked = checkbox(i18n.t("cellAlignment.verticalText"));
 
-    const verticalRow = labeledField(i18n.t("cellAlignment.vertical"), vertical);
-    verticalRow.classList.add("udoc-page-modal__row");
-    const directionRow = labeledField(i18n.t("cellAlignment.textDirection"), direction);
-    directionRow.classList.add("udoc-page-modal__row");
     body.append(
         groupHeading(i18n.t("cellAlignment.textAlignment")),
-        dims(labeledField(i18n.t("cellAlignment.horizontal"), horizontal), indentField),
-        verticalRow,
+        dims(selectField(horizontal), indentField),
+        fieldRow(selectField(vertical)),
         justifyLastLine.el,
         groupHeading(i18n.t("cellAlignment.textControl")),
         wrapText.el,
         shrinkToFit.el,
-        directionRow,
+        fieldRow(selectField(direction)),
         groupHeading(i18n.t("cell.orientation")),
         dims(degreesField),
         stacked.el,
@@ -200,7 +163,7 @@ export function createCellAlignmentModal(i18n: I18n) {
      *  does: the indent but for the "(Indent)" alignments, Justify distributed
      *  but for Distributed, and the degrees for stacked text. */
     function settle(): void {
-        const across = horizontal.value as GridHorizontalAlignment;
+        const across = horizontal.value!;
         indent.disabled = !INDENTED.has(across);
         if (indent.disabled) indent.value = "0";
         justifyLastLine.input.disabled = across !== "distributed";
@@ -209,7 +172,6 @@ export function createCellAlignmentModal(i18n: I18n) {
         if (degrees.disabled) degrees.value = "0";
         for (const input of [indent, degrees]) input.removeAttribute("aria-invalid");
     }
-    on(horizontal, "change", settle);
     on(stacked.input, "change", settle);
 
     /** The form's values, or `null` while a field holds what isn't a whole
@@ -232,13 +194,13 @@ export function createCellAlignmentModal(i18n: I18n) {
         }
         if (!valid) return null;
         return {
-            horizontal: horizontal.value as GridHorizontalAlignment,
+            horizontal: horizontal.value!,
             indent: indentValue,
-            vertical: vertical.value as GridVerticalAlignment,
+            vertical: vertical.value!,
             justifyLastLine: justifyLastLine.input.checked,
             wrapText: wrapText.input.checked,
             shrinkToFit: shrinkToFit.input.checked,
-            readingOrder: Number(direction.value),
+            readingOrder: direction.value!,
             textRotation: stacked.input.checked ? STACKED_TEXT : rotationOf(degreesValue),
         };
     }
@@ -271,13 +233,13 @@ export function createCellAlignmentModal(i18n: I18n) {
         justifyLastLine.input.checked = seed.justifyLastLine;
         wrapText.input.checked = seed.wrapText;
         shrinkToFit.input.checked = seed.shrinkToFit;
-        direction.value = String(seed.readingOrder);
+        direction.value = seed.readingOrder;
         stacked.input.checked = seed.textRotation === STACKED_TEXT;
         degrees.value = String(degreesOf(seed.textRotation));
         settle();
         isOpen = true;
         el.style.display = "";
-        horizontal.focus();
+        horizontal.trigger.focus();
     }
 
     function close(): void {

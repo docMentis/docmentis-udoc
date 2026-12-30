@@ -12,6 +12,7 @@ import { createMenuController } from "../../framework/index.js";
 import type { MenuController, MenuControllerOptions } from "../../framework/index.js";
 import { ICON_CHEVRON_DOWN } from "../icons.js";
 import type { I18n } from "../i18n/index.js";
+import { hangFrom, isSeen } from "./placement.js";
 
 /**
  * A key that runs a command: `key` with the platform's command modifier (⌘ on
@@ -133,26 +134,17 @@ export function alignMenuToBounds(trigger: HTMLElement, panel: HTMLElement): voi
     if (overflowsRight) panel.classList.add("udoc-menu--end");
 }
 
-/**
- * Place `menu`, open under `trigger`, over the page rather than in the panel both
- * are in, whose edge would cut it off: below the trigger, or as far up as keeps it
- * in the app, and no further right than the panel.
- */
+/** Place `menu`, open from `trigger`, over the page rather than in the panel both are
+ *  in, whose edge would cut it off. */
 function floatMenu(trigger: HTMLElement, menu: HTMLElement): void {
-    const MARGIN = 8;
-    const root = trigger.closest(".udoc-ui-root");
-    if (!root) return;
-    const app = root.getBoundingClientRect();
-    const panel = (trigger.closest(".udoc-right-panel") ?? root).getBoundingClientRect();
     // From the viewport's corner, or that of an element that holds what is fixed in
     // it, as a transformed one does.
     Object.assign(menu.style, { position: "fixed", left: "0px", top: "0px", right: "auto" });
-    const { left, top, width, height } = menu.getBoundingClientRect();
-    const at = trigger.getBoundingClientRect();
-    const x = Math.max(app.left + MARGIN, Math.min(at.left, panel.right - MARGIN - width));
-    const y = Math.max(app.top + MARGIN, Math.min(at.bottom + MARGIN / 2, app.bottom - MARGIN - height));
-    menu.style.left = `${x - left}px`;
-    menu.style.top = `${y - top}px`;
+    const corner = menu.getBoundingClientRect();
+    const place = hangFrom(trigger, menu);
+    if (!place) return;
+    menu.style.left = `${place.left - corner.left}px`;
+    menu.style.top = `${place.top - corner.top}px`;
 }
 
 /** Build a standard menu item: `[icon] label`, the label alone for no icon,
@@ -220,8 +212,15 @@ export function createDropdownButton(
     const userOnOpen = options.onOpen;
     // A floating one is placed again as what it holds takes more room.
     let sizes: ResizeObserver | null = null;
+    // It goes with its trigger as what they are in scrolls, until that is out of sight. A
+    // trackpad scrolls a little under many a press, which is no reason to close it.
     const onScroll = (e: Event): void => {
-        if ((e.target as Node).contains(trigger)) controller.close();
+        const scroller = e.target as Node;
+        if (!scroller.contains(trigger)) return;
+        const seen =
+            !(scroller instanceof Element) || isSeen(trigger.getBoundingClientRect(), scroller.getBoundingClientRect());
+        if (seen) floatMenu(trigger, menu);
+        else controller.close();
     };
     const settle = (): void => {
         sizes?.disconnect();

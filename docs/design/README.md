@@ -66,6 +66,9 @@ the packages here call through — is documented with the engine, not here.
   reader: a lane of requests ahead of prioritized background tasks, each handing
   out a slice at a time once no frame is pending and the reader's inputs have
   paused.
+- [UI Controls](ui-controls.md) — the select, the stepper in a number's field, and
+  where a menu opens from its button, one of each for the panels, the dialogs and
+  the menus.
 - [UI Color System](ui-color-system.md) — the chrome's neutral color roles
   (`--udoc-color-*`, M3 names, hand-set light/dark values, lighter is raised)
   and the component tokens over them (region fills, marks on the document),

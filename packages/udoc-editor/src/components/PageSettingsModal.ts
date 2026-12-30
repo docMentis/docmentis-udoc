@@ -11,6 +11,8 @@
 
 import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n, MessageKey } from "../i18n/index.js";
+import { dialogSelect, numberField, numberInput, selectField } from "./dialog-fields.js";
+import type { Choices } from "./dialog-fields.js";
 
 /** The unit the width/height fields are shown and entered in. */
 export type Unit = "in" | "mm" | "pt";
@@ -25,12 +27,22 @@ export const PT_PER_UNIT: Record<Unit, number> = {
 /** Decimal places shown per unit (points are whole). */
 export const UNIT_DECIMALS: Record<Unit, number> = { in: 2, mm: 1, pt: 0 };
 
+/** What a measure steps by, in each unit. */
+export const UNIT_STEPS: Record<Unit, number> = { in: 0.1, mm: 1, pt: 1 };
+
 /** What the unit dropdown calls each unit. */
 export const UNIT_LABELS: Record<Unit, MessageKey> = {
     in: "pageSettings.inches",
     mm: "pageSettings.millimeters",
     pt: "pageSettings.points",
 };
+
+/** The units, as the dropdown lists them. */
+export const UNITS: Choices<Unit> = [
+    ["in", UNIT_LABELS.in],
+    ["mm", UNIT_LABELS.mm],
+    ["pt", UNIT_LABELS.pt],
+];
 
 /** A named page size, in points, portrait (height ≥ width). */
 export interface Preset {
@@ -48,6 +60,12 @@ export const PRESETS: Preset[] = [
     { name: "A3", label: "pageSize.a3", width: 841.89, height: 1190.55 },
     { name: "A4", label: "pageSize.a4", width: 595.28, height: 841.89 },
     { name: "A5", label: "pageSize.a5", width: 419.53, height: 595.28 },
+];
+
+/** The preset dropdown's choices: the sizes by name, then Custom. */
+export const PRESET_CHOICES: Choices<string> = [
+    ...PRESETS.map((preset) => [preset.name, preset.label] as const),
+    ["Custom", "pageSize.custom"],
 ];
 
 /** Two sizes count as the same preset within half a point either way. */
@@ -93,23 +111,6 @@ function fieldLabel(text: string): HTMLSpanElement {
     return label;
 }
 
-/** `control` under the label `labelText`, which names it. */
-function labeledField(labelText: string, control: HTMLElement): HTMLLabelElement {
-    const field = document.createElement("label");
-    field.className = "udoc-page-modal__field";
-    field.append(fieldLabel(labelText), control);
-    return field;
-}
-
-function lengthInput(ariaLabel: string): HTMLInputElement {
-    const input = document.createElement("input");
-    input.type = "text";
-    input.inputMode = "decimal";
-    input.className = "udoc-page-modal__input";
-    input.setAttribute("aria-label", ariaLabel);
-    return input;
-}
-
 /**
  * Build the page-settings modal. The returned handle is mounted once by the
  * shell; `open` re-seeds it for whichever page's rail was clicked.
@@ -144,40 +145,37 @@ export function createPageSettingsModal(i18n: I18n) {
     body.className = "udoc-page-modal__body";
 
     // --- size section ---
-    const presetSelect = document.createElement("select");
-    presetSelect.className = "udoc-page-modal__select udoc-page-modal__preset";
-    presetSelect.setAttribute("aria-label", i18n.t("pageSettings.preset"));
-    for (const p of PRESETS) {
-        const opt = document.createElement("option");
-        opt.value = p.name;
-        opt.textContent = i18n.t(p.label);
-        presetSelect.appendChild(opt);
-    }
-    const customOpt = document.createElement("option");
-    customOpt.value = "Custom";
-    customOpt.textContent = i18n.t("pageSize.custom");
-    presetSelect.appendChild(customOpt);
+    const presetSelect = dialogSelect(i18n, "pageSettings.pageSize", PRESET_CHOICES, (name) => {
+        const preset = PRESETS.find((p) => p.name === name);
+        if (preset) {
+            // Keep the page's current orientation when swapping in a preset.
+            const landscape = isLandscape();
+            widthPt = landscape ? preset.height : preset.width;
+            heightPt = landscape ? preset.width : preset.height;
+        }
+        render();
+    });
 
     const dims = document.createElement("div");
     dims.className = "udoc-page-modal__dims";
-    const widthInput = lengthInput(i18n.t("pageSettings.pageWidth"));
-    const heightInput = lengthInput(i18n.t("pageSettings.pageHeight"));
+    const widthInput = numberInput("decimal");
+    const heightInput = numberInput("decimal");
+    const steps = () => ({ step: UNIT_STEPS[unit], min: UNIT_STEPS[unit] });
 
-    const unitSelect = document.createElement("select");
-    unitSelect.className = "udoc-page-modal__select";
-    for (const u of ["in", "mm", "pt"] as Unit[]) {
-        const opt = document.createElement("option");
-        opt.value = u;
-        opt.textContent = i18n.t(UNIT_LABELS[u]);
-        unitSelect.appendChild(opt);
-    }
-    const unitField = labeledField(i18n.t("pageSettings.units"), unitSelect);
+    const unitSelect = dialogSelect(i18n, "pageSettings.units", UNITS, (picked) => {
+        unit = picked;
+        render();
+    });
+    const unitField = selectField(unitSelect);
     unitField.classList.add("udoc-page-modal__unit");
     dims.append(
-        labeledField(i18n.t("pageSettings.width"), widthInput),
-        labeledField(i18n.t("pageSettings.height"), heightInput),
+        numberField(i18n.t("pageSettings.width"), widthInput, steps),
+        numberField(i18n.t("pageSettings.height"), heightInput, steps),
         unitField,
     );
+    // Which of the page's sizes they are, said in full.
+    widthInput.setAttribute("aria-label", i18n.t("pageSettings.pageWidth"));
+    heightInput.setAttribute("aria-label", i18n.t("pageSettings.pageHeight"));
 
     // --- layout section ---
     const portraitBtn = document.createElement("button");
@@ -207,7 +205,7 @@ export function createPageSettingsModal(i18n: I18n) {
     applyBtn.textContent = i18n.t("pageSettings.applySize");
     footer.appendChild(applyBtn);
 
-    body.append(labeledField(i18n.t("pageSettings.pageSize"), presetSelect), dims, layout);
+    body.append(selectField(presetSelect), dims, layout);
     dialog.append(header, body, footer);
     el.append(backdrop, dialog);
 
@@ -248,22 +246,6 @@ export function createPageSettingsModal(i18n: I18n) {
 
     on(widthInput, "change", () => commitInput(widthInput, (pt) => (widthPt = pt)));
     on(heightInput, "change", () => commitInput(heightInput, (pt) => (heightPt = pt)));
-
-    on(presetSelect, "change", () => {
-        const preset = PRESETS.find((p) => p.name === presetSelect.value);
-        if (preset) {
-            // Keep the page's current orientation when swapping in a preset.
-            const landscape = isLandscape();
-            widthPt = landscape ? preset.height : preset.width;
-            heightPt = landscape ? preset.width : preset.height;
-        }
-        render();
-    });
-
-    on(unitSelect, "change", () => {
-        unit = unitSelect.value as Unit;
-        render();
-    });
 
     /** Force orientation by swapping the dimensions if needed. */
     function setOrientation(landscape: boolean): void {

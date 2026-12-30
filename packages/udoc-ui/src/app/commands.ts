@@ -390,6 +390,8 @@ export interface MenuField {
     /** The least and the most it can be: one typed past them is brought in. */
     min: number;
     max: number;
+    /** What its up and down buttons, and the arrow keys, step it by: 1 where absent. */
+    step?: number;
     /** The sign written after it, as `%`. Absent for a number of times. */
     unit?: string;
     /** The intent of setting it to `value`. */

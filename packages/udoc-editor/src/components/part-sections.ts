@@ -14,7 +14,7 @@ import type { I18n } from "../i18n/index.js";
 import { colorOpacity } from "../opacity.js";
 import type { Shown } from "../worker/protocol.js";
 import { createChoice, createNumberField, createSection, formatRow, showWhile } from "./format-rows.js";
-import type { Section } from "./format-rows.js";
+import type { NumberLimits, Section } from "./format-rows.js";
 import { atOpacity, BLACK, createColorDropdown, recolored } from "./paint-fields.js";
 import type { Paint } from "./paint-fields.js";
 
@@ -67,7 +67,7 @@ export function createParts<T, Of extends string>(
 
     function numberRow(
         label: string,
-        limits: { unit: string; min?: number; max: number },
+        limits: NumberLimits,
         read: (own: T) => number,
         write: (own: T, value: number) => T,
     ): Row {
@@ -83,6 +83,7 @@ export function createParts<T, Of extends string>(
         onPick: (value: string) => void,
     ): Row {
         const select = createChoice(i18n, label, onPick);
+        dropdowns.push(select);
         return {
             el: select.el,
             draw() {

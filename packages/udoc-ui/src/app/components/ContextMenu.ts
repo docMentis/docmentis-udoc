@@ -28,6 +28,7 @@ import type { MenuAction, MenuItem } from "../commands.js";
 import type { I18n } from "../i18n/index.js";
 import type { UIState } from "../state.js";
 import { buildMenuInto } from "./menuItems.js";
+import { hangFrom } from "./placement.js";
 
 export interface ContextMenuCallbacks {
     /** Run an activated row's intent (a copy, an extension's cut / delete) on
@@ -70,7 +71,7 @@ export function createContextMenu(i18n: I18n) {
     let items: readonly MenuItem<string>[] = [];
     // The button that opened it, while it is open: `open` and `onClose` keep its
     // `aria-expanded`.
-    let hungFrom: HTMLElement | null = null;
+    let opener: HTMLElement | null = null;
 
     // No trigger: a context menu is opened by a `contextmenu` event at a point,
     // not by clicking a button, so there is nothing to toggle or to carry
@@ -80,8 +81,8 @@ export function createContextMenu(i18n: I18n) {
         isInside: (t) => el.contains(t),
         onOpen: () => build(),
         onClose() {
-            hungFrom?.setAttribute("aria-expanded", "false");
-            hungFrom = null;
+            opener?.setAttribute("aria-expanded", "false");
+            opener = null;
         },
     });
 
@@ -111,6 +112,7 @@ export function createContextMenu(i18n: I18n) {
     function place(clientX: number, clientY: number): void {
         const root = el.parentElement;
         if (!root) return;
+        Object.assign(el.style, { maxHeight: "", overflowY: "", boxSizing: "" });
         const bounds = root.getBoundingClientRect();
         const { width, height } = el.getBoundingClientRect();
         let x = clientX - bounds.left;
@@ -125,17 +127,30 @@ export function createContextMenu(i18n: I18n) {
      * Open the menu of `rows` at viewport `(clientX, clientY)`. Re-opens
      * (rebuilds and re-places) when already open, so a second right-click
      * elsewhere moves it rather than leaving it parked at the first point.
-     * Opened by a button, `opener`, it is closed by that button's next press.
      */
-    function open(clientX: number, clientY: number, rows: readonly MenuItem<string>[], opener?: HTMLElement): void {
-        const pressedAgain = opener !== undefined && opener === hungFrom;
+    function open(clientX: number, clientY: number, rows: readonly MenuItem<string>[]): void {
         controller.close();
-        if (pressedAgain) return;
         items = rows;
         controller.open();
-        hungFrom = opener ?? null;
-        hungFrom?.setAttribute("aria-expanded", "true");
         place(clientX, clientY);
+    }
+
+    /** Open the menu of `rows` from `button`, where a dropdown's hangs from its own.
+     *  The button's next press closes it. */
+    function openFrom(button: HTMLElement, rows: readonly MenuItem<string>[]): void {
+        const pressedAgain = button === opener;
+        controller.close();
+        const root = el.parentElement;
+        if (pressedAgain || !root) return;
+        items = rows;
+        controller.open();
+        opener = button;
+        opener.setAttribute("aria-expanded", "true");
+        const at = hangFrom(button, el);
+        if (!at) return;
+        const bounds = root.getBoundingClientRect();
+        el.style.left = `${at.left - bounds.left}px`;
+        el.style.top = `${at.top - bounds.top}px`;
     }
 
     function mount(container: HTMLElement, s: Store<UIState, Action>): void {
@@ -162,5 +177,5 @@ export function createContextMenu(i18n: I18n) {
         el.remove();
     }
 
-    return { el, mount, open, close: () => controller.close(), setCallbacks, destroy };
+    return { el, mount, open, openFrom, close: () => controller.close(), setCallbacks, destroy };
 }

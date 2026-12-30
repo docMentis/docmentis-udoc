@@ -29,8 +29,9 @@ says when, in what order, and beside what.
 - **Timing, under the list, sets when those picked play**, a field for each setting
   (`components/AnimationTiming.ts`), and goes while none is picked. The list scrolls above
   it.
-- **A row's menu**, the shell's own context menu as Add Animation's is, holds all there
-  is to do to it: Play, its timing, Effect Options, the moves and Remove.
+- **A row's menu**, the shell's own context menu as Add Animation's is, holds what there
+  is to do to it: Play, Effect Options, the moves and Remove. It has no timing: opening it
+  picks its row, so the fields under the list already show that, to set there.
 - **A paragraph has a row of its own**, saying its text.
 - **The list keeps the keyboard**, as a list box: the arrows pick, with Alt they move,
   and Delete removes the animations marked, never a shape.

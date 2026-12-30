@@ -259,10 +259,11 @@ export function createFillSection(
         const types = TYPES.filter(({ value }) => !options.stretched || value === "linear" || value === "rect").map(
             ({ value, label }) => ({ value, label: i18n.t(label) }),
         );
-        const type = createChoice(i18n, typeLabel, (picked) => {
+        const type = createChoice<GradientType>(i18n, typeLabel, (picked) => {
             const fillTo = picked === "shape" ? CENTER : state.fillTo;
-            change({ type: picked as GradientType, fillTo, layout: untiled() });
+            change({ type: picked, fillTo, layout: untiled() });
         });
+        dropdowns.push(type);
 
         /** Laid over its target alone: the tile it was read with was for the way it ran. */
         const untiled = () => ({ ...state.layout, tileRect: null, flip: "none" as const });
@@ -580,11 +581,12 @@ export function createFillSection(
         picture: pictureRows(),
     };
 
-    const choice = createChoice(i18n, config.label, (picked) => {
-        change({ kind: picked as FillKind });
+    const choice = createChoice<FillKind>(i18n, config.label, (picked) => {
+        change({ kind: picked });
         section.expand(true);
         config.onToggle(true);
     });
+    dropdowns.push(choice);
     const section = createSection(config.label, {
         beside: choice.el,
         rows: [...Object.values(rows).map(({ el }) => el), ...(config.more ?? [])],

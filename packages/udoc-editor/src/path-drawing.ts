@@ -278,7 +278,7 @@ export function createPathDrawing(
         // A key in a field, a menu or a dialog is its own; the canvas's hidden text
         // input is no field.
         const elsewhere =
-            target?.matches("input, select, textarea") && !target.classList.contains("udoc-ui__text-input");
+            target?.matches('input, textarea, [role="combobox"]') && !target.classList.contains("udoc-ui__text-input");
         if (elsewhere || target?.closest('[role="menu"], [role="dialog"]')) return;
         const types = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
         if (!types && !["Enter", "Escape", "Backspace", "Delete"].includes(e.key)) return;

@@ -61,6 +61,7 @@ import { VIEW_MODE } from "../state.js";
 import type { UIState } from "../state.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import { createButton } from "./controls.js";
+import { createSelect } from "./Select.js";
 
 export interface DataPanelCallbacks {
     /** Select the next of `entries`, a row's, `key` naming the row. */
@@ -529,26 +530,12 @@ export function createDataPanel(i18n: I18n, callbacks: DataPanelCallbacks) {
         const data = formData(slice);
         const held = textAt(data, path);
         const other = held !== undefined && !values.includes(held);
-        const wrap = div("udoc-data-panel__select");
-        const select = document.createElement("select");
-        select.dataset.focus = `choice:${pathKey(path)}`;
-        select.setAttribute("aria-label", name);
+        const offered = [...values, i18n.t("data.other")].map((label, value) => ({ value, label }));
+        const select = createSelect(name, offered, (index) => give(slice, withSample(data, path, values[index] ?? "")));
+        select.trigger.dataset.focus = `choice:${pathKey(path)}`;
         select.disabled = !slice.editable;
-        for (const text of [...values, i18n.t("data.other")]) {
-            const option = document.createElement("option");
-            option.textContent = text;
-            select.append(option);
-        }
-        select.selectedIndex = other ? values.length : Math.max(0, values.indexOf(held ?? ""));
-        select.addEventListener("change", () => {
-            const picked = values[select.selectedIndex];
-            give(slice, withSample(data, path, picked ?? ""));
-        });
-        const chevron = document.createElement("span");
-        chevron.className = "udoc-data-panel__chevron";
-        chevron.innerHTML = ICON_CHEVRON_DOWN;
-        wrap.append(select, chevron);
-        return other ? [wrap, textInput(name, path, slice, i18n.t("data.other"))] : [wrap];
+        select.value = other ? values.length : Math.max(0, values.indexOf(held ?? ""));
+        return other ? [select.el, textInput(name, path, slice, i18n.t("data.other"))] : [select.el];
     }
 
     /** How many items the array at `path` holds, after its name. */

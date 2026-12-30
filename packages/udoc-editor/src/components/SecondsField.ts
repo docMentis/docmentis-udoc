@@ -1,6 +1,11 @@
 // A field holding a number of seconds with their unit in it, as the Animation
 // tab and its menus set a time.
+import { createStepper } from "@docmentis/udoc-ui/internal";
+import { historyOf } from "./history-keys.js";
 import { millisecondsIn, secondsText } from "../transition-edits.js";
+
+/** What a time steps by, in seconds, as in PowerPoint's fields. */
+export const SECONDS_STEP = 0.25;
 
 /** A field of seconds, its times in milliseconds. */
 export interface SecondsField {
@@ -40,11 +45,23 @@ export function createSecondsField(
     const unit = document.createElement("span");
     unit.textContent = secondsUnit(locale);
     unit.setAttribute("aria-hidden", "true");
-    el.append(input, unit);
+    const steps = { step: SECONDS_STEP, min: range.min / 1000, max: range.max / 1000 };
+    el.append(
+        input,
+        unit,
+        createStepper(input, () => steps),
+    );
     let held: number | null = null;
+    let typing = false;
     const revert = (): void => {
+        typing = false;
         input.value = held === null ? "" : secondsText(held);
     };
+    input.addEventListener("input", () => (typing = true));
+    // An undo while typing is the browser's, of that.
+    input.addEventListener("keydown", (e) => {
+        if (typing && historyOf(e)) e.stopPropagation();
+    });
     // A menu it is in closing on Escape.
     input.addEventListener("cancel", revert);
     return {
@@ -52,9 +69,10 @@ export function createSecondsField(
         input,
         show(milliseconds) {
             held = milliseconds;
-            if (document.activeElement !== input) revert();
+            if (!typing) revert();
         },
         read() {
+            typing = false;
             const milliseconds = millisecondsIn(input.value, range) ?? held;
             input.value = milliseconds === null ? "" : secondsText(milliseconds);
             return milliseconds;

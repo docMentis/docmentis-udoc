@@ -170,8 +170,8 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
 
     /** Whether this field may (re)take the keyboard: it holds it already, or
      *  nothing else editable does — never steal from a real text control, from
-     *  a list a form field's items are picked from, from a list whose arrow
-     *  keys pick its items, as the thumbnails' do, from a button or a slider of
+     *  a list a form field's items are picked from, from a select, from a list
+     *  whose arrow keys pick its items, as the thumbnails' do, from a button or a slider of
      *  a form, which goes on with the keys, or from another frame: one in this
      *  page, or in a page that embeds this one, the page around it. A press on
      *  the document brings the keyboard into this frame, and that page may hand
@@ -191,6 +191,7 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
             active.tagName === "IFRAME" ||
             active.isContentEditable ||
             active.getAttribute("role") === "listbox" ||
+            active.getAttribute("role") === "combobox" ||
             active.closest('[role="form"]') !== null;
         return !editable;
     }

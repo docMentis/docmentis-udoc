@@ -13,6 +13,7 @@
 import { hexToHsv, hsvToHex, parseHex, type Hsv } from "../color.js";
 import { ICON_EYEDROPPER } from "../icons.js";
 import type { I18n } from "../i18n/index.js";
+import { createStepper } from "./Stepper.js";
 
 export interface ColorPickerConfig {
     i18n: I18n;
@@ -165,7 +166,11 @@ export function buildOpacityInput(cfg: {
     // The language's own percent sign, from its way of writing a percentage.
     sign.textContent = i18n.t("format.percent", { percent: "" }).trim();
     sign.setAttribute("aria-hidden", "true");
-    percent.append(field, sign);
+    percent.append(
+        field,
+        sign,
+        createStepper(field, () => ({ step: 1, min: 0, max: 100 })),
+    );
     el.append(strip, percent);
 
     // Draw it; the field too unless it is what's being typed in, which a reformat

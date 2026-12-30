@@ -9,6 +9,7 @@
 
 import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
+import { numberField, numberInput } from "./dialog-fields.js";
 
 /** The widest or tallest a page is resized to, in pixels — past it, a save's
  *  pixels would run to gigabytes. */
@@ -27,18 +28,10 @@ export interface ImageSizeContext {
     onResize: (width: number, height: number) => void;
 }
 
-function labeledField(labelText: string): { field: HTMLLabelElement; input: HTMLInputElement } {
-    const field = document.createElement("label");
-    field.className = "udoc-page-modal__field";
-    const label = document.createElement("span");
-    label.className = "udoc-page-modal__field-label";
-    label.textContent = labelText;
-    const input = document.createElement("input");
-    input.type = "text";
-    input.inputMode = "numeric";
-    input.className = "udoc-page-modal__input";
-    field.append(label, input);
-    return { field, input };
+/** A field called `labelText` of pixels. */
+function pixelsField(labelText: string): { field: HTMLLabelElement; input: HTMLInputElement } {
+    const input = numberInput("numeric");
+    return { field: numberField(labelText, input, () => ({ step: 1, min: 1, max: MAX_PIXELS })), input };
 }
 
 /** A whole pixel count in `text`, or null for none in range. */
@@ -81,8 +74,8 @@ export function createImageSizeModal(i18n: I18n) {
     body.className = "udoc-page-modal__body";
     const dims = document.createElement("div");
     dims.className = "udoc-page-modal__dims";
-    const { field: wField, input: widthInput } = labeledField(i18n.t("pageSettings.width"));
-    const { field: hField, input: heightInput } = labeledField(i18n.t("pageSettings.height"));
+    const { field: wField, input: widthInput } = pixelsField(i18n.t("pageSettings.width"));
+    const { field: hField, input: heightInput } = pixelsField(i18n.t("pageSettings.height"));
     const unit = document.createElement("span");
     unit.className = "udoc-page-modal__unit-label";
     unit.textContent = i18n.t("image.pixels");

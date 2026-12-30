@@ -21,6 +21,9 @@ import type { Paper, PrintOptions, PrintPaper, PrintQuality, PrintSetup, PrintTi
 import type { DocProfile } from "../profiles.js";
 import { hasTimescale, isProjectView } from "../state.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
+import { createSelect } from "./Select.js";
+import type { Select } from "./Select.js";
+import { withStepper } from "./Stepper.js";
 
 /** Which of a workbook's sheets print. */
 export type PrintedSheets = "current" | "all";
@@ -235,6 +238,7 @@ export function createPrintModal(i18n: I18n) {
     }
     const fromInput = pageInput();
     const toInput = pageInput();
+    const steps = () => ({ step: 1, min: 1, max: Math.max(1, paper.pages.length) });
     const toLabel = document.createElement("span");
     toLabel.textContent = i18n.t("print.to");
     const customInput = document.createElement("input");
@@ -249,7 +253,7 @@ export function createPrintModal(i18n: I18n) {
     radioGroup.append(
         radioRow("all", ""),
         currentRow,
-        radioRow("fromTo", "", fromInput, toLabel, toInput),
+        radioRow("fromTo", "", withStepper(fromInput, steps), toLabel, withStepper(toInput, steps)),
         radioRow("custom", i18n.t("print.custom"), customInput),
     );
 
@@ -271,34 +275,49 @@ export function createPrintModal(i18n: I18n) {
     }
 
     // --- print setup and quality sections ---
-    /** A section of one select: its label, and the select listing `options`. */
-    function selectSection(
+    /** A section of one select: its label, and the select listing `options`, giving
+     *  the one picked to `onPick`. */
+    function selectSection<T extends string>(
         title: MessageKey,
-        options: ReadonlyArray<{ value: string; label: MessageKey }>,
-    ): [HTMLDivElement, HTMLSelectElement] {
+        options: ReadonlyArray<{ value: T; label: MessageKey }>,
+        onPick?: (value: T) => void,
+    ): [HTMLDivElement, Select<T>] {
         const label = document.createElement("div");
         label.className = "udoc-print-modal__section-label";
         label.textContent = i18n.t(title);
-        const select = document.createElement("select");
-        select.className = "udoc-print-modal__select";
-        select.setAttribute("aria-label", i18n.t(title));
-        for (const { value, label } of options) {
-            const option = document.createElement("option");
-            option.value = value;
-            option.textContent = i18n.t(label);
-            select.append(option);
-        }
-        return [label, select];
+        const offered = options.map(({ value, label }) => ({ value, label: i18n.t(label) }));
+        return [label, createSelect(i18n.t(title), offered, onPick)];
     }
-    /** The section choosing each field of the print setup. */
-    const setupSections: ReadonlyArray<[keyof PrintSetup, HTMLDivElement, HTMLSelectElement]> = [
-        ["paper", ...selectSection("print.paperSize", PAPERS)],
-        ["timescale", ...selectSection("print.timescale", TIMESCALES)],
-    ];
-    const [sheetsLabel, sheetsSelect] = selectSection("print.sheets", SHEETS);
+    /** What a section shows. */
+    const rowsOf = ([label, select]: readonly [HTMLElement, { readonly el: HTMLElement }]) => [label, select.el];
+    /** Show `section`, or not. */
+    function showSection(section: Parameters<typeof rowsOf>[0], shown: boolean): void {
+        for (const row of rowsOf(section)) row.style.display = shown ? "" : "none";
+    }
+    /** Print with `setup` in the document's, which is what it has from here on. */
+    const pickSetup = (setup: PrintSetup) =>
+        void offerAgain(async (context) => {
+            await context.onSetup(setup);
+            return context.onView(view!);
+        });
+    const paperSection = selectSection("print.paperSize", PAPERS, (value) => pickSetup({ paper: value }));
+    const timescaleSection = selectSection("print.timescale", TIMESCALES, (value) => pickSetup({ timescale: value }));
+    const sheetsSection = selectSection(
+        "print.sheets",
+        SHEETS,
+        (value) => void offerAgain((context) => context.onSheets!(value)),
+    );
     /** The section choosing the view, for each doc type that prints more than one. */
-    const viewSections = [selectSection("print.layout", DECK_VIEWS), selectSection("print.view", SCHEDULE_VIEWS)];
-    const [qualityLabel, qualitySelect] = selectSection("print.quality", QUALITIES);
+    const viewSections = [["print.layout", DECK_VIEWS] as const, ["print.view", SCHEDULE_VIEWS] as const].map(
+        ([title, views]) => ({
+            views,
+            section: selectSection(title, views, (value) => {
+                chooseView(value);
+                void offerAgain((context) => context.onView(view!));
+            }),
+        }),
+    );
+    const qualitySection = selectSection("print.quality", QUALITIES);
 
     const error = document.createElement("p");
     error.className = "udoc-print-modal__error";
@@ -317,9 +336,16 @@ export function createPrintModal(i18n: I18n) {
     printBtn.textContent = i18n.t("print.print");
     footer.append(cancelBtn, printBtn);
 
-    body.append(sheetsLabel, sheetsSelect, ...viewSections.flat());
-    body.append(...setupSections.flatMap(([, label, select]) => [label, select]));
-    body.append(pagesLabel, radioGroup, qualityLabel, qualitySelect, error);
+    body.append(
+        ...rowsOf(sheetsSection),
+        ...viewSections.flatMap(({ section }) => rowsOf(section)),
+        ...rowsOf(paperSection),
+        ...rowsOf(timescaleSection),
+        pagesLabel,
+        radioGroup,
+        ...rowsOf(qualitySection),
+        error,
+    );
     dialog.append(header, body, footer);
     el.append(backdrop, dialog);
 
@@ -410,7 +436,7 @@ export function createPrintModal(i18n: I18n) {
         const pages = chosenPages(ctx);
         if (pages === null) return;
         const { onPrint } = ctx;
-        const options: PrintOptions = { quality: qualitySelect.value as PrintQuality };
+        const options: PrintOptions = { quality: qualitySection[1].value! };
         if (pages !== undefined) options.pages = pages;
         if (view !== null) options.view = view;
         close();
@@ -442,28 +468,6 @@ export function createPrintModal(i18n: I18n) {
         printBtn.disabled = false;
     }
 
-    for (const [field, , select] of setupSections) {
-        on(
-            select,
-            "change",
-            () =>
-                void offerAgain(async (context) => {
-                    await context.onSetup({ [field]: select.value });
-                    return context.onView(view!);
-                }),
-        );
-    }
-    on(
-        sheetsSelect,
-        "change",
-        () => void offerAgain((context) => context.onSheets!(sheetsSelect.value as PrintedSheets)),
-    );
-    for (const [, select] of viewSections) {
-        on(select, "change", () => {
-            chooseView(select.value as PrintView);
-            void offerAgain((context) => context.onView(view!));
-        });
-    }
     on(printBtn, "click", print);
     on(cancelBtn, "click", () => close());
     on(closeBtn, "click", () => close());
@@ -482,10 +486,8 @@ export function createPrintModal(i18n: I18n) {
     function chooseView(chosen: PrintView | null): void {
         view = chosen;
         const timescaled = chosen !== null && isProjectView(chosen) && hasTimescale(chosen);
-        for (const [field, label, select] of setupSections) {
-            const offered = ctx?.setup[field] !== undefined && (field !== "timescale" || timescaled);
-            label.style.display = select.style.display = offered ? "" : "none";
-        }
+        showSection(paperSection, ctx?.setup.paper !== undefined);
+        showSection(timescaleSection, ctx?.setup.timescale !== undefined && timescaled);
     }
 
     function open(context: PrintModalContext): void {
@@ -495,18 +497,19 @@ export function createPrintModal(i18n: I18n) {
         const shown = context.pageSubset;
         fromInput.value = String(shown ? shown[0]! + 1 : 1);
         if (shown) toInput.value = String(shown[shown.length - 1]! + 1);
-        for (const [field, , select] of setupSections) select.value = context.setup[field] ?? "";
-        for (const [label, select] of viewSections) {
-            const offered = [...select.options].some(({ value }) => value === context.view);
-            label.style.display = select.style.display = offered ? "" : "none";
-            if (offered) select.value = context.view!;
+        paperSection[1].value = context.setup.paper;
+        timescaleSection[1].value = context.setup.timescale;
+        for (const { views, section } of viewSections) {
+            const offered = views.some(({ value }) => value === context.view);
+            showSection(section, offered);
+            if (offered) section[1].value = context.view!;
         }
         chooseView(context.view);
-        sheetsLabel.style.display = sheetsSelect.style.display = context.onSheets ? "" : "none";
-        sheetsSelect.value = "current";
+        showSection(sheetsSection, context.onSheets !== null);
+        sheetsSection[1].value = "current";
         printBtn.disabled = false;
         customInput.value = "";
-        qualitySelect.value = "standard";
+        qualitySection[1].value = "standard";
         choose("all");
         returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         el.style.display = "";

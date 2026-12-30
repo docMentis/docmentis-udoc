@@ -263,9 +263,12 @@ export interface UIShellHost {
      *  extension's control builds, as a split button's. */
     runMenuAction(action: MenuAction): void;
     /** Open the shell's context menu with `rows` at a point of the window, in
-     *  CSS px — for a list of the extension's own whose rows have one, or for a
-     *  button of its panel, `opener`, which closes it pressed again. */
-    openContextMenu(x: number, y: number, rows: readonly MenuItem<string>[], opener?: HTMLElement): void;
+     *  CSS px — for a list of the extension's own whose rows have one. */
+    openContextMenu(x: number, y: number, rows: readonly MenuItem<string>[]): void;
+    /** Open the shell's context menu with `rows` from `button`, one of the
+     *  extension's panel, where a dropdown's menu hangs from its own. Pressed
+     *  again, the button closes it. */
+    openMenuFrom(button: HTMLElement, rows: readonly MenuItem<string>[]): void;
     /** Type `text` at the text caret, as the keyboard does — in a workbook,
      *  into the cell being typed into, or beginning an entry in the selected
      *  one. */

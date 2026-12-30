@@ -13,13 +13,18 @@ import type { SectionStart } from "@docmentis/udoc-wasm";
 import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import type { PageSetupValues } from "../page-setup-edits.js";
+import { dialogSelect, fieldRow, numberField, numberInput, selectField } from "./dialog-fields.js";
+import type { Choices } from "./dialog-fields.js";
 import {
     MATCH_TOLERANCE,
     matchPreset,
+    PRESET_CHOICES,
     PRESETS,
     PT_PER_UNIT,
     UNIT_DECIMALS,
     UNIT_LABELS,
+    UNIT_STEPS,
+    UNITS,
     type Unit,
 } from "./PageSettingsModal.js";
 
@@ -27,7 +32,7 @@ import {
 const MAX_POINTS = 1584;
 
 /** Where a section starts, in the order Word's Section start lists them. */
-const STARTS: readonly (readonly [SectionStart, MessageKey])[] = [
+const STARTS: Choices<SectionStart> = [
     ["continuous", "pageSetup.startContinuous"],
     ["nextColumn", "pageSetup.startNewColumn"],
     ["nextPage", "pageSetup.startNewPage"],
@@ -52,46 +57,6 @@ function parseMeasure(text: string, unit: Unit, min: number, excluded: boolean):
 /** `pt` as a field in `unit` shows it. */
 function formatMeasure(pt: number, unit: Unit): string {
     return String(Number((pt / PT_PER_UNIT[unit]).toFixed(UNIT_DECIMALS[unit])));
-}
-
-/** `control` under the label `labelText`, which names it. */
-function labeledField(labelText: string, control: HTMLElement): HTMLLabelElement {
-    const field = document.createElement("label");
-    field.className = "udoc-page-modal__field";
-    const label = document.createElement("span");
-    label.className = "udoc-page-modal__field-label";
-    label.textContent = labelText;
-    field.append(label, control);
-    return field;
-}
-
-/** `control` beside the label `labelText`, on a row of its own. */
-function row(labelText: string, control: HTMLElement): HTMLLabelElement {
-    const field = labeledField(labelText, control);
-    field.classList.add("udoc-page-modal__row");
-    return field;
-}
-
-/** A select offering `options`, each value by its label. */
-function select(i18n: I18n, options: readonly (readonly [string, MessageKey])[]): HTMLSelectElement {
-    const el = document.createElement("select");
-    el.className = "udoc-page-modal__select";
-    for (const [value, label] of options) {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = i18n.t(label);
-        el.append(option);
-    }
-    return el;
-}
-
-/** A measure field. */
-function measureInput(): HTMLInputElement {
-    const input = document.createElement("input");
-    input.type = "text";
-    input.inputMode = "decimal";
-    input.className = "udoc-page-modal__input";
-    return input;
 }
 
 /** A group's heading. */
@@ -144,19 +109,21 @@ export function createPageSetupModal(i18n: I18n) {
     // --- body ---
     const body = document.createElement("div");
     body.className = "udoc-page-modal__body";
-    const unitSelect = select(
-        i18n,
-        (["in", "mm", "pt"] as const).map((unit) => [unit, UNIT_LABELS[unit]] as const),
-    );
+    const unitSelect = dialogSelect(i18n, "pageSettings.units", UNITS, (picked) => {
+        // What the fields hold is read in the unit it was typed in first.
+        for (const measure of measures) readField(measure);
+        unit = picked;
+        render();
+    });
     const inputs: Record<Measure, HTMLInputElement> = {
-        top: measureInput(),
-        bottom: measureInput(),
-        left: measureInput(),
-        right: measureInput(),
-        width: measureInput(),
-        height: measureInput(),
-        header: measureInput(),
-        footer: measureInput(),
+        top: numberInput("decimal"),
+        bottom: numberInput("decimal"),
+        left: numberInput("decimal"),
+        right: numberInput("decimal"),
+        width: numberInput("decimal"),
+        height: numberInput("decimal"),
+        header: numberInput("decimal"),
+        footer: numberInput("decimal"),
     };
     const unitLabels: HTMLSpanElement[] = [];
     const unitLabel = (): HTMLSpanElement => {
@@ -165,7 +132,13 @@ export function createPageSetupModal(i18n: I18n) {
         unitLabels.push(label);
         return label;
     };
-    const field = (key: MessageKey, measure: Measure) => labeledField(i18n.t(key), inputs[measure]);
+    const field = (key: MessageKey, measure: Measure) =>
+        numberField(i18n.t(key), inputs[measure], () => ({
+            step: UNIT_STEPS[unit],
+            // A paper has some size; a margin may be none.
+            min: measure === "width" || measure === "height" ? UNIT_STEPS[unit] : 0,
+            max: MAX_POINTS / PT_PER_UNIT[unit],
+        }));
 
     const portraitBtn = document.createElement("button");
     portraitBtn.type = "button";
@@ -188,12 +161,19 @@ export function createPageSetupModal(i18n: I18n) {
     orientName.textContent = orientLabel;
     orientRow.append(orientName, orient);
 
-    const presetSelect = select(i18n, [
-        ...PRESETS.map((preset) => [preset.name, preset.label] as const),
-        ["Custom", "pageSize.custom"] as const,
-    ]);
-    presetSelect.setAttribute("aria-label", i18n.t("pageSettings.preset"));
-    const startSelect = select(i18n, STARTS);
+    const presetSelect = dialogSelect(i18n, "pageSettings.pageSize", PRESET_CHOICES, (name) => {
+        const preset = PRESETS.find((p) => p.name === name);
+        if (preset) {
+            // A paper size keeps the orientation the paper has.
+            const landscape = isLandscape();
+            points.width = landscape ? preset.height : preset.width;
+            points.height = landscape ? preset.width : preset.height;
+            inputs.width.value = formatMeasure(points.width, unit);
+            inputs.height.value = formatMeasure(points.height, unit);
+        }
+        renderPaper();
+    });
+    const startSelect = dialogSelect(i18n, "pageSetup.sectionStart", STARTS);
     const firstPage = document.createElement("label");
     firstPage.className = "udoc-page-modal__check";
     const firstPageInput = document.createElement("input");
@@ -210,16 +190,16 @@ export function createPageSetupModal(i18n: I18n) {
     oddEven.append(oddEvenInput, oddEvenLabel);
 
     body.append(
-        row(i18n.t("pageSettings.units"), unitSelect),
+        fieldRow(selectField(unitSelect)),
         groupHeading(i18n.t("pageSetup.margins")),
         dims([field("pageSetup.top", "top"), field("pageSetup.bottom", "bottom")], unitLabel()),
         dims([field("pageSetup.left", "left"), field("pageSetup.right", "right")], unitLabel()),
         orientRow,
         groupHeading(i18n.t("pageSetup.paper")),
-        row(i18n.t("pageSettings.pageSize"), presetSelect),
+        fieldRow(selectField(presetSelect)),
         dims([field("pageSettings.width", "width"), field("pageSettings.height", "height")], unitLabel()),
         groupHeading(i18n.t("pageSettings.layout")),
-        row(i18n.t("pageSetup.sectionStart"), startSelect),
+        fieldRow(selectField(startSelect)),
         oddEven,
         firstPage,
         dims([field("pageSetup.headerFromEdge", "header"), field("pageSetup.footerFromEdge", "footer")], unitLabel()),
@@ -309,19 +289,6 @@ export function createPageSetupModal(i18n: I18n) {
         });
     }
 
-    on(presetSelect, "change", () => {
-        const preset = PRESETS.find((p) => p.name === presetSelect.value);
-        if (preset) {
-            // A paper size keeps the orientation the paper has.
-            const landscape = isLandscape();
-            points.width = landscape ? preset.height : preset.width;
-            points.height = landscape ? preset.width : preset.height;
-            inputs.width.value = formatMeasure(points.width, unit);
-            inputs.height.value = formatMeasure(points.height, unit);
-        }
-        renderPaper();
-    });
-
     /** Turn the paper by swapping its width and height, where it isn't so
      *  already. */
     function setOrientation(landscape: boolean): void {
@@ -334,13 +301,6 @@ export function createPageSetupModal(i18n: I18n) {
     }
     on(portraitBtn, "click", () => setOrientation(false));
     on(landscapeBtn, "click", () => setOrientation(true));
-
-    on(unitSelect, "change", () => {
-        // What the fields hold is read in the unit it was typed in first.
-        for (const measure of measures) readField(measure);
-        unit = unitSelect.value as Unit;
-        render();
-    });
 
     /** Mark `input` invalid and put the caret in it. */
     function reject(input: HTMLInputElement): void {
@@ -376,7 +336,7 @@ export function createPageSetupModal(i18n: I18n) {
                 header: points.header,
                 footer: points.footer,
             },
-            start: startSelect.value as SectionStart,
+            start: startSelect.value!,
             titlePage: firstPageInput.checked,
             evenAndOddHeaders: oddEvenInput.checked,
         };

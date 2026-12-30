@@ -236,7 +236,7 @@ export function createCrop(host: EditHost, i18n: I18n): Crop {
             const field =
                 target !== null &&
                 !target.classList.contains("udoc-ui__text-input") &&
-                (target.tagName === "INPUT" || target.tagName === "SELECT" || target.tagName === "TEXTAREA");
+                target.matches('input, textarea, [role="combobox"]');
             if (!session || e.defaultPrevented || field) return;
             if (e.key === "Enter") {
                 e.preventDefault();
