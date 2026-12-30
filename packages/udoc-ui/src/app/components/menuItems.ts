@@ -16,7 +16,7 @@ import type { CommandContext, MenuAction, MenuField, MenuItem, RibbonControlEnv 
 import type { Message } from "../i18n/index.js";
 import type { I18n } from "../i18n/index.js";
 import { ICON_CHEVRON_RIGHT } from "../icons.js";
-import { checkSegment, createButton } from "./controls.js";
+import { checkSegment, createButton, setLabel } from "./controls.js";
 import { createFlyouts } from "./flyouts.js";
 
 /** What a built menu needs from its owner. */
@@ -77,6 +77,12 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
     // extension's keys too.
     const label = (item: MenuItem<string>): string => host.i18n.t(item.label as Message);
 
+    /** Fill `row` with `item`'s icon and label, and `after` them what else it has. */
+    const face = (row: HTMLElement, item: MenuItem<string>, after = ""): void => {
+        row.innerHTML = `${icon(item)}<span class="udoc-toolbar__menu-label"></span>${after}`;
+        setLabel(row, "udoc-toolbar__menu-label", label(item));
+    };
+
     /** Rebuild the panel after `pressed` ran its row, in place, the focus kept
      *  where it was: a row that keeps the menu open shows what it did. */
     const rebuild = (pressed: HTMLButtonElement): void => {
@@ -106,7 +112,7 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
                 row.classList.add("udoc-toolbar__menu-item--selected");
                 row.setAttribute("aria-current", "true");
             }
-            row.innerHTML = `${icon(item)}<span class="udoc-toolbar__menu-label">${label(item)}</span><span class="udoc-toolbar__menu-caret">${ICON_CHEVRON_RIGHT}</span>`;
+            face(row, item, `<span class="udoc-toolbar__menu-caret">${ICON_CHEVRON_RIGHT}</span>`);
 
             const sub = document.createElement("div");
             sub.className = "udoc-menu udoc-submenu";
@@ -145,7 +151,7 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
             row.setAttribute("aria-label", label(item));
             if (divider) row.classList.add("udoc-toolbar__menu-item--divider");
             row.classList.toggle("udoc-toolbar__menu-row--disabled", !enabled);
-            row.innerHTML = `${icon(item)}<span class="udoc-toolbar__menu-label">${label(item)}</span>`;
+            face(row, item);
             // A setting's choices are one segment button; actions, a group of buttons.
             const set = item.segments.some((segment) => segment.activeWhen);
             const cluster = document.createElement("div");
@@ -198,7 +204,7 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
             btn.setAttribute("aria-checked", String(active));
         }
         const toggle = item.checked ? `<span class="udoc-toolbar__menu-switch" aria-hidden="true"></span>` : "";
-        btn.innerHTML = `${icon(item)}<span class="udoc-toolbar__menu-label">${label(item)}</span>${toggle}`;
+        face(btn, item, toggle);
         // Hovering a plain row collapses any open sibling fly-out.
         btn.addEventListener("mouseenter", flyouts.close);
         btn.addEventListener("click", (e) => {

@@ -88,6 +88,12 @@ export interface TriggerContent {
     field?: boolean;
 }
 
+/** Write `text` in the element of `el` whose class is `name`: as text, never markup, as
+ *  it may be the document's, a sheet's name or what a shape says. */
+export function setLabel(el: HTMLElement, name: string, text: string): void {
+    el.querySelector(`.${name}`)!.textContent = text;
+}
+
 /** Build a button element from {@link TriggerContent}. */
 export function createButton(content: TriggerContent): HTMLButtonElement {
     const btn = document.createElement("button");
@@ -104,9 +110,10 @@ export function createButton(content: TriggerContent): HTMLButtonElement {
 
     let html = "";
     if (content.icon) html += labeled ? `<span class="udoc-btn__icon">${content.icon}</span>` : content.icon;
-    if (labeled) html += `<span class="udoc-btn__label">${content.text}</span>`;
+    if (labeled) html += `<span class="udoc-btn__label"></span>`;
     if (content.caret) html += `<span class="udoc-btn__caret">${ICON_CHEVRON_DOWN}</span>`;
     btn.innerHTML = html;
+    if (labeled) setLabel(btn, "udoc-btn__label", content.text!);
     return btn;
 }
 
@@ -161,11 +168,12 @@ export function createMenuItem(opts: {
     item.className = "udoc-menu__item";
     if (opts.role) item.setAttribute("role", opts.role);
     const icon = opts.icon ? `<span class="udoc-menu__item-icon">${opts.icon}</span>` : "";
-    const label = `<span class="udoc-menu__item-label">${opts.text}</span>`;
+    const label = `<span class="udoc-menu__item-label"></span>`;
     item.innerHTML = opts.description
-        ? `${icon}<span class="udoc-menu__item-text">${label}` +
-          `<span class="udoc-menu__item-description">${opts.description}</span></span>`
+        ? `${icon}<span class="udoc-menu__item-text">${label}<span class="udoc-menu__item-description"></span></span>`
         : `${icon}${label}`;
+    setLabel(item, "udoc-menu__item-label", opts.text);
+    if (opts.description) setLabel(item, "udoc-menu__item-description", opts.description);
     return item;
 }
 
