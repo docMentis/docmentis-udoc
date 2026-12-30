@@ -55,7 +55,7 @@ test("a solid fill has an opacity to read, a gradient none", () => {
 
 /** A picture fill with `effects` on it. */
 const picture = (effects: PaintBlipEffect[]) =>
-    ({ blip: { blip: { source: null, effects }, sourceRect: null } }) as unknown as PaintFill;
+    ({ blip: { blip: { effects }, sourceRect: null } }) as unknown as PaintFill;
 
 test("a picture's opacity is set among its other effects", () => {
     const gray: PaintBlipEffect = "grayscale";

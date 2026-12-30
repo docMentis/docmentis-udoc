@@ -50,7 +50,7 @@ test("a picture goes on top at its own size, scaled down to fit the slide, centr
     assert.deepEqual([parent, index, nodes.length], [null, 1, 1]);
     const [node] = nodes;
     assert.ok(node && "picture" in node);
-    assert.deepEqual(node.picture.blipFill.blip.source, { embed: "image1" });
+    assert.equal(node.picture.blipFill.blip.embed, "image1");
     assert.deepEqual(node.picture.nonVisual, {
         name: "Picture",
         description: "Four colors",

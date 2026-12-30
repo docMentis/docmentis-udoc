@@ -128,7 +128,7 @@ test("a background is a color, a gradient, a pattern, a picture, or the layout's
                 ids: ["s4"],
                 fill: {
                     blip: {
-                        blip: { source: { embed: "i1" }, effects: [] },
+                        blip: { embed: "i1", effects: [] },
                         sourceRect: null,
                         mode: { stretch: { fillRect: { left: 0, top: 0, right: 0, bottom: 0 } } },
                         dpi: null,

@@ -140,7 +140,7 @@ export function pictureSize(
 /** The staged image `id`, stretched over what it fills. */
 export function imageFill(id: string): PaintBlipFill {
     return {
-        blip: { source: { embed: id }, effects: [] },
+        blip: { embed: id, effects: [] },
         sourceRect: null,
         mode: { stretch: { fillRect: { left: 0, top: 0, right: 0, bottom: 0 } } },
         dpi: null,

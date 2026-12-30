@@ -200,7 +200,7 @@ export function slideShape(
  *  and the picture fill a shape or a slide's background takes. */
 export function stretchedPicture(image: string): PaintBlipFill {
     return {
-        blip: { source: { embed: image }, effects: [] },
+        blip: { embed: image, effects: [] },
         sourceRect: null,
         mode: { stretch: { fillRect: { left: 0, top: 0, right: 0, bottom: 0 } } },
         dpi: null,

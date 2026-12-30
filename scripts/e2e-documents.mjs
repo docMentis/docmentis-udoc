@@ -22,7 +22,7 @@ export function insertPicture(s) {
         id: s.mintId(),
         nonVisual: { name: "Picture", description: null, title: null, hidden: false, placeholder: null },
         blipFill: {
-            blip: { source: { embed: image.id }, effects: [] },
+            blip: { embed: image.id, effects: [] },
             sourceRect: null,
             mode: { stretch: { fillRect: { left: 0, top: 0, right: 0, bottom: 0 } } },
             dpi: null,

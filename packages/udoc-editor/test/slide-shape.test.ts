@@ -190,7 +190,7 @@ test("an opacity with no color takes the color the style would paint", () => {
 function pictureBox(size: { width: number; height: number }) {
     const node = slidePicture("p", { id: "i", size }, { width: 960, height: 540 });
     assert.ok("picture" in node);
-    assert.deepEqual(node.picture.blipFill.blip.source, { embed: "i" });
+    assert.equal(node.picture.blipFill.blip.embed, "i");
     return node.picture.properties.transform;
 }
 

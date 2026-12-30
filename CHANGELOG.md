@@ -9,6 +9,12 @@ has every change up to then in detail.
 
 ## [Unreleased]
 
+### Changed
+
+- `execute`: name a picture's image as `blip: { embed: id }` in place of
+  `blip: { source: { embed: id } }`, and a linked one's address as
+  `blip: { link: address }`. Read them there too.
+
 ## [0.9.11] - 2026-12-29
 
 Built on `@docmentis/udoc-wasm` 0.9.11.
