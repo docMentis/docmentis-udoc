@@ -148,13 +148,24 @@ class FakeSession {
     }
     /** How the engine fails to write over an original that needs a password: a PDF's, or an Office file's. */
     originalLocked: "unsupported" | "malformed" | undefined;
-    async saveToBytes({ format, strategy }: { format: FileFormat; strategy?: SaveStrategy }): Promise<Uint8Array> {
+    async saveToBytes({
+        format,
+        strategy,
+        breakSignatures = false,
+    }: {
+        format: FileFormat;
+        strategy?: SaveStrategy;
+        breakSignatures?: boolean;
+    }): Promise<Uint8Array> {
         this.saves.push(strategy);
         if (this.docType !== "portable" || format !== "pdf") {
             throw new UDocError("invalidRequest", `can't be saved as ${format}`);
         }
         if (this.originalLocked && strategy !== "rewrite") {
             throw new UDocError(this.originalLocked, "the original needs a password");
+        }
+        if (this.signed && strategy === "rewrite" && !breakSignatures) {
+            throw new UDocError("signaturesWouldBreak", "the document is signed");
         }
         // Absent, it is the engine's for a PDF: incremental, over the original
         // a session opened with one holds.
@@ -163,6 +174,8 @@ class FakeSession {
         }
         return bytesOf("%PDF");
     }
+    /** Whether someone signed it, which a rewrite doesn't keep. */
+    signed = false;
     /** Whether it holds an original to save over, as the engine's do once opened with one. */
     holdsOriginal = false;
     /** Its automation part: a template's, an instance's once filled, or none, a plain document's. */
@@ -977,6 +990,30 @@ test("a copy naming no strategy rewrites where the engine can't write over the o
         assert.equal((await request("GET", `/documents/${id}/file.pdf?strategy=incremental`)).ok, false);
         assert.deepEqual(session.saves, [undefined, "rewrite", "incremental"]);
     }
+});
+
+test("a copy that would lose a PDF's signatures is refused unless told it may", async (t) => {
+    const directory = await temporaryDirectory(t);
+    const { udoc, request, upload } = await serve(t, directory);
+    const id = await upload();
+    const file = `/documents/${id}/file.pdf`;
+    assert.equal((await request("GET", `${file}?strategy=rewrite`)).status, 200);
+    const { session } = udoc.opened.at(-1)!;
+    session.signed = true;
+    session.holdsOriginal = true;
+
+    // Appended to the original, it keeps them.
+    assert.equal((await request("GET", file)).status, 200);
+    const refused = [409, "signaturesWouldBreak"];
+    assert.deepEqual(await errorOf(await request("GET", `${file}?strategy=rewrite`)), refused);
+    assert.deepEqual(await errorOf(await request("GET", `${file}?strategy=rewrite&breakSignatures=false`)), refused);
+    assert.equal((await request("GET", `${file}?strategy=rewrite&breakSignatures=true`)).status, 200);
+    assert.deepEqual(await errorOf(await request("GET", `${file}?breakSignatures=yes`)), [400, "invalidRequest"]);
+
+    // One the engine can't append to is rewritten only if it may be.
+    session.originalLocked = "unsupported";
+    assert.deepEqual(await errorOf(await request("GET", file)), refused);
+    assert.equal((await request("GET", `${file}?breakSignatures=true`)).status, 200);
 });
 
 test("the format hint reaches the import, and a name that isn't a format is refused", async (t) => {

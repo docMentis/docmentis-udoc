@@ -103,7 +103,7 @@ See [Supported formats](https://www.docmentis.com/docs/guide/supported-formats) 
 
 For DOCX, PPTX, and XLSX, native-format saving can retain unchanged package parts while updating modified ones. This helps preserve content and features that your users did not edit.
 
-For PDF, incremental saving can append a new revision while retaining the original bytes. Existing signature data can be preserved, but whether signatures remain valid depends on the changes and signature permissions. Other formats may require a full rewrite. Saving behavior also depends on how the document was opened and the chosen save strategy.
+For PDF, incremental saving can append a new revision while retaining the original bytes. Existing signature data can be preserved, but whether signatures remain valid depends on the changes and signature permissions. Any other way of saving a signed PDF leaves its signatures out, so it rejects with `signaturesWouldBreak` unless you pass `breakSignatures: true`; `saveImpact()` says beforehand which signatures would go. Other formats may require a full rewrite. Saving behavior also depends on how the document was opened and the chosen save strategy.
 
 ## View, edit, and review in the same component
 

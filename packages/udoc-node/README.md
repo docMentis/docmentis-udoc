@@ -161,6 +161,15 @@ await writeFile("revised.docx", revised);
 
 The delta example assumes a session opened from original DOCX bytes. By default, the engine selects an appropriate strategy for the source format and available original content. PDF incremental saving retains the original signed bytes, but does not guarantee signature validity after arbitrary edits.
 
+The other strategies leave a signed PDF's signatures out. Such a save rejects with a `UDocError` whose `code` is `"signaturesWouldBreak"`, unless you pass `breakSignatures: true`. `saveImpact` takes the same `format` and `strategy` and says beforehand what would go, for you to ask about first:
+
+```js
+const { brokenSignatures } = await session.saveImpact({ strategy: "rewrite" });
+if (brokenSignatures.length === 0 || (await confirmed(brokenSignatures))) {
+    await writeFile("copy.pdf", await session.saveToBytes({ strategy: "rewrite", breakSignatures: true }));
+}
+```
+
 Native saving is not an arbitrary cross-format converter: it saves only to formats of the document's own type. A Word document saves as DOCX, DOTX, plain text, Markdown or HTML, for example, but becomes a PDF only by export.
 
 `saveToPackage()` saves the document as an internal `.udoc` package, which `udoc.open` reopens. A reopened package holds no original file, so it saves by `rewrite`. The `.udoc` format is in beta, so keep documents in their own format.

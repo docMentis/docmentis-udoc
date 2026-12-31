@@ -175,8 +175,13 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                         format: request.format,
                         strategy: request.strategy ?? null,
                         delimiter: request.delimiter ?? null,
+                        breakSignatures: request.breakSignatures ?? false,
                     }),
                 };
+            }
+            case "saveImpact": {
+                const { format, strategy = null } = request;
+                return { id, ok: true, result: opened().saveImpact({ format, strategy }) };
             }
             case "saveToPackage":
                 return { id, ok: true, result: opened().saveToPackage({ version: request.version ?? null }) };

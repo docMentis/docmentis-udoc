@@ -67,6 +67,13 @@ test("save writes the format its output's extension names", () => {
         out: "b.PDF",
         format: "pdf",
     });
+    assert.deepEqual(parseInvocation(["save", "a.udoc", "-o", "a.pdf", "--break-signatures"]), {
+        command: "save",
+        input: "a.udoc",
+        out: "a.pdf",
+        format: "pdf",
+        breakSignatures: true,
+    });
     assert.equal((parseInvocation(["save", "a.pptx", "-o", "a.udoc"]) as { format: string }).format, "udoc");
     assert.equal((parseInvocation(["save", "a.jpeg", "-o", "b.jpeg"]) as { format: string }).format, "jpg");
     assert.equal((parseInvocation(["save", "a.docx", "-o", "b.markdown"]) as { format: string }).format, "md");
@@ -116,6 +123,7 @@ test("what can't be run is a usage error", () => {
         ["page-count", "a.pdf", "b.pdf"],
         ["page-count", "a.pdf", "--page", "2"],
         ["page-count", "a.pdf", "-o", "x.png"],
+        ["export", "a.udoc", "-o", "a.pdf", "--break-signatures"],
         ["save", "a.pdf"],
         ["save", "a.pdf", "b.pdf", "-o", "c.pdf"],
         ["save", "a.pdf", "-o", "a.rtf"],

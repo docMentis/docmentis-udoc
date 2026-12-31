@@ -15,6 +15,7 @@ import type {
     LogCut,
     PageExportFormat,
     PresentationBindingEntry,
+    SaveImpact,
     SaveStrategy,
     SessionConfig,
     UDocCommand,
@@ -104,7 +105,15 @@ export type WorkerRequest =
     | { id: number; type: "goToSheet"; sheet: number }
     | { id: number; type: "setView"; asked: ViewAsked }
     | { id: number; type: "pageCount" }
-    | { id: number; type: "saveToBytes"; format: FileFormat; strategy?: SaveStrategy; delimiter?: string }
+    | {
+          id: number;
+          type: "saveToBytes";
+          format: FileFormat;
+          strategy?: SaveStrategy;
+          delimiter?: string;
+          breakSignatures?: boolean;
+      }
+    | { id: number; type: "saveImpact"; format: FileFormat; strategy?: SaveStrategy }
     | { id: number; type: "saveToPackage"; version?: number }
     | { id: number; type: "exportToBytes"; format: ExportFormat; options?: ExportOptions | undefined }
     | { id: number; type: "exportPageToBytes"; index: number; format: PageExportFormat }
@@ -157,6 +166,7 @@ export interface WorkerResult {
     setView: undefined;
     pageCount: number;
     saveToBytes: Uint8Array;
+    saveImpact: SaveImpact;
     saveToPackage: Uint8Array;
     exportToBytes: Uint8Array;
     exportPageToBytes: Uint8Array;

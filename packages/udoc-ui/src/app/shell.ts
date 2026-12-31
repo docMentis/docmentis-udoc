@@ -36,6 +36,7 @@ import type {
     ScrollAlignment,
     RevisionGroup,
     RevisionDisplay,
+    SaveImpact,
     SlideMasterSummary,
     TextHyperlink,
     UDocType,
@@ -203,7 +204,14 @@ import type {
     ExtensionDocumentViewer,
     ExtensionDocumentOpenRequest,
 } from "./extension-documents.js";
-import type { DownloadOptions, ExportPageOptions, OpenOptions, SaveOptions, SavePackageOptions } from "../base.js";
+import type {
+    DownloadOptions,
+    ExportPageOptions,
+    OpenOptions,
+    SaveImpactOptions,
+    SaveOptions,
+    SavePackageOptions,
+} from "../base.js";
 import { uiStyles } from "./styles.js";
 import { createPageAnnotations } from "./page-annotations.js";
 import { canonicalLocale, createI18n, MESSAGE_PACKS } from "./i18n/index.js";
@@ -349,8 +357,10 @@ export interface UIShell {
     callTool: (name: string, input: unknown, context: Pick<ToolContext, "agentName" | "mode">) => Promise<unknown>;
     /** Serialize the CRDT for sync with a peer (an opaque blob for {@link merge}). */
     snapshot: () => Promise<Uint8Array>;
-    /** Save the open document as `format`, else its source format, faithfully — the bytes reopen as the same document; a `strategy` other than `"rewrite"` writes over the original; without one, the engine's for the format; a CSV split by `delimiter`, else the one it was opened with. */
+    /** Save the open document as `format`, else its source format, faithfully — the bytes reopen as the same document; a `strategy` other than `"rewrite"` writes over the original; without one, the engine's for the format; a CSV split by `delimiter`, else the one it was opened with; a PDF without its signatures only with `breakSignatures`. */
     saveToBytes: (options?: SaveOptions) => Promise<Uint8Array>;
+    /** What {@link saveToBytes} with the same format and strategy would cost the document. */
+    saveImpact: (options?: SaveImpactOptions) => Promise<SaveImpact>;
     /** Save the open document as a udoc package (a `.udoc` zip); a `version` makes it a checkpoint, which keeps the edit log. */
     saveToPackage: (options?: SavePackageOptions) => Promise<Uint8Array>;
     /** Ask the server the open document was opened from for a copy, saved as {@link saveToBytes} saves it. */
@@ -4532,30 +4542,37 @@ export function mountUIShell(
         return saved;
     }
 
-    async function saveToBytes({ format, strategy, delimiter }: SaveOptions = {}): Promise<Uint8Array> {
-        return client.saveToBytes(formatToSave("saveToBytes", format), strategy, delimiter);
+    async function saveToBytes({ format, ...options }: SaveOptions = {}): Promise<Uint8Array> {
+        return client.saveToBytes(formatToSave("saveToBytes", format), options);
+    }
+
+    async function saveImpact({ format, strategy }: SaveImpactOptions = {}): Promise<SaveImpact> {
+        return client.saveImpact(formatToSave("saveImpact", format), strategy);
     }
 
     async function saveToPackage({ version }: SavePackageOptions = {}): Promise<Uint8Array> {
         return client.saveToPackage(version);
     }
 
-    async function requestRemoteCopy({ format, strategy, delimiter }: SaveOptions = {}): Promise<Uint8Array> {
+    async function requestRemoteCopy({ format, ...options }: SaveOptions = {}): Promise<Uint8Array> {
         const packageUrl = remotePackageOf("requestRemoteCopy");
         // The last edits made here are on their way there by another connection.
         await collaboration?.sent();
-        return remoteCopy(packageUrl, formatToSave("requestRemoteCopy", format), { strategy, delimiter });
+        return remoteCopy(packageUrl, formatToSave("requestRemoteCopy", format), options);
     }
 
     /**
      * The open document saved as `format`, one of its doc type's, by the
-     * engine's strategy for it. Both saves read their bytes into an
+     * engine's strategy for it, a PDF's signatures left out where that is
+     * needed and `breakSignatures` lets it. Both saves read their bytes into an
      * ArrayBuffer, never a shared one.
      */
-    async function savedCopy(format: FileFormat): Promise<Uint8Array<ArrayBuffer>> {
+    async function savedCopy(format: FileFormat, breakSignatures = false): Promise<Uint8Array<ArrayBuffer>> {
         // Only the server holds the original of a document opened from it.
         const bytes =
-            remotePackage === undefined ? await client.saveToBytes(format) : await requestRemoteCopy({ format });
+            remotePackage === undefined
+                ? await client.saveToBytes(format, { breakSignatures })
+                : await requestRemoteCopy({ format, breakSignatures });
         return bytes as Uint8Array<ArrayBuffer>;
     }
 
@@ -4565,7 +4582,7 @@ export function mountUIShell(
         return () => downloadListeners.delete(listener);
     }
 
-    async function download({ filename }: DownloadOptions = {}): Promise<void> {
+    async function download({ filename, breakSignatures }: DownloadOptions = {}): Promise<void> {
         // What's typed into a cell is in the file, as it is in one Excel saves.
         if (store.getState().activeCell?.entry != null && !(await saveCellEntry(false, null))) {
             throw new Error("download: what is typed into the active cell can't be saved in it");
@@ -4588,7 +4605,7 @@ export function mountUIShell(
             filename ??
             (format === source ? opened : opened?.replace(/(\.[^.]+)?$/, `.${fileExtension(format)}`)) ??
             `document.${fileExtension(format)}`;
-        const bytes = original ?? (await savedCopy(format));
+        const bytes = original ?? (await savedCopy(format, breakSignatures));
         const file = new File([bytes], name, { type: mediaType(format) });
         if (shellOptions.onDownload) await shellOptions.onDownload(file);
         else {
@@ -5590,6 +5607,7 @@ export function mountUIShell(
         callTool,
         snapshot,
         saveToBytes,
+        saveImpact,
         saveToPackage,
         requestRemoteCopy,
         download,

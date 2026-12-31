@@ -1,7 +1,13 @@
 export { UDocNode } from "./node.js";
 export type { OpenOptions, OpenRemoteOptions, UDocNodeOptions } from "./node.js";
 // The session is a type only: `UDocNode.open` is the way to get one.
-export type { RemoteCheckpointResponse, SaveOptions, SavePackageOptions, UDocSession } from "./session.js";
+export type {
+    RemoteCheckpointResponse,
+    SaveImpactOptions,
+    SaveOptions,
+    SavePackageOptions,
+    UDocSession,
+} from "./session.js";
 // The error every failure is reported as.
 export { UDocError } from "@docmentis/udoc-wasm/error";
 export type { UDocErrorCode, UDocErrorDetail } from "@docmentis/udoc-wasm/error";
@@ -19,7 +25,15 @@ export { listGuides, readGuide } from "@docmentis/udoc-tools/guide";
 export type { Guide } from "@docmentis/udoc-tools/guide";
 // A document in and out: what it opened as, and the formats it saves and
 // exports to.
-export type { ExportFormat, FileFormat, PageExportFormat, SaveStrategy, UDocType } from "@docmentis/udoc-wasm";
+export type {
+    ExportFormat,
+    FileFormat,
+    PageExportFormat,
+    SaveImpact,
+    SaveSignature,
+    SaveStrategy,
+    UDocType,
+} from "@docmentis/udoc-wasm";
 // What of a document an export prints, and how it goes on paper.
 export type { ExportOptions, PrintView } from "./paper.js";
 export type { ProjectPaper, ProjectView } from "@docmentis/udoc-wasm";

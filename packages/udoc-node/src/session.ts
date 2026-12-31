@@ -19,6 +19,7 @@ import type {
     PresentationBindingEntry,
     ProjectView,
     WordprocessingBindingEntry,
+    SaveImpact,
     SaveStrategy,
     UDocCommand,
     UDocOutcome,
@@ -95,7 +96,16 @@ export interface SaveOptions {
      *  the one the document was opened with, else a comma. No other format
      *  takes one. */
     delimiter?: string;
+    /** Whether to save a signed PDF even where that leaves it without its
+     *  signatures, as every save but an `"incremental"` one does. Default
+     *  `false`: such a save rejects with a `UDocError` whose `code` is
+     *  `"signaturesWouldBreak"`. {@link UDocSession.saveImpact} says beforehand which
+     *  signatures would go. */
+    breakSignatures?: boolean;
 }
+
+/** Options for {@link UDocSession.saveImpact}: the save asked about. Every field is optional; each means what it does in {@link SaveOptions}. */
+export type SaveImpactOptions = Pick<SaveOptions, "format" | "strategy">;
 
 /** Options for {@link UDocSession.saveToPackage}. Every field is optional; each says its default. */
 export interface SavePackageOptions {
@@ -405,7 +415,8 @@ export class UDocSession {
      * save as, for a format its doc type doesn't save to, a format that never
      * saves by the strategy, a delimiter for a format that takes none, a
      * `"delta"` or `"incremental"` save with no original to write over or as
-     * another format, or a save that isn't built yet.
+     * another format, one that would leave a PDF without its signatures unless
+     * told it may, or a save that isn't built yet.
      */
     saveToBytes(options?: SaveOptions): Promise<Uint8Array>;
     /** @deprecated Pass the format, the strategy and the delimiter as {@link SaveOptions}: `saveToBytes({ format, strategy, delimiter })`. */
@@ -430,6 +441,26 @@ export class UDocSession {
             format,
             ...(saved.strategy !== undefined ? { strategy: saved.strategy } : {}),
             ...(saved.delimiter !== undefined ? { delimiter: saved.delimiter } : {}),
+            ...(saved.breakSignatures !== undefined ? { breakSignatures: saved.breakSignatures } : {}),
+        }));
+    }
+
+    /**
+     * What {@link saveToBytes} with the same format and strategy would cost the
+     * document beyond what its author changed, for your app to ask about first:
+     * the signatures a PDF would be left without, which `breakSignatures` lets
+     * it, the rights its author gave readers of it, and an XFA form an edit has
+     * outdated. A document of another kind has none of it to lose.
+     * A document opened with `UDocNode.openRemote` holds no original here, so ask
+     * with the strategy `"incremental"` for the copy its server makes of a PDF.
+     */
+    async saveImpact({ format, strategy }: SaveImpactOptions = {}): Promise<SaveImpact> {
+        const saved = this.#formatToSave("saveImpact", format);
+        return this.#call((id) => ({
+            id,
+            type: "saveImpact",
+            format: saved,
+            ...(strategy !== undefined ? { strategy } : {}),
         }));
     }
 
@@ -484,11 +515,12 @@ export class UDocSession {
     /** @deprecated Pass the strategy as {@link SaveOptions}' `strategy`: `requestRemoteCopy({ strategy })`. */
     requestRemoteCopy(strategy?: SaveStrategy): Promise<Uint8Array>;
     async requestRemoteCopy(options?: SaveOptions | SaveStrategy): Promise<Uint8Array> {
-        const { format, strategy, delimiter }: SaveOptions =
+        const { format, strategy, delimiter, breakSignatures }: SaveOptions =
             typeof options === "string" ? { strategy: options } : (options ?? {});
         const url = this.#remote("requestRemoteCopy", `file.${this.#formatToSave("requestRemoteCopy", format)}`);
         if (strategy !== undefined) url.searchParams.set("strategy", strategy);
         if (delimiter !== undefined) url.searchParams.set("delimiter", delimiter);
+        if (breakSignatures === true) url.searchParams.set("breakSignatures", "true");
         const response = await fetch(url);
         if (!response.ok) throw await refusalOf(response);
         return new Uint8Array(await response.arrayBuffer());

@@ -666,6 +666,7 @@ function copyAsked(params: Params, query: URLSearchParams): (session: UDocSessio
     if (format === "udoc" && delimiter !== undefined) {
         throw new HttpFailure(400, "invalidRequest", "a udoc copy is a package, split by no delimiter");
     }
+    const breakSignatures = breaksSignatures(query.get("breakSignatures"));
     return async (session) => {
         if (format === "udoc") return session.saveToPackage();
         try {
@@ -673,18 +674,28 @@ function copyAsked(params: Params, query: URLSearchParams): (session: UDocSessio
                 format,
                 ...(strategy !== undefined && { strategy }),
                 ...(delimiter !== undefined && { delimiter }),
+                ...(breakSignatures && { breakSignatures }),
             });
         } catch (error) {
             // Asked for no strategy, the engine takes the one keeping the most of
-            // the original. A rewrite keeps nothing of it, and is still a copy.
+            // the original. A rewrite keeps nothing of it, and is still a copy,
+            // but one a signed PDF's signatures are left out of, so it's refused
+            // unless told it may.
             if (strategy !== undefined || !isOriginalLocked(error)) throw error;
             return session.saveToBytes({
                 format,
                 strategy: "rewrite",
                 ...(delimiter !== undefined && { delimiter }),
+                ...(breakSignatures && { breakSignatures }),
             });
         }
     };
+}
+
+function breaksSignatures(value: string | null): boolean {
+    if (value === null || value === "false") return false;
+    if (value === "true") return true;
+    throw new HttpFailure(400, "invalidRequest", `breakSignatures must be true or false, got ${JSON.stringify(value)}`);
 }
 
 function strategyOf(format: string, value: string | null): SaveStrategy | undefined {

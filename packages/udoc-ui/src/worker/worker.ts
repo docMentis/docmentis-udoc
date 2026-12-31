@@ -3683,9 +3683,15 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                         format: msg.format,
                         strategy: msg.strategy ?? null,
                         delimiter: msg.delimiter ?? null,
+                        breakSignatures: msg.breakSignatures ?? false,
                     })
                     .slice().buffer;
                 reply(id, buffer, undefined, [buffer]);
+                break;
+            }
+            case "saveImpact": {
+                if (!session) throw new Error("engine worker: saveImpact before open");
+                reply(id, session.saveImpact({ format: msg.format, strategy: msg.strategy ?? null }));
                 break;
             }
             case "unmodifiedOriginal": {

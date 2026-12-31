@@ -55,6 +55,9 @@ Options (export):
 
 Options (save):
   -o, --out <file>  where to write it; its extension names the format
+      --break-signatures
+                    save a signed PDF even where that leaves its signatures out,
+                    as saving one from a .udoc does; without it, that fails
 
 Options:
       --password <p>
@@ -107,6 +110,8 @@ export interface SaveInvocation extends OpenInvocation {
     format: FileFormat | "udoc";
     /** The character `out`'s fields are split by, for a CSV. */
     outDelimiter?: string;
+    /** Whether a PDF may lose its signatures. */
+    breakSignatures?: boolean;
 }
 
 export interface RenderInvocation extends OpenInvocation {
@@ -152,6 +157,7 @@ export function parseInvocation(argv: readonly string[]): Invocation {
                 paper: { type: "string" },
                 password: { type: "string" },
                 delimiter: { type: "string" },
+                "break-signatures": { type: "boolean" },
                 help: { type: "boolean", short: "h" },
                 version: { type: "boolean" },
             },
@@ -168,6 +174,8 @@ export function parseInvocation(argv: readonly string[]): Invocation {
     if (command !== "export" && (values.sheets ?? values.view ?? values.paper) !== undefined) {
         throw new UsageError("--sheets, --view and --paper are for export");
     }
+    const breakSignatures = values["break-signatures"] ?? false;
+    if (command !== "save" && breakSignatures) throw new UsageError("--break-signatures is for save");
     const { delimiter } = values;
     /** `--delimiter` for `input`, which takes one only as a CSV. */
     const inputDelimiter = (input: string) => {
@@ -240,6 +248,7 @@ export function parseInvocation(argv: readonly string[]): Invocation {
                 ...password,
                 ...(delimiter !== undefined && isCsv(input) ? { delimiter } : {}),
                 ...(delimiter !== undefined && format === "csv" ? { outDelimiter: delimiter } : {}),
+                ...(breakSignatures ? { breakSignatures } : {}),
             };
         }
         case "page-count": {

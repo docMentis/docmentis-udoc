@@ -107,6 +107,7 @@ const STATUS: Record<UDocErrorCode, number> = {
     malformed: 422,
     passwordRequired: 422,
     behindCut: 409,
+    signaturesWouldBreak: 409,
     internal: 500,
     crashed: 500,
     io: 502,

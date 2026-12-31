@@ -64,6 +64,7 @@ import type {
     SlideBindingRange,
     RevisionGeometry,
     RevisionDisplay,
+    SaveImpact,
     SaveStrategy,
     SearchContinuation,
     SearchMatchLocation,
@@ -2409,16 +2410,31 @@ export class WorkerClient {
      * same document. A `strategy` other than `"rewrite"` writes over the
      * original the session's loader holds; without one, the engine's for
      * `format`. A CSV's fields are split by `delimiter`; without one, the one
-     * it was opened with, else a comma.
+     * it was opened with, else a comma. A save that leaves a PDF without its
+     * signatures rejects, unless `breakSignatures`.
      */
-    async saveToBytes(format: FileFormat, strategy?: SaveStrategy, delimiter?: string): Promise<Uint8Array> {
+    async saveToBytes(
+        format: FileFormat,
+        {
+            strategy,
+            delimiter,
+            breakSignatures,
+        }: { strategy?: SaveStrategy; delimiter?: string; breakSignatures?: boolean } = {},
+    ): Promise<Uint8Array> {
         const buffer = (await this.#send({
             type: "saveToBytes",
             format,
             ...(strategy !== undefined ? { strategy } : {}),
             ...(delimiter !== undefined ? { delimiter } : {}),
+            ...(breakSignatures !== undefined ? { breakSignatures } : {}),
         })) as ArrayBuffer;
         return new Uint8Array(buffer);
+    }
+
+    /** What saving the open document as `format` by `strategy`, as {@link saveToBytes} does, would cost it. */
+    async saveImpact(format: FileFormat, strategy?: SaveStrategy): Promise<SaveImpact> {
+        const request = { type: "saveImpact" as const, format, ...(strategy !== undefined ? { strategy } : {}) };
+        return (await this.#send(request)) as SaveImpact;
     }
 
     /**

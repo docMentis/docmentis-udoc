@@ -23,9 +23,26 @@ has every change up to then in detail.
   aren't listed.
 - `session.portable.resolveDestination(destination)` gives the page a PDF link or
   bookmark leads to, and how it shows it, without going there.
+- `saveImpact({ format, strategy })` says what a save would cost a PDF: the
+  signatures it would be left without, the rights its author gave readers of it,
+  and an XFA form an edit has outdated. Ask your user about it before you save.
+- A PDF form's signature fields say who signed, when and why, what the signature
+  permits, which fields it locks, and the rules for signing the field.
+  They don't say whether a signature is valid.
 
 ### Changed
 
+- A PDF that is signed: a save that leaves its signatures out, which is every one
+  but `"incremental"`, now fails with a `UDocError` whose `code` is
+  `"signaturesWouldBreak"`. Pass `breakSignatures: true` to `saveToBytes`,
+  `requestRemoteCopy` or `download` to save it all the same. For udoc-server, add
+  `?breakSignatures=true` to a copy's URL; without it the answer is `409`. For the
+  CLI, add `--break-signatures` to `save`. `"incremental"` is the default for a PDF
+  opened from its file, so most apps need no change. A PDF opened from a `.udoc`
+  file, or with `openLocal`, has no original to append to, so it does need the
+  option. There the toolbar's Download button fails too, with the error in the
+  browser's console: offer a button of your own that asks the user and calls
+  `download({ breakSignatures: true })`.
 - `execute`: name a picture's image as `blip: { embed: id }` in place of
   `blip: { source: { embed: id } }`, and a linked one's address as
   `blip: { link: address }`. Read them there too.
@@ -89,6 +106,12 @@ has every change up to then in detail.
   change brings it back.
 - A PDF form field you cleared could show its old value again after a save, and
   other fields could turn read-only, where a group of fields shared that setting.
+- Filling in a certified PDF form and saving it could make a reader say that the
+  document was changed in a way its certification doesn't permit, as more of the
+  form was written than the field you filled in. Now only that field is.
+- A `"rewrite"` or `"delta"` save of a signed PDF kept the picture of a signature
+  that was no longer there, and a `"delta"` one kept the signature too, invalid. Now
+  the field is saved unsigned, ready to be signed again.
 
 ## [0.9.11] - 2026-12-29
 

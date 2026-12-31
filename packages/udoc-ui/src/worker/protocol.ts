@@ -2788,6 +2788,18 @@ export interface SaveToBytesRequest {
     strategy?: SaveStrategy;
     /** The character a CSV's fields are split by; absent, the one it was opened with, else a comma. */
     delimiter?: string;
+    /** Whether to save a PDF even where that leaves it without its signatures; absent, such a save fails. */
+    breakSignatures?: boolean;
+}
+
+/**
+ * What a {@link SaveToBytesRequest} of the same format and strategy would cost
+ * the open document. Replies with a `SaveImpact`.
+ */
+export interface SaveImpactRequest {
+    type: "saveImpact";
+    format: FileFormat;
+    strategy?: SaveStrategy;
 }
 
 /**
@@ -3298,6 +3310,7 @@ export type WorkerRequest =
     | SelectRevisionGroupRequest
     | SnapshotRequest
     | SaveToBytesRequest
+    | SaveImpactRequest
     | UnmodifiedOriginalRequest
     | IsModifiedRequest
     | SaveToPackageRequest

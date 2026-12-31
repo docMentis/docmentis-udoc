@@ -793,7 +793,10 @@ export class Documents {
             const saves = own !== undefined && savedFormat(`document.${own}`) === own;
             const format = saves ? own : USUAL_FORMAT[session.docType!];
             if (!format) throw new UDocError("unsupported", "this udoc package holds no document that saves as a file");
-            return { bytes: await session.saveToBytes({ format, strategy: "rewrite" }), format };
+            // A package holds none of the bytes a PDF's signatures sign, and stays
+            // as it is, so the file made of it here is without them.
+            const options = { format, strategy: "rewrite", breakSignatures: true } as const;
+            return { bytes: await session.saveToBytes(options), format };
         } finally {
             await session.close();
         }

@@ -252,7 +252,8 @@ test("a udoc package opens as the document in it", async (t) => {
     await writeFile(path, "Packaged.");
     const opened = await documents.open(path);
     assert.equal(opened.path, path);
-    assert.deepEqual(standIn.files[0]!.saves, [{ format: "docx", strategy: "rewrite" }]);
+    // The document is made anew from the package, which stays as it is.
+    assert.deepEqual(standIn.files[0]!.saves, [{ format: "docx", strategy: "rewrite", breakSignatures: true }]);
     assert.deepEqual(standIn.imports, [{ format: "docx" }]);
 });
 

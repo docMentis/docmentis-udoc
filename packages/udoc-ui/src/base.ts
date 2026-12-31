@@ -68,6 +68,7 @@ import type {
     GoogleFontFamily,
     PageExportFormat,
     ProjectView,
+    SaveImpact,
     SaveStrategy,
     SearchMatch,
     SearchOptions,
@@ -467,7 +468,16 @@ export interface SaveOptions {
      *  the one the document was opened with, else a comma. No other format
      *  takes one. */
     delimiter?: string;
+    /** Whether to save a signed PDF even where that leaves it without its
+     *  signatures, as every save but an `"incremental"` one does. Default
+     *  `false`: such a save rejects with a `UDocError` whose `code` is
+     *  `"signaturesWouldBreak"`. {@link UDocBase.saveImpact} says beforehand which
+     *  signatures would go. */
+    breakSignatures?: boolean;
 }
+
+/** Options for {@link UDocBase.saveImpact}: the save asked about. Every field is optional; each means what it does in {@link SaveOptions}. */
+export type SaveImpactOptions = Pick<SaveOptions, "format" | "strategy">;
 
 /** Options for {@link UDocBase.saveToPackage}. Every field is optional; each says its default. */
 export interface SavePackageOptions {
@@ -484,6 +494,12 @@ export interface DownloadOptions {
      *  the download changes the format — else `document` with the format's
      *  extension (`.xml` for an MSPDI or a PMXML). */
     filename?: string;
+    /** Whether to download a signed PDF even without its signatures, as
+     *  {@link SaveOptions.breakSignatures} says: needed only where the original
+     *  isn't held, for a document opened from a package or changed after
+     *  {@link UDocBase.openLocal}. Default `false`. The toolbar's Download never
+     *  sets it. */
+    breakSignatures?: boolean;
 }
 
 /** Options for {@link UDocBase.startSlideShow}. Every field is optional; one
@@ -1584,7 +1600,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
      * format to save as, for a format its doc type doesn't save to, a format
      * that never saves by the strategy, a delimiter for a format that takes
      * none, a `"delta"` or `"incremental"` save with no original to write over
-     * or as another format, or a save that isn't built yet.
+     * or as another format, one that would leave a PDF without its signatures
+     * unless told it may, or a save that isn't built yet.
      */
     saveToBytes(options?: SaveOptions): Promise<Uint8Array>;
     /** @deprecated Pass the format and the strategy as {@link SaveOptions}: `saveToBytes({ format, strategy })`. */
@@ -1593,6 +1610,19 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
         return this.shell.saveToBytes(
             typeof options === "string" ? { format: options, ...(strategy !== undefined && { strategy }) } : options,
         );
+    }
+
+    /**
+     * What {@link saveToBytes} with the same format and strategy would cost the
+     * document beyond what its author changed, for your app to ask about first:
+     * the signatures a PDF would be left without, which `breakSignatures` lets
+     * it, the rights its author gave readers of it, and an XFA form an edit has
+     * outdated. A document of another kind has none of it to lose.
+     * A document opened with {@link openRemote} holds no original here, so ask
+     * with the strategy `"incremental"` for the copy its server makes of a PDF.
+     */
+    saveImpact(options?: SaveImpactOptions): Promise<SaveImpact> {
+        return this.shell.saveImpact(options);
     }
 
     /**

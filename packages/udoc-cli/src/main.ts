@@ -79,7 +79,8 @@ async function exportDocument({ input, password, delimiter, out, format, options
     }
 }
 
-async function save({ input, password, delimiter, out, format, outDelimiter }: SaveInvocation): Promise<void> {
+async function save(asked: SaveInvocation): Promise<void> {
+    const { input, password, delimiter, out, format, outDelimiter, breakSignatures } = asked;
     const session = await open(input, password, delimiter);
     try {
         // Only the format it came from saves over the original; any other is
@@ -92,6 +93,7 @@ async function save({ input, password, delimiter, out, format, outDelimiter }: S
                       format,
                       ...(strategy !== undefined && { strategy }),
                       ...(outDelimiter !== undefined && { delimiter: outDelimiter }),
+                      ...(breakSignatures !== undefined && { breakSignatures }),
                   });
         await fileIo(writeFile(out, bytes));
         console.log(`Saved → ${out} (${bytes.length} bytes)`);

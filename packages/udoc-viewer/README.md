@@ -163,7 +163,7 @@ const bytes = await viewer.saveToBytes();
 // Persist the bytes using your application's storage API.
 ```
 
-PDF incremental saves preserve the original revision's bytes; signature validation after a modification depends on the signature and permitted changes.
+PDF incremental saves preserve the original revision's bytes; signature validation after a modification depends on the signature and permitted changes. A save that would leave a signed PDF without its signatures rejects with `signaturesWouldBreak` unless you pass `breakSignatures: true`; `saveImpact()` says beforehand which would go.
 
 ### Headless mode
 
