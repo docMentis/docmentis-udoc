@@ -845,8 +845,8 @@ function countSpans(spans: readonly TextSpan[], walked: Walk): void {
 /**
  * The spans of `spans` that hold no others, in order, each with whether a
  * tracked change takes it away, deleting it or moving it from where it is:
- * those in a content control, custom XML, a smart tag, a tracked change or a
- * data binding too, in place of what holds them.
+ * those in a content control, custom XML, a smart tag, a direction, a tracked
+ * change or a data binding too, in place of what holds them.
  */
 function* leavesOf(spans: readonly TextSpan[]): Generator<[TextSpan, boolean]> {
     for (const [span, revisions] of revisedLeavesOf(spans)) yield [span, revisions.some(removes)];
@@ -879,6 +879,7 @@ export function* wrappedLeavesOf(
         if ("control" in span) yield* wrappedLeavesOf(span.control.spans ?? [], wraps);
         else if ("customXml" in span) yield* wrappedLeavesOf(span.customXml.spans ?? [], wraps);
         else if ("smartTag" in span) yield* wrappedLeavesOf(span.smartTag.spans ?? [], wraps);
+        else if ("bidi" in span) yield* wrappedLeavesOf(span.bidi.spans ?? [], wraps);
         else if ("revision" in span) {
             yield* wrappedLeavesOf(span.revision.spans ?? [], [...wraps, { revision: span.revision.revision }]);
         } else if ("binding" in span) {
@@ -1032,6 +1033,7 @@ function* controlledLeaves(
         if ("control" in span) yield* controlledLeaves(span.control.spans ?? [], [...controls, span.control.control]);
         else if ("customXml" in span) yield* controlledLeaves(span.customXml.spans ?? [], controls);
         else if ("smartTag" in span) yield* controlledLeaves(span.smartTag.spans ?? [], controls);
+        else if ("bidi" in span) yield* controlledLeaves(span.bidi.spans ?? [], controls);
         else if ("revision" in span) yield* controlledLeaves(span.revision.spans ?? [], controls);
         else if ("binding" in span) {
             const binding = span.binding;

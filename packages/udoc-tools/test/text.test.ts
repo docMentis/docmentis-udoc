@@ -13,8 +13,10 @@ import type { TextBlock, TextSelection, TextSpan, UDocSelection } from "@docment
 
 import { shapesOf } from "../src/shapes.ts";
 import {
+    bindingRangesIn,
     bodyStory,
     commentedText,
+    controlRangesIn,
     drawingsIn,
     flowOf,
     occurrences,
@@ -168,6 +170,36 @@ test("a rewrite writes only the words that differ, a comment's range and the run
         written("Bold plain words Page 3\nMore").map(({ start, end, wrote }) => [start, end, wrote]),
         [[20, 20, "\nMore"]],
     );
+});
+
+test("a direction counts what it holds, so what follows it is where the engine has it", () => {
+    const text = (text: string) => ({ regular: { text } });
+    const direction = (id: string, ...spans: unknown[]) => ({
+        bidi: { bidi: { id, kind: "override", rtl: true }, spans },
+    });
+    const control = (id: string, ...spans: unknown[]) => ({ control: { control: { id }, spans } });
+    const variable = (id: string, ...spans: unknown[]) => ({
+        binding: { variable: { binding: { id }, spans } },
+    });
+    const directed = story([
+        text("ab"),
+        direction("0-1", text("cde"), direction("0-2", text("fg"), control("in", text("hi")))),
+        control("around", direction("0-3", text("j"))),
+        text("k"),
+        direction("0-4", variable("bound", text("lm"))),
+        control("after", text("n")),
+    ] as unknown as TextSpan[]);
+    assert.deepEqual(storyUnits(directed), [..."abcdefghijklmn\n"]);
+    const at = ({ start, end }: { start: number; end: number }) => [start, end];
+    assert.deepEqual(
+        [...controlRangesIn(directed)].map(([id, range]) => [id, ...at(range)]),
+        [
+            ["in", 7, 9],
+            ["around", 9, 10],
+            ["after", 13, 14],
+        ],
+    );
+    assert.deepEqual(at(bindingRangesIn(directed).get("bound")!), [11, 13]);
 });
 
 test("a story's flow is its paragraphs and tables in reading order, those in what holds blocks too", () => {

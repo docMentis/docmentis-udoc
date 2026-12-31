@@ -9,11 +9,19 @@ has every change up to then in detail.
 
 ## [Unreleased]
 
+### Added
+
+- Text a `.docx` document gives a direction of its own (`w:dir`, `w:bdo`), which
+  was missing: it is shown in that direction, can be edited, and is saved with it.
+
 ### Changed
 
 - `execute`: name a picture's image as `blip: { embed: id }` in place of
   `blip: { source: { embed: id } }`, and a linked one's address as
   `blip: { link: address }`. Read them there too.
+- A paragraph's spans can hold a `bidi`, text with a direction of its own, with
+  spans inside. Where you walk a document's text yourself, go into it as into a
+  `smartTag`, or you miss its text and count what follows it too early.
 
 ## [0.9.11] - 2026-12-29
 
