@@ -97,13 +97,17 @@ has every change up to then in detail.
   `destination`; follow it first where it is set.
 - PDF attachments: a `fileAttachment` annotation's `file` is a
   `FileSpecification` in place of text.
+- Spreadsheet tables, in `session.spreadsheet.model.sheet(id).tables.dump()`: a
+  column's `calculatedColumnFormula` and `totalsRowFormula` hold their formula in
+  `formula`, beside `array`, set for an array formula.
 - Documents an earlier version kept as a `.udoc` package, as udoc-server keeps
-  every one, can open with parts missing: pictures, and in a PDF its actions and
-  its file attachments with a name, or all its bookmarks or form fields where one
-  of those has an action. Such a PDF then can't be saved, and one whose edit log
-  changes such an action or attachment doesn't open. Before you upgrade, save
-  these documents in their own format, such as `.docx` or `.pdf`, with the version
-  you have.
+  every one, can open with parts missing: pictures, in a spreadsheet the look of a
+  table that has a formula for a whole column or in its totals row, and in a PDF
+  its actions and its file attachments with a name, or all its bookmarks or form
+  fields where one of those has an action. Such a PDF then can't be saved, nor can
+  such a spreadsheet as `.udoc`. A PDF whose edit log changes such an action or
+  attachment doesn't open. Before you upgrade, save these documents in their own
+  format, such as `.docx` or `.pdf`, with the version you have.
 
 ### Fixed
 
@@ -149,6 +153,11 @@ has every change up to then in detail.
 - A `"rewrite"` or `"delta"` save of a signed PDF kept the picture of a signature
   that was no longer there, and a `"delta"` one kept the signature too, invalid. Now
   the field is saved unsigned, ready to be signed again.
+- Spreadsheets: some cells showed a lone `=` in the formula bar, in place of the
+  array formula they belong to or of their value.
+- Saving an edited spreadsheet dropped the buttons and embedded objects on it, a
+  filter or sort by a long text or a newer icon, and the marks that have Excel work
+  a formula out at every calculation.
 
 ## [0.9.11] - 2026-12-29
 
