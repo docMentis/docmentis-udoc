@@ -6,7 +6,8 @@
  * offline: without a license the engine asks docMentis for a permit, which
  * spends one and reports the open. `UDOC_LIVE_ENGINE=1 npm test -w
  * @docmentis/udoc-tools` runs them; `UDOC_LICENSE` and `UDOC_DOMAIN`, when set,
- * license them instead.
+ * license them instead. With neither, they declare the domain the end-to-end
+ * suites do (scripts/e2e-identity.mjs), so that usage can leave them out.
  */
 
 import { existsSync } from "node:fs";
@@ -59,7 +60,7 @@ async function withFile(url: URL, use: (session: WasmSession) => Promise<void>):
     });
     const fontBytes = await fonts;
     const license = process.env["UDOC_LICENSE"];
-    const domain = process.env["UDOC_DOMAIN"];
+    const domain = process.env["UDOC_DOMAIN"] || (license ? undefined : "e2e.docmentis.test");
     const session = await startSession(
         {
             wrapper: "udoc-tools-test",
