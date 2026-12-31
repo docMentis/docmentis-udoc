@@ -13,6 +13,9 @@ has every change up to then in detail.
 
 - Text a `.docx` document gives a direction of its own (`w:dir`, `w:bdo`), which
   was missing: it is shown in that direction, can be edited, and is saved with it.
+- The phonetic guide over a `.docx` document's text (`w:ruby`: furigana, pinyin),
+  which was missing with the text under it: it is shown above the text, stays with
+  it through an edit, and is saved with it. HTML exports write it as `<ruby>`.
 
 ### Changed
 
@@ -22,6 +25,8 @@ has every change up to then in detail.
 - A paragraph's spans can hold a `bidi`, text with a direction of its own, with
   spans inside. Where you walk a document's text yourself, go into it as into a
   `smartTag`, or you miss its text and count what follows it too early.
+- A paragraph's spans can hold a `ruby` too, text with a phonetic guide over it.
+  Go into its spans the same way; the guide itself takes no offsets.
 
 ## [0.9.11] - 2026-12-29
 

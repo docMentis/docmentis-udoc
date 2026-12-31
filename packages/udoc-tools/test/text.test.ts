@@ -202,6 +202,29 @@ test("a direction counts what it holds, so what follows it is where the engine h
     assert.deepEqual(at(bindingRangesIn(directed).get("bound")!), [11, 13]);
 });
 
+test("a phonetic guide counts the text it stands over, not its own", () => {
+    const text = (text: string) => ({ regular: { text } });
+    const guided = (id: string, guide: string, ...spans: unknown[]) => ({
+        ruby: { ruby: { id, guide: [{ text: guide }], align: "center", dirty: false }, spans },
+    });
+    const control = (id: string, ...spans: unknown[]) => ({ control: { control: { id }, spans } });
+    const revision = { deletion: { id: "gone" } };
+    const read = story([
+        text("ab"),
+        guided("0-1", "kana", text("cd")),
+        control("around", guided("0-2", "yomi", text("e"), { revision: { revision, spans: [text("f")] } })),
+        control("after", text("g")),
+    ] as unknown as TextSpan[]);
+    assert.deepEqual(storyUnits(read), [..."abcdefg\n"]);
+    assert.deepEqual(
+        [...controlRangesIn(read)].map(([id, { start, end }]) => [id, start, end]),
+        [
+            ["around", 4, 6],
+            ["after", 6, 7],
+        ],
+    );
+});
+
 test("a story's flow is its paragraphs and tables in reading order, those in what holds blocks too", () => {
     const blocks = [
         paragraph("a"),
