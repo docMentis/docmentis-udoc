@@ -16,6 +16,11 @@ has every change up to then in detail.
 - The phonetic guide over a `.docx` document's text (`w:ruby`: furigana, pinyin),
   which was missing with the text under it: it is shown above the text, stays with
   it through an edit, and is saved with it. HTML exports write it as `<ruby>`.
+- `session.portable.model.activeContent.dump()` lists every action in a PDF that
+  runs a script or launches a program, and where it sits, so that your app can
+  warn about the document or refuse it. The engine runs none of them. Scripts in
+  XFA forms and multimedia, and the actions of opening or closing a single page,
+  aren't listed.
 
 ### Changed
 
@@ -55,6 +60,9 @@ has every change up to then in detail.
 - `.doc` documents: most pictures standing in the text did not show.
 - Word documents: a paragraph with a border of its own lost the borders its style
   gives it.
+- A `"rewrite"` save of a PDF, and a `.udoc` package of one, dropped its title and
+  other properties, metadata, language, viewer settings, attached files and
+  scripts.
 
 ## [0.9.11] - 2026-12-29
 
