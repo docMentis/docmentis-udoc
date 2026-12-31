@@ -1710,8 +1710,8 @@ export class WorkerClient {
 
         /**
          * Follow `destination` — an outline item's or a link's: a named one
-         * resolves through the document's named destinations, the worker
-         * composes the target page, and the view lands as the destination's view
+         * resolves through the document's named destinations, a structure
+         * element's goes to the page its content is on, the worker composes the target page, and the view lands as the destination's view
          * asks, its point by `alignment`. Resolves to the view it landed by — a named destination's,
          * resolved — so the caller can tell whether the zoom was set; `null` when
          * it didn't land, leaving the view. The resulting zoom and scroll stream

@@ -21,6 +21,8 @@ has every change up to then in detail.
   warn about the document or refuse it. The engine runs none of them. Scripts in
   XFA forms and multimedia, and the actions of opening or closing a single page,
   aren't listed.
+- `session.portable.resolveDestination(destination)` gives the page a PDF link or
+  bookmark leads to, and how it shows it, without going there.
 
 ### Changed
 
@@ -50,6 +52,10 @@ has every change up to then in detail.
     - The `destination` of `goToR` and `goToE` is a `RemoteDestination`, whose page
       is `page: { index, view }`.
     - A kind the engine doesn't know is `unknown: { actionType }`.
+- PDF destinations: a `Destination` can also be `structure: { element, view }`, a
+  tagged part of the document such as a heading, by its id in the structure tree.
+  `goTo`, `goToR` and `goToE` have a `structureDestination` beside their
+  `destination`; follow it first where it is set.
 - PDF attachments: a `fileAttachment` annotation's `file` is a
   `FileSpecification` in place of text.
 - Documents an earlier version kept as a `.udoc` package, as udoc-server keeps
@@ -72,6 +78,9 @@ has every change up to then in detail.
   files and scripts.
 - After pages were added, deleted or moved in a PDF, its page labels, such as
   roman numerals for a preface, were saved for the wrong pages.
+- PDF links and bookmarks to a tagged part of the document, such as a heading, did
+  nothing, and a save could drop where they go. Now they work and are kept. So do
+  links that name their page by its number.
 
 ## [0.9.11] - 2026-12-29
 

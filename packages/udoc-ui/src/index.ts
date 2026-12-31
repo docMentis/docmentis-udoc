@@ -119,8 +119,9 @@ export type {
 } from "@docmentis/udoc-wasm";
 
 // A PDF destination, for `UDocBase.goToDestination` (generated from the Rust
-// serde): a page and the view it lands by, or a name the document resolves.
-export type { Destination, DestinationView } from "@docmentis/udoc-wasm";
+// serde): a page and the view it lands by, a name the document resolves, or a
+// structure element, such as a heading.
+export type { Destination, DestinationView, StructureDestination } from "@docmentis/udoc-wasm";
 
 // Fonts (generated from the Rust serde): a font `UDocBase.registerFonts`
 // fetches by URL, the family and face it serves, and a Google font family the

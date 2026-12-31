@@ -398,7 +398,8 @@ export interface GoToRectRequest {
 
 /**
  * Follow a PDF `destination` — an outline item's or a link's: a named one
- * resolves through the document's named destinations, the worker composes the
+ * resolves through the document's named destinations, a structure element's goes
+ * to the page its content is on, the worker composes the
  * target page, and the view lands as the destination's view asks, each zoom set
  * once for that page and its point by `alignment`. Replies with the `DestinationView` it landed by — a named
  * destination's, resolved — or `null` when it didn't land (the view is left

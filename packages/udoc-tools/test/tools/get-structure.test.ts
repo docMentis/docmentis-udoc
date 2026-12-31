@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type {
+    Destination,
     GridDrawingAnchor,
     GridDrawingMarker,
     GridTable,
@@ -245,6 +246,10 @@ function pdfSession(pdf: StandInPdf): WasmSession {
     const pages = pdf.pages ?? {};
     const ids = Object.keys(pages);
     const portable = {
+        resolveDestination: (to: Destination) => {
+            if ("named" in to) return pdf.named?.[to.named];
+            return "explicit" in to && ids.includes(to.explicit.page) ? to : undefined;
+        },
         model: {
             root: {
                 dump: () => ({
@@ -264,7 +269,6 @@ function pdfSession(pdf: StandInPdf): WasmSession {
                 },
             }),
             outline: { dump: () => ({ items: pdf.outline ?? [] }) },
-            namedDestinations: { get: (name: string) => pdf.named?.[name] },
         },
     };
     return { docType: () => "portable", frontier: () => VERSION, portable } as unknown as WasmSession;

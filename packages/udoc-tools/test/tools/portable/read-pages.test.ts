@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Annotation, FileSpecification, Page, Rect, WasmSession } from "@docmentis/udoc-wasm";
+import type { Annotation, Destination, FileSpecification, Page, Rect, WasmSession } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { boxOn } from "../../../src/tools/portable/pages.ts";
@@ -25,8 +25,12 @@ interface StandInPage {
     annotations?: Partial<Annotation>[];
 }
 
-/** A stand-in session on a PDF of `pages`, by id, with `named` destinations. */
-function pdfSession(pages: Record<string, StandInPage>, named: Record<string, object> = {}): WasmSession {
+/** A stand-in session on a PDF of `pages`, by id, with `named` destinations and `elements`, each by its page. */
+function pdfSession(
+    pages: Record<string, StandInPage>,
+    named: Record<string, object> = {},
+    elements: Record<string, string> = {},
+): WasmSession {
     const ids = Object.keys(pages);
     const annotationsOf = (id: string): Annotation[] =>
         (pages[id]!.annotations ?? []).map((annotation, index) => ({
@@ -38,6 +42,11 @@ function pdfSession(pages: Record<string, StandInPage>, named: Record<string, ob
             ...annotation,
         })) as Annotation[];
     const portable = {
+        resolveDestination: (to: Destination) => {
+            if ("named" in to) return named[to.named];
+            const page = "structure" in to ? elements[to.structure.element] : to.explicit.page;
+            return page !== undefined && ids.includes(page) ? explicit(page) : undefined;
+        },
         pageText: (index: number) => (index < ids.length ? pages[ids[index]!]!.text : undefined),
         model: {
             root: {
@@ -54,7 +63,6 @@ function pdfSession(pages: Record<string, StandInPage>, named: Record<string, ob
                     dump: () => annotationsOf(id).find(({ id }) => id === annotationId),
                 }),
             }),
-            namedDestinations: { get: (name: string) => named[name] },
         },
     };
     return { docType: () => "portable", frontier: () => VERSION, portable } as unknown as WasmSession;
@@ -93,6 +101,15 @@ const fileSpecification = (file: string): FileSpecification => ({
 
 const explicit = (page: string) => ({ explicit: { page, view: "fit" } });
 
+/** A place at the structure element `element`. */
+const heading = (element: string) => ({ structure: { element, view: "fit" } });
+
+/** A go-to action to `structureDestination`, else `destination`. */
+const goTo = (structureDestination: object, destination: object | null) => ({
+    kind: { goTo: { destination, structureDestination } },
+    next: [],
+});
+
 test("a page's text, or that it has none, its links with where they go, and its annotations with what they say", async () => {
     const session = pdfSession(
         {
@@ -119,6 +136,11 @@ test("a page's text, or that it has none, its links with where they go, and its 
                         action: { kind: { javaScript: { script: "print()" } }, next: [] },
                     }),
                     link(rect(72, 200, 300, 214), { destination: explicit("gone") }),
+                    // A heading, one the document no longer has beside a page, and one alone.
+                    link(rect(72, 220, 300, 234), { destination: heading("h1") }),
+                    link(rect(72, 240, 300, 254), { action: goTo(heading("h1").structure, explicit("p1")) }),
+                    link(rect(72, 260, 300, 274), { action: goTo(heading("deleted").structure, explicit("p1")) }),
+                    link(rect(72, 280, 300, 294), { action: goTo(heading("deleted").structure, null) }),
                     markup("text", {
                         id: "note",
                         author: " Ann ",
@@ -142,6 +164,7 @@ test("a page's text, or that it has none, its links with where they go, and its 
             p2: { text: " \n" },
         },
         { intro: explicit("p2") },
+        { h1: "p2" },
     );
     const box = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
     assert.deepEqual(await callTool(session, "read_pages", {}), {
@@ -157,6 +180,10 @@ test("a page's text, or that it has none, its links with where they go, and its 
                     { box: box(72, 160, 228, 14), file: "other.pdf" },
                     { box: box(72, 180, 228, 14) },
                     { box: box(72, 200, 228, 14) },
+                    { box: box(72, 220, 228, 14), page: 2 },
+                    { box: box(72, 240, 228, 14), page: 2 },
+                    { box: box(72, 260, 228, 14), page: 1 },
+                    { box: box(72, 280, 228, 14) },
                 ],
                 annotations: [
                     {
@@ -165,11 +192,11 @@ test("a page's text, or that it has none, its links with where they go, and its 
                         box: box(500, 20, 20, 20),
                         author: "Ann",
                         text: "Check this.",
-                        replies: [{ id: "p1-a7", author: "Bob", text: "Done." }],
+                        replies: [{ id: "p1-a11", author: "Bob", text: "Done." }],
                     },
-                    { id: "p1-a8", kind: "text", box: box(0, 0, 10, 10), author: "Cy", text: "Late." },
-                    { id: "p1-a9", kind: "highlight", box: box(72, 300, 128, 12) },
-                    { id: "p1-a16", kind: "square", box: box(0, 0, 10, 10) },
+                    { id: "p1-a12", kind: "text", box: box(0, 0, 10, 10), author: "Cy", text: "Late." },
+                    { id: "p1-a13", kind: "highlight", box: box(72, 300, 128, 12) },
+                    { id: "p1-a20", kind: "square", box: box(0, 0, 10, 10) },
                 ],
             },
             { n: 2, noText: true },

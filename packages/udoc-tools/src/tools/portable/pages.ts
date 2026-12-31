@@ -6,21 +6,25 @@ import { VIEWER } from "../../search.ts";
 
 /**
  * The index of the page a bookmark or a link goes to, as a reader follows
- * it: where its action goes, else to its destination, a named one through the
- * document's named destinations. None where it goes elsewhere, another file,
- * a web page or a script, or to a page the document no longer holds.
+ * it: where its action goes, a structure element before a page, else to its
+ * destination, a named one through the document's named destinations. None where
+ * it goes elsewhere, another file, a web page or a script, or to a page the
+ * document no longer holds.
  */
 export function pageOf(
     session: WasmSession,
     { action, destination }: { action: Action | null; destination: Destination | null },
 ): number | undefined {
     const kind = action?.kind;
-    const goes: Destination | null =
-        kind === undefined ? destination : typeof kind === "object" && "goTo" in kind ? kind.goTo.destination : null;
+    const goTo = typeof kind === "object" && "goTo" in kind ? kind.goTo : null;
+    const element = goTo?.structureDestination;
+    const goes = [element ? { structure: element } : null, kind === undefined ? destination : goTo?.destination];
     const { portable } = session;
-    const explicit = goes && "named" in goes ? portable.model.namedDestinations.get(goes.named) : goes;
-    if (!explicit || !("explicit" in explicit)) return undefined;
-    return portable.model.root.pageIndexById(explicit.explicit.page);
+    for (const at of goes) {
+        const explicit = at ? portable.resolveDestination(at) : undefined;
+        if (explicit && "explicit" in explicit) return portable.model.root.pageIndexById(explicit.explicit.page);
+    }
+    return undefined;
 }
 
 /** A box on a page, in points from its top left corner as it shows. */

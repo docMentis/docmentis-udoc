@@ -14,6 +14,7 @@ import type { Store } from "../framework/index.js";
 import type { Fit } from "../geometry.js";
 import type { WorkerClient } from "../worker/WorkerClient.js";
 import type { Action } from "./actions.js";
+import { destinationsOf } from "./target-destinations.js";
 import type { UIState } from "./state.js";
 import { NO_FIT, pageStep } from "./state.js";
 
@@ -21,7 +22,8 @@ import { NO_FIT, pageStep } from "./state.js";
  * Follow an outline item, a link or a widget's action — `target`, whose
  * `/Dest` and `/A` they hold alike: its destination, else its action's — a
  * `GoTo` lands the view through the engine, its point by `alignment` (the
- * standing navigation alignment unless given): a `Fit`, `FitH` or `FitV` sets
+ * standing navigation alignment unless given), at its structure element where
+ * that leads anywhere, else at its page: a `Fit`, `FitH` or `FitV` sets
  * the zoom menu's fit page, width or height ({@link viewFit}), and any other
  * landing that set the zoom turns the zoom mode custom, as a marquee zoom's
  * does; a `URI` goes to
@@ -37,8 +39,8 @@ export async function follow(
     openUrl: (url: string) => void,
     alignment: ScrollAlignment = store.getState().navigationScrollAlignment,
 ): Promise<void> {
-    const destination = target.destination ?? goToDestination(target.action);
-    if (!destination) {
+    const destinations = destinationsOf(target);
+    if (destinations.length === 0) {
         const url = uriOf(target.action);
         const page = namedPage(store.getState(), target.action);
         const hide = hideOf(target.action);
@@ -47,7 +49,11 @@ export async function follow(
         else if (hide) await client.portable.hideAnnotations(hide.targets, hide.hide ?? true);
         return;
     }
-    const view = await client.portable.goToDestination(destination, alignment);
+    let view: DestinationView | null = null;
+    for (const destination of destinations) {
+        view = await client.portable.goToDestination(destination, alignment);
+        if (view) break;
+    }
     const fit = view && viewFit(view);
     // The engine set the fit as it landed: record it, without the re-send that
     // would re-frame the page and undo a `FitH`'s top.
@@ -60,7 +66,7 @@ export async function follow(
 /** The URL a click on `target` opens, or `null` where it goes to a place in the
  *  document instead, or nowhere — what {@link follow} would open. */
 export function urlOf(target: { action: PdfAction | null; destination: Destination | null }): string | null {
-    if (target.destination ?? goToDestination(target.action)) return null;
+    if (destinationsOf(target).length > 0) return null;
     return uriOf(target.action);
 }
 
@@ -84,13 +90,6 @@ export function textLinkFollows(link: TextHyperlink): boolean {
     const { target, action } = link;
     if (action == null || action === "slideJump") return target != null && !("url" in target);
     return typeof action === "object" && "showJump" in action && action.showJump !== "endShow";
-}
-
-/** A `GoTo` action's destination, or `null` for any other action — some kinds
- *  of which serialize as a bare string, which `in` can't test. */
-function goToDestination(action: PdfAction | null): Destination | null {
-    const kind = action?.kind;
-    return typeof kind === "object" && "goTo" in kind ? kind.goTo.destination : null;
 }
 
 /** A `URI` action's URI, or `null` for any other action. */

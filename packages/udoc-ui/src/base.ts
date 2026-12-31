@@ -1513,11 +1513,12 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
 
     /**
      * Follow a PDF `destination`, as clicking a link to it does: a named one
-     * resolves through the document's named destinations, and the view lands
+     * resolves through the document's named destinations, a structure element's
+     * goes to the page its content is on, and the view lands
      * as its view asks — the point it lands where `options.scrollAlignment`
      * says, else where {@link setNavigationScrollAlignment} does. Resolves
-     * once it has landed, or not: a name the document doesn't define, or a
-     * document that isn't a PDF, leaves the view.
+     * once it has landed, or not: a name the document doesn't define, an element
+     * it no longer has, or a document that isn't a PDF, leaves the view.
      */
     goToDestination(destination: Destination, options?: { scrollAlignment?: ScrollAlignment }): Promise<void> {
         return this.shell.goToDestination(destination, options?.scrollAlignment);
