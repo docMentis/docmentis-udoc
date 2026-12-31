@@ -322,8 +322,11 @@ export interface UDocOptions {
 
     /** Receives the URL of a link or outline item the user clicks, in place of
      *  its being opened — to confirm it first, say, or open it somewhere
-     *  else. One that goes to a place in the document never reaches it.
-     *  Default: the URL opens in a new browser tab. */
+     *  else. It comes as the document has it, whatever its scheme but
+     *  `javascript:`, so check that it is one you open. A link that goes to a
+     *  place in the document never reaches it. Default: an `http`, `https`,
+     *  `ftp`, `mailto`, `tel` or `sms` URL opens in a new browser tab, and any
+     *  other does nothing. */
     onLinkClick?: (url: string) => void;
     /** Receives the file that {@link UDocBase.download} or the toolbar's
      *  Download makes of the document, in place of its being handed to the

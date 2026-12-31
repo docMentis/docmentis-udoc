@@ -57,6 +57,9 @@ has every change up to then in detail.
   option. There the toolbar's Download button fails too, with the error in the
   browser's console: offer a button of your own that asks the user and calls
   `download({ breakSignatures: true })`.
+- Without `onLinkClick`, a link in a document opens only if its address is `http`,
+  `https`, `ftp`, `mailto`, `tel` or `sms`. To open others, such as your app's own,
+  pass `onLinkClick`, which gets every address but a `javascript:` one.
 - `execute`: name a picture's image as `blip: { embed: id }` in place of
   `blip: { source: { embed: id } }`, and a linked one's address as
   `blip: { link: address }`. Read them there too.

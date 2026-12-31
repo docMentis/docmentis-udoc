@@ -183,6 +183,7 @@ import type { AnnotationStyleChange, Comment } from "./annotations.js";
 import { fillKind, toggled, widgetAlternateNames, widgetFills } from "./forms.js";
 import type { FillKind } from "./forms.js";
 import { follow, textLinkFollows, textLinkUrl } from "./destinations.js";
+import { openLink } from "./open-link.js";
 import {
     changedFormat,
     fileExtension,
@@ -3666,10 +3667,10 @@ export function mountUIShell(
     }
 
     // Open the URL a clicked link or outline item names: through the host's
-    // `onLinkClick` when it gave one, else in a new browser tab.
+    // `onLinkClick` when it gave one, else in a new browser tab where it is of
+    // a kind a link is for (`openLink`).
     function openUrl(url: string): void {
-        if (shellOptions.onLinkClick) shellOptions.onLinkClick(url);
-        else window.open(url, "_blank", "noopener");
+        openLink(url, shellOptions.onLinkClick);
     }
 
     // Read the open PDF's form for its widgets, how a press fills a field in
