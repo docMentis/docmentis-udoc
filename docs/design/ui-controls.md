@@ -21,6 +21,30 @@ dialog has to: their edges would cut it off. The shared context menu opens at a 
 right-click (`openContextMenu`) and hangs from a button for a press of one
 (`openMenuFrom`), which a second press closes.
 
+## A menu's keys
+
+`createMenuController` (`framework/menu.ts`) has them for every panel whose role is `menu`
+or `listbox`, so a new menu has them by being one.
+
+- **A menu opened by a key takes the focus**, on the item marked as the current one, by
+  `aria-checked` or `aria-selected`, else on the first. One opened by the mouse leaves the
+  focus where it was, so nothing looks different, and the first arrow or letter goes in.
+- **The arrows go by where the items stand** (`menuStep`), not by what kind they are: down
+  a list, along a row of buttons, across a grid of colors. A list goes round at its ends and
+  a grid doesn't. Home, End and letters go through them all.
+- **Right, Enter or Space opens a fly-out** and goes into it. Left or Escape goes back to
+  its row.
+- **Escape, Tab and choosing an item close the menu**, and the focus goes back to its
+  button, or for a context menu to what had it. An edit then takes it to the document, as
+  in Office.
+- **A number's field keeps its own arrows.** The menu's pass over it, or going down a menu
+  would change the number. Tab goes to it, and to each item in turn in a menu that has one.
+- **Items built anew while the menu is open** keep the focus on the one of the same name.
+  Until it closes, the document's typing field doesn't take the keyboard back
+  (`menuHasKeyboard`).
+
+The select and the font field have `ownKeys`, as their field keeps the focus.
+
 ## The select
 
 `createSelect` (`Select.ts`) is a field over a list, with a browser's keys: the arrows,

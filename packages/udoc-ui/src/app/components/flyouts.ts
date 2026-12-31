@@ -31,6 +31,8 @@ export function createFlyouts(panel: HTMLElement): Flyouts {
     let openSub: { panel: HTMLElement; row: HTMLButtonElement } | null = null;
     const closeSub = (): void => {
         if (!openSub) return;
+        // The keyboard goes back to the row, where it is in what closes.
+        if (openSub.panel.contains(document.activeElement)) openSub.row.focus({ preventScroll: true });
         openSub.panel.classList.remove("udoc-submenu--open", "udoc-submenu--left");
         for (const placed of ["position", "top", "left", "right", "max-height", "overflow-y"]) {
             openSub.panel.style.removeProperty(placed);

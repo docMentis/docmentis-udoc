@@ -22,6 +22,10 @@ class StandIn extends EventTarget {
     };
     readonly style = { removeProperty: () => "" };
     append(): void {}
+    /** The focus is in none. */
+    contains(): boolean {
+        return false;
+    }
     /** Outside the app, so nothing is placed. */
     closest(): null {
         return null;

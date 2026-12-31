@@ -111,7 +111,8 @@ export function createLineRows(i18n: I18n, onChange: (changed: Partial<PaintLine
 
     /** A row of `dd`'s menu, picking `changed`. */
     function pick(dd: DropdownButton, picture: string, text: string, picked: boolean, changed: Partial<PaintLine>) {
-        const item = createMenuItem({ icon: picture, text, role: "menuitem" });
+        const item = createMenuItem({ icon: picture, text, role: "menuitemradio" });
+        item.setAttribute("aria-checked", String(picked));
         item.classList.toggle("udoc-menu__item--selected", picked);
         on(item, "click", () => {
             dd.controller.close();

@@ -900,10 +900,7 @@ function animationTimingControl(env: RibbonControlEnv, tools: EditTools): Ribbon
     const more = document.createElement("div");
     dd.menu.append(starts, duration.el, delay.el, more);
 
-    /** Fill `el` with `rows`, the keyboard kept on the row it was on. */
-    const fill = (el: HTMLElement, rows: readonly MenuItem<MessageKey>[]): void => {
-        const focused = document.activeElement;
-        const at = focused && el.contains(focused) ? [...el.querySelectorAll("button")].indexOf(focused as never) : -1;
+    const fill = (el: HTMLElement, rows: readonly MenuItem<MessageKey>[]): void =>
         buildMenuInto(el, rows, {
             i18n,
             context: () => commandContext(env.store.getState()),
@@ -912,8 +909,6 @@ function animationTimingControl(env: RibbonControlEnv, tools: EditTools): Ribbon
             },
             close: () => dd.controller.close(),
         });
-        if (at >= 0) el.querySelectorAll("button")[at]?.focus();
-    };
     let listed = "";
     function show(state: EditState, opening = false): void {
         const animations = picks(state);
@@ -1030,10 +1025,10 @@ export function animationPanel(tools: () => EditTools, animations: () => SlideAn
                     else host.store.dispatch({ type: "PREVIEW_SLIDE" });
                 },
                 addable: (state) => whenAnimatable(commandContext(state)),
-                openAddMenu: (opener) => host.openMenuFrom(opener, ADD_ANIMATION_MENU),
-                openMenu(at) {
+                openAddMenu: (opener, byKey) => host.openMenuFrom(opener, ADD_ANIMATION_MENU, byKey),
+                openMenu(at, byKey) {
                     const rows = animationMenu(editState(host.store.getState()), tools());
-                    if (at instanceof HTMLElement) host.openMenuFrom(at, rows);
+                    if (at instanceof HTMLElement) host.openMenuFrom(at, rows, byKey);
                     else host.openContextMenu(at.x, at.y, rows);
                 },
             });

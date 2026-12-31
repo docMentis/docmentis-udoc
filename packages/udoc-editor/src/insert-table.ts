@@ -43,8 +43,8 @@ export function insertTable(host: EditHost, size: TableSize): Promise<void> {
  * The Insert Table dropdown: a table glyph opening a grid of
  * {@link PICKER_ROWS} × {@link PICKER_COLUMNS} cells. Pointing at a cell lights
  * the table it stands for and names its size above — columns by rows, as Word
- * and PowerPoint write it — and a click inserts it. The arrows move the lit
- * corner and Enter inserts, for a grid opened from the keyboard.
+ * and PowerPoint write it — and a click inserts it. The cell with the
+ * focus is lit as one pointed at is, so the menu's arrow keys size the table too.
  */
 export function insertTableControl(env: RibbonControlEnv, tools: EditTools): RibbonControl {
     const { i18n } = tools;
@@ -89,7 +89,6 @@ export function insertTableControl(env: RibbonControlEnv, tools: EditTools): Rib
                 const cell = document.createElement("button");
                 cell.type = "button";
                 cell.className = "udoc-table-picker__cell";
-                cell.tabIndex = row === 0 && column === 0 ? 0 : -1;
                 cell.setAttribute(
                     "aria-label",
                     i18n.t("command.insertTableSize", { columns: picked.columns, rows: picked.rows }),
@@ -100,7 +99,6 @@ export function insertTableControl(env: RibbonControlEnv, tools: EditTools): Rib
                     e.stopPropagation();
                     insert(picked);
                 });
-                cell.addEventListener("keydown", (e) => move(e, row, column));
                 cells.push(cell);
                 grid.append(cell);
             }
@@ -108,30 +106,6 @@ export function insertTableControl(env: RibbonControlEnv, tools: EditTools): Rib
         grid.addEventListener("pointerleave", () => show(null));
         dd.menu.append(caption, grid);
         show(null);
-    }
-
-    /** Arrow keys walk the lit corner across the grid; Enter is the click. */
-    function move(e: KeyboardEvent, row: number, column: number): void {
-        const step: Record<string, [number, number]> = {
-            ArrowUp: [-1, 0],
-            ArrowDown: [1, 0],
-            ArrowLeft: [0, -1],
-            ArrowRight: [0, 1],
-        };
-        const delta = step[e.key];
-        if (!delta) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const next = {
-            row: Math.min(PICKER_ROWS - 1, Math.max(0, row + delta[0])),
-            column: Math.min(PICKER_COLUMNS - 1, Math.max(0, column + delta[1])),
-        };
-        const target = cells[next.row * PICKER_COLUMNS + next.column];
-        cells.forEach((cell) => (cell.tabIndex = -1));
-        if (target) {
-            target.tabIndex = 0;
-            target.focus();
-        }
     }
 
     return {

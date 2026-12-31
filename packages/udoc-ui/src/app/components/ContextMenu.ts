@@ -136,8 +136,8 @@ export function createContextMenu(i18n: I18n) {
     }
 
     /** Open the menu of `rows` from `button`, where a dropdown's hangs from its own.
-     *  The button's next press closes it. */
-    function openFrom(button: HTMLElement, rows: readonly MenuItem<string>[]): void {
+     *  The button's next press closes it. One opened `byKey` takes the keyboard. */
+    function openFrom(button: HTMLElement, rows: readonly MenuItem<string>[], byKey = false): void {
         const pressedAgain = button === opener;
         controller.close();
         const root = el.parentElement;
@@ -151,6 +151,7 @@ export function createContextMenu(i18n: I18n) {
         const bounds = root.getBoundingClientRect();
         el.style.left = `${at.left - bounds.left}px`;
         el.style.top = `${at.top - bounds.top}px`;
+        if (byKey) controller.enter();
     }
 
     function mount(container: HTMLElement, s: Store<UIState, Action>): void {

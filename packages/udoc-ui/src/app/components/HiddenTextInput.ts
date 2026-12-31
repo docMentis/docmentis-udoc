@@ -1,5 +1,6 @@
 import type { TextCaretMove } from "../../geometry.js";
 import { caretKeyMove } from "../caret-keys.js";
+import { menuHasKeyboard } from "../../framework/index.js";
 import type { I18n } from "../i18n/index.js";
 import { MAC } from "./controls.js";
 
@@ -172,7 +173,7 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
      *  nothing else editable does — never steal from a real text control, from
      *  a list a form field's items are picked from, from a select, from a list
      *  whose arrow keys pick its items, as the thumbnails' do, from a button or a slider of
-     *  a form, which goes on with the keys, or from another frame: one in this
+     *  a form, which goes on with the keys, from an open menu, or from another frame: one in this
      *  page, or in a page that embeds this one, the page around it. A press on
      *  the document brings the keyboard into this frame, and that page may hand
      *  it over ({@link onWindowFocus}). */
@@ -183,6 +184,7 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
         if (window.parent !== window && !document.hasFocus()) return false;
         const active = document.activeElement;
         if (active === el) return true;
+        if (menuHasKeyboard()) return false;
         if (!(active instanceof HTMLElement)) return true;
         const editable =
             active.tagName === "INPUT" ||

@@ -267,8 +267,8 @@ export interface UIShellHost {
     openContextMenu(x: number, y: number, rows: readonly MenuItem<string>[]): void;
     /** Open the shell's context menu with `rows` from `button`, one of the
      *  extension's panel, where a dropdown's menu hangs from its own. Pressed
-     *  again, the button closes it. */
-    openMenuFrom(button: HTMLElement, rows: readonly MenuItem<string>[]): void;
+     *  again, the button closes it. One opened `byKey` takes the keyboard. */
+    openMenuFrom(button: HTMLElement, rows: readonly MenuItem<string>[], byKey?: boolean): void;
     /** Type `text` at the text caret, as the keyboard does — in a workbook,
      *  into the cell being typed into, or beginning an entry in the selected
      *  one. */

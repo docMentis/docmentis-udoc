@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { typedOption } from "../../src/app/typed-option.ts";
+import { typedOption } from "../../src/framework/menu.ts";
 
 const labels = ["None", "Solid", "Gradient", "Pattern", "Picture", "Pink"];
 

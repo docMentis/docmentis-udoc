@@ -19,6 +19,10 @@ class StandIn extends EventTarget {
     contains(target: EventTarget): boolean {
         return target === this || this.inside.includes(target);
     }
+    /** No menu by its role, so its keys but Escape are its own. */
+    getAttribute(): null {
+        return null;
+    }
 }
 
 /** Escape, or another key, pressed on `target`. */

@@ -78,6 +78,8 @@ export function createComboBox(
     const userOnOpen = options.onOpen;
     const controller = createMenuController(caret, menu, {
         isInside: (t) => el.contains(t),
+        // The input keeps the focus.
+        ownKeys: true,
         ...options,
         onOpen: () => {
             userOnOpen?.();

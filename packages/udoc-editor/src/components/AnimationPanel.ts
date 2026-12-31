@@ -74,10 +74,11 @@ export interface AnimationPanelCallbacks {
     play(): void;
     /** Whether there are shapes selected in `state` to add an animation to. */
     addable(state: UIState): boolean;
-    /** Open the gallery of animations to add under `opener`, or close it. */
-    openAddMenu(opener: HTMLElement): void;
+    /** Open the gallery of animations to add under `opener`, or close it. One opened
+     *  `byKey` takes the keyboard, as the next does. */
+    openAddMenu(opener: HTMLElement, byKey: boolean): void;
     /** Open the menu of those picked, from a row's button, or at a point of the window. */
-    openMenu(at: HTMLElement | { x: number; y: number }): void;
+    openMenu(at: HTMLElement | { x: number; y: number }, byKey: boolean): void;
 }
 
 const isGalleryClass = (of: Animation["class"]): of is GalleryClass => of !== undefined && of in ANIMATION_CLASS_ICONS;
@@ -117,7 +118,7 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
     addButton.addEventListener("click", (e) => {
         // The menu closes on a press elsewhere, as this would be.
         e.stopPropagation();
-        callbacks.openAddMenu(addButton);
+        callbacks.openAddMenu(addButton, e.detail === 0);
     });
     const removeButton = createButton({ icon: ICON_DELETE, label: i18n.t("animationPanel.remove") });
     removeButton.addEventListener("click", () => callbacks.remove());
@@ -157,10 +158,10 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
 
     /** Open the menu of `id`, picking it first where it isn't: from its row's button, or
      *  at a point. */
-    function openMenu(id: AnimationId, point?: { x: number; y: number }): void {
+    function openMenu(id: AnimationId, byKey: boolean, point?: { x: number; y: number }): void {
         if (!marked.includes(id)) choose(id, { toggle: false, range: false });
         const at = point ?? rows.get(id)?.querySelector<HTMLElement>(".udoc-animation-panel__menu");
-        if (at) callbacks.openMenu(at);
+        if (at) callbacks.openMenu(at, byKey);
     }
 
     /** The bar of when an animation of class `kind` plays, drawn to `scale`: fading
@@ -252,7 +253,7 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
             });
             menu.addEventListener("click", (e) => {
                 e.stopPropagation();
-                openMenu(id);
+                openMenu(id, e.detail === 0);
             });
             item.append(menu);
         }
@@ -366,8 +367,8 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
         if (!shown?.editable) return;
         // The keyboard's own opens it on the row it stands at.
         const id = rowAt(e.target);
-        if (id !== null) openMenu(id, { x: e.clientX, y: e.clientY });
-        else if (cursor !== null) openMenu(cursor);
+        if (id !== null) openMenu(id, false, { x: e.clientX, y: e.clientY });
+        else if (cursor !== null) openMenu(cursor, true);
     });
 
     /** The animations a drag of `id` lands among: its sequence, those moved

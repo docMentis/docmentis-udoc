@@ -7,7 +7,7 @@
  * the arrows, Home, End and Page Up and Down go through the options, letters go to the
  * one they start, Enter, Space or Tab picks it, and Escape closes the list.
  */
-import { typedOption } from "../typed-option.js";
+import { createTyping, typedOption } from "../../framework/index.js";
 import { createDropdownButton, createMenuItem } from "./controls.js";
 
 /** One of a select's options. */
@@ -34,9 +34,6 @@ export interface Select<T> {
 /** How many options Page Up and Down pass. */
 const PAGE = 10;
 
-/** How long after a letter another goes on with the word it began, in milliseconds. */
-const TYPING = 700;
-
 let lists = 0;
 
 /**
@@ -54,8 +51,7 @@ export function createSelect<T>(
     let picked: T | undefined;
     /** The option the keys are on, while the list is open. */
     let active = -1;
-    let typed = "";
-    let typedAt = 0;
+    const typing = createTyping();
 
     const dd = createDropdownButton(
         { text: "", label, field: true },
@@ -64,6 +60,7 @@ export function createSelect<T>(
             menuRole: "listbox",
             wrapperClass: "udoc-select",
             floats: true,
+            ownKeys: true,
             onOpen: list,
             onClose: () => trigger.removeAttribute("aria-activedescendant"),
         },
@@ -152,20 +149,16 @@ export function createSelect<T>(
             Home: 0,
             End: last,
         }[e.key];
-        // A space goes on with a word being typed.
-        const typing = e.timeStamp - typedAt < TYPING && typed !== "";
-        const types = e.key.length === 1 && !e.altKey && (e.key !== " " || typing);
+        const typed = typing(e);
         if (e.key === "Tab") {
             if (wasOpen) pick(active);
             return;
         }
-        if (to === undefined && !types && e.key !== "Enter" && e.key !== " ") return;
+        if (to === undefined && typed === null && e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
         e.stopPropagation();
         if (!wasOpen) controller.open();
-        if (types) {
-            typed = typing ? typed + e.key : e.key;
-            typedAt = e.timeStamp;
+        if (typed !== null) {
             const labels = offered.map((option) => option.label);
             // The first is one to go to, where the list opens on it for want of one picked.
             goTo(typedOption(labels, typed, wasOpen || picked !== undefined ? active : -1));

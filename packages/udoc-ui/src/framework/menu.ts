@@ -8,6 +8,9 @@
  * is exactly how behavior diverges. This centralizes it so every popover opens,
  * closes, and dismisses identically.
  *
+ * It has a menu's keys as well, so that no menu needs its own. They go by where the
+ * items stand: in a list, side by side, in a grid of colors, on a fly-out.
+ *
  * It owns behavior only — not layout or styling. The caller supplies the
  * trigger and panel elements and positions the panel via CSS.
  */
@@ -15,6 +18,10 @@ export interface MenuController {
     /** Whether the panel is currently open. */
     readonly isOpen: boolean;
     open(): void;
+    /** Move the focus into the open menu, to the item marked as the current one, else
+     *  the first. A trigger pressed by a key does so; a menu opened from code by one
+     *  has to ask. */
+    enter(): void;
     close(): void;
     toggle(): void;
     /** Remove listeners. Does not remove the elements. */
@@ -33,6 +40,268 @@ export interface MenuControllerOptions {
      * anchored in a scroll container).
      */
     isInside?: (target: Node) => boolean;
+    /** The caller has the keys and the focus, as a select does, whose field keeps it. */
+    ownKeys?: boolean;
+}
+
+/** A box's edges, in the viewport. */
+interface Box {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+}
+
+/** A key that goes from item to item. */
+export type MenuStep = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight" | "Home" | "End";
+
+const isStep = (key: string): key is MenuStep => /^(Arrow(Up|Down|Left|Right)|Home|End)$/.test(key);
+
+/**
+ * Which of `boxes`, a menu's items where they stand, `key` goes to from the one at
+ * `from`, or into the menu from -1. Left and Right stay in a row, Up and Down go to the
+ * item of the next one that starts nearest. A list goes round at its ends, a grid
+ * doesn't. -1 for nowhere.
+ */
+export function menuStep(boxes: readonly Box[], from: number, key: MenuStep): number {
+    const rows: number[][] = [];
+    let middle = -Infinity;
+    for (const at of [...boxes.keys()].sort((a, b) => boxes[a]!.top - boxes[b]!.top)) {
+        const { top, bottom } = boxes[at]!;
+        if (top >= middle) {
+            rows.push([]);
+            middle = (top + bottom) / 2;
+        }
+        rows.at(-1)!.push(at);
+    }
+    const left = (at: number): number => boxes[at]!.left;
+    for (const row of rows) row.sort((a, b) => left(a) - left(b));
+
+    const y = rows.findIndex((row) => row.includes(from));
+    const row = rows[y];
+    if (!row || key === "Home" || key === "End") {
+        return (key === "End" || (!row && key === "ArrowUp") ? rows.at(-1)?.at(-1) : rows[0]?.[0]) ?? -1;
+    }
+    if (key === "ArrowLeft" || key === "ArrowRight") {
+        return row[row.indexOf(from) + (key === "ArrowRight" ? 1 : -1)] ?? -1;
+    }
+    const to = y + (key === "ArrowDown" ? 1 : -1);
+    const next = rows[to] ?? (row.length === 1 ? rows.at(to % rows.length) : undefined);
+    if (!next) return -1;
+    const away = (at: number): number => Math.abs(left(at) - left(from));
+    return next.reduce((nearest, at) => (away(at) < away(nearest) ? at : nearest));
+}
+
+/** The option of `labels` that `typed` goes to from the one at `from`: the next that
+ *  starts with it, or, for one letter pressed again and again, the next in turn. -1 for
+ *  none. */
+export function typedOption(labels: readonly string[], typed: string, from: number): number {
+    const text = typed.toLowerCase();
+    const repeats = [...text].every((letter) => letter === text[0]);
+    const start = repeats ? text[0]! : text;
+    for (let i = 0; i < labels.length; i++) {
+        // A word being typed may stay where it is; a letter moves on.
+        const at = (Math.max(0, from) + (repeats && from >= 0 ? i + 1 : i)) % labels.length;
+        if (labels[at]!.toLowerCase().startsWith(start)) return at;
+    }
+    return -1;
+}
+
+/** How long after a letter another goes on with the word it began, in milliseconds. */
+const TYPING = 700;
+
+/** The word being typed to go to an option: give it each key, and it gives the word so
+ *  far, or null for a key that types nothing. */
+export function createTyping(): (e: KeyboardEvent) => string | null {
+    let word = "";
+    let at = 0;
+    return (e) => {
+        // A space goes on with a word being typed.
+        const goesOn = e.timeStamp - at < TYPING && word !== "";
+        if (e.key.length !== 1 || e.altKey || (e.key === " " && !goesOn)) return null;
+        word = goesOn ? word + e.key : e.key;
+        at = e.timeStamp;
+        return word;
+    };
+}
+
+/** What can take the focus in a menu, and what of it has the arrows and letters for
+ *  itself: a number typed, a slider. */
+const FOCUSABLE = "button, input, select, textarea, a[href], [tabindex]";
+const OWN_KEYS = 'input, select, textarea, [contenteditable="true"], [role="slider"], [role="combobox"]';
+
+/** An item marked as the current one of its set. */
+const CURRENT =
+    '[role="menuitemradio"][aria-checked="true"], [role="option"][aria-selected="true"], [aria-current="true"]';
+
+/** The room an item's focus ring takes around it. */
+const RING = 4;
+
+/** Keys that would reach the document behind a menu, and are nothing to the menu. */
+const BEHIND = new Set(["Delete", "Backspace", "PageUp", "PageDown"]);
+
+/** Where the focus is in a menu: on the item at `at` of those `level` holds, a panel or
+ *  a fly-out, called `label`. */
+interface Place {
+    readonly level: HTMLElement;
+    readonly at: number;
+    readonly label: string;
+}
+
+const labelOf = (item: HTMLElement): string => item.getAttribute("aria-label") ?? item.textContent!.trim();
+
+/** Whether nothing in the page has the focus, as when what had it was taken away. */
+const nothingFocused = (): boolean => !document.activeElement || document.activeElement === document.body;
+
+/** The keys of `panel`'s items, while it is open. */
+function createMenuKeys(panel: HTMLElement, close: () => void) {
+    // The item with the focus, then the row of each fly-out it is in, outward: none
+    // while the focus is elsewhere.
+    let held: Place[] = [];
+    const typing = createTyping();
+
+    /** The panel or the fly-out `item` is on. */
+    const levelOf = (item: HTMLElement): HTMLElement => {
+        const level = item.closest<HTMLElement>('[role="menu"]');
+        return level && panel.contains(level) ? level : panel;
+    };
+    const itemsOf = (level: HTMLElement): HTMLElement[] =>
+        [...level.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+            (item) =>
+                levelOf(item) === level &&
+                !item.matches(":disabled") &&
+                !item.closest('[aria-hidden="true"]') &&
+                item.getClientRects().length > 0,
+        );
+    /** The row a fly-out opens from, which it comes after. */
+    const rowOf = (level: HTMLElement): HTMLElement | null =>
+        level === panel ? null : (level.previousElementSibling as HTMLElement | null);
+
+    function placesOf(item: HTMLElement): Place[] {
+        const level = levelOf(item);
+        const row = rowOf(level);
+        return [{ level, at: itemsOf(level).indexOf(item), label: labelOf(item) }, ...(row ? placesOf(row) : [])];
+    }
+
+    /** Focus `item`, and scroll it into view in its own panel, never what the panel is in. */
+    function go(item: HTMLElement | undefined): void {
+        if (!item) return;
+        item.focus({ preventScroll: true });
+        const level = levelOf(item);
+        for (let el = item.parentElement; el; el = el === level ? null : el.parentElement) {
+            if (el.scrollHeight <= el.clientHeight) continue;
+            const [box, view] = [item.getBoundingClientRect(), el.getBoundingClientRect()];
+            el.scrollTop += Math.max(0, box.bottom + RING - view.bottom) || Math.min(0, box.top - RING - view.top);
+        }
+    }
+
+    function enter(level = panel): void {
+        const items = itemsOf(level);
+        go(items.find((item) => item.matches(CURRENT)) ?? items[0]);
+    }
+
+    /** Open the fly-out of `row`, or close it: each row's press does either. */
+    function turn(row: HTMLElement, open: boolean): void {
+        if ((row.getAttribute("aria-expanded") === "true") !== open) row.click();
+    }
+
+    /** Take the key `e`, saying whether it was the menu's. */
+    function press(e: KeyboardEvent): boolean {
+        restore();
+        const item = panel.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+        const level = item ? levelOf(item) : panel;
+        const all = itemsOf(level);
+        // The arrows pass over a field, which would have the next of them for its number.
+        const items = all.filter((other) => !other.matches(OWN_KEYS));
+
+        if (e.key === "Tab") {
+            // Where there are fields Tab goes to each in turn. Elsewhere it leaves.
+            const next = item && items.length < all.length && all[all.indexOf(item) + (e.shiftKey ? -1 : 1)];
+            if (next) go(next);
+            else close();
+            return true;
+        }
+        if (item?.matches(OWN_KEYS)) return false;
+        const at = item ? items.indexOf(item) : -1;
+        const row = item?.hasAttribute("aria-haspopup") ? item : null;
+        if (isStep(e.key)) {
+            const to = menuStep(
+                items.map((other) => other.getBoundingClientRect()),
+                at,
+                e.key,
+            );
+            if (to >= 0) go(items[to]);
+            else if (e.key === "ArrowRight" && row) fly(row);
+            else if (e.key === "ArrowLeft") leave(level);
+            return true;
+        }
+        const word = typing(e);
+        if (word !== null) {
+            go(items[typedOption(items.map(labelOf), word, at)]);
+            return true;
+        }
+        if (e.key !== "Enter" && e.key !== " ") return BEHIND.has(e.key);
+        if (row) fly(row);
+        // The browser presses the item, but not for a key still down from opening the menu.
+        return row !== null || item === null || e.repeat;
+    }
+
+    /** Open the fly-out of `row` and go into it. */
+    function fly(row: HTMLElement): void {
+        turn(row, true);
+        if (row.nextElementSibling) enter(row.nextElementSibling as HTMLElement);
+    }
+
+    /** Close the fly-out `level` and go back to its row, saying whether it is one. */
+    function leave(level: HTMLElement): boolean {
+        const row = rowOf(level);
+        if (!row) return false;
+        go(row);
+        turn(row, false);
+        return true;
+    }
+
+    /** Items built anew take the one with the focus away: go to it again, by its name, as
+     *  others may have come or gone, else by its place. */
+    function restore(): void {
+        if (!nothingFocused()) return;
+        for (const { level, at, label } of held) {
+            const items = level.isConnected ? itemsOf(level) : [];
+            if (items.length === 0) continue;
+            const named = items.filter((item) => labelOf(item) === label);
+            const same = named.includes(items[at]!) ? items[at] : named[0];
+            return go(same ?? items[Math.min(Math.max(0, at), items.length - 1)]);
+        }
+    }
+    const rebuilt = new MutationObserver(restore);
+    const onFocusIn = (e: FocusEvent): void => {
+        held = placesOf(e.target as HTMLElement);
+    };
+    const onFocusOut = (e: FocusEvent): void => {
+        // To nothing for an item taken away, or a window left.
+        if (e.relatedTarget && !panel.contains(e.relatedTarget as Node)) held = [];
+    };
+
+    return {
+        press,
+        enter,
+        /** Close the fly-out `target` is on, if it is on one. */
+        leave: (target: HTMLElement): boolean => panel.contains(target) && leave(levelOf(target)),
+        /** Whether the menu has the keyboard, on an item or between two. */
+        holds: (): boolean => held.length > 0 && (nothingFocused() || panel.contains(document.activeElement)),
+        listen(on: boolean): void {
+            held = [];
+            if (on) {
+                panel.addEventListener("focusin", onFocusIn);
+                panel.addEventListener("focusout", onFocusOut);
+                rebuilt.observe(panel, { childList: true, subtree: true });
+            } else {
+                panel.removeEventListener("focusin", onFocusIn);
+                panel.removeEventListener("focusout", onFocusOut);
+                rebuilt.disconnect();
+            }
+        },
+    };
 }
 
 /**
@@ -45,19 +314,30 @@ export interface MenuControllerOptions {
  */
 const openMenus = new Map<() => void, HTMLElement>();
 
+/** Which open menus have the keyboard, each asked. */
+const keyboards = new Set<() => boolean>();
+
+/** Whether an open menu has the keyboard, which nothing then takes from it. */
+export function menuHasKeyboard(): boolean {
+    return [...keyboards].some((holds) => holds());
+}
+
 /**
  * Wire a trigger button to a floating panel: toggle on trigger click, close on
- * outside click or Escape, and keep `aria-expanded` in sync. The panel is shown
- * with `display: block` and hidden with `display: none`. Opening this one
- * closes any other open menu but one it nests in, and closing it closes the
- * ones nested in it.
+ * outside click or Escape, and keep `aria-expanded` in sync. A menu or a list of
+ * options has its keys as well: the arrows, Home, End and letters go from item to item,
+ * Right and Left into a fly-out and out of it, and Tab closes it. Closed with the focus
+ * in it, it gives that back to the trigger. The panel is shown with `display: block`
+ * and hidden with `display: none`. Opening this one closes any other open menu but one
+ * it nests in, and closing it closes the ones nested in it.
  *
  * `trigger` is `null` for a menu with no trigger element — a context menu,
  * which is opened imperatively (`open()`) at the pointer rather than by
  * clicking a button. Such a menu has nothing to toggle and nothing to carry
- * `aria-expanded`, so it takes neither; it keeps the rest of the shared
- * behavior (outside-click, Escape, and the mutual exclusion that closes any
- * dropdown it opens over).
+ * `aria-expanded`, so it takes neither, and it gives the focus back to what had
+ * it as it opened. It keeps the rest of the shared behavior (the keys,
+ * outside-click, and the mutual exclusion that closes any dropdown it opens
+ * over).
  */
 export function createMenuController(
     trigger: HTMLElement | null,
@@ -65,6 +345,9 @@ export function createMenuController(
     options: MenuControllerOptions = {},
 ): MenuController {
     let open = false;
+    let keys: ReturnType<typeof createMenuKeys> | null = null;
+    // What had the focus as it opened.
+    let before: HTMLElement | null = null;
 
     const isInside =
         options.isInside ??
@@ -74,7 +357,9 @@ export function createMenuController(
         if (next === open) return;
         open = next;
         listen(next);
+        let focused = false;
         if (next) {
+            before = document.activeElement as HTMLElement | null;
             // Close every other open menu before showing this one, but one this
             // one's trigger sits on.
             for (const [closeOther, other] of [...openMenus]) {
@@ -85,11 +370,22 @@ export function createMenuController(
             openMenus.delete(forceClose);
             // A menu open on this one's panel goes with it.
             for (const [closeInner, inner] of [...openMenus]) if (panel.contains(inner)) closeInner();
+            focused = !options.ownKeys && (keys?.holds() || panel.contains(document.activeElement));
+        }
+        if (!options.ownKeys && /^(menu|listbox)$/.test(panel.getAttribute("role") ?? "")) {
+            keys ??= createMenuKeys(panel, forceClose);
+            keys.listen(next);
+            if (next) keyboards.add(keys.holds);
+            else keyboards.delete(keys.holds);
         }
         panel.style.display = next ? "block" : "none";
         trigger?.setAttribute("aria-expanded", String(next));
         if (next) options.onOpen?.();
         else options.onClose?.();
+        // Unless what the menu did has moved it on.
+        if (focused && (nothingFocused() || panel.contains(document.activeElement))) {
+            (trigger ?? before)?.focus({ preventScroll: true });
+        }
     }
 
     const forceClose = () => setOpen(false);
@@ -99,19 +395,35 @@ export function createMenuController(
     const onTriggerClick = (e: MouseEvent) => {
         e.stopPropagation();
         setOpen(!open);
+        // A key's click, or a screen reader's, counts no presses.
+        if (open && e.detail === 0) keys?.enter();
     };
     const onDocClick = (e: MouseEvent) => {
         if (open && !isInside(e.target as Node)) setOpen(false);
     };
-    // Escape closes the open menu and goes no further: heard first (on the
-    // capture pass) and stopped there, so the shell's own Escape — close the
-    // side panel, drop the armed tool — waits for the next press.
+    // The menu has the keys before anything around it, heard on the capture pass, and
+    // those it takes go no further: the shell's own Escape — close the side panel, drop
+    // the armed tool — waits for the next press.
     const onKeydown = (e: KeyboardEvent) => {
-        if (!open || e.key !== "Escape") return;
-        // A field being typed in is told first, to put back what it held: it
-        // would take the panel closing over it for the end of the typing.
-        if (panel.contains(e.target as Node)) e.target?.dispatchEvent(new Event("cancel"));
-        setOpen(false);
+        // One nested in another's panel goes first.
+        if (!open || [...openMenus.keys()].at(-1) !== forceClose) return;
+        const target = e.target as HTMLElement;
+        const inside = panel.contains(target);
+        if (e.key === "Escape") {
+            // A field being typed in is told first, to put back what it held: it
+            // would take the panel closing over it for the end of the typing.
+            if (inside) target.dispatchEvent(new Event("cancel"));
+            if (!keys?.leave(target)) setOpen(false);
+            e.stopPropagation();
+            return;
+        }
+        if (!keys || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+        // A menu opened by the mouse has the keys of what had the focus then, but not
+        // of a dialog opened since. Its trigger is a button, which Enter closes it by.
+        if (!inside && target !== trigger && target !== before && target !== document.body) return;
+        if (target === trigger && (e.key === "Enter" || e.key === " ")) return;
+        if (!keys.press(e)) return;
+        e.preventDefault();
         e.stopPropagation();
     };
 
@@ -137,10 +449,13 @@ export function createMenuController(
             return open;
         },
         open: () => setOpen(true),
+        enter: () => keys?.enter(),
         close: () => setOpen(false),
         toggle: () => setOpen(!open),
         destroy() {
             openMenus.delete(forceClose);
+            keys?.listen(false);
+            if (keys) keyboards.delete(keys.holds);
             trigger?.removeEventListener("click", onTriggerClick);
             listen(false);
         },

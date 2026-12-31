@@ -313,13 +313,20 @@ function isActiveTheme(active: PaintSpec | null, slot: string, transforms: reado
     });
 }
 
+/** Mark `item`, one of a set of choices, as the current one or not, `className` drawing it. */
+function mark(item: HTMLElement, className: string, active: boolean): void {
+    item.setAttribute("role", "menuitemradio");
+    item.setAttribute("aria-checked", String(active));
+    item.classList.toggle(className, active);
+}
+
 /** A colour cell — a filled swatch, identical for fill and stroke. Active cells
  *  carry a focus ring. */
 function cell(hex: string, name: string, active: boolean, onClick: () => void): HTMLButtonElement {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "udoc-paintpanel__cell";
-    btn.classList.toggle("udoc-paintpanel__cell--selected", active);
+    mark(btn, "udoc-paintpanel__cell--selected", active);
     btn.style.setProperty("--swatch-color", hex);
     btn.title = name;
     btn.setAttribute("aria-label", name);
@@ -403,8 +410,7 @@ export function buildPaintPanel(panel: HTMLElement, cfg: PaintPanelConfig): void
         const noneRow = document.createElement("button");
         noneRow.type = "button";
         noneRow.className = "udoc-menu__item udoc-paintpanel__none";
-        noneRow.classList.toggle("udoc-paintpanel__none--selected", active?.kind === "none");
-        noneRow.setAttribute("role", "menuitem");
+        mark(noneRow, "udoc-paintpanel__none--selected", active?.kind === "none");
         noneRow.innerHTML =
             `<span class="udoc-menu__item-icon">${ICON_NO_FILL}</span>` +
             `<span class="udoc-menu__item-label">${cfg.noneLabel ?? i18n.t(PAINT_WORDS[variant].none)}</span>`;
@@ -492,12 +498,11 @@ export function buildPaintPanel(panel: HTMLElement, cfg: PaintPanelConfig): void
                         : [...LINE_WEIGHTS, current].sort((a, b) => a - b);
                 for (const pt of weights) {
                     const preview = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="3" y1="12" x2="21" y2="12" stroke-width="${weightStroke(pt)}"/></svg>`;
-                    const active = current === pt;
                     const item = row(preview, i18n.t("format.points", { points: Number(pt.toFixed(2)) }), (e) => {
                         e.stopPropagation();
                         cfg.onWeight?.(pt);
                     });
-                    item.classList.toggle("udoc-menu__item--selected", active);
+                    mark(item, "udoc-menu__item--selected", current === pt);
                     sub.appendChild(item);
                 }
             }),
@@ -505,12 +510,11 @@ export function buildPaintPanel(panel: HTMLElement, cfg: PaintPanelConfig): void
         panel.appendChild(
             flyoutRow(flyouts, ICON_LINE_STYLE, i18n.t("paint.dashes"), (sub) => {
                 for (const opt of DASH_OPTIONS) {
-                    const active = cfg.stroke?.dash === opt.dash;
                     const item = row(opt.icon, i18n.t(opt.label), (e) => {
                         e.stopPropagation();
                         cfg.onDash?.(opt.dash);
                     });
-                    item.classList.toggle("udoc-menu__item--selected", active);
+                    mark(item, "udoc-menu__item--selected", cfg.stroke?.dash === opt.dash);
                     sub.appendChild(item);
                 }
             }),
@@ -530,7 +534,7 @@ export function buildPaintPanel(panel: HTMLElement, cfg: PaintPanelConfig): void
                                 e.stopPropagation();
                                 onEnding(end, opt.ending);
                             });
-                            item.classList.toggle("udoc-menu__item--selected", cfg.ends?.[end] === opt.ending);
+                            mark(item, "udoc-menu__item--selected", cfg.ends?.[end] === opt.ending);
                             sub.appendChild(item);
                         }
                     }),
@@ -590,11 +594,11 @@ function opacityRows(
         menu.appendChild(item);
         return [opacity, item];
     });
-    const mark = (marked: number | null): void => {
-        for (const [opacity, item] of rows) item.classList.toggle("udoc-menu__item--selected", opacity === marked);
+    const show = (marked: number | null): void => {
+        for (const [opacity, item] of rows) mark(item, "udoc-menu__item--selected", opacity === marked);
     };
-    mark(current);
-    return mark;
+    show(current);
+    return show;
 }
 
 /** What an Opacity button's panel acts on. */
@@ -620,7 +624,7 @@ export interface OpacityPanelConfig {
 export function buildOpacityPanel(panel: HTMLElement, cfg: OpacityPanelConfig): void {
     const { i18n, onSet, close } = cfg;
     panel.innerHTML = "";
-    const mark = opacityRows(panel, i18n, cfg.opacity, (opacity) => {
+    const show = opacityRows(panel, i18n, cfg.opacity, (opacity) => {
         onSet(opacity);
         close();
     });
@@ -628,7 +632,7 @@ export function buildOpacityPanel(panel: HTMLElement, cfg: OpacityPanelConfig): 
     const input = buildOpacityInput({
         i18n,
         value: cfg.opacity ?? 1,
-        onInput: mark,
+        onInput: show,
         onCommit: onSet,
     });
     const holder = document.createElement("div");

@@ -84,14 +84,6 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
         setLabel(row, "udoc-toolbar__menu-label", label(item));
     };
 
-    /** Rebuild the panel after `pressed` ran its row, in place, the focus kept
-     *  where it was: a row that keeps the menu open shows what it did. */
-    const rebuild = (pressed: HTMLButtonElement): void => {
-        const at = document.activeElement === pressed ? [...panel.querySelectorAll("button")].indexOf(pressed) : -1;
-        buildMenuInto(panel, items, host);
-        if (at >= 0) panel.querySelectorAll("button")[at]?.focus();
-    };
-
     // What has each field show what it is now.
     const fields: (() => void)[] = [];
 
@@ -169,7 +161,7 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
                     e.stopPropagation();
                     if (!segment.action) return;
                     host.action(segment.action);
-                    rebuild(btn);
+                    buildMenuInto(panel, items, host);
                 });
                 cluster.appendChild(btn);
             }
@@ -215,7 +207,7 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
             // A toggle that keeps its panel open rebuilds it so its check (and
             // what it gates) reflect the new state immediately; a plain action
             // dismisses the whole menu.
-            if (item.keepsOpen) rebuild(btn);
+            if (item.keepsOpen) buildMenuInto(panel, items, host);
             else host.close();
         });
         panel.appendChild(btn);
