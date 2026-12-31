@@ -90,6 +90,21 @@ has every change up to then in detail.
 - `.doc` documents: most pictures standing in the text did not show.
 - Word documents: a paragraph with a border of its own lost the borders its style
   gives it.
+- Word documents: paragraphs and table rows kept with the next ones went on to the
+  next page in other places than in Word, where a run of them is longer than a page.
+- Word documents: a centered or right-aligned table with an indent, or wider than
+  the text, stood out of place.
+- Word documents: a floating picture or shape placed from its line stood too low where
+  that line opens a paragraph with a space above it.
+- `.doc` documents, and `.docx` documents kept in a format before Word 2013's:
+  tables with a width in percent were too narrow, a heading that starts a page lost
+  the space above it, and several footnotes under one line, or text beside a
+  floating picture, moved lines to other pages than in Word.
+- `.doc` documents: borders, table indents, rows kept on one page, shapes and their
+  corners, turned text boxes, footnote numbering and tracked changes of a paragraph's
+  style could be missing or wrong.
+- `.doc` documents: fonts the document brings with it were not used, and were not
+  kept when it was saved as `.docx`.
 - A `"rewrite"` save of a PDF, and a `.udoc` package of one, dropped its title and
   other properties, metadata, language, viewer settings, page labels, attached
   files and scripts.
