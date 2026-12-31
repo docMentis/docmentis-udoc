@@ -52,6 +52,13 @@ has every change up to then in detail.
     - A kind the engine doesn't know is `unknown: { actionType }`.
 - PDF attachments: a `fileAttachment` annotation's `file` is a
   `FileSpecification` in place of text.
+- Documents an earlier version kept as a `.udoc` package, as udoc-server keeps
+  every one, can open with parts missing: pictures, and in a PDF its actions and
+  its file attachments with a name, or all its bookmarks or form fields where one
+  of those has an action. Such a PDF then can't be saved, and one whose edit log
+  changes such an action or attachment doesn't open. Before you upgrade, save
+  these documents in their own format, such as `.docx` or `.pdf`, with the version
+  you have.
 
 ### Fixed
 
