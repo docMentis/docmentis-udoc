@@ -57,6 +57,9 @@ the document where that is what the key is for.
 - **A row with one stop for Tab** (`setupRovingTabindex`) remembers the item that had the
   focus. Its `refresh`, called after the items are built anew, gives the focus back to the
   one of the same name.
+- **A text field in such a row** keeps Home, End and the arrows for its caret. From the end
+  of its text an arrow goes on along the row, or a keyboard couldn't get past the field, but
+  not with something typed in it (`movesCaret`).
 - **A control that shows its state on its button** changes that button and doesn't build
   another, as the switch between modes does.
 - **Enter in the page, zoom, font and size fields** goes to the document, as in Office. A

@@ -103,9 +103,26 @@ export function setDisabled(button: HTMLButtonElement, disabled: boolean): void 
 }
 
 /**
+ * Whether `e`, an arrow, Home or End, is for the text of `field`, which it is pressed in. An
+ * arrow is not from the end of the text, or nothing past the field could be reached with
+ * one: there it goes on along the toolbar. But not with what was typed since `entered`, the
+ * text as the field got the focus, which leaving would lose, nor held down.
+ */
+export function movesCaret(
+    e: Pick<KeyboardEvent, "key" | "shiftKey" | "repeat">,
+    field: Pick<HTMLInputElement, "value" | "selectionStart" | "selectionEnd" | "getAttribute">,
+    entered: string,
+): boolean {
+    if (e.key === "Home" || e.key === "End" || e.shiftKey || e.repeat) return true;
+    if (field.value !== entered || field.getAttribute("aria-expanded") === "true") return true;
+    const end = e.key === "ArrowLeft" || e.key === "ArrowUp" ? 0 : field.value.length;
+    return field.selectionStart !== end || field.selectionEnd !== end;
+}
+
+/**
  * Sets up roving tabindex on a toolbar or group of items.
  * Only one item has tabindex="0" at a time, the one that last had the focus; arrow keys
- * move between items. Call `refresh()` after showing, hiding or rebuilding items: the
+ * move between items, and in a text field its caret first ({@link movesCaret}). Call `refresh()` after showing, hiding or rebuilding items: the
  * focus, where that took it away, goes back to the item of the same name.
  */
 export function setupRovingTabindex(
@@ -116,6 +133,8 @@ export function setupRovingTabindex(
     // The item that last had the focus, and whether it still does.
     let current: { readonly item: HTMLElement; readonly at: number; readonly label: string } | null = null;
     let focused = false;
+    // What the field with the focus said as it got it.
+    let entered = "";
 
     const labelOf = (item: HTMLElement): string => item.getAttribute("aria-label") ?? item.textContent!.trim();
 
@@ -148,6 +167,7 @@ export function setupRovingTabindex(
         const at = items.indexOf(e.target as HTMLElement);
         focused = at >= 0;
         if (at < 0) return;
+        if (e.target instanceof HTMLInputElement) entered = e.target.value;
         current = { item: items[at]!, at, label: labelOf(items[at]!) };
         refresh();
     }
@@ -171,6 +191,9 @@ export function setupRovingTabindex(
         const nextKey = direction === "horizontal" ? "ArrowRight" : "ArrowDown";
 
         if (e.key !== prevKey && e.key !== nextKey && e.key !== "Home" && e.key !== "End") return;
+        // A shortcut's, as the browser's own Back.
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.target instanceof HTMLInputElement && movesCaret(e, e.target, entered)) return;
 
         const items = getItems();
         if (items.length === 0) return;

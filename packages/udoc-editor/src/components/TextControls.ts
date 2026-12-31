@@ -54,10 +54,8 @@ function mirrorField(field: HTMLInputElement, value: string): void {
 
 // Commit a typed value on Enter, abandon it on Escape / blur (the mirror then
 // restores the selection's value), either leaving the field for the document, as
-// in Office. Open the list on ArrowDown, and keep the
-// caret-movement keys for in-field editing — stopping them from reaching the
-// ribbon's roving handler, which would otherwise jump focus to an adjacent
-// tool. `mirror` re-reads the live selection each blur.
+// in Office. Open the list on ArrowDown. `mirror` re-reads the live selection each
+// blur.
 function wireComboInput(
     combo: ComboBox,
     commit: (raw: string) => void,
@@ -85,12 +83,6 @@ function wireComboInput(
             case "ArrowDown":
                 e.preventDefault();
                 combo.controller.open();
-                break;
-            case "ArrowLeft":
-            case "ArrowRight":
-            case "Home":
-            case "End":
-                e.stopPropagation();
                 break;
         }
     });
