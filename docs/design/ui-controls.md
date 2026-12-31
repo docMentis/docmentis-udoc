@@ -45,6 +45,24 @@ or `listbox`, so a new menu has them by being one.
 
 The select and the font field have `ownKeys`, as their field keeps the focus.
 
+## Keeping the focus
+
+A browser takes the focus off an element that is disabled or taken away, and the next Tab
+starts from the top of the page. So a command leaves the focus where it was, or gives it to
+the document where that is what the key is for.
+
+- **A button that turns itself off** goes through `setDisabled` (`a11y.ts`): Next on the
+  last page, Undo with nothing left. While it has the focus it is only marked as disabled
+  and does nothing, and it is disabled for good once the focus leaves.
+- **A row with one stop for Tab** (`setupRovingTabindex`) remembers the item that had the
+  focus. Its `refresh`, called after the items are built anew, gives the focus back to the
+  one of the same name.
+- **A control that shows its state on its button** changes that button and doesn't build
+  another, as the switch between modes does.
+- **Enter in the page, zoom, font and size fields** goes to the document, as in Office. A
+  page or zoom that can't be gone to stays in its field, selected. Enter in a field of a
+  panel stays there.
+
 ## The select
 
 `createSelect` (`Select.ts`) is a field over a list, with a browser's keys: the arrows,

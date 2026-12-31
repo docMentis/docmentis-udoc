@@ -1187,13 +1187,13 @@ export const uiStyles = css`
         user-select: none;
         box-sizing: border-box;
     }
-    .udoc-ui-root .udoc-btn:hover:not(:disabled) {
+    .udoc-ui-root .udoc-btn:hover:not(:disabled, [aria-disabled="true"]) {
         background-image: linear-gradient(var(--udoc-state-hover) 0 0);
     }
-    .udoc-ui-root .udoc-btn:active:not(:disabled) {
+    .udoc-ui-root .udoc-btn:active:not(:disabled, [aria-disabled="true"]) {
         background-image: linear-gradient(var(--udoc-state-pressed) 0 0);
     }
-    .udoc-ui-root .udoc-btn:disabled {
+    .udoc-ui-root .udoc-btn:is(:disabled, [aria-disabled="true"]) {
         opacity: var(--udoc-state-disabled-opacity);
         cursor: default;
     }
@@ -1297,8 +1297,8 @@ export const uiStyles = css`
     .udoc-ui-root .udoc-btn--field {
         border: 1px solid var(--udoc-color-outline);
     }
-    .udoc-ui-root .udoc-btn--field:hover:not(:disabled),
-    .udoc-ui-root .udoc-btn--field:active:not(:disabled) {
+    .udoc-ui-root .udoc-btn--field:hover:not(:disabled, [aria-disabled="true"]),
+    .udoc-ui-root .udoc-btn--field:active:not(:disabled, [aria-disabled="true"]) {
         border-color: var(--udoc-color-on-surface-variant);
     }
 

@@ -1745,7 +1745,7 @@ export function mountUIShell(
     // is re-parented between three hosts as `viewControlsPlacement` changes —
     // the same component everywhere, so the three placements never drift.
     const viewControls = createViewControls(i18n);
-    viewControls.mount(store);
+    viewControls.mount(store, () => canvas.focus());
 
     const floatingToolbar = createFloatingToolbar(i18n);
     floatingToolbar.mount(viewportSlot);

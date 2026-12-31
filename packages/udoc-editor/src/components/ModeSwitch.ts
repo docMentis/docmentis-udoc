@@ -1,5 +1,5 @@
-import { createDropdownButton, createMenuItem, subscribeSelector } from "@docmentis/udoc-ui/internal";
-import type { Action, DropdownButton, Feature, Store, UIState } from "@docmentis/udoc-ui/internal";
+import { createDropdownButton, createMenuItem, nameButton, subscribeSelector } from "@docmentis/udoc-ui/internal";
+import type { Action, Feature, Store, UIState } from "@docmentis/udoc-ui/internal";
 import type { UDocType } from "@docmentis/udoc-wasm";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import { ICON_MODE_EDIT, ICON_MODE_REVIEW, ICON_MODE_VIEW } from "../icons.js";
@@ -56,34 +56,27 @@ export function createModeSwitch(i18n: I18n) {
 
     let storeRef: Store<UIState, Action> | null = null;
     let unsub: (() => void) | null = null;
-    let dropdown: DropdownButton | null = null;
-    // Signature of what's currently built, to avoid rebuilding identical DOM.
+    // Signature of what's currently shown, to avoid rebuilding identical DOM.
     let builtKey = "";
+    const dropdown = createDropdownButton(
+        { icon: ICON_MODE_VIEW, label: i18n.t("modeSwitch.label"), field: true },
+        { menuLabel: i18n.t("modeSwitch.label"), menuRole: "listbox" },
+    );
+    el.append(dropdown.el);
 
     function setMode(mode: EditorMode): void {
         storeRef?.dispatch({ type: "SET_MODE", mode });
     }
 
-    function clearDropdown(): void {
-        dropdown?.destroy();
-        dropdown = null;
-        el.innerHTML = "";
-    }
-
-    function buildDropdown(slice: ModeSwitchSlice): void {
-        clearDropdown();
+    /** Show the current mode on the button, which stays the same one, as the keyboard may
+     *  be on it, and offer the others. */
+    function show(slice: ModeSwitchSlice, modes: readonly EditorMode[]): void {
         // The current mode's icon, named in the tooltip — one width whatever
         // the mode, so switching doesn't move the tab strip beside it.
         const current = MODES[slice.mode];
-        dropdown = createDropdownButton(
-            {
-                icon: current.icon,
-                label: i18n.t("modeSwitch.current", { mode: i18n.t(current.label) }),
-                field: true,
-            },
-            { menuLabel: i18n.t("modeSwitch.label"), menuRole: "listbox" },
-        );
-        for (const mode of offeredModes(slice)) {
+        dropdown.trigger.firstElementChild!.outerHTML = current.icon;
+        nameButton(dropdown.trigger, i18n.t("modeSwitch.current", { mode: i18n.t(current.label) }));
+        const items = modes.map((mode) => {
             const { icon, label, description } = MODES[mode];
             const item = createMenuItem({
                 icon,
@@ -97,27 +90,23 @@ export function createModeSwitch(i18n: I18n) {
             item.addEventListener("click", (e) => {
                 e.stopPropagation();
                 setMode(mode);
-                dropdown?.controller.close();
+                dropdown.controller.close();
             });
-            dropdown.menu.appendChild(item);
-        }
-        el.appendChild(dropdown.el);
+            return item;
+        });
+        dropdown.menu.replaceChildren(...items);
     }
 
     function applyState(slice: ModeSwitchSlice): void {
         const modes = offeredModes(slice);
         const visible = slice.showModeSwitch && modes.length > 1;
         el.style.display = visible ? "" : "none";
-        if (!visible) {
-            clearDropdown();
-            builtKey = "";
-            return;
-        }
-        // Rebuild structure only when the mode set or active mode changes.
+        if (!visible) return dropdown.controller.close();
+        // Shown again only when the mode set or active mode changes.
         const key = `${slice.mode}:${modes.join(",")}`;
         if (key === builtKey) return;
         builtKey = key;
-        buildDropdown(slice);
+        show(slice, modes);
     }
 
     function mount(container: HTMLElement, store: Store<UIState, Action>): void {
@@ -129,7 +118,7 @@ export function createModeSwitch(i18n: I18n) {
 
     function destroy(): void {
         if (unsub) unsub();
-        clearDropdown();
+        dropdown.destroy();
         el.remove();
     }
 

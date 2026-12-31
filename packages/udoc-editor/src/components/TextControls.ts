@@ -53,20 +53,34 @@ function mirrorField(field: HTMLInputElement, value: string): void {
 }
 
 // Commit a typed value on Enter, abandon it on Escape / blur (the mirror then
-// restores the selection's value), open the list on ArrowDown, and keep the
+// restores the selection's value), either leaving the field for the document, as
+// in Office. Open the list on ArrowDown, and keep the
 // caret-movement keys for in-field editing — stopping them from reaching the
 // ribbon's roving handler, which would otherwise jump focus to an adjacent
 // tool. `mirror` re-reads the live selection each blur.
-function wireComboInput(combo: ComboBox, commit: (raw: string) => void, mirror: () => void): void {
+function wireComboInput(
+    combo: ComboBox,
+    commit: (raw: string) => void,
+    mirror: () => void,
+    toDocument: () => void,
+): void {
+    const leave = (): void => {
+        // The document takes the keyboard from no field.
+        combo.input.blur();
+        toDocument();
+    };
     combo.input.addEventListener("keydown", (e) => {
         switch (e.key) {
-            case "Enter":
+            case "Enter": {
                 e.preventDefault();
-                commit(combo.input.value);
-                combo.input.blur();
+                const typed = combo.input.value;
+                // Left first: a wait for a font gives the keyboard back to what had it.
+                leave();
+                commit(typed);
                 break;
+            }
             case "Escape":
-                combo.input.blur();
+                leave();
                 break;
             case "ArrowDown":
                 e.preventDefault();
@@ -151,6 +165,7 @@ export function fontFamilyControl(env: RibbonControlEnv, id: string, tools: Edit
             if (name) void tools.text.fontFamilySelection(name);
         },
         () => mirrorField(combo.input, selectedFont()),
+        () => tools.host.focusClipboardSink(),
     );
     // Type-to-filter: narrow the open list as the user types (closed, typing
     // just edits the value the mirror will restore).
@@ -280,6 +295,7 @@ export function fontSizeControl(env: RibbonControlEnv, id: string, tools: EditTo
             if (!isNaN(size) && size >= 1 && size <= 4000) void tools.text.fontSizeSelection(size);
         },
         () => mirrorField(combo.input, selectedSize()),
+        () => tools.host.focusClipboardSink(),
     );
     return {
         el: combo.el,

@@ -86,7 +86,10 @@ export function createAnimationTiming(i18n: I18n, callbacks: AnimationTimingCall
         });
         input.addEventListener("keydown", (e) => {
             if (e.key === "Escape") field.revert();
-            if (e.key === "Enter" || e.key === "Escape") input.blur();
+            if (e.key !== "Enter" && e.key !== "Escape") return;
+            // What was typed is entered as the focus leaves, and comes back to.
+            input.blur();
+            input.focus();
         });
         row(label, field.el);
         return {

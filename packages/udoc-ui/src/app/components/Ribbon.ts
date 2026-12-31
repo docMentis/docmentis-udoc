@@ -34,7 +34,7 @@ import type {
     PickerOption,
     RibbonControl,
 } from "../commands.js";
-import { setupRovingTabindex } from "../a11y.js";
+import { setDisabled, setupRovingTabindex } from "../a11y.js";
 import { ICON_MORE_VERT } from "../icons.js";
 import {
     alignMenuToBounds,
@@ -1051,7 +1051,7 @@ export function createRibbon(
             for (const btn of el.querySelectorAll<HTMLButtonElement>("[data-command]")) {
                 const def = commandOf(btn.dataset.command ?? "");
                 if (!def) continue;
-                btn.disabled = !def.enabledWhen(ctx) || (ctx.standIn && !def.whileStandIn);
+                setDisabled(btn, !def.enabledWhen(ctx) || (ctx.standIn && !def.whileStandIn));
                 // An extension's control mirrors the state itself (below).
                 if (def.run.kind === "control") continue;
                 if (def.run.kind === "annotationPaint") {

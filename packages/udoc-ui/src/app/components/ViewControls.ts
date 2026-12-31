@@ -7,7 +7,7 @@ import { showsPage } from "../page-subset.js";
 import { profileFor } from "../profiles.js";
 import type { DocProfile } from "../profiles.js";
 import type { Fit } from "../../geometry.js";
-import { setupRovingTabindex } from "../a11y.js";
+import { setDisabled, setupRovingTabindex } from "../a11y.js";
 import { ICON_CHEVRON_LEFT, ICON_CHEVRON_RIGHT, ICON_CHEVRON_DOWN, ICON_ZOOM_IN, ICON_ZOOM_OUT } from "../icons.js";
 import { createButton, nameButton, nameShortcut } from "./controls.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
@@ -236,7 +236,9 @@ export function createViewControls(i18n: I18n) {
         el.setAttribute("aria-label", i18n.t(pagedSectionsVisible ? names.group : "zoom.label"));
     }
 
-    function mount(store: Store<UIState, Action>): void {
+    /** Wire the controls to `store`. `toDocument` gives the document the keyboard, once a
+     *  page or a zoom typed is gone to. */
+    function mount(store: Store<UIState, Action>, toDocument: () => void): void {
         rovingTabindex = setupRovingTabindex(el, ".udoc-btn, input");
 
         // --- Page navigation ---
@@ -259,10 +261,11 @@ export function createViewControls(i18n: I18n) {
                 const state = store.getState();
                 if (!isNaN(value) && value >= 1 && value <= state.pageCount && showsPage(state.pageSubset, value - 1)) {
                     store.dispatch({ type: "NAVIGATE_TO_PAGE", pageIndex: value - 1 });
+                    toDocument();
                 } else {
                     pageInput.value = String(state.pageIndex + 1);
+                    pageInput.select();
                 }
-                pageInput.blur();
             }),
             on(pageInput, "blur", () => {
                 pageInput.value = String(store.getState().pageIndex + 1);
@@ -288,10 +291,11 @@ export function createViewControls(i18n: I18n) {
                 const state = store.getState();
                 if (!isNaN(value) && value >= 10 && value <= 500) {
                     store.dispatch({ type: "SET_ZOOM", zoom: value / 100 });
+                    toDocument();
                 } else {
                     zoomInput.value = formatZoomPercent(getDisplayZoom(selectSlice(state)), i18n);
+                    zoomInput.select();
                 }
-                zoomInput.blur();
             }),
             on(zoomInput, "focus", () => zoomInput.select()),
             on(zoomInput, "blur", () => {
@@ -375,8 +379,8 @@ export function createViewControls(i18n: I18n) {
             if (document.activeElement !== zoomInput) {
                 zoomInput.value = formatZoomPercent(getDisplayZoom(slice), i18n);
             }
-            prevBtn.disabled = slice.previousPage === null;
-            nextBtn.disabled = slice.nextPage === null;
+            setDisabled(prevBtn, slice.previousPage === null);
+            setDisabled(nextBtn, slice.nextPage === null);
             if (!prev || !sameZoomList(prev, slice)) buildZoomDropdown(slice);
             // The roving order holds the enabled buttons, so it moves only when
             // previous / next turn on or off.

@@ -21,7 +21,7 @@ import { LEFT_PANEL_TABS, isLeftPanelTab, panelOpenable } from "../state.js";
 import { tabsFor, VIEW_TAB_ID, VIEWING_TAB_IDS } from "../profiles.js";
 import { OFFICE_COMMENT_DOC_TYPES } from "../annotations.js";
 import type { TabSource } from "../profiles.js";
-import { setupRovingTabindex } from "../a11y.js";
+import { setDisabled, setupRovingTabindex } from "../a11y.js";
 import {
     ICON_SIDE_PANEL_OPEN,
     ICON_SIDE_PANEL_CLOSE,
@@ -463,8 +463,8 @@ export function createToolbar(
                 (slice.features.includes("annotation") && OFFICE_COMMENT_DOC_TYPES.has(slice.docType ?? ""));
             historySection.style.display = showHistory ? "" : "none";
             if (showHistory) {
-                undoBtn.disabled = !slice.ready || !slice.canUndo;
-                redoBtn.disabled = !slice.ready || !slice.canRedo;
+                setDisabled(undoBtn, !slice.ready || !slice.canUndo);
+                setDisabled(redoBtn, !slice.ready || !slice.canRedo);
             }
 
             // A tab's menu, unless every command of it is disabled or a

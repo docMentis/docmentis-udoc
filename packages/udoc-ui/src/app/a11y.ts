@@ -72,17 +72,57 @@ export function createLiveRegion(): {
     return { announce, el, destroy };
 }
 
+/** Whether nothing in the page has the focus, as when what had it was taken away. */
+const nothingFocused = (): boolean => !document.activeElement || document.activeElement === document.body;
+
+const swallow = (e: Event): void => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+};
+
+/** The focus leaves a button that was only marked as disabled, which it now is. */
+const settleDisabled = (e: Event): void => {
+    const button = e.currentTarget as HTMLButtonElement;
+    // Not with the window, which gives it back.
+    if (document.activeElement !== button) setDisabled(button, true);
+};
+
+/**
+ * Disable `button`, or enable it. One with the focus keeps it: a browser takes the focus
+ * off a disabled button, and the next Tab starts from the top of the page. So it is only
+ * marked as disabled, and does nothing when pressed, until the focus leaves it.
+ */
+export function setDisabled(button: HTMLButtonElement, disabled: boolean): void {
+    const marked = button.getAttribute("aria-disabled") === "true";
+    const mark = disabled && document.activeElement === button;
+    if (mark && !marked) {
+        button.setAttribute("aria-disabled", "true");
+        button.addEventListener("click", swallow, true);
+        button.addEventListener("focusout", settleDisabled);
+    } else if (!mark && marked) {
+        button.removeAttribute("aria-disabled");
+        button.removeEventListener("click", swallow, true);
+        button.removeEventListener("focusout", settleDisabled);
+    }
+    button.disabled = disabled && !mark;
+}
+
 /**
  * Sets up roving tabindex on a toolbar or group of items.
- * Only one item has tabindex="0" at a time; arrow keys move between items.
- * Call `refresh()` after showing/hiding items so the active index stays valid.
+ * Only one item has tabindex="0" at a time, the one that last had the focus; arrow keys
+ * move between items. Call `refresh()` after showing, hiding or rebuilding items: the
+ * focus, where that took it away, goes back to the item of the same name.
  */
 export function setupRovingTabindex(
     container: HTMLElement,
     itemSelector: string,
     direction: "horizontal" | "vertical" = "horizontal",
 ): { refresh: () => void; destroy: () => void } {
-    let activeIndex = 0;
+    // The item that last had the focus, and whether it still does.
+    let current: { readonly item: HTMLElement; readonly at: number; readonly label: string } | null = null;
+    let focused = false;
+
+    const labelOf = (item: HTMLElement): string => item.getAttribute("aria-label") ?? item.textContent!.trim();
 
     function getItems(): HTMLElement[] {
         return Array.from(container.querySelectorAll<HTMLElement>(itemSelector)).filter(
@@ -90,16 +130,45 @@ export function setupRovingTabindex(
         );
     }
 
+    /** Where the current item is in `items`: itself, the one of its name, or its place. */
+    function currentIn(items: readonly HTMLElement[]): number {
+        if (!current) return 0;
+        const { item, at, label } = current;
+        const itself = items.indexOf(item);
+        const named = itself >= 0 ? itself : items.findIndex((other) => labelOf(other) === label);
+        return named >= 0 ? named : Math.min(at, items.length - 1);
+    }
+
     function refresh(): void {
         const items = getItems();
         if (items.length === 0) return;
+        const at = currentIn(items);
+        items.forEach((item, i) => item.setAttribute("tabindex", i === at ? "0" : "-1"));
+        if (!nothingFocused()) focused &&= container.contains(document.activeElement);
+        else if (focused) items[at]!.focus({ preventScroll: true });
+    }
 
-        // Clamp active index
-        if (activeIndex >= items.length) activeIndex = 0;
+    function onFocusIn(e: FocusEvent): void {
+        const items = getItems();
+        const at = items.indexOf(e.target as HTMLElement);
+        focused = at >= 0;
+        if (at < 0) return;
+        current = { item: items[at]!, at, label: labelOf(items[at]!) };
+        refresh();
+    }
 
-        for (let i = 0; i < items.length; i++) {
-            items[i]!.setAttribute("tabindex", i === activeIndex ? "0" : "-1");
+    function onFocusOut(e: FocusEvent): void {
+        if (e.relatedTarget) {
+            focused = false;
+            // The item may have been disabled as the focus left it.
+            refresh();
+            return;
         }
+        // To nothing: an item built anew gets it back, in a refresh. One still there
+        // was left.
+        queueMicrotask(() => {
+            if (nothingFocused() && current?.item.isConnected) focused = false;
+        });
     }
 
     function handler(e: KeyboardEvent): void {
@@ -130,17 +199,20 @@ export function setupRovingTabindex(
             nextIndex = currentIndex > 0 ? currentIndex - 1 : items.length - 1;
         }
 
-        items[currentIndex]?.setAttribute("tabindex", "-1");
-        items[nextIndex]!.setAttribute("tabindex", "0");
         items[nextIndex]!.focus();
-        activeIndex = nextIndex;
     }
 
     container.addEventListener("keydown", handler);
+    container.addEventListener("focusin", onFocusIn);
+    container.addEventListener("focusout", onFocusOut);
     refresh();
 
     return {
         refresh,
-        destroy: () => container.removeEventListener("keydown", handler),
+        destroy: () => {
+            container.removeEventListener("keydown", handler);
+            container.removeEventListener("focusin", onFocusIn);
+            container.removeEventListener("focusout", onFocusOut);
+        },
     };
 }
