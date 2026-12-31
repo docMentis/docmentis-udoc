@@ -81,6 +81,14 @@ has every change up to then in detail.
 - PDF links and bookmarks to a tagged part of the document, such as a heading, did
   nothing, and a save could drop where they go. Now they work and are kept. So do
   links that name their page by its number.
+- A `"rewrite"` save of a PDF form, and a `.udoc` package of one, dropped its XFA,
+  which left a form made only of XFA as its "Please wait" page. It also dropped the
+  tooltips and actions of groups of fields. Now they are kept.
+- Filling in a PDF form that also has an XFA saved the new value beside the XFA's
+  old one. Now a save after a field changes leaves the XFA out, and undoing the
+  change brings it back.
+- A PDF form field you cleared could show its old value again after a save, and
+  other fields could turn read-only, where a group of fields shared that setting.
 
 ## [0.9.11] - 2026-12-29
 

@@ -4065,11 +4065,13 @@ function selectedAnnotations(s: WasmSession): SelectedAnnotations | null {
  *  PDF open. */
 const EMPTY_ACRO_FORM: AcroForm = {
     fields: [],
+    parents: [],
     needAppearances: false,
     signatureFlags: { signaturesExist: false, appendOnly: false },
     calculationOrder: [],
     defaultAppearance: null,
     justification: null,
+    xfa: null,
 };
 
 /** The field the widget annotation `widget` on page `page` belongs to, as the
