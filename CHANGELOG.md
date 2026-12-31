@@ -68,8 +68,10 @@ has every change up to then in detail.
 - Word documents: a paragraph with a border of its own lost the borders its style
   gives it.
 - A `"rewrite"` save of a PDF, and a `.udoc` package of one, dropped its title and
-  other properties, metadata, language, viewer settings, attached files and
-  scripts.
+  other properties, metadata, language, viewer settings, page labels, attached
+  files and scripts.
+- After pages were added, deleted or moved in a PDF, its page labels, such as
+  roman numerals for a preface, were saved for the wrong pages.
 
 ## [0.9.11] - 2026-12-29
 
