@@ -16,6 +16,10 @@ has every change up to then in detail.
 - The phonetic guide over a `.docx` document's text (`w:ruby`: furigana, pinyin),
   which was missing with the text under it: it is shown above the text, stays with
   it through an edit, and is saved with it. HTML exports write it as `<ruby>`.
+- The tabs in `.docx` documents that center text or push it to the right whatever
+  the tab stops (`w:ptab`), as Word's ready-made headers and footers use, which
+  were missing: the text after one stands where it should, and the tab is saved.
+  Its `tab` span says where it goes in a `position`.
 - `session.portable.model.activeContent.dump()` lists every action in a PDF that
   runs a script or launches a program, and where it sits, so that your app can
   warn about the document or refuse it. The engine runs none of them. Scripts in
