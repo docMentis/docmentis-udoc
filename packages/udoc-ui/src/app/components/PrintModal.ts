@@ -14,7 +14,7 @@
 // reader sees, from 1, and turns what is typed into page indices at once.
 
 import { on } from "../../framework/index.js";
-import { trapFocus } from "../a11y.js";
+import { createModalLayer } from "../modal-layer.js";
 import { showsPage } from "../page-subset.js";
 import { ICON_CLEAR } from "../icons.js";
 import type { Paper, PrintOptions, PrintPaper, PrintQuality, PrintSetup, PrintTimescale, PrintView } from "../print.js";
@@ -178,7 +178,6 @@ function pagesFromTo(from: number, to: number): number[] {
 export function createPrintModal(i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-print-modal";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-print-modal__backdrop";
@@ -357,9 +356,7 @@ export function createPrintModal(i18n: I18n) {
     let view: PrintView | null = null;
     /** How many times the paper has been asked for again. */
     let turns = 0;
-    let releaseFocus: (() => void) | null = null;
-    let returnFocus: HTMLElement | null = null;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el, { escape: () => close() });
 
     function selected(): Range {
         for (const [range, radio] of radios) if (radio.checked) return range;
@@ -511,37 +508,21 @@ export function createPrintModal(i18n: I18n) {
         customInput.value = "";
         qualitySection[1].value = "standard";
         choose("all");
-        returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        el.style.display = "";
-        releaseFocus = trapFocus(dialog);
-        printBtn.focus();
+        layer.show(printBtn);
     }
 
     function close(): void {
         if (!ctx) return;
         ctx = null;
-        releaseFocus?.();
-        releaseFocus = null;
-        el.style.display = "none";
-        if (returnFocus?.isConnected) returnFocus.focus();
-        returnFocus = null;
+        layer.hide();
     }
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        const onKeydown = (e: KeyboardEvent) => {
-            if (ctx && e.key === "Escape") {
-                e.stopPropagation();
-                close();
-            }
-        };
-        document.addEventListener("keydown", onKeydown);
-        unsubEvents.push(() => document.removeEventListener("keydown", onKeydown));
     }
 
     function destroy(): void {
-        for (const off of unsubEvents) off();
-        releaseFocus?.();
+        close();
         el.remove();
     }
 

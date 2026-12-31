@@ -27,7 +27,7 @@
 // state of its own.
 
 import { on } from "../../framework/index.js";
-import { trapFocus } from "../a11y.js";
+import { createModalLayer } from "../modal-layer.js";
 import type { I18n } from "../i18n/index.js";
 
 /**
@@ -50,10 +50,6 @@ const SHOW_AFTER_MS = 300;
 export function createBusyModal(i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-busy";
-    el.style.display = "none";
-    // Focusable so the hold can take the keyboard the moment it starts, before
-    // there is any visible dialog to put focus in.
-    el.tabIndex = -1;
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-busy__backdrop";
@@ -90,30 +86,11 @@ export function createBusyModal(i18n: I18n) {
     let showTimer: ReturnType<typeof setTimeout> | null = null;
     /** What the current hold is waiting for, shown once it is revealed. */
     let waitingFor = "";
-    /** Who had the keyboard before the hold took it. */
-    let returnFocus: HTMLElement | null = null;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el, { escape: () => settle?.(false) });
 
     /** Is the UI being held right now? */
     function held(): boolean {
         return settle !== null;
-    }
-
-    /**
-     * Everything the hold covers: every sibling of the scrim, which is the whole
-     * UI — the shell mounts this on the root, so the siblings are the
-     * toolbar, the ribbon, the body and the other dialogs.
-     */
-    function covered(): HTMLElement[] {
-        const parent = el.parentElement;
-        if (!parent) return [];
-        return Array.from(parent.children).filter(
-            (child): child is HTMLElement => child !== el && child instanceof HTMLElement,
-        );
-    }
-
-    function setInert(inert: boolean): void {
-        for (const element of covered()) element.inert = inert;
     }
 
     function reveal(): void {
@@ -129,17 +106,8 @@ export function createBusyModal(i18n: I18n) {
             showTimer = null;
         }
         el.classList.remove("udoc-busy--shown");
-        el.style.display = "none";
         message.textContent = "";
-        // Before the focus below: an inert element cannot take focus, so
-        // restoring it first would silently do nothing.
-        setInert(false);
-        const back = returnFocus;
-        returnFocus = null;
-        // Hand the keyboard back to whoever had it — the ribbon's font button,
-        // the hidden text sink. Without this focus falls to <body> and the next
-        // keystroke goes nowhere.
-        if (back?.isConnected) back.focus();
+        layer.hide();
     }
 
     /**
@@ -162,14 +130,10 @@ export function createBusyModal(i18n: I18n) {
 
         waitingFor = label;
         dialog.setAttribute("aria-label", label);
-        el.style.display = "";
-        returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         // Refuse input from here, not from the reveal: the whole hold is blocked,
-        // and only its *appearance* waits. Focus is taken first so it lands
-        // somewhere deliberate — going inert around a focused element leaves
-        // focus on <body>, where a screen reader has nothing to read.
-        el.focus();
-        setInert(true);
+        // and only its *appearance* waits. The scrim itself takes the keyboard, as
+        // there is no visible dialog to put it in yet.
+        layer.show(el);
         showTimer = setTimeout(reveal, SHOW_AFTER_MS);
 
         return new Promise<boolean>((resolve) => {
@@ -199,28 +163,14 @@ export function createBusyModal(i18n: I18n) {
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        // Fires only while focus is inside the scrim, i.e. only while held.
-        // Inert already keeps Tab out of the UI; this keeps it out of the
-        // browser's own chrome too, so the one thing to press stays under the
-        // cursor rather than three tabs away in the address bar.
-        unsubEvents.push(trapFocus(el));
-        const onKeydown = (e: KeyboardEvent) => {
-            if (held() && e.key === "Escape") {
-                e.stopPropagation();
-                settle?.(false);
-            }
-        };
-        document.addEventListener("keydown", onKeydown);
-        unsubEvents.push(() => document.removeEventListener("keydown", onKeydown));
     }
 
     function destroy(): void {
         settle?.(false);
-        for (const off of unsubEvents) off();
         el.remove();
     }
 
-    return { el, mount, hold, relabel, held, destroy };
+    return { el, mount, hold, relabel, destroy };
 }
 
 export type BusyModal = ReturnType<typeof createBusyModal>;

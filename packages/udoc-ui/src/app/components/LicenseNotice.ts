@@ -32,6 +32,7 @@ import { subscribeSelector } from "../../framework/index.js";
 import type { Store } from "../../framework/index.js";
 import type { Action } from "../actions.js";
 import type { UIState } from "../state.js";
+import { createModalLayer } from "../modal-layer.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 
 /**
@@ -52,11 +53,6 @@ export function isRefusal(code: UDocErrorCode): code is StartError["code"] {
 export function createLicenseNotice(i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-ui__license-notice";
-    el.style.display = "none";
-    // Focusable so the block can take the keyboard: going inert around a
-    // focused element leaves focus on <body>, where a screen reader has nothing
-    // to read.
-    el.tabIndex = -1;
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-ui__license-notice-backdrop";
@@ -79,37 +75,16 @@ export function createLicenseNotice(i18n: I18n) {
     el.append(backdrop, panel);
 
     const cleanups: Array<() => void> = [];
-
-    /**
-     * Everything the block covers: every sibling of the scrim, which is the
-     * whole UI — the shell mounts this on the root, so the siblings are the
-     * toolbar, the ribbon, the body and the other dialogs.
-     */
-    function covered(): HTMLElement[] {
-        const parent = el.parentElement;
-        if (!parent) return [];
-        return Array.from(parent.children).filter(
-            (child): child is HTMLElement => child !== el && child instanceof HTMLElement,
-        );
-    }
-
-    function setInert(inert: boolean): void {
-        for (const element of covered()) element.inert = inert;
-    }
+    const layer = createModalLayer(el);
 
     function apply(refusal: StartError["code"] | null): void {
         if (!refusal) {
-            el.style.display = "none";
             heading.textContent = "";
-            setInert(false);
+            layer.hide();
             return;
         }
         heading.textContent = i18n.t(HEADINGS[refusal]);
-        el.style.display = "";
-        // Focus first, then inert: an inert element cannot take focus, so doing
-        // it the other way round silently leaves focus wherever it was.
-        el.focus();
-        setInert(true);
+        layer.show(el);
     }
 
     function mount(host: HTMLElement, store: Store<UIState, Action>): void {
@@ -128,7 +103,7 @@ export function createLicenseNotice(i18n: I18n) {
 
     function destroy(): void {
         for (const off of cleanups) off();
-        setInert(false);
+        layer.hide();
         el.remove();
     }
 

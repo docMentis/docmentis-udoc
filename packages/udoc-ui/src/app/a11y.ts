@@ -5,38 +5,33 @@
 const FOCUSABLE_SELECTOR =
     'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Whether Tab stops at `el`: of the radio buttons of one name, at the one picked. */
+function isTabStop(el: HTMLElement): boolean {
+    if (el.offsetParent === null || el.tabIndex < 0) return false;
+    if (!(el instanceof HTMLInputElement) || el.type !== "radio" || el.checked) return true;
+    const group = el.closest("form") ?? el.getRootNode();
+    return !(group as ParentNode).querySelector(`input[type="radio"][name="${CSS.escape(el.name)}"]:checked`);
+}
+
 /**
- * Traps keyboard focus inside a container element (for modal dialogs).
- * Returns a cleanup function to remove the event listener.
+ * Keep Tab in `container`, a dialog: from its last control it goes to the first, and back.
+ * It moves the focus itself, as Safari's own Tab passes over buttons.
  */
-export function trapFocus(container: HTMLElement): () => void {
-    const handler = (e: KeyboardEvent) => {
-        if (e.key !== "Tab") return;
-
-        const focusable = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-            (el) => el.offsetParent !== null && el.tabIndex >= 0,
-        );
-
-        if (focusable.length === 0) return;
-
-        const first = focusable[0]!;
-        const last = focusable[focusable.length - 1]!;
-
-        if (e.shiftKey) {
-            if (document.activeElement === first) {
-                e.preventDefault();
-                last.focus();
-            }
-        } else {
-            if (document.activeElement === last) {
-                e.preventDefault();
-                first.focus();
-            }
-        }
-    };
-
-    container.addEventListener("keydown", handler);
-    return () => container.removeEventListener("keydown", handler);
+export function trapFocus(container: HTMLElement): void {
+    container.addEventListener("keydown", (e: KeyboardEvent) => {
+        if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        const stops = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(isTabStop);
+        const active = document.activeElement!;
+        const beside = (side: number) =>
+            stops.filter((stop) => active !== stop && active.compareDocumentPosition(stop) & side);
+        const next = e.shiftKey
+            ? (beside(Node.DOCUMENT_POSITION_PRECEDING).at(-1) ?? stops.at(-1))
+            : (beside(Node.DOCUMENT_POSITION_FOLLOWING)[0] ?? stops[0]);
+        next?.focus();
+        // As a browser's Tab does.
+        if (next instanceof HTMLInputElement) next.select();
+    });
 }
 
 /**
@@ -73,7 +68,7 @@ export function createLiveRegion(): {
 }
 
 /** Whether nothing in the page has the focus, as when what had it was taken away. */
-const nothingFocused = (): boolean => !document.activeElement || document.activeElement === document.body;
+export const nothingFocused = (): boolean => !document.activeElement || document.activeElement === document.body;
 
 const swallow = (e: Event): void => {
     e.preventDefault();

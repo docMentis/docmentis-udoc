@@ -9,7 +9,7 @@
 // values of opens blank — and OK hands back the values, which the caller turns
 // into the edits of what changed.
 
-import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
 import type { MessageKey } from "../i18n/index.js";
 import { MARGIN_SIDES } from "../table-edits.js";
@@ -73,7 +73,6 @@ export function createTablePropertiesModal(i18n: I18n) {
 
     const el = document.createElement("div");
     el.className = "udoc-page-modal";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-page-modal__backdrop";
@@ -139,8 +138,7 @@ export function createTablePropertiesModal(i18n: I18n) {
 
     // --- state ---
     let onApply: ((values: TablePropertiesValues) => void) | null = null;
-    let isOpen = false;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el, { escape: () => close() });
 
     // The checkbox's own value is on / off; `mixed` is the selection's rows
     // disagreeing, until the box is clicked and says one.
@@ -214,33 +212,22 @@ export function createTablePropertiesModal(i18n: I18n) {
         headerMixed = values.header === null;
         repeatInput.checked = values.header === true;
         repeatInput.indeterminate = headerMixed;
-        isOpen = true;
-        el.style.display = "";
-        height.input.focus();
+        layer.show(height.input);
         height.input.select();
     }
 
     function close(): void {
-        if (!isOpen) return;
-        isOpen = false;
+        if (!layer.shown) return;
         onApply = null;
-        el.style.display = "none";
+        layer.hide();
     }
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        const onKeydown = (e: KeyboardEvent) => {
-            if (isOpen && e.key === "Escape") {
-                e.stopPropagation();
-                close();
-            }
-        };
-        document.addEventListener("keydown", onKeydown);
-        unsubEvents.push(() => document.removeEventListener("keydown", onKeydown));
     }
 
     function destroy(): void {
-        for (const off of unsubEvents) off();
+        close();
         el.remove();
     }
 

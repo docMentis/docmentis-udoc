@@ -1440,9 +1440,6 @@ export function mountUIShell(
                 return set;
             },
         });
-        // The menu it was opened from is closed: the document has the keyboard,
-        // for an undo of what's written below.
-        canvas.focus();
         if (!answer) return;
         store.dispatch({ type: "SET_SLIDE_SHOW_SETUP", ...answer.setup });
         // The file's, not this browser's: written only where it was changed.
@@ -2286,12 +2283,6 @@ export function mountUIShell(
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-        // Held: the UI is waiting on something and refusing input. The hold
-        // marks every child of `layout` inert, but this listener is on `layout`
-        // itself, so a key pressed in the hold's own dialog still arrives here —
-        // the one way in that inert doesn't close. Escape is the hold's (it
-        // cancels), which is why this returns before the Escape branch below.
-        if (busyModal.held()) return;
         if ((e.ctrlKey || e.metaKey) && e.key === "f") {
             e.preventDefault();
             if (store.getState().activePanel !== "search") store.dispatch({ type: "TOGGLE_PANEL", panel: "search" });

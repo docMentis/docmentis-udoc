@@ -10,7 +10,7 @@
 // which the caller turns into the edit of what changed.
 
 import type { GridHorizontalAlignment, GridVerticalAlignment } from "@docmentis/udoc-wasm";
-import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import { degreesOf, INDENTED, MAX_INDENT, rotationOf, STACKED_TEXT } from "../cell-alignment-edits.js";
 import type { CellAlignmentValues } from "../cell-alignment-edits.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
@@ -84,7 +84,6 @@ export function createCellAlignmentModal(i18n: I18n) {
 
     const el = document.createElement("div");
     el.className = "udoc-page-modal";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-page-modal__backdrop";
@@ -156,8 +155,7 @@ export function createCellAlignmentModal(i18n: I18n) {
 
     // --- state ---
     let onApply: ((values: CellAlignmentValues) => void) | null = null;
-    let isOpen = false;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el, { escape: () => close() });
 
     /** Grey what the other choices leave without effect, as Excel's dialog
      *  does: the indent but for the "(Indent)" alignments, Justify distributed
@@ -237,32 +235,21 @@ export function createCellAlignmentModal(i18n: I18n) {
         stacked.input.checked = seed.textRotation === STACKED_TEXT;
         degrees.value = String(degreesOf(seed.textRotation));
         settle();
-        isOpen = true;
-        el.style.display = "";
-        horizontal.trigger.focus();
+        layer.show(horizontal.trigger);
     }
 
     function close(): void {
-        if (!isOpen) return;
-        isOpen = false;
+        if (!layer.shown) return;
         onApply = null;
-        el.style.display = "none";
+        layer.hide();
     }
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        const onKeydown = (e: KeyboardEvent) => {
-            if (isOpen && e.key === "Escape") {
-                e.stopPropagation();
-                close();
-            }
-        };
-        document.addEventListener("keydown", onKeydown);
-        unsubEvents.push(() => document.removeEventListener("keydown", onKeydown));
     }
 
     function destroy(): void {
-        for (const off of unsubEvents) off();
+        close();
         el.remove();
     }
 

@@ -11,7 +11,7 @@
 // caller turns into the edit of what changed.
 
 import type { SectionNoteNumberRestart, TextNumberFormat } from "@docmentis/udoc-wasm";
-import { createSelect, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createModalLayer, createSelect, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
 import type {
     EndnoteLocation,
@@ -111,7 +111,6 @@ export function createNoteOptionsModal(i18n: I18n) {
 
     const el = document.createElement("div");
     el.className = "udoc-page-modal";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-page-modal__backdrop";
@@ -183,8 +182,7 @@ export function createNoteOptionsModal(i18n: I18n) {
 
     // --- state ---
     let onApply: ((values: NoteOptionsValues) => void) | null = null;
-    let isOpen = false;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el, { escape: () => close() });
 
     for (const input of [footnotes.start, endnotes.start]) {
         on(input, "input", () => input.removeAttribute("aria-invalid"));
@@ -244,32 +242,21 @@ export function createNoteOptionsModal(i18n: I18n) {
         convert.value = seed.convert;
         footnotes.set(seed.footnotes);
         endnotes.set(seed.endnotes);
-        isOpen = true;
-        el.style.display = "";
-        location.trigger.focus();
+        layer.show(location.trigger);
     }
 
     function close(): void {
-        if (!isOpen) return;
-        isOpen = false;
+        if (!layer.shown) return;
         onApply = null;
-        el.style.display = "none";
+        layer.hide();
     }
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        const onKeydown = (e: KeyboardEvent) => {
-            if (isOpen && e.key === "Escape") {
-                e.stopPropagation();
-                close();
-            }
-        };
-        document.addEventListener("keydown", onKeydown);
-        unsubEvents.push(() => document.removeEventListener("keydown", onKeydown));
     }
 
     function destroy(): void {
-        for (const off of unsubEvents) off();
+        close();
         el.remove();
     }
 

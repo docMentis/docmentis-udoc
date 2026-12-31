@@ -14,7 +14,7 @@
 // disturbs the slide plane the user is editing.
 
 import type { Size } from "@docmentis/udoc-ui/internal";
-import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
 
 /** Output pixels per document point for a layout preview — a modest raster
@@ -69,7 +69,6 @@ export interface SlideLayoutContext {
 export function createSlideLayoutModal(i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-slide-picker";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-slide-picker__backdrop";
@@ -99,13 +98,11 @@ export function createSlideLayoutModal(i18n: I18n) {
     dialog.append(header, grid);
     el.append(backdrop, dialog);
 
-    let isOpen = false;
-    let returnFocus: HTMLElement | null = null;
     let ctx: SlideLayoutContext | null = null;
     // Bumped on every open/close so a preview that resolves after the picker
     // moved on is discarded (its bitmap closed) instead of drawn stale.
     let epoch = 0;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el, { escape: () => close() });
 
     function pick(layout: string): void {
         const chosen = ctx;
@@ -155,7 +152,6 @@ export function createSlideLayoutModal(i18n: I18n) {
     }
 
     function open(context: SlideLayoutContext): void {
-        returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         ctx = context;
         epoch++;
         const myEpoch = epoch;
@@ -166,23 +162,19 @@ export function createSlideLayoutModal(i18n: I18n) {
         context.options.forEach((option, index) => {
             grid.appendChild(buildCell(option, index, slideSize, myEpoch));
         });
-        isOpen = true;
-        el.style.display = "";
-        const current = grid.querySelector<HTMLElement>(".udoc-slide-picker__cell--current");
-        (current ?? grid.querySelector<HTMLElement>(".udoc-slide-picker__cell"))?.focus();
+        layer.show(
+            grid.querySelector<HTMLElement>(".udoc-slide-picker__cell--current") ??
+                grid.querySelector<HTMLElement>(".udoc-slide-picker__cell") ??
+                closeBtn,
+        );
     }
 
     function close(): void {
-        if (!isOpen) return;
-        isOpen = false;
+        if (!layer.shown) return;
         ctx = null;
         epoch++;
         grid.replaceChildren();
-        el.style.display = "none";
-        // Back inside the shell, whose keys — Undo, right after a pick — are
-        // heard only from there.
-        if (returnFocus?.isConnected) returnFocus.focus();
-        returnFocus = null;
+        layer.hide();
     }
 
     on(closeBtn, "click", () => close());
@@ -190,20 +182,10 @@ export function createSlideLayoutModal(i18n: I18n) {
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        // Ahead of the shell, which holds this modal: while it's open a key is
-        // its own, and Escape closes it alone, Backspace deleting nothing behind
-        // it. Tab and Enter are default actions, which go on regardless.
-        const onKeydown = (e: KeyboardEvent) => {
-            if (!isOpen) return;
-            e.stopPropagation();
-            if (e.key === "Escape") close();
-        };
-        document.addEventListener("keydown", onKeydown, true);
-        unsubEvents.push(() => document.removeEventListener("keydown", onKeydown, true));
     }
 
     function destroy(): void {
-        for (const off of unsubEvents) off();
+        close();
         el.remove();
     }
 

@@ -9,7 +9,7 @@
 // the data and the callback that turns Generate into a download; it owns no
 // document state of its own.
 
-import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { BindingData } from "@docmentis/udoc-wasm";
 import type { I18n } from "../i18n/index.js";
 
@@ -40,7 +40,6 @@ function readData(text: string): BindingData | null {
 export function createGenerateModal(i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-page-modal";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-page-modal__backdrop";
@@ -102,9 +101,8 @@ export function createGenerateModal(i18n: I18n) {
 
     // --- state ---
     let ctx: GenerateContext | null = null;
-    let isOpen = false;
     let busy = false;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el, { escape: () => close() });
 
     function setBusy(next: boolean): void {
         busy = next;
@@ -156,32 +154,21 @@ export function createGenerateModal(i18n: I18n) {
         text.value = context.json;
         error.textContent = "";
         setBusy(false);
-        isOpen = true;
-        el.style.display = "";
-        text.focus();
+        layer.show(text);
     }
 
     function close(): void {
-        if (!isOpen) return;
-        isOpen = false;
+        if (!layer.shown) return;
         ctx = null;
-        el.style.display = "none";
+        layer.hide();
     }
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        const onKeydown = (e: KeyboardEvent) => {
-            if (isOpen && e.key === "Escape") {
-                e.stopPropagation();
-                close();
-            }
-        };
-        document.addEventListener("keydown", onKeydown);
-        unsubEvents.push(() => document.removeEventListener("keydown", onKeydown));
     }
 
     function destroy(): void {
-        for (const off of unsubEvents) off();
+        close();
         el.remove();
     }
 

@@ -16,7 +16,7 @@
 // setup and keeps the one it hands back.
 
 import { on } from "../../framework/index.js";
-import { trapFocus } from "../a11y.js";
+import { createModalLayer } from "../modal-layer.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import { audienceScreen, presenterScreen, screenKey } from "../screens.js";
 import type { ScreenDetailed, ScreenDetails } from "../screens.js";
@@ -79,7 +79,6 @@ export interface SlideShowSetupAnswer {
 export function createSlideShowSetupModal(i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-slide-show-setup";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-slide-show-setup__backdrop";
@@ -168,7 +167,7 @@ export function createSlideShowSetupModal(i18n: I18n) {
     let details: ScreenDetails | null = null;
     let chosen: ScreenDetailed | undefined;
     let refused = false;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el, { escape: () => finish(undefined) });
 
     /** A row of the dialog: `label` and its switch. */
     function option(id: string, label: MessageKey): { row: HTMLElement; input: HTMLInputElement } {
@@ -274,20 +273,6 @@ export function createSlideShowSetupModal(i18n: I18n) {
         render();
     }
 
-    /** Everything the dialog covers: every sibling of the scrim, which is the
-     *  whole UI — the shell mounts this on the root. */
-    function covered(): HTMLElement[] {
-        const parent = el.parentElement;
-        if (!parent) return [];
-        return Array.from(parent.children).filter(
-            (child): child is HTMLElement => child !== el && child instanceof HTMLElement,
-        );
-    }
-
-    function setInert(inert: boolean): void {
-        for (const element of covered()) element.inert = inert;
-    }
-
     /** Take the dialog down, handing `given` to the one asking. */
     function finish(given: SlideShowSetupAnswer | undefined): void {
         const give = answer;
@@ -295,10 +280,7 @@ export function createSlideShowSetupModal(i18n: I18n) {
         context = details = null;
         chosen = undefined;
         area.replaceChildren();
-        if (el.style.display !== "none") {
-            el.style.display = "none";
-            setInert(false);
-        }
+        layer.hide();
         give?.(given);
     }
 
@@ -323,12 +305,6 @@ export function createSlideShowSetupModal(i18n: I18n) {
             loop: context.loop && loop.input.checked,
         });
     });
-    on(el, "keydown", (ev: KeyboardEvent) => {
-        if (ev.key !== "Escape") return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        finish(undefined);
-    });
 
     /**
      * Ask how a slide show plays, from `asked`'s setup. Resolves with what was
@@ -349,11 +325,7 @@ export function createSlideShowSetupModal(i18n: I18n) {
         refused = false;
         chosen = details ? audienceScreen(details, asked.setup.audienceScreen) : undefined;
         render();
-        const shown = el.style.display !== "none";
-        el.style.display = "";
-        // Focus first, then inert: an inert element cannot take focus.
-        ok.focus();
-        if (!shown) setInert(true);
+        layer.show(ok);
         return new Promise((resolve) => {
             answer = resolve;
         });
@@ -366,12 +338,10 @@ export function createSlideShowSetupModal(i18n: I18n) {
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        unsubEvents.push(trapFocus(el));
     }
 
     function destroy(): void {
         dismiss();
-        for (const off of unsubEvents) off();
         el.remove();
     }
 

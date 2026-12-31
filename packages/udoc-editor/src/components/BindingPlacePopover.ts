@@ -174,6 +174,11 @@ export function createBindingPlacePopover(i18n: I18n) {
     footer.append(doneBtn);
     panel.append(header, form, options, error, footer);
 
+    // The shell, which holds this, would take a Delete here for one of what is selected.
+    on(panel, "keydown", (e: KeyboardEvent) => {
+        if (e.key === "Delete" || e.key === "Backspace") e.stopPropagation();
+    });
+
     let ctx: BindingPlacePopoverContext | null = null;
     /** The choice the list shows, as it last stood. */
     let listed: ListedChoice | null = null;

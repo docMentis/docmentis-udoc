@@ -305,14 +305,23 @@ function createMenuKeys(panel: HTMLElement, close: () => void) {
 }
 
 /**
- * Every currently-open menu's close fn, with its panel. Menus are mutually
- * exclusive: opening one closes the rest — all but a menu whose panel holds the
- * new one's trigger (a dropdown on the ribbon's overflow panel), which stays
- * open around it. A trigger click stops propagation (so the document
- * outside-click listener never sees it), so without this registry an
- * already-open menu would stay open when another is opened.
+ * Every currently-open menu's close fn, with its panel and what gets the focus
+ * once it closes. Menus are mutually exclusive: opening one closes the rest —
+ * all but a menu whose panel holds the new one's trigger (a dropdown on the
+ * ribbon's overflow panel), which stays open around it. A trigger click stops
+ * propagation (so the document outside-click listener never sees it), so without
+ * this registry an already-open menu would stay open when another is opened.
  */
-const openMenus = new Map<() => void, HTMLElement>();
+const openMenus = new Map<() => void, { readonly panel: HTMLElement; readonly back: HTMLElement | null }>();
+
+/** What has the focus once the open menus close: for a dialog one of them opens, which has
+ *  it to give back. */
+export function focusAfterMenus(): HTMLElement | null {
+    let holder = document.activeElement as HTMLElement | null;
+    // The innermost was opened last.
+    for (const { panel, back } of [...openMenus.values()].reverse()) if (panel.contains(holder)) holder = back;
+    return holder;
+}
 
 /** Which open menus have the keyboard, each asked. */
 const keyboards = new Set<() => boolean>();
@@ -363,13 +372,13 @@ export function createMenuController(
             // Close every other open menu before showing this one, but one this
             // one's trigger sits on.
             for (const [closeOther, other] of [...openMenus]) {
-                if (closeOther !== forceClose && !(trigger !== null && other.contains(trigger))) closeOther();
+                if (closeOther !== forceClose && !(trigger !== null && other.panel.contains(trigger))) closeOther();
             }
-            openMenus.set(forceClose, panel);
+            openMenus.set(forceClose, { panel, back: trigger ?? before });
         } else {
             openMenus.delete(forceClose);
             // A menu open on this one's panel goes with it.
-            for (const [closeInner, inner] of [...openMenus]) if (panel.contains(inner)) closeInner();
+            for (const [closeInner, inner] of [...openMenus]) if (panel.contains(inner.panel)) closeInner();
             focused = !options.ownKeys && (keys?.holds() || panel.contains(document.activeElement));
         }
         if (!options.ownKeys && /^(menu|listbox)$/.test(panel.getAttribute("role") ?? "")) {

@@ -5,7 +5,7 @@
 // Storeless and imperative: mounted once and reused. `open(ctx)` seeds it with
 // what the selection reads and the callbacks that set the link or take it off.
 
-import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
 
 /** What `open` needs: what the selection reads, and what sets or removes the
@@ -32,7 +32,6 @@ export interface LinkContext {
 export function createLinkModal(i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-page-modal";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-page-modal__backdrop";
@@ -99,7 +98,7 @@ export function createLinkModal(i18n: I18n) {
 
     // --- state ---
     let ctx: LinkContext | null = null;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el, { escape: () => close() });
 
     function sync(): void {
         okBtn.disabled = input.value.trim() === "";
@@ -149,8 +148,7 @@ export function createLinkModal(i18n: I18n) {
         removeBtn.style.display = context.linked ? "" : "none";
         error.textContent = "";
         sync();
-        el.style.display = "";
-        input.focus();
+        layer.show(input);
         input.select();
     }
 
@@ -158,28 +156,16 @@ export function createLinkModal(i18n: I18n) {
         const from = ctx;
         if (!from) return;
         ctx = null;
-        el.style.display = "none";
-        // The canvas takes the keys back from anything but a field being typed in.
-        textInput.blur();
-        input.blur();
+        layer.hide();
         from.onClose();
     }
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        const onKeydown = (e: KeyboardEvent) => {
-            if (ctx && e.key === "Escape" && !e.isComposing) {
-                e.stopPropagation();
-                close();
-            }
-        };
-        document.addEventListener("keydown", onKeydown);
-        unsubEvents.push(() => document.removeEventListener("keydown", onKeydown));
     }
 
     function destroy(): void {
         close();
-        for (const off of unsubEvents) off();
         el.remove();
     }
 

@@ -6,7 +6,7 @@
 // Storeless and imperative: mounted once and reused. `open(ctx)` seeds it with
 // the source and the callbacks that read one and put one in the document.
 
-import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { MathContent } from "@docmentis/udoc-wasm";
 import { equationProblem } from "../equation-problem.js";
 import type { I18n } from "../i18n/index.js";
@@ -37,7 +37,6 @@ export function createEquationModal(i18n: I18n) {
 
     const el = document.createElement("div");
     el.className = "udoc-page-modal";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-page-modal__backdrop";
@@ -105,7 +104,7 @@ export function createEquationModal(i18n: I18n) {
     let reading = false;
     let pictureUrl: string | null = null;
     let problemTimer: ReturnType<typeof setTimeout> | null = null;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el, { escape: () => close() });
 
     function showPicture(image: PreviewImage | null): void {
         if (pictureUrl !== null) URL.revokeObjectURL(pictureUrl);
@@ -208,8 +207,7 @@ export function createEquationModal(i18n: I18n) {
         okBtn.disabled = seed === "";
         showProblem("", 0);
         showPicture(null);
-        el.style.display = "";
-        text.focus();
+        layer.show(text);
         text.select();
         void refresh();
     }
@@ -218,9 +216,7 @@ export function createEquationModal(i18n: I18n) {
         const from = ctx;
         if (!from) return;
         ctx = null;
-        el.style.display = "none";
-        // The canvas takes the keys back from anything but a field being typed in.
-        text.blur();
+        layer.hide();
         showProblem("", 0);
         showPicture(null);
         from.onClose();
@@ -228,19 +224,10 @@ export function createEquationModal(i18n: I18n) {
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        const onKeydown = (e: KeyboardEvent) => {
-            if (ctx && e.key === "Escape" && !e.isComposing) {
-                e.stopPropagation();
-                close();
-            }
-        };
-        document.addEventListener("keydown", onKeydown);
-        unsubEvents.push(() => document.removeEventListener("keydown", onKeydown));
     }
 
     function destroy(): void {
         close();
-        for (const off of unsubEvents) off();
         el.remove();
     }
 

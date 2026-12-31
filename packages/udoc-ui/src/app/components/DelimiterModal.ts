@@ -16,7 +16,7 @@
 // delimiter and opens the file split by what it hands back.
 
 import { on } from "../../framework/index.js";
-import { trapFocus } from "../a11y.js";
+import { createModalLayer } from "../modal-layer.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import { csvPreviewLines } from "../source.js";
 
@@ -43,7 +43,6 @@ function isDelimiter(delimiter: string): boolean {
 export function createDelimiterModal(i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-delimiter-modal";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-delimiter-modal__backdrop";
@@ -132,7 +131,7 @@ export function createDelimiterModal(i18n: I18n) {
     let answer: ((delimiter: string | null) => void) | null = null;
     /** The first lines of the file asked about. */
     let lines: string[] = [];
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el);
 
     /** The delimiter picked: a named one, or what Other holds; null while Other holds none. */
     function picked(): string | null {
@@ -159,38 +158,21 @@ export function createDelimiterModal(i18n: I18n) {
         );
     }
 
-    /**
-     * Everything the dialog covers: every sibling of the scrim, which is the
-     * whole UI — the shell mounts this on the root.
-     */
-    function covered(): HTMLElement[] {
-        const parent = el.parentElement;
-        if (!parent) return [];
-        return Array.from(parent.children).filter(
-            (child): child is HTMLElement => child !== el && child instanceof HTMLElement,
-        );
-    }
-
-    function setInert(inert: boolean): void {
-        for (const element of covered()) element.inert = inert;
-    }
-
     function hide(): void {
-        if (el.style.display === "none") return;
-        el.style.display = "none";
+        if (!layer.shown) return;
+        layer.hide();
         lines = [];
         preview.replaceChildren();
         otherInput.value = "";
         error.textContent = "";
-        setInert(false);
     }
 
     on(radioGroup, "change", () => {
         error.textContent = "";
         renderPreview();
     });
-    // Typing in Other picks it.
-    on(otherInput, "focus", () => {
+    // A press on Other's field picks it, as typing in it does. Tab going by doesn't.
+    on(otherInput, "click", () => {
         radios.get(OTHER)!.checked = true;
         renderPreview();
     });
@@ -229,12 +211,7 @@ export function createDelimiterModal(i18n: I18n) {
         otherInput.value = named ? "" : guess;
         error.textContent = "";
         renderPreview();
-        const shown = el.style.display !== "none";
-        el.style.display = "";
-        // Focus first, then inert: an inert element cannot take focus, so
-        // doing it the other way round leaves focus wherever it was.
-        choice.focus();
-        if (!shown) setInert(true);
+        layer.show(choice);
         return new Promise((resolve) => {
             answer = resolve;
         });
@@ -250,14 +227,10 @@ export function createDelimiterModal(i18n: I18n) {
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        // Inert keeps Tab out of the UI; this keeps it out of the browser's
-        // own chrome too.
-        unsubEvents.push(trapFocus(el));
     }
 
     function destroy(): void {
         dismiss();
-        for (const off of unsubEvents) off();
         el.remove();
     }
 

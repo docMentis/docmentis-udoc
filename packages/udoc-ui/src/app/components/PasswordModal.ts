@@ -17,7 +17,7 @@
 // back.
 
 import { on } from "../../framework/index.js";
-import { trapFocus } from "../a11y.js";
+import { createModalLayer } from "../modal-layer.js";
 import { ICON_LOCK, ICON_PASSWORD_HIDE, ICON_PASSWORD_SHOW } from "../icons.js";
 import type { I18n } from "../i18n/index.js";
 
@@ -28,7 +28,6 @@ import type { I18n } from "../i18n/index.js";
 export function createPasswordModal(i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-password-modal";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-password-modal__backdrop";
@@ -91,7 +90,7 @@ export function createPasswordModal(i18n: I18n) {
 
     /** Hands the password in flight to the shell; null when nothing is asked. */
     let answer: ((password: string | null) => void) | null = null;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el);
 
     /** Show the password as typed, or masked. */
     function reveal(shown: boolean): void {
@@ -108,22 +107,6 @@ export function createPasswordModal(i18n: I18n) {
         toggle.disabled = waiting;
         unlock.disabled = waiting;
         dialog.setAttribute("aria-busy", String(waiting));
-    }
-
-    /**
-     * Everything the dialog covers: every sibling of the scrim, which is the
-     * whole UI — the shell mounts this on the root.
-     */
-    function covered(): HTMLElement[] {
-        const parent = el.parentElement;
-        if (!parent) return [];
-        return Array.from(parent.children).filter(
-            (child): child is HTMLElement => child !== el && child instanceof HTMLElement,
-        );
-    }
-
-    function setInert(inert: boolean): void {
-        for (const element of covered()) element.inert = inert;
     }
 
     on(form, "submit", (e) => {
@@ -151,19 +134,10 @@ export function createPasswordModal(i18n: I18n) {
     function ask(refused: boolean): Promise<string | null> {
         // An outstanding ask is abandoned rather than stacked.
         answer?.(null);
-        const shown = el.style.display !== "none";
-        el.style.display = "";
         error.textContent = refused ? i18n.t("password.incorrect") : "";
         setWaiting(false);
-        if (!shown) {
-            reveal(false);
-            // Focus first, then inert: an inert element cannot take focus, so
-            // doing it the other way round leaves focus wherever it was.
-            input.focus();
-            setInert(true);
-        } else {
-            input.focus();
-        }
+        if (!layer.shown) reveal(false);
+        layer.show(input);
         return new Promise((resolve) => {
             answer = resolve;
         });
@@ -174,23 +148,18 @@ export function createPasswordModal(i18n: I18n) {
         const pending = answer;
         answer = null;
         pending?.(null);
-        if (el.style.display === "none") return;
-        el.style.display = "none";
+        if (!layer.shown) return;
+        layer.hide();
         input.value = "";
         error.textContent = "";
-        setInert(false);
     }
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        // Inert keeps Tab out of the UI; this keeps it out of the browser's
-        // own chrome too.
-        unsubEvents.push(trapFocus(el));
     }
 
     function destroy(): void {
         dismiss();
-        for (const off of unsubEvents) off();
         el.remove();
     }
 

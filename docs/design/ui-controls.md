@@ -63,6 +63,27 @@ the document where that is what the key is for.
   page or zoom that can't be gone to stays in its field, selected. Enter in a field of a
   panel stays there.
 
+## Dialogs
+
+Every dialog shows on a layer over the UI, made by `createModalLayer` (`modal-layer.ts`)
+from its element on the UI's root. The layer holds the keyboard, so a dialog has no keys
+code of its own but Enter in a field, for OK.
+
+- **All else on the root is inert** while it shows, for the keyboard, the pointer and a
+  screen reader. The document can't take the keyboard back either, which it otherwise does
+  on each selection update.
+- **Tab goes round in it.** The layer moves the focus itself, as Safari's own Tab passes
+  over buttons. One that Escape can't close, as the one asking for a password, lets Tab
+  out to the page around the UI, which a keyboard couldn't reach otherwise.
+- **Its keys are its own.** The shell, which holds it, hears none: Escape closes the dialog
+  and not the panel behind it, and Delete on a button of it deletes nothing. A list open in
+  it takes Escape first.
+- **Closing gives the focus back** to what had it, and for one opened from a menu to the
+  menu's button (`focusAfterMenus`). An edit then takes it to the document, as in Office.
+  The Link and Equation dialogs always go to the document.
+- **One can show over another**, as a wait does over a dialog. The one on top has the
+  keyboard, and gives it back to the one under it.
+
 ## The select
 
 `createSelect` (`Select.ts`) is a field over a list, with a browser's keys: the arrows,

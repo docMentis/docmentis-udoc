@@ -12,7 +12,7 @@
 // edit of what changed.
 
 import type { TextParagraphAlign } from "@docmentis/udoc-wasm";
-import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
 import { FIXED_RULES } from "../paragraph-edits.js";
 import type { FirstLineIndent, LineSpacingRule, ParagraphSeed, ParagraphValues } from "../paragraph-edits.js";
@@ -123,7 +123,6 @@ export function createParagraphModal(i18n: I18n) {
 
     const el = document.createElement("div");
     el.className = "udoc-page-modal";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-page-modal__backdrop";
@@ -240,10 +239,9 @@ export function createParagraphModal(i18n: I18n) {
 
     // --- state ---
     let onApply: ((values: ParagraphValues) => void) | null = null;
-    let isOpen = false;
     let word = true;
     let ruleBefore: LineSpacingRule | undefined;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el, { escape: () => close() });
 
     /** Grey By where Special is none or blank, and At where the rule fixes its
      *  own multiple or is blank, as Word's dialog does; At's unit shows where
@@ -364,32 +362,21 @@ export function createParagraphModal(i18n: I18n) {
         tick(keepLines, values.keepLinesTogether);
         tick(pageBreak, values.pageBreakBefore);
         for (const input of el.querySelectorAll("input")) input.removeAttribute("aria-invalid");
-        isOpen = true;
-        el.style.display = "";
-        align.trigger.focus();
+        layer.show(align.trigger);
     }
 
     function close(): void {
-        if (!isOpen) return;
-        isOpen = false;
+        if (!layer.shown) return;
         onApply = null;
-        el.style.display = "none";
+        layer.hide();
     }
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        const onKeydown = (e: KeyboardEvent) => {
-            if (isOpen && e.key === "Escape") {
-                e.stopPropagation();
-                close();
-            }
-        };
-        document.addEventListener("keydown", onKeydown);
-        unsubEvents.push(() => document.removeEventListener("keydown", onKeydown));
     }
 
     function destroy(): void {
-        for (const off of unsubEvents) off();
+        close();
         el.remove();
     }
 

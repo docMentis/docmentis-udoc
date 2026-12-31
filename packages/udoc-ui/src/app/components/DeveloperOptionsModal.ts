@@ -3,6 +3,7 @@ import type { Store } from "../../framework/index.js";
 import type { Action } from "../actions.js";
 import type { DeveloperOptions, UIState } from "../state.js";
 import { ICON_CLEAR } from "../icons.js";
+import { createModalLayer } from "../modal-layer.js";
 
 interface OptionRow {
     key: keyof DeveloperOptions;
@@ -37,7 +38,6 @@ const OPTION_ROWS: OptionRow[] = [
 export function createDeveloperOptionsModal() {
     const el = document.createElement("div");
     el.className = "udoc-dev-modal";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-dev-modal__backdrop";
@@ -71,7 +71,7 @@ export function createDeveloperOptionsModal() {
     let unsub: (() => void) | null = null;
     const unsubEvents: Array<() => void> = [];
     const checkboxes = new Map<keyof DeveloperOptions, HTMLInputElement>();
-    let isOpen = false;
+    const layer = createModalLayer(el, { escape: () => close() });
 
     // Build the (static) toggle rows once.
     for (const row of OPTION_ROWS) {
@@ -109,17 +109,13 @@ export function createDeveloperOptionsModal() {
     }
 
     function open(): void {
-        if (isOpen) return;
-        isOpen = true;
+        if (layer.shown) return;
         if (storeRef) syncFrom(storeRef.getState().developerOptions);
-        el.style.display = "";
-        closeBtn.focus();
+        layer.show(closeBtn);
     }
 
     function close(): void {
-        if (!isOpen) return;
-        isOpen = false;
-        el.style.display = "none";
+        layer.hide();
     }
 
     function mount(store: Store<UIState, Action>): void {
@@ -128,15 +124,6 @@ export function createDeveloperOptionsModal() {
 
         unsubEvents.push(on(closeBtn, "click", close));
         unsubEvents.push(on(backdrop, "click", close));
-
-        const onKeydown = (e: KeyboardEvent) => {
-            if (isOpen && e.key === "Escape") {
-                e.stopPropagation();
-                close();
-            }
-        };
-        document.addEventListener("keydown", onKeydown);
-        unsubEvents.push(() => document.removeEventListener("keydown", onKeydown));
 
         // Keep the switches in sync if the options change elsewhere.
         unsub = subscribeSelector(
@@ -147,6 +134,7 @@ export function createDeveloperOptionsModal() {
     }
 
     function destroy(): void {
+        close();
         if (unsub) unsub();
         for (const off of unsubEvents) off();
         el.remove();

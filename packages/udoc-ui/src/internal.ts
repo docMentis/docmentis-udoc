@@ -34,6 +34,7 @@ export {
 export type { Feature } from "@docmentis/udoc-wasm";
 export { startLocalCollaborationService } from "./worker/LocalCollaborationService.js";
 export { createMenuController, on, subscribeSelector } from "./framework/index.js";
+export { createModalLayer } from "./app/modal-layer.js";
 export type { MenuController, MenuControllerOptions, Store } from "./framework/index.js";
 export type { Action } from "./app/actions.js";
 export {

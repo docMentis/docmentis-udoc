@@ -9,7 +9,7 @@
 // page edit; it owns no document state of its own. Its paper sizes and units are
 // a word document's Page Setup's too.
 
-import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import { dialogSelect, numberField, numberInput, selectField } from "./dialog-fields.js";
 import type { Choices } from "./dialog-fields.js";
@@ -118,7 +118,6 @@ function fieldLabel(text: string): HTMLSpanElement {
 export function createPageSettingsModal(i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-page-modal";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-page-modal__backdrop";
@@ -216,8 +215,7 @@ export function createPageSettingsModal(i18n: I18n) {
     let heightPt = 792;
     let unit: Unit = "in";
     let ctx: PageSettingsContext | null = null;
-    let isOpen = false;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el, { escape: () => close() });
 
     /** Whether the fields are wider than tall, past what measuring a page's size
      *  off the screen leaves on a square one. */
@@ -282,33 +280,22 @@ export function createPageSettingsModal(i18n: I18n) {
         heading.textContent = i18n.t("pageSettings.title", { page: context.index + 1 });
         dialog.setAttribute("aria-label", i18n.t("pageControls.resizeLabel", { page: context.index + 1 }));
         render();
-        isOpen = true;
-        el.style.display = "";
-        widthInput.focus();
+        layer.show(widthInput);
         widthInput.select();
     }
 
     function close(): void {
-        if (!isOpen) return;
-        isOpen = false;
+        if (!layer.shown) return;
         ctx = null;
-        el.style.display = "none";
+        layer.hide();
     }
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        const onKeydown = (e: KeyboardEvent) => {
-            if (isOpen && e.key === "Escape") {
-                e.stopPropagation();
-                close();
-            }
-        };
-        document.addEventListener("keydown", onKeydown);
-        unsubEvents.push(() => document.removeEventListener("keydown", onKeydown));
     }
 
     function destroy(): void {
-        for (const off of unsubEvents) off();
+        close();
         el.remove();
     }
 

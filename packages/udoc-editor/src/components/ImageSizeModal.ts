@@ -7,7 +7,7 @@
 // the page's sizes and the callback that turns Apply into the page's resize;
 // it owns no document state of its own.
 
-import { ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
 import { numberField, numberInput } from "./dialog-fields.js";
 
@@ -44,7 +44,6 @@ function parsePixels(text: string): number | null {
 export function createImageSizeModal(i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-page-modal";
-    el.style.display = "none";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-page-modal__backdrop";
@@ -116,8 +115,7 @@ export function createImageSizeModal(i18n: I18n) {
     // Width over height, which the lock keeps — the page's as it opened.
     let ratio = 1;
     let ctx: ImageSizeContext | null = null;
-    let isOpen = false;
-    const unsubEvents: Array<() => void> = [];
+    const layer = createModalLayer(el, { escape: () => close() });
 
     function render(): void {
         widthInput.value = String(width);
@@ -180,33 +178,22 @@ export function createImageSizeModal(i18n: I18n) {
             height: Math.round(context.originalHeight),
         });
         render();
-        isOpen = true;
-        el.style.display = "";
-        widthInput.focus();
+        layer.show(widthInput);
         widthInput.select();
     }
 
     function close(): void {
-        if (!isOpen) return;
-        isOpen = false;
+        if (!layer.shown) return;
         ctx = null;
-        el.style.display = "none";
+        layer.hide();
     }
 
     function mount(parent: HTMLElement): void {
         parent.appendChild(el);
-        const onKeydown = (e: KeyboardEvent) => {
-            if (isOpen && e.key === "Escape") {
-                e.stopPropagation();
-                close();
-            }
-        };
-        document.addEventListener("keydown", onKeydown);
-        unsubEvents.push(() => document.removeEventListener("keydown", onKeydown));
     }
 
     function destroy(): void {
-        for (const off of unsubEvents) off();
+        close();
         el.remove();
     }
 
