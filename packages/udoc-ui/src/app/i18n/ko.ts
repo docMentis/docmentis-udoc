@@ -643,6 +643,12 @@ export const ko: Messages = {
     "delimiter.otherInvalid": "큰따옴표가 아닌 ASCII 문자 하나를 입력하세요.",
     "delimiter.open": "열기",
 
+    // Signatures dialog
+    "signatures.title": "서명 없이 다운로드할까요?",
+    "signatures.message": "이 PDF는 서명되어 있지만 다운로드한 파일에는 서명이 남지 않습니다. 서명자:",
+    "signatures.unnamed": "이름 없음({field})",
+    "signatures.download": "그래도 다운로드",
+
     // Busy hold
     "busy.preparingPrint": "인쇄 준비 중…",
     "busy.preparingPage": "{count}페이지 중 {page}페이지 준비 중…",

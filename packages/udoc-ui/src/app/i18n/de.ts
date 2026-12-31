@@ -647,6 +647,12 @@ export const de: Messages = {
     "delimiter.otherInvalid": "Geben Sie ein ASCII-Zeichen ein, das kein doppeltes Anführungszeichen ist.",
     "delimiter.open": "Öffnen",
 
+    // Signatures dialog
+    "signatures.title": "Ohne Signaturen herunterladen?",
+    "signatures.message": "Dieses PDF ist signiert, die heruntergeladene Datei ist es nicht mehr. Signiert von:",
+    "signatures.unnamed": "Kein Name angegeben ({field})",
+    "signatures.download": "Trotzdem herunterladen",
+
     // Busy hold
     "busy.preparingPrint": "Druckvorgang wird vorbereitet…",
     "busy.preparingPage": "Seite {page} von {count} wird vorbereitet…",

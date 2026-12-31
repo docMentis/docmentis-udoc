@@ -66,9 +66,8 @@ has every change up to then in detail.
   CLI, add `--break-signatures` to `save`. `"incremental"` is the default for a PDF
   opened from its file, so most apps need no change. A PDF opened from a `.udoc`
   file, or with `openLocal`, has no original to append to, so it does need the
-  option. There the toolbar's Download button fails too, with the error in the
-  browser's console: offer a button of your own that asks the user and calls
-  `download({ breakSignatures: true })`.
+  option. There the toolbar's Download button names the signatures and asks the
+  user first.
 - Without `onLinkClick`, a link in a document opens only if its address is `http`,
   `https`, `ftp`, `mailto`, `tel` or `sms`. To open others, such as your app's own,
   pass `onLinkClick`, which gets every address but a `javascript:` one.

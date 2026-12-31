@@ -648,6 +648,12 @@ export const en: Messages = {
     "delimiter.otherInvalid": "Enter one ASCII character other than a double quote.",
     "delimiter.open": "Open",
 
+    // Signatures dialog
+    "signatures.title": "Download Without Signatures?",
+    "signatures.message": "This PDF is signed, but the file you download won't be. It was signed by:",
+    "signatures.unnamed": "Name not given ({field})",
+    "signatures.download": "Download Anyway",
+
     // Busy hold
     "busy.preparingPrint": "Preparing to print…",
     "busy.preparingPage": "Preparing page {page} of {count}…",

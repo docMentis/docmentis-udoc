@@ -6318,6 +6318,117 @@ export const uiStyles = css`
         outline-offset: 2px;
     }
 
+    /* === Signatures dialog (SignaturesModal) — what Download asks before it
+   leaves a PDF without its signatures. === */
+    .udoc-ui-root .udoc-signatures-modal {
+        position: absolute;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+    }
+    .udoc-ui-root .udoc-signatures-modal__backdrop {
+        position: absolute;
+        inset: 0;
+        background: var(--udoc-color-scrim);
+    }
+    .udoc-ui-root .udoc-signatures-modal__dialog {
+        position: relative;
+        z-index: 1;
+        width: min(440px, 100%);
+        max-height: 100%;
+        overflow-y: auto;
+        background: var(--udoc-color-surface-container-highest);
+        border: 1px solid var(--udoc-color-outline-variant);
+        border-radius: 8px;
+        box-shadow: var(--udoc-elevation-4);
+    }
+    .udoc-ui-root .udoc-signatures-modal__heading {
+        margin: 0;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--udoc-color-outline-variant);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--udoc-color-on-surface);
+    }
+    .udoc-ui-root .udoc-signatures-modal__body {
+        padding: 14px 16px;
+    }
+    .udoc-ui-root .udoc-signatures-modal__message {
+        margin: 0 0 12px;
+        font-size: 13px;
+        color: var(--udoc-color-on-surface-variant);
+    }
+    .udoc-ui-root .udoc-signatures-modal__list {
+        margin: 0;
+        padding: 0;
+        max-height: 152px;
+        overflow-y: auto;
+        list-style: none;
+    }
+    .udoc-ui-root .udoc-signatures-modal__list:focus-visible {
+        outline: 2px solid var(--udoc-color-primary);
+        outline-offset: 1px;
+    }
+    /* The date goes below a name too long to stand beside it. */
+    .udoc-ui-root .udoc-signatures-modal__signature {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 2px 16px;
+        padding: 4px 0;
+        font-size: 13px;
+        color: var(--udoc-color-on-surface);
+    }
+    .udoc-ui-root .udoc-signatures-modal__signer {
+        min-width: 0;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+    .udoc-ui-root .udoc-signatures-modal__date {
+        color: var(--udoc-color-on-surface-variant);
+    }
+    .udoc-ui-root .udoc-signatures-modal__footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 14px 16px;
+        border-top: 1px solid var(--udoc-color-outline-variant);
+    }
+    .udoc-ui-root .udoc-signatures-modal__cancel {
+        height: 34px;
+        padding: 0 16px;
+        border: 1px solid var(--udoc-color-outline-variant);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--udoc-color-on-surface);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+    .udoc-ui-root .udoc-signatures-modal__download {
+        height: 34px;
+        padding: 0 18px;
+        border: none;
+        border-radius: 6px;
+        background: var(--udoc-color-primary);
+        color: var(--udoc-color-on-primary);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+    .udoc-ui-root .udoc-signatures-modal__cancel:hover,
+    .udoc-ui-root .udoc-signatures-modal__download:hover {
+        background-image: linear-gradient(var(--udoc-state-hover) 0 0);
+    }
+    .udoc-ui-root .udoc-signatures-modal__cancel:focus-visible,
+    .udoc-ui-root .udoc-signatures-modal__download:focus-visible {
+        outline: 2px solid var(--udoc-color-primary);
+        outline-offset: 2px;
+    }
+
     /* === Set Up Presentation (SlideShowSetupModal) — how a slide show plays === */
     .udoc-ui-root .udoc-slide-show-setup {
         position: absolute;

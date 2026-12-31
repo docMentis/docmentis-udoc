@@ -649,6 +649,12 @@ export const es: Messages = {
     "delimiter.otherInvalid": "Escriba un carácter ASCII que no sea una comilla doble.",
     "delimiter.open": "Abrir",
 
+    // Signatures dialog
+    "signatures.title": "¿Descargar sin firmas?",
+    "signatures.message": "Este PDF está firmado, pero el archivo descargado no lo estará. Firmado por:",
+    "signatures.unnamed": "Sin nombre ({field})",
+    "signatures.download": "Descargar de todos modos",
+
     // Busy hold
     "busy.preparingPrint": "Preparando la impresión…",
     "busy.preparingPage": "Preparando la página {page} de {count}…",

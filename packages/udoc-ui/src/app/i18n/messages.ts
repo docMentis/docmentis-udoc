@@ -1283,6 +1283,16 @@ export interface Messages {
     /** Open */
     "delimiter.open": string;
 
+    // Signatures dialog
+    /** Download Without Signatures? */
+    "signatures.title": string;
+    /** This PDF is signed, but the file you download won't be. It was signed by: — the signers follow, one a row */
+    "signatures.message": string;
+    /** Name not given ({field}) — for a signature whose field, `field`, names no signer */
+    "signatures.unnamed": string;
+    /** Download Anyway */
+    "signatures.download": string;
+
     // Busy hold
     /** Preparing to print… */
     "busy.preparingPrint": string;

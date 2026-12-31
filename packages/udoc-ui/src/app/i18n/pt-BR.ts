@@ -649,6 +649,12 @@ export const ptBR: Messages = {
     "delimiter.otherInvalid": "Digite um caractere ASCII que não seja aspas duplas.",
     "delimiter.open": "Abrir",
 
+    // Signatures dialog
+    "signatures.title": "Baixar sem as assinaturas?",
+    "signatures.message": "Este PDF está assinado, mas o arquivo baixado não estará. Assinado por:",
+    "signatures.unnamed": "Nome não informado ({field})",
+    "signatures.download": "Baixar mesmo assim",
+
     // Busy hold
     "busy.preparingPrint": "Preparando para imprimir…",
     "busy.preparingPage": "Preparando página {page} de {count}…",

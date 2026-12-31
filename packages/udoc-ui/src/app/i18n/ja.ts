@@ -643,6 +643,12 @@ export const ja: Messages = {
     "delimiter.otherInvalid": "二重引用符以外の ASCII 文字を 1 つ入力してください。",
     "delimiter.open": "開く",
 
+    // Signatures dialog
+    "signatures.title": "署名なしでダウンロードしますか？",
+    "signatures.message": "この PDF は署名されていますが、ダウンロードしたファイルには署名が残りません。署名者:",
+    "signatures.unnamed": "名前の記載なし（{field}）",
+    "signatures.download": "このままダウンロード",
+
     // Busy hold
     "busy.preparingPrint": "印刷の準備中…",
     "busy.preparingPage": "{count}ページ中{page}ページ目を準備中…",

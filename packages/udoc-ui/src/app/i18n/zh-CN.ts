@@ -641,6 +641,12 @@ export const zhCN: Messages = {
     "delimiter.otherInvalid": "请输入一个 ASCII 字符（双引号除外）。",
     "delimiter.open": "打开",
 
+    // Signatures dialog
+    "signatures.title": "要下载不含签名的文件吗？",
+    "signatures.message": "此 PDF 已签名，但下载的文件不会保留签名。签名者：",
+    "signatures.unnamed": "未注明姓名（{field}）",
+    "signatures.download": "仍要下载",
+
     // Busy hold
     "busy.preparingPrint": "正在准备打印…",
     "busy.preparingPage": "正在准备第 {page} 页，共 {count} 页…",

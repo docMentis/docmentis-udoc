@@ -661,6 +661,12 @@ export const ar: Messages = {
     "delimiter.otherInvalid": "أدخل حرف ASCII واحدًا غير علامة الاقتباس المزدوجة.",
     "delimiter.open": "فتح",
 
+    // Signatures dialog
+    "signatures.title": "هل تريد التنزيل بدون التوقيعات؟",
+    "signatures.message": "ملف PDF هذا موقَّع، لكن الملف الذي ستنزّله لن يكون كذلك. تم التوقيع بواسطة:",
+    "signatures.unnamed": "الاسم غير مذكور ({field})",
+    "signatures.download": "تنزيل على أي حال",
+
     // Busy hold
     "busy.preparingPrint": "جارٍ التحضير للطباعة…",
     "busy.preparingPage": "جارٍ تحضير الصفحة {page} من {count}…",

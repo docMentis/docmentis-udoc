@@ -500,8 +500,8 @@ export interface DownloadOptions {
     /** Whether to download a signed PDF even without its signatures, as
      *  {@link SaveOptions.breakSignatures} says: needed only where the original
      *  isn't held, for a document opened from a package or changed after
-     *  {@link UDocBase.openLocal}. Default `false`. The toolbar's Download never
-     *  sets it. */
+     *  {@link UDocBase.openLocal}. Default `false`. The toolbar's Download
+     *  button asks the user before it sets this. */
     breakSignatures?: boolean;
 }
 

@@ -641,6 +641,12 @@ export const zhTW: Messages = {
     "delimiter.otherInvalid": "請輸入一個 ASCII 字元（雙引號除外）。",
     "delimiter.open": "開啟",
 
+    // Signatures dialog
+    "signatures.title": "要下載不含簽章的檔案嗎？",
+    "signatures.message": "此 PDF 已簽署，但下載的檔案不會保留簽章。簽署者：",
+    "signatures.unnamed": "未註明姓名（{field}）",
+    "signatures.download": "仍要下載",
+
     // Busy hold
     "busy.preparingPrint": "正在準備列印…",
     "busy.preparingPage": "正在準備第 {page} 頁，共 {count} 頁…",

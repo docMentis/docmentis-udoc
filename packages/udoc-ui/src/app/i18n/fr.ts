@@ -649,6 +649,12 @@ export const fr: Messages = {
     "delimiter.otherInvalid": "Saisissez un caractère ASCII autre qu'un guillemet double.",
     "delimiter.open": "Ouvrir",
 
+    // Signatures dialog
+    "signatures.title": "Télécharger sans les signatures ?",
+    "signatures.message": "Ce PDF est signé, mais le fichier téléchargé ne le sera pas. Signé par :",
+    "signatures.unnamed": "Nom non indiqué ({field})",
+    "signatures.download": "Télécharger quand même",
+
     // Busy hold
     "busy.preparingPrint": "Préparation de l'impression…",
     "busy.preparingPage": "Préparation de la page {page} sur {count}…",

@@ -104,10 +104,12 @@ import type { LoadingOverlay } from "./components/LoadingOverlay.js";
 import { createLicenseNotice, isRefusal } from "./components/LicenseNotice.js";
 import { createSlideShow } from "./components/SlideShow.js";
 import { hasScreensApi, readScreens, watchScreensPermission } from "./screens.js";
+import { downloadAsking } from "./signed-download.js";
 import { createSlideShowSetupModal } from "./components/SlideShowSetupModal.js";
 import { createDelimiterModal } from "./components/DelimiterModal.js";
 import { createPasswordModal } from "./components/PasswordModal.js";
 import { createPrintModal } from "./components/PrintModal.js";
+import { createSignaturesModal } from "./components/SignaturesModal.js";
 import { createScrollbar, scrollbarShown } from "./components/Scrollbar.js";
 import { createPerfHud } from "./components/PerfHud.js";
 import { fetchCutLogs, joinCollaboration, webSocketChannel } from "./collaboration.js";
@@ -698,6 +700,9 @@ export function mountUIShell(
     // before it opens — on the root for the same reason.
     const delimiterModal = createDelimiterModal(i18n);
     delimiterModal.mount(layout);
+    // What Download asks before it leaves a PDF without its signatures.
+    const signaturesModal = createSignaturesModal(i18n);
+    signaturesModal.mount(layout);
     const slideShowSetupModal = createSlideShowSetupModal(i18n);
     slideShowSetupModal.mount(layout);
 
@@ -2637,6 +2642,7 @@ export function mountUIShell(
         void leaveCollaboration(); // it was the previous document's
         passwordModal.dismiss(); // so was a password it asked for
         delimiterModal.dismiss(); // and a delimiter
+        signaturesModal.dismiss(); // and whether its signatures may go
         remotePackage = undefined; // and so was the server it came from
         localService = undefined; // or the local service
         openedCheckpoint = from.checkpoint === true;
@@ -5310,6 +5316,7 @@ export function mountUIShell(
         void leaveCollaboration();
         passwordModal.dismiss();
         delimiterModal.dismiss();
+        signaturesModal.dismiss();
         remotePackage = undefined;
         localService = undefined;
         openedCheckpoint = false;
@@ -5472,9 +5479,9 @@ export function mountUIShell(
         onPauseCollaboration: pauseCollaboration,
         onResumeCollaboration: resumeCollaboration,
         onDownload: () =>
-            void (standIn ? standIn.download() : download()).catch((error: unknown) =>
-                console.error("udoc: the download failed", error),
-            ),
+            void (
+                standIn ? standIn.download() : downloadAsking({ download, saveImpact, ask: signaturesModal.ask })
+            ).catch((error: unknown) => console.error("udoc: the download failed", error)),
         onPrint: () =>
             void (standIn ? standIn.print() : print()).catch((error: unknown) =>
                 console.error("udoc: printing failed", error),
@@ -5634,6 +5641,7 @@ export function mountUIShell(
         loadingOverlay.destroy();
         passwordModal.destroy();
         delimiterModal.destroy();
+        signaturesModal.destroy();
         licenseNotice.destroy();
         unwatchScreens();
         unsubSlideShowSetup();

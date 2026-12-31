@@ -655,6 +655,12 @@ export const ru: Messages = {
     "delimiter.otherInvalid": "Введите один символ ASCII, кроме двойной кавычки.",
     "delimiter.open": "Открыть",
 
+    // Signatures dialog
+    "signatures.title": "Скачать без подписей?",
+    "signatures.message": "Этот PDF подписан, но в скачанном файле подписей не будет. Кто подписал:",
+    "signatures.unnamed": "Имя не указано ({field})",
+    "signatures.download": "Всё равно скачать",
+
     // Busy hold
     "busy.preparingPrint": "Подготовка к печати…",
     "busy.preparingPage": "Подготовка страницы {page} из {count}…",
