@@ -86,15 +86,17 @@ export function textLinkFollows(link: TextHyperlink): boolean {
     return typeof action === "object" && "showJump" in action && action.showJump !== "endShow";
 }
 
-/** A `GoTo` action's destination, or `null` for any other action — some of
- *  which serialize as a bare string, which `in` can't test. */
+/** A `GoTo` action's destination, or `null` for any other action — some kinds
+ *  of which serialize as a bare string, which `in` can't test. */
 function goToDestination(action: PdfAction | null): Destination | null {
-    return typeof action === "object" && action && "goTo" in action ? action.goTo.destination : null;
+    const kind = action?.kind;
+    return typeof kind === "object" && "goTo" in kind ? kind.goTo.destination : null;
 }
 
 /** A `URI` action's URI, or `null` for any other action. */
 function uriOf(action: PdfAction | null): string | null {
-    return typeof action === "object" && action && "uri" in action ? action.uri.uri : null;
+    const kind = action?.kind;
+    return typeof kind === "object" && "uri" in kind ? kind.uri.uri : null;
 }
 
 /** The page index a named action moves to — one of the four Table 215 has
@@ -102,7 +104,8 @@ function uriOf(action: PdfAction | null): string | null {
  *  or `null` for any other name or action, and a move past either end. A
  *  viewer that doesn't know a name takes no action (§12.6.4.12). */
 function namedPage(state: UIState, action: PdfAction | null): number | null {
-    const name = typeof action === "object" && action && "named" in action ? action.named.name : null;
+    const kind = action?.kind;
+    const name = typeof kind === "object" && "named" in kind ? kind.named.name : null;
     const count = state.pageCount;
     switch (name) {
         case "NextPage":
@@ -121,7 +124,8 @@ function namedPage(state: UIState, action: PdfAction | null): number | null {
 /** A `Hide` action's targets and whether it hides them — `/H`, `true` when
  *  absent — or `null` for any other action. */
 function hideOf(action: PdfAction | null): { targets: ActionHideTarget[]; hide: boolean | null } | null {
-    return typeof action === "object" && action && "hide" in action ? action.hide : null;
+    const kind = action?.kind;
+    return typeof kind === "object" && "hide" in kind ? kind.hide : null;
 }
 
 /** The view's own fit a destination's `view` is — fit page, fit width or fit

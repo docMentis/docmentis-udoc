@@ -294,9 +294,11 @@ test("a PDF's page sizes, turned as they show, its bookmarks with their pages, a
         outline: [
             item("Contents", { destination: explicit("p1") }, [
                 // A named destination, through the document's, followed by a go-to action.
-                item("Scans", { action: { goTo: { destination: { named: "scans" } } } }),
+                item("Scans", { action: { kind: { goTo: { destination: { named: "scans" } } }, next: [] } }),
             ]),
-            item("Website", { action: { uri: { uri: "https://example.com", isMap: false } } }),
+            item("Website", {
+                action: { kind: { uri: { uri: "https://example.com", isMap: false } }, next: [] },
+            }),
             item("Deleted", { destination: explicit("p9") }),
             item("Unnamed", { destination: { named: "nowhere" } }),
         ],

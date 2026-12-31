@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { Annotation, Page, Rect, WasmSession } from "@docmentis/udoc-wasm";
+import type { Annotation, FileSpecification, Page, Rect, WasmSession } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { boxOn } from "../../../src/tools/portable/pages.ts";
@@ -78,6 +78,19 @@ const markup = (
     ...rest,
 });
 
+/** A file named alone. */
+const fileSpecification = (file: string): FileSpecification => ({
+    file,
+    unicodeFile: null,
+    fileSystem: null,
+    embedded: null,
+    related: [],
+    description: null,
+    relationship: null,
+    fileId: null,
+    volatile: false,
+});
+
 const explicit = (page: string) => ({ explicit: { page, view: "fit" } });
 
 test("a page's text, or that it has none, its links with where they go, and its annotations with what they say", async () => {
@@ -87,13 +100,24 @@ test("a page's text, or that it has none, its links with where they go, and its 
                 text: "Contents\nIntroduction 2",
                 annotations: [
                     link(rect(72, 100, 300, 114), { destination: explicit("p2") }),
-                    link(rect(72, 120, 300, 134), { action: { goTo: { destination: { named: "intro" } } } }),
-                    link(rect(72, 140, 300, 154), { action: { uri: { uri: "https://example.com", isMap: false } } }),
+                    link(rect(72, 120, 300, 134), {
+                        action: { kind: { goTo: { destination: { named: "intro" } } }, next: [] },
+                    }),
+                    link(rect(72, 140, 300, 154), {
+                        action: { kind: { uri: { uri: "https://example.com", isMap: false } }, next: [] },
+                    }),
                     link(rect(72, 160, 300, 174), {
-                        action: { goToR: { file: "other.pdf", destination: null, newWindow: null } },
+                        action: {
+                            kind: {
+                                goToR: { file: fileSpecification("other.pdf"), destination: null, newWindow: null },
+                            },
+                            next: [],
+                        },
                     }),
                     // Neither a page, an address nor a file: its box alone.
-                    link(rect(72, 180, 300, 194), { action: { javaScript: { script: "print()" } } }),
+                    link(rect(72, 180, 300, 194), {
+                        action: { kind: { javaScript: { script: "print()" } }, next: [] },
+                    }),
                     link(rect(72, 200, 300, 214), { destination: explicit("gone") }),
                     markup("text", {
                         id: "note",

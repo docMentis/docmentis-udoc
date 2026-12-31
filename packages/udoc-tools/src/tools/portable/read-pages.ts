@@ -189,15 +189,17 @@ function linkRead(
     { action, destination }: LinkAnnotation,
 ): z.output<typeof link> {
     const goes = pageOf(session, { action, destination });
-    const uri = action !== null && typeof action === "object" && "uri" in action ? action.uri.uri : null;
-    const file =
-        action !== null && typeof action === "object"
-            ? "goToR" in action
-                ? action.goToR.file
-                : "launch" in action
-                  ? action.launch.file
+    const kind = action?.kind;
+    const uri = typeof kind === "object" && "uri" in kind ? kind.uri.uri : null;
+    const opens =
+        typeof kind === "object"
+            ? "goToR" in kind
+                ? kind.goToR.file
+                : "launch" in kind
+                  ? kind.launch.file
                   : null
             : null;
+    const file = opens?.unicodeFile ?? opens?.file;
     return {
         box: boxOn(page, rect),
         ...(goes !== undefined ? { page: goes + 1 } : {}),

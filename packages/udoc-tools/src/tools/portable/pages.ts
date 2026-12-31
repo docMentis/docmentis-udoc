@@ -14,8 +14,9 @@ export function pageOf(
     session: WasmSession,
     { action, destination }: { action: Action | null; destination: Destination | null },
 ): number | undefined {
+    const kind = action?.kind;
     const goes: Destination | null =
-        action === null ? destination : typeof action === "object" && "goTo" in action ? action.goTo.destination : null;
+        kind === undefined ? destination : typeof kind === "object" && "goTo" in kind ? kind.goTo.destination : null;
     const { portable } = session;
     const explicit = goes && "named" in goes ? portable.model.namedDestinations.get(goes.named) : goes;
     if (!explicit || !("explicit" in explicit)) return undefined;

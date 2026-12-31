@@ -34,6 +34,19 @@ has every change up to then in detail.
   `.pptx`. An edit log that puts one on text leaves it out, and one that puts it
   on a shape no longer replays. Save such a presentation as `.pptx` with 0.9.11
   first, and open that.
+- PDF actions, those of links, buttons, form fields and bookmarks: an `Action`
+  is now `{ kind, next }`. Read what it does from `kind`, as in
+  `action.kind.goTo` in place of `action.goTo`, and what follows it from `next`.
+  Within `kind`:
+    - `setOcgState` and `trans` are objects in place of strings.
+    - `submitForm.url` is now `submitForm.file`.
+    - The `file` of `goToR`, `launch`, `importData` and `submitForm` is a
+      `FileSpecification` in place of text; its `file` or `unicodeFile` is the name.
+    - The `destination` of `goToR` and `goToE` is a `RemoteDestination`, whose page
+      is `page: { index, view }`.
+    - A kind the engine doesn't know is `unknown: { actionType }`.
+- PDF attachments: a `fileAttachment` annotation's `file` is a
+  `FileSpecification` in place of text.
 
 ### Fixed
 
