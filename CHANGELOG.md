@@ -20,6 +20,11 @@ has every change up to then in detail.
   the tab stops (`w:ptab`), as Word's ready-made headers and footers use, which
   were missing: the text after one stands where it should, and the tab is saved.
   Its `tab` span says where it goes in a `position`.
+- The ranges of a protected `.docx` document that some people may edit
+  (`w:permStart`, `w:permEnd`), which a save of the edited text dropped, are kept.
+  A paragraph's spans hold a range's ends as `permissionStart`, which says whom it
+  is for, and `permissionEnd`, one offset each. The editor doesn't enforce the
+  protection.
 - `session.portable.model.activeContent.dump()` lists every action in a PDF that
   runs a script or launches a program, and where it sits, so that your app can
   warn about the document or refuse it. The engine runs none of them. Scripts in
