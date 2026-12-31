@@ -27,6 +27,13 @@ has every change up to then in detail.
   `smartTag`, or you miss its text and count what follows it too early.
 - A paragraph's spans can hold a `ruby` too, text with a phonetic guide over it.
   Go into its spans the same way; the guide itself takes no offsets.
+- A link to a slide names the slide by its id, in place of its position:
+  `slide: { slideId }` for `slide: { slideIndex }`, in `target` and in
+  `action.showJump`. `slideIds()` lists the ids in slide order. In a `.udoc` file
+  saved before, a slide with such a link is blank, and the file can't be saved as
+  `.pptx`. An edit log that puts one on text leaves it out, and one that puts it
+  on a shape no longer replays. Save such a presentation as `.pptx` with 0.9.11
+  first, and open that.
 
 ### Fixed
 

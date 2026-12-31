@@ -1866,6 +1866,14 @@ export class WorkerClient {
             this.#send({ type: "slideId", index }) as Promise<string | null>,
 
         /**
+         * Where the slide `slide` (hex key) stands in the slide order, 0-based —
+         * `null` for one the deck doesn't hold, or for any other document. What a
+         * link to it goes to.
+         */
+        slideIndex: (slide: string): Promise<number | null> =>
+            this.#send({ type: "slideIndex", slide }) as Promise<number | null>,
+
+        /**
          * The open deck's sections, in order, each with the run of the slide
          * order it holds; none for a deck without sections, or any other
          * document. A read: what the thumbnails group the slides under.

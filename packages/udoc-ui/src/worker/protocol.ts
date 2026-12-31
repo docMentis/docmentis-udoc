@@ -1985,6 +1985,16 @@ export interface SlideIdRequest {
 }
 
 /**
+ * Read where the slide `slide` (hex key) stands in the slide order, 0-based.
+ * Replies with its index, or null for one the deck doesn't hold or for any
+ * other document.
+ */
+export interface SlideIndexRequest {
+    type: "slideIndex";
+    slide: string;
+}
+
+/**
  * Read the open deck's sections, in order, each as the run of the slide order
  * it holds — what the thumbnails group the slides under. Replies with a
  * {@link SlideSectionRun}`[]`, empty for a deck without sections and for any
@@ -3238,6 +3248,7 @@ export type WorkerRequest =
     | PageCommentsRequest
     | OfficeCommentsRequest
     | SlideIdRequest
+    | SlideIndexRequest
     | SetDayWidthRequest
     | SetProjectColumnWidthRequest
     | FitProjectColumnRequest

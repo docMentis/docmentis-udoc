@@ -36,19 +36,19 @@ test("a target shows as its address, a bookmark after a #, a slide as nothing", 
     assert.equal(shownAddress(undefined), "");
     assert.equal(shownAddress({ url: "https://a.com" }), "https://a.com");
     assert.equal(shownAddress({ anchor: "Intro" }), "#Intro");
-    assert.equal(shownAddress({ slide: { slideIndex: 2 } }), "");
+    assert.equal(shownAddress({ slide: { slideId: "0-5" } }), "");
 });
 
 test("an address left as shown keeps the link, target and all", () => {
     const bookmark: TextHyperlink = { target: { anchor: "Intro" }, tooltip: "Go" };
     assert.equal(linkFor("#Intro", bookmark), bookmark);
-    const slide: TextHyperlink = { target: { slide: { slideIndex: 2 } }, action: "slideJump" };
+    const slide: TextHyperlink = { target: { slide: { slideId: "0-5" } }, action: "slideJump" };
     assert.equal(linkFor("", slide), slide);
 });
 
 test("a new address keeps how the link shows and drops what its old target did", () => {
     const old: TextHyperlink = {
-        target: { slide: { slideIndex: 2 } },
+        target: { slide: { slideId: "0-5" } },
         action: "slideJump",
         tooltip: "Next",
         highlightClick: true,

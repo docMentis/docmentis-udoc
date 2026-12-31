@@ -3596,7 +3596,11 @@ export function mountUIShell(
             if (target == null || "url" in target) return;
             if ("anchor" in target) {
                 client.wordprocessing.goToBookmark(target.anchor, store.getState().navigationScrollAlignment);
-            } else goToSlide(target.slide.slideIndex, page);
+            } else goToLinkedSlide(target.slide.slideId, page);
+            return;
+        }
+        if (typeof jump === "object") {
+            goToLinkedSlide(jump.slide.slideId, page);
             return;
         }
         const last = store.getState().pageCount - 1;
@@ -3611,9 +3615,7 @@ export function mountUIShell(
                       ? page - 1
                       : jump === "lastSlideViewed"
                         ? slideLeftByLink
-                        : typeof jump === "object"
-                          ? jump.slide.slideIndex
-                          : null;
+                        : null;
         // The steps step over the slides the deck doesn't show; a jump to one
         // of those does nothing, as a link to a page left out does.
         const { pageSubset } = store.getState();
@@ -3628,6 +3630,22 @@ export function mountUIShell(
                       ? index
                       : null;
         if (shown !== null && shown >= 0 && shown <= last && shown !== page) goToSlide(shown, page);
+    }
+
+    // Go to the slide a link on slide `from` names by its id, wherever it
+    // stands now: nowhere once it was deleted, or where the deck doesn't show
+    // it.
+    function goToLinkedSlide(id: string, from: number): void {
+        client.presentation.slideIndex(id).then(
+            (index) => {
+                if (destroyed || index === null || index === from) return;
+                if (showsPage(store.getState().pageSubset, index)) goToSlide(index, from);
+            },
+            (err: unknown) => {
+                // A worker torn down under the call took the viewer with it.
+                if (!destroyed) console.error("following a link failed:", err);
+            },
+        );
     }
 
     // Go to slide `index` from slide `from`, remembering `from` as the slide

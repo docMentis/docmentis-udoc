@@ -3454,6 +3454,15 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
                 );
                 break;
             }
+            case "slideIndex": {
+                // A pure read of the slide order.
+                const open = session;
+                const index = open
+                    ? safeRead(() => open.presentation.model.root.slideIds(), []).indexOf(msg.slide)
+                    : -1;
+                reply(id, index < 0 ? null : index);
+                break;
+            }
             case "slideLayoutId": {
                 // A read that loads the slide on first use. None with no open /
                 // non-presentation doc, or past the last slide.
