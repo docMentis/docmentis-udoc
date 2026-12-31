@@ -28,6 +28,14 @@ has every change up to then in detail.
 - A paragraph's spans can hold a `ruby` too, text with a phonetic guide over it.
   Go into its spans the same way; the guide itself takes no offsets.
 
+### Fixed
+
+- Word documents: text spaced more than single could go on to the next page a line
+  early, moving everything after it.
+- `.doc` documents: most pictures standing in the text did not show.
+- Word documents: a paragraph with a border of its own lost the borders its style
+  gives it.
+
 ## [0.9.11] - 2026-12-29
 
 Built on `@docmentis/udoc-wasm` 0.9.11.
