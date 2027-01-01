@@ -79,7 +79,7 @@ Then ask for what you want done: "Tighten the summary in ~/Documents/report.docx
 
 Each type of document has tools of its own, over a hundred for a Word document or a presentation. They aren't in the server's own list, which would fill an agent's context before it opened anything: the agent gets their names as it opens a document, and looks up the ones it needs.
 
-`open_document`, `list_documents`, `describe_tools`, `read_document`, and `read_guide` change nothing, and say so to your client (`readOnlyHint`), so you can let the agent call them without asking you each time. So does `show_document`.
+`open_document`, `list_documents`, `describe_tools`, `read_document`, and `read_guide` change nothing, and say so to your client (`readOnlyHint`), so you can let the agent call them without asking you each time. So does `show_document`. `edit_document`, `save_document`, `export_document`, and `close_document` say that they can replace or delete something (`destructiveHint`), so that your client can ask you first.
 
 ## The view
 

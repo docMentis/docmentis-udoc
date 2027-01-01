@@ -210,7 +210,7 @@ test("only what reads says it does, for a client that lets an agent read without
         "show_document",
     ]);
     const destroying = tools.filter(({ annotations }) => annotations?.destructiveHint).map(({ name }) => name);
-    assert.deepEqual(destroying, ["save_document", "export_document", "close_document"]);
+    assert.deepEqual(destroying, ["edit_document", "save_document", "export_document", "close_document"]);
 });
 
 test("a document opened names its tools and briefs the agent, unless it has been briefed", async (t) => {

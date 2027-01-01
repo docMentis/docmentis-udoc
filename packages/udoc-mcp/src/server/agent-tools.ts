@@ -352,7 +352,7 @@ export function agentTools(documents: Documents, views: Views, sources: AgentSou
                     "Each call is one step to undo, and changes the open document, not its file: save_document does " +
                     "that. describe_tools gives each tool's input.",
                 shape: { document, tool: toolName, input },
-                annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+                annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
             },
             async ({ document, tool, input }, client) =>
                 content(

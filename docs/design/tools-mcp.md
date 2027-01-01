@@ -82,6 +82,8 @@ Apps is listed the app's own tools besides, and gets a view from
 
 Two to run them, not one: `read_document` refuses a tool that edits, so a
 client can let it through on its `readOnlyHint` and still ask before an edit.
+`edit_document` has `destructiveHint`, as it can replace and delete content: a
+client may not ask for a tool that says it only adds.
 
 The costs: a call more before a tool is first used, and the client's own
 checks don't see a tool's schema. udoc-tools checks every input itself, and
