@@ -217,15 +217,19 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
         if (mayTakeKeyboard()) el.focus({ preventScroll: true });
     }
 
+    /** Whether a control has the keyboard: not this field, nor only what it is in — its
+     *  host, or the UI, which has it after a dialog over a document still opening. */
+    function controlHasKeyboard(): boolean {
+        return document.activeElement?.contains(el) === false;
+    }
+
     /** The keyboard came into this window. Where it was wanted while another
      *  frame had it, the field never became the one the window gives it to, so it
      *  takes it now, unless a control has it: a page that embeds this one hands
      *  it over by focusing the frame. */
     function onWindowFocus(): void {
         requestAnimationFrame(() => {
-            const active = document.activeElement;
-            const unclaimed = active === null || active === document.body || active === el.parentElement;
-            if (focused && unclaimed) reclaim();
+            if (focused && !controlHasKeyboard()) reclaim();
         });
     }
     window.addEventListener("focus", onWindowFocus);
@@ -234,8 +238,9 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
      * Take or release the keyboard for the whole of edit mode. While focused,
      * every call re-asserts focus — each selection update passes through here,
      * so a canvas press that stole the keyboard (the host is focusable) hands it
-     * back at once. Releasing blurs, which leaves the keyboard with the host,
-     * and clears any provisional text.
+     * back at once. A control that has it keeps it, until {@link reclaim}.
+     * Releasing blurs, which leaves the keyboard with the host, and clears any
+     * provisional text.
      *
      * The field is the document's stop for Tab while focused, and its host the
      * rest of the time (see `syncTextInput`): with both, Shift+Tab would go from
@@ -245,7 +250,7 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
         el.tabIndex = next ? 0 : -1;
         if (next) {
             focused = true;
-            reclaim();
+            if (!controlHasKeyboard()) reclaim();
         } else if (focused) {
             focused = false;
             editingText = false;

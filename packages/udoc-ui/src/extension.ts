@@ -241,9 +241,9 @@ export interface UIShellHost {
     readonly store: Store<UIState, Action>;
     readonly client: WorkerClient;
     /**
-     * Run a committing edit as the shell runs its own: adopt the worker's new
-     * layout, resume composing ahead, and fire the local-edit cue. A no-op
-     * unless a document is ready.
+     * Run a committing edit as the shell runs its own: give the document the
+     * keyboard, adopt the worker's new layout, resume composing ahead, and fire
+     * the local-edit cue. A no-op unless a document is ready.
      */
     commit(run: () => Promise<DocumentLayout>): Promise<void>;
     /**
@@ -297,6 +297,9 @@ export interface UIShellHost {
     readonly clipboardSink: HTMLElement;
     /** Focus {@link clipboardSink}, so an `execCommand("copy")` lands there. */
     focusClipboardSink(): void;
+    /** Give the document the keyboard, where it has use for it, once the menu that led to
+     *  this has closed. */
+    toDocument(): void;
     /** The copy half of the clipboard, which writes every native `copy` on the
      *  sink — what a cut writes before it deletes. */
     readonly clipboard: ClipboardCopy;

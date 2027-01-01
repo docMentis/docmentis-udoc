@@ -822,7 +822,7 @@ export function editMode(options: UDocEditorOptions, wrapper: Wrapper): EditMode
             const mounted: EditHost = { ...lent, edit: new EditClient(lent.client) };
             host = mounted;
             tools = createEditTools(mounted, i18n);
-            const modeSwitch = createModeSwitch(i18n);
+            const modeSwitch = createModeSwitch(i18n, mounted.toDocument);
             modeSwitch.mount(mounted.modeSlot, mounted.store);
             const unmountDocumentState = mountDocumentState(mounted);
             const unmountEditingView = mountEditingView(mounted);

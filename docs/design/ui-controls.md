@@ -70,6 +70,12 @@ A browser takes the focus off an element that is disabled or taken away, and the
 starts from the top of the page. So a command leaves the focus where it was, or gives it to
 the document where that is what the key is for.
 
+- **An edit gives it to the document**, as in Office, from a button or a menu, and so does a
+  selection made here, a sheet, a mode or a display of tracked changes picked (`takeKeyboard`
+  in `Canvas.ts`). Every edit made here goes through the shell's `commit`, which does it. A
+  field, a list and the Format panel keep the focus (`mayTakeKeyboard`).
+- **What comes by itself leaves it** with the control that has it: another person's edit or
+  selection, an agent's tool, a document opening, a match or a comment on another sheet.
 - **A button that turns itself off** goes through `setDisabled` (`a11y.ts`): Next on the
   last page, Undo with nothing left. While it has the focus it is only marked as disabled
   and does nothing, and it is disabled for good once the focus leaves.
@@ -106,7 +112,7 @@ code of its own but Enter in a field, for OK.
 
 - **All else on the root is inert** while it shows, for the keyboard, the pointer and a
   screen reader. The document can't take the keyboard back either, which it otherwise does
-  on each selection update.
+  after an edit.
 - **Tab goes round in it.** The layer moves the focus itself, as Safari's own Tab passes
   over buttons. One that Escape can't close, as the one asking for a password, lets Tab
   out to the page around the UI, which a keyboard couldn't reach otherwise.

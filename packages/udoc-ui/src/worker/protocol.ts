@@ -3474,9 +3474,10 @@ export interface ResizeAck {
  * selection layer projects it against the per-frame {@link PageViewsReport}
  * rects, so scroll and zoom never re-post it.
  *
- * `localChanged` is true only for the two local mutations (select/clear) —
- * the host's cue to broadcast presence, shaped so a sync listener can't
- * ping-pong (a presence merge reports `false`).
+ * `localChanged` is true only for the two local mutations (select/clear), and
+ * for a name set ({@link SetUserInfoRequest}) — the host's cue to broadcast
+ * presence, shaped so a sync listener can't ping-pong (a presence merge
+ * reports `false`).
  */
 export interface SelectionReport {
     type: "selection";

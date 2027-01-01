@@ -1004,10 +1004,10 @@ export function selectionPaint(properties: UDocSelectionProperties | null): Sele
  * One selection update from the worker: the local selection's geometry, every
  * remote peer's projected selection, the engine's capability verdict for the
  * local selection, and whether the update was caused by a *local* selection
- * mutation (`select` / `clearSelection`) — the host's cue to broadcast
- * presence to peers. Edits, document merges, and presence merges report
- * `localChanged: false`, so a sync listener can't ping-pong (the same contract
- * as `document:edited` vs `merge`).
+ * mutation (`select` / `clearSelection`), or by this user's name being set —
+ * the host's cue to broadcast presence to peers. Edits, document merges, and
+ * presence merges report `localChanged: false`, so a sync listener can't
+ * ping-pong (the same contract as `document:edited` vs `merge`).
  */
 export interface SelectionState {
     local: SelectionGeometry;

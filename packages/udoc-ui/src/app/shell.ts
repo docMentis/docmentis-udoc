@@ -744,6 +744,11 @@ export function mountUIShell(
         e.preventDefault();
         focusDocument();
     });
+    /** Give the document the keyboard, where it has use for it, once the menu that led to
+     *  this has closed. */
+    function toDocument(): void {
+        setTimeout(canvas.takeKeyboard);
+    }
     function focusDocument(): void {
         canvas.focus();
         // An extension document hides the canvas for its own content in the slot.
@@ -1777,6 +1782,7 @@ export function mountUIShell(
         },
         rename: (sheet, name) => renameSheet(sheet, name),
         move: (sheet, before) => void moveSheet(sheet, before),
+        toDocument,
     });
     sheetTabs.mount(statusBar.sheetTabsSlot, store);
 
@@ -3095,16 +3101,19 @@ export function mountUIShell(
     // them, or moves on from one deleted or hidden.
     const unsubPlanes = client.onPlanes((planes) => store.dispatch({ type: "SET_PLANES", ...planes }));
 
-    // Run a committing edit: adopt the worker's new layout (which it composes
-    // ahead from, on its own), and fire the local-edit cue (which a sync
-    // transport turns into a snapshot push) — the shared ceremony behind every
-    // edit verb. A no-op unless a document is ready. `merge` deliberately does
-    // *not* go through here: a remote edit must not re-fire `onEdit` (it would
-    // ping-pong between peers).
+    // Run a committing edit: give the document the keyboard, as Office does after
+    // a press on a button (a field and a list keep it), adopt the worker's new layout
+    // (which it composes ahead from, on its own), and fire the local-edit cue
+    // (which a sync transport turns into a snapshot push) — the shared ceremony
+    // behind every edit verb. A no-op unless a document is ready. `merge`
+    // deliberately does *not* go through here: a remote edit must not take the
+    // keyboard, nor re-fire `onEdit` (it would ping-pong between peers).
     async function commit(run: () => Promise<DocumentLayout>): Promise<void> {
         if (store.getState().status !== "ready") return;
         if (openedCheckpoint) throw new Error("the open document is a checkpoint, which can't be edited");
-        edited(await run());
+        const layout = await run();
+        canvas.takeKeyboard();
+        edited(layout);
     }
 
     /** What follows an edit the document's `layout` came back from. */
@@ -5334,6 +5343,7 @@ export function mountUIShell(
                         ? { mode: action.mode }
                         : { [action.filter]: !display[action.filter] };
                 store.dispatch({ type: "SET_REVISION_DISPLAY", display: { ...display, ...change } });
+                toDocument();
                 break;
             }
             case "setProjectView":
@@ -5501,6 +5511,7 @@ export function mountUIShell(
         remotePackage: () => remotePackage,
         clipboardSink: canvas.clipboardSink,
         focusClipboardSink: canvas.focusClipboardSink,
+        toDocument,
         clipboard,
         recentPaint: ribbon.recentPaint,
         pushRecent: ribbon.pushRecent,

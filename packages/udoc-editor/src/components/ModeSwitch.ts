@@ -50,7 +50,7 @@ function offeredModes(slice: ModeSwitchSlice): readonly EditorMode[] {
  * fixes the mode up front, so this is usually absent). A standard {@link createDropdownButton} (bordered field
  * trigger), so it matches every other dropdown by construction.
  */
-export function createModeSwitch(i18n: I18n) {
+export function createModeSwitch(i18n: I18n, toDocument: () => void) {
     const el = document.createElement("div");
     el.className = "udoc-mode-switch";
 
@@ -91,6 +91,7 @@ export function createModeSwitch(i18n: I18n) {
                 e.stopPropagation();
                 setMode(mode);
                 dropdown.controller.close();
+                toDocument();
             });
             return item;
         });

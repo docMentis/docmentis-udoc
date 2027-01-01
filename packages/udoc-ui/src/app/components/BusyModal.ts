@@ -17,8 +17,8 @@
 // What refuses the input is `inert` on the rest of the UI; the scrim is only
 // how that looks. A scrim alone would stop the pointer, which is the easy half:
 // the canvas keeps a hidden textarea focused as its keyboard sink and *re-takes*
-// focus on every selection report (Canvas `syncTextInput`), so blocking by focus
-// alone loses the keyboard back the first time the worker reports anything.
+// focus after every edit and selection (Canvas `takeKeyboard`), so blocking by
+// focus alone loses the keyboard back the first time one lands.
 // Inert blocks pointer and keyboard together, un-focuses what it covers, and
 // makes that reclaim a no-op — the block holds without anyone cooperating.
 //

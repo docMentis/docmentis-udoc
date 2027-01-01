@@ -24,6 +24,8 @@ export interface SheetTabsHooks {
     /** Move sheet `sheet` to stand before sheet `before`, or
      *  last with `null`. */
     move: (sheet: number, before: number | null) => void;
+    /** Give the document the keyboard, once a sheet is picked. */
+    toDocument: () => void;
 }
 
 /** How far (px) a press on a tab travels before it drags the tab. */
@@ -290,11 +292,13 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
             input.select();
         };
 
-        const showSheetOf = (tab: HTMLButtonElement): void =>
+        const showSheetOf = (tab: HTMLButtonElement): void => {
             store.dispatch({
                 type: "SET_CURRENT_PLANE",
                 plane: planeOfSheet(store.getState(), Number(tab.dataset.sheet)),
             });
+            hooks.toDocument();
+        };
 
         menu = createMenuController(allBtn, allMenu, {
             onOpen: () => {

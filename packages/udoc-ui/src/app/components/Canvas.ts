@@ -1036,14 +1036,15 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
      *  clipboard events land here) and, in view mode, while annotations are
      *  selected — they edit there too — or the selection is copyable, which
      *  only copies; text-editing only while an editable caret is live there, in
-     *  a doc type whose text edits in place. */
-    function syncTextInput(): void {
+     *  a doc type whose text edits in place. Returns whether the document has use
+     *  for the keyboard. */
+    function syncTextInput(): boolean {
         const st = store?.getState();
         if (st?.status !== "ready") {
             el.tabIndex = 0;
             textInput.setFocused(false);
             textInput.setEditingText(false);
-            return;
+            return false;
         }
         const editable = st.mode !== VIEW_MODE || annotationSelected;
         // A workbook types into a cell where an entry is open, and a character
@@ -1055,6 +1056,13 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         textInput.setFocused(wanted);
         textInput.setEditingText(caretLive(st));
         textInput.setTypingBegins(st.mode !== VIEW_MODE && cell !== null && cell.entry === null);
+        return wanted;
+    }
+
+    /** Take the keyboard from the button or the tab that has it, where the document has
+     *  use for it: after an edit, a selection made here, or a sheet picked. */
+    function takeKeyboard(): void {
+        if (syncTextInput()) textInput.focus();
     }
 
     /** Whether keystrokes edit text in `st`: a caret is live, in a doc type whose
@@ -2332,6 +2340,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         // an edit that moved/deleted objects). A just-committed move clears the
         // drag nudge here, where its fresh geometry lands — so the boxes settle
         // onto the moved object without snapping back first.
+        let lastSelected = "";
         const offSelection = client.onSelection((state) => {
             const resetDrag = committingEdit;
             committingEdit = false;
@@ -2365,7 +2374,11 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             annotationSelected = g.annotations.length > 0;
             copyable = state.capabilities.copyable;
             rowsSelected = st.docType === "project" && g.focus != null;
-            syncTextInput();
+            // A name set here reports the selection too, as it was.
+            const selected = JSON.stringify(state.selection);
+            if (state.localChanged && selected !== lastSelected) takeKeyboard();
+            else syncTextInput();
+            lastSelected = selected;
             textInput.setPosition(selection.caretViewportRect());
             if (unansweredMoves > 0 && state.localChanged) {
                 unansweredMoves--;
@@ -4829,6 +4842,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             el.focus({ preventScroll: true });
             syncTextInput();
         },
+        takeKeyboard,
         scrollKey,
         /** Where a menu opened by a key stands, in the browser's window: at the
          *  selection, or in the middle of the view where none of it shows. */
