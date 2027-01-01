@@ -409,6 +409,9 @@ export const es: EditMessages = {
     "busy.loadingFont": "Cargando {font}…",
     "busy.layingOut": "Maquetando el documento…",
 
+    // Paste
+    "paste.refused": "No se puede pegar aquí. Usa fuentes, imágenes o colores que no se copian con el contenido.",
+
     // Context menu
     "contextMenu.cut": "Cortar",
     "contextMenu.paste": "Pegar",

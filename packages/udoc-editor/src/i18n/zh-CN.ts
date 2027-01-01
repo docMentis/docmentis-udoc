@@ -408,6 +408,9 @@ export const zhCN: EditMessages = {
     "busy.loadingFont": "正在加载字体 {font}…",
     "busy.layingOut": "正在排版文档…",
 
+    // Paste
+    "paste.refused": "无法粘贴到此处。复制的内容使用了不会随之复制的字体、图片或颜色。",
+
     // Context menu
     "contextMenu.cut": "剪切",
     "contextMenu.paste": "粘贴",

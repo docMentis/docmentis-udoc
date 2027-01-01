@@ -409,6 +409,10 @@ export const de: EditMessages = {
     "busy.loadingFont": "{font} wird geladen…",
     "busy.layingOut": "Dokumentlayout wird erstellt…",
 
+    // Paste
+    "paste.refused":
+        "Das kann hier nicht eingefügt werden. Es verwendet Schriftarten, Bilder oder Farben, die nicht mitkopiert werden.",
+
     // Context menu
     "contextMenu.cut": "Ausschneiden",
     "contextMenu.paste": "Einfügen",

@@ -788,6 +788,11 @@ export interface Messages extends UIMessages {
     /** Laying out the document… */
     "busy.layingOut": string;
 
+    // Paste
+    /** Can't paste this here. It uses fonts, pictures or colors that aren't
+     *  copied with it. — over the page */
+    "paste.refused": string;
+
     // Context menu
     /** Cut */
     "contextMenu.cut": string;

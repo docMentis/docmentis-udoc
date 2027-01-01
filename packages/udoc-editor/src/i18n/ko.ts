@@ -408,6 +408,9 @@ export const ko: EditMessages = {
     "busy.loadingFont": "{font} 글꼴을 불러오는 중…",
     "busy.layingOut": "문서 레이아웃을 구성하는 중…",
 
+    // Paste
+    "paste.refused": "여기에 붙여넣을 수 없습니다. 함께 복사되지 않는 글꼴, 그림 또는 색을 사용합니다.",
+
     // Context menu
     "contextMenu.cut": "잘라내기",
     "contextMenu.paste": "붙여넣기",

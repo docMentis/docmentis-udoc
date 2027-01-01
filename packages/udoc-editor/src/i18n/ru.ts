@@ -408,6 +408,10 @@ export const ru: EditMessages = {
     "busy.loadingFont": "Загрузка шрифта {font}…",
     "busy.layingOut": "Компоновка документа…",
 
+    // Paste
+    "paste.refused":
+        "Сюда это вставить нельзя. Здесь используются шрифты, изображения или цвета, которые не копируются вместе с содержимым.",
+
     // Context menu
     "contextMenu.cut": "Вырезать",
     "contextMenu.paste": "Вставить",

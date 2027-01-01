@@ -409,6 +409,10 @@ export const ptBR: EditMessages = {
     "busy.loadingFont": "Carregando {font}…",
     "busy.layingOut": "Organizando o layout do documento…",
 
+    // Paste
+    "paste.refused":
+        "Não é possível colar isto aqui. O conteúdo usa fontes, imagens ou cores que não são copiadas com ele.",
+
     // Context menu
     "contextMenu.cut": "Recortar",
     "contextMenu.paste": "Colar",

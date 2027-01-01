@@ -67,7 +67,7 @@ export function createEditTools(host: EditHost, i18n: I18n): EditTools {
         paint: createPaintEdits(host),
         text: createTextEdits(host, i18n),
         arrange: createArrangeEdits(host),
-        clipboard: createClipboard(host),
+        clipboard: createClipboard(host, i18n),
         crop: createCrop(host, i18n),
         pathDrawing: createPathDrawing(host, (menu, path) => drawnAnimation(host, menu, path)),
         format: createFormat(host, i18n, paintMemory),

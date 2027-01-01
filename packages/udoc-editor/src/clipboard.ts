@@ -13,8 +13,10 @@
 // to ride, so it reads the async Clipboard API, recovering our fragment from
 // the `text/html` envelope the copy writes.
 //
-// (Cross-document paste — carrying the referenced images/fonts — and turning
-// foreign `text/plain` into a text box are later increments.)
+// What is copied names its fonts and images and doesn't carry them, so a PDF
+// refuses what was copied from another one that uses any, and the editor says
+// why over the page. (Carrying them, and turning foreign `text/plain` into a
+// text box, are later increments.)
 import type { UDocFragment, UDocType } from "@docmentis/udoc-wasm";
 import {
     allowsEdit,
@@ -22,10 +24,13 @@ import {
     allowsTextEdit,
     fragmentFromHtml,
     parseFragment,
+    subscribeSelector,
     UDOC_FRAGMENT_FORMAT,
 } from "@docmentis/udoc-ui/internal";
 import type { CommandContext } from "@docmentis/udoc-ui/internal";
+import { createPasteRefusal, pasteRefused } from "./components/PasteRefusal.js";
 import type { EditHost } from "./edit-client.js";
+import type { I18n } from "./i18n/index.js";
 import { editsDocument } from "./mode.js";
 
 /**
@@ -67,12 +72,12 @@ export function cutDeletes({
 export interface Clipboard {
     cut(): void;
     paste(): Promise<void>;
-    /** Stop listening on the sink. */
+    /** Stop listening on the sink, and take the refusal off the page. */
     destroy(): void;
 }
 
 /** What a workbook copies of its grid — cells, whole rows or columns, the sheet — which it pastes as itself. */
-const WORKBOOK_GRID_FRAGMENTS = ["cells", "rows", "columns", "all"];
+const WORKBOOK_GRID_CONTENTS = ["cells", "rows", "columns", "all"];
 
 /**
  * Whether an open document of `docType` pastes `fragment` as itself: one of its
@@ -85,13 +90,20 @@ function pastesFragment(fragment: UDocFragment, docType: UDocType | null, cellEn
     if (docType === null || !(docType in fragment)) return false;
     if (docType !== "spreadsheet") return true;
     if (cellEntry || !("spreadsheet" in fragment)) return false;
-    const copied: unknown = fragment.spreadsheet;
-    return typeof copied === "object" && copied !== null && WORKBOOK_GRID_FRAGMENTS.some((kind) => kind in copied);
+    const { content } = fragment.spreadsheet as { content: object };
+    return WORKBOOK_GRID_CONTENTS.some((kind) => kind in content);
 }
 
-/** The clipboard over `host`'s sink. */
-export function createClipboard(host: EditHost): Clipboard {
+/** The clipboard over `host`'s sink, its words in `i18n`. */
+export function createClipboard(host: EditHost, i18n: I18n): Clipboard {
     const { edit } = host;
+    const refusal = createPasteRefusal(host.root, i18n);
+    const documentAndMode = (): string => {
+        const { docGeneration, mode } = host.store.getState();
+        return `${docGeneration} ${mode}`;
+    };
+    // Gone with the document it is about, or edit mode.
+    const unsubscribe = subscribeSelector(host.store, documentAndMode, () => refusal.hide());
 
     function isEditReady(): boolean {
         const st = host.store.getState();
@@ -102,6 +114,19 @@ export function createClipboard(host: EditHost): Clipboard {
     function pastesOwn(fragment: UDocFragment): boolean {
         const state = host.store.getState();
         return pastesFragment(fragment, state.docType, state.activeCell?.entry != null);
+    }
+
+    // Paste `fragment`, one the open document pastes as itself, and say so
+    // where it is refused, unless the document or the mode changed meanwhile.
+    async function pasteFragment(fragment: UDocFragment): Promise<void> {
+        refusal.hide();
+        const pastedInto = documentAndMode();
+        try {
+            await host.commit(() => edit.paste(fragment));
+        } catch (error) {
+            if (!pasteRefused(fragment, error)) throw error;
+            if (documentAndMode() === pastedInto) refusal.show();
+        }
     }
 
     // The native `cut`: copy, then delete — only what a cut deletes (see
@@ -157,7 +182,7 @@ export function createClipboard(host: EditHost): Clipboard {
         if (!data) return;
         const own = parseFragment(data.getData(UDOC_FRAGMENT_FORMAT)) ?? fragmentFromHtml(data.getData("text/html"));
         if (own && pastesOwn(own)) {
-            void host.commit(() => edit.paste(own));
+            void pasteFragment(own);
             return;
         }
         const text = data.getData("text/plain");
@@ -200,8 +225,7 @@ export function createClipboard(host: EditHost): Clipboard {
         } catch {
             return; // read unsupported / denied
         }
-        const frag = fragment;
-        if (frag && pastesOwn(frag)) void host.commit(() => edit.paste(frag));
+        if (fragment && pastesOwn(fragment)) void pasteFragment(fragment);
         else if (text) void host.insertSelectionText(text);
     }
 
@@ -217,6 +241,8 @@ export function createClipboard(host: EditHost): Clipboard {
         paste: menuPaste,
         destroy() {
             for (const [type, listener] of listeners) sink.removeEventListener(type, listener);
+            unsubscribe();
+            refusal.destroy();
         },
     };
 }

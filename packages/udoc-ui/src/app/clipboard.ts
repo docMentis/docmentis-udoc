@@ -26,13 +26,13 @@
 // fragment JSON on a `data-` attribute (Chromium's sanitizer preserves it on
 // both paths), wrapping the readable text so a paste into another app still
 // lands something. The same trick Google Docs/Slides use to smuggle a lookup
-// id across — minus the id, because our fragment is self-contained and needs
-// no store behind it.
+// id across — minus the id, because our fragment holds what was copied and
+// needs no store behind it.
 //
 // (A *rich* HTML body — real formatting for a paste into Word/Gmail, and a
 // table for a block of cells pasted into a spreadsheet, rather than the plain
 // text projection below — is a later increment.)
-import type { UDocFragment } from "@docmentis/udoc-wasm";
+import type { UDocFragment, UDocType } from "@docmentis/udoc-wasm";
 import type { Store } from "../framework/index.js";
 import type { WorkerClient } from "../worker/WorkerClient.js";
 import type { Action } from "./actions.js";
@@ -90,25 +90,28 @@ export function fragmentFromHtml(html: string): UDocFragment | null {
     return json ? parseFragment(json) : null;
 }
 
-/** The fragment our own flavor's `text` carries, or null when it isn't one. */
+/** The doc types whose documents copy something. */
+const COPYING_DOC_TYPES: readonly UDocType[] = ["image", "portable", "presentation", "spreadsheet", "wordprocessing"];
+
+/**
+ * The fragment our own flavor's `text` carries, or null when it isn't one — or
+ * one as an earlier version wrote it, without the session it was copied in.
+ * Whether the open document pastes it as itself, or as its text, is the
+ * paste's to decide.
+ */
 export function parseFragment(text: string): UDocFragment | null {
     try {
         const value: unknown = JSON.parse(text);
-        // Our own clipboard flavor is a doc-type-tagged UDocFragment; accept any
-        // known tag. Whether the open document pastes it as itself, or as its
-        // text, is the paste's to decide.
-        return value &&
-            typeof value === "object" &&
-            ("image" in value ||
-                "portable" in value ||
-                "presentation" in value ||
-                "spreadsheet" in value ||
-                "wordprocessing" in value)
-            ? (value as UDocFragment)
-            : null;
+        if (!isObject(value)) return null;
+        const copied = COPYING_DOC_TYPES.map((docType) => value[docType]).find(isObject);
+        return copied && typeof copied.source === "string" && isObject(copied.content) ? (value as UDocFragment) : null;
     } catch {
         return null;
     }
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null;
 }
 
 // Write our flavors into a native copy/cut event synchronously.

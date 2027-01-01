@@ -408,6 +408,9 @@ export const ja: EditMessages = {
     "busy.loadingFont": "{font}を読み込み中…",
     "busy.layingOut": "文書をレイアウト中…",
 
+    // Paste
+    "paste.refused": "ここには貼り付けられません。一緒にコピーされないフォント、画像、または色が使われています。",
+
     // Context menu
     "contextMenu.cut": "切り取り",
     "contextMenu.paste": "貼り付け",

@@ -1455,6 +1455,31 @@ export const editorStyles = css`
         pointer-events: none;
     }
 
+    /* Why a paste was refused, in a line over the page at the top of the
+       viewport, as wide as what it says. */
+    .udoc-ui-root .udoc-paste-refusal {
+        position: absolute;
+        top: 12px;
+        left: 50%;
+        box-sizing: border-box;
+        width: max-content;
+        max-width: min(640px, calc(100% - 24px));
+        padding: 8px 12px;
+        font-size: 13px;
+        line-height: 1.4;
+        color: var(--udoc-color-error);
+        background: var(--udoc-color-surface-container-high);
+        border: 1px solid var(--udoc-color-outline-variant);
+        border-radius: 8px;
+        box-shadow: var(--udoc-elevation-2);
+        transform: translateX(-50%);
+        pointer-events: none;
+        z-index: 31;
+    }
+    .udoc-ui-root .udoc-paste-refusal[hidden] {
+        display: none;
+    }
+
     /* A template's preview, over the document's body in place of the template:
        the preview's own document UI fills it. */
     .udoc-ui-root .udoc-automation-preview {

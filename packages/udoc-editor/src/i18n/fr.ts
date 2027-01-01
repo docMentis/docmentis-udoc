@@ -409,6 +409,10 @@ export const fr: EditMessages = {
     "busy.loadingFont": "Chargement de la police {font}…",
     "busy.layingOut": "Mise en page du document…",
 
+    // Paste
+    "paste.refused":
+        "Impossible de coller cet élément ici. Il utilise des polices, des images ou des couleurs qui ne sont pas copiées avec lui.",
+
     // Context menu
     "contextMenu.cut": "Couper",
     "contextMenu.paste": "Coller",

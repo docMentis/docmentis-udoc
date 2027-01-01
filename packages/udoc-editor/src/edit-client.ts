@@ -197,7 +197,9 @@ export class EditClient {
      * clipboard — its objects are re-inserted with fresh ids and become the
      * selection. A committing edit (one undo step), so it resolves with the
      * document's new layout; the refreshed selection geometry follows via
-     * the client's `onSelection`.
+     * the client's `onSelection`. Rejects with a `"refused"` `UDocError` where a
+     * PDF lacks a font, an image or the like that the fragment uses, and changes
+     * nothing.
      */
     paste(fragment: UDocFragment): Promise<DocumentLayout> {
         return this.#request({ type: "paste", fragment }, { changesDocument: true });

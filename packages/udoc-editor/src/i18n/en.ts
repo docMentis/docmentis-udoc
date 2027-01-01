@@ -409,6 +409,9 @@ export const en: EditMessages = {
     "busy.loadingFont": "Loading {font}…",
     "busy.layingOut": "Laying out the document…",
 
+    // Paste
+    "paste.refused": "Can't paste this here. It uses fonts, pictures or colors that aren't copied with it.",
+
     // Context menu
     "contextMenu.cut": "Cut",
     "contextMenu.paste": "Paste",

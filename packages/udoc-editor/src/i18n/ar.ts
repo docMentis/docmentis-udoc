@@ -408,6 +408,9 @@ export const ar: EditMessages = {
     "busy.loadingFont": "جارٍ تحميل {font}…",
     "busy.layingOut": "جارٍ تخطيط المستند…",
 
+    // Paste
+    "paste.refused": "يتعذّر لصق هذا هنا. فهو يستخدم خطوطًا أو صورًا أو ألوانًا لا تُنسخ معه.",
+
     // Context menu
     "contextMenu.cut": "قص",
     "contextMenu.paste": "لصق",
