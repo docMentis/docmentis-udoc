@@ -7,6 +7,12 @@ change in your app to upgrade is under Changed.
 
 ## [Unreleased]
 
+### Changed
+
+- Where a floating table stands uses the same types as a floating drawing, in place
+  of `TableFloatingOrigin` and `TableFloatingVerticalAlignment`: `text` is now
+  `column` across and `paragraph` down, and `inline` is `{ absolute: 0 }`.
+
 ## [0.9.12] - 2027-01-01
 
 Built on `@docmentis/udoc-wasm` 0.9.12.
