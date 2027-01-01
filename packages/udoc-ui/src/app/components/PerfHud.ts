@@ -26,6 +26,8 @@ const BACKGROUND: ReadonlyArray<readonly [PerfEvent, string]> = [
 export function createPerfHud() {
     const el = document.createElement("div");
     el.className = "udoc-perf-hud";
+    // Not translated, whatever the UI's language.
+    el.lang = "en";
     el.setAttribute("role", "status");
     el.setAttribute("aria-live", "off");
     el.setAttribute("aria-label", "Performance counter");

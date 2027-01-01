@@ -123,6 +123,26 @@ under "Keyboard focus indicators" in `styles.ts` give one to every control, and
 - **`:has()` stands in a rule of its own.** The oldest browsers we support don't know it, and
   drop the whole rule it is in.
 
+## The language of the words
+
+The UI's root names the language its words are in (`lang`, from `I18n.wordsLanguage`), so
+that a screen reader reads them in that language's voice on a page in another. So do the
+root under the loading screen and the presenter view's window.
+
+- **It is the locale asked for, or English where English stands in** for a language we don't
+  ship (`i18n/language.ts`). With a host's `translations` over that English we can't tell
+  which it is, so the root names none and the page's holds.
+- **What we don't translate says it is English**: the Developer dialog, the performance
+  counter, and the engine's message where it is shown as it is, as under the formula bar.
+- **A comment's date names the locale**, as `Intl` writes it in that even where the words are
+  English.
+- **The document's own words name no language**, such as a comment or a sheet's name, nor do
+  a host's elements over the pages. They are taken to be in the UI's.
+- **The language picks more than the voice.** The browser takes the font of Chinese, Japanese
+  and Korean by it, and Firefox the decimal sign of a number's field.
+- **The direction isn't set.** In Arabic the layout runs left to right, and each message is
+  isolated in its own direction (`i18n/index.ts`).
+
 ## Dialogs
 
 Every dialog shows on a layer over the UI, made by `createModalLayer` (`modal-layer.ts`)

@@ -38,6 +38,8 @@ const OPTION_ROWS: OptionRow[] = [
 export function createDeveloperOptionsModal() {
     const el = document.createElement("div");
     el.className = "udoc-dev-modal";
+    // Not translated, whatever the UI's language.
+    el.lang = "en";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-dev-modal__backdrop";

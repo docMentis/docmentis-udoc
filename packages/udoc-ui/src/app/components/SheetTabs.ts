@@ -134,6 +134,8 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
     drop.hidden = true;
     const refusal = document.createElement("div");
     refusal.className = "udoc-sheet-tabs__refusal";
+    // The engine's own message, not translated.
+    refusal.lang = "en";
     refusal.setAttribute("role", "alert");
     refusal.hidden = true;
 

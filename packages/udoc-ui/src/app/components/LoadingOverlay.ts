@@ -155,6 +155,7 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
             const dark = resolveIsDark(theme);
             startRoot = document.createElement("div");
             startRoot.className = dark ? "udoc-ui-root udoc-ui-dark" : "udoc-ui-root";
+            if (i18n.wordsLanguage) startRoot.lang = i18n.wordsLanguage;
             startRoot.style.colorScheme = dark ? "dark" : "light";
             const style = document.createElement("style");
             style.textContent = uiStyles;

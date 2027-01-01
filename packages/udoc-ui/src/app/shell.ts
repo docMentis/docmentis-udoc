@@ -667,6 +667,7 @@ export function mountUIShell(
 
     const layout = document.createElement("div");
     layout.className = "udoc-ui-root";
+    if (i18n.wordsLanguage) layout.lang = i18n.wordsLanguage;
     layout.setAttribute("tabindex", "-1");
 
     // The shell ships its own CSS as a single assembled sheet, the extension's

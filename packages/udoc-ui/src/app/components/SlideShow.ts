@@ -274,6 +274,7 @@ export function createSlideShow(i18n: I18n, client: WorkerClient, takeKeyboard: 
         style.textContent = uiStyles;
         doc.head.replaceChildren(style);
         doc.title = title;
+        doc.documentElement.lang = i18n.wordsLanguage ?? document.documentElement.lang;
         const root = doc.createElement("div");
         root.className = host.className;
         root.style.cssText = host.style.cssText;

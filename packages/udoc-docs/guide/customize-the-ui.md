@@ -174,6 +174,11 @@ wording or to supply a language it doesn't ship:
 
 <<< @/snippets/customize-the-ui/translations.ts
 
+The UI's element names its language (`lang`), so a screen reader reads the
+words in the right voice even on a page in another language. It doesn't where
+you replace strings of a language it doesn't ship: the page's language holds
+there. Name a language you supply in `locale` too, for its dates and numbers.
+
 [`Messages`](/api/Common/interfaces/Messages) lists the keys. The editor adds
 those of edit mode, in its own
 [`Messages`](/api/udoc-editor/interfaces/Messages).
@@ -201,7 +206,8 @@ element to show:
 
 The source runs on every frame, so keep it quick, and work out everything from
 the frame it's given. The layer lets the pointer through to the page, so an
-element that takes clicks sets `pointer-events: auto`. In a workbook, the
+element that takes clicks sets `pointer-events: auto`. An element with words in
+another language than the UI's sets its own `lang`. In a workbook, the
 frame's `sheet` says which sheet its pages are on.
 
 `setOverlay` draws the overlay at once, not only on the next frame. When what

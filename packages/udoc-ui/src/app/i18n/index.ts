@@ -5,6 +5,7 @@
  * and hands it to every component that draws a word.
  */
 import type { Messages } from "./messages.js";
+import { packTagFor, wordsLanguage } from "./language.js";
 import { en } from "./en.js";
 import { zhCN } from "./zh-CN.js";
 import { zhTW } from "./zh-TW.js";
@@ -57,6 +58,12 @@ export interface I18n<K extends string = MessageKey> {
     /** The language tag asked for — `locale`, else the
      *  browser's — as `Intl` writes it; `en` for a tag `Intl` doesn't take. */
     readonly locale: string;
+    /** The language the words are in, for an element's `lang`: `locale`, or
+     *  `en` where English stands in for a language not shipped. What `Intl`
+     *  writes, such as a date, is in `locale` even then. Null where the host's
+     *  strings are laid over that English, in a language we can't tell, so
+     *  the page's holds. */
+    readonly wordsLanguage: string | null;
     /** `message` in the UI's language, its `{name}` placeholders filled
      *  from `params`, else from the message's own. A message in a language
      *  written right to left comes isolated in its own direction, each value
@@ -86,13 +93,6 @@ const RIGHT_TO_LEFT_ISOLATE = "\u2067";
 const FIRST_STRONG_ISOLATE = "\u2068";
 const POP_DIRECTIONAL_ISOLATE = "\u2069";
 
-/** `locale`'s language and the script it is written in — `zh-Hant` for
- *  `zh-HK` and `zh-TW` alike, `pt-Latn` for `pt` and `pt-BR`. */
-function languageScript(locale: string): string {
-    const { language, script } = new Intl.Locale(locale).maximize();
-    return `${language}-${script}`;
-}
-
 /** Whether `locale`'s script is written right to left — Arabic, Hebrew, … */
 function writtenRightToLeft(locale: string): boolean {
     return RIGHT_TO_LEFT_SCRIPTS.includes(new Intl.Locale(locale).maximize().script ?? "");
@@ -104,16 +104,6 @@ function writtenRightToLeft(locale: string): boolean {
 function readsRightToLeft(template: string): boolean {
     const letter = /\p{L}/u.exec(template.replace(/\{\w+\}/g, ""))?.[0];
     return letter === undefined || RIGHT_TO_LEFT_LETTER.test(letter);
-}
-
-/** The pack of `packs` `locale` reads, with its tag: the one its tag names,
- *  else the one in its language and script — so `zh-HK` reads `zh-TW`, and
- *  `pt` `pt-BR` — else English. `locale` is as `Intl` writes it. */
-function packFor<M>(packs: Readonly<Record<string, M>>, locale: string): [string, M] {
-    const named = packs[locale];
-    if (named) return [locale, named];
-    const wanted = languageScript(locale);
-    return Object.entries(packs).find(([tag]) => languageScript(tag) === wanted) ?? ["en", packs["en"]!];
 }
 
 /** `locale` as `Intl` writes it, or `en` when `Intl` doesn't take it. */
@@ -137,7 +127,8 @@ export function createI18n<K extends string>(
     translations?: Readonly<Partial<Record<K, string>>>,
 ): I18n<K> {
     const tag = canonicalLocale(locale ?? (typeof navigator !== "undefined" ? navigator.language : "en"));
-    const [packTag, pack] = packFor(packs, tag);
+    const packTag = packTagFor(Object.keys(packs), tag);
+    const pack = packs[packTag]!;
     const messages: Readonly<Partial<Record<K, string>>> = { ...pack, ...translations };
     // The language a message is in: the pack's, or the locale's for a string
     // of the host's own.
@@ -168,6 +159,7 @@ export function createI18n<K extends string>(
 
     return {
         locale: tag,
+        wordsLanguage: wordsLanguage(tag, packTag, translations),
         t,
         plural(key, count) {
             const category = `${key}.${plurals.select(count)}`;
