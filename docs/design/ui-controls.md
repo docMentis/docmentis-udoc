@@ -87,6 +87,20 @@ code of its own but Enter in a field, for OK.
 - **One can show over another**, as a wait does over a dialog. The one on top has the
   keyboard, and gives it back to the one under it.
 
+## Side panels and F6
+
+- **A closed panel is inert.** It is only 0 wide, or beside the screen on a phone, so Tab
+  and a screen reader would still find what is in it.
+- **Closed with the focus in it, a panel gives that back** to what opened it, or to the
+  document.
+- **Its resize handle** is one part for both sides (`PanelResizeHandle.ts`), which says how
+  wide the panel is as it's dragged, stepped or opened.
+- **A row of tabs is one stop for Tab**, on the tab shown. The arrows go from one to the
+  next, and Enter shows it.
+- **F6 goes through the regions**, and Shift+F6 back: the toolbar, the ribbon, the left
+  panel, the document, the floating page and zoom controls, the right panel and the status
+  bar. It passes over one with nothing to focus (`stepRegion` in `shell.ts`).
+
 ## The select
 
 `createSelect` (`Select.ts`) is a field over a list, with a browser's keys: the arrows,

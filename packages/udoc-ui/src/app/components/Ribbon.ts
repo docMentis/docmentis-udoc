@@ -652,9 +652,7 @@ export function createRibbon(
         container.appendChild(el);
 
         // The tool buttons plus the input of any combobox or field a contributed
-        // control holds share one roving tab stop; such an input consumes its own
-        // arrow / Home / End keys so text editing isn't hijacked by the roving
-        // handler.
+        // control holds share one roving tab stop.
         rovingTabindex = setupRovingTabindex(el, ".udoc-btn, .udoc-combobox__input, .udoc-toolbar__menu-field input");
         // The tab strip is its own roving group (a tablist), even though the
         // shell parents it inside the toolbar's roving region — the util stops

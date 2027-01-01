@@ -57,8 +57,9 @@ import type {
     SelectionBox,
     SelectionQuad,
 } from "../geometry.js";
-import { createStore, shallowEqual, subscribeSelector } from "../framework/index.js";
+import { createStore, focusAfterMenus, shallowEqual, subscribeSelector } from "../framework/index.js";
 import type { Store } from "../framework/index.js";
+import { tabStops } from "./a11y.js";
 import type { DocumentStandIn, PageSpacing, UIExtension } from "../extension.js";
 import type { Action } from "./actions.js";
 import { CONTEXT_MENU, commandContext, sheetTabMenu } from "./commands.js";
@@ -739,10 +740,13 @@ export function mountUIShell(
     skipLink.textContent = i18n.t("shell.skipToDocument");
     skipLink.addEventListener("click", (e) => {
         e.preventDefault();
+        focusDocument();
+    });
+    function focusDocument(): void {
         canvas.focus();
         // An extension document hides the canvas for its own content in the slot.
         if (!canvas.el.contains(document.activeElement)) viewportSlot.focus();
-    });
+    }
 
     bodySlot.append(leftPanelSlot, viewportSlot, rightPanelSlot, panelOverlay);
     layout.append(skipLink, toolbarSlot, ribbonSlot, bodySlot);
@@ -2267,6 +2271,24 @@ export function mountUIShell(
         }
     });
 
+    // --- the focus as a side panel opens and closes -----------------------
+    // Closed with the focus in it, a panel gives that back to what opened it, or to the
+    // document. In the action's own turn, before the panel takes down what it shows.
+    let panelOpener: HTMLElement | null = null;
+    const inPanel = (el: Element | null): boolean => leftPanelSlot.contains(el) || rightPanelSlot.contains(el);
+    const unsubPanelFocus = store.subscribeAction((_action, prev, next) => {
+        if (prev.activePanel === next.activePanel) return;
+        const holder = focusAfterMenus();
+        if (next.activePanel !== null) {
+            if (!inPanel(holder)) panelOpener = holder;
+            return;
+        }
+        if (!inPanel(holder)) return;
+        panelOpener?.focus({ preventScroll: true });
+        // Gone since, or never there.
+        if (inPanel(document.activeElement)) focusDocument();
+    });
+
     // --- keyboard shortcuts (scoped to the root) -------------------------
     // A real text field (the search box, a numeric toolbar field), where a key
     // edits that field's own text rather than the document. Our hidden
@@ -2281,6 +2303,36 @@ export function mountUIShell(
             (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable === true)
         );
     };
+
+    /** Take the keyboard to the next region that has something to focus, or for -1 the one
+     *  before: F6, as in Office. */
+    function stepRegion(step: 1 | -1): void {
+        const focusFirst = (region: HTMLElement) => (): boolean => {
+            const stops = tabStops(region);
+            // A panel's resize handle last.
+            const first = stops.find((stop) => stop.getAttribute("role") !== "separator") ?? stops[0];
+            first?.focus();
+            return first !== undefined;
+        };
+        const regions: readonly (readonly [HTMLElement, () => boolean])[] = [
+            [toolbarSlot, focusFirst(toolbarSlot)],
+            [ribbonSlot, focusFirst(ribbonSlot)],
+            [leftPanelSlot, focusFirst(leftPanelSlot)],
+            [viewportSlot, () => (focusDocument(), true)],
+            [floatingToolbar.el, focusFirst(floatingToolbar.el)],
+            // What the panel shows, before its Close button.
+            [rightPanelSlot, () => focusFirst(rightPanel.content)() || focusFirst(rightPanelSlot)()],
+            [statusBar.el, focusFirst(statusBar.el)],
+        ];
+        // The last, as the floating toolbar is in the document's.
+        const from = regions.map(([region]) => region.contains(document.activeElement)).lastIndexOf(true);
+        const count = regions.length;
+        let at = from < 0 && step < 0 ? 0 : from;
+        for (let tried = 0; tried < count; tried++) {
+            at = (at + step + count) % count;
+            if (regions[at]![1]()) return;
+        }
+    }
 
     const handleKeyDown = (e: KeyboardEvent) => {
         if ((e.ctrlKey || e.metaKey) && e.key === "f") {
@@ -2380,17 +2432,7 @@ export function mountUIShell(
         }
         if (e.key === "F6") {
             e.preventDefault();
-            const regions = [toolbarSlot, leftPanelSlot, viewportSlot, rightPanelSlot].filter(
-                (r) => r.offsetParent !== null,
-            );
-            if (regions.length === 0) return;
-            const currentIndex = regions.findIndex((r) => r.contains(document.activeElement));
-            const direction = e.shiftKey ? -1 : 1;
-            const next = regions[(currentIndex + direction + regions.length) % regions.length]!;
-            const focusable = next.querySelector<HTMLElement>(
-                'button:not([disabled]), input:not([disabled]), [tabindex="0"]',
-            );
-            (focusable ?? next).focus();
+            stepRegion(e.shiftKey ? -1 : 1);
         }
     };
     layout.addEventListener("keydown", handleKeyDown);
@@ -5472,6 +5514,7 @@ export function mountUIShell(
         for (const type of ACTIVITY_INPUTS) layout.removeEventListener(type, noteInput, { capture: true });
         panelOverlay.removeEventListener("click", handleOverlayClick);
         unsubChrome();
+        unsubPanelFocus();
         unsubSelectionEdit();
         unsubDocumentChanged();
         unsubPageMedia();

@@ -16,6 +16,7 @@ import type { RevisionsPanelCallbacks, RevisionsPanelComponent } from "./Revisio
 import { createSearchPanel } from "./SearchPanel.js";
 import type { SearchPanelCallbacks, SearchPanelComponent } from "./SearchPanel.js";
 import { createButton } from "./controls.js";
+import { createPanelResizeHandle } from "./PanelResizeHandle.js";
 import type { I18n, Message, MessageKey } from "../i18n/index.js";
 
 const TAB_LABEL: Record<RightPanelTab, MessageKey> = {
@@ -57,15 +58,13 @@ export function createRightPanel(
     const el = document.createElement("div");
     el.className = "udoc-right-panel";
 
-    const resizeHandle = document.createElement("div");
-    resizeHandle.className = "udoc-right-panel__resize-handle";
-    resizeHandle.setAttribute("role", "separator");
-    resizeHandle.setAttribute("aria-orientation", "vertical");
-    resizeHandle.setAttribute("aria-label", i18n.t("rightPanel.resizeHandle"));
-    resizeHandle.setAttribute("tabindex", "0");
-    resizeHandle.setAttribute("aria-valuenow", "320");
-    resizeHandle.setAttribute("aria-valuemin", "200");
-    resizeHandle.setAttribute("aria-valuemax", "500");
+    const resizeHandle = createPanelResizeHandle({
+        side: "right",
+        label: i18n.t("rightPanel.resizeHandle"),
+        panel: el,
+        defaultWidth: 300,
+        onResize: (width) => storeRef?.dispatch({ type: "SET_RIGHT_PANEL_WIDTH", width }),
+    });
 
     const header = document.createElement("div");
     header.className = "udoc-right-panel__header";
@@ -81,7 +80,7 @@ export function createRightPanel(
     content.className = "udoc-right-panel__content";
     content.setAttribute("role", "region");
 
-    el.append(resizeHandle, header, content);
+    el.append(resizeHandle.el, header, content);
 
     let unsubRender: (() => void) | null = null;
     const unsubEvents: Array<() => void> = [];
@@ -131,6 +130,9 @@ export function createRightPanel(
         el.style.display = !slice.panelVisible || slice.allDisabled ? "none" : "";
         el.style.transition = slice.noTransition ? "none" : "";
         el.classList.toggle("udoc-right-panel--closed", !slice.open);
+        // Only 0 wide, so it is shut off from the keyboard and a screen reader as well.
+        el.inert = !slice.open;
+        resizeHandle.setWidth(slice.width);
         el.style.width = slice.open && slice.width !== null ? `${slice.width}px` : "";
 
         if (slice.activeTab === shownTab) return;
@@ -186,57 +188,12 @@ export function createRightPanel(
         }
     }
 
-    function setupResize(): void {
-        let startX = 0;
-        let startWidth = 0;
-        const onPointerMove = (e: PointerEvent) => {
-            // Dragging left widens the right panel.
-            const newWidth = Math.max(200, Math.min(500, startWidth + (startX - e.clientX)));
-            el.style.width = `${newWidth}px`;
-        };
-        const onPointerUp = () => {
-            document.removeEventListener("pointermove", onPointerMove);
-            document.removeEventListener("pointerup", onPointerUp);
-            el.classList.remove("udoc-right-panel--resizing");
-            document.body.style.cursor = "";
-            document.body.style.userSelect = "";
-            storeRef?.dispatch({ type: "SET_RIGHT_PANEL_WIDTH", width: el.offsetWidth });
-        };
-        const onPointerDown = (e: PointerEvent) => {
-            e.preventDefault();
-            startX = e.clientX;
-            startWidth = el.offsetWidth;
-            el.classList.add("udoc-right-panel--resizing");
-            document.body.style.cursor = "col-resize";
-            document.body.style.userSelect = "none";
-            document.addEventListener("pointermove", onPointerMove);
-            document.addEventListener("pointerup", onPointerUp);
-        };
-        resizeHandle.addEventListener("pointerdown", onPointerDown);
-        unsubEvents.push(() => resizeHandle.removeEventListener("pointerdown", onPointerDown));
-
-        const RESIZE_STEP = 20;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-            e.preventDefault();
-            const delta = e.key === "ArrowLeft" ? RESIZE_STEP : -RESIZE_STEP;
-            const newWidth = Math.max(200, Math.min(500, el.offsetWidth + delta));
-            el.style.width = `${newWidth}px`;
-            resizeHandle.setAttribute("aria-valuenow", String(newWidth));
-            storeRef?.dispatch({ type: "SET_RIGHT_PANEL_WIDTH", width: newWidth });
-        };
-        resizeHandle.addEventListener("keydown", onKeyDown);
-        unsubEvents.push(() => resizeHandle.removeEventListener("keydown", onKeyDown));
-    }
-
     function mount(container: HTMLElement, store: Store<UIState, Action>): void {
         container.appendChild(el);
         storeRef = store;
         const onClose = () => store.dispatch({ type: "CLOSE_PANEL" });
         closeBtn.addEventListener("click", onClose);
         unsubEvents.push(() => closeBtn.removeEventListener("click", onClose));
-        setupResize();
-
         applyState(selectRightPanel(store.getState()));
         unsubRender = subscribeSelector(store, selectRightPanel, applyState, {
             equality: (a, b) =>
@@ -263,6 +220,7 @@ export function createRightPanel(
         dropExtensionPanel();
         if (unsubRender) unsubRender();
         for (const off of unsubEvents) off();
+        resizeHandle.destroy();
         storeRef = null;
         el.remove();
     }
@@ -290,7 +248,7 @@ export function createRightPanel(
         return card ? { ...card, clip: content.getBoundingClientRect() } : null;
     }
 
-    return { el, mount, searchActiveResult, commentsSelectedCard, revisionsSelectedCard, destroy };
+    return { el, content, mount, searchActiveResult, commentsSelectedCard, revisionsSelectedCard, destroy };
 }
 
 function selectRightPanel(state: UIState): RightPanelSlice {

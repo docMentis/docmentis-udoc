@@ -4,6 +4,7 @@ import type { WorkerClient } from "../../worker/WorkerClient.js";
 import type { Action } from "../actions.js";
 import type { UIState, LeftPanelTab, PanelTab } from "../state.js";
 import { LEFT_PANEL_TABS, isLeftPanelTab } from "../state.js";
+import { setupRovingTabindex } from "../a11y.js";
 import { ICON_THUMBNAIL, ICON_OUTLINE, ICON_LAYERS, ICON_ATTACHMENT } from "../icons.js";
 import { createLayersPanel } from "./LayersPanel.js";
 import type { LayersPanelComponent } from "./LayersPanel.js";
@@ -11,6 +12,7 @@ import { createOutlinePanel } from "./OutlinePanel.js";
 import type { OutlinePanelCallbacks, OutlinePanelComponent } from "./OutlinePanel.js";
 import { createThumbnailPanel } from "./ThumbnailPanel.js";
 import type { ThumbnailPanelCallbacks, ThumbnailPanelComponent } from "./ThumbnailPanel.js";
+import { createPanelResizeHandle } from "./PanelResizeHandle.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 
 interface TabConfig {
@@ -53,6 +55,8 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
     tabBar.className = "udoc-left-panel__tabs";
     tabBar.setAttribute("role", "tablist");
     tabBar.setAttribute("aria-label", i18n.t("leftPanel.tabs"));
+    tabBar.setAttribute("aria-orientation", "vertical");
+    const tabsRoving = setupRovingTabindex(tabBar, ".udoc-left-panel__tab", "vertical");
 
     const tabButtons = new Map<LeftPanelTab, HTMLButtonElement>();
     for (const tab of TABS) {
@@ -76,17 +80,15 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
     content.id = "udoc-left-panel-content";
     content.setAttribute("role", "tabpanel");
 
-    const resizeHandle = document.createElement("div");
-    resizeHandle.className = "udoc-left-panel__resize-handle";
-    resizeHandle.setAttribute("role", "separator");
-    resizeHandle.setAttribute("aria-orientation", "vertical");
-    resizeHandle.setAttribute("aria-label", i18n.t("leftPanel.resizeHandle"));
-    resizeHandle.setAttribute("tabindex", "0");
-    resizeHandle.setAttribute("aria-valuenow", "280");
-    resizeHandle.setAttribute("aria-valuemin", "200");
-    resizeHandle.setAttribute("aria-valuemax", "500");
+    const resizeHandle = createPanelResizeHandle({
+        side: "left",
+        label: i18n.t("leftPanel.resizeHandle"),
+        panel: el,
+        defaultWidth: 240,
+        onResize: (width) => storeRef?.dispatch({ type: "SET_LEFT_PANEL_WIDTH", width }),
+    });
 
-    el.append(tabBar, content, resizeHandle);
+    el.append(tabBar, content, resizeHandle.el);
 
     let unsubRender: (() => void) | null = null;
     let unsubContent: (() => void) | null = null;
@@ -104,6 +106,9 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
         el.style.display = !slice.panelVisible || slice.allDisabled ? "none" : "";
         el.style.transition = slice.noTransition ? "none" : "";
         el.classList.toggle("udoc-left-panel--closed", !slice.open);
+        // Only 0 wide, so it is shut off from the keyboard and a screen reader as well.
+        el.inert = !slice.open;
+        resizeHandle.setWidth(slice.width);
         tabBar.style.display = slice.singleEnabledTab ? "none" : "";
         el.style.width = slice.open && slice.width !== null ? `${slice.width}px` : "";
 
@@ -113,6 +118,8 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
             btn.setAttribute("aria-selected", String(isActive));
             btn.style.display = slice.disabledPanels.has(tabId) ? "none" : "";
         }
+
+        tabsRoving.refresh();
 
         if (slice.activeTab) content.setAttribute("aria-labelledby", `udoc-left-tab-${slice.activeTab}`);
         else content.removeAttribute("aria-labelledby");
@@ -157,48 +164,6 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
         content.appendChild(placeholder);
     }
 
-    function setupResize(): void {
-        let startX = 0;
-        let startWidth = 0;
-        const onPointerMove = (e: PointerEvent) => {
-            const newWidth = Math.max(200, Math.min(500, startWidth + (e.clientX - startX)));
-            el.style.width = `${newWidth}px`;
-        };
-        const onPointerUp = () => {
-            document.removeEventListener("pointermove", onPointerMove);
-            document.removeEventListener("pointerup", onPointerUp);
-            el.classList.remove("udoc-left-panel--resizing");
-            document.body.style.cursor = "";
-            document.body.style.userSelect = "";
-            storeRef?.dispatch({ type: "SET_LEFT_PANEL_WIDTH", width: el.offsetWidth });
-        };
-        const onPointerDown = (e: PointerEvent) => {
-            e.preventDefault();
-            startX = e.clientX;
-            startWidth = el.offsetWidth;
-            el.classList.add("udoc-left-panel--resizing");
-            document.body.style.cursor = "col-resize";
-            document.body.style.userSelect = "none";
-            document.addEventListener("pointermove", onPointerMove);
-            document.addEventListener("pointerup", onPointerUp);
-        };
-        resizeHandle.addEventListener("pointerdown", onPointerDown);
-        unsubEvents.push(() => resizeHandle.removeEventListener("pointerdown", onPointerDown));
-
-        const RESIZE_STEP = 20;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-            e.preventDefault();
-            const delta = e.key === "ArrowRight" ? RESIZE_STEP : -RESIZE_STEP;
-            const newWidth = Math.max(200, Math.min(500, el.offsetWidth + delta));
-            el.style.width = `${newWidth}px`;
-            resizeHandle.setAttribute("aria-valuenow", String(newWidth));
-            storeRef?.dispatch({ type: "SET_LEFT_PANEL_WIDTH", width: newWidth });
-        };
-        resizeHandle.addEventListener("keydown", onKeyDown);
-        unsubEvents.push(() => resizeHandle.removeEventListener("keydown", onKeyDown));
-    }
-
     function mount(container: HTMLElement, store: Store<UIState, Action>, client: WorkerClient): void {
         container.appendChild(el);
         storeRef = store;
@@ -209,8 +174,6 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
             btn.addEventListener("click", onClick);
             unsubEvents.push(() => btn.removeEventListener("click", onClick));
         }
-
-        setupResize();
 
         const initial = selectLeftPanel(store.getState());
         applyState(initial);
@@ -246,6 +209,8 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
         if (unsubRender) unsubRender();
         if (unsubContent) unsubContent();
         for (const off of unsubEvents) off();
+        resizeHandle.destroy();
+        tabsRoving.destroy();
         storeRef = null;
         clientRef = null;
         el.remove();

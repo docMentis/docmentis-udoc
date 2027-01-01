@@ -7,10 +7,16 @@ const FOCUSABLE_SELECTOR =
 
 /** Whether Tab stops at `el`: of the radio buttons of one name, at the one picked. */
 function isTabStop(el: HTMLElement): boolean {
-    if (el.offsetParent === null || el.tabIndex < 0) return false;
+    if (el.offsetParent === null || el.tabIndex < 0 || el.closest("[inert]")) return false;
+    if (getComputedStyle(el).visibility === "hidden") return false;
     if (!(el instanceof HTMLInputElement) || el.type !== "radio" || el.checked) return true;
     const group = el.closest("form") ?? el.getRootNode();
     return !(group as ParentNode).querySelector(`input[type="radio"][name="${CSS.escape(el.name)}"]:checked`);
+}
+
+/** What Tab stops at in `container`, in order. */
+export function tabStops(container: HTMLElement): HTMLElement[] {
+    return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(isTabStop);
 }
 
 /**
@@ -21,7 +27,7 @@ export function trapFocus(container: HTMLElement): void {
     container.addEventListener("keydown", (e: KeyboardEvent) => {
         if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
         e.preventDefault();
-        const stops = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(isTabStop);
+        const stops = tabStops(container);
         const active = document.activeElement!;
         const beside = (side: number) =>
             stops.filter((stop) => active !== stop && active.compareDocumentPosition(stop) & side);
@@ -121,8 +127,8 @@ export function movesCaret(
 
 /**
  * Sets up roving tabindex on a toolbar or group of items.
- * Only one item has tabindex="0" at a time, the one that last had the focus; arrow keys
- * move between items, and in a text field its caret first ({@link movesCaret}). Call `refresh()` after showing, hiding or rebuilding items: the
+ * Only one item has tabindex="0" at a time, the one that last had the focus, or of tabs the
+ * one shown; arrow keys move between items, and in a text field its caret first ({@link movesCaret}). Call `refresh()` after showing, hiding or rebuilding items: the
  * focus, where that took it away, goes back to the item of the same name.
  */
 export function setupRovingTabindex(
@@ -146,6 +152,8 @@ export function setupRovingTabindex(
 
     /** Where the current item is in `items`: itself, the one of its name, or its place. */
     function currentIn(items: readonly HTMLElement[]): number {
+        const shown = focused ? -1 : items.findIndex((item) => item.getAttribute("aria-selected") === "true");
+        if (shown >= 0) return shown;
         if (!current) return 0;
         const { item, at, label } = current;
         const itself = items.indexOf(item);
