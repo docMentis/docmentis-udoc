@@ -2089,4 +2089,60 @@ export const editorStyles = css`
         stroke: var(--udoc-canvas-selection);
         stroke-width: 1.5px;
     }
+
+    /* Forced colors, as in udoc-ui's sheet: what is selected is filled, and a swatch keeps
+       its color. The slide picker's cell is named with its base class too, to outweigh the
+       rule for its focus ring. */
+    @media (forced-colors: active) {
+        .udoc-ui-root {
+            --udoc-animation-entrance: CanvasText !important;
+            --udoc-animation-emphasis: CanvasText !important;
+            --udoc-animation-exit: CanvasText !important;
+            --udoc-animation-path: CanvasText !important;
+        }
+        .udoc-ui-root
+            :is(
+                .udoc-slide-picker__cell.udoc-slide-picker__cell--current,
+                .udoc-page-modal__orient-btn--selected,
+                .udoc-animation-panel__row--selected,
+                .udoc-animation-mark--selected,
+                .udoc-binding-bar--current
+            ) {
+            --udoc-color-on-surface: HighlightText;
+            --udoc-color-on-surface-variant: HighlightText;
+            --udoc-color-primary: HighlightText;
+            --udoc-animation-entrance: HighlightText;
+            --udoc-animation-emphasis: HighlightText;
+            --udoc-animation-exit: HighlightText;
+            --udoc-animation-path: HighlightText;
+            forced-color-adjust: none;
+            background-color: Highlight;
+            box-shadow: none;
+            color: HighlightText;
+            outline-color: HighlightText;
+            outline-offset: -4px;
+        }
+        .udoc-ui-root :is(.udoc-table-picker__cell--lit, .udoc-ui__drop-caret) {
+            background: Highlight;
+        }
+        .udoc-ui-root .udoc-page-modal__apply {
+            forced-color-adjust: none;
+        }
+        .udoc-ui-root :is(.udoc-format__tile, .udoc-format__stops) {
+            forced-color-adjust: none;
+            border-color: CanvasText;
+        }
+        /* The marks on a page, and what is drawn as a mask over the text's color. */
+        .udoc-ui-root
+            :is(
+                .udoc-ui__rotate-handle,
+                .udoc-ui__adjust-handle,
+                .udoc-ui__object-anchor,
+                .udoc-crop,
+                .udoc-font-specimen,
+                .udoc-equation__picture
+            ) {
+            forced-color-adjust: none;
+        }
+    }
 `;

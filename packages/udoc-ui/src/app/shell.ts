@@ -218,6 +218,7 @@ import type {
     SavePackageOptions,
 } from "../base.js";
 import { uiStyles } from "./styles.js";
+import { onSystemThemeChange, resolveIsDark } from "./theme.js";
 import { createPageAnnotations } from "./page-annotations.js";
 import { canonicalLocale, createI18n, MESSAGE_PACKS } from "./i18n/index.js";
 import type { Messages } from "./i18n/index.js";
@@ -2135,6 +2136,8 @@ export function mountUIShell(
     const colorProbe = document.createElement("div");
     colorProbe.setAttribute("aria-hidden", "true");
     colorProbe.style.cssText = "position:absolute;width:0;height:0;visibility:hidden;pointer-events:none";
+    // Without it, forced colors returns the text's color for any that isn't a system color.
+    colorProbe.style.setProperty("forced-color-adjust", "none");
     layout.appendChild(colorProbe);
     /** Resolve a color expression (e.g. `var(--udoc-canvas-background)`) to RGB. */
     function resolveColor(expr: string): RgbColor | null {
@@ -2153,12 +2156,8 @@ export function mountUIShell(
         return color && rgbToHex(color.r, color.g, color.b);
     }
 
-    function resolveIsDark(theme: ThemeMode): boolean {
-        if (theme === "dark") return true;
-        if (theme === "light") return false;
-        return window.matchMedia("(prefers-color-scheme: dark)").matches;
-    }
     function applyThemeClass(isDark: boolean): void {
+        const wasDark = layout.classList.contains("udoc-ui-dark");
         layout.classList.toggle("udoc-ui-dark", isDark);
         // Pin color-scheme in lock-step with the class so native form controls /
         // scrollbars match the theme and a host's `light-dark()` overrides resolve.
@@ -2168,7 +2167,7 @@ export function mountUIShell(
         syncGuideColors();
         syncBackgrounds();
         const viewer = extensionShown?.viewer;
-        if (viewer) {
+        if (viewer && isDark !== wasDark) {
             try {
                 viewer.setTheme(isDark ? "dark" : "light");
             } catch (error) {
@@ -2274,22 +2273,9 @@ export function mountUIShell(
         leftPanel.setBackground(resolveOpaque("var(--udoc-panel-background)"));
         sheetTabs.setBackground(resolveOpaque("var(--udoc-status-bar-background)"));
     }
-    let systemDarkQuery: MediaQueryList | null = null;
-    let systemDarkHandler: ((e: MediaQueryListEvent) => void) | null = null;
-    function setupSystemListener(): void {
-        systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-        systemDarkHandler = (e) => applyThemeClass(e.matches);
-        systemDarkQuery.addEventListener("change", systemDarkHandler);
-    }
-    function cleanupSystemListener(): void {
-        if (systemDarkQuery && systemDarkHandler) {
-            systemDarkQuery.removeEventListener("change", systemDarkHandler);
-            systemDarkQuery = null;
-            systemDarkHandler = null;
-        }
-    }
-    applyThemeClass(resolveIsDark(store.getState().theme));
-    if (store.getState().theme === "system") setupSystemListener();
+    const syncTheme = (): void => applyThemeClass(resolveIsDark(store.getState().theme));
+    syncTheme();
+    const unsubSystemTheme = onSystemThemeChange(syncTheme);
 
     // --- react to UI state changes (panel-open class, theme) -------------
     const unsubChrome = store.subscribeRender((prev, next) => {
@@ -2297,8 +2283,6 @@ export function mountUIShell(
             layout.classList.toggle("udoc-panel-open", next.activePanel !== null);
         }
         if (prev.theme !== next.theme) {
-            if (prev.theme === "system") cleanupSystemListener();
-            if (next.theme === "system") setupSystemListener();
             applyThemeClass(resolveIsDark(next.theme));
         }
         if (next.panelTransitionsDisabled && !prev.panelTransitionsDisabled) {
@@ -5554,7 +5538,7 @@ export function mountUIShell(
         // of this one's presence, which the worker makes — so the others drop it
         // at once rather than on its timeout.
         const leaving = leaveCollaboration();
-        cleanupSystemListener();
+        unsubSystemTheme();
         layout.removeEventListener("keydown", handleKeyDown);
         for (const type of ACTIVITY_INPUTS) layout.removeEventListener(type, noteInput, { capture: true });
         panelOverlay.removeEventListener("click", handleOverlayClick);

@@ -2201,7 +2201,8 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     /**
      * Set the color theme: `"light"`, `"dark"`, or `"system"` (follows the OS
      * `prefers-color-scheme`). Restyles the chrome and recolors the
-     * engine-painted viewport backdrop to match.
+     * engine-painted viewport backdrop to match. In Windows' high contrast
+     * mode the OS's colors show instead, whichever is set.
      */
     setTheme(theme: ThemeMode): void {
         this.shell.setTheme(theme);

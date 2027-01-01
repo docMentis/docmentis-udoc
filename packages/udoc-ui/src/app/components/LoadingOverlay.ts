@@ -30,6 +30,7 @@ import type { ThemeMode, UIState } from "../state.js";
 import type { I18n } from "../i18n/index.js";
 import type { LoadingOverlayShows } from "../loading-overlay-shows.js";
 import { uiStyles } from "../styles.js";
+import { resolveIsDark } from "../theme.js";
 
 /** How long an open runs before the overlay shows — the legacy viewer's delay. */
 const SHOW_AFTER_MS = 300;
@@ -151,7 +152,7 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
          * takes it over as it mounts.
          */
         start(container: HTMLElement, theme: ThemeMode = "light"): void {
-            const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+            const dark = resolveIsDark(theme);
             startRoot = document.createElement("div");
             startRoot.className = dark ? "udoc-ui-root udoc-ui-dark" : "udoc-ui-root";
             startRoot.style.colorScheme = dark ? "dark" : "light";

@@ -313,8 +313,8 @@ marks a selected control.
 
 `setTheme("light" | "dark" | "system")` drives two signals in lock-step on the
 root. It toggles the `.udoc-ui-dark` class and sets `color-scheme` (`light`,
-`dark`, or `light dark` to follow the OS). Under `system`, a
-`prefers-color-scheme` listener re-toggles the class on every OS change. The
+`dark`, or `light dark` to follow the OS). Under `system`, every OS change
+re-toggles the class ([`theme.ts`](../../packages/udoc-ui/src/app/theme.ts)). The
 defaults key on the class; `color-scheme` keeps native form controls and
 scrollbars in step and lets a host's `light-dark()` resolve.
 
@@ -358,8 +358,45 @@ a host made translucent, a gradient, or wrote in a form the read-back doesn't kn
 goes as null, and the colors then show as they are.
 `getComputedStyle` does not resolve `var()` inside a custom property, so each
 read sets a hidden probe element's `color` to the expression and reads back the
-resolved `color`. For a `color-mix()` that comes back as `color(srgb …)`, which
+resolved `color`. The probe has `forced-color-adjust: none`: without it, forced
+colors would return the text's color for any that isn't a system color. For a `color-mix()` that comes back as `color(srgb …)`, which
 the read-back parses along with hex and `rgb()`.
+
+## Forced colors
+
+In Windows' high contrast mode the browser draws the page in the few colors the
+user picked, the CSS system colors. It drops every shadow and gradient, and
+every background that isn't a system color, so what shows by its fill alone
+looks like the rest. A block at the end of each stylesheet, under
+`@media (forced-colors: active)`, brings that back:
+
+- **The roles are system colors.** Every surface is `Canvas`, `on-surface` and
+  both outlines are `CanvasText`, `primary` is `Highlight` and `on-primary` is
+  `HighlightText`. They are `!important`, over a host's: its own would be
+  dropped. What paints with `primary` then shows with no rule of its own: a
+  filled button, a drop line, a switch that is on. The theme is the system's too,
+  light or dark as its colors are, whatever `setTheme` was given.
+- **What is selected is filled** with `Highlight`, in place of the tint and its
+  border, and everything on it is `HighlightText`, its focus ring too, which
+  goes inside. The open tab is filled as well. A thumbnail, a comment's card and
+  a change's card are ringed in `Highlight` instead, as their own content fills
+  them.
+- **`forced-color-adjust: none`** goes on whatever has text over a fill, as
+  the browser otherwise lays `Canvas` behind the text, and on what is there for
+  its own color: a swatch, a page's white and the marks on it, a person's color.
+  Everything else is left to the browser, which replaces a color that no role
+  gives, but not an SVG's.
+- **What is disabled** is `GrayText`, which a role of ours would hide.
+
+What the engine and the guide bands paint takes the same colors, through the
+[read-back](#theming). A band's letters stay `CanvasText`, so a selected row's or
+column's header is tinted here too, at 40%, which is seen and still read on.
+The ruler's margins and the span it marks are as the rest of it then. `shell.ts`
+reads the colors again when the mode is turned on or off, and as the system turns
+dark or light, but not when one dark palette replaces another: nothing tells it.
+A control that shows its state by a color or a shadow joins one of those lists.
+`forced-colors.test.ts` names a class or an attribute for what is selected, current,
+active or checked that neither sheet's block mentions.
 
 ## Customization
 

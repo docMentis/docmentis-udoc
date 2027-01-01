@@ -2419,27 +2419,6 @@ export const uiStyles = css`
         }
     }
 
-    /* Forced colors (Windows High Contrast) */
-    @media (forced-colors: active) {
-        .udoc-ui-root .udoc-thumbnail-item--selected {
-            outline: 3px solid Highlight;
-        }
-
-        .udoc-ui-root .udoc-thumbnail-drop {
-            background: Highlight;
-        }
-
-        .udoc-ui-root .udoc-btn,
-        .udoc-ui-root .udoc-left-panel__tab {
-            border: 1px solid ButtonText;
-        }
-
-        .udoc-ui-root .udoc-left-panel__tab--selected {
-            background: Highlight;
-            color: HighlightText;
-        }
-    }
-
     /* A resize handle has its ring inside it, as it is thin and lies on an edge. */
     .udoc-ui-root
         :is(
@@ -3259,11 +3238,6 @@ export const uiStyles = css`
         stroke: var(--udoc-canvas-selection);
         stroke-width: 1.5;
         stroke-dasharray: 6 4;
-    }
-    @media (forced-colors: active) {
-        .udoc-ui-root .udoc-tether .udoc-tether__line {
-            stroke: Highlight;
-        }
     }
     /* The hovered annotation's outline, under the selection and over the search
    highlights: one line around all its quads, padded and round-cornered,
@@ -6542,5 +6516,191 @@ export const uiStyles = css`
     .udoc-ui-root .udoc-slide-show-setup__ok:focus-visible {
         outline: 2px solid var(--udoc-color-primary);
         outline-offset: 2px;
+    }
+
+    /* ============================================================
+   Forced colors (Windows High Contrast)
+   (docs/design/ui-color-system.md). The browser draws the UI in
+   the few colors the user picked. It drops shadows, gradients
+   and any background that isn't one of those colors. Last in
+   the sheet, so that its rules win on order.
+   ============================================================ */
+    @media (forced-colors: active) {
+        /* A role is the system's color for its job, over a host's too, which would
+       be dropped. What shows by a role's fill alone then still does. The roles
+       left out, as error, are the browser's to replace. */
+        .udoc-ui-root {
+            --udoc-color-surface-container-lowest: Canvas !important;
+            --udoc-color-surface: Canvas !important;
+            --udoc-color-surface-container-low: Canvas !important;
+            --udoc-color-surface-container: Canvas !important;
+            --udoc-color-surface-container-high: Canvas !important;
+            --udoc-color-surface-container-highest: Canvas !important;
+            --udoc-color-on-surface: CanvasText !important;
+            --udoc-color-on-surface-variant: CanvasText !important;
+            --udoc-color-outline: CanvasText !important;
+            --udoc-color-outline-variant: CanvasText !important;
+            --udoc-color-primary: Highlight !important;
+            --udoc-color-on-primary: HighlightText !important;
+            --udoc-canvas-background: Canvas !important;
+            --udoc-canvas-guide-background: Canvas !important;
+            --udoc-scrollbar-thumb: CanvasText !important;
+            --udoc-scrollbar-thumb-hover: Highlight !important;
+            /* The selected row's and column's headers keep their ink, so they take a
+           tint here too: one strong enough to be seen, and read on. */
+            --udoc-state-selected-opacity: 40% !important;
+        }
+
+        /* Disabled, in the system's color for that, dimmed as it is otherwise. */
+        .udoc-ui-root :is(:disabled, [aria-disabled="true"]) {
+            --udoc-color-on-surface: GrayText;
+            --udoc-color-on-surface-variant: GrayText;
+        }
+
+        /* What is selected is filled, and everything on it takes the ink that goes
+       with that. Not adjusted, as the browser would lay a background of its own
+       behind the text. The ring is inside, in that ink too. Keep [aria-checked]
+       in this list: it makes the whole rule outweigh a colored sheet tab's fill. */
+        .udoc-ui-root
+            :is(
+                .udoc-zoom-dropdown__item--selected,
+                .udoc-thumbnail-section--selected,
+                .udoc-btn--selected,
+                .udoc-split--selected > .udoc-btn,
+                .udoc-paintpanel__none--selected,
+                .udoc-gallery__item--selected,
+                .udoc-menu__item--selected,
+                .udoc-toolbar__menu-item--selected,
+                .udoc-left-panel__tab--selected,
+                .udoc-ribbon__tab--selected,
+                .udoc-sheet-tab--selected,
+                .udoc-search-result--active,
+                .udoc-thumbnail-binding-label--current,
+                .udoc-slide-show-setup__screen[aria-checked="true"]
+            ) {
+            --udoc-color-on-surface: HighlightText;
+            --udoc-color-on-surface-variant: HighlightText;
+            --udoc-color-primary: HighlightText;
+            forced-color-adjust: none;
+            background-color: Highlight;
+            box-shadow: none;
+            color: HighlightText;
+            outline-offset: -4px;
+        }
+
+        /* A section's name is typed on Canvas again. */
+        .udoc-ui-root .udoc-thumbnail-section__input {
+            --udoc-color-on-surface: CanvasText;
+        }
+
+        /* Filled with primary, and lettered in on-primary. */
+        .udoc-ui-root
+            :is(
+                .udoc-thumbnail-ghost__count,
+                .udoc-colorpicker__ok,
+                .udoc-ui__media-document-site,
+                .udoc-comment__primary,
+                .udoc-search-panel__toggle--active,
+                .udoc-print-modal__print,
+                .udoc-password-modal__unlock,
+                .udoc-delimiter-modal__mark,
+                .udoc-delimiter-modal__open,
+                .udoc-slide-show-setup__ok
+            ) {
+            forced-color-adjust: none;
+        }
+
+        /* A page or a card is ringed, as its own content fills it. A card with the focus
+       has that ring instead. */
+        .udoc-ui-root .udoc-thumbnail-item--selected {
+            outline: 3px solid Highlight;
+        }
+        .udoc-ui-root
+            :is(.udoc-comments-panel__card--selected, .udoc-revisions-panel__card--selected):not(:focus-visible) {
+            outline: 3px solid Highlight;
+            outline-offset: -2px;
+        }
+
+        /* A switch: outlined while off, filled once on. */
+        .udoc-ui-root :is(.udoc-switch, .udoc-toolbar__menu-switch) {
+            forced-color-adjust: none;
+            background: Canvas;
+            box-shadow: inset 0 0 0 1px CanvasText;
+        }
+
+        /* A progress bar: outlined, its done part filled, over a color of the document's. */
+        .udoc-ui-root :is(.udoc-loading__track, .udoc-details-panel__bar) {
+            background: Canvas;
+            outline: 1px solid CanvasText;
+        }
+        .udoc-ui-root .udoc-details-panel__bar > span {
+            background: Highlight !important;
+        }
+
+        /* What is there for its own color keeps it: a page's white and the marks on it,
+       a swatch, a person's color. */
+        .udoc-ui-root
+            :is(
+                .udoc-thumbnail-item__canvas,
+                .udoc-thumbnail-ghost__card,
+                .udoc-ui__marquee,
+                .udoc-ui__selection-handle,
+                .udoc-ui__selection-caret--peer,
+                .udoc-ui__peer-label,
+                .udoc-ui__peer-pointer,
+                .udoc-collaboration__face,
+                .udoc-comment-marker,
+                .udoc-paint__bar,
+                .udoc-paintpanel__cell,
+                .udoc-colorpicker__square,
+                .udoc-colorpicker__hue,
+                .udoc-colorpicker__preview,
+                .udoc-opacity-input__strip
+            ) {
+            forced-color-adjust: none;
+        }
+        .udoc-ui-root :is(.udoc-paintpanel__cell, .udoc-colorpicker__preview) {
+            border-color: CanvasText;
+        }
+        .udoc-ui-root .udoc-paint__bar {
+            box-shadow: inset 0 0 0 1px CanvasText;
+        }
+
+        .udoc-ui-root .udoc-search-result__match {
+            background: Mark;
+            color: MarkText;
+        }
+
+        /* A transparent border shows in these colors: one that only holds its room. */
+        .udoc-ui-root .udoc-search-result,
+        .udoc-ui-root .udoc-comment__text:not([contenteditable="true"]) {
+            border-color: Canvas;
+        }
+
+        .udoc-ui-root .udoc-search-result--active {
+            border-color: Highlight;
+        }
+
+        .udoc-ui-root :is(.udoc-thumbnail-drop, .udoc-ui__resize-guide) {
+            background: Highlight;
+        }
+
+        .udoc-ui-root .udoc-ui__webpage-document-open {
+            color: LinkText;
+        }
+
+        /* The line inside the document's ring is a shadow. */
+        .udoc-ui-root :is(.udoc-ui__canvas-host--focus-ring, .udoc-viewport-slot)::after {
+            forced-color-adjust: none;
+        }
+
+        .udoc-ui-root .udoc-tether .udoc-tether__line {
+            stroke: Highlight;
+        }
+
+        .udoc-ui-root .udoc-btn,
+        .udoc-ui-root .udoc-left-panel__tab {
+            border: 1px solid ButtonText;
+        }
     }
 `;

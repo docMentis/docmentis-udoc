@@ -91,6 +91,10 @@ If your app runs one theme, set one value and pin the theme with the `theme`
 option. Set the variables on `.udoc-ui-root` itself, not on an element inside
 it: the hover and selected colors are worked out there.
 
+In Windows' high contrast mode the UI takes the colors the person picked there,
+in place of these. The [marks on the page](#marks-on-the-page) keep their own, but
+for the scrollbars' thumbs.
+
 Style the UI through these variables. A rule that reaches into it by its class
 names depends on how it's built inside, which can change from one release to
 the next.
