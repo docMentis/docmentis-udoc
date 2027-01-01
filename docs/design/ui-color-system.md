@@ -233,7 +233,9 @@ A new mark, such as a link highlight, joins this group as `--udoc-canvas-<mark>`
   of its own, and the ink stays `on-surface`: a 14% tint keeps its contrast, so
   no fill needs a paired ink.
 - **Focus** is a `primary` ring outside the fill, so it combines with every other
-  state.
+  state. A field that is typed in, a select, a resize handle and a list that fills its
+  panel have it inside their edges, where one around them would be crowded or cut
+  off.
 - **Disabled** dims the control itself, ink, outline and fill at once. The
   `:not(:disabled)` guard (with `[aria-disabled="true"]`) keeps hover and pressed
   off it.
@@ -281,9 +283,12 @@ A **field** is a control that holds a value: the mode switch, the font and size
 pickers, the page and zoom inputs, the page-setup controls, the formula bar's
 Name Box and contents. It is an `outline` border with no fill, so it looks the
 same on every plane and takes the control states unchanged. Its own states are
-the border darkening to `on-surface-variant` under the pointer, turning
-`primary` on focus, and turning `error` while its value is invalid. The border
-is the UI's one signal for a field and never groups buttons.
+the border darkening to `on-surface-variant` under the pointer, and turning
+`error` while its value is invalid. On focus, one that is typed in, or a select,
+has its `primary` ring over the border, in `error` while the value is invalid. The
+fields of the editor's dialogs show that on the ring alone. Where
+buttons share the border, the ring is on the box that has it. The border is the
+UI's one signal for a field and never groups buttons.
 
 ## Theming
 

@@ -68,6 +68,7 @@ import { SCROLLBAR_THICKNESS_PX, visibleSpan } from "./Scrollbar.js";
 import { scrollKeyAction } from "../scroll-keys.js";
 import { WheelPaging } from "../wheel-paging.js";
 import { madeByKey } from "../menu-key.js";
+import { createDocumentFocusRing } from "../document-focus-ring.js";
 import { MAC } from "./controls.js";
 import { applyPoint, applyVector, invert, translate } from "./affine.js";
 import { lockAxis, snapDelta } from "./snap.js";
@@ -1006,9 +1007,16 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         if (edited) void edited.then(() => followCaret(localGeometry));
     };
     const textInput = createHiddenTextInput(i18n, {
-        insertText: (text) => followEdit(() => hooks.insertText?.(text)),
-        deleteText: (forward) => followEdit(() => hooks.deleteText?.(forward)),
+        insertText: (text) => {
+            noteCaretUse();
+            followEdit(() => hooks.insertText?.(text));
+        },
+        deleteText: (forward) => {
+            noteCaretUse();
+            followEdit(() => hooks.deleteText?.(forward));
+        },
         moveCaret: (movement, extend) => {
+            noteCaretUse();
             unansweredMoves++;
             client.moveTextCaret(movement, extend);
         },
@@ -1016,12 +1024,22 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             const docType = store?.getState().docType;
             const take =
                 docType === "spreadsheet" ? hooks.cellKey : docType === "project" ? hooks.rowKey : hooks.textKey;
-            return take?.(ev) ?? false;
+            const taken = take?.(ev) ?? false;
+            if (taken) noteCaretUse();
+            return taken;
         },
         beginTyping: (text) => hooks.beginCellEntry?.(text),
         keyboard: (held) => hooks.keyboard?.(held),
     });
     el.appendChild(textInput.el);
+    const focusRing = createDocumentFocusRing(el, textInput.el);
+    /** Let the caret show the focus, if one is live: a key typed at it or moved it. A workbook
+     *  keeps the ring, as a caret lasts for one cell's entry there, and the ring would come
+     *  and go with each. */
+    const noteCaretUse = (): void => {
+        const st = store?.getState();
+        if (st && st.docType !== "spreadsheet" && caretLive(st)) focusRing.setCaretShowsFocus(true);
+    };
     // The focus coming to the host goes on to the field, where that is to have it.
     el.addEventListener("focus", () => syncTextInput());
     // After a press Safari's Shift+Tab starts from what was pressed, inside the host, and
@@ -1036,8 +1054,8 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
      *  clipboard events land here) and, in view mode, while annotations are
      *  selected — they edit there too — or the selection is copyable, which
      *  only copies; text-editing only while an editable caret is live there, in
-     *  a doc type whose text edits in place. Returns whether the document has use
-     *  for the keyboard. */
+     *  a doc type whose text edits in place. With no caret live, the ring shows the
+     *  focus again. Returns whether the document has use for the keyboard. */
     function syncTextInput(): boolean {
         const st = store?.getState();
         if (st?.status !== "ready") {
@@ -1055,6 +1073,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         el.tabIndex = wanted ? -1 : 0;
         textInput.setFocused(wanted);
         textInput.setEditingText(caretLive(st));
+        if (!caretLive(st)) focusRing.setCaretShowsFocus(false);
         textInput.setTypingBegins(st.mode !== VIEW_MODE && cell !== null && cell.entry === null);
         return wanted;
     }
@@ -4720,6 +4739,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         resizeCover.destroy();
         guideBands.destroy();
         textInput.destroy();
+        focusRing.destroy();
         for (const off of cleanups) off();
         cleanups.length = 0;
         overlay.clear();

@@ -1694,10 +1694,6 @@ export const uiStyles = css`
         font-variant-numeric: tabular-nums;
         box-sizing: border-box;
     }
-    .udoc-ui-root .udoc-colorpicker__hex:focus {
-        outline: none;
-        border-color: var(--udoc-color-primary);
-    }
     .udoc-ui-root .udoc-colorpicker__hex[aria-invalid="true"] {
         border-color: var(--udoc-color-error);
     }
@@ -1790,8 +1786,7 @@ export const uiStyles = css`
         border-radius: 6px;
         font-weight: 400;
     }
-    .udoc-ui-root .udoc-select > .udoc-btn:is(:focus-visible, [aria-expanded="true"]) {
-        outline: none;
+    .udoc-ui-root .udoc-select > .udoc-btn[aria-expanded="true"] {
         border-color: var(--udoc-color-primary);
     }
     .udoc-ui-root .udoc-select .udoc-btn__label {
@@ -1958,11 +1953,6 @@ export const uiStyles = css`
         padding: 0 2px;
         background: transparent;
         color: var(--udoc-color-on-surface);
-    }
-
-    .udoc-ui-root .udoc-toolbar__page-input:focus {
-        outline: none;
-        border-color: var(--udoc-color-primary);
     }
 
     .udoc-ui-root .udoc-toolbar__page-total {
@@ -2309,6 +2299,70 @@ export const uiStyles = css`
         outline: none;
     }
 
+    /* A field that is typed in has its ring over its border, and so has a select, as the rows
+   of fields are too tight for one around it. */
+    .udoc-ui-root
+        :is(
+            .udoc-toolbar__page-input,
+            .udoc-colorpicker__hex,
+            .udoc-formula-bar__input,
+            .udoc-comment__text,
+            .udoc-data-panel__input,
+            .udoc-print-modal__input,
+            .udoc-password-modal__input,
+            .udoc-delimiter-modal__other
+        ):focus,
+    .udoc-ui-root .udoc-select > .udoc-btn:focus-visible {
+        outline: 2px solid var(--udoc-color-primary);
+        outline-offset: -2px;
+    }
+    /* Where a field shares its border with buttons, the box with that border has the ring.
+   This is a rule of its own because a browser without :has() drops the whole rule. */
+    .udoc-ui-root
+        :is(
+            .udoc-zoom-dropdown__toggle,
+            .udoc-opacity-input__percent,
+            .udoc-toolbar__menu-field,
+            .udoc-search-panel__input-wrapper
+        ):has(input:focus) {
+        outline: 2px solid var(--udoc-color-primary);
+        outline-offset: -2px;
+    }
+    .udoc-ui-root [aria-invalid="true"]:focus {
+        outline-color: var(--udoc-color-error);
+    }
+    .udoc-ui-root
+        :is(.udoc-opacity-input__percent, .udoc-toolbar__menu-field, .udoc-search-panel__input-wrapper):has(
+            input[aria-invalid="true"]:focus
+        ) {
+        outline-color: var(--udoc-color-error);
+    }
+
+    /* A list that fills its panel has its ring inside its edges: the panel would cut off one
+   around it. */
+    .udoc-ui-root :is(.udoc-thumbnail-panel, .udoc-search-panel__results):focus-visible {
+        outline: 2px solid var(--udoc-color-primary);
+        outline-offset: -2px;
+    }
+
+    /* The document's ring is drawn over what the view shows and under what is open on it. The
+   line inside the ring keeps it visible on a page of the ring's own color. The canvas has it
+   when document-focus-ring.ts says so. Where an extension document stands in for the canvas,
+   the slot itself has the focus. */
+    .udoc-ui-root :is(.udoc-ui__canvas-host--focus-ring:focus-within, .udoc-viewport-slot:focus-visible)::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        outline: 2px solid var(--udoc-color-primary);
+        outline-offset: -2px;
+        box-shadow: inset 0 0 0 3px var(--udoc-color-on-primary);
+    }
+    .udoc-ui-root .udoc-viewport-slot:focus-visible {
+        outline: none;
+    }
+
     /* Reduced motion */
     @media (prefers-reduced-motion: reduce) {
         .udoc-ui-root,
@@ -2360,9 +2414,15 @@ export const uiStyles = css`
         }
     }
 
-    /* Resize handle focus styles */
-    .udoc-ui-root .udoc-left-panel__resize-handle:focus-visible,
-    .udoc-ui-root .udoc-right-panel__resize-handle:focus-visible {
+    /* A resize handle has its ring inside it, as it is thin and lies on an edge. */
+    .udoc-ui-root
+        :is(
+            .udoc-left-panel__resize-handle,
+            .udoc-right-panel__resize-handle,
+            .udoc-ui__notes-splitter,
+            .udoc-ui__gantt-splitter,
+            .udoc-formula-bar__grip
+        ):focus-visible {
         background: var(--udoc-state-selected);
         outline: 2px solid var(--udoc-color-primary);
         outline-offset: -2px;
@@ -2988,10 +3048,8 @@ export const uiStyles = css`
         height: 7px;
         cursor: row-resize;
         z-index: 3;
-        outline: none;
     }
     .udoc-ui-root .udoc-ui__notes-splitter:hover,
-    .udoc-ui-root .udoc-ui__notes-splitter:focus-visible,
     .udoc-ui-root .udoc-ui__notes--resizing .udoc-ui__notes-splitter {
         background: var(--udoc-state-selected);
     }
@@ -3052,7 +3110,6 @@ export const uiStyles = css`
         border-left: 1px solid var(--udoc-color-outline-variant);
         border-right: 1px solid var(--udoc-color-outline-variant);
         cursor: col-resize;
-        outline: none;
         touch-action: none;
     }
     .udoc-ui-root .udoc-ui__gantt-splitter::after {
@@ -3068,7 +3125,6 @@ export const uiStyles = css`
         opacity: 0.5;
     }
     .udoc-ui-root .udoc-ui__gantt-splitter:hover,
-    .udoc-ui-root .udoc-ui__gantt-splitter:focus-visible,
     .udoc-ui-root .udoc-ui__gantt-splitter--active {
         background: var(--udoc-state-selected);
     }
@@ -3550,6 +3606,10 @@ export const uiStyles = css`
         resize: none;
         outline: none;
     }
+    /* It is white in the dark theme too, where the primary color is a light one. */
+    .udoc-ui-root.udoc-ui-dark .udoc-ui__form-field > :is(input, textarea, select) {
+        border-color: #000;
+    }
 
     /* The comment popup (udoc:comment-popup): the selected markup annotation's
    thread, beside it. Constant screen size at every zoom; takes the pointer back
@@ -3669,9 +3729,6 @@ export const uiStyles = css`
         cursor: text;
         background: var(--udoc-color-surface-container-high);
         border-color: var(--udoc-color-outline-variant);
-    }
-    .udoc-ui-root .udoc-comment__text:focus {
-        border-color: var(--udoc-color-primary);
     }
     /* An entry's last line: its lock at the start, where it is locked, and Reply,
    Edit and Delete at the end — Cancel and Save while it is edited, and under
@@ -4500,10 +4557,6 @@ export const uiStyles = css`
     .udoc-ui-root .udoc-data-panel__input:hover:not(:disabled) {
         border-color: var(--udoc-color-outline);
     }
-    .udoc-ui-root .udoc-data-panel__input:focus {
-        border-color: var(--udoc-color-primary);
-        box-shadow: inset 0 0 0 1px var(--udoc-color-primary);
-    }
     .udoc-ui-root .udoc-data-panel__input:disabled {
         color: var(--udoc-color-on-surface-variant);
         background: transparent;
@@ -5077,10 +5130,8 @@ export const uiStyles = css`
         height: 7px;
         cursor: row-resize;
         z-index: 1;
-        outline: none;
     }
     .udoc-ui-root .udoc-formula-bar__grip:hover,
-    .udoc-ui-root .udoc-formula-bar__grip:focus-visible,
     .udoc-ui-root .udoc-formula-bar--resizing .udoc-formula-bar__grip {
         background: var(--udoc-state-selected);
     }
@@ -5123,10 +5174,6 @@ export const uiStyles = css`
     }
     .udoc-ui-root .udoc-formula-bar__input:hover {
         border-color: var(--udoc-color-on-surface-variant);
-    }
-    .udoc-ui-root .udoc-formula-bar__input:focus {
-        outline: none;
-        border-color: var(--udoc-color-primary);
     }
     .udoc-ui-root .udoc-formula-bar__input[aria-invalid="true"] {
         border-color: var(--udoc-color-error);
@@ -5734,11 +5781,6 @@ export const uiStyles = css`
         min-width: 0;
     }
 
-    .udoc-ui-root .udoc-print-modal__input:focus {
-        outline: none;
-        border-color: var(--udoc-color-primary);
-    }
-
     /* Always holds a line, so an error appearing doesn't move the buttons. */
     .udoc-ui-root .udoc-print-modal__error {
         min-height: 16px;
@@ -6064,10 +6106,6 @@ export const uiStyles = css`
         font-size: 13px;
         box-sizing: border-box;
     }
-    .udoc-ui-root .udoc-password-modal__input:focus {
-        outline: none;
-        border-color: var(--udoc-color-primary);
-    }
     .udoc-ui-root .udoc-password-modal__toggle {
         position: absolute;
         top: 2px;
@@ -6237,10 +6275,6 @@ export const uiStyles = css`
         font-size: 13px;
         text-align: center;
         box-sizing: border-box;
-    }
-    .udoc-ui-root .udoc-delimiter-modal__other:focus {
-        outline: none;
-        border-color: var(--udoc-color-primary);
     }
     /* Always holds a line, so an error appearing doesn't move the button. */
     .udoc-ui-root .udoc-delimiter-modal__error {

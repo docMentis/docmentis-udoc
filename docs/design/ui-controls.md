@@ -104,6 +104,25 @@ The document has one stop for Tab: the hidden field that takes the typing
   description tells a screen reader.
 - **The focus given to the host goes on to the field**, so code can focus either.
 
+## Showing the focus
+
+Whatever has the focus shows it with a ring, at 3:1 against what is beside it. The rules
+under "Keyboard focus indicators" in `styles.ts` give one to every control, and
+[ui-color-system.md](ui-color-system.md) says where it goes. A style that sets
+`outline: none` gives the control something else that shows the focus.
+
+- **The document has a ring inside its edges** where the focus came by a key: Tab, F6, Enter
+  on a button that gives it to the document (`document-focus-ring.ts`). After a press there is
+  none. Once a key types at the caret or moves it, the caret shows the focus in the ring's
+  place, until no text is edited any more. Text selected from there with Shift keeps the
+  ring away too, or it would come and go with each selection. A workbook keeps the ring, or it would come and go with
+  each cell typed in. What marks the selection doesn't show the focus, as it looks the same
+  while a control has it.
+- **What shows only under the pointer shows with the focus too**, as the buttons beside a
+  page do.
+- **`:has()` stands in a rule of its own.** The oldest browsers we support don't know it, and
+  drop the whole rule it is in.
+
 ## Dialogs
 
 Every dialog shows on a layer over the UI, made by `createModalLayer` (`modal-layer.ts`)

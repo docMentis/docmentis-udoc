@@ -20,7 +20,8 @@ export const editorStyles = css`
    CSS size — the edit shell pairs it with screen-fixed (px) page spacing so
    the side margin fits it at every zoom. */
     .udoc-ui-root .udoc-ui__page-actions {
-        /* Hidden until its page is hovered (or its popup is open) — the canvas owns
+        /* Hidden until its page is hovered (or its popup is open, or a key brings the
+       focus to one of its buttons) — the canvas owns
        the hover detection (page-band hit test) and toggles the --peek class.
        Non-interactive while hidden so it never eats clicks aimed at the page. */
         pointer-events: none;
@@ -42,6 +43,11 @@ export const editorStyles = css`
         user-select: none;
     }
     .udoc-ui-root .udoc-ui__page-actions--peek {
+        pointer-events: auto;
+        opacity: 1;
+    }
+    /* Apart from the rule above, which a browser without :has() would drop with it. */
+    .udoc-ui-root .udoc-ui__page-actions:has(:focus-visible) {
         pointer-events: auto;
         opacity: 1;
     }
@@ -249,10 +255,13 @@ export const editorStyles = css`
         color: var(--udoc-color-error);
     }
 
-    .udoc-ui-root .udoc-page-modal__json:focus,
-    .udoc-ui-root .udoc-page-modal__input:focus {
-        outline: none;
-        border-color: var(--udoc-color-primary);
+    /* As udoc-ui's fields have their ring. */
+    .udoc-ui-root :is(.udoc-page-modal__json, .udoc-page-modal__input):focus {
+        outline: 2px solid var(--udoc-color-primary);
+        outline-offset: -2px;
+    }
+    .udoc-ui-root .udoc-page-modal__input[aria-invalid="true"]:focus {
+        outline-color: var(--udoc-color-error);
     }
 
     /* The Equation dialog's picture, over its source: an alpha mask in the text
@@ -391,7 +400,10 @@ export const editorStyles = css`
         margin-top: 0;
     }
 
-    .udoc-ui-root .udoc-page-modal__input:disabled,
+    .udoc-ui-root .udoc-page-modal__input:disabled {
+        opacity: 0.38;
+        cursor: default;
+    }
     .udoc-ui-root .udoc-page-modal__check:has(input:disabled) {
         opacity: 0.38;
         cursor: default;
@@ -922,6 +934,11 @@ export const editorStyles = css`
     .udoc-ui-root .udoc-combobox:hover,
     .udoc-ui-root .udoc-combobox:focus-within {
         border-color: var(--udoc-color-on-surface-variant);
+    }
+    /* As udoc-ui's fields that share their border with a button. */
+    .udoc-ui-root .udoc-combobox:has(input:focus) {
+        outline: 2px solid var(--udoc-color-primary);
+        outline-offset: -2px;
     }
     .udoc-ui-root .udoc-combobox__input {
         flex: 1 1 auto;
@@ -1729,9 +1746,12 @@ export const editorStyles = css`
         min-height: 96px;
         overflow-y: auto;
         padding: 4px 0;
-        outline: none;
         user-select: none;
         touch-action: pan-y;
+    }
+    .udoc-ui-root .udoc-animation-panel__list:focus-visible {
+        outline: 2px solid var(--udoc-color-primary);
+        outline-offset: -2px;
     }
     .udoc-ui-root .udoc-animation-panel__row {
         position: relative;
