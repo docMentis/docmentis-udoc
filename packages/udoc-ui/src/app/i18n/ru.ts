@@ -680,6 +680,7 @@ export const ru: Messages = {
 
     // The text input that takes typing
     "textInput.label": "Текст документа",
+    "textInput.leave": "Нажмите F6, чтобы выйти из документа",
 
     // Context menu
     "contextMenu.label": "Действия с документом",

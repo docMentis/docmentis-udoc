@@ -1327,6 +1327,8 @@ export interface Messages {
     // The text input that takes typing
     /** Document text */
     "textInput.label": string;
+    /** Press F6 to leave the document */
+    "textInput.leave": string;
 
     // Context menu
     /** Document actions */

@@ -674,6 +674,7 @@ export const fr: Messages = {
 
     // The text input that takes typing
     "textInput.label": "Texte du document",
+    "textInput.leave": "Appuyez sur F6 pour quitter le document",
 
     // Context menu
     "contextMenu.label": "Actions du document",

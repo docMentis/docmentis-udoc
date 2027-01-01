@@ -668,6 +668,7 @@ export const ko: Messages = {
 
     // The text input that takes typing
     "textInput.label": "문서 텍스트",
+    "textInput.leave": "문서에서 나가려면 F6 키를 누르세요",
 
     // Context menu
     "contextMenu.label": "문서 작업",

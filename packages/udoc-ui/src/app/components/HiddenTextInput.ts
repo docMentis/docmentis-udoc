@@ -66,6 +66,8 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
     // assistive tech) nor inert (that would block the focus it needs). It's
     // kept invisible via CSS; for AT we expose it with a plain label instead.
     el.setAttribute("aria-label", i18n.t("textInput.label"));
+    // In text and in a grid Tab is the document's own, so this is the way out.
+    el.setAttribute("aria-description", i18n.t("textInput.leave"));
     el.autocapitalize = "off";
     el.autocomplete = "off";
     el.spellcheck = false;
@@ -147,16 +149,26 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
         else if (typingBegins) hooks.beginTyping?.(value);
     }
 
+    // Whether a pointer's press is moving the focus: that comes right after the press.
+    let pressing = false;
+    const onPress = (): void => {
+        pressing = true;
+        setTimeout(() => (pressing = false));
+    };
+    window.addEventListener("pointerdown", onPress, true);
+    window.addEventListener("mousedown", onPress, true);
+
     el.addEventListener("focus", () => hooks.keyboard?.(true));
     el.addEventListener("blur", (ev) => {
         // A press on chrome in the canvas (or on its focusable host, where the
         // canvas didn't keep the press from taking focus) blurs this field —
         // reclaim the keyboard while the canvas still wants it. Focus moving to
         // a real control (a toolbar field, a panel input, a ribbon button) is
-        // respected.
+        // respected, and so is any move no press made: Tab's, or a screen
+        // reader's, which would never get out of the document.
         const target = ev.relatedTarget;
         const withinCanvas = target == null || (target instanceof Node && el.parentElement?.contains(target) === true);
-        if (focused && withinCanvas) {
+        if (focused && pressing && withinCanvas) {
             // Lost only if the reclaim didn't take it back, so a press it hands
             // back doesn't blink the caret off. A window that lost focus keeps
             // this field its active element, and gives it back with a `focus`.
@@ -212,8 +224,7 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
     function onWindowFocus(): void {
         requestAnimationFrame(() => {
             const active = document.activeElement;
-            const unclaimed =
-                active === null || active === document.body || el.parentElement?.contains(active) === true;
+            const unclaimed = active === null || active === document.body || active === el.parentElement;
             if (focused && unclaimed) reclaim();
         });
     }
@@ -223,9 +234,15 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
      * Take or release the keyboard for the whole of edit mode. While focused,
      * every call re-asserts focus — each selection update passes through here,
      * so a canvas press that stole the keyboard (the host is focusable) hands it
-     * back at once. Releasing blurs and clears any provisional text.
+     * back at once. Releasing blurs, which leaves the keyboard with the host,
+     * and clears any provisional text.
+     *
+     * The field is the document's stop for Tab while focused, and its host the
+     * rest of the time (see `syncTextInput`): with both, Shift+Tab would go from
+     * one to the other before it left.
      */
     function setFocused(next: boolean): void {
+        el.tabIndex = next ? 0 : -1;
         if (next) {
             focused = true;
             reclaim();
@@ -235,6 +252,7 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
             composing = false;
             el.value = "";
             syncEditable();
+            if (document.activeElement === el) el.parentElement?.focus({ preventScroll: true });
             el.blur();
         }
     }
@@ -278,6 +296,8 @@ export function createHiddenTextInput(i18n: I18n, hooks: HiddenTextInputHooks) {
     function destroy(): void {
         focused = false;
         window.removeEventListener("focus", onWindowFocus);
+        window.removeEventListener("pointerdown", onPress, true);
+        window.removeEventListener("mousedown", onPress, true);
     }
 
     return { el, setFocused, setEditingText, setTypingBegins, focus: reclaim, holdsKeyboard, setPosition, destroy };

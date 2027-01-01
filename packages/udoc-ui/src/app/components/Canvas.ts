@@ -1022,6 +1022,15 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         keyboard: (held) => hooks.keyboard?.(held),
     });
     el.appendChild(textInput.el);
+    // The focus coming to the host goes on to the field, where that is to have it.
+    el.addEventListener("focus", () => syncTextInput());
+    // After a press Safari's Shift+Tab starts from what was pressed, inside the host, and
+    // would come back to the host each time: it is no stop while the key moves the focus.
+    el.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Tab" || !ev.shiftKey || ev.target !== el) return;
+        el.tabIndex = -1;
+        setTimeout(syncTextInput);
+    });
 
     /** Sync the sink's two modes to the store: focused for all of edit mode (so
      *  clipboard events land here) and, in view mode, while annotations are
@@ -1031,6 +1040,7 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
     function syncTextInput(): void {
         const st = store?.getState();
         if (st?.status !== "ready") {
+            el.tabIndex = 0;
             textInput.setFocused(false);
             textInput.setEditingText(false);
             return;
@@ -1039,7 +1049,10 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
         // A workbook types into a cell where an entry is open, and a character
         // typed on a selected cell opens one.
         const cell = st.docType === "spreadsheet" ? st.activeCell : null;
-        textInput.setFocused(editable || (copyable && copyAllowed(st)) || cell !== null || rowsSelected);
+        const wanted = editable || (copyable && copyAllowed(st)) || cell !== null || rowsSelected;
+        // One of the two is Tab's stop, the one that is to have the keyboard.
+        el.tabIndex = wanted ? -1 : 0;
+        textInput.setFocused(wanted);
         textInput.setEditingText(caretLive(st));
         textInput.setTypingBegins(st.mode !== VIEW_MODE && cell !== null && cell.entry === null);
     }

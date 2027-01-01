@@ -85,6 +85,19 @@ the document where that is what the key is for.
   page or zoom that can't be gone to stays in its field, selected. Enter in a field of a
   panel stays there.
 
+## Tab in and out of the document
+
+The document has one stop for Tab: the hidden field that takes the typing
+(`HiddenTextInput.ts`) where the document has use for the keys, else the canvas's host.
+
+- **Tab goes on to the next control, and Shift+Tab back**, with a shape selected, text
+  selected in the viewer, or nothing. The field takes the focus back only from a press on
+  something in the canvas, such as a page's button, and never from a key or a screen reader.
+- **In text and in a grid Tab is the document's**: it types a tab or goes to the next cell,
+  as in Word and Excel (`tab-keys.ts`, `cell-keys.ts`). F6 leaves them, which the field's
+  description tells a screen reader.
+- **The focus given to the host goes on to the field**, so code can focus either.
+
 ## Dialogs
 
 Every dialog shows on a layer over the UI, made by `createModalLayer` (`modal-layer.ts`)

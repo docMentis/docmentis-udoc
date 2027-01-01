@@ -686,6 +686,7 @@ export const ar: Messages = {
 
     // The text input that takes typing
     "textInput.label": "نص المستند",
+    "textInput.leave": "اضغط F6 لمغادرة المستند",
 
     // Context menu
     "contextMenu.label": "إجراءات المستند",

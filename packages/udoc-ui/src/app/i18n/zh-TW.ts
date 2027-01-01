@@ -666,6 +666,7 @@ export const zhTW: Messages = {
 
     // The text input that takes typing
     "textInput.label": "文件文字",
+    "textInput.leave": "按 F6 離開文件",
 
     // Context menu
     "contextMenu.label": "文件動作",

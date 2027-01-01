@@ -674,6 +674,7 @@ export const ptBR: Messages = {
 
     // The text input that takes typing
     "textInput.label": "Texto do documento",
+    "textInput.leave": "Pressione F6 para sair do documento",
 
     // Context menu
     "contextMenu.label": "Ações do documento",

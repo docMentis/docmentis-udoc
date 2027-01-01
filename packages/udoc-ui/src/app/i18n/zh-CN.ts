@@ -666,6 +666,7 @@ export const zhCN: Messages = {
 
     // The text input that takes typing
     "textInput.label": "文档文本",
+    "textInput.leave": "按 F6 离开文档",
 
     // Context menu
     "contextMenu.label": "文档操作",

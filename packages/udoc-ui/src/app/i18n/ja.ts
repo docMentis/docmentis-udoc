@@ -668,6 +668,7 @@ export const ja: Messages = {
 
     // The text input that takes typing
     "textInput.label": "文書のテキスト",
+    "textInput.leave": "F6 キーで文書から移動します",
 
     // Context menu
     "contextMenu.label": "文書の操作",
