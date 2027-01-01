@@ -98,11 +98,12 @@ export function setDisabled(button: HTMLButtonElement, disabled: boolean): void 
     const mark = disabled && document.activeElement === button;
     if (mark && !marked) {
         button.setAttribute("aria-disabled", "true");
-        button.addEventListener("click", swallow, true);
+        // Not `true` for the options: Node 22 and 24, which the tests run on, then never remove it.
+        button.addEventListener("click", swallow, { capture: true });
         button.addEventListener("focusout", settleDisabled);
     } else if (!mark && marked) {
         button.removeAttribute("aria-disabled");
-        button.removeEventListener("click", swallow, true);
+        button.removeEventListener("click", swallow, { capture: true });
         button.removeEventListener("focusout", settleDisabled);
     }
     button.disabled = disabled && !mark;
