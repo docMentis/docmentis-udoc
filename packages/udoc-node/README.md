@@ -170,6 +170,8 @@ if (brokenSignatures.length === 0 || (await confirmed(brokenSignatures))) {
 }
 ```
 
+An incremental save keeps the signatures, but one of them may not permit what was changed, such as a page after a certification that permits only filling in the form. A PDF reader then says so. `saveImpact` lists those as `violatedSignatures`; such a save isn't refused.
+
 Native saving is not an arbitrary cross-format converter: it saves only to formats of the document's own type. A Word document saves as DOCX, DOTX, plain text, Markdown or HTML, for example, but becomes a PDF only by export.
 
 `saveToPackage()` saves the document as an internal `.udoc` package, which `udoc.open` reopens. A reopened package holds no original file, so it saves by `rewrite`. The `.udoc` format is in beta, so keep documents in their own format.

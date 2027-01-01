@@ -42,8 +42,9 @@ has every change up to then in detail.
 - `session.portable.resolveDestination(destination)` gives the page a PDF link or
   bookmark leads to, and how it shows it, without going there.
 - `saveImpact({ format, strategy })` says what a save would cost a PDF: the
-  signatures it would be left without, the rights its author gave readers of it,
-  and an XFA form an edit has outdated. Ask your user about it before you save.
+  signatures it would be left without, those it keeps that don't permit what was
+  changed (`violatedSignatures`), the rights its author gave readers of it, and an
+  XFA form an edit has outdated. Ask your user about it before you save.
 - A PDF form's signature fields say who signed, when and why, what the signature
   permits, which fields it locks, and the rules for signing the field.
   They don't say whether a signature is valid.

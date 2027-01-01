@@ -25,6 +25,7 @@ function signed(refusal: Error | null, agrees = true) {
         },
         saveImpact: async ({ strategy }) => ({
             brokenSignatures: strategy === "rewrite" ? SIGNATURES : [],
+            violatedSignatures: [],
             usageRightsLost: false,
             xfaDropped: false,
         }),

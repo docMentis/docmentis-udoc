@@ -449,10 +449,12 @@ export class UDocSession {
      * What {@link saveToBytes} with the same format and strategy would cost the
      * document beyond what its author changed, for your app to ask about first:
      * the signatures a PDF would be left without, which `breakSignatures` lets
-     * it, the rights its author gave readers of it, and an XFA form an edit has
-     * outdated. A document of another kind has none of it to lose.
+     * it, those it keeps that don't permit what was changed, the rights its
+     * author gave readers of it, and an XFA form an edit has outdated. A
+     * document of another kind has none of it to lose.
      * A document opened with `UDocNode.openRemote` holds no original here, so ask
      * with the strategy `"incremental"` for the copy its server makes of a PDF.
+     * Only the server can say which signatures don't permit the changes.
      */
     async saveImpact({ format, strategy }: SaveImpactOptions = {}): Promise<SaveImpact> {
         const saved = this.#formatToSave("saveImpact", format);
