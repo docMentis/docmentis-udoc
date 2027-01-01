@@ -174,6 +174,11 @@ code of its own but Enter in a field, for OK.
   wide the panel is as it's dragged, stepped or opened.
 - **A row of tabs is one stop for Tab**, on the tab shown. The arrows go from one to the
   next, and Enter shows it.
+- **The outline is a tree**, with one stop for Tab, at the item that last had the focus.
+  The tree item's role is on the part of it that has the focus, which says its level, its
+  place and whether it is open. Up and Down go through what is shown, Right opens an item
+  and goes in, Left closes it and goes out, and Enter follows it. An edit that changes the
+  headings leaves the focus with the same one (`outline-place.ts`).
 - **F6 goes through the regions**, and Shift+F6 back: the toolbar, the ribbon, the left
   panel, the document, the floating page and zoom controls, the right panel and the status
   bar. It passes over one with nothing to focus (`stepRegion` in `shell.ts`).

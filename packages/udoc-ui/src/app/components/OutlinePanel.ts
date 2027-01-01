@@ -6,6 +6,7 @@ import type { Action } from "../actions.js";
 import { outlineItemColor, rgbToHex } from "../color.js";
 import { follow } from "../destinations.js";
 import { ICON_CHEVRON_RIGHT } from "../icons.js";
+import { outlinePlaceAfterEdit } from "../outline-place.js";
 import { revisionDisplayOf } from "../state.js";
 import type { UIState } from "../state.js";
 import type { I18n } from "../i18n/index.js";
@@ -26,7 +27,9 @@ const REREAD_AFTER_MS = 300;
  * The left panel's Outline tab: a PDF's document outline — its bookmarks — or a
  * word document's headings, as a tree. A port of the udoc-viewer's outline
  * panel: items expand and collapse, and the tree answers the arrow / Home / End
- * / Enter keys.
+ * / Enter keys. It is one stop for Tab, at the item that last had the focus.
+ * An item's header is what has the focus, so that is what a screen reader has
+ * as the tree's item, with its level and its place said on it.
  *
  * A PDF's outline is read once per document, the first time the tab opens (the
  * read loads it). Each item opens as the file says it does (`/Count`), and its
@@ -45,6 +48,8 @@ const REREAD_AFTER_MS = 300;
 export function createOutlinePanel(i18n: I18n, callbacks: OutlinePanelCallbacks) {
     const el = document.createElement("div");
     el.className = "udoc-outline-panel";
+    // Focused while it has a message, and no stop for Tab, as Firefox makes what scrolls.
+    el.setAttribute("tabindex", "-1");
 
     let store: Store<UIState, Action> | null = null;
     let client: WorkerClient | null = null;
@@ -56,6 +61,10 @@ export function createOutlinePanel(i18n: I18n, callbacks: OutlinePanelCallbacks)
      *  so the tree keeps its focus through an edit that moves no heading. */
     let shown: string | null = null;
     let rereadTimer: ReturnType<typeof setTimeout> | null = null;
+    /** The header of the item Tab comes to: the one that last had the focus, or
+     *  the first. Null while there is no tree. `setupRovingTabindex` is for a row,
+     *  and finds an item built anew by its name. */
+    let tabStop: HTMLElement | null = null;
     /** Items the reader has collapsed or expanded, by path — what a first state
      *  (`open`) no longer decides. */
     const toggled = new Map<string, boolean>();
@@ -71,10 +80,29 @@ export function createOutlinePanel(i18n: I18n, callbacks: OutlinePanelCallbacks)
         for (const [title, color] of colored) title.style.color = outlineItemColor(color, background);
     }
 
+    const headers = (): HTMLElement[] => [...el.querySelectorAll<HTMLElement>(".udoc-outline-item__header")];
+    const titles = (of: readonly HTMLElement[]): string[] => of.map((header) => header.textContent!);
+
+    function setTabStop(header: HTMLElement): void {
+        tabStop?.setAttribute("tabindex", "-1");
+        header.setAttribute("tabindex", "0");
+        tabStop = header;
+    }
+
+    // The focus given to the panel, as by a press beside its items, goes on to one.
+    el.addEventListener("focusin", (e) => {
+        if (e.target !== el) setTabStop(e.target as HTMLElement);
+        else tabStop?.focus({ preventScroll: true });
+    });
+
     function showMessage(text: string): void {
+        // The focus goes on from an item to the message, and back to a tree.
+        tabStop = null;
+        if (el.contains(document.activeElement)) el.focus({ preventScroll: true });
         el.replaceChildren();
         colored.clear();
-        el.removeAttribute("role");
+        el.setAttribute("role", "group");
+        el.setAttribute("aria-label", text);
         const message = document.createElement("div");
         message.className = "udoc-panel-placeholder";
         message.textContent = text;
@@ -130,36 +158,63 @@ export function createOutlinePanel(i18n: I18n, callbacks: OutlinePanelCallbacks)
             showMessage(i18n.t("outline.empty"));
             return;
         }
+        const before = headers();
+        const at = tabStop && before.indexOf(tabStop);
+        const focused = el.contains(document.activeElement);
         el.replaceChildren();
         colored.clear();
         el.setAttribute("role", "tree");
         el.setAttribute("aria-label", i18n.t("leftPanel.outline"));
-        outline.items.forEach((item: PanelItem, index: number) => el.appendChild(itemElement(item, String(index), 0)));
-        el.querySelector<HTMLElement>(".udoc-outline-item__header")?.setAttribute("tabindex", "0");
+        appendItems(el, outline.items, "", 1);
+        const after = headers();
+        setTabStop(visibleHeader(after[at === null ? 0 : outlinePlaceAfterEdit(titles(before), titles(after), at)]!));
+        if (focused) tabStop!.focus({ preventScroll: true });
+    }
+
+    /** `header`, or the one of the outermost collapsed item it is in. */
+    function visibleHeader(header: HTMLElement): HTMLElement {
+        const around = (item: Element) => item.parentElement!.closest<HTMLElement>(".udoc-outline-item");
+        let visible = header;
+        for (let item = around(header.parentElement!); item; item = around(item)) {
+            const itsHeader = item.firstElementChild as HTMLElement;
+            if (itsHeader.getAttribute("aria-expanded") === "false") visible = itsHeader;
+        }
+        return visible;
     }
 
     function isExpanded(item: PanelItem, path: string): boolean {
         return toggled.get(path) ?? ("open" in item ? item.open : true);
     }
 
-    function itemElement(item: PanelItem, path: string, depth: number): HTMLElement {
+    /** Add `items` to `parent`, each at level `level`, `path` being the one of
+     *  the item they are under, with a slash after it. */
+    function appendItems(parent: HTMLElement, items: readonly PanelItem[], path: string, level: number): void {
+        items.forEach((item, index) => {
+            const container = itemElement(item, `${path}${index}`, level);
+            const header = container.firstElementChild!;
+            header.setAttribute("aria-posinset", String(index + 1));
+            header.setAttribute("aria-setsize", String(items.length));
+            parent.appendChild(container);
+        });
+    }
+
+    function itemElement(item: PanelItem, path: string, level: number): HTMLElement {
         const container = document.createElement("div");
         container.className = "udoc-outline-item";
         container.dataset.path = path;
-        container.setAttribute("role", "treeitem");
-        container.setAttribute("aria-label", item.title);
 
         const header = document.createElement("div");
         header.className = "udoc-outline-item__header";
-        header.style.paddingLeft = `${8 + depth * 16}px`;
+        header.style.paddingLeft = `${8 + (level - 1) * 16}px`;
+        header.setAttribute("role", "treeitem");
+        header.setAttribute("aria-level", String(level));
         header.setAttribute("tabindex", "-1");
 
         const hasChildren = item.children.length > 0;
         if (hasChildren) {
-            const toggle = document.createElement("button");
+            // No button, which would take the focus from the item on a press.
+            const toggle = document.createElement("span");
             toggle.className = "udoc-outline-item__toggle";
-            toggle.type = "button";
-            toggle.setAttribute("tabindex", "-1");
             toggle.setAttribute("aria-hidden", "true");
             toggle.innerHTML = ICON_CHEVRON_RIGHT;
             toggle.addEventListener("click", (e) => {
@@ -204,10 +259,7 @@ export function createOutlinePanel(i18n: I18n, callbacks: OutlinePanelCallbacks)
         if (hasChildren) {
             const children = document.createElement("div");
             children.className = "udoc-outline-item__children";
-            children.setAttribute("role", "group");
-            item.children.forEach((child: PanelItem, index: number) =>
-                children.appendChild(itemElement(child, `${path}/${index}`, depth + 1)),
-            );
+            appendItems(children, item.children, `${path}/`, level + 1);
             container.appendChild(children);
             showExpanded(container, isExpanded(item, path));
         }
@@ -217,15 +269,17 @@ export function createOutlinePanel(i18n: I18n, callbacks: OutlinePanelCallbacks)
     function setExpanded(container: HTMLElement, path: string, expanded: boolean): void {
         toggled.set(path, expanded);
         showExpanded(container, expanded);
+        if (tabStop) setTabStop(visibleHeader(tabStop));
     }
 
     function showExpanded(container: HTMLElement, expanded: boolean): void {
-        const toggle = container.querySelector(":scope > .udoc-outline-item__header > .udoc-outline-item__toggle");
+        const header = container.querySelector(":scope > .udoc-outline-item__header");
+        const toggle = header?.querySelector(":scope > .udoc-outline-item__toggle");
         const children = container.querySelector<HTMLElement>(":scope > .udoc-outline-item__children");
-        if (!toggle || !children) return;
+        if (!header || !toggle || !children) return;
         toggle.classList.toggle("udoc-outline-item__toggle--expanded", expanded);
         children.style.display = expanded ? "" : "none";
-        container.setAttribute("aria-expanded", String(expanded));
+        header.setAttribute("aria-expanded", String(expanded));
     }
 
     /** Follow an item: a heading to its paragraph, a bookmark by its destination,

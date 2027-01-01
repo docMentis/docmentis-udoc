@@ -536,6 +536,9 @@ export const uiStyles = css`
         cursor: pointer;
         flex-shrink: 0;
         transition: transform 0.15s ease;
+        /* Pressed twice, it selects no title. */
+        user-select: none;
+        -webkit-user-select: none;
     }
 
     .udoc-ui-root .udoc-outline-item__toggle svg {
@@ -2366,7 +2369,7 @@ export const uiStyles = css`
 
     /* A list that fills its panel has its ring inside its edges: the panel would cut off one
    around it. */
-    .udoc-ui-root :is(.udoc-thumbnail-panel, .udoc-search-panel__results):focus-visible {
+    .udoc-ui-root :is(.udoc-thumbnail-panel, .udoc-outline-panel, .udoc-search-panel__results):focus-visible {
         outline: 2px solid var(--udoc-color-primary);
         outline-offset: -2px;
     }
