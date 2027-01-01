@@ -8,6 +8,11 @@ export function showsPage(pages: readonly number[] | null, page: number): boolea
     return pages === null || pages[firstAtOrAfter(pages, page)] === page;
 }
 
+/** How many pages show before page `page` under `pages`: every one with no set. */
+export function shownPageCountBefore(pages: readonly number[] | null, page: number): number {
+    return pages === null ? page : firstAtOrAfter(pages, page);
+}
+
 /** The first page shown at or after `page`: `page` itself with no set, null
  *  past the set's last. */
 export function nextShownPage(pages: readonly number[] | null, page: number): number | null {

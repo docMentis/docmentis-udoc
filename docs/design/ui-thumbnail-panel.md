@@ -92,9 +92,10 @@ incremental model:
   running extent and the offsets below it.
 - **Only the visible window is mounted and rendered.** Item elements exist only
   for the visible range (+ a small overscan) over a spacer sized to the running
-  extent; they recycle as the window scrolls. Only mounted items request
-  renders (cache-first). Scrolled-away items are unmounted but their bitmaps
-  stay in the LRU cache, so scrolling back is instant.
+  extent; they recycle as the window scrolls. The current page's stays wherever
+  the strip is scrolled, as a screen reader is pointed at it. Only mounted items
+  request renders (cache-first). Scrolled-away items are unmounted but their
+  bitmaps stay in the LRU cache, so scrolling back is instant.
 
 ## Current-page sync (viewport ↔ strip)
 
@@ -109,15 +110,23 @@ spread math. What the panel still owns:
 - **Viewport → strip.** Subscribe to `state.pageIndex`; on change, move the active
   highlight and `scrollIntoView({ block: "nearest" })` the active item. Because
   that scrolls the _panel_ container (not the document viewport), it can't loop
-  back into a viewport scroll — the same natural guard the viewer relies on.
-- **Strip → viewport.** Click and keyboard (↑/↓, Home/End, Enter/Space) dispatch
+  back into a viewport scroll — the same natural guard the viewer relies on. The
+  strip opens at the current page too, and keeps it in view while the panel's size
+  changes and the pages' sizes come in.
+- **Strip → viewport.** A click and the keys (↑/↓, Home/End, Enter/Space) dispatch
   `NAVIGATE_TO_PAGE`; the shell already forwards the request seq to
   `client.goToPage`, which scrolls and streams the new `currentPage` back. No
   new viewport plumbing.
-- **Keyboard focus vs. current page.** A local `focusedPage` (arrow-key cursor)
-  is distinct from `state.pageIndex` (where the viewport is) and follows it on every
-  viewport-driven change, but may lead it while arrowing before Enter commits —
-  mirroring the viewer.
+- **The keys are at the current page**; the strip has no place of its own for
+  them. An arrow goes to the page, as a press on it does and as in PowerPoint: it
+  shows it and, where pages are picked, picks it, with Shift from where the run
+  began. Without Shift the page is picked alone, so Delete takes away the one that
+  shows. Ctrl/Cmd makes no difference, where PowerPoint moves the slide.
+- **A screen reader is pointed at that page** (`aria-activedescendant`) and told
+  its place among the pages shown, as the items around it aren't all there to
+  count. The number of pages is given as unknown while they are composed.
+- **A section folded away with the current page in it** has the focus ring on its
+  header, as no page in the strip is marked then.
 - **Render-focus follows the eye.** On panel scroll, the thumbnail queue's focus
   is set to the item nearest the panel center (the `boostThumbnailRenderPriority`
   / `findFocusThumbnail` equivalent), so the window the user is looking at fills

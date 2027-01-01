@@ -13,11 +13,20 @@ import {
     nextShownPage,
     previousShownPage,
     showsPage,
+    shownPageCountBefore,
 } from "../../src/app/page-subset.ts";
 import { pageRows, thumbnailRows } from "../../src/app/thumbnail-rows.ts";
 import type { ThumbnailRow } from "../../src/app/thumbnail-rows.ts";
 
 const SET = [2, 3, 7];
+
+test("a page's place counts only the pages shown before it", () => {
+    assert.equal(shownPageCountBefore(null, 5), 5);
+    assert.deepEqual(
+        [2, 3, 7, 9].map((page) => shownPageCountBefore(SET, page)),
+        [0, 1, 2, 3],
+    );
+});
 
 test("every page shows with no set; with one, only its pages", () => {
     assert.equal(showsPage(null, 0), true);

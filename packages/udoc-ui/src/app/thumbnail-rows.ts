@@ -38,6 +38,35 @@ export function thumbnailRows(
     return rows;
 }
 
+/** The page `key` goes to from page `page`: the next or the one before, or the
+ *  first or the last, of those with a row of their own in `rows`. Null for
+ *  none. */
+export function pageForKey(
+    key: "ArrowDown" | "ArrowUp" | "Home" | "End",
+    rows: readonly ThumbnailRow[],
+    page: number,
+): number | null {
+    const pages = rows.flatMap((row) => (row.kind === "page" ? [row.page] : []));
+    switch (key) {
+        case "ArrowDown":
+            return pages.find((other) => other > page) ?? null;
+        case "ArrowUp":
+            return pages.filter((other) => other < page).pop() ?? null;
+        case "Home":
+            return pages[0] ?? null;
+        case "End":
+            return pages[pages.length - 1] ?? null;
+    }
+}
+
+/** The rows to have in the DOM, by index, in order: those from `start` up to
+ *  `end`, and `current` wherever it is, `-1` for none. */
+export function rowsToMount(start: number, end: number, current: number): number[] {
+    const indices = Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i);
+    if (current >= end) return [...indices, current];
+    return current >= 0 && current < start ? [current, ...indices] : indices;
+}
+
 /**
  * Where each page shows in `rows`: the index of its row, or of the header of
  * the collapsed section that hides it — for each of `pageCount` pages. `-1`

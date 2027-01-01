@@ -27,8 +27,8 @@ import {
     sideRoom,
     stackBars,
 } from "../strip-bindings.js";
-import { pageRows, thumbnailRows } from "../thumbnail-rows.js";
-import { showsPage } from "../page-subset.js";
+import { rowsToMount, pageForKey, pageRows, thumbnailRows } from "../thumbnail-rows.js";
+import { shownPageCountBefore, showsPage } from "../page-subset.js";
 import type { ThumbnailRow } from "../thumbnail-rows.js";
 import { VIEW_MODE, thumbnailPlane } from "../state.js";
 import type { SlideBindingRun } from "../state.js";
@@ -54,19 +54,21 @@ import { MAC } from "./controls.js";
  *  - Each item's height starts from a typical-aspect estimate and is corrected
  *    once its real page size arrives (lazily, from `pageDisplaySize`), so a
  *    uniform-size document settles to an exact extent after the first measure.
- *  - Only the items in (or near) the viewport are in the DOM and only those
- *    request renders; the rest are spacer-backed offsets. Off-window items
- *    recycle; their bitmaps stay in the {@link WorkerClient} LRU cache.
+ *  - Only the items in (or near) the viewport, and the current page's, are in
+ *    the DOM and only those request renders; the rest are spacer-backed
+ *    offsets. The others recycle; their bitmaps stay in the
+ *    {@link WorkerClient} LRU cache.
  *
  * Bidirectional current-page sync rides on existing seams: the worker streams
  * the current page into `state.pageIndex` (so the strip never re-derives it), and a
- * click/keyboard dispatches `NAVIGATE_TO_PAGE`, which the shell already
+ * click or an arrow key dispatches `NAVIGATE_TO_PAGE`, which the shell already
  * forwards to the engine.
  *
  * Outside view mode, for a doc type whose pages are picked whole (a PDF's
  * pages, a deck's slides — the profile's `pageSelection`), the strip is also
  * where pages are selected and edited. A press selects the page, Ctrl/Cmd
- * toggles it, Shift selects the run from the last press; the engine holds the
+ * toggles it, Shift selects the run from the last press, and an arrow key picks
+ * the page it goes to, with Shift the run to it; the engine holds the
  * selection, and its `pages` come back marked as the current page is. A
  * right-click opens the page menu on the selection, and a drag lifts the
  * selected pages out of the strip, stacked, to drop them in a gap.
@@ -185,6 +187,8 @@ interface ThumbnailSlice {
     /** The plane the strip shows ({@link thumbnailPlane}). */
     plane: number;
     pageCount: number;
+    /** Whether `pageCount` is the document's total (`state.pageCountKnown`). */
+    pageCountKnown: boolean;
     /** The pages the document shows (`state.pageSubset`), null for every
      *  page; the slide masters' view shows every page. */
     pageSubset: readonly number[] | null;
@@ -222,6 +226,7 @@ const NO_BINDING_RUNS: readonly SlideBindingRun[] = [];
 const EMPTY_SLICE: ThumbnailSlice = {
     plane: 0,
     pageCount: 0,
+    pageCountKnown: false,
     pageSubset: null,
     currentPage: 0,
     generation: -1,
@@ -242,6 +247,7 @@ function selectSlice(state: UIState): ThumbnailSlice {
     return {
         plane,
         pageCount: state.pageCount,
+        pageCountKnown: state.pageCountKnown,
         pageSubset: masters ? null : state.pageSubset,
         currentPage: state.pageIndex,
         generation: state.docGeneration,
@@ -362,7 +368,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
     let slice: ThumbnailSlice = EMPTY_SLICE;
     /** The selected pages, as a set. */
     let selected: ReadonlySet<number> = new Set();
-    /** Where a Shift press's run starts: the page last pressed or toggled. */
+    /** Where a run picked with Shift starts: the page last picked without it. */
     let anchorPage: number | null = null;
     /** Where a Shift press on a header starts its run of sections: the section
      *  last pressed or toggled. */
@@ -431,8 +437,9 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
     let widthWithScrollbar = 0;
     /** The strip's inner height in CSS px. */
     let stripHeight = 0;
-    /** Keyboard cursor (a page index), distinct from the viewport's current page. */
-    let focusedPage = 0;
+    /** Whether a key folded the current page's section away, or back, so that
+     *  the page's row, another one then, comes into view. */
+    let foldedByKey = false;
 
     /** Whether one page is called a slide in the open document — in a deck. */
     const slides = (): boolean => profileFor(store?.getState().docType ?? null).pageNoun === "Slide";
@@ -585,18 +592,23 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
     // --- windowing -------------------------------------------------------
 
     /** Mount/position the rows in the viewport (+ overscan), recycle the rest,
-     *  and bias the render queue toward the page at the strip's centre. */
+     *  and bias the render queue toward the page at the strip's centre. The
+     *  current page's row, where the keys are, stays mounted wherever the strip
+     *  scrolls, as a screen reader is pointed at it. */
     function renderWindow(): void {
         if (!mounted || thumbWidth <= 0) return;
         const top = el.scrollTop;
         const viewH = el.clientHeight || 1;
         const start = Math.max(0, rowAt(top) - OVERSCAN);
         const end = Math.min(rows.length, rowAt(top + viewH) + 1 + OVERSCAN);
-        const inWindow = rows.slice(start, end);
-        const pages = new Set(inWindow.flatMap((row) => (row.kind === "page" ? [row.page] : [])));
-        const sections = new Set(
-            inWindow.flatMap((row) => (row.kind === "section" ? [slice.sections[row.section]!.id] : [])),
-        );
+        const mounting = rowsToMount(start, end, rowOf[slice.currentPage] ?? -1);
+        const pages = new Set<number>();
+        const sections = new Set<string>();
+        for (const index of mounting) {
+            const row = rows[index]!;
+            if (row.kind === "page") pages.add(row.page);
+            else sections.add(slice.sections[row.section]!.id);
+        }
 
         // Recycle what scrolled out of the window, or was folded away.
         for (const [page, item] of items) {
@@ -612,27 +624,53 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
                 headers.delete(id);
             }
         }
-        // Mount/position the rows now in the window.
-        for (let index = start; index < end; index++) {
+        // Mount/position the rows, in the DOM in their order too, as a screen
+        // reader goes through them. Moving one would take the focus from the
+        // field editing its name, so that waits.
+        let before: Element = bindingLayer;
+        for (const index of mounting) {
             const row = rows[index]!;
+            const container = rowElement(row);
+            if (before.nextElementSibling !== container && !container.contains(document.activeElement)) {
+                before.after(container);
+            }
+            before = container;
             if (row.kind === "section") {
                 placeHeader(row.section, index);
-                continue;
+            } else {
+                const item = items.get(row.page)!;
+                positionItem(item, row.page);
+                void renderItem(row.page, item);
             }
-            let item = items.get(row.page);
-            if (!item) {
-                item = createItem(row.page);
-                items.set(row.page, item);
-                sizer.appendChild(item.container);
-            }
-            positionItem(item, row.page);
-            void renderItem(row.page, item);
         }
+        pointAtCurrentPage();
         void readShow();
 
         // The render queue fills nearest the strip's centre first.
         const center = rows[Math.min(rowAt(top + viewH / 2), rows.length - 1)];
         if (center) client?.boostThumbnails(Math.min(pageOfRow(center), Math.max(0, slice.pageCount - 1)));
+    }
+
+    /** Point a screen reader at the current page's row, where the keys are, once
+     *  it is mounted. Set only as it changes, or some read it again. */
+    function pointAtCurrentPage(): void {
+        const id = (rowOf[slice.currentPage] ?? -1) < 0 ? null : descendantId(slice.currentPage);
+        if (id === el.getAttribute("aria-activedescendant")) return;
+        if (id === null) el.removeAttribute("aria-activedescendant");
+        else el.setAttribute("aria-activedescendant", id);
+    }
+
+    /** The element of `row`, made where there is none yet. */
+    function rowElement(row: ThumbnailRow): HTMLDivElement {
+        if (row.kind === "section") {
+            const { id } = slice.sections[row.section]!;
+            const header = headers.get(id) ?? createHeader();
+            headers.set(id, header);
+            return header.container;
+        }
+        const item = items.get(row.page) ?? createItem(row.page);
+        items.set(row.page, item);
+        return item.container;
     }
 
     function positionItem(item: ThumbItem, page: number): void {
@@ -830,6 +868,11 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         if (role) item.container.title = name;
         else item.container.removeAttribute("title");
         item.container.setAttribute("aria-selected", String(isSelected));
+        // Its place among the pages the document shows, of which only some are
+        // mounted. Their number is -1, for unknown, while pages are composed.
+        const { pageSubset, pageCount, pageCountKnown } = slice;
+        item.container.setAttribute("aria-posinset", String(shownPageCountBefore(pageSubset, page) + 1));
+        item.container.setAttribute("aria-setsize", String(pageCountKnown ? (pageSubset?.length ?? pageCount) : -1));
         if (current) item.container.setAttribute("aria-current", "page");
         else item.container.removeAttribute("aria-current");
     }
@@ -884,7 +927,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         container.className = "udoc-thumbnail-section";
         container.setAttribute("role", "option");
 
-        // The strip is the one tab stop: its arrow keys fold the focused
+        // The strip is the one tab stop: its arrow keys fold the current
         // page's section (see `onKeyDown`).
         const toggle = document.createElement("button");
         toggle.type = "button";
@@ -899,17 +942,12 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         return { container, toggle, name, count, input: null };
     }
 
-    /** Mount (or move) the header of section `index` at row `row`: its name, or
+    /** Place the mounted header of section `index` at row `row`: its name, or
      *  the field editing it, whether its slides are folded away, and whether
      *  it is selected. */
     function placeHeader(index: number, row: number): void {
         const section = slice.sections[index]!;
-        let header = headers.get(section.id);
-        if (!header) {
-            header = createHeader();
-            headers.set(section.id, header);
-            sizer.appendChild(header.container);
-        }
+        const header = headers.get(section.id)!;
         const { container, toggle, name, count } = header;
         container.style.top = `${offsets[row]!}px`;
         container.style.height = `${SECTION_H}px`;
@@ -933,9 +971,13 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
     }
 
     /** Mark `header` selected while the selection holds its section, and
-     *  faded while a drag moves it. */
+     *  faded while a drag moves it. Folded away with the current page in it, it
+     *  has the ring the keys need there, as no page shows as the current one. */
     function markHeader(header: SectionHeader, id: string): void {
         const isSelected = slice.selectedSections.includes(id);
+        const row = rows[rowOf[slice.currentPage] ?? -1];
+        const keysHere = row?.kind === "section" && slice.sections[row.section]?.id === id;
+        header.container.classList.toggle("udoc-thumbnail-section--focus-ring", keysHere);
         header.container.classList.toggle("udoc-thumbnail-section--selected", isSelected);
         header.container.classList.toggle("udoc-dragging", isSelected && press?.dragging === true);
         header.container.setAttribute("aria-selected", String(isSelected));
@@ -1025,7 +1067,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             sizes.set(page, { w, h });
             typicalAspect = w / h;
             // The corrected height shifts every item below it; re-flow.
-            rebuildOffsets();
+            layOutKeepingCurrentPage(rebuildOffsets);
             renderWindow();
         } finally {
             sizing.delete(page);
@@ -1113,39 +1155,46 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
     // --- navigation + current-page sync ----------------------------------
 
     function navigateTo(page: number): void {
-        focusedPage = page;
         store?.dispatch({ type: "NAVIGATE_TO_PAGE", pageIndex: page });
     }
 
-    /** Scroll the active page's slot into view (called when the viewport's
-     *  current page changes) — its section's header, when it's folded away.
-     *  Cheap when it's already visible. */
+    /** Scroll page `page`'s slot into view — its section's header, when it's
+     *  folded away. Cheap when it's already visible. */
     function scrollActiveIntoView(page: number): void {
         if (page < 0 || page >= slice.pageCount) return;
         scrollRowIntoView(rowOf[page] ?? -1);
     }
 
     function scrollRowIntoView(row: number): void {
-        if (row < 0 || row >= rows.length) return;
+        if (row < 0 || row >= rows.length || rowInView(row)) return;
         const top = offsets[row]!;
         const bottom = offsets[row + 1]!;
-        if (top < el.scrollTop) el.scrollTop = top - TOP_PAD;
-        else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = bottom - el.clientHeight;
+        if (bottom - top > stripHeight) el.scrollTop = top;
+        else if (top < el.scrollTop) el.scrollTop = top - TOP_PAD;
+        else el.scrollTop = bottom - stripHeight;
+    }
+
+    /** Whether all of row `row` is in view, or it fills the strip, give or take
+     *  the px a browser may round `scrollTop` by. */
+    function rowInView(row: number): boolean {
+        if (row < 0 || row >= rows.length) return false;
+        const above = offsets[row]! - el.scrollTop;
+        const below = offsets[row + 1]! - el.scrollTop - stripHeight;
+        return (above >= -1 && below <= 1) || (above <= 1 && below >= -1);
+    }
+
+    /** Lay the rows out anew with `layOut`, the current page in view after it
+     *  where it was before, or where the strip had no width to show it at, as
+     *  while the panel slides open. */
+    function layOutKeepingCurrentPage(layOut: () => void): void {
+        const keep = thumbWidth <= 0 || rowInView(rowOf[slice.currentPage] ?? -1);
+        layOut();
+        if (keep) scrollActiveIntoView(slice.currentPage);
     }
 
     function updateHighlight(): void {
         for (const [page, item] of items) markItem(item, page);
         for (const [id, header] of headers) markHeader(header, id);
-        el.setAttribute("aria-activedescendant", descendantId(slice.currentPage));
-    }
-
-    /** The next page from `from`, a step `by` at a time, that has a row of its
-     *  own — `from` itself, when none does. */
-    function step(from: number, by: 1 | -1): number {
-        for (let page = from + by; page >= 0 && page < slice.pageCount; page += by) {
-            if (shown(page)) return page;
-        }
-        return from;
     }
 
     function onKeyDown(e: KeyboardEvent): void {
@@ -1156,43 +1205,52 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             endPress();
             return;
         }
-        const from = focusedPage;
-        let handled = true;
+        // While the mouse holds a page no arrow picks another, or moves in the
+        // document: the drop moves what is selected.
+        if (press) {
+            e.preventDefault();
+            return;
+        }
+        const from = slice.currentPage;
         switch (e.key) {
             case "ArrowDown":
-                focusedPage = step(focusedPage, 1);
-                break;
             case "ArrowUp":
-                focusedPage = step(focusedPage, -1);
-                break;
             case "Home":
-                focusedPage = shown(0) ? 0 : step(0, 1);
+            case "End": {
+                // As a press on the page does, the key picks it and shows it,
+                // as in PowerPoint. With no page to go to it picks this one.
+                const to = pageForKey(e.key, rows, from) ?? from;
+                if (slice.picking) {
+                    // A run starts here, where nothing was picked before.
+                    if (e.shiftKey) anchorPage ??= from;
+                    // Ctrl/Cmd doesn't toggle it, as what Delete takes away then
+                    // wouldn't be what shows.
+                    pick(to, { ...NO_KEYS, shiftKey: e.shiftKey });
+                }
+                if (to !== from) navigateTo(to);
+                scrollActiveIntoView(to);
                 break;
-            case "End":
-                focusedPage = shown(slice.pageCount - 1) ? slice.pageCount - 1 : step(slice.pageCount - 1, -1);
-                break;
+            }
             case "ArrowLeft":
             case "ArrowRight": {
-                // Fold the focused page's section away, or back.
-                const section = sectionOf(focusedPage);
-                if (section === null) handled = false;
-                else fold(section, e.key === "ArrowLeft");
+                // Fold the current page's section away, or back.
+                const section = sectionOf(from);
+                if (section === null) return;
+                const collapsed = e.key === "ArrowLeft";
+                foldedByKey = slice.collapsed.has(slice.sections[section]!.id) !== collapsed;
+                fold(section, collapsed);
                 break;
             }
             case "Enter":
             case " ":
-                if (slice.picking) pick(focusedPage, e);
-                navigateTo(focusedPage);
+                if (slice.picking) pick(from, e);
+                navigateTo(from);
+                scrollActiveIntoView(from);
                 break;
             default:
-                handled = false;
+                return;
         }
-        if (!handled) return;
         e.preventDefault();
-        // Shift with a move runs the selection from its anchor to the page moved to.
-        if (slice.picking && e.shiftKey && focusedPage !== from) pick(focusedPage, e);
-        el.setAttribute("aria-activedescendant", descendantId(focusedPage));
-        scrollActiveIntoView(focusedPage);
     }
 
     // --- picking + editing -----------------------------------------------
@@ -1301,8 +1359,6 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         // browser's, and the strip focused for its keys.
         e.preventDefault();
         el.focus({ preventScroll: true });
-        focusedPage = page;
-        el.setAttribute("aria-activedescendant", `udoc-thumb-${page}`);
         const plain = !e.shiftKey && !toggles(e);
         // A plain press on a selected page may start a drag of the whole
         // selection, so it narrows to the page only on release — but a
@@ -1677,7 +1733,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
 
     /** The page menu on the selection, with the view at the page it opened on.
      *  A right-click on a page outside the selection selects that page first;
-     *  the menu key opens it at the focused page. On a section's header, the
+     *  the menu key opens it at the current page. On a section's header, the
      *  section menu, the section selected first in the same way. */
     function onContextMenu(e: MouseEvent): void {
         if (!slice.picking || inNameField(e)) return;
@@ -1691,7 +1747,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         const target = pageOfEvent(e);
         // A mouse's right-click off every page leaves the browser its menu.
         if (target === null && e.button === 2) return;
-        const page = target ?? focusedPage;
+        const page = target ?? slice.currentPage;
         if (page >= slice.pageCount) return;
         e.preventDefault();
         // A page in a selected section is picked: the menu is the slides'.
@@ -1728,6 +1784,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         const pageMoved = next.currentPage !== slice.currentPage;
         const marksChanged =
             next.picking !== slice.picking ||
+            next.pageCountKnown !== slice.pageCountKnown ||
             next.selectedPages !== slice.selectedPages ||
             next.selectedSections !== slice.selectedSections;
         slice = next;
@@ -1760,27 +1817,30 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             showRead.clear();
             showReading.clear();
             typicalAspect = DEFAULT_ASPECT;
-            focusedPage = next.currentPage;
             anchorPage = null;
             anchorSection = null;
             rebuildRows();
             rebuildOffsets();
+            scrollActiveIntoView(next.currentPage);
             renderWindow();
             return;
         }
         if (grew || regrouped) {
+            // A page gone to before it was composed has its row only now.
+            const awaited = rowOf[next.currentPage] === undefined;
             rebuildRows();
             rebuildOffsets();
+            if (awaited || (regrouped && foldedByKey)) scrollActiveIntoView(next.currentPage);
+            if (regrouped) foldedByKey = false;
         }
         // A section being renamed comes into view — once it's in the deck's
         // sections, which a new one joins a read after it's added.
         if ((renamed || regrouped) && next.renaming !== null) scrollSectionIntoView(next.renaming);
         if (grew || regrouped || renamed) renderWindow();
         if (pageMoved) {
-            focusedPage = next.currentPage;
             scrollActiveIntoView(next.currentPage);
-        }
-        if (pageMoved || marksChanged) updateHighlight();
+            renderWindow();
+        } else if (marksChanged) updateHighlight();
         // The runs make room between the cards and at their sides: laid out
         // again; the current slide's brackets stand out.
         if (rebracketed) {
@@ -1846,9 +1906,11 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
 
         widthWithoutScrollbar = without;
         widthWithScrollbar = withScrollbar;
-        stripHeight = height;
-        rebuildOffsets();
-        if (thumbWidth !== before) el.scrollTop = offsets[anchor]! + frac * (anchorRow ? rowHeight(anchor) : 0);
+        layOutKeepingCurrentPage(() => {
+            stripHeight = height;
+            rebuildOffsets();
+            if (thumbWidth !== before) el.scrollTop = offsets[anchor]! + frac * (anchorRow ? rowHeight(anchor) : 0);
+        });
         renderWindow();
     }
 
@@ -1886,6 +1948,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
             equality: (a, b) =>
                 a.plane === b.plane &&
                 a.pageCount === b.pageCount &&
+                a.pageCountKnown === b.pageCountKnown &&
                 a.pageSubset === b.pageSubset &&
                 a.currentPage === b.currentPage &&
                 a.generation === b.generation &&

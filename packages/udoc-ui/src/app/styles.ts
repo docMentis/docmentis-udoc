@@ -2371,6 +2371,13 @@ export const uiStyles = css`
         outline-offset: -2px;
     }
 
+    /* A section folded away with the current page in it: the keys are there. With :where,
+   the ring's place on a selected one in high contrast mode wins. */
+    .udoc-ui-root :where(.udoc-thumbnail-panel:focus-visible) .udoc-thumbnail-section--focus-ring {
+        outline: 2px solid var(--udoc-color-primary);
+        outline-offset: -2px;
+    }
+
     /* The document's ring is drawn over what the view shows and under what is open on it. The
    line inside the ring keeps it visible on a page of the ring's own color. The canvas has it
    when document-focus-ring.ts says so. Where an extension document stands in for the canvas,
