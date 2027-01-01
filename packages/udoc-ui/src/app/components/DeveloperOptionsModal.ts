@@ -77,11 +77,8 @@ export function createDeveloperOptionsModal() {
 
     // Build the (static) toggle rows once.
     for (const row of OPTION_ROWS) {
-        const id = `udoc-dev-opt-${row.key}`;
-
         const item = document.createElement("label");
         item.className = "udoc-dev-modal__option";
-        item.htmlFor = id;
 
         const text = document.createElement("div");
         text.className = "udoc-dev-modal__option-text";
@@ -95,7 +92,6 @@ export function createDeveloperOptionsModal() {
 
         const input = document.createElement("input");
         input.type = "checkbox";
-        input.id = id;
         input.className = "udoc-switch";
         input.addEventListener("change", () => {
             storeRef?.dispatch({ type: "SET_DEVELOPER_OPTION", key: row.key, value: input.checked });

@@ -16,6 +16,7 @@ import { on } from "../../framework/index.js";
 import { parseDateTime } from "../annotations.js";
 import type { I18n } from "../i18n/index.js";
 import { createModalLayer } from "../modal-layer.js";
+import { uniqueId } from "../unique-id.js";
 
 /**
  * Build the signatures dialog. The returned handle is mounted once by the shell
@@ -35,13 +36,13 @@ export function createSignaturesModal(i18n: I18n) {
 
     const heading = document.createElement("h2");
     heading.className = "udoc-signatures-modal__heading";
-    heading.id = "udoc-signatures-modal-heading";
+    heading.id = uniqueId("signatures-modal-heading");
     heading.textContent = i18n.t("signatures.title");
     dialog.setAttribute("aria-labelledby", heading.id);
 
     const body = document.createElement("div");
     body.className = "udoc-signatures-modal__body";
-    body.id = "udoc-signatures-modal-body";
+    body.id = uniqueId("signatures-modal-body");
     dialog.setAttribute("aria-describedby", body.id);
     const message = document.createElement("p");
     message.className = "udoc-signatures-modal__message";

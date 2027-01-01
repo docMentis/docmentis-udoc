@@ -8,6 +8,7 @@
  * one they start, Enter, Space or Tab picks it, and Escape closes the list.
  */
 import { createTyping, typedOption } from "../../framework/index.js";
+import { uniqueId } from "../unique-id.js";
 import { createDropdownButton, createMenuItem } from "./controls.js";
 
 /** One of a select's options. */
@@ -33,8 +34,6 @@ export interface Select<T> {
 
 /** How many options Page Up and Down pass. */
 const PAGE = 10;
-
-let lists = 0;
 
 /**
  * A select called `label` offering `options`, giving the one picked to `onPick` where
@@ -67,7 +66,7 @@ export function createSelect<T>(
     );
     const { el, trigger, menu, controller } = dd;
     const shown = trigger.querySelector<HTMLElement>(".udoc-btn__label")!;
-    menu.id = `udoc-select-${++lists}`;
+    menu.id = uniqueId("select");
     trigger.setAttribute("role", "combobox");
     trigger.setAttribute("aria-controls", menu.id);
 

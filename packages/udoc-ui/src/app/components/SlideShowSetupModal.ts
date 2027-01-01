@@ -22,6 +22,7 @@ import { audienceScreen, presenterScreen, screenKey } from "../screens.js";
 import type { ScreenDetailed, ScreenDetails } from "../screens.js";
 import type { SlideShowLoop } from "../../extension.js";
 import type { SlideShowFill } from "../state.js";
+import { uniqueId } from "../unique-id.js";
 import { createSegmentButton } from "./controls.js";
 
 /** The box the screens are drawn in, CSS px, and the gap between two. */
@@ -90,14 +91,14 @@ export function createSlideShowSetupModal(i18n: I18n) {
 
     const heading = document.createElement("h2");
     heading.className = "udoc-slide-show-setup__heading";
-    heading.id = "udoc-slide-show-setup-heading";
+    heading.id = uniqueId("slide-show-setup-heading");
     heading.textContent = i18n.t("command.setUpSlideShow");
     dialog.setAttribute("aria-labelledby", heading.id);
 
     const body = document.createElement("div");
     body.className = "udoc-slide-show-setup__body";
-    const presenter = option("udoc-slide-show-setup-presenter", "presenter.label");
-    const loop = option("udoc-slide-show-setup-loop", "slideShowSetup.loop");
+    const presenter = option("presenter.label");
+    const loop = option("slideShowSetup.loop");
 
     // Show in: one of its choices pressed, the one `fill` holds.
     let fill: SlideShowFill = "screen";
@@ -125,7 +126,7 @@ export function createSlideShowSetupModal(i18n: I18n) {
     display.setAttribute("role", "group");
     const displayHeading = document.createElement("div");
     displayHeading.className = "udoc-slide-show-setup__display-heading";
-    displayHeading.id = "udoc-slide-show-setup-display";
+    displayHeading.id = uniqueId("slide-show-setup-display");
     displayHeading.textContent = i18n.t("slideShowSetup.displayOn");
     display.setAttribute("aria-labelledby", displayHeading.id);
     const message = document.createElement("p");
@@ -170,16 +171,14 @@ export function createSlideShowSetupModal(i18n: I18n) {
     const layer = createModalLayer(el, { escape: () => finish(undefined) });
 
     /** A row of the dialog: `label` and its switch. */
-    function option(id: string, label: MessageKey): { row: HTMLElement; input: HTMLInputElement } {
+    function option(label: MessageKey): { row: HTMLElement; input: HTMLInputElement } {
         const row = document.createElement("label");
         row.className = "udoc-slide-show-setup__option";
-        row.htmlFor = id;
         const text = document.createElement("span");
         text.className = "udoc-slide-show-setup__option-label";
         text.textContent = i18n.t(label);
         const input = document.createElement("input");
         input.type = "checkbox";
-        input.id = id;
         input.className = "udoc-switch";
         input.setAttribute("role", "switch");
         row.append(text, input);

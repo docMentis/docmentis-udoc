@@ -13,6 +13,7 @@
 
 import type { PageView, Rect } from "../../geometry.js";
 import type { Point } from "@docmentis/udoc-wasm";
+import { uniqueId } from "../unique-id.js";
 import { applyPoint } from "./affine.js";
 import { applyContentClip } from "./overlayClip.js";
 import { ANNOTATION_PADDING, pageViewportAffine } from "./SelectionLayer.js";
@@ -26,10 +27,6 @@ const PADDING = ANNOTATION_PADDING;
 /** The outline's width, CSS px — a selected box's (styles.ts,
  *  `.udoc-ui__selection-box`). */
 const WIDTH = 1.5;
-
-/** Numbers each layer's mask: an id is the whole page's, and a page can hold
- *  several instances. */
-let maskCount = 0;
 
 /** The slice of a page-views frame the projection needs. */
 interface HoverFrame {
@@ -70,7 +67,7 @@ export class AnnotationHoverLayer {
         this.#chrome.setAttribute("aria-hidden", "true");
         const svg = document.createElementNS(SVG_NS, "svg");
         const mask = document.createElementNS(SVG_NS, "mask");
-        const id = `udoc-annotation-hover-mask-${maskCount++}`;
+        const id = uniqueId("annotation-hover-mask");
         mask.id = id;
         mask.setAttribute("maskUnits", "userSpaceOnUse");
         mask.setAttribute("x", "0");

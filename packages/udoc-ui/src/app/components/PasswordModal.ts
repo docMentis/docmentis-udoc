@@ -20,6 +20,7 @@ import { on } from "../../framework/index.js";
 import { createModalLayer } from "../modal-layer.js";
 import { ICON_LOCK, ICON_PASSWORD_HIDE, ICON_PASSWORD_SHOW } from "../icons.js";
 import type { I18n } from "../i18n/index.js";
+import { uniqueId } from "../unique-id.js";
 
 /**
  * Build the password dialog. The returned handle is mounted once by the shell
@@ -45,7 +46,7 @@ export function createPasswordModal(i18n: I18n) {
     icon.innerHTML = ICON_LOCK;
     const heading = document.createElement("h2");
     heading.className = "udoc-password-modal__heading";
-    heading.id = "udoc-password-modal-heading";
+    heading.id = uniqueId("password-modal-heading");
     heading.textContent = i18n.t("password.title");
     header.append(icon, heading);
     dialog.setAttribute("aria-labelledby", heading.id);
@@ -72,7 +73,7 @@ export function createPasswordModal(i18n: I18n) {
 
     const error = document.createElement("p");
     error.className = "udoc-password-modal__error";
-    error.id = "udoc-password-modal-error";
+    error.id = uniqueId("password-modal-error");
     error.setAttribute("aria-live", "polite");
     input.setAttribute("aria-describedby", error.id);
 

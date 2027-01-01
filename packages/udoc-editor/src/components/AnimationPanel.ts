@@ -20,6 +20,7 @@ import {
     ICON_PREVIEW_SLIDE,
     ICON_STOP_SLIDE_PREVIEW,
     nameButton,
+    uniqueId,
 } from "@docmentis/udoc-ui/internal";
 import type { ExtensionPanelView, UIState } from "@docmentis/udoc-ui/internal";
 import { ANIMATION_DURATION, animationSpans, pickedAnimations, sequenceOf } from "../animation-edits.js";
@@ -100,6 +101,8 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
     const empty = document.createElement("div");
     empty.className = "udoc-panel-placeholder";
     empty.textContent = i18n.t("animationPanel.none");
+    /** What the id of each row starts with. */
+    const rowIdPrefix = uniqueId("animation");
     const list = document.createElement("div");
     list.className = "udoc-animation-panel__list";
     list.setAttribute("role", "listbox");
@@ -202,7 +205,7 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
                 : null;
         const item = document.createElement("div");
         item.className = "udoc-animation-panel__row";
-        item.id = `udoc-animation-${id}`;
+        item.id = `${rowIdPrefix}-${id}`;
         item.dataset.animation = id;
         item.setAttribute("role", "option");
         const number = document.createElement("span");
@@ -327,7 +330,7 @@ export function createAnimationPanel(i18n: I18n, callbacks: AnimationPanelCallba
         if (cursor === null || !marked.includes(cursor)) cursor = marked[0] ?? cursor;
         // Shift goes on from one picked on the slide too.
         if (anchor === null || !marked.includes(anchor)) anchor = cursor;
-        if (cursor !== null && rows.has(cursor)) list.setAttribute("aria-activedescendant", `udoc-animation-${cursor}`);
+        if (cursor !== null && rows.has(cursor)) list.setAttribute("aria-activedescendant", `${rowIdPrefix}-${cursor}`);
         else list.removeAttribute("aria-activedescendant");
         if (marked.join() !== before && cursor !== null) rows.get(cursor)?.scrollIntoView({ block: "nearest" });
     }

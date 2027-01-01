@@ -14,6 +14,7 @@ import { createThumbnailPanel } from "./ThumbnailPanel.js";
 import type { ThumbnailPanelCallbacks, ThumbnailPanelComponent } from "./ThumbnailPanel.js";
 import { createPanelResizeHandle } from "./PanelResizeHandle.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
+import { uniqueId } from "../unique-id.js";
 
 interface TabConfig {
     id: LeftPanelTab;
@@ -58,16 +59,17 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
     tabBar.setAttribute("aria-orientation", "vertical");
     const tabsRoving = setupRovingTabindex(tabBar, ".udoc-left-panel__tab", "vertical");
 
+    const contentId = uniqueId("left-panel-content");
     const tabButtons = new Map<LeftPanelTab, HTMLButtonElement>();
     for (const tab of TABS) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "udoc-left-panel__tab";
-        btn.id = `udoc-left-tab-${tab.id}`;
+        btn.id = uniqueId("left-tab");
         btn.setAttribute("aria-label", i18n.t(tab.label));
         btn.setAttribute("role", "tab");
         btn.setAttribute("aria-selected", "false");
-        btn.setAttribute("aria-controls", "udoc-left-panel-content");
+        btn.setAttribute("aria-controls", contentId);
         btn.setAttribute("data-tab", tab.id);
         btn.title = i18n.t(tab.label);
         btn.innerHTML = tab.icon;
@@ -77,7 +79,7 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
 
     const content = document.createElement("div");
     content.className = "udoc-left-panel__content";
-    content.id = "udoc-left-panel-content";
+    content.id = contentId;
     content.setAttribute("role", "tabpanel");
 
     const resizeHandle = createPanelResizeHandle({
@@ -123,7 +125,8 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
 
         tabsRoving.refresh();
 
-        if (slice.activeTab) content.setAttribute("aria-labelledby", `udoc-left-tab-${slice.activeTab}`);
+        const tab = slice.activeTab && tabButtons.get(slice.activeTab);
+        if (tab) content.setAttribute("aria-labelledby", tab.id);
         else content.removeAttribute("aria-labelledby");
     }
 

@@ -13,6 +13,7 @@
 import type { AcroFormField, AcroFormFieldFill, AnnotationTextJustification } from "@docmentis/udoc-wasm";
 import type { FormWidget } from "../../worker/protocol.js";
 import { exportOf, fieldShared, withChoice, withText } from "../forms.js";
+import { uniqueId } from "../unique-id.js";
 import { applyPoint, type Affine } from "./affine.js";
 import type { OverlaySource } from "./OverlayManager.js";
 
@@ -169,7 +170,7 @@ function buildControl(field: AcroFormField): {
         const combo = field.comboBox;
         const input = document.createElement("input");
         const list = document.createElement("datalist");
-        list.id = `udoc-form-field-${++datalists}`;
+        list.id = uniqueId("form-field");
         for (const option of combo.options) list.append(new Option(option.text, option.text));
         input.setAttribute("list", list.id);
         const chosen = combo.options.find((option) => combo.value.includes(exportOf(option)));
@@ -214,9 +215,6 @@ function buildControl(field: AcroFormField): {
     const input = document.createElement("input");
     return { control: input, filled: () => null, picks: false };
 }
-
-/** Datalists minted so far — each an id of its own. */
-let datalists = 0;
 
 /** Align `input`'s text as `/Q` asks. */
 function align(input: HTMLInputElement | HTMLTextAreaElement, justification: AnnotationTextJustification | null): void {

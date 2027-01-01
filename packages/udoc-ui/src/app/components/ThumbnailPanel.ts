@@ -38,6 +38,7 @@ import type { I18n } from "../i18n/index.js";
 import { madeByKey } from "../menu-key.js";
 import { MAC } from "./controls.js";
 import { slideNumber } from "../../slide-number.js";
+import { uniqueId } from "../unique-id.js";
 
 /**
  * The left panel's Thumbnails tab: a scrollable strip of page (slide) previews
@@ -376,6 +377,8 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
     let client: WorkerClient | null = null;
     let mounted = false;
 
+    /** What the id of each row starts with. */
+    const rowIdPrefix = uniqueId("thumb");
     let slice: ThumbnailSlice = EMPTY_SLICE;
     /** The selected pages, as a set. */
     let selected: ReadonlySet<number> = new Set();
@@ -597,7 +600,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
      *  header of the section folding it away. */
     function descendantId(page: number): string {
         const row = rows[rowOf[page] ?? -1];
-        return row?.kind === "section" ? `udoc-thumb-section-${row.section}` : `udoc-thumb-${page}`;
+        return row?.kind === "section" ? `${rowIdPrefix}-section-${row.section}` : `${rowIdPrefix}-${page}`;
     }
 
     // --- windowing -------------------------------------------------------
@@ -888,7 +891,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
     function createItem(page: number): ThumbItem {
         const container = document.createElement("div");
         container.className = "udoc-thumbnail-item";
-        container.id = `udoc-thumb-${page}`;
+        container.id = `${rowIdPrefix}-${page}`;
         container.setAttribute("role", "option");
         container.dataset.page = String(page);
 
@@ -958,7 +961,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         const { container, toggle, name, count } = header;
         container.style.top = `${offsets[row]!}px`;
         container.style.height = `${SECTION_H}px`;
-        container.id = `udoc-thumb-section-${index}`;
+        container.id = `${rowIdPrefix}-section-${index}`;
         container.dataset.section = String(index);
         container.setAttribute("aria-label", i18n.t("thumbnails.section", { name: section.name }));
         const folded = slice.collapsed.has(section.id);

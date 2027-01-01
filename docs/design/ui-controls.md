@@ -151,6 +151,13 @@ few words: "Page 5 of 12", "Zoom 125%", "Undone", "Deleted", "Comment saved".
 - **A slide show announces its slides** in the window with the keyboard, each once and not at
   every step of its animations.
 
+## Ids
+
+Several viewers and editors may be on one page, where a label, a mask or a screen reader
+goes to the first element with the id it is given. So an id is never a fixed word, which
+each of them would have: `uniqueId` (`unique-id.ts`) makes one, and the rows of a list add
+their own to the end of it. A label around its field needs none.
+
 ## The language of the words
 
 The UI's root names the language its words are in (`lang`, from `I18n.wordsLanguage`), so

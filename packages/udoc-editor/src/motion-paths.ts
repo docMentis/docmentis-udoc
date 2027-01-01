@@ -16,6 +16,7 @@ import {
     stretchedPath,
     subscribeSelector,
     turnedPath,
+    uniqueId,
 } from "@docmentis/udoc-ui/internal";
 import type { PathHandle } from "@docmentis/udoc-ui/internal";
 import type { OverlayFrame, OverlayItem } from "@docmentis/udoc-ui";
@@ -145,7 +146,6 @@ export function mountMotionPaths(
     /** The layer they are drawn in, and each by the first of its animations. */
     let layer: SVGSVGElement | null = null;
     const drawn = new Map<AnimationId, Drawn>();
-    let clips = 0;
 
     const redraw = (): void => {
         // Beside the marks and under them: registered whenever they are.
@@ -220,12 +220,12 @@ export function mountMotionPaths(
     function createPath(first: Shown): Drawn {
         const el = svg("g", "udoc-motion-path");
         const title = svg("title", "");
-        const clip = `udoc-motion-path-${++clips}`;
         const clipping = svg("path", "", { "clip-rule": "evenodd" });
-        const clipPath = svg("clipPath", "", { id: clip });
+        const clipPath = svg("clipPath", "");
+        clipPath.id = uniqueId("motion-path");
         clipPath.append(clipping);
         const line = createPathLine();
-        const hit = svg("path", "udoc-motion-path__hit", { "clip-path": `url(#${clip})` });
+        const hit = svg("path", "udoc-motion-path__hit", { "clip-path": `url(#${clipPath.id})` });
         const box = svg("path", "udoc-motion-path__box");
         const grips = svg("g", "");
         el.append(title, clipPath, box, ...line.els, hit, grips);

@@ -19,6 +19,7 @@ import { on } from "../../framework/index.js";
 import { createModalLayer } from "../modal-layer.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import { csvPreviewLines } from "../source.js";
+import { uniqueId } from "../unique-id.js";
 
 /** The delimiters offered by name, in order. */
 const CHOICES: ReadonlyArray<{ delimiter: string; label: MessageKey }> = [
@@ -54,7 +55,7 @@ export function createDelimiterModal(i18n: I18n) {
 
     const heading = document.createElement("h2");
     heading.className = "udoc-delimiter-modal__heading";
-    heading.id = "udoc-delimiter-modal-heading";
+    heading.id = uniqueId("delimiter-modal-heading");
     heading.textContent = i18n.t("delimiter.title");
     dialog.setAttribute("aria-labelledby", heading.id);
 
@@ -111,7 +112,7 @@ export function createDelimiterModal(i18n: I18n) {
 
     const error = document.createElement("p");
     error.className = "udoc-delimiter-modal__error";
-    error.id = "udoc-delimiter-modal-error";
+    error.id = uniqueId("delimiter-modal-error");
     error.setAttribute("aria-live", "polite");
     otherInput.setAttribute("aria-describedby", error.id);
 
