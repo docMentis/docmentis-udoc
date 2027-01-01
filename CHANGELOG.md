@@ -99,14 +99,17 @@ has every change up to then in detail.
   `FileSpecification` in place of text.
 - Spreadsheet tables, in `session.spreadsheet.model.sheet(id).tables.dump()`: a
   column's `calculatedColumnFormula` and `totalsRowFormula` hold their formula in
-  `formula`, beside `array`, set for an array formula.
+  `formula`, beside `array`, set for an array formula. `autoFilter` is the filter
+  itself, what each column picks by, or `null` for a table with none, in place of
+  `true` or `false`. `sort` is how the table was last sorted.
 - Documents an earlier version kept as a `.udoc` package, as udoc-server keeps
-  every one, can open with parts missing: pictures, in a spreadsheet the look of a
-  table that has a formula for a whole column or in its totals row, and in a PDF
-  its actions and its file attachments with a name, or all its bookmarks or form
-  fields where one of those has an action. Such a PDF then can't be saved, nor can
-  such a spreadsheet as `.udoc`. A PDF whose edit log changes such an action or
-  attachment doesn't open. Before you upgrade, save these documents in their own
+  every one, can open with parts missing: pictures, in a spreadsheet the look of
+  every table, and in a PDF its actions and its file attachments with a name, or
+  all its bookmarks or form fields where one of those has an action. Such a PDF
+  then can't be saved. Such a spreadsheet can be saved only over its original
+  `.xlsx`, if no rows or columns were inserted or deleted before, and they no
+  longer can be in a sheet with a table. A PDF whose edit log changes such an action
+  or attachment doesn't open. Before you upgrade, save these documents in their own
   format, such as `.docx` or `.pdf`, with the version you have.
 
 ### Fixed
@@ -158,6 +161,14 @@ has every change up to then in detail.
 - Saving an edited spreadsheet dropped the buttons and embedded objects on it, a
   filter or sort by a long text or a newer icon, and the marks that have Excel work
   a formula out at every calculation.
+- Spreadsheets: deleting rows across ones that a table's filter hides deleted those
+  too, deleting a filter's header row made the next row its header, and deleting a
+  column it picks by left the rows it hid hidden. While a filter hides rows, these
+  are refused now.
+- Spreadsheets: after rows were inserted or deleted above a sorted table, its sort
+  was saved for the wrong rows.
+- Spreadsheets: saving one opened from a `.udoc` as `.xlsx` lost what its filters
+  pick by and how it was last sorted, for a sheet and for a table.
 
 ## [0.9.11] - 2026-12-29
 
