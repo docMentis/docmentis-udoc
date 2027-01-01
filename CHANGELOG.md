@@ -25,11 +25,15 @@ has every change up to then in detail.
   A paragraph's spans hold a range's ends as `permissionStart`, which says whom it
   is for, and `permissionEnd`, one offset each. The editor doesn't enforce the
   protection.
-- The files a `.docx` document takes in, an HTML, RTF or Word file embedded in its
-  text (`w:altChunk`) and a master document's subdocuments (`w:subDoc`), which a
-  save of the edited text dropped, are kept. Each shows as its file's name or
-  address; nothing outside the document is opened. A paragraph's spans hold them
-  as `altChunk` and `subdocument`, one offset each.
+- The text of a Word file embedded in a `.docx` document (`w:altChunk`), which was
+  missing, stands in the document's text, as in Word, and is edited with it. A
+  document nobody edits is saved with the file as it was; a save of edited text
+  has the text in place of the file.
+- The other files a `.docx` document takes in, an HTML or RTF file embedded in its
+  text and a master document's subdocuments (`w:subDoc`), which a save of the
+  edited text dropped, are kept. Each shows as its file's name or address; nothing
+  outside the document is opened. A paragraph's spans hold them as `altChunk` and
+  `subdocument`, one offset each.
 - `session.portable.model.activeContent.dump()` lists every action in a PDF that
   runs a script or launches a program, and where it sits, so that your app can
   warn about the document or refuse it. The engine runs none of them. Scripts in
