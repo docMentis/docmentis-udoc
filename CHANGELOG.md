@@ -7,6 +7,10 @@ change in your app to upgrade is under Changed.
 
 ## [Unreleased]
 
+## [0.9.12] - 2027-01-01
+
+Built on `@docmentis/udoc-wasm` 0.9.12.
+
 ### Changed
 
 - Saving a signed PDF in a way that drops its signatures now fails. To save it
