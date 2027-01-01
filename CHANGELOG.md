@@ -104,13 +104,16 @@ has every change up to then in detail.
   `true` or `false`. `sort` is how the table was last sorted.
 - Documents an earlier version kept as a `.udoc` package, as udoc-server keeps
   every one, can open with parts missing: pictures, in a spreadsheet the look of
-  every table, and in a PDF its actions and its file attachments with a name, or
-  all its bookmarks or form fields where one of those has an action. Such a PDF
-  then can't be saved. Such a spreadsheet can be saved only over its original
-  `.xlsx`, if no rows or columns were inserted or deleted before, and they no
-  longer can be in a sheet with a table. A PDF whose edit log changes such an action
-  or attachment doesn't open. Before you upgrade, save these documents in their own
-  format, such as `.docx` or `.pdf`, with the version you have.
+  every table and the whole of a sheet with a conditional format that sets a fill,
+  font, border or number format, or is a color scale, a data bar or an icon set,
+  and in a PDF its actions and its file attachments with a name, or all its
+  bookmarks or form fields where one of those has an action. Such a PDF then can't
+  be saved. Such a spreadsheet can be saved only over its original `.xlsx`, if no
+  rows or columns were inserted or deleted before and no missing sheet was edited,
+  and rows and columns no longer can be inserted or deleted in a sheet with a
+  table. A PDF whose edit log changes such an action or attachment doesn't open.
+  Before you upgrade, save these documents in their own format, such as `.docx` or
+  `.pdf`, with the version you have.
 
 ### Fixed
 
@@ -169,6 +172,15 @@ has every change up to then in detail.
   was saved for the wrong rows.
 - Spreadsheets: saving one opened from a `.udoc` as `.xlsx` lost what its filters
   pick by and how it was last sorted, for a sheet and for a table.
+- Spreadsheets: a conditional format that reads another sheet wasn't shown, and a
+  save could drop it. Now it is shown, kept, and follows changes to that sheet.
+- Spreadsheets: after rows or columns were inserted or deleted, or a sheet was
+  renamed or deleted, a conditional format went on reading the cells where they
+  stood before. Now each of its cells is tested by the cells it was tested by,
+  and a save splits the format where that takes more than one formula.
+- Spreadsheets: a conditional format that finds its cells with `INDIRECT` read the
+  wrong ones, and one whose color scale or data bar takes a limit from a cell
+  could ignore it.
 
 ## [0.9.11] - 2026-12-29
 
