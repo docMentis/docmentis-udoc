@@ -3,203 +3,60 @@
 The published packages release together, at one version, so each release is
 listed once. Its major and minor version are those of the
 `@docmentis/udoc-wasm` it is built on, and its patch is its own. What needs a
-change in your app to upgrade is under Changed. The
-[changelog as of 0.9.10](https://github.com/docMentis/docmentis-udoc/blob/v0.9.10/CHANGELOG.md)
-has every change up to then in detail.
+change in your app to upgrade is under Changed.
 
 ## [Unreleased]
 
-### Added
-
-- Text a `.docx` document gives a direction of its own (`w:dir`, `w:bdo`), which
-  was missing: it is shown in that direction, can be edited, and is saved with it.
-- The phonetic guide over a `.docx` document's text (`w:ruby`: furigana, pinyin),
-  which was missing with the text under it: it is shown above the text, stays with
-  it through an edit, and is saved with it. HTML exports write it as `<ruby>`.
-- The tabs in `.docx` documents that center text or push it to the right whatever
-  the tab stops (`w:ptab`), as Word's ready-made headers and footers use, which
-  were missing: the text after one stands where it should, and the tab is saved.
-  Its `tab` span says where it goes in a `position`.
-- The ranges of a protected `.docx` document that some people may edit
-  (`w:permStart`, `w:permEnd`), which a save of the edited text dropped, are kept.
-  A paragraph's spans hold a range's ends as `permissionStart`, which says whom it
-  is for, and `permissionEnd`, one offset each. The editor doesn't enforce the
-  protection.
-- The text of a Word file embedded in a `.docx` document (`w:altChunk`), which was
-  missing, stands in the document's text, as in Word, and is edited with it. A
-  document nobody edits is saved with the file as it was; a save of edited text
-  has the text in place of the file.
-- The other files a `.docx` document takes in, an HTML or RTF file embedded in its
-  text and a master document's subdocuments (`w:subDoc`), which a save of the
-  edited text dropped, are kept. Each shows as its file's name or address; nothing
-  outside the document is opened. A paragraph's spans hold them as `altChunk` and
-  `subdocument`, one offset each.
-- `session.portable.model.activeContent.dump()` lists every action in a PDF that
-  runs a script or launches a program, and where it sits, so that your app can
-  warn about the document or refuse it. The engine runs none of them. Scripts in
-  XFA forms and multimedia, and the actions of opening or closing a single page,
-  aren't listed.
-- `session.portable.resolveDestination(destination)` gives the page a PDF link or
-  bookmark leads to, and how it shows it, without going there.
-- `saveImpact({ format, strategy })` says what a save would cost a PDF: the
-  signatures it would be left without, those it keeps that don't permit what was
-  changed (`violatedSignatures`), the rights its author gave readers of it, and an
-  XFA form an edit has outdated. Ask your user about it before you save.
-- A PDF form's signature fields say who signed, when and why, what the signature
-  permits, which fields it locks, and the rules for signing the field.
-  They don't say whether a signature is valid.
-- A shape with PowerPoint's "Slide background fill" (`useBgFill`), which a save of
-  the edited slide dropped, keeps it. It is read from `.ppt` files too. The
-  shape's `fill` is `"slideBackground"`, which `setShapeFill` takes as well for a
-  slide's shapes. The background isn't drawn in the shape yet: what's behind the
-  shape shows, also where its style's color did.
-- `firstSlideNumber`, on the viewer and the editor, gives the number of a
-  presentation's first slide, which is 1 unless its file says another ("Number
-  slides from" in PowerPoint). If you show a page's number yourself, add its index
-  to this in place of 1. `session.presentation.model.root.firstSlideNumber()` gives
-  it too, and the agent tools' `get_structure` where it isn't 1.
-
 ### Changed
 
-- A PDF that is signed: a save that leaves its signatures out, which is every one
-  but `"incremental"`, now fails with a `UDocError` whose `code` is
-  `"signaturesWouldBreak"`. Pass `breakSignatures: true` to `saveToBytes`,
-  `requestRemoteCopy` or `download` to save it all the same. For udoc-server, add
-  `?breakSignatures=true` to a copy's URL; without it the answer is `409`. For the
-  CLI, add `--break-signatures` to `save`. `"incremental"` is the default for a PDF
-  opened from its file, so most apps need no change. A PDF opened from a `.udoc`
-  file, or with `openLocal`, has no original to append to, so it does need the
-  option. There the toolbar's Download button names the signatures and asks the
-  user first.
-- Without `onLinkClick`, a link in a document opens only if its address is `http`,
-  `https`, `ftp`, `mailto`, `tel` or `sms`. To open others, such as your app's own,
-  pass `onLinkClick`, which gets every address but a `javascript:` one.
-- `execute`: name a picture's image as `blip: { embed: id }` in place of
-  `blip: { source: { embed: id } }`, and a linked one's address as
-  `blip: { link: address }`. Read them there too.
-- A paragraph's spans can hold a `bidi`, text with a direction of its own, with
-  spans inside. Where you walk a document's text yourself, go into it as into a
-  `smartTag`, or you miss its text and count what follows it too early.
-- A paragraph's spans can hold a `ruby` too, text with a phonetic guide over it.
-  Go into its spans the same way; the guide itself takes no offsets.
-- A link to a slide names the slide by its id, in place of its position:
-  `slide: { slideId }` for `slide: { slideIndex }`, in `target` and in
-  `action.showJump`. `slideIds()` lists the ids in slide order. In a `.udoc` file
-  saved before, a slide with such a link is blank, and the file can't be saved as
-  `.pptx`. An edit log that puts one on text leaves it out, and one that puts it
-  on a shape no longer replays. Save such a presentation as `.pptx` with 0.9.11
-  first, and open that.
-- PDF actions, those of links, buttons, form fields and bookmarks: an `Action`
-  is now `{ kind, next }`. Read what it does from `kind`, as in
-  `action.kind.goTo` in place of `action.goTo`, and what follows it from `next`.
-  Within `kind`:
-    - `setOcgState` and `trans` are objects in place of strings.
-    - `submitForm.url` is now `submitForm.file`.
-    - The `file` of `goToR`, `launch`, `importData` and `submitForm` is a
-      `FileSpecification` in place of text; its `file` or `unicodeFile` is the name.
-    - The `destination` of `goToR` and `goToE` is a `RemoteDestination`, whose page
-      is `page: { index, view }`.
-    - A kind the engine doesn't know is `unknown: { actionType }`.
-- PDF destinations: a `Destination` can also be `structure: { element, view }`, a
-  tagged part of the document such as a heading, by its id in the structure tree.
-  `goTo`, `goToR` and `goToE` have a `structureDestination` beside their
-  `destination`; follow it first where it is set.
-- PDF attachments: a `fileAttachment` annotation's `file` is a
-  `FileSpecification` in place of text.
-- Spreadsheet tables, in `session.spreadsheet.model.sheet(id).tables.dump()`: a
-  column's `calculatedColumnFormula` and `totalsRowFormula` hold their formula in
-  `formula`, beside `array`, set for an array formula. `autoFilter` is the filter
-  itself, what each column picks by, or `null` for a table with none, in place of
-  `true` or `false`. `sort` is how the table was last sorted.
-- Documents an earlier version kept as a `.udoc` package, as udoc-server keeps
-  every one, can open with parts missing: pictures, in a spreadsheet the look of
-  every table and the whole of a sheet with a conditional format that sets a fill,
-  font, border or number format, or is a color scale, a data bar or an icon set,
-  and in a PDF its actions and its file attachments with a name, or all its
-  bookmarks or form fields where one of those has an action. Such a PDF then can't
-  be saved. Such a spreadsheet can be saved only over its original `.xlsx`, if no
-  rows or columns were inserted or deleted before and no missing sheet was edited,
-  and rows and columns no longer can be inserted or deleted in a sheet with a
-  table. A PDF whose edit log changes such an action or attachment doesn't open.
-  Before you upgrade, save these documents in their own format, such as `.docx` or
-  `.pdf`, with the version you have.
-- If you pass your own `translations` for `print.pagesFromToInvalid`,
-  `print.slidesFromToInvalid`, `print.pagesCustomInvalid` or
-  `print.slidesCustomInvalid`: name the pages to choose from with `{first}` and
-  `{last}`, in place of 1 and `{count}`.
+- Saving a signed PDF in a way that drops its signatures now fails. To save it
+  anyway, pass `breakSignatures: true`, or `--break-signatures` in the CLI.
+- Links to web, email, phone, SMS and FTP addresses open by default. Handle any
+  other kind with `onLinkClick`.
+- `execute`: name a picture's image as `blip: { embed: id }`, and the slide a link
+  goes to by its id, as `slide: { slideId }`.
+- Code that reads PDF actions, destinations or attachments, or a spreadsheet
+  table's filters, from the model needs an update to their new types.
+- `.udoc` packages, which are in beta: some from an earlier version open with
+  content missing. Save such documents in their own format before you upgrade.
+
+### Added
+
+- Word documents: the text of embedded Word files, phonetic guides such as
+  furigana and pinyin, and text with a direction of its own.
+- PDF: read who signed a form and what the signature permits, see what a save
+  would cost (`saveImpact`), and list the scripts a document holds.
+- Presentations: slides are numbered from the presentation's own first number,
+  which `firstSlideNumber` gives.
+- Viewer and editor: support for Windows' high contrast mode.
+
+### Improved
+
+- Rendering of Word documents: page breaks, lists, tables, tab stops, borders and
+  floating pictures.
+- Rendering of `.doc` documents: pictures, shapes, borders, footnotes and embedded
+  fonts.
+- Conditional formats in spreadsheets, also those that read another sheet.
+- Viewer and editor: keyboard and screen reader support in menus, dialogs,
+  toolbars, side panels and page thumbnails.
 
 ### Fixed
 
-- Presentations that don't number their slides from 1: the slides, the notes pages,
-  and what is printed or exported from them, were numbered from 1 all the same.
-  Their slides' own numbers show now, also in the viewer's thumbnails, page box,
-  search results, comments, print dialog and presenter view, and a number you type
-  there or in a slide show is a slide's own. A page's index in the API still counts
-  from 0.
-- Word documents: text spaced more than single could go on to the next page a line
-  early, moving everything after it.
-- `.doc` documents: most pictures standing in the text did not show.
-- Word documents: a paragraph with a border of its own lost the borders its style
-  gives it.
-- Word documents: paragraphs and table rows kept with the next ones went on to the
-  next page in other places than in Word, where a run of them is longer than a page.
-- Word documents: a centered or right-aligned table with an indent, or wider than
-  the text, stood out of place.
-- Word documents: a floating picture or shape placed from its line stood too low where
-  that line opens a paragraph with a space above it.
-- `.doc` documents, and `.docx` documents kept in a format before Word 2013's:
-  tables with a width in percent were too narrow, a heading that starts a page lost
-  the space above it, and several footnotes under one line, or text beside a
-  floating picture, moved lines to other pages than in Word.
-- `.doc` documents: borders, table indents, rows kept on one page, shapes and their
-  corners, turned text boxes, footnote numbering and tracked changes of a paragraph's
-  style could be missing or wrong.
-- `.doc` documents: fonts the document brings with it were not used, and were not
-  kept when it was saved as `.docx`.
-- A `"rewrite"` save of a PDF, and a `.udoc` package of one, dropped its title and
-  other properties, metadata, language, viewer settings, page labels, attached
-  files and scripts.
-- After pages were added, deleted or moved in a PDF, its page labels, such as
-  roman numerals for a preface, were saved for the wrong pages.
-- PDF links and bookmarks to a tagged part of the document, such as a heading, did
-  nothing, and a save could drop where they go. Now they work and are kept. So do
-  links that name their page by its number.
-- A `"rewrite"` save of a PDF form, and a `.udoc` package of one, dropped its XFA,
-  which left a form made only of XFA as its "Please wait" page. It also dropped the
-  tooltips and actions of groups of fields. Now they are kept.
-- Filling in a PDF form that also has an XFA saved the new value beside the XFA's
-  old one. Now a save after a field changes leaves the XFA out, and undoing the
-  change brings it back.
-- A PDF form field you cleared could show its old value again after a save, and
-  other fields could turn read-only, where a group of fields shared that setting.
-- Filling in a certified PDF form and saving it could make a reader say that the
-  document was changed in a way its certification doesn't permit, as more of the
-  form was written than the field you filled in. Now only that field is.
-- A `"rewrite"` or `"delta"` save of a signed PDF kept the picture of a signature
-  that was no longer there, and a `"delta"` one kept the signature too, invalid. Now
-  the field is saved unsigned, ready to be signed again.
-- Spreadsheets: some cells showed a lone `=` in the formula bar, in place of the
-  array formula they belong to or of their value.
-- Saving an edited spreadsheet dropped the buttons and embedded objects on it, a
-  filter or sort by a long text or a newer icon, and the marks that have Excel work
-  a formula out at every calculation.
-- Spreadsheets: deleting rows across ones that a table's filter hides deleted those
-  too, deleting a filter's header row made the next row its header, and deleting a
-  column it picks by left the rows it hid hidden. While a filter hides rows, these
-  are refused now.
-- Spreadsheets: after rows were inserted or deleted above a sorted table, its sort
-  was saved for the wrong rows.
-- Spreadsheets: saving one opened from a `.udoc` as `.xlsx` lost what its filters
-  pick by and how it was last sorted, for a sheet and for a table.
-- Spreadsheets: a conditional format that reads another sheet wasn't shown, and a
-  save could drop it. Now it is shown, kept, and follows changes to that sheet.
-- Spreadsheets: after rows or columns were inserted or deleted, or a sheet was
-  renamed or deleted, a conditional format went on reading the cells where they
-  stood before. Now each of its cells is tested by the cells it was tested by,
-  and a save splits the format where that takes more than one formula.
-- Spreadsheets: a conditional format that finds its cells with `INDIRECT` read the
-  wrong ones, and one whose color scale or data bar takes a limit from a cell
-  could ignore it.
+- Word documents and slides with linked pictures didn't open, and files saved as
+  Strict Open XML opened with content missing.
+- Word documents: text after a page break in a header, footer, note or text box
+  was missing.
+- Saving after an edit could lose embedded files in a Word document, filters, sorts
+  and buttons in a spreadsheet, and properties, page labels and attachments in a
+  PDF.
+- Saving a Word document could bring back table borders that were removed.
+- Presentations saved after copying a slide with a chart or SmartArt could need
+  repair to open.
+- PDF forms: a cleared field could show its old value again, and filling in a
+  certified form could break its certification.
+- PDF links and bookmarks to a heading or another tagged part did nothing.
+- MCP: `edit_document` is marked as destructive, so that a client can ask before
+  an edit.
 
 ## [0.9.11] - 2026-12-29
 
@@ -469,11 +326,9 @@ Built on `@docmentis/udoc-wasm` 0.9.2.
 ### Changed
 
 - `execute`: many commands are renamed, such as `setCells` to `setCellContent`
-  and `setSlidesShow` to `setSlideHidden`. See the
-  [full list](https://github.com/docMentis/docmentis-udoc/blob/v0.9.10/CHANGELOG.md#092---2026-12-13).
+  and `setSlidesShow` to `setSlideHidden`.
 - Tools: many tools are renamed, such as `add_slide` to `create_slide` and
-  `list_tracked_changes` to `list_revisions`. See the
-  [full list](https://github.com/docMentis/docmentis-udoc/blob/v0.9.10/CHANGELOG.md#092---2026-12-13).
+  `list_tracked_changes` to `list_revisions`.
 
 ### Added
 
@@ -789,8 +644,7 @@ Built on `@docmentis/udoc-wasm` 0.8.28.
 - `execute`: give the ends of a text range as pointers, `{ offset, markup? }`,
   not offsets.
 - Read a choice's options from its entry's `options`, in place of
-  `bindingChoice`, which is gone. Other binding types changed too: see the
-  [full list](https://github.com/docMentis/docmentis-udoc/blob/v0.9.10/CHANGELOG.md#0825---2026-11-23).
+  `bindingChoice`, which is gone. Other binding types changed too.
 - Node: `bindings()` gives a `BindingReport`, with its `entries`, in place of a
   `BindingCatalog`.
 
