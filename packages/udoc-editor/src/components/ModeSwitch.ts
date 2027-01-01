@@ -1,5 +1,5 @@
 import { createDropdownButton, createMenuItem, nameButton, subscribeSelector } from "@docmentis/udoc-ui/internal";
-import type { Action, Feature, Store, UIState } from "@docmentis/udoc-ui/internal";
+import type { Action, Feature, Store, UIShellHost, UIState } from "@docmentis/udoc-ui/internal";
 import type { UDocType } from "@docmentis/udoc-wasm";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import { ICON_MODE_EDIT, ICON_MODE_REVIEW, ICON_MODE_VIEW } from "../icons.js";
@@ -20,6 +20,7 @@ interface ModeSwitchSlice {
     features: readonly Feature[];
     docType: UDocType | null;
     showModeSwitch: boolean;
+    docGeneration: number;
 }
 
 function sliceEqual(a: ModeSwitchSlice, b: ModeSwitchSlice): boolean {
@@ -28,13 +29,21 @@ function sliceEqual(a: ModeSwitchSlice, b: ModeSwitchSlice): boolean {
         a.allowedModes === b.allowedModes &&
         a.features === b.features &&
         a.docType === b.docType &&
-        a.showModeSwitch === b.showModeSwitch
+        a.showModeSwitch === b.showModeSwitch &&
+        a.docGeneration === b.docGeneration
     );
 }
 
 function selectSlice(s: UIState): ModeSwitchSlice {
     const { allowedModes, showModeSwitch } = editState(s);
-    return { mode: s.mode as EditorMode, allowedModes, features: s.features, docType: s.docType, showModeSwitch };
+    return {
+        mode: s.mode as EditorMode,
+        allowedModes,
+        features: s.features,
+        docType: s.docType,
+        showModeSwitch,
+        docGeneration: s.docGeneration,
+    };
 }
 
 /** The modes the switcher offers: the host's, less those the session is not
@@ -50,7 +59,7 @@ function offeredModes(slice: ModeSwitchSlice): readonly EditorMode[] {
  * fixes the mode up front, so this is usually absent). A standard {@link createDropdownButton} (bordered field
  * trigger), so it matches every other dropdown by construction.
  */
-export function createModeSwitch(i18n: I18n, toDocument: () => void) {
+export function createModeSwitch(i18n: I18n, host: Pick<UIShellHost, "toDocument" | "announce">) {
     const el = document.createElement("div");
     el.className = "udoc-mode-switch";
 
@@ -68,14 +77,16 @@ export function createModeSwitch(i18n: I18n, toDocument: () => void) {
         storeRef?.dispatch({ type: "SET_MODE", mode });
     }
 
+    /** The words for `mode` as the current one. */
+    const current = (mode: EditorMode): string => i18n.t("modeSwitch.current", { mode: i18n.t(MODES[mode].label) });
+
     /** Show the current mode on the button, which stays the same one, as the keyboard may
      *  be on it, and offer the others. */
     function show(slice: ModeSwitchSlice, modes: readonly EditorMode[]): void {
         // The current mode's icon, named in the tooltip — one width whatever
         // the mode, so switching doesn't move the tab strip beside it.
-        const current = MODES[slice.mode];
-        dropdown.trigger.firstElementChild!.outerHTML = current.icon;
-        nameButton(dropdown.trigger, i18n.t("modeSwitch.current", { mode: i18n.t(current.label) }));
+        dropdown.trigger.firstElementChild!.outerHTML = MODES[slice.mode].icon;
+        nameButton(dropdown.trigger, current(slice.mode));
         const items = modes.map((mode) => {
             const { icon, label, description } = MODES[mode];
             const item = createMenuItem({
@@ -91,7 +102,7 @@ export function createModeSwitch(i18n: I18n, toDocument: () => void) {
                 e.stopPropagation();
                 setMode(mode);
                 dropdown.controller.close();
-                toDocument();
+                host.toDocument();
             });
             return item;
         });
@@ -114,7 +125,13 @@ export function createModeSwitch(i18n: I18n, toDocument: () => void) {
         storeRef = store;
         container.appendChild(el);
         applyState(selectSlice(store.getState()));
-        unsub = subscribeSelector(store, selectSlice, applyState, { equality: sliceEqual });
+        const onChange = (slice: ModeSwitchSlice, before: ModeSwitchSlice): void => {
+            applyState(slice);
+            // Whoever changed it, but not the mode a document opens in.
+            const changed = slice.mode !== before.mode && slice.docGeneration === before.docGeneration;
+            if (changed) host.announce(current(slice.mode));
+        };
+        unsub = subscribeSelector(store, selectSlice, onChange, { equality: sliceEqual });
     }
 
     function destroy(): void {

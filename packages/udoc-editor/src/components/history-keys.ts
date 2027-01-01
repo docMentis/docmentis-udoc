@@ -12,5 +12,6 @@ export function historyOf(e: KeyboardEvent): "undo" | "redo" | null {
 /** Undo or redo the last change to the document, if there is one to. */
 export function runHistory(host: EditHost, op: "undo" | "redo"): void {
     const { canUndo, canRedo } = host.store.getState();
-    if (op === "undo" ? canUndo : canRedo) void host.commit(() => host.client[op]());
+    if (op === "undo" ? canUndo : canRedo)
+        void host.commit(() => host.client[op](), op === "undo" ? "announcement.undone" : "announcement.redone");
 }

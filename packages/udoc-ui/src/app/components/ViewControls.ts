@@ -88,7 +88,7 @@ function selectSlice(state: UIState): ViewControlsSlice {
 }
 
 /** Format zoom as a percentage string, preserving one decimal when present. */
-function formatZoomPercent(zoom: number, i18n: I18n): string {
+export function formatZoomPercent(zoom: number, i18n: I18n): string {
     return i18n.t("format.percent", { percent: Math.round(zoom * 1000) / 10 });
 }
 

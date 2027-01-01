@@ -503,6 +503,21 @@ export const ptBR: Messages = {
     "data.reset": "Redefinir",
     "data.resetHint": "Restaurar os dados do último preenchimento",
 
+    // Announcements
+    "announcement.opened": "Aberto",
+    "announcement.page": "Página {page} de {count}",
+    "announcement.slide": "Slide {slide} de {count}",
+    "announcement.zoom": "Zoom {percent}",
+    "announcement.undone": "Desfeito",
+    "announcement.redone": "Refeito",
+    "announcement.deleted": "Excluído",
+    "announcement.commentSaved": "Comentário salvo",
+    "announcement.results.one": "{count} resultado para “{query}”",
+    "announcement.results.many": "{count} de resultados para “{query}”",
+    "announcement.results.other": "{count} resultados para “{query}”",
+    "announcement.noResults": "Nenhum resultado para “{query}”",
+    "announcement.result": "Resultado {current} de {total}",
+
     // Search panel
     "search.placeholder": "Pesquisar no documento",
     "search.label": "Texto de pesquisa",

@@ -499,6 +499,19 @@ export const zhTW: Messages = {
     "data.reset": "重設",
     "data.resetHint": "還原上次填入所用的資料",
 
+    // Announcements
+    "announcement.opened": "已開啟",
+    "announcement.page": "第 {page} 頁，共 {count} 頁",
+    "announcement.slide": "第 {slide} 張投影片，共 {count} 張",
+    "announcement.zoom": "縮放 {percent}",
+    "announcement.undone": "已復原",
+    "announcement.redone": "已取消復原",
+    "announcement.deleted": "已刪除",
+    "announcement.commentSaved": "註解已儲存",
+    "announcement.results.other": "「{query}」有 {count} 個結果",
+    "announcement.noResults": "「{query}」沒有結果",
+    "announcement.result": "第 {current} 個結果，共 {total} 個",
+
     // Search panel
     "search.placeholder": "在文件中搜尋",
     "search.label": "搜尋文字",

@@ -40,37 +40,62 @@ export function trapFocus(container: HTMLElement): void {
     });
 }
 
-/**
- * Creates a visually-hidden live region for screen reader announcements.
- */
-export function createLiveRegion(): {
-    announce: (msg: string) => void;
-    el: HTMLElement;
-    destroy: () => void;
-} {
+/** How long a message stays in a live region, ms: one that goes sooner may go unread. */
+const MESSAGE_MS = 7000;
+
+/** How long a message waits, ms, for a dialog that has just closed, or the focus moving, or
+ *  it may go unread. */
+const SETTLE_MS = 100;
+
+/** How soon after another a message is one of several in a row, ms, as while a key is held. */
+const ROW_MS = 500;
+
+/** Where a screen reader is told things: text nobody sees, read out as it is added. */
+export interface LiveRegion {
+    readonly el: HTMLElement;
+    /** Have `message` read out, once what is being read is over. Of several in a row only
+     *  the first is, and then the last. */
+    announce(message: string): void;
+}
+
+/** A live region, to put in the page a while before its first message: one that comes
+ *  with its message may go unread. */
+export function createLiveRegion(): LiveRegion {
     const el = document.createElement("div");
-    el.setAttribute("aria-live", "polite");
-    el.setAttribute("aria-atomic", "true");
-    el.setAttribute("role", "status");
     el.className = "udoc-sr-only";
+    // A log, whose messages are each read as they come: the same one again is read again,
+    // and none is as it goes.
+    el.setAttribute("role", "log");
+    el.setAttribute("aria-live", "polite");
+    el.setAttribute("aria-relevant", "additions");
 
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    /** Runs out once no message has come for a while. */
+    let row: ReturnType<typeof setTimeout> | null = null;
+    /** The last message of the row, but for its first. */
+    let last: string | null = null;
 
-    function announce(msg: string): void {
-        // Clear first so repeated identical messages still fire
-        el.textContent = "";
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(() => {
-            el.textContent = msg;
-        }, 50);
+    function add(message: string): void {
+        const line = document.createElement("div");
+        line.textContent = message;
+        el.append(line);
+        setTimeout(() => line.remove(), MESSAGE_MS);
     }
 
-    function destroy(): void {
-        if (timer) clearTimeout(timer);
-        el.remove();
-    }
-
-    return { announce, el, destroy };
+    return {
+        el,
+        announce(message) {
+            if (row === null) setTimeout(() => add(message), SETTLE_MS);
+            else {
+                clearTimeout(row);
+                last = message;
+            }
+            row = setTimeout(() => {
+                row = null;
+                if (last !== null) add(last);
+                last = null;
+            }, ROW_MS);
+        },
+    };
 }
 
 /** Whether nothing in the page has the focus, as when what had it was taken away. */

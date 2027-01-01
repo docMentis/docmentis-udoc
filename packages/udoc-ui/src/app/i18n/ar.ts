@@ -509,6 +509,23 @@ export const ar: Messages = {
     "data.reset": "إعادة تعيين",
     "data.resetHint": "استعادة البيانات التي مُلئ بها آخر مرة",
 
+    // Announcements
+    "announcement.opened": "تم الفتح",
+    "announcement.page": "الصفحة {page} من {count}",
+    "announcement.slide": "الشريحة {slide} من {count}",
+    "announcement.zoom": "مستوى التكبير/التصغير {percent}",
+    "announcement.undone": "تم التراجع",
+    "announcement.redone": "تمت الإعادة",
+    "announcement.deleted": "تم الحذف",
+    "announcement.commentSaved": "تم حفظ التعليق",
+    "announcement.results.one": "نتيجة واحدة لـ «{query}»",
+    "announcement.results.two": "نتيجتان لـ «{query}»",
+    "announcement.results.few": "{count} نتائج لـ «{query}»",
+    "announcement.results.many": "{count} نتيجة لـ «{query}»",
+    "announcement.results.other": "{count} نتيجة لـ «{query}»",
+    "announcement.noResults": "لا توجد نتائج لـ «{query}»",
+    "announcement.result": "النتيجة {current} من {total}",
+
     // Search panel
     "search.placeholder": "البحث في المستند",
     "search.label": "نص البحث",

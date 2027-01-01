@@ -90,7 +90,7 @@ function sliceEqual(a: SheetTabsSlice, b: SheetTabsSlice): boolean {
 
 /** The label a tab shows for sheet `index`: the sheet's name, or a `Sheet N`
  *  fallback when the workbook left it unnamed. */
-function planeLabel(names: readonly string[], index: number, i18n: I18n): string {
+export function planeLabel(names: readonly string[], index: number, i18n: I18n): string {
     const name = names[index];
     return name && name.length > 0 ? name : i18n.t("sheet.unnamed", { sheet: index + 1 });
 }

@@ -86,6 +86,8 @@ import { typedMathEdit } from "./typed-math.js";
 import { createRightPanel } from "./components/RightPanel.js";
 import { createTether } from "./components/Tether.js";
 import { applyPoint, boxCorners } from "./components/affine.js";
+import { createAnnouncer } from "./announcer.js";
+import type { SearchMatchAction } from "./components/SearchPanel.js";
 import { createStatusBar } from "./components/StatusBar.js";
 import { createSheetTabs } from "./components/SheetTabs.js";
 import { createRibbon } from "./components/Ribbon.js";
@@ -223,7 +225,7 @@ import { uiStyles } from "./styles.js";
 import { onSystemThemeChange, resolveIsDark } from "./theme.js";
 import { createPageAnnotations } from "./page-annotations.js";
 import { canonicalLocale, createI18n, MESSAGE_PACKS } from "./i18n/index.js";
-import type { Messages } from "./i18n/index.js";
+import type { AnnouncementKey, Messages } from "./i18n/index.js";
 import type { PageAnnotationListener, PageAnnotations } from "./page-annotations.js";
 
 /**
@@ -874,6 +876,21 @@ export function mountUIShell(
     // slide in.
     if (shellOptions.activePanel) store.dispatch({ type: "OPEN_PANEL", panel: shellOptions.activePanel });
 
+    // Whether the open document has pages to go to. A worksheet's or a schedule's grid
+    // has none, until Page Layout view shows it as paper, nor has a word document shown
+    // pageless, its one page flowed to the pane.
+    const hasPages = (s: UIState) => (profileFor(s.docType).pagedViewControls && !showsPageless(s)) || showsPaper(s);
+
+    // What announces to a screen reader what changes away from the focus. The thumbnails
+    // read out the page, and a sheet's tab the sheet, themselves while the focus is on them.
+    const announcer = createAnnouncer(i18n, {
+        hasPages,
+        focusReadsOut: (change) =>
+            (change === "page" && document.activeElement?.matches(".udoc-thumbnail-panel") === true) ||
+            (change === "sheet" && document.activeElement?.matches(".udoc-sheet-tab") === true),
+    });
+    layout.append(announcer.el);
+
     // What covers the document area while a document opens: the wordmark and
     // how far the open has got. The body only — the toolbar, ribbon and status
     // bar show from mount on, and covering them later would flash them. The
@@ -1399,7 +1416,7 @@ export function mountUIShell(
      *  Excel shows one, under the formula bar. */
     async function editSheetGrid(edit: SelectionEdit): Promise<void> {
         try {
-            await commit(() => client.executeOnSelection(edit));
+            await commit(() => client.executeOnSelection(edit), announcementOf(edit));
         } catch (error) {
             formulaBar.showRefusal(error instanceof Error ? error.message : String(error));
         }
@@ -1809,12 +1826,12 @@ export function mountUIShell(
             onNewComment: (richContents) => void newOfficeComment(richContents),
         },
         {
-            // The panel shows a pattern the engine refuses from the state.
-            search: (query, options) => void search(query, options).catch(() => undefined),
+            search: (query, options) => void searchFromPanel(query, options),
             clear: () => clearSearch(),
             toggleTether: () => searchTether?.toggle(),
             // The extension's, in its modes: a viewer replaces nothing.
             replaces: (state) => replacesSearchMatches(state),
+            goToMatch,
             replace: () => void replaceSearchMatch(),
             replaceAll: () => void replaceAllSearchMatches(),
         },
@@ -1872,20 +1889,14 @@ export function mountUIShell(
         (placement) => applyPlacement(placement),
     );
 
-    // Strip the paged sections (page nav + view mode) for grid documents, leaving
-    // the bare zoom control. Keyed on the profile flag so it tracks the loaded
-    // doc type (unknown until the first document loads). A word document shown
-    // pageless strips them too: its one page flows to the pane, with no other
-    // to go to, no arrangement, and no fit but 100%. A worksheet or a schedule
-    // shown as Page Layout view's paper takes them back: its pages to go to and
-    // to fit.
-    const pagedViewControls = (s: UIState) =>
-        (profileFor(s.docType).pagedViewControls && !showsPageless(s)) || showsPaper(s);
-    viewControls.setPagedSections(pagedViewControls(store.getState()));
-    const unsubViewControlsComposition = subscribeSelector(
-        store,
-        (s) => pagedViewControls(s),
-        (paged) => viewControls.setPagedSections(paged),
+    announcer.mount(store);
+
+    // Strip the paged sections (page nav + view mode) where there are no pages to
+    // go to, nor to fit, leaving the bare zoom control. It tracks the loaded doc
+    // type, unknown until the first document loads.
+    viewControls.setPagedSections(hasPages(store.getState()));
+    const unsubViewControlsComposition = subscribeSelector(store, hasPages, (paged) =>
+        viewControls.setPagedSections(paged),
     );
 
     // The status bar shows when it has something to host: the view controls
@@ -3116,15 +3127,23 @@ export function mountUIShell(
     // a press on a button (a field and a list keep it), adopt the worker's new layout
     // (which it composes ahead from, on its own), and fire the local-edit cue
     // (which a sync transport turns into a snapshot push) — the shared ceremony
-    // behind every edit verb. A no-op unless a document is ready. `merge`
+    // behind every edit verb. Then announce `announcement` to a screen reader, for an edit
+    // whose button doesn't say what came of it. A no-op unless a document is ready. `merge`
     // deliberately does *not* go through here: a remote edit must not take the
     // keyboard, nor re-fire `onEdit` (it would ping-pong between peers).
-    async function commit(run: () => Promise<DocumentLayout>): Promise<void> {
+    async function commit(run: () => Promise<DocumentLayout>, announcement?: AnnouncementKey): Promise<void> {
         if (store.getState().status !== "ready") return;
         if (openedCheckpoint) throw new Error("the open document is a checkpoint, which can't be edited");
         const layout = await run();
         canvas.takeKeyboard();
         edited(layout);
+        if (announcement) announcer.announce(i18n.t(announcement));
+    }
+
+    /** What an edit of the pages, sections or sheet rows selected is announced by: that they
+     *  are deleted. */
+    function announcementOf(edit: SelectionEdit): AnnouncementKey | undefined {
+        return edit.kind.startsWith("delete") ? "announcement.deleted" : undefined;
     }
 
     /** What follows an edit the document's `layout` came back from. */
@@ -3140,7 +3159,10 @@ export function mountUIShell(
 
     // Undo / redo — document-wide, doc-type-agnostic history on the client root.
     function history(op: HistoryOp): Promise<void> {
-        return commit(() => (op === "undo" ? client.undo() : client.redo()));
+        const { canUndo, canRedo } = store.getState();
+        return op === "undo"
+            ? commit(() => client.undo(), canUndo ? "announcement.undone" : undefined)
+            : commit(() => client.redo(), canRedo ? "announcement.redone" : undefined);
     }
 
     // A history op asked for by a keyboard shortcut, which — unlike the toolbar
@@ -3321,9 +3343,13 @@ export function mountUIShell(
     }
 
     /** Run the sheet command `command` builds for sheet `sheet`. */
-    async function editSheet(sheet: number, command: (id: string) => UDocCommand): Promise<void> {
+    async function editSheet(
+        sheet: number,
+        command: (id: string) => UDocCommand,
+        announcement?: AnnouncementKey,
+    ): Promise<void> {
         const id = await client.spreadsheet.sheetIdByIndex(sheet);
-        if (id !== undefined) await commit(() => client.execute(command(id)));
+        if (id !== undefined) await commit(() => client.execute(command(id)), announcement);
     }
 
     /** Name sheet `sheet` `name`; resolves with why the engine refused it, or
@@ -3439,13 +3465,16 @@ export function mountUIShell(
     // generates its appearance afresh where that shows the text, a free text's.
     function saveComment(comment: Comment, richContents: string): Promise<void> {
         if (comment.source.kind === "office") {
-            return editOfficeComment(comment, { setCommentBody: { body: richContents } });
+            return editOfficeComment(comment, { setCommentBody: { body: richContents } }, "announcement.commentSaved");
         }
         const { page, annotation } = comment.source;
         const id = annotation.id;
         if (id === undefined) return Promise.resolve();
         const modified = dateTime(new Date());
-        return commit(() => client.execute(Command.setAnnotationRichContents(page, id, richContents, modified)));
+        return commit(
+            () => client.execute(Command.setAnnotationRichContents(page, id, richContents, modified)),
+            "announcement.commentSaved",
+        );
     }
 
     // Answer `comment` with a reply holding `richContents`, by this user. The
@@ -3458,7 +3487,10 @@ export function mountUIShell(
         const reply = replyTo(annotation, richContents, userName, new Date());
         if (!reply) return Promise.resolve();
         const selected = store.getState().selectedAnnotations;
-        const done = commit(() => client.execute(Command.insertAnnotations(page, [reply])));
+        const done = commit(
+            () => client.execute(Command.insertAnnotations(page, [reply])),
+            "announcement.commentSaved",
+        );
         const ids = selected?.annotations.flatMap((a) => (a.id === undefined ? [] : [a.id])) ?? [];
         if (selected && ids.length > 0) setSelection({ portable: { annotations: { page: selected.page, ids } } });
         else clearSelection();
@@ -3476,25 +3508,37 @@ export function mountUIShell(
                 for (const reply of c.replies) gather(reply);
             };
             gather(comment);
-            return runOnOfficeComments(comment, {
-                document: () => Command.deleteDocumentComments(ids),
-                slide: (slide) => Command.deleteSlideComments(slide, ids),
-                sheet: (sheet) => Command.deleteSheetComments(sheet, ids),
-            });
+            return runOnOfficeComments(
+                comment,
+                {
+                    document: () => Command.deleteDocumentComments(ids),
+                    slide: (slide) => Command.deleteSlideComments(slide, ids),
+                    sheet: (sheet) => Command.deleteSheetComments(sheet, ids),
+                },
+                "announcement.deleted",
+            );
         }
         const { page, annotation } = comment.source;
         const id = annotation.id;
         if (id === undefined) return Promise.resolve();
-        return commit(() => client.execute(Command.deleteAnnotations(page, [id])));
+        return commit(() => client.execute(Command.deleteAnnotations(page, [id])), "announcement.deleted");
     }
 
     // Edit the Office comment `comment` with `command`.
-    function editOfficeComment(comment: Comment, command: CommentCommand): Promise<void> {
-        return runOnOfficeComments(comment, {
-            document: () => Command.editDocumentComment(comment.id, command),
-            slide: (slide) => Command.editSlideComment(slide, comment.id, command),
-            sheet: (sheet) => Command.editSheetComment(sheet, comment.id, command),
-        });
+    function editOfficeComment(
+        comment: Comment,
+        command: CommentCommand,
+        announcement?: AnnouncementKey,
+    ): Promise<void> {
+        return runOnOfficeComments(
+            comment,
+            {
+                document: () => Command.editDocumentComment(comment.id, command),
+                slide: (slide) => Command.editSlideComment(slide, comment.id, command),
+                sheet: (sheet) => Command.editSheetComment(sheet, comment.id, command),
+            },
+            announcement,
+        );
     }
 
     // Run the command the open doc type builds on the Office comment part
@@ -3506,19 +3550,20 @@ export function mountUIShell(
             slide: (slide: string) => UDocCommand;
             sheet: (sheet: string) => UDocCommand;
         },
+        announcement?: AnnouncementKey,
     ): Promise<void> {
         const { source } = comment;
         if (source.kind !== "office") return Promise.resolve();
         const owner = source.owner;
         switch (store.getState().docType) {
             case "wordprocessing":
-                return commit(() => client.execute(build.document()));
+                return commit(() => client.execute(build.document()), announcement);
             case "presentation":
                 if (owner === null) return Promise.resolve();
-                return commit(() => client.execute(build.slide(owner)));
+                return commit(() => client.execute(build.slide(owner)), announcement);
             case "spreadsheet":
                 if (owner === null) return Promise.resolve();
-                return commit(() => client.execute(build.sheet(owner)));
+                return commit(() => client.execute(build.sheet(owner)), announcement);
             default:
                 return Promise.resolve();
         }
@@ -3543,11 +3588,17 @@ export function mountUIShell(
             body: richContents,
         };
         if (state.selectionCaps.allowed.includes("insertComment")) {
-            await commit(() => client.executeOnSelection({ kind: "insertComment", comment }));
+            await commit(
+                () => client.executeOnSelection({ kind: "insertComment", comment }),
+                "announcement.commentSaved",
+            );
         } else {
             const slide = await client.presentation.slideId(state.pageIndex);
             if (slide === null) return;
-            await commit(() => client.execute(Command.insertSlideComment(slide, { slide: {} }, comment)));
+            await commit(
+                () => client.execute(Command.insertSlideComment(slide, { slide: {} }, comment)),
+                "announcement.commentSaved",
+            );
         }
         store.dispatch({ type: "OPEN_OFFICE_COMMENT", id });
     }
@@ -3564,11 +3615,15 @@ export function mountUIShell(
             created: dateTime(new Date()),
             body: richContents,
         };
-        await runOnOfficeComments(comment, {
-            document: () => Command.insertDocumentCommentReply(comment.id, reply),
-            slide: (slide) => Command.insertSlideCommentReply(slide, comment.id, reply),
-            sheet: (sheet) => Command.insertSheetCommentReply(sheet, comment.id, reply),
-        });
+        await runOnOfficeComments(
+            comment,
+            {
+                document: () => Command.insertDocumentCommentReply(comment.id, reply),
+                slide: (slide) => Command.insertSlideCommentReply(slide, comment.id, reply),
+                sheet: (sheet) => Command.insertSheetCommentReply(sheet, comment.id, reply),
+            },
+            "announcement.commentSaved",
+        );
     }
 
     // Fill in the form field whose widget is `widget` on page `page`, a press
@@ -3925,6 +3980,39 @@ export function mountUIShell(
         }
     }
 
+    // Announce what the search in force found, or why it couldn't run, once it is over.
+    function announceSearchResults(): void {
+        const { status, searchRunning, searchQuery: query, searchMatches, searchInvalidPattern } = store.getState();
+        if (status !== "ready" || searchRunning || query === "") return;
+        const count = searchMatches.length;
+        if (searchInvalidPattern) announcer.announce(i18n.t("search.invalidPattern"));
+        else if (count === 0) announcer.announce(i18n.t("announcement.noResults", { query }));
+        else announcer.announce(i18n.plural("announcement.results", count, { query }));
+    }
+
+    // The Search panel's latest search, which alone is announced.
+    let panelSearchGeneration = 0;
+
+    // Search as the Search panel asks, and announce what it found, unless another search
+    // has taken its place.
+    async function searchFromPanel(query: string, options: SearchOptions): Promise<void> {
+        const generation = ++panelSearchGeneration;
+        // The panel shows a pattern the engine refuses from the state.
+        search(query, options).catch(() => undefined);
+        await settleSearch();
+        if (generation === panelSearchGeneration && query === store.getState().searchQuery) announceSearchResults();
+    }
+
+    // Make another match current by `action`, and announce which it is, or that there is
+    // none.
+    function goToMatch(action: SearchMatchAction): void {
+        store.dispatch(action);
+        const { searchActiveIndex, searchMatches } = store.getState();
+        const total = searchMatches.length;
+        if (total === 0) return announceSearchResults();
+        announcer.announce(i18n.t("announcement.result", { current: searchActiveIndex + 1, total }));
+    }
+
     // Replace and Replace All, one at a time: a press while one is typing is
     // dropped.
     let replacing = false;
@@ -3945,9 +4033,10 @@ export function mountUIShell(
             await extension.replaceSearchMatches([match], before.searchReplacement);
             await settleSearch();
             const { searchQuery, searchMatches } = store.getState();
-            if (searchQuery !== before.searchQuery || searchMatches.length === 0) return;
+            if (searchQuery !== before.searchQuery) return;
+            if (searchMatches.length === 0) return announceSearchResults();
             const next = searchMatches.length < before.searchMatches.length ? index : index + 1;
-            store.dispatch({ type: "SET_SEARCH_ACTIVE_INDEX", index: next < searchMatches.length ? next : 0 });
+            goToMatch({ type: "SET_SEARCH_ACTIVE_INDEX", index: next < searchMatches.length ? next : 0 });
         } finally {
             replacing = false;
         }
@@ -3965,6 +4054,7 @@ export function mountUIShell(
             if (state.searchMatches.length === 0 || !replacesSearchMatches(state)) return;
             const count = await extension.replaceSearchMatches(state.searchMatches, state.searchReplacement);
             store.dispatch({ type: "SEARCH_REPLACED", count });
+            announcer.announce(i18n.plural("search.replaced", count));
         } finally {
             replacing = false;
         }
@@ -4481,7 +4571,7 @@ export function mountUIShell(
     // first page it leaves selected brought into view: the page that took a
     // deleted one's place, a new page, the copies, the pages moved.
     async function editPages(edit: SelectionEdit): Promise<void> {
-        await commit(() => client.executeOnSelection(edit));
+        await commit(() => client.executeOnSelection(edit), announcementOf(edit));
         const pages = store.getState().selectedPages;
         if (pages.length > 0) store.dispatch({ type: "NAVIGATE_TO_PAGE", pageIndex: Math.min(...pages) });
     }
@@ -4528,7 +4618,10 @@ export function mountUIShell(
         }
         // Animations go alone: the shapes they play on aren't selected.
         if (allowsEdit(state.selectionCaps, "animation.deleteAnimations"))
-            return commit(() => client.executeOnSelection({ family: "animation", kind: "deleteAnimations" }));
+            return commit(
+                () => client.executeOnSelection({ family: "animation", kind: "deleteAnimations" }),
+                "announcement.deleted",
+            );
         // A range of text deletes as text. The shape it sits in keeps its own
         // delete live while it holds a caret — it moves and restyles with one
         // in it — but deleting what is selected in it must not take it.
@@ -4541,7 +4634,13 @@ export function mountUIShell(
         if (shapeDocType()) edit = { family: "shape", kind: "deleteShapes" };
         else if (annotationsSelected()) edit = { family: "annotation", kind: "deleteAnnotations" };
         else edit = { family: "object", kind: "deleteObjects" };
-        return commit(() => client.executeOnSelection(edit));
+        const deletes = allowsEdit(
+            state.selectionCaps,
+            "shape.deleteShapes",
+            "annotation.deleteAnnotations",
+            "object.deleteObjects",
+        );
+        return commit(() => client.executeOnSelection(edit), deletes ? "announcement.deleted" : undefined);
     }
 
     // Typing at the text caret — the hidden text input's keystrokes and IME
@@ -5437,7 +5536,7 @@ export function mountUIShell(
                 // Every section by id, keeping the slides — a deck-wide act,
                 // whatever is selected.
                 const ids = store.getState().slideSections.map((section) => section.id);
-                void commit(() => client.execute(Command.deleteSlideSections(ids, false)));
+                void commit(() => client.execute(Command.deleteSlideSections(ids, false)), "announcement.deleted");
                 break;
             }
             // The sheet tab menu's, on the current sheet. Insert puts the
@@ -5446,7 +5545,11 @@ export function mountUIShell(
                 void insertSheet(true);
                 break;
             case "deleteSheet":
-                void editSheet(currentSheetOf(store.getState()), (id) => Command.deleteSheets([id]));
+                void editSheet(
+                    currentSheetOf(store.getState()),
+                    (id) => Command.deleteSheets([id]),
+                    "announcement.deleted",
+                );
                 break;
             case "renameSheet":
                 store.dispatch({ type: "SET_RENAMING_SHEET", sheet: currentSheetOf(store.getState()) });
@@ -5508,6 +5611,7 @@ export function mountUIShell(
         store,
         client,
         commit,
+        announce: announcer.announce,
         hold: (message, work) => busyModal.hold(message, work),
         annotationsSelected,
         deleteSelection,
@@ -5639,6 +5743,7 @@ export function mountUIShell(
         printModal.destroy();
         busyModal.destroy();
         loadingOverlay.destroy();
+        announcer.destroy();
         passwordModal.destroy();
         delimiterModal.destroy();
         signaturesModal.destroy();

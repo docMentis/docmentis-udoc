@@ -23,11 +23,16 @@ import type { DocProfile } from "../profiles.js";
 import type { I18n } from "../i18n/index.js";
 import { slideNumber } from "../../slide-number.js";
 
+/** What makes another of a search's matches current. */
+export type SearchMatchAction = Extract<Action, { type: "SEARCH_NEXT" | "SEARCH_PREV" | "SET_SEARCH_ACTIVE_INDEX" }>;
+
 export interface SearchPanelCallbacks {
     /** Run `query` as a new search. */
     search: (query: string, options: { caseSensitive: boolean; fuzzy: boolean; regex: boolean }) => void;
     /** Drop the search. */
     clear: () => void;
+    /** Make another match current, by `action`. */
+    goToMatch: (action: SearchMatchAction) => void;
     /** Hide the line from the current match to its result, or show it again:
      *  the current result chosen again. */
     toggleTether: () => void;
@@ -176,8 +181,8 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
     nav.className = "udoc-search-panel__nav";
     const status = document.createElement("span");
     status.className = "udoc-search-panel__status";
-    status.setAttribute("role", "status");
-    status.setAttribute("aria-live", "polite");
+    // Not a live region, which would be read at every batch of matches: the shell announces
+    // what a search found, once it is over.
     const prevBtn = document.createElement("button");
     prevBtn.type = "button";
     prevBtn.className = "udoc-search-panel__nav-btn";
@@ -242,7 +247,7 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
             const index = i;
             item.addEventListener("click", () => {
                 if (storeRef?.getState().searchActiveIndex === index) callbacks.toggleTether();
-                storeRef?.dispatch({ type: "SET_SEARCH_ACTIVE_INDEX", index });
+                callbacks.goToMatch({ type: "SET_SEARCH_ACTIVE_INDEX", index });
             });
             results.appendChild(item);
         }
@@ -346,7 +351,7 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
                 if (e.key === "Enter") {
                     e.preventDefault();
                     if (input.value !== store.getState().searchQuery) run();
-                    else store.dispatch({ type: e.shiftKey ? "SEARCH_PREV" : "SEARCH_NEXT" });
+                    else callbacks.goToMatch({ type: e.shiftKey ? "SEARCH_PREV" : "SEARCH_NEXT" });
                 } else if (e.key === "Escape") {
                     store.dispatch({ type: "CLOSE_PANEL" });
                 }
@@ -382,8 +387,8 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
                 callbacks.clear();
                 input.focus({ preventScroll: true });
             }),
-            on(prevBtn, "click", () => store.dispatch({ type: "SEARCH_PREV" })),
-            on(nextBtn, "click", () => store.dispatch({ type: "SEARCH_NEXT" })),
+            on(prevBtn, "click", () => callbacks.goToMatch({ type: "SEARCH_PREV" })),
+            on(nextBtn, "click", () => callbacks.goToMatch({ type: "SEARCH_NEXT" })),
             on(input, "input", enableReplace),
             on(replaceInput, "input", () =>
                 store.dispatch({ type: "SET_SEARCH_REPLACEMENT", text: replaceInput.value }),

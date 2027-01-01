@@ -64,9 +64,8 @@ export function createBusyModal(i18n: I18n) {
 
     const message = document.createElement("p");
     message.className = "udoc-busy__message";
-    // Filled at reveal, not at hold, so the announcement matches what is on
-    // screen: a wait short enough to stay silent is short enough not to announce.
-    message.setAttribute("aria-live", "polite");
+    // Not read out as it changes, which would be every page a print prepares: the
+    // dialog is named by what it waits for, and is read as its button takes the focus.
 
     const cancelBtn = document.createElement("button");
     cancelBtn.type = "button";

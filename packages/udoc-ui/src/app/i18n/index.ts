@@ -23,6 +23,9 @@ export type { Messages } from "./messages.js";
 /** A key into {@link Messages}. */
 export type MessageKey = keyof Messages;
 
+/** A key of what only a screen reader says. */
+export type AnnouncementKey = Extract<MessageKey, `announcement.${string}`>;
+
 /** A message counted with a number — its keys are `<key>.one`, `<key>.other`
  *  and the rest of the plural categories a language needs. `K` is the keys of
  *  the message set — udoc-ui's, or a package's that extends it. */
@@ -72,8 +75,9 @@ export interface I18n<K extends string = MessageKey> {
     t(message: Message<K>, params?: MessageParams): string;
     /** The message for `count` of a thing — `<key>.<category>` for `count`'s
      *  plural category in the UI's language (`one`, `few`, …), else
-     *  `<key>.other` — its `{count}` filled with `count`. */
-    plural(key: PluralKey<K>, count: number): string;
+     *  `<key>.other` — its `{count}` filled with `count`, and any other
+     *  placeholder from `params`. */
+    plural(key: PluralKey<K>, count: number, params?: MessageParams): string;
 }
 
 /** The scripts written right to left, by their ISO 15924 codes. */
@@ -161,10 +165,10 @@ export function createI18n<K extends string>(
         locale: tag,
         wordsLanguage: wordsLanguage(tag, packTag, translations),
         t,
-        plural(key, count) {
+        plural(key, count, params) {
             const category = `${key}.${plurals.select(count)}`;
             const found = (category in messages ? category : `${key}.other`) as K;
-            return t(found, { count });
+            return t(found, { ...params, count });
         },
     };
 }

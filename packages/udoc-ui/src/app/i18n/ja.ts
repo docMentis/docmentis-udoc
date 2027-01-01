@@ -501,6 +501,19 @@ export const ja: Messages = {
     "data.reset": "リセット",
     "data.resetHint": "最後に入力したデータに戻す",
 
+    // Announcements
+    "announcement.opened": "開きました",
+    "announcement.page": "ページ {page}、全 {count} ページ",
+    "announcement.slide": "スライド {slide}、全 {count} 枚",
+    "announcement.zoom": "ズーム {percent}",
+    "announcement.undone": "元に戻しました",
+    "announcement.redone": "やり直しました",
+    "announcement.deleted": "削除しました",
+    "announcement.commentSaved": "コメントを保存しました",
+    "announcement.results.other": "「{query}」の検索結果 {count} 件",
+    "announcement.noResults": "「{query}」の検索結果なし",
+    "announcement.result": "検索結果 {current} 件目、全 {total} 件",
+
     // Search panel
     "search.placeholder": "文書内を検索",
     "search.label": "検索テキスト",

@@ -29,6 +29,7 @@ import type { Action } from "../actions.js";
 import type { ThemeMode, UIState } from "../state.js";
 import type { I18n } from "../i18n/index.js";
 import type { LoadingOverlayShows } from "../loading-overlay-shows.js";
+import { createLiveRegion } from "../a11y.js";
 import { uiStyles } from "../styles.js";
 import { resolveIsDark } from "../theme.js";
 
@@ -42,10 +43,16 @@ const WORDMARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.4 11.2 247.
 interface LoadingSlice extends Record<string, unknown> {
     loading: boolean;
     progress: UIState["loadProgress"];
+    /** Whether a document is open, one of the engine's or an extension's. */
+    opened: boolean;
 }
 
+/** What is under way while the bar shows. */
+type LoadingStep = "loading.preparing" | "loading.downloading" | "loading.opening";
+
 function selectSlice(state: UIState): LoadingSlice {
-    return { loading: state.status === "loading", progress: state.loadProgress };
+    const { status, loadProgress: progress } = state;
+    return { loading: status === "loading", progress, opened: status === "ready" || status === "extension" };
 }
 
 /** `bytes` in MB to one decimal, as the label shows a download's size, in `locale`. */
@@ -67,8 +74,6 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
     const el = document.createElement("div");
     el.className = "udoc-loading";
     el.style.display = "none";
-    el.setAttribute("role", "status");
-    el.setAttribute("aria-live", "polite");
 
     const logo = document.createElement("div");
     logo.className = "udoc-loading__logo";
@@ -76,6 +81,7 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
 
     const track = document.createElement("div");
     track.className = "udoc-loading__track";
+    track.setAttribute("role", "progressbar");
     const fill = document.createElement("div");
     fill.className = "udoc-loading__fill";
     track.append(fill);
@@ -93,6 +99,13 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
     let firstOpen: number | null = null;
     /** Where it covers an open once the first is over: the UI's body. */
     let body: HTMLElement | null = null;
+    /** What is under way, which names the bar. */
+    let step = "";
+    /** Where the wait is announced, on the root the overlay is in: apart from the label,
+     *  which changes with every megabyte, and from the overlay, which is hidden. */
+    const liveRegion = createLiveRegion();
+    /** Whether this wait was announced, which it is once, and then its end. */
+    let announced = false;
 
     /** Show it, or keep it shown, as `shows` says. */
     function show(): void {
@@ -100,7 +113,9 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
         if (!overlay) return;
         logo.style.display = wordmark ? "" : "none";
         el.style.display = "";
-        el.setAttribute("aria-busy", "true");
+        if (announced) return;
+        announced = true;
+        liveRegion.announce(step);
     }
 
     /** Show it once it has run {@link SHOW_AFTER_MS} — or, showing, keep it as `shows` now says. */
@@ -113,11 +128,19 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
         }, SHOW_AFTER_MS);
     }
 
+    /** Name the bar for `message`, what is under way. */
+    function nameBar(message: LoadingStep): void {
+        step = i18n.t(message);
+        track.setAttribute("aria-label", step);
+    }
+
     /** The bar running, with no percentage, over `message`. */
-    function running(message: "loading.preparing" | "loading.downloading" | "loading.opening"): void {
+    function running(message: LoadingStep): void {
+        nameBar(message);
         fill.classList.add("udoc-loading__fill--running");
         fill.style.width = "";
-        label.textContent = i18n.t(message);
+        track.removeAttribute("aria-valuenow");
+        label.textContent = step;
     }
 
     function render(slice: LoadingSlice): void {
@@ -125,7 +148,8 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
             if (showTimer !== null) clearTimeout(showTimer);
             showTimer = null;
             el.style.display = "none";
-            el.setAttribute("aria-busy", "false");
+            if (announced && slice.opened) liveRegion.announce(i18n.t("announcement.opened"));
+            announced = false;
             if (body && el.parentElement !== body) body.append(el);
             return;
         }
@@ -135,6 +159,8 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
             const percent = Math.min(100, Math.round((progress.loaded / progress.total) * 100));
             fill.classList.remove("udoc-loading__fill--running");
             fill.style.width = `${percent}%`;
+            nameBar("loading.downloading");
+            track.setAttribute("aria-valuenow", String(percent));
             label.textContent = i18n.t("loading.progress", {
                 loaded: megabytes(progress.loaded, i18n.locale),
                 total: megabytes(progress.total, i18n.locale),
@@ -159,7 +185,7 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
             startRoot.style.colorScheme = dark ? "dark" : "light";
             const style = document.createElement("style");
             style.textContent = uiStyles;
-            startRoot.append(style, el);
+            startRoot.append(style, el, liveRegion.el);
             container.append(startRoot);
             running("loading.preparing");
             showSoon();
@@ -175,6 +201,9 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
             const started = startRoot !== null;
             body = uiBody;
             (started ? root : uiBody).append(el);
+            // Without the messages there, which would be read again.
+            liveRegion.el.replaceChildren();
+            root.append(liveRegion.el);
             startRoot?.remove();
             startRoot = null;
             unsubscribe = subscribeSelector(store, selectSlice, render, { equality: shallowEqual });
@@ -191,6 +220,7 @@ export function createLoadingOverlay(i18n: I18n, shows: () => LoadingOverlayShow
             if (showTimer !== null) clearTimeout(showTimer);
             if (firstOpen !== null) cancelAnimationFrame(firstOpen);
             unsubscribe?.();
+            liveRegion.el.remove();
             el.remove();
             startRoot?.remove();
         },

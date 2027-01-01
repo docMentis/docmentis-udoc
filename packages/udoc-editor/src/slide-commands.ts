@@ -33,8 +33,9 @@ async function deleteSlides(host: EditHost): Promise<void> {
     if (selectedPages.length > 0) return host.deleteSelection();
     const id = await host.edit.slideId(pageIndex);
     if (id === null) return;
-    await host.commit(() =>
-        host.client.execute({ presentation: { editSlide: { command: { deleteSlides: { ids: [id] } } } } }),
+    await host.commit(
+        () => host.client.execute({ presentation: { editSlide: { command: { deleteSlides: { ids: [id] } } } } }),
+        "announcement.deleted",
     );
 }
 

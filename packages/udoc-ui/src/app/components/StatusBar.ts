@@ -11,7 +11,8 @@ import type { I18n } from "../i18n/index.js";
 export function createStatusBar(i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-status-bar";
-    el.setAttribute("role", "status");
+    // Not a `status`: a screen reader would read the whole bar at each page and zoom.
+    el.setAttribute("role", "group");
     el.setAttribute("aria-label", i18n.t("statusBar.label"));
 
     // Sheet tabs: the spreadsheet plane switcher, anchored to the bar's left

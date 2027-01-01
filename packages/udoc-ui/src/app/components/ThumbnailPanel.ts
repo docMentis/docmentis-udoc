@@ -273,7 +273,7 @@ type MasterPage = { kind: "slideMaster"; number: number } | { kind: "slideLayout
 
 /** What each page of the slide masters' plane is, by page, as `slideMasters`
  *  lays them out — none for a page past them. */
-function masterPages(slideMasters: readonly SlideMasterSummary[]): Map<number, MasterPage> {
+export function masterPages(slideMasters: readonly SlideMasterSummary[]): Map<number, MasterPage> {
     const pages = new Map<number, MasterPage>();
     slideMasters.forEach((slideMaster, index) => {
         pages.set(slideMaster.page, { kind: "slideMaster", number: index + 1 });
@@ -286,6 +286,12 @@ function masterPages(slideMasters: readonly SlideMasterSummary[]): Map<number, M
         });
     });
     return pages;
+}
+
+/** What `page`, of the slide masters' plane, is called. */
+export function masterPageName(i18n: I18n, page: MasterPage): string {
+    if (page.kind === "slideMaster") return i18n.t("thumbnails.slideMaster", { number: page.number });
+    return page.name ? i18n.t("thumbnails.slideLayout", { name: page.name }) : i18n.t("thumbnails.untitledSlideLayout");
 }
 
 /** No modifier keys: a press that selects one page or section alone. */
@@ -835,12 +841,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
      *  pages, the slide master or slide layout it is in a Slide Master view. */
     function itemName(page: number, isHidden: boolean): string {
         const role = roles.get(page);
-        if (role?.kind === "slideMaster") return i18n.t("thumbnails.slideMaster", { number: role.number });
-        if (role?.kind === "slideLayout") {
-            return role.name
-                ? i18n.t("thumbnails.slideLayout", { name: role.name })
-                : i18n.t("thumbnails.untitledSlideLayout");
-        }
+        if (role) return masterPageName(i18n, role);
         return i18n.t(isHidden ? "thumbnails.hiddenSlide" : slides() ? "thumbnails.slide" : "thumbnails.page", {
             page: slideNumber(page, slice.firstPageNumber),
         });

@@ -123,6 +123,34 @@ under "Keyboard focus indicators" in `styles.ts` give one to every control, and
 - **`:has()` stands in a rule of its own.** The oldest browsers we support don't know it, and
   drop the whole rule it is in.
 
+## Telling a screen reader of a change
+
+A screen reader reads what has the focus. What changes elsewhere is announced to it once, in a
+few words: "Page 5 of 12", "Zoom 125%", "Undone", "Deleted", "Comment saved".
+
+- **Nothing on screen is read out as it changes** but a dialog's error and a refusal: the page
+  field, the zoom and a count change too often. What is announced goes into a hidden element
+  (`createLiveRegion`): the announcer's (`announcer.ts`), the loading screen's or the slide
+  show's.
+- **Of several announcements in a row, the first and the last are read**, as while a key is
+  held.
+- **The announcer follows the view on its own.** A page, a sheet or a zoom is announced once
+  the view has been at rest for half a second, so a scroll says the page it stops at and not
+  those it passes. A zoom is announced only when it was asked for, not when the window's size
+  changes a fitted one (`view-changes.ts`).
+- **What the focus reads out isn't announced too**, as the page in the thumbnails.
+- **An edit is announced by what `commit` is given**: "Deleted" for one that takes away what
+  was selected, and nothing where the button's name says it all, as Bold. Typing in the text
+  or the cells, and deleting there, isn't announced.
+- **Anything else is announced where it is done**, with the shell's `announce`, as the mode by
+  the editor.
+- **Loading is announced once**, as its screen shows, and then "Opened". An open too quick for
+  the screen isn't announced at all. The bar on it says how far it is.
+- **A search from the panel is announced once it is over**, by how many it found and for what,
+  and then each result gone to. The count on the panel grows in silence.
+- **A slide show announces its slides** in the window with the keyboard, each once and not at
+  every step of its animations.
+
 ## The language of the words
 
 The UI's root names the language its words are in (`lang`, from `I18n.wordsLanguage`), so

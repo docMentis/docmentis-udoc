@@ -499,6 +499,19 @@ export const zhCN: Messages = {
     "data.reset": "重置",
     "data.resetHint": "恢复上次填充所用的数据",
 
+    // Announcements
+    "announcement.opened": "已打开",
+    "announcement.page": "第 {page} 页，共 {count} 页",
+    "announcement.slide": "第 {slide} 张幻灯片，共 {count} 张",
+    "announcement.zoom": "缩放 {percent}",
+    "announcement.undone": "已撤消",
+    "announcement.redone": "已重做",
+    "announcement.deleted": "已删除",
+    "announcement.commentSaved": "批注已保存",
+    "announcement.results.other": "“{query}”有 {count} 个结果",
+    "announcement.noResults": "“{query}”无结果",
+    "announcement.result": "第 {current} 个结果，共 {total} 个",
+
     // Search panel
     "search.placeholder": "在文档中搜索",
     "search.label": "搜索文本",

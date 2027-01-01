@@ -507,6 +507,22 @@ export const ru: Messages = {
     "data.reset": "Сбросить",
     "data.resetHint": "Вернуть данные последнего заполнения",
 
+    // Announcements
+    "announcement.opened": "Открыто",
+    "announcement.page": "Страница {page} из {count}",
+    "announcement.slide": "Слайд {slide} из {count}",
+    "announcement.zoom": "Масштаб {percent}",
+    "announcement.undone": "Отменено",
+    "announcement.redone": "Возвращено",
+    "announcement.deleted": "Удалено",
+    "announcement.commentSaved": "Комментарий сохранён",
+    "announcement.results.one": "{count} результат по запросу «{query}»",
+    "announcement.results.few": "{count} результата по запросу «{query}»",
+    "announcement.results.many": "{count} результатов по запросу «{query}»",
+    "announcement.results.other": "{count} результата по запросу «{query}»",
+    "announcement.noResults": "Нет результатов по запросу «{query}»",
+    "announcement.result": "Результат {current} из {total}",
+
     // Search panel
     "search.placeholder": "Поиск в документе",
     "search.label": "Текст для поиска",

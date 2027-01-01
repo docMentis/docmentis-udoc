@@ -501,6 +501,19 @@ export const ko: Messages = {
     "data.reset": "재설정",
     "data.resetHint": "마지막으로 채운 데이터로 되돌리기",
 
+    // Announcements
+    "announcement.opened": "열림",
+    "announcement.page": "페이지 {page}, 총 {count}페이지",
+    "announcement.slide": "슬라이드 {slide}, 총 {count}개",
+    "announcement.zoom": "확대/축소 {percent}",
+    "announcement.undone": "실행 취소됨",
+    "announcement.redone": "다시 실행됨",
+    "announcement.deleted": "삭제됨",
+    "announcement.commentSaved": "메모 저장됨",
+    "announcement.results.other": "‘{query}’ 검색 결과 {count}개",
+    "announcement.noResults": "‘{query}’ 검색 결과 없음",
+    "announcement.result": "검색 결과 {current}, 총 {total}개",
+
     // Search panel
     "search.placeholder": "문서에서 검색",
     "search.label": "검색 텍스트",

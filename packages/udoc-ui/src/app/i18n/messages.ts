@@ -996,6 +996,37 @@ export interface Messages {
     /** Put back the data the deck was last filled with */
     "data.resetHint": string;
 
+    // Announcements — what only a screen reader says, of a change away from its focus: to be
+    // heard, where "5/12" would be read as a fraction
+    /** Opened — the document it heard loading */
+    "announcement.opened": string;
+    /** Page {page} of {count} — the page gone to */
+    "announcement.page": string;
+    /** Slide {slide} of {count} — the slide gone to; the count is a range, as in "Slide 6 of 5–8", where the first slide's number isn't 1 */
+    "announcement.slide": string;
+    /** Zoom {percent} — the zoom now, as "Zoom 125%" */
+    "announcement.zoom": string;
+    /** Undone — the last edit */
+    "announcement.undone": string;
+    /** Redone — the edit last undone */
+    "announcement.redone": string;
+    /** Deleted — what was selected, the page, slide or sheet in view, or a comment */
+    "announcement.deleted": string;
+    /** Comment saved — a new one, a reply, or one changed */
+    "announcement.commentSaved": string;
+    "announcement.results.zero"?: string;
+    /** {count} result for “{query}” — what a search found, once it is over */
+    "announcement.results.one"?: string;
+    "announcement.results.two"?: string;
+    "announcement.results.few"?: string;
+    "announcement.results.many"?: string;
+    /** {count} results for “{query}” */
+    "announcement.results.other": string;
+    /** No results for “{query}” */
+    "announcement.noResults": string;
+    /** Result {current} of {total} — the search result gone to */
+    "announcement.result": string;
+
     // Search panel
     /** Search in document */
     "search.placeholder": string;

@@ -49,7 +49,10 @@ async function createPage(host: EditHost): Promise<void> {
 function deletePages(host: EditHost): Promise<void> {
     const { selectionCaps, pageIndex } = host.store.getState();
     return pagesPicked(selectionCaps)
-        ? host.commit(() => host.client.executeOnSelection({ family: "page", kind: "deletePages" }))
+        ? host.commit(
+              () => host.client.executeOnSelection({ family: "page", kind: "deletePages" }),
+              "announcement.deleted",
+          )
         : applyPageEdit(host, { kind: "delete", index: pageIndex });
 }
 

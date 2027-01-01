@@ -503,6 +503,21 @@ export const es: Messages = {
     "data.reset": "Restablecer",
     "data.resetHint": "Recuperar los datos con los que se rellenó por última vez",
 
+    // Announcements
+    "announcement.opened": "Abierto",
+    "announcement.page": "Página {page} de {count}",
+    "announcement.slide": "Diapositiva {slide} de {count}",
+    "announcement.zoom": "Zoom {percent}",
+    "announcement.undone": "Deshecho",
+    "announcement.redone": "Rehecho",
+    "announcement.deleted": "Eliminado",
+    "announcement.commentSaved": "Comentario guardado",
+    "announcement.results.one": "{count} resultado para «{query}»",
+    "announcement.results.many": "{count} de resultados para «{query}»",
+    "announcement.results.other": "{count} resultados para «{query}»",
+    "announcement.noResults": "Sin resultados para «{query}»",
+    "announcement.result": "Resultado {current} de {total}",
+
     // Search panel
     "search.placeholder": "Buscar en el documento",
     "search.label": "Texto de búsqueda",

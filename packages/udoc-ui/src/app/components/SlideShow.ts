@@ -56,8 +56,11 @@ import type { ScreenDetailed } from "../screens.js";
 import { uiStyles } from "../styles.js";
 import { nameButton } from "./controls.js";
 import { createPresenterView } from "./PresenterView.js";
-import type { PresenterActions, PresenterDeck } from "./PresenterView.js";
+import type { PresenterActions, PresenterDeck, PresenterPosition } from "./PresenterView.js";
 import { indexOfSlideNumber } from "../../slide-number.js";
+import { createLiveRegion } from "../a11y.js";
+import type { LiveRegion } from "../a11y.js";
+import { pageAnnouncement } from "../page-announcement.js";
 
 /** How long the pointer rests before it hides, ms. */
 const POINTER_REST_MS = 2000;
@@ -131,6 +134,10 @@ interface Show {
     slide: number;
     /** Whether it has gone past its last slide, as the worker last said. */
     ended: boolean;
+    /** Where a screen reader is told of the slides, in the window with the keyboard, and
+     *  the position last announced. */
+    liveRegion: LiveRegion;
+    announced: PresenterPosition | null;
     /** The digits of a slide number typed so far, for Enter to go to. */
     typed: string;
     /** The document it plays, by the store's `docGeneration`. */
@@ -219,6 +226,7 @@ export function createSlideShow(i18n: I18n, client: WorkerClient, takeKeyboard: 
         }
         addPlace(current, opened);
         current.presenterPlace = opened;
+        opened.stage.append(current.liveRegion.el);
         const deck = await readDeck();
         if (show !== current) return;
         const mirror = openPresenter(current, opened, deck, slide);
@@ -338,6 +346,8 @@ export function createSlideShow(i18n: I18n, client: WorkerClient, takeKeyboard: 
             sent: { width: 0, height: 0 },
             slide: slide ?? 0,
             ended: false,
+            liveRegion: createLiveRegion(),
+            announced: null,
             typed: "",
             generation: store?.getState().docGeneration ?? 0,
             focused: document.activeElement,
@@ -345,6 +355,8 @@ export function createSlideShow(i18n: I18n, client: WorkerClient, takeKeyboard: 
             unwatchSize: null,
         };
         show = current;
+        place.stage.append(current.liveRegion.el);
+        current.cleanups.push(() => current.liveRegion.el.remove());
         addPlace(current, place);
         listenPointer(current);
         place.stage.focus({ preventScroll: true });
@@ -358,6 +370,14 @@ export function createSlideShow(i18n: I18n, client: WorkerClient, takeKeyboard: 
         const { stage, view } = place;
         const onKey = keys(current, place);
         const onPointerDown = (): void => stage.focus({ preventScroll: true });
+        // The slides are announced in the window with the keyboard, as it goes from one to
+        // the other — without the messages there, which would be read again.
+        const onFocusIn = (): void => {
+            const { el } = current.liveRegion;
+            if (el.parentElement === stage) return;
+            el.replaceChildren();
+            stage.append(el);
+        };
         // Leaving the full screen ends a show that filled it as it started,
         // standing on it still, but for one with no exit; else the stage is
         // back over what it covered.
@@ -374,11 +394,13 @@ export function createSlideShow(i18n: I18n, client: WorkerClient, takeKeyboard: 
         const onClose = (): void => endShow();
         stage.addEventListener("keydown", onKey);
         stage.addEventListener("pointerdown", onPointerDown);
+        stage.addEventListener("focusin", onFocusIn);
         view.document.addEventListener("fullscreenchange", onFullscreenChange);
         if (place.own) view.addEventListener("pagehide", onClose);
         current.cleanups.push(() => {
             stage.removeEventListener("keydown", onKey);
             stage.removeEventListener("pointerdown", onPointerDown);
+            stage.removeEventListener("focusin", onFocusIn);
             view.document.removeEventListener("fullscreenchange", onFullscreenChange);
             view.removeEventListener("pagehide", onClose);
         });
@@ -451,6 +473,20 @@ export function createSlideShow(i18n: I18n, client: WorkerClient, takeKeyboard: 
         current.cleanups.push(() => current.unwatchSize?.());
         watchSize(current);
         resize(current);
+    }
+
+    /** Announce where `current` is: the slide it shows, or past its last. */
+    async function announcePosition(current: Show): Promise<void> {
+        const { slide, ended, liveRegion } = current;
+        current.announced = { slide, ended };
+        if (ended) return liveRegion.announce(current.end.textContent!);
+        const { docType, pageCount, firstSlideNumber } = store!.getState();
+        let count: number | null = pageCount;
+        // None to be had as the document closes.
+        if (docType === "presentation") count = await client.presentation.slideCount().catch(() => null);
+        // Another slide or show since.
+        if (count === null || show !== current || current.slide !== slide || current.ended) return;
+        liveRegion.announce(pageAnnouncement(i18n, profileFor(docType).pageNoun, slide, count, firstSlideNumber));
     }
 
     /** Hand the show its canvas's new size, if it has one — its window
@@ -714,6 +750,8 @@ export function createSlideShow(i18n: I18n, client: WorkerClient, takeKeyboard: 
                 show.ended = ended;
                 show.end.hidden = !ended;
                 presenter.update({ slide, ended });
+                // Not at each step of a slide's animations.
+                if (show.announced?.slide !== slide || show.announced.ended !== ended) void announcePosition(show);
             }),
             // A show that could draw no further ends. One not yet started
             // hears of the preview it took the place of.

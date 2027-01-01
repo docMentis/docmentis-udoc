@@ -80,7 +80,10 @@ export async function applyPageEdit(host: UIShellHost, edit: PageStructureEdit):
     const page = addressedPage(edit);
     const id = page === null ? "" : await host.client.portable.pageIdByIndex(page);
     if (id === undefined) return;
-    await host.commit(() => host.client.execute(pageCommand(edit, id)));
+    await host.commit(
+        () => host.client.execute(pageCommand(edit, id)),
+        edit.kind === "delete" ? "announcement.deleted" : undefined,
+    );
 }
 
 /** Create a blank page at `index` — `0` before the first page — as the page

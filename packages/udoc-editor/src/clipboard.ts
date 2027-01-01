@@ -136,8 +136,9 @@ export function createClipboard(host: EditHost): Clipboard {
     // takes the slides too, where Delete hands them to the section before.
     function deleteCut(): Promise<void> {
         if (host.store.getState().selectedSlideSections.length > 0)
-            return host.commit(() =>
-                host.client.executeOnSelection({ family: "slideSection", kind: "deleteSlideSectionsWithSlides" }),
+            return host.commit(
+                () => host.client.executeOnSelection({ family: "slideSection", kind: "deleteSlideSectionsWithSlides" }),
+                "announcement.deleted",
             );
         return host.deleteSelection();
     }

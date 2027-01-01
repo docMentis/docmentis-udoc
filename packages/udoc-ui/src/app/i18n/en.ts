@@ -504,6 +504,20 @@ export const en: Messages = {
     "data.reset": "Reset",
     "data.resetHint": "Put back the data it was last filled with",
 
+    // Announcements
+    "announcement.opened": "Opened",
+    "announcement.page": "Page {page} of {count}",
+    "announcement.slide": "Slide {slide} of {count}",
+    "announcement.zoom": "Zoom {percent}",
+    "announcement.undone": "Undone",
+    "announcement.redone": "Redone",
+    "announcement.deleted": "Deleted",
+    "announcement.commentSaved": "Comment saved",
+    "announcement.results.one": "{count} result for “{query}”",
+    "announcement.results.other": "{count} results for “{query}”",
+    "announcement.noResults": "No results for “{query}”",
+    "announcement.result": "Result {current} of {total}",
+
     // Search panel
     "search.placeholder": "Search in document",
     "search.label": "Search text",

@@ -72,7 +72,7 @@ export function toggleTableLook(host: UIShellHost, flag: keyof TableLook): Promi
 export function deleteTable(host: UIShellHost): Promise<void> {
     return deleteWholeTable({
         client: host.client,
-        commit: (run) => host.commit(run),
+        commit: (run) => host.commit(run, "announcement.deleted"),
         docType: host.store.getState().docType,
     });
 }

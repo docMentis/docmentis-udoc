@@ -503,6 +503,20 @@ export const de: Messages = {
     "data.reset": "Zurücksetzen",
     "data.resetHint": "Die Daten wiederherstellen, mit denen zuletzt gefüllt wurde",
 
+    // Announcements
+    "announcement.opened": "Geöffnet",
+    "announcement.page": "Seite {page} von {count}",
+    "announcement.slide": "Folie {slide} von {count}",
+    "announcement.zoom": "Zoom {percent}",
+    "announcement.undone": "Rückgängig gemacht",
+    "announcement.redone": "Wiederhergestellt",
+    "announcement.deleted": "Gelöscht",
+    "announcement.commentSaved": "Kommentar gespeichert",
+    "announcement.results.one": "{count} Ergebnis für „{query}“",
+    "announcement.results.other": "{count} Ergebnisse für „{query}“",
+    "announcement.noResults": "Keine Ergebnisse für „{query}“",
+    "announcement.result": "Ergebnis {current} von {total}",
+
     // Search panel
     "search.placeholder": "Im Dokument suchen",
     "search.label": "Suchtext",

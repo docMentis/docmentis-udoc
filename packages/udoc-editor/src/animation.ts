@@ -29,6 +29,7 @@ import {
     paintSwatch,
 } from "@docmentis/udoc-ui/internal";
 import type {
+    AnnouncementKey,
     CommandContext,
     CommandDef,
     ExtensionPanel,
@@ -146,11 +147,13 @@ function picks(state: EditState): readonly Animation[] {
 }
 
 /** Run `commands` on the slide in hand, all one undo step, those they are of going
- *  along `path`, where one is given, and say the animations made or changed. */
+ *  along `path`, where one is given, and say the animations made or changed.
+ *  `announcement` is `commit`'s. */
 async function edit(
     host: EditHost,
     commands: readonly AnimationCommand[],
     path?: Path,
+    announcement?: AnnouncementKey,
 ): Promise<readonly AnimationId[]> {
     const shown = editState(host.store.getState()).slideAnimations;
     if (!shown || commands.length === 0) return [];
@@ -159,7 +162,7 @@ async function edit(
         const { outcomes, layout } = await host.edit.editAnimations(shown.slide, commands, path);
         edited = [...new Set(outcomes.flatMap(editedAnimations))];
         return layout;
-    });
+    }, announcement);
     return edited;
 }
 
@@ -296,10 +299,18 @@ export async function patchAnimations(host: EditHost, patch: AnimationPatch): Pr
 export async function deleteAnimations(host: EditHost): Promise<void> {
     const state = editState(host.store.getState());
     if (picks(state).length > 0)
-        return host.commit(() => host.client.executeOnSelection({ family: "animation", kind: "deleteAnimations" }));
+        return host.commit(
+            () => host.client.executeOnSelection({ family: "animation", kind: "deleteAnimations" }),
+            "announcement.deleted",
+        );
     const shown = state.slideAnimations;
     if (shown && !shown.editable && shown.list.length > 0)
-        await edit(host, [{ deleteAnimations: { ids: shown.list.map(({ id }) => id) } }]);
+        await edit(
+            host,
+            [{ deleteAnimations: { ids: shown.list.map(({ id }) => id) } }],
+            undefined,
+            "announcement.deleted",
+        );
 }
 
 /** Whether animations are picked, over a deck's slides. */

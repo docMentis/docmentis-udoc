@@ -146,7 +146,7 @@ export type {
     RibbonControlEnv,
 } from "./app/commands.js";
 export { createI18n, MESSAGE_PACKS } from "./app/i18n/index.js";
-export type { I18n, Message } from "./app/i18n/index.js";
+export type { AnnouncementKey, I18n, Message } from "./app/i18n/index.js";
 export * from "./app/icons.js";
 // The transitions and the animations by the names an agent's tools call them,
 // which the editor's Animation tab words, and a motion path changed as they change it.

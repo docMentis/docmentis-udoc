@@ -220,7 +220,10 @@ export function runEditMenuAction(tools: EditTools, action: EditMenuAction): voi
             // innermost table the selection is in; its kind (`deleteRows`, not
             // `delete`) is what keeps it off the frame around that table.
             const edit = tableEdit(action.edit);
-            void host.commit(() => host.client.executeOnSelection(edit));
+            void host.commit(
+                () => host.client.executeOnSelection(edit),
+                edit.kind === "deleteRows" || edit.kind === "deleteColumns" ? "announcement.deleted" : undefined,
+            );
             break;
         }
         case "deleteTable":

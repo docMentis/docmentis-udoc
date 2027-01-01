@@ -5,7 +5,7 @@ import type { Store } from "./framework/index.js";
 import type { Action } from "./app/actions.js";
 import type { ClipboardCopy } from "./app/clipboard.js";
 import type { CommandDef, MenuAction, MenuItem, PaintChannel } from "./app/commands.js";
-import type { Messages } from "./app/i18n/index.js";
+import type { AnnouncementKey, Messages } from "./app/i18n/index.js";
 import type { OverlayOptions, OverlaySource } from "./app/components/OverlayManager.js";
 import type { GuideBand } from "./app/components/GuideBands.js";
 import type { ExtensionPanelTab, ShapeKind, ToolbarTab, UIState } from "./app/state.js";
@@ -243,9 +243,14 @@ export interface UIShellHost {
     /**
      * Run a committing edit as the shell runs its own: give the document the
      * keyboard, adopt the worker's new layout, resume composing ahead, and fire
-     * the local-edit cue. A no-op unless a document is ready.
+     * the local-edit cue. Then announce `announcement` to a screen reader, for an
+     * edit whose button doesn't say what came of it. A no-op unless a document is
+     * ready.
      */
-    commit(run: () => Promise<DocumentLayout>): Promise<void>;
+    commit(run: () => Promise<DocumentLayout>, announcement?: AnnouncementKey): Promise<void>;
+    /** Have a screen reader read `message`, a few words, already in the UI's
+     *  language, on a change away from what has the focus. */
+    announce(message: string): void;
     /**
      * Refuse input while `work` runs, under the busy hold's `message` — for
      * work a user's gesture waits on, as a font download a pick needs. Resolves
