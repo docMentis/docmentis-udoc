@@ -1769,9 +1769,7 @@ export const editorStyles = css`
     }
     .udoc-ui-root .udoc-animation-panel__row--selected {
         background-color: var(--udoc-state-selected);
-    }
-    .udoc-ui-root .udoc-animation-panel__list:focus-visible .udoc-animation-panel__row--selected {
-        box-shadow: inset 2px 0 0 var(--udoc-color-primary);
+        box-shadow: inset 0 0 0 1px var(--udoc-color-outline);
     }
     .udoc-ui-root .udoc-animation-panel__click {
         flex: none;

@@ -78,6 +78,7 @@ export const uiStyles = css`
         --udoc-canvas-marquee-enclose-fill: rgba(22, 163, 74, 0.12);
         --udoc-canvas-search: rgba(255, 235, 59, 0.35);
         --udoc-canvas-search-active: rgba(255, 152, 0, 0.5);
+        --udoc-canvas-search-outline: #a16207;
         --udoc-canvas-comment: rgba(99, 102, 241, 0.1);
         --udoc-canvas-comment-open: rgba(99, 102, 241, 0.2);
         --udoc-canvas-comment-marker: #a5b4fc;
@@ -130,6 +131,7 @@ export const uiStyles = css`
         --udoc-canvas-marquee-enclose-fill: rgba(74, 222, 128, 0.16);
         --udoc-canvas-search: rgba(255, 235, 59, 0.35);
         --udoc-canvas-search-active: rgba(255, 152, 0, 0.5);
+        --udoc-canvas-search-outline: #a16207;
         --udoc-canvas-comment: rgba(99, 102, 241, 0.1);
         --udoc-canvas-comment-open: rgba(99, 102, 241, 0.2);
         --udoc-canvas-comment-marker: #a5b4fc;
@@ -1208,11 +1210,10 @@ export const uiStyles = css`
    Spacing / list controls, the Text Color / Highlight and Fill / Line color
    dropdowns, the Shape tab's Order / Align / Rotate and its Group / Ungroup.
    These aren't one value, so the
-   cluster is drawn with proximity, NOT a border: a box would say "one control,
-   one value" and read as a field (see .udoc-btn--field), which is the one thing a
-   border means here. The buttons butt together (gap 0) into one solid run, fenced
+   cluster is drawn with proximity, NOT a border: a box round it would say "one
+   control, one value" and read as a field (see .udoc-btn--field). The buttons butt together (gap 0) into one solid run, fenced
    by the divider the group boundary emits on each side. Each button keeps its own
-   toggle (active) tint or color swatch; the 6px padding around every 20px glyph
+   toggle (active) look or color swatch; the 6px padding around every 20px glyph
    keeps the touching icons from crowding. */
     .udoc-ui-root .udoc-btn-group {
         display: inline-flex;
@@ -1251,6 +1252,11 @@ export const uiStyles = css`
         border-start-end-radius: calc(var(--udoc-btn-radius) - 1px);
         border-end-end-radius: calc(var(--udoc-btn-radius) - 1px);
     }
+    /* The chosen one's border is drawn outside it, over the frame: inside, the two lines
+   would run side by side. */
+    .udoc-ui-root .udoc-segment > .udoc-btn--selected {
+        box-shadow: 0 0 0 1px var(--udoc-color-outline);
+    }
 
     /* Labeled content: a leading icon is spaced from the label by the gap (this is
    the only spacing that lives *inside* the button). */
@@ -1284,9 +1290,9 @@ export const uiStyles = css`
         height: var(--udoc-caret);
     }
 
-    /* Field variant: a bordered trigger (a mode switch). The border is the one
-   signal that a control *holds a value* — it never groups buttons that are
-   not one value (a .udoc-segment is one, framed lighter); the same border
+    /* Field variant: a bordered trigger (a mode switch). An empty border is
+   the one signal that a control *holds a value*, as what is selected has its tint
+   inside one — it never groups buttons that are not one value (a .udoc-segment is one, framed lighter); the same border
    marks .udoc-toolbar__page-input, so every field reads as the same kind of
    thing.
 
@@ -1460,9 +1466,6 @@ export const uiStyles = css`
     }
     .udoc-ui-root .udoc-gallery__item:hover {
         background-image: linear-gradient(var(--udoc-state-hover) 0 0);
-    }
-    .udoc-ui-root .udoc-gallery__item--selected {
-        background-color: var(--udoc-state-selected);
     }
     .udoc-ui-root .udoc-paintpanel__divider {
         margin: 5px 0;
@@ -1878,6 +1881,9 @@ export const uiStyles = css`
    ink is on-surface whatever the control's resting ink (a 14% tint keeps its
    contrast), so a muted control reads emphasized once selected.
 
+   That tint alone is too faint to tell one button from the next by, so a thin
+   border in outline goes with it: a shadow, which takes no room.
+
    A control keeps only what is genuinely its own (the thumbnail's ring).
    Excludes the tabs (ribbon / sheet / left panel), which mark the open one
    with a bar, and the outlined orient toggle, which has its own idiom. Sits
@@ -1891,11 +1897,25 @@ export const uiStyles = css`
             .udoc-btn--selected,
             .udoc-split--selected,
             .udoc-paintpanel__none--selected,
+            .udoc-gallery__item--selected,
             .udoc-menu__item--selected,
             .udoc-toolbar__menu-item--selected
         ) {
         background-color: var(--udoc-state-selected);
         color: var(--udoc-color-on-surface);
+    }
+    .udoc-ui-root
+        :is(
+            .udoc-zoom-dropdown__item--selected,
+            .udoc-thumbnail-section--selected,
+            .udoc-btn--selected,
+            .udoc-split--selected,
+            .udoc-paintpanel__none--selected,
+            .udoc-gallery__item--selected,
+            .udoc-menu__item--selected,
+            .udoc-toolbar__menu-item--selected
+        ) {
+        box-shadow: inset 0 0 0 1px var(--udoc-color-outline);
     }
     .udoc-ui-root .udoc-menu__item-icon {
         display: inline-flex;
@@ -2336,6 +2356,12 @@ export const uiStyles = css`
             input[aria-invalid="true"]:focus
         ) {
         outline-color: var(--udoc-color-error);
+    }
+
+    /* An option of a select's list, gone to by a key while the field keeps the focus. */
+    .udoc-ui-root .udoc-menu__item--focus-ring {
+        outline: 2px solid var(--udoc-color-primary);
+        outline-offset: -2px;
     }
 
     /* A list that fills its panel has its ring inside its edges: the panel would cut off one
@@ -3168,9 +3194,9 @@ export const uiStyles = css`
         z-index: 2;
         pointer-events: none;
     }
-    /* The search highlights, under the selection: one SVG of polygons, a quad
-   each, projected per frame (SearchLayer). Multiplied into the page so the
-   text under a highlight stays legible. */
+    /* The search highlights, under the selection: one SVG of polygons, projected per
+   frame (SearchLayer). Their fills are translucent, so the text under one stays
+   legible. */
     .udoc-ui-root .udoc-ui__search {
         position: absolute;
         inset: 0;
@@ -3190,12 +3216,17 @@ export const uiStyles = css`
         height: 100%;
         overflow: visible;
     }
+    /* The fills alone are too pale to find on a white page, and differ by hue alone:
+   an outline goes with each, thicker around the current match. */
     .udoc-ui-root .udoc-search-highlight {
         fill: var(--udoc-canvas-search);
+        stroke: var(--udoc-canvas-search-outline);
+        stroke-width: 1px;
         mix-blend-mode: multiply;
     }
     .udoc-ui-root .udoc-search-highlight--active {
         fill: var(--udoc-canvas-search-active);
+        stroke-width: 2px;
     }
     /* A tether: the line from something on the document to its entry in the
    right panel, over the body, the document area and the panel both, taking no
@@ -3728,7 +3759,7 @@ export const uiStyles = css`
         min-height: 5.6em;
         cursor: text;
         background: var(--udoc-color-surface-container-high);
-        border-color: var(--udoc-color-outline-variant);
+        border-color: var(--udoc-color-outline);
     }
     /* An entry's last line: its lock at the start, where it is locked, and Reply,
    Edit and Delete at the end — Cancel and Save while it is edited, and under
@@ -4209,6 +4240,8 @@ export const uiStyles = css`
     }
     .udoc-ui-root .udoc-search-result__match {
         background: var(--udoc-canvas-search);
+        outline: 1px solid var(--udoc-canvas-search-outline);
+        outline-offset: -1px;
         color: inherit;
         border-radius: 2px;
         padding: 0 1px;
@@ -4545,7 +4578,7 @@ export const uiStyles = css`
         font: inherit;
         color: var(--udoc-color-on-surface);
         background: var(--udoc-color-surface-container-highest);
-        border: 1px solid var(--udoc-color-outline-variant);
+        border: 1px solid var(--udoc-color-outline);
         border-radius: 4px;
         outline: none;
         transition: border-color 0.1s ease;
@@ -4555,7 +4588,7 @@ export const uiStyles = css`
         opacity: 0.7;
     }
     .udoc-ui-root .udoc-data-panel__input:hover:not(:disabled) {
-        border-color: var(--udoc-color-outline);
+        border-color: var(--udoc-color-on-surface-variant);
     }
     .udoc-ui-root .udoc-data-panel__input:disabled {
         color: var(--udoc-color-on-surface-variant);
@@ -4567,7 +4600,6 @@ export const uiStyles = css`
         flex: 1;
     }
     .udoc-ui-root .udoc-data-panel__value .udoc-select > .udoc-btn {
-        border-color: var(--udoc-color-outline-variant);
         border-radius: 4px;
         background-color: var(--udoc-color-surface-container-highest);
         font: inherit;
@@ -5372,18 +5404,15 @@ export const uiStyles = css`
         height: 2px;
         background: var(--udoc-color-primary);
     }
-    /* A tab its sheet gives a colour (the sheet's tabColor, set on the tab as
-   --sheet-tab-color, with --sheet-tab-label the black or white Excel letters
-   it in). Content, not chrome: no role tints it. Closed, it is tinted with half
-   its colour and lettered in the full-strength ink, not the muted one, which
-   a tint of a dark colour in light mode or a pale one in dark mode would draw
-   too near (the ink past 6:1 on Excel's colours in light mode; in dark mode
-   its yellow and orange come to 2.7 and 3.7:1); open, it is filled solid, the
-   strongest tab on the strip. Each sets the fill slot only, so hovering lays
-   the overlay over it. */
-    .udoc-ui-root .udoc-sheet-tab--colored {
-        background-color: color-mix(in srgb, var(--sheet-tab-color) 50%, var(--udoc-status-bar-background));
-        color: var(--udoc-color-on-surface);
+    /* A tab its sheet gives a colour (the sheet's tabColor). Content, not chrome: no
+   role tints it. Open, it is filled with that colour, the strongest tab on the
+   strip; closed, with half of it over the status bar. Each is lettered in black or
+   white, whichever reads better on it. SheetTabs sets all four on the tab, as CSS
+   can't pick a label. Each rule sets the fill slot only, so hovering lays the
+   overlay over it. */
+    .udoc-ui-root :is(.udoc-sheet-tab--colored, .udoc-sheet-tab--colored:hover) {
+        background-color: var(--sheet-tab-tint);
+        color: var(--sheet-tab-tint-label);
     }
     .udoc-ui-root .udoc-sheet-tab--colored.udoc-sheet-tab--selected {
         background-color: var(--sheet-tab-color);

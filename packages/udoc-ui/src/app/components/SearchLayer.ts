@@ -5,14 +5,16 @@
 //
 // A match's quads arrive in page-local document points (four corners each, the
 // engine's), so each painted frame this layer projects them against the page
-// views the worker streams and draws a polygon per quad — scroll and zoom move
-// them with no worker traffic. Quads are bucketed by page as the matches land,
-// so a frame touches only the pages on screen, however many matches there are.
+// views the worker streams and draws a polygon per stretch of text, its quads
+// joined (joinQuads) — scroll and zoom move them with no worker traffic. They
+// are bucketed by page as the matches land, so a frame touches only the pages
+// on screen, however many matches there are.
 
 import type { PageView, Rect } from "../../geometry.js";
-import type { SearchMatch } from "@docmentis/udoc-wasm";
+import type { Point, SearchMatch, SearchQuad } from "@docmentis/udoc-wasm";
 import { applyPoint } from "./affine.js";
 import { applyContentClip } from "./overlayClip.js";
+import { joinQuads } from "./quads.js";
 import { pageViewportAffine } from "./SelectionLayer.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -24,10 +26,10 @@ interface SearchFrame {
     scale: number;
 }
 
-/** One quad to draw: its four page-local corners, and whether its match is
- *  the current one. */
+/** One polygon to draw: its page-local corners, and whether its match is the
+ *  current one. */
 interface Highlight {
-    points: ReadonlyArray<{ x: number; y: number }>;
+    points: readonly Point[];
     active: boolean;
 }
 
@@ -36,9 +38,9 @@ export class SearchLayer {
      *  branding rect drops straight into its clip coordinates. */
     readonly #chrome: HTMLElement;
     readonly #svg: SVGSVGElement;
-    /** Pooled polygons, one per quad on screen. */
+    /** Pooled polygons, one per highlight on screen. */
     readonly #polys: SVGPolygonElement[] = [];
-    /** The quads of the matches on the shown plane, by page. */
+    /** The highlights of the matches on the shown plane, by page. */
     #byPage = new Map<number, Highlight[]>();
     #frame: SearchFrame = { views: [], scale: 1 };
     /** The branding decal's rect, punched out of the clip as every
@@ -63,10 +65,12 @@ export class SearchLayer {
         const byPage = new Map<number, Highlight[]>();
         matches.forEach((match, index) => {
             if (match.plane !== plane) return;
-            for (const quad of match.quads) {
-                const highlights = byPage.get(quad.page) ?? [];
-                highlights.push({ points: quad.points, active: index === active });
-                byPage.set(quad.page, highlights);
+            const pages = new Map<number, SearchQuad["points"][]>();
+            for (const { page, points } of match.quads) pages.set(page, [...(pages.get(page) ?? []), points]);
+            for (const [page, quads] of pages) {
+                const highlights = byPage.get(page) ?? [];
+                for (const points of joinQuads(quads)) highlights.push({ points, active: index === active });
+                byPage.set(page, highlights);
             }
         });
         this.#byPage = byPage;
@@ -80,8 +84,8 @@ export class SearchLayer {
         this.#draw();
     }
 
-    /** The current match's first highlight on the pages drawn — its first quad
-     *  there, the pages in view order — or null when none of it is drawn. */
+    /** The current match's first highlight on the pages drawn, in view
+     *  order, or null when none of it is drawn. */
     activeHighlight(): SVGPolygonElement | null {
         return this.#activeHighlight;
     }

@@ -119,13 +119,19 @@ export function createSelect<T>(
         if (past > menu.scrollTop) menu.scrollTop = past;
     }
 
-    function goTo(index: number, scrolls = true): void {
-        if (index === active || !menu.children[index]) return;
-        menu.children[active]?.classList.remove("udoc-menu__item--active");
-        active = index;
-        menu.children[index].classList.add("udoc-menu__item--active");
-        trigger.setAttribute("aria-activedescendant", menu.children[index].id);
-        if (scrolls) show(index);
+    /** Go to the option at `index`. By a key, it has the focus ring: what is picked has a
+     *  border, and the tint the pointer gives would be lost beside that. */
+    function goTo(index: number, byKey = true): void {
+        const item = menu.children[index];
+        if (!item) return;
+        if (index !== active) {
+            menu.children[active]?.classList.remove("udoc-menu__item--active", "udoc-menu__item--focus-ring");
+            active = index;
+            item.classList.add("udoc-menu__item--active");
+            trigger.setAttribute("aria-activedescendant", item.id);
+        }
+        item.classList.toggle("udoc-menu__item--focus-ring", byKey);
+        if (byKey) show(index);
     }
 
     function pick(index: number): void {
@@ -157,7 +163,10 @@ export function createSelect<T>(
         if (to === undefined && typed === null && e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
         e.stopPropagation();
-        if (!wasOpen) controller.open();
+        if (!wasOpen) {
+            controller.open();
+            goTo(active);
+        }
         if (typed !== null) {
             const labels = offered.map((option) => option.label);
             // The first is one to go to, where the list opens on it for want of one picked.

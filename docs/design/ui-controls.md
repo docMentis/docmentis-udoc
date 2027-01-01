@@ -162,8 +162,9 @@ code of its own but Enter in a field, for OK.
 
 `createSelect` (`Select.ts`) is a field over a list, with a browser's keys: the arrows,
 Home, End, Page Up and Down, letters, Enter and Escape. The field keeps the focus, and a
-screen reader hears a combo box and its options. Set to `undefined`, it shows its blank,
-as where several shapes differ.
+screen reader hears a combo box and its options. In the list, the option a key goes to
+has the focus ring, and the one picked the tint and border of what is selected. Set to
+`undefined`, it shows its blank, as where several shapes differ.
 
 ## The stepper
 

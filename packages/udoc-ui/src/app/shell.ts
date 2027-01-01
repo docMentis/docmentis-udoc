@@ -62,6 +62,7 @@ import type { Store } from "../framework/index.js";
 import { tabStops } from "./a11y.js";
 import type { DocumentStandIn, PageSpacing, UIExtension } from "../extension.js";
 import type { Action } from "./actions.js";
+import { rgbToHex } from "./color.js";
 import { CONTEXT_MENU, commandContext, sheetTabMenu } from "./commands.js";
 import { automates, entryFields } from "./data-bindings.js";
 import { reorderTo } from "./page-order.js";
@@ -2141,6 +2142,17 @@ export function mountUIShell(
         return cssColorToRgb(getComputedStyle(colorProbe).color);
     }
 
+    /** Resolve a background to a `#rrggbb` hex: null where a host set one that isn't
+     *  a color, can't be read, or shows what is behind it. Read as a background, as
+     *  that comes back transparent for what isn't a color. */
+    function resolveOpaque(expr: string): string | null {
+        colorProbe.style.backgroundColor = expr;
+        const value = getComputedStyle(colorProbe).backgroundColor;
+        const translucent = value.startsWith("rgba") || value.includes("/");
+        const color = translucent ? null : cssColorToRgb(value);
+        return color && rgbToHex(color.r, color.g, color.b);
+    }
+
     function resolveIsDark(theme: ThemeMode): boolean {
         if (theme === "dark") return true;
         if (theme === "light") return false;
@@ -2154,6 +2166,7 @@ export function mountUIShell(
         syncBackdrop(isDark);
         syncPageBorder();
         syncGuideColors();
+        syncBackgrounds();
         const viewer = extensionShown?.viewer;
         if (viewer) {
             try {
@@ -2254,6 +2267,12 @@ export function mountUIShell(
             canvas.setGuideColors({ band, text, highlight, grid, range, margin });
             ganttPane.setGuideColors({ band, text, highlight, grid, range, margin });
         }
+    }
+    // A document's bookmarks and sheet tabs show in its own colors, which have to
+    // read on the panel and the status bar: hand both theirs.
+    function syncBackgrounds(): void {
+        leftPanel.setBackground(resolveOpaque("var(--udoc-panel-background)"));
+        sheetTabs.setBackground(resolveOpaque("var(--udoc-status-bar-background)"));
     }
     let systemDarkQuery: MediaQueryList | null = null;
     let systemDarkHandler: ((e: MediaQueryListEvent) => void) | null = null;

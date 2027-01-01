@@ -99,6 +99,8 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
     let thumbnailPanel: ThumbnailPanelComponent | null = null;
     /** The Outline tab's live panel, mounted only while that tab is active. */
     let outlinePanel: OutlinePanelComponent | null = null;
+    /** The panel's colour, a `#rrggbb` hex, or null where it isn't known. */
+    let background: string | null = null;
     /** The Layers tab's live panel, mounted only while that tab is active. */
     let layersPanel: LayersPanelComponent | null = null;
 
@@ -149,6 +151,7 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
         }
         if (activeTab === "outline" && storeRef && clientRef) {
             outlinePanel = createOutlinePanel(i18n, outline);
+            outlinePanel.setBackground(background);
             outlinePanel.mount(content, storeRef, clientRef);
             return;
         }
@@ -162,6 +165,12 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
         placeholder.className = "udoc-panel-placeholder";
         placeholder.textContent = i18n.t("leftPanel.placeholder", { panel: label });
         content.appendChild(placeholder);
+    }
+
+    /** Take the panel's colour, again as the theme changes. */
+    function setBackground(hex: string | null): void {
+        background = hex;
+        outlinePanel?.setBackground(hex);
     }
 
     function mount(container: HTMLElement, store: Store<UIState, Action>, client: WorkerClient): void {
@@ -216,7 +225,7 @@ export function createLeftPanel(i18n: I18n, outline: OutlinePanelCallbacks, thum
         el.remove();
     }
 
-    return { el, mount, destroy };
+    return { el, mount, setBackground, destroy };
 }
 
 function selectLeftPanel(state: UIState): LeftPanelSlice {

@@ -22,7 +22,7 @@ import type { AnnotationLineEnding } from "@docmentis/udoc-wasm";
 import type { PaintChannel } from "../commands.js";
 import type { ThemePalette } from "../../geometry.js";
 import type { I18n, Message, MessageKey } from "../i18n/index.js";
-import { hexToRgb, parseHex, rgbToHex } from "../color.js";
+import { hexToRgb, mixColors, parseHex } from "../color.js";
 import { buildColorPicker, buildOpacityInput } from "./ColorPicker.js";
 import { createFlyouts, type Flyouts } from "./flyouts.js";
 import {
@@ -190,13 +190,11 @@ function facingStart(icon: string): string {
 // ---- Colour math (tint/shade ladder under each theme slot) ----
 /** Mix each channel toward white (`amount` of the way) — a lighter tint. */
 function lighten(hex: string, amount: number): string {
-    const [r, g, b] = hexToRgb(hex);
-    return rgbToHex(r + (255 - r) * amount, g + (255 - g) * amount, b + (255 - b) * amount);
+    return mixColors("#ffffff", amount, hex);
 }
 /** Mix each channel toward black — a darker shade. */
 function darken(hex: string, amount: number): string {
-    const [r, g, b] = hexToRgb(hex);
-    return rgbToHex(r * (1 - amount), g * (1 - amount), b * (1 - amount));
+    return mixColors("#000000", amount, hex);
 }
 /** Perceived lightness 0..1 — picks the ladder direction for a slot. */
 function lightness(hex: string): number {

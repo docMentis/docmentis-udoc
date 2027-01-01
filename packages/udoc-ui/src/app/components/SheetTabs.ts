@@ -6,6 +6,7 @@ import type { UIState } from "../state.js";
 import { VIEW_MODE, currentSheetOf, planeOfSheet } from "../state.js";
 import { profileFor } from "../profiles.js";
 import { setupRovingTabindex } from "../a11y.js";
+import { sheetTabColors } from "../color.js";
 import { madeByKey } from "../menu-key.js";
 import { ICON_CHEVRON_LEFT, ICON_CHEVRON_RIGHT, ICON_MENU, ICON_SHEET_ADD } from "../icons.js";
 import { alignMenuToBounds, createButton, createMenuItem } from "./controls.js";
@@ -94,15 +95,6 @@ function planeLabel(names: readonly string[], index: number, i18n: I18n): string
     return name && name.length > 0 ? name : i18n.t("sheet.unnamed", { sheet: index + 1 });
 }
 
-/** The label a tab filled in `hex` takes, as Excel picks it: white on a colour
- *  darker than a brightness of 128 — (299 R + 587 G + 114 B) / 1000 — and black
- *  from there up. */
-function tabLabelColor(hex: string): string {
-    const rgb = Number.parseInt(hex.slice(1), 16);
-    const brightness = (299 * ((rgb >> 16) & 0xff) + 587 * ((rgb >> 8) & 0xff) + 114 * (rgb & 0xff)) / 1000;
-    return brightness < 128 ? "#fff" : "#000";
-}
-
 export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
     const el = document.createElement("div");
     el.className = "udoc-sheet-tabs";
@@ -147,6 +139,9 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
 
     let unsubRender: (() => void) | null = null;
     let unsubColors: (() => void) | null = null;
+    /** The status bar's colour, a `#rrggbb` hex, or null where it isn't known. */
+    let background: string | null = null;
+    let recolor: (() => void) | null = null;
     let roving: ReturnType<typeof setupRovingTabindex> | null = null;
     let menu: MenuController | null = null;
     let resizeObserver: ResizeObserver | null = null;
@@ -357,15 +352,15 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
             for (const btn of tabs) {
                 const color = colors[Number(btn.dataset.sheet)] ?? null;
                 btn.classList.toggle("udoc-sheet-tab--colored", color !== null);
-                if (color === null) {
-                    btn.style.removeProperty("--sheet-tab-color");
-                    btn.style.removeProperty("--sheet-tab-label");
-                } else {
-                    btn.style.setProperty("--sheet-tab-color", color);
-                    btn.style.setProperty("--sheet-tab-label", tabLabelColor(color));
-                }
+                if (color === null) continue;
+                const { open, closed } = sheetTabColors(color, background);
+                btn.style.setProperty("--sheet-tab-color", open.fill);
+                btn.style.setProperty("--sheet-tab-label", open.label);
+                btn.style.setProperty("--sheet-tab-tint", closed.fill);
+                btn.style.setProperty("--sheet-tab-tint-label", closed.label);
             }
         };
+        recolor = () => applyColors(store.getState().planeColors);
 
         const applyState = (slice: SheetTabsSlice): void => {
             const show = profileFor(slice.docType).sheetTabs && slice.planeNames.length > 0;
@@ -477,9 +472,16 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
         resizeObserver.observe(container);
     }
 
+    /** Take the status bar's colour, again as the theme changes. */
+    function setBackground(hex: string | null): void {
+        background = hex;
+        recolor?.();
+    }
+
     function destroy(): void {
         if (unsubRender) unsubRender();
         if (unsubColors) unsubColors();
+        recolor = null;
         if (roving) roving.destroy();
         resizeObserver?.disconnect();
         menu?.destroy();
@@ -488,5 +490,5 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
         refusal.remove();
     }
 
-    return { el, mount, destroy };
+    return { el, mount, setBackground, destroy };
 }

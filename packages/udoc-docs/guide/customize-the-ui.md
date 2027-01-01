@@ -107,7 +107,7 @@ The roles every part of the UI paints from:
 | `--udoc-color-surface-container-highest` | Menus and dialogs                                      | `#ffffff` | `#333333` |
 | `--udoc-color-on-surface`                | Text and icons                                         | `#1f1f1f` | `#e8e8e8` |
 | `--udoc-color-on-surface-variant`        | Secondary text: labels, dates, placeholders            | `#5f5f5f` | `#a8a8a8` |
-| `--udoc-color-outline`                   | The borders of fields                                  | `#7f7f7f` | `#808080` |
+| `--udoc-color-outline`                   | The borders of fields, and of what is selected         | `#7f7f7f` | `#808080` |
 | `--udoc-color-outline-variant`           | Dividers, frames and the page border                   | `#cccccc` | `#444444` |
 | `--udoc-color-primary`                   | Focus, selection, switches and filled buttons          | `#2b2b2b` | `#e0e0e0` |
 | `--udoc-color-on-primary`                | Text and icons on the primary color                    | `#ffffff` | `#1b1b1b` |
@@ -145,6 +145,7 @@ anything a page holds, whatever your primary color is:
 | `--udoc-canvas-hover`                                    | The annotation under the pointer        |
 | `--udoc-canvas-snap-guide`                               | What a dragged object lines up with     |
 | `--udoc-canvas-search`, `--udoc-canvas-search-active`    | Search matches, and the current one     |
+| `--udoc-canvas-search-outline`                           | The line around each search match       |
 | `--udoc-canvas-marquee` and its `-fill`                  | A selection drawn by dragging           |
 | `--udoc-scrollbar-thumb`, `--udoc-scrollbar-thumb-hover` | The scrollbars' thumbs                  |
 
@@ -153,7 +154,8 @@ anything a page holds, whatever your primary color is:
 A control's hover, pressed, selected and disabled looks are opacities:
 `--udoc-state-hover-opacity` (6%), `--udoc-state-pressed-opacity` (12%) and
 `--udoc-state-selected-opacity` (14%) of its color, and
-`--udoc-state-disabled-opacity` (38%) for a disabled control.
+`--udoc-state-disabled-opacity` (38%) for a disabled control. A selected
+button or row also has a thin border in `--udoc-color-outline`.
 
 ## Words
 

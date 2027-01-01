@@ -3,6 +3,7 @@ import { subscribeSelector } from "../../framework/index.js";
 import type { Store } from "../../framework/index.js";
 import type { WorkerClient } from "../../worker/WorkerClient.js";
 import type { Action } from "../actions.js";
+import { outlineItemColor, rgbToHex } from "../color.js";
 import { follow } from "../destinations.js";
 import { ICON_CHEVRON_RIGHT } from "../icons.js";
 import { revisionDisplayOf } from "../state.js";
@@ -29,7 +30,8 @@ const REREAD_AFTER_MS = 300;
  *
  * A PDF's outline is read once per document, the first time the tab opens (the
  * read loads it). Each item opens as the file says it does (`/Count`), and its
- * title shows in the file's colour (`/C`) and style (`/F`). Activating one
+ * title shows in the file's colour (`/C`), darker or lighter where that would be
+ * too faint on the panel, and style (`/F`). Activating one
  * follows its destination — or its `GoTo` action's — through the engine, which
  * lands the view; when the landing set the zoom, the zoom mode turns custom, as
  * a marquee zoom's does. A `URI` action's URI goes to the shell, which opens it
@@ -57,10 +59,21 @@ export function createOutlinePanel(i18n: I18n, callbacks: OutlinePanelCallbacks)
     /** Items the reader has collapsed or expanded, by path — what a first state
      *  (`open`) no longer decides. */
     const toggled = new Map<string, boolean>();
+    /** The panel's colour, a `#rrggbb` hex, or null where it isn't known. */
+    let background: string | null = null;
+    /** The titles the file gives a colour, with it. */
+    const colored = new Map<HTMLElement, string>();
     let unsubs: (() => void)[] = [];
+
+    /** Take the panel's colour, again as the theme changes. */
+    function setBackground(hex: string | null): void {
+        background = hex;
+        for (const [title, color] of colored) title.style.color = outlineItemColor(color, background);
+    }
 
     function showMessage(text: string): void {
         el.replaceChildren();
+        colored.clear();
         el.removeAttribute("role");
         const message = document.createElement("div");
         message.className = "udoc-panel-placeholder";
@@ -118,6 +131,7 @@ export function createOutlinePanel(i18n: I18n, callbacks: OutlinePanelCallbacks)
             return;
         }
         el.replaceChildren();
+        colored.clear();
         el.setAttribute("role", "tree");
         el.setAttribute("aria-label", i18n.t("leftPanel.outline"));
         outline.items.forEach((item: PanelItem, index: number) => el.appendChild(itemElement(item, String(index), 0)));
@@ -166,7 +180,10 @@ export function createOutlinePanel(i18n: I18n, callbacks: OutlinePanelCallbacks)
         title.title = item.title;
         if (!("paragraph" in item)) {
             const color = titleColor(item);
-            if (color) title.style.color = color;
+            if (color) {
+                title.style.color = outlineItemColor(color, background);
+                colored.set(title, color);
+            }
             if (item.italic) title.style.fontStyle = "italic";
             if (item.bold) title.style.fontWeight = "700";
         }
@@ -341,17 +358,16 @@ export function createOutlinePanel(i18n: I18n, callbacks: OutlinePanelCallbacks)
         el.remove();
     }
 
-    return { el, mount, destroy };
+    return { el, mount, setBackground, destroy };
 }
 
 export type OutlinePanelComponent = ReturnType<typeof createOutlinePanel>;
 
-/** An item's `/C` as CSS, or `null` for black — the default, which the theme's
- *  text colour stands for so a dark theme doesn't hide it. */
+/** An item's `/C` as a `#rrggbb` hex, or `null` for black — the default, which
+ *  the theme's text colour stands for. */
 function titleColor(item: OutlineItem): string | null {
     const [r, g, b] = item.color?.components ?? [];
     if (r === undefined || g === undefined || b === undefined) return null;
     if (r === 0 && g === 0 && b === 0) return null;
-    const channel = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255);
-    return `rgb(${channel(r)}, ${channel(g)}, ${channel(b)})`;
+    return rgbToHex(r * 255, g * 255, b * 255);
 }

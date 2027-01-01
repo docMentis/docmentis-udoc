@@ -75,10 +75,10 @@ alike.
 
 ### Outline: lines
 
-| Role              | Light     | Dark      | Paints                                                                                              |
-| ----------------- | --------- | --------- | --------------------------------------------------------------------------------------------------- |
-| `outline`         | `#7f7f7f` | `#808080` | Field outlines (at least 3:1 on every rung); the ruler's indent markers; a hovered thumbnail's ring |
-| `outline-variant` | `#cccccc` | `#444444` | Dividers, panel / menu / dialog frames, the page border, guide-band grid marks                      |
+| Role              | Light     | Dark      | Paints                                                                                                                           |
+| ----------------- | --------- | --------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `outline`         | `#7f7f7f` | `#808080` | Field outlines (at least 3:1 on every rung); a selected control's border; the ruler's indent markers; a hovered thumbnail's ring |
+| `outline-variant` | `#cccccc` | `#444444` | Dividers, panel / menu / dialog frames, the page border, guide-band grid marks                                                   |
 
 ### Primary: the one hue
 
@@ -184,8 +184,22 @@ hues, not roles:
 | `--udoc-canvas-marquee-crossing` (+ `-fill`) | `#1d4ed8`                                     | `#60a5fa` | Crossing marquee                                                                        |
 | `--udoc-canvas-marquee-enclose` (+ `-fill`)  | `#15803d`                                     | `#4ade80` | Enclosing marquee                                                                       |
 | `--udoc-canvas-search` / `-search-active`    | `rgba(255,235,59,.35)` / `rgba(255,152,0,.5)` | same      | Search hits, the current one                                                            |
+| `--udoc-canvas-search-outline`               | `#a16207`                                     | same      | The line around every search hit, thicker around the current one                        |
+
+The search fills let the text show through, so they are too pale to find on a white
+page. Their line is a mid-dark amber, which is over 4:1 on a white page and on a
+black one, and its thickness tells the current hit apart without the hue.
 
 A new mark, such as a link highlight, joins this group as `--udoc-canvas-<mark>`.
+
+**Colors from the document** show in the UI too: a sheet tab's, a bookmark's in the
+Outline. They may be any color, so each is held to 4.5:1 as text, by the arithmetic
+in [`app/color.ts`](../../packages/udoc-ui/src/app/color.ts). A sheet tab keeps its
+color, halved over the status bar while it is closed, and its name is black or
+white, whichever contrasts more. The pointer's tint takes a little off that. Excel goes by brightness instead and puts white on
+a red or a green that black reads better on. A bookmark keeps its color where it
+reads on the panel; otherwise it is darkened, or in the dark theme lightened, just
+enough.
 
 ## States
 
@@ -231,7 +245,10 @@ A new mark, such as a link highlight, joins this group as `--udoc-canvas-<mark>`
   a control's lasting fill uses, while hover and pressed go in
   `background-image`, which paints over it. So selected-and-hovered needs no rule
   of its own, and the ink stays `on-surface`: a 14% tint keeps its contrast, so
-  no fill needs a paired ink.
+  no fill needs a paired ink. The tint is under 1.5:1 from
+  the plane, too little to be found by, so a 1px `outline` border goes with it, around a button or
+  a row of a menu or a list. It is an inset `box-shadow`, so it takes no room and
+  leaves a control's own border alone.
 - **Focus** is a `primary` ring outside the fill, so it combines with every other
   state. A field that is typed in, a select, a resize handle and a list that fills its
   panel have it inside their edges, where one around them would be crowded or cut
@@ -247,9 +264,10 @@ tabs draw their curves with gradients and pseudo-elements) paints the overlay on
 a free `::after` instead. `:hover` sits behind `@media (hover: hover)`.
 
 One shared rule in `styles.ts` lists every selectable control in an `:is()` and
-sets the selected fill once. A component keeps only selection idioms that are
-genuinely its own: the ribbon and sheet tabs show selection by joining the plane
-beneath them, the panel tab by its indicator bar, the thumbnail by its ring. The
+sets the selected fill once, and one beside it sets the border. A component keeps only selection idioms that are
+genuinely its own: the open tab, of the ribbon, the left panel or the sheets, by
+the bar at its strip's edge, the current search result by a bar too, the thumbnail by
+its ring. The
 thumbnail is ringed under the pointer too, in `outline`: the page covers most of
 the card, and the hover tint alone is lost beside it.
 
@@ -287,8 +305,9 @@ the border darkening to `on-surface-variant` under the pointer, and turning
 `error` while its value is invalid. On focus, one that is typed in, or a select,
 has its `primary` ring over the border, in `error` while the value is invalid. The
 fields of the editor's dialogs show that on the ring alone. Where
-buttons share the border, the ring is on the box that has it. The border is the
-UI's one signal for a field and never groups buttons.
+buttons share the border, the ring is on the box that has it. An `outline`
+border marks a field and never groups buttons; with the selected tint inside it, it
+marks a selected control.
 
 ## Theming
 
@@ -333,6 +352,10 @@ theme change: `--udoc-canvas-background` (`setBackdrop`),
 (`setPageBorder`, the band grid), `on-surface-variant` (the band text), and the selected highlight resolved opaque
 over the band:
 `color-mix(in srgb, var(--udoc-color-primary) var(--udoc-state-selected-opacity), var(--udoc-canvas-guide-background))`.
+The left panel's and the status bar's fills go to the Outline and the sheet tabs the
+same way (`setBackground`), for the document's colors to be held against. One that
+a host made translucent, a gradient, or wrote in a form the read-back doesn't know
+goes as null, and the colors then show as they are.
 `getComputedStyle` does not resolve `var()` inside a custom property, so each
 read sets a hidden probe element's `color` to the expression and reads back the
 resolved `color`. For a `color-mix()` that comes back as `color(srgb …)`, which
