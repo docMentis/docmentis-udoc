@@ -197,7 +197,11 @@ function createMenuKeys(panel: HTMLElement, close: () => void) {
 
     function enter(level = panel): void {
         const items = itemsOf(level);
-        go(items.find((item) => item.matches(CURRENT)) ?? items[0]);
+        const first = items.find((item) => item.matches(CURRENT)) ?? items[0];
+        if (first || level !== panel) return go(first);
+        // With nothing in it to choose, the menu itself, or a screen reader says nothing.
+        panel.tabIndex = -1;
+        panel.focus({ preventScroll: true });
     }
 
     /** Open the fly-out of `row`, or close it: each row's press does either. */
@@ -264,6 +268,8 @@ function createMenuKeys(panel: HTMLElement, close: () => void) {
     /** Items built anew take the one with the focus away: go to it again, by its name, as
      *  others may have come or gone, else by its place. */
     function restore(): void {
+        // The menu itself had it with nothing to choose, which may have changed.
+        if (document.activeElement === panel) return enter();
         if (!nothingFocused()) return;
         for (const { level, at, label } of held) {
             const items = level.isConnected ? itemsOf(level) : [];

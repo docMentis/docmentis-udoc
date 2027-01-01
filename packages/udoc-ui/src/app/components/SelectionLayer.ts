@@ -1430,6 +1430,41 @@ export class SelectionLayer {
     }
 
     /**
+     * Where a menu opened by a key stands, in viewport CSS px: under the caret, under the
+     * end of the text selected, or at the middle of the cells or boxes selected, as far as
+     * they show in the view's `width` and `height`. Null where nothing of them does.
+     */
+    menuPoint(width: number, height: number): { x: number; y: number } | null {
+        const { caret, text, cells } = this.#state.local;
+        const shows = (p: { x: number; y: number }) => p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height;
+        const at = this.caretViewportRect();
+        if (at) {
+            const foot = { x: at.x, y: at.y + at.height };
+            return shows(foot) ? foot : null;
+        }
+        const byPage = this.#pageMap();
+        const ends = text.flatMap((quad) => {
+            const view = byPage.get(quad.page);
+            const bottomRight = quad.points[2];
+            return view ? [applyPoint(this.#viewportOf(view), bottomRight.x, bottomRight.y)] : [];
+        });
+        if (caret || text.length > 0) return ends.reverse().find(shows) ?? null;
+        let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+        for (const item of cells.length > 0 ? cells : this.#objectItems()) {
+            const view = byPage.get(item.page);
+            if (!view) continue;
+            const place = itemPlacement(item);
+            const m = this.#localToViewport(place.transform, view);
+            for (const [lx, ly] of cornersOf(place)) {
+                const { x, y } = applyPoint(m, lx, ly);
+                [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+            }
+        }
+        [x0, y0, x1, y1] = [Math.max(x0, 0), Math.max(y0, 0), Math.min(x1, width), Math.min(y1, height)];
+        return x0 <= x1 && y0 <= y1 ? { x: (x0 + x1) / 2, y: (y0 + y1) / 2 } : null;
+    }
+
+    /**
      * The page→viewport affine (CSS px) for `page` this frame — page-local
      * document space → its on-screen box, carrying the view rotation + scale —
      * or null when that page isn't on-screen. A drag delta lives in viewport

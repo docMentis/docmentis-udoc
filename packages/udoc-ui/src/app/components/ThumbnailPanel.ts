@@ -35,6 +35,7 @@ import type { SlideBindingRun } from "../state.js";
 import type { UIState } from "../state.js";
 import { profileFor } from "../profiles.js";
 import type { I18n } from "../i18n/index.js";
+import { madeByKey } from "../menu-key.js";
 import { MAC } from "./controls.js";
 
 /**
@@ -96,8 +97,8 @@ export interface ThumbnailPanelCallbacks {
     onSelectionEdit: (edit: SelectionEdit) => Promise<void>;
     /** Rename the deck's section `id` to `name` — its header's name edited. */
     onRenameSection: (id: string, name: string) => Promise<void>;
-    /** Open the context menu of `rows` at viewport `(x, y)`. */
-    onContextMenu: (x: number, y: number, rows: readonly MenuItem<string>[]) => void;
+    /** Open the context menu of `rows` at viewport `(x, y)`, by a key or not. */
+    onContextMenu: (x: number, y: number, rows: readonly MenuItem<string>[], byKey: boolean) => void;
     /** The label of the run `id` of `state.slideBindingRuns` pressed, its box
      *  `anchor` in the viewport. */
     onSlideBindingRun?: (id: string, anchor: DOMRect) => void;
@@ -1684,7 +1685,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         if (section !== null) {
             e.preventDefault();
             if (!slice.selectedSections.includes(slice.sections[section]!.id)) pickSection(section, NO_KEYS);
-            callbacks.onContextMenu(e.clientX, e.clientY, SECTION_MENU);
+            callbacks.onContextMenu(e.clientX, e.clientY, SECTION_MENU, madeByKey(e));
             return;
         }
         const target = pageOfEvent(e);
@@ -1705,7 +1706,8 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         }
         navigateTo(page);
         const docType = store?.getState().docType ?? null;
-        callbacks.onContextMenu(x, y, slides() ? SLIDE_MENU : docType === "image" ? IMAGE_PAGE_MENU : PAGE_MENU);
+        const rows = slides() ? SLIDE_MENU : docType === "image" ? IMAGE_PAGE_MENU : PAGE_MENU;
+        callbacks.onContextMenu(x, y, rows, madeByKey(e));
     }
 
     // --- state application -----------------------------------------------

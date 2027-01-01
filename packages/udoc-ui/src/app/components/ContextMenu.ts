@@ -126,13 +126,15 @@ export function createContextMenu(i18n: I18n) {
     /**
      * Open the menu of `rows` at viewport `(clientX, clientY)`. Re-opens
      * (rebuilds and re-places) when already open, so a second right-click
-     * elsewhere moves it rather than leaving it parked at the first point.
+     * elsewhere moves it rather than leaving it parked at the first point. One
+     * opened `byKey` takes the keyboard.
      */
-    function open(clientX: number, clientY: number, rows: readonly MenuItem<string>[]): void {
+    function open(clientX: number, clientY: number, rows: readonly MenuItem<string>[], byKey = false): void {
         controller.close();
         items = rows;
         controller.open();
         place(clientX, clientY);
+        if (byKey) controller.enter();
     }
 
     /** Open the menu of `rows` from `button`, where a dropdown's hangs from its own.

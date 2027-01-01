@@ -608,5 +608,13 @@ export function createNotesPane(i18n: I18n, client: WorkerClient, hooks: NotesPa
         el.remove();
     }
 
-    return { el, mount, setBackdrop, destroy };
+    /** Where a menu opened by a key stands, in the browser's window: at the caret or the
+     *  text selected in the notes, or null where none of it shows. */
+    function menuPoint(): { x: number; y: number } | null {
+        const at = shown ? selection.menuPoint(width, height) : null;
+        const { left, top } = host.getBoundingClientRect();
+        return at && { x: left + at.x, y: top + at.y };
+    }
+
+    return { el, mount, setBackdrop, menuPoint, destroy };
 }

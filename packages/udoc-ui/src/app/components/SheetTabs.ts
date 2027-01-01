@@ -6,6 +6,7 @@ import type { UIState } from "../state.js";
 import { VIEW_MODE, currentSheetOf, planeOfSheet } from "../state.js";
 import { profileFor } from "../profiles.js";
 import { setupRovingTabindex } from "../a11y.js";
+import { madeByKey } from "../menu-key.js";
 import { ICON_CHEVRON_LEFT, ICON_CHEVRON_RIGHT, ICON_MENU, ICON_SHEET_ADD } from "../icons.js";
 import { alignMenuToBounds, createButton, createMenuItem } from "./controls.js";
 import type { I18n } from "../i18n/index.js";
@@ -15,8 +16,8 @@ import type { I18n } from "../i18n/index.js";
 export interface SheetTabsHooks {
     /** Insert a worksheet after the current sheet, and show it — the ⊕. */
     insert: () => void;
-    /** Open the sheet tab menu at viewport `(x, y)` on sheet `sheet`. */
-    contextMenu: (sheet: number, x: number, y: number) => void;
+    /** Open the sheet tab menu at viewport `(x, y)` on sheet `sheet`, by a key or not. */
+    contextMenu: (sheet: number, x: number, y: number, byKey: boolean) => void;
     /** Name sheet `sheet` `name`; resolves with why the engine refused
      *  it, or `null` once it is renamed. */
     rename: (sheet: number, name: string) => Promise<string | null>;
@@ -317,6 +318,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
             arrow.addEventListener("contextmenu", (e) => {
                 e.preventDefault();
                 menu?.open();
+                if (madeByKey(e)) menu?.enter();
             });
         }
 
@@ -452,7 +454,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
             const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>(".udoc-sheet-tab");
             if (!btn || !editable()) return;
             e.preventDefault();
-            hooks.contextMenu(Number(btn.dataset.sheet), e.clientX, e.clientY);
+            hooks.contextMenu(Number(btn.dataset.sheet), e.clientX, e.clientY, madeByKey(e));
         });
         // A tab the keyboard reaches past the strip's end scrolls into view.
         el.addEventListener("focusin", (e) => {

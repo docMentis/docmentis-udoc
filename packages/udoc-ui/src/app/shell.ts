@@ -69,6 +69,7 @@ import { deleteTableSelection } from "./table-selection.js";
 import type { MenuAction } from "./commands.js";
 import { createClipboardCopy } from "./clipboard.js";
 import { createCanvas } from "./components/Canvas.js";
+import { MAC } from "./components/controls.js";
 import { createContextMenu } from "./components/ContextMenu.js";
 import { createFloatingToolbar } from "./components/FloatingToolbar.js";
 import { createLeftPanel } from "./components/LeftPanel.js";
@@ -78,6 +79,7 @@ import { createFormulaBar } from "./components/FormulaBar.js";
 import { SCROLLBAR_THICKNESS_PX, visibleSpan } from "./components/Scrollbar.js";
 import { cellKeyAction } from "./cell-keys.js";
 import type { CellKeyAction } from "./cell-keys.js";
+import { askForMenu, isMenuKey } from "./menu-key.js";
 import { tabKeyAction } from "./tab-keys.js";
 import { typedMathEdit } from "./typed-math.js";
 import { createRightPanel } from "./components/RightPanel.js";
@@ -885,7 +887,7 @@ export function mountUIShell(
         {
             onSelectionEdit: (edit) => editPages(edit),
             onRenameSection: (id, name) => renameSlideSection(id, name),
-            onContextMenu: (x, y, rows) => contextMenu.open(x, y, rows),
+            onContextMenu: (x, y, rows, byKey) => contextMenu.open(x, y, rows, byKey),
             onSlideBindingRun: (id, anchor) => extension?.pressSlideBindingRun?.(id, anchor),
         },
     );
@@ -1130,6 +1132,14 @@ export function mountUIShell(
         resizeRow: (index, points) => void resizeRow(index, points),
         onContextMenu: (x, y, inTable) =>
             contextMenu.open(x, y, extension?.contextMenuItems(store.getState(), inTable) ?? CONTEXT_MENU),
+        // A caret in the notes types through the canvas's text input, so their key
+        // comes here too.
+        onMenuKey: () => {
+            const state = store.getState();
+            const { x, y } = notesPane.menuPoint() ?? canvas.menuPoint();
+            const inTable = allowsTableEdit(state.selectionCaps, "createRows");
+            contextMenu.open(x, y, extension?.contextMenuItems(state, inTable) ?? CONTEXT_MENU, true);
+        },
         guideBand: (state) => extension?.guideBand(state) ?? null,
         ...(extension && { selectionChrome: extension.selectionChrome }),
         pressCanvas: (x, y, ev, host) => extension?.pressCanvas(x, y, ev, host) ?? null,
@@ -1759,11 +1769,11 @@ export function mountUIShell(
     // mode it edits the workbook's sheets.
     const sheetTabs = createSheetTabs(i18n, {
         insert: () => void insertSheet(false),
-        contextMenu: (sheet, x, y) => {
+        contextMenu: (sheet, x, y, byKey) => {
             // A right-click makes its sheet current, as Excel's does, and the
             // menu acts on it.
             store.dispatch({ type: "SET_CURRENT_PLANE", plane: planeOfSheet(store.getState(), sheet) });
-            contextMenu.open(x, y, sheetTabMenu(store.getState()));
+            contextMenu.open(x, y, sheetTabMenu(store.getState()), byKey);
         },
         rename: (sheet, name) => renameSheet(sheet, name),
         move: (sheet, before) => void moveSheet(sheet, before),
@@ -2335,6 +2345,11 @@ export function mountUIShell(
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
+        // Elsewhere the browser asks for the menu itself.
+        if (MAC && isMenuKey(e) && askForMenu(e.target as Element)) {
+            e.preventDefault();
+            return;
+        }
         if ((e.ctrlKey || e.metaKey) && e.key === "f") {
             e.preventDefault();
             if (store.getState().activePanel !== "search") store.dispatch({ type: "TOGGLE_PANEL", panel: "search" });

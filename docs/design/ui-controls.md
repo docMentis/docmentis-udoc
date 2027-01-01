@@ -45,6 +45,25 @@ or `listbox`, so a new menu has them by being one.
 
 The select and the font field have `ownKeys`, as their field keeps the focus.
 
+## The Menu key and Shift+F10
+
+Both open the context menu of what has the focus, with the first command that can be used
+focused. `menu-key.ts` says what the keys are.
+
+- **Everything listens to `contextmenu`**, the one event a browser makes of these keys as of
+  a right-click, at the element with the focus. On a Mac most make none, so there the shell
+  makes it (`askForMenu`). A new context menu needs no listener for keys.
+- **`madeByKey` tells a key's event from a pointer's.** A menu opened by a key takes the
+  focus, and where the event is at a list and not at an item, it is for the item the list
+  stands at, as the thumbnails and the animations do.
+- **On the document the selection stays as it is**, where a right-click may pick what is
+  under it. The menu stands under the caret, under the end of the text selected, or in the
+  middle of the cells or shapes selected (`menuPoint`), and in the middle of the view where
+  none of that shows. In a table it has the table's commands, which are in no other menu.
+- **Where nothing can be chosen** the menu itself takes the focus, so a screen reader says
+  it is there.
+- A control without a context menu leaves the key to the browser, as a text field's own.
+
 ## Keeping the focus
 
 A browser takes the focus off an element that is disabled or taken away, and the next Tab

@@ -67,6 +67,7 @@ import { ResizeCover } from "./ResizeCover.js";
 import { SCROLLBAR_THICKNESS_PX, visibleSpan } from "./Scrollbar.js";
 import { scrollKeyAction } from "../scroll-keys.js";
 import { WheelPaging } from "../wheel-paging.js";
+import { madeByKey } from "../menu-key.js";
 import { MAC } from "./controls.js";
 import { applyPoint, applyVector, invert, translate } from "./affine.js";
 import { lockAxis, snapDelta } from "./snap.js";
@@ -456,6 +457,9 @@ export interface CanvasHooks {
      * store because it describes *this* click, not the document's state.
      */
     onContextMenu?: (clientX: number, clientY: number, inTable: boolean) => void;
+    /** The Menu key or Shift+F10 pressed where the document has the keyboard: open the
+     *  context menu on the selection as it stands. */
+    onMenuKey?: () => void;
     /** The band the shell's extension draws around the content pane in `state`
      *  (edit mode's ruler), or null — see `bandKind`. */
     guideBand?: (state: UIState) => GuideBand | null;
@@ -3494,8 +3498,15 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
      */
     function onContextMenu(ev: MouseEvent): void {
         const st = store?.getState();
-        if (!st || st.status !== "ready" || st.pointerMode.kind !== "select") return;
-        if (ev.target !== canvas) return;
+        if (!st || st.status !== "ready") return;
+        // A key's event is at what has the focus, and has no point on the page.
+        if (madeByKey(ev)) {
+            if (ev.target !== el && ev.target !== textInput.el) return;
+            ev.preventDefault();
+            hooks.onMenuKey?.();
+            return;
+        }
+        if (st.pointerMode.kind !== "select" || ev.target !== canvas) return;
         ev.preventDefault();
         if (st.mode === VIEW_MODE) {
             hooks.onContextMenu?.(ev.clientX, ev.clientY, false);
@@ -4806,6 +4817,13 @@ export function createCanvas(i18n: I18n, client: WorkerClient, hooks: CanvasHook
             syncTextInput();
         },
         scrollKey,
+        /** Where a menu opened by a key stands, in the browser's window: at the
+         *  selection, or in the middle of the view where none of it shows. */
+        menuPoint: (): { x: number; y: number } => {
+            const { left, top, width, height } = canvas.getBoundingClientRect();
+            const at = selection.menuPoint(width, height) ?? { x: width / 2, y: height / 2 };
+            return { x: left + at.x, y: top + at.y };
+        },
         /** Show the local caret, or hide it while a field outside the canvas
          *  types into the same text — a workbook's formula bar, whose own
          *  caret is the one shown. */
