@@ -176,7 +176,7 @@ async function checkpoints(id, before, insert) {
     document.body.append(container);
     const shown = await UDocEditor.create(container, licensed);
     const offered = () => ({
-        modeSwitch: container.querySelector(".udoc-mode-switch")?.childElementCount ?? 0,
+        modeSwitch: container.querySelector(".udoc-mode-switch")?.checkVisibility() ? 1 : 0,
         tabs: [...container.querySelectorAll(".udoc-toolbar [data-tab]")].map((tab) => tab.dataset.tab),
     });
     await shown.openRemote(`/documents/${id}/package`);
