@@ -289,6 +289,8 @@ const ANY_RECT: Rect = { x0: 0, y0: 0, x1: 1, y1: 1 };
 export interface StandInPresentation {
     /** Its slides' size in points, where it gives one. */
     size?: { width: number; height: number };
+    /** The number of its first slide, where it isn't 1. */
+    firstSlideNumber?: number;
     sections?: Omit<SlideSection, "id">[];
     shows?: { name: string; slideIds: string[] }[];
     /** What its automation part says it is, where it has one. */
@@ -317,6 +319,7 @@ export function slidesSession(slides: StandInSlide[], more: StandInPresentation 
         root: {
             slideIds: () => slides.map(({ id }) => id),
             slideSize: () => more.size,
+            firstSlideNumber: () => more.firstSlideNumber ?? 1,
             slideSectionList: () => ({
                 sections: (more.sections ?? []).map((section, index) => ({ id: `section-${index}`, ...section })),
             }),

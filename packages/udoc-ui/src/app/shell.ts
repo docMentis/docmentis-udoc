@@ -2689,6 +2689,7 @@ export function mountUIShell(
                 features: from.checkpoint ? [] : (client.entitlements?.features ?? []),
                 ...(layout.docType !== undefined ? { docType: layout.docType } : {}),
                 ...(layout.sourceFormat !== undefined ? { sourceFormat: layout.sourceFormat } : {}),
+                ...(layout.firstSlideNumber !== undefined ? { firstSlideNumber: layout.firstSlideNumber } : {}),
             });
             remotePackage = from.packageUrl;
             localService = from.localService;
@@ -4905,6 +4906,7 @@ export function mountUIShell(
             paper,
             pageSubset,
             pageNoun: profileFor(docType).pageNoun,
+            firstSlideNumber: state.firstSlideNumber,
             setup: docType === "project" ? { paper: size, timescale } : {},
             onSetup: applyPrintSetup,
             view,

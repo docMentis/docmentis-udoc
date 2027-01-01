@@ -38,6 +38,7 @@ import {
     ICON_TIMER_RESUME,
 } from "../icons.js";
 import { createButton, nameButton } from "./controls.js";
+import { slideNumber, slideCountLabel } from "../../slide-number.js";
 
 /** The sizes the notes' text shows at, as zooms of its own size, and the one
  *  each show opens them at: larger than the notes pane's, to be read at a
@@ -77,6 +78,8 @@ export interface PresenterDeck {
     notesPlane: number;
     /** What the view calls one of its slides: a PDF's are pages. */
     pageNoun: DocProfile["pageNoun"];
+    /** The number its first slide has. */
+    firstSlideNumber: number;
     /** The screen's CSS px per inch, which 100% is measured against. */
     dpi: number;
 }
@@ -100,6 +103,8 @@ export interface PresenterPosition {
 }
 
 export function createPresenterView(i18n: I18n, client: WorkerClient) {
+    // As a message writes a number of its own.
+    const numbers = new Intl.NumberFormat(i18n.locale, { useGrouping: false });
     const el = document.createElement("div");
     el.className = "udoc-ui__presenter";
     el.setAttribute("role", "region");
@@ -277,10 +282,12 @@ export function createPresenterView(i18n: I18n, client: WorkerClient) {
         const was = position;
         position = at;
         if (!deck) return;
+        const number = slideNumber(at.slide, deck.firstSlideNumber);
+        const count = slideCountLabel(deck.slideCount, deck.firstSlideNumber, numbers.format);
         counter.textContent =
             deck.pageNoun === "Slide"
-                ? i18n.t("presenter.slideOf", { slide: at.slide + 1, count: deck.slideCount })
-                : i18n.t("presenter.pageOf", { page: at.slide + 1, count: deck.slideCount });
+                ? i18n.t("presenter.slideOf", { slide: number, count })
+                : i18n.t("presenter.pageOf", { page: number, count });
         slideEnd.hidden = !at.ended;
         renderNext();
         if (was?.slide !== at.slide) {

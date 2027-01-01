@@ -83,7 +83,9 @@ A session has one layout, the viewer's, and the tools read it in both modes.
   from before an edit and half from after it.
 - Every item has its id, which stays the same as others edit, and its number as
   people see it now: slide 4, page 12, `B7`. The agent edits by id and talks to
-  the person by number.
+  the person by number. A slide's is its place in the deck, counted from 1, and
+  get_structure says so where people see another: a deck may number its first
+  slide 5.
 - Ids go to the agent as the engine has them, with no aliases. They're
   short already: `0-f8` for what the file brought, some 19 characters for
   what an edit made. A layer of aliases would cost more than it saves.

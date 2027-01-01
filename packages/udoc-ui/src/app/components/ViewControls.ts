@@ -2,7 +2,7 @@ import { on, subscribeSelector, createMenuController } from "../../framework/ind
 import type { Store } from "../../framework/index.js";
 import type { Action } from "../actions.js";
 import type { UIState } from "../state.js";
-import { pageStep, sameFit } from "../state.js";
+import { firstPageNumber, pageStep, sameFit } from "../state.js";
 import { showsPage } from "../page-subset.js";
 import { profileFor } from "../profiles.js";
 import type { DocProfile } from "../profiles.js";
@@ -11,6 +11,7 @@ import { setDisabled, setupRovingTabindex } from "../a11y.js";
 import { ICON_CHEVRON_LEFT, ICON_CHEVRON_RIGHT, ICON_CHEVRON_DOWN, ICON_ZOOM_IN, ICON_ZOOM_OUT } from "../icons.js";
 import { createButton, nameButton, nameShortcut } from "./controls.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
+import { indexOfSlideNumber, slideNumber, slideCountLabel } from "../../slide-number.js";
 
 /**
  * The view-state controls: `[page nav] [zoom]`. A single, standalone
@@ -34,6 +35,8 @@ interface ViewControlsSlice {
     maxZoom: number;
     /** What a page is called — "Slide" in a deck. */
     pageNoun: DocProfile["pageNoun"];
+    /** The number the first page has ({@link firstPageNumber}). */
+    firstPageNumber: number;
 }
 
 function sliceEqual(a: ViewControlsSlice, b: ViewControlsSlice): boolean {
@@ -48,7 +51,8 @@ function sliceEqual(a: ViewControlsSlice, b: ViewControlsSlice): boolean {
         a.zoomSteps === b.zoomSteps &&
         a.minZoom === b.minZoom &&
         a.maxZoom === b.maxZoom &&
-        a.pageNoun === b.pageNoun
+        a.pageNoun === b.pageNoun &&
+        a.firstPageNumber === b.firstPageNumber
     );
 }
 
@@ -79,6 +83,7 @@ function selectSlice(state: UIState): ViewControlsSlice {
         minZoom: state.minZoom,
         maxZoom: state.maxZoom,
         pageNoun: profileFor(state.docType).pageNoun,
+        firstPageNumber: firstPageNumber(state),
     };
 }
 
@@ -254,21 +259,22 @@ export function createViewControls(i18n: I18n) {
             on(pageInput, "keydown", (e: KeyboardEvent) => {
                 if (e.key !== "Enter") return;
                 e.preventDefault();
-                // The field holds a page number as a reader counts pages, from 1;
-                // a page the document doesn't show is refused as one it doesn't
-                // have is.
-                const value = parseInt(pageInput.value, 10);
+                // The field holds a page's number, as a reader sees it; a page
+                // the document doesn't show is refused as one it doesn't have
+                // is.
                 const state = store.getState();
-                if (!isNaN(value) && value >= 1 && value <= state.pageCount && showsPage(state.pageSubset, value - 1)) {
-                    store.dispatch({ type: "NAVIGATE_TO_PAGE", pageIndex: value - 1 });
+                const pageIndex = indexOfSlideNumber(parseInt(pageInput.value, 10), firstPageNumber(state));
+                if (pageIndex >= 0 && pageIndex < state.pageCount && showsPage(state.pageSubset, pageIndex)) {
+                    store.dispatch({ type: "NAVIGATE_TO_PAGE", pageIndex });
                     toDocument();
                 } else {
-                    pageInput.value = String(state.pageIndex + 1);
+                    pageInput.value = String(slideNumber(state.pageIndex, firstPageNumber(state)));
                     pageInput.select();
                 }
             }),
             on(pageInput, "blur", () => {
-                pageInput.value = String(store.getState().pageIndex + 1);
+                const state = store.getState();
+                pageInput.value = String(slideNumber(state.pageIndex, firstPageNumber(state)));
             }),
         );
 
@@ -374,8 +380,10 @@ export function createViewControls(i18n: I18n) {
         // is lost) — and redo only what the change reaches.
         const applyState = (slice: ViewControlsSlice, prev?: ViewControlsSlice) => {
             if (slice.pageNoun !== pageNoun) namePageNavigation(slice.pageNoun);
-            if (document.activeElement !== pageInput) pageInput.value = String(slice.pageIndex + 1);
-            pageTotal.textContent = ` / ${slice.pageCount}`;
+            if (document.activeElement !== pageInput) {
+                pageInput.value = String(slideNumber(slice.pageIndex, slice.firstPageNumber));
+            }
+            pageTotal.textContent = ` / ${slideCountLabel(slice.pageCount, slice.firstPageNumber)}`;
             if (document.activeElement !== zoomInput) {
                 zoomInput.value = formatZoomPercent(getDisplayZoom(slice), i18n);
             }

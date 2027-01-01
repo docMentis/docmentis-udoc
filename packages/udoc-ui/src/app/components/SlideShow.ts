@@ -57,6 +57,7 @@ import { uiStyles } from "../styles.js";
 import { nameButton } from "./controls.js";
 import { createPresenterView } from "./PresenterView.js";
 import type { PresenterActions, PresenterDeck } from "./PresenterView.js";
+import { indexOfSlideNumber } from "../../slide-number.js";
 
 /** How long the pointer rests before it hides, ms. */
 const POINTER_REST_MS = 2000;
@@ -542,6 +543,7 @@ export function createSlideShow(i18n: I18n, client: WorkerClient, takeKeyboard: 
             slidesPlane,
             notesPlane: state.planeKinds.indexOf("notesText"),
             pageNoun: profileFor(state.docType).pageNoun,
+            firstSlideNumber: state.firstSlideNumber,
             dpi: viewDpi(state),
         };
     }
@@ -572,7 +574,7 @@ export function createSlideShow(i18n: I18n, client: WorkerClient, takeKeyboard: 
             const typed = current.typed;
             current.typed = "";
             if (key === "Enter" && typed !== "") {
-                const slide = Number(typed) - 1;
+                const slide = indexOfSlideNumber(Number(typed), store!.getState().firstSlideNumber);
                 if (slide >= 0) client.slideShowInput({ goToSlide: slide });
             } else if (key === "Escape") {
                 if (exits()) endShow();

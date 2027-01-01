@@ -100,7 +100,8 @@ const DOCS: Readonly<Record<UDocType, DocBriefing>> = {
             "writes from data, and an instance's filled values read as `<bind tag='…'>` markup, which " +
             "list_bindings lists. read_slides says how a slide show arrives at each slide, and read_animations what " +
             "each plays, in order; no tool shows either moving. read_slides, read_animations and render_slides take " +
-            "slides by number, `from` and `to`, not by id.",
+            "slides by number, `from` and `to`, not by id. That number counts from 1: where get_structure gives a " +
+            "`firstSlideNumber`, people see another, which is the one to tell them.",
         edits:
             "You can insert pictures, tables, text boxes, shapes and lines, and change its text and how it looks, its " +
             "tables, their cells, rows and columns and how they look, and its speaker notes; its shapes: move, " +

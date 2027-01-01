@@ -218,6 +218,11 @@ export interface DocumentLayout {
      */
     sourceFormat?: FileFormat;
     /**
+     * The number of a deck's first slide, from which the rest count on. Set
+     * only on the open reply of a deck.
+     */
+    firstSlideNumber?: number;
+    /**
      * What the command did, as the engine's `execute` reports it — what it
      * inserted, deleted, reordered or changed, the ids it minted. Set only on
      * the `execute` reply, and absent there too where the command found nothing

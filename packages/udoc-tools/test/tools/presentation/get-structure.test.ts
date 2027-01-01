@@ -123,6 +123,17 @@ test("a presentation with nothing but slides leaves out what it lacks", async ()
     assert.deepEqual(sized.slideSize, { width: 960, height: 540 });
 });
 
+test("a presentation that doesn't number its slides from 1 says from what, its slides counted from 1", async () => {
+    for (const firstSlideNumber of [0, 5]) {
+        const structure = await structureOf(slidesSession([{ id: "a" }, { id: "b" }], { firstSlideNumber }));
+        assert.equal(structure.firstSlideNumber, firstSlideNumber);
+        assert.deepEqual(
+            structure.slides.map(({ n }) => n),
+            [1, 2],
+        );
+    }
+});
+
 test("live: the sample presentation's slides, its theme, and it made a template", live, async () => {
     await withSample("pptx/james-webb-space-telescope.pptx", async (session) => {
         const structure = await structureOf(session);

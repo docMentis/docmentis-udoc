@@ -90,6 +90,7 @@ import type { Job, Task } from "./lanes.js";
 import { Selection } from "./selection.js";
 import { slideSectionRuns } from "./slide-sections.js";
 import { taggedSelectionEdit } from "./selection-edit-wire.js";
+import { slideNumber } from "../slide-number.js";
 
 interface WorkerScope {
     onmessage: ((ev: MessageEvent<EngineRequestEnvelope>) => void) | null;
@@ -3957,6 +3958,7 @@ function openedLayout(s: WasmSession): DocumentLayout {
     if (docType !== undefined) layout.docType = docType;
     const sourceFormat = s.sourceFormat();
     if (sourceFormat !== undefined) layout.sourceFormat = sourceFormat;
+    if (docType === "presentation") layout.firstSlideNumber = firstSlideNumber(s);
     if (s.needsPassword()) layout.needsPassword = true;
     // Empty-placeholder prompts are a setting a product's worker pushes
     // (sticky in the session across opens), not opened here — a document
@@ -4233,6 +4235,11 @@ function listedRevisionGroups(s: WasmSession): ListedRevisionGroup[] {
     }));
 }
 
+/** The number of the first slide of the deck `s` holds. */
+function firstSlideNumber(s: WasmSession): number {
+    return safeRead(() => s.presentation.model.root.firstSlideNumber(), 1);
+}
+
 /** The comments of the Word, Excel or PowerPoint document `s` holds, each with
  *  its body as XHTML and, where it opens a thread, what the comments panel
  *  lists it under: a docx comment's page — the document laid out as far as it
@@ -4292,6 +4299,7 @@ function officeComments(s: WasmSession): OfficeComment[] {
         }
         case "presentation": {
             const ids = safeRead(() => s.presentation.model.root.slideIds(), []);
+            const first = firstSlideNumber(s);
             return ids.flatMap((slideId, index) => {
                 const slide = s.presentation.model.slide(slideId);
                 const list = safeRead(() => slide.comments.dump(), undefined);
@@ -4301,7 +4309,7 @@ function officeComments(s: WasmSession): OfficeComment[] {
                     richBody: safeRead(() => slide.comment(at.comment.id).richBody(), undefined) ?? "",
                     group:
                         at.comment.replyTo === undefined
-                            ? { key: slideId, order: index, label: { slide: index + 1 } }
+                            ? { key: slideId, order: index, label: { slide: slideNumber(index, first) } }
                             : null,
                     at: at.comment.replyTo === undefined ? { plane: 0, page: index } : null,
                     part: list.id,

@@ -239,6 +239,13 @@ export function thumbnailPlane(state: Pick<UIState, "planeKinds" | "currentPlane
     return viewOfPlane(state.planeKinds, state.currentPlane) === "slideMaster" ? state.currentPlane : 0;
 }
 
+/** The number of the first page the plane shown has, as a reader sees it: a
+ *  deck's first slide number over its slides and their notes pages, and 1 over
+ *  its slide masters, which are no slides, and in any other document. */
+export function firstPageNumber(state: Pick<UIState, "planeKinds" | "currentPlane" | "firstSlideNumber">): number {
+    return viewOfPlane(state.planeKinds, state.currentPlane) === "slideMaster" ? 1 : state.firstSlideNumber;
+}
+
 /** The plane a word document shows pageless: its body flowed to the pane's
  *  width, on one page as tall as its text, with no headers, footers or page
  *  breaks. Its pages are plane 0. */
@@ -799,6 +806,14 @@ export interface UIState {
      * document open, and set again by each open.
      */
     pageSubset: readonly number[] | null;
+
+    /**
+     * The number the open deck gives its first slide, from which the rest count
+     * on: 1 unless the deck says another, and for any other document, whose
+     * pages count from 1. A slide's index counts from 0 all the same: this is
+     * only for what a reader sees and types (`slide-number.ts`).
+     */
+    firstSlideNumber: number;
 
     /**
      * The open document's first page not composed — where the idle
@@ -1457,6 +1472,7 @@ export const initialState: UIState = {
     pageCount: 0,
     pageCountKnown: false,
     pageSubset: null,
+    firstSlideNumber: 1,
     firstUncomposedPage: 0,
     planeCount: 0,
     currentPlane: 0,

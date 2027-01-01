@@ -32,7 +32,7 @@ export const presentationReadAnimations = defineTool({
         slides: z
             .array(
                 z.object({
-                    n: z.int().min(1).describe("Its number, counting from 1, as people see it."),
+                    n: z.int().min(1).describe("Its number, counting from 1, as get_structure counts."),
                     id: z.string().describe("Its id."),
                     fixed: z
                         .literal(true)

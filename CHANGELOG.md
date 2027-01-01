@@ -52,6 +52,9 @@ has every change up to then in detail.
   shape's `fill` is `"slideBackground"`, which `setShapeFill` takes as well for a
   slide's shapes. The background isn't drawn in the shape yet: what's behind the
   shape shows, also where its style's color did.
+- `session.presentation.model.root.firstSlideNumber()` gives the number of a
+  presentation's first slide, which is 1 unless its file says another ("Number
+  slides from" in PowerPoint). The agent tools' `get_structure` says it too.
 
 ### Changed
 
@@ -118,9 +121,19 @@ has every change up to then in detail.
   table. A PDF whose edit log changes such an action or attachment doesn't open.
   Before you upgrade, save these documents in their own format, such as `.docx` or
   `.pdf`, with the version you have.
+- If you pass your own `translations` for `print.pagesFromToInvalid`,
+  `print.slidesFromToInvalid`, `print.pagesCustomInvalid` or
+  `print.slidesCustomInvalid`: name the pages to choose from with `{first}` and
+  `{last}`, in place of 1 and `{count}`.
 
 ### Fixed
 
+- Presentations that don't number their slides from 1: the slides, the notes pages,
+  and what is printed or exported from them, were numbered from 1 all the same.
+  Their slides' own numbers show now, also in the viewer's thumbnails, page box,
+  search results, comments, print dialog and presenter view, and a number you type
+  there or in a slide show is a slide's own. A page's index in the API still counts
+  from 0.
 - Word documents: text spaced more than single could go on to the next page a line
   early, moving everything after it.
 - `.doc` documents: most pictures standing in the text did not show.

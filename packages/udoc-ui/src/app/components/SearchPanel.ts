@@ -21,6 +21,7 @@ import type { UIState } from "../state.js";
 import { profileFor } from "../profiles.js";
 import type { DocProfile } from "../profiles.js";
 import type { I18n } from "../i18n/index.js";
+import { slideNumber } from "../../slide-number.js";
 
 export interface SearchPanelCallbacks {
     /** Run `query` as a new search. */
@@ -57,6 +58,7 @@ interface SearchPanelSlice {
     planeNames: readonly string[];
     /** What a page is called — "Slide" in a deck — for a match's group. */
     pageNoun: DocProfile["pageNoun"];
+    firstSlideNumber: number;
     /** Whether the Replace field and its buttons show. */
     replaces: boolean;
     replacement: string;
@@ -78,6 +80,7 @@ function selectSlice(state: UIState, replaces: (state: UIState) => boolean): Sea
         bySheet: profile.sheetTabs,
         planeNames: state.planeNames,
         pageNoun: profile.pageNoun,
+        firstSlideNumber: state.firstSlideNumber,
         replaces: replaces(state),
         replacement: state.searchReplacement,
         replaced: state.searchReplaced,
@@ -98,6 +101,7 @@ function sliceEqual(a: SearchPanelSlice, b: SearchPanelSlice): boolean {
         a.bySheet === b.bySheet &&
         a.planeNames === b.planeNames &&
         a.pageNoun === b.pageNoun &&
+        a.firstSlideNumber === b.firstSlideNumber &&
         a.replaces === b.replaces &&
         a.replacement === b.replacement &&
         a.replaced === b.replaced
@@ -210,7 +214,9 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
 
     function groupLabel(match: SearchMatch, slice: SearchPanelSlice): string {
         if (slice.bySheet) return slice.planeNames[match.plane] || i18n.t("sheet.unnamed", { sheet: match.plane + 1 });
-        return i18n.t(slice.pageNoun === "Slide" ? "search.slide" : "search.page", { page: match.page + 1 });
+        return i18n.t(slice.pageNoun === "Slide" ? "search.slide" : "search.page", {
+            page: slideNumber(match.page, slice.firstSlideNumber),
+        });
     }
 
     function appendResults(slice: SearchPanelSlice, from: number): void {

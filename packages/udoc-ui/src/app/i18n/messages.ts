@@ -724,7 +724,8 @@ export interface Messages {
     // Presenter view
     /** Presenter View */
     "presenter.label": string;
-    /** Slide {slide} of {count} */
+    /** Slide {slide} of {count} — the count a range, as in "Slide 6 of 5–8",
+     *  where the first slide's number isn't 1 */
     "presenter.slideOf": string;
     /** Page {page} of {count} — a PDF's */
     "presenter.pageOf": string;
@@ -1223,17 +1224,17 @@ export interface Messages {
     "print.timescaleFitted": string;
     /** As Shown */
     "print.timescaleAsShown": string;
-    /** Enter pages from 1 to {count}. */
+    /** Enter pages from {first} to {last}. */
     "print.pagesFromToInvalid": string;
-    /** Enter slides from 1 to {count}. */
+    /** Enter slides from {first} to {last}. */
     "print.slidesFromToInvalid": string;
     /** The first page can't come after the last. */
     "print.pagesFromAfterTo": string;
     /** The first slide can't come after the last. */
     "print.slidesFromAfterTo": string;
-    /** Enter pages and ranges from 1 to {count}, like 1,3,5-8. */
+    /** Enter pages and ranges from {first} to {last}, like 1,3,5-8. */
     "print.pagesCustomInvalid": string;
-    /** Enter slides and ranges from 1 to {count}, like 1,3,5-8. */
+    /** Enter slides and ranges from {first} to {last}, like 1,3,5-8. */
     "print.slidesCustomInvalid": string;
     /** None of those pages is shown. */
     "print.pagesNoneShown": string;

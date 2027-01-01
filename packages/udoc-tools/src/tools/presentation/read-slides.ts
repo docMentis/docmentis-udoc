@@ -136,7 +136,7 @@ export const presentationReadSlides = defineTool({
             .describe("Every slide's size, in points, 72 to the inch. Absent where the file gives none."),
         slides: z.array(
             z.object({
-                n: z.int().min(1).describe("Its number, counting from 1, as people see it."),
+                n: z.int().min(1).describe("Its number, counting from 1, as get_structure counts."),
                 id: z.string().describe("Its id, which stays the same as slides are added, moved and deleted."),
                 layout: z
                     .string()

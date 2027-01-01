@@ -30,13 +30,14 @@ import {
 import { rowsToMount, pageForKey, pageRows, thumbnailRows } from "../thumbnail-rows.js";
 import { shownPageCountBefore, showsPage } from "../page-subset.js";
 import type { ThumbnailRow } from "../thumbnail-rows.js";
-import { VIEW_MODE, thumbnailPlane } from "../state.js";
+import { VIEW_MODE, firstPageNumber, thumbnailPlane } from "../state.js";
 import type { SlideBindingRun } from "../state.js";
 import type { UIState } from "../state.js";
 import { profileFor } from "../profiles.js";
 import type { I18n } from "../i18n/index.js";
 import { madeByKey } from "../menu-key.js";
 import { MAC } from "./controls.js";
+import { slideNumber } from "../../slide-number.js";
 
 /**
  * The left panel's Thumbnails tab: a scrollable strip of page (slide) previews
@@ -192,6 +193,8 @@ interface ThumbnailSlice {
     /** The pages the document shows (`state.pageSubset`), null for every
      *  page; the slide masters' view shows every page. */
     pageSubset: readonly number[] | null;
+    /** The number the first page has ({@link firstPageNumber}). */
+    firstPageNumber: number;
     /** The current page's index (`state.pageIndex`). */
     currentPage: number;
     /** Bumped on each new document open — forces a full rebuild. */
@@ -228,6 +231,7 @@ const EMPTY_SLICE: ThumbnailSlice = {
     pageCount: 0,
     pageCountKnown: false,
     pageSubset: null,
+    firstPageNumber: 1,
     currentPage: 0,
     generation: -1,
     picking: false,
@@ -249,6 +253,7 @@ function selectSlice(state: UIState): ThumbnailSlice {
         pageCount: state.pageCount,
         pageCountKnown: state.pageCountKnown,
         pageSubset: masters ? null : state.pageSubset,
+        firstPageNumber: firstPageNumber(state),
         currentPage: state.pageIndex,
         generation: state.docGeneration,
         picking: !masters && state.mode !== VIEW_MODE && profileFor(state.docType).pageSelection,
@@ -837,7 +842,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
                 : i18n.t("thumbnails.untitledSlideLayout");
         }
         return i18n.t(isHidden ? "thumbnails.hiddenSlide" : slides() ? "thumbnails.slide" : "thumbnails.page", {
-            page: page + 1,
+            page: slideNumber(page, slice.firstPageNumber),
         });
     }
 
@@ -858,7 +863,9 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
         const role = roles.get(page);
         item.container.classList.toggle("udoc-thumbnail-item--layout", role?.kind === "slideLayout");
         item.container.classList.toggle("udoc-thumbnail-item--last-layout", role?.kind === "slideLayout" && role.last);
-        item.label.textContent = role?.kind === "slideMaster" ? String(role.number) : String(page + 1);
+        item.label.textContent = String(
+            role?.kind === "slideMaster" ? role.number : slideNumber(page, slice.firstPageNumber),
+        );
         item.label.hidden = role?.kind === "slideLayout";
         item.play.hidden = role !== undefined || !playing.has(page);
         const name = itemName(page, isHidden);
@@ -891,7 +898,6 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
 
         const label = document.createElement("div");
         label.className = "udoc-thumbnail-item__label";
-        label.textContent = String(page + 1);
         container.appendChild(label);
 
         // Picking, a press is the strip's own (see `onPointerDown`).
@@ -1950,6 +1956,7 @@ export function createThumbnailPanel(i18n: I18n, callbacks: ThumbnailPanelCallba
                 a.pageCount === b.pageCount &&
                 a.pageCountKnown === b.pageCountKnown &&
                 a.pageSubset === b.pageSubset &&
+                a.firstPageNumber === b.firstPageNumber &&
                 a.currentPage === b.currentPage &&
                 a.generation === b.generation &&
                 a.picking === b.picking &&

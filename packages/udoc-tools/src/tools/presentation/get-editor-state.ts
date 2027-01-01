@@ -8,7 +8,13 @@ import { type AnimationRead, animationRead, animationsAnswer } from "./animation
 
 const slide = z.object({
     id: z.string().describe("Its id: `at`'s `{ slide }` or `{ notes }`, and one of the slide tools' `slides`."),
-    number: z.int().min(1).describe("Its number, counting from 1, as the person sees it."),
+    number: z
+        .int()
+        .min(1)
+        .describe(
+            "Its number, counting from 1, as get_structure counts. People see the same number, unless " +
+                "get_structure gives a `firstSlideNumber`.",
+        ),
 });
 
 /** A slide, by its id and number. */

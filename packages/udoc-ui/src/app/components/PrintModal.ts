@@ -24,6 +24,7 @@ import type { I18n, MessageKey } from "../i18n/index.js";
 import { createSelect } from "./Select.js";
 import type { Select } from "./Select.js";
 import { withStepper } from "./Stepper.js";
+import { parsePageList, parsePageNumber, slideNumber } from "../../slide-number.js";
 
 /** Which of a workbook's sheets print. */
 export type PrintedSheets = "current" | "all";
@@ -38,6 +39,8 @@ export interface PrintModalContext {
     /** What a page is called — "Slide" in a deck — which the dialog's words
      *  carry. */
     pageNoun: DocProfile["pageNoun"];
+    /** The number the first page has, which the pages are chosen by. */
+    firstSlideNumber: number;
     /** How the document prints now: the fields its doc type has, which the
      *  dialog offers to choose. */
     setup: PrintSetup;
@@ -144,28 +147,6 @@ const PAGE_WORDS: Record<
     },
 };
 
-/**
- * The page indices a custom range like `1,3,5-8` names — typed as a reader
- * numbers pages, from 1 — sorted and without repeats, or null when it names
- * none or one past `pageCount`.
- */
-function parsePageList(input: string, pageCount: number): number[] | null {
-    const pages = new Set<number>();
-    for (const part of input.split(",")) {
-        const trimmed = part.trim();
-        if (!trimmed) continue;
-        const bounds = trimmed.split("-").map((bound) => Number(bound.trim()));
-        if (bounds.length > 2 || bounds.some((page) => !Number.isInteger(page) || page < 1 || page > pageCount)) {
-            return null;
-        }
-        const from = bounds[0]!;
-        const to = bounds[1] ?? from;
-        if (from > to) return null;
-        for (let page = from; page <= to; page++) pages.add(page - 1);
-    }
-    return pages.size === 0 ? null : [...pages].sort((a, b) => a - b);
-}
-
 /** The page indices from `from` to `to`, inclusive. */
 function pagesFromTo(from: number, to: number): number[] {
     return Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -231,13 +212,14 @@ export function createPrintModal(i18n: I18n) {
     function pageInput(): HTMLInputElement {
         const input = document.createElement("input");
         input.type = "number";
-        input.min = "1";
         input.className = "udoc-print-modal__input udoc-print-modal__input--page";
         return input;
     }
+    /** The number of the page at `index`, as the dialog is open. */
+    const numberOf = (index: number) => slideNumber(index, ctx?.firstSlideNumber ?? 1);
     const fromInput = pageInput();
     const toInput = pageInput();
-    const steps = () => ({ step: 1, min: 1, max: Math.max(1, paper.pages.length) });
+    const steps = () => ({ step: 1, min: numberOf(0), max: numberOf(Math.max(0, paper.pages.length - 1)) });
     const toLabel = document.createElement("span");
     toLabel.textContent = i18n.t("print.to");
     const customInput = document.createElement("input");
@@ -265,7 +247,7 @@ export function createPrintModal(i18n: I18n) {
         radioLabels.get("all")!.textContent = i18n.t(words.all);
         currentRow.style.display = currentPage === null ? "none" : "";
         if (currentPage !== null) {
-            radioLabels.get("current")!.textContent = i18n.t(words.current, { page: currentPage + 1 });
+            radioLabels.get("current")!.textContent = i18n.t(words.current, { page: numberOf(currentPage) });
         }
         radioLabels.get("fromTo")!.textContent = i18n.t(words.pages);
         fromInput.setAttribute("aria-label", i18n.t(words.first));
@@ -401,28 +383,29 @@ export function createPrintModal(i18n: I18n) {
     function namedPages(context: PrintModalContext): readonly number[] | undefined | null {
         const pageCount = paper.pages.length;
         const words = PAGE_WORDS[context.pageNoun];
+        // Which pages there are to name, by their numbers.
+        const numbers = { first: numberOf(0), last: numberOf(pageCount - 1) };
         switch (selected()) {
             case "all":
                 return undefined;
             case "current":
                 return paper.current === null ? undefined : [paper.current];
             case "fromTo": {
-                const from = Number(fromInput.value);
-                const to = Number(toInput.value);
-                const valid = (page: number) => Number.isInteger(page) && page >= 1 && page <= pageCount;
-                if (!valid(from) || !valid(to)) {
-                    error.textContent = i18n.t(words.fromToInvalid, { count: pageCount });
+                const from = parsePageNumber(fromInput.value, pageCount, context.firstSlideNumber);
+                const to = parsePageNumber(toInput.value, pageCount, context.firstSlideNumber);
+                if (from === null || to === null) {
+                    error.textContent = i18n.t(words.fromToInvalid, numbers);
                     return null;
                 }
                 if (from > to) {
                     error.textContent = i18n.t(words.fromAfterTo);
                     return null;
                 }
-                return pagesFromTo(from - 1, to - 1);
+                return pagesFromTo(from, to);
             }
             case "custom": {
-                const pages = parsePageList(customInput.value, pageCount);
-                if (pages === null) error.textContent = i18n.t(words.customInvalid, { count: pageCount });
+                const pages = parsePageList(customInput.value, pageCount, context.firstSlideNumber);
+                if (pages === null) error.textContent = i18n.t(words.customInvalid, numbers);
                 return pages;
             }
         }
@@ -444,10 +427,12 @@ export function createPrintModal(i18n: I18n) {
     function offer(next: Paper, noun: DocProfile["pageNoun"]): void {
         paper = next;
         namePages(noun, paper.current);
-        const count = String(paper.pages.length);
-        fromInput.max = count;
-        toInput.max = count;
-        toInput.value = count;
+        const last = String(numberOf(paper.pages.length - 1));
+        for (const input of [fromInput, toInput]) {
+            input.min = String(numberOf(0));
+            input.max = last;
+        }
+        toInput.value = last;
     }
 
     /** Offer the pages `pick` has the document print on, once it knows them. */
@@ -492,8 +477,8 @@ export function createPrintModal(i18n: I18n) {
         offer(context.paper, context.pageNoun);
         // The run of the pages shown, from the first to the last.
         const shown = context.pageSubset;
-        fromInput.value = String(shown ? shown[0]! + 1 : 1);
-        if (shown) toInput.value = String(shown[shown.length - 1]! + 1);
+        fromInput.value = String(numberOf(shown ? shown[0]! : 0));
+        if (shown) toInput.value = String(numberOf(shown[shown.length - 1]!));
         paperSection[1].value = context.setup.paper;
         timescaleSection[1].value = context.setup.timescale;
         for (const { views, section } of viewSections) {

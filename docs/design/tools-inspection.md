@@ -211,9 +211,9 @@ anything it can edit by the same address.
 
 ### Presentation
 
-- **get_structure**: the slide size; the theme's fonts and colors; sections and
-  custom shows; each slide's number, id, title and layout, and whether it's
-  hidden. Reads every slide.
+- **get_structure**: the slide size; the number people see on the first slide,
+  where it isn't 1; the theme's fonts and colors; sections and custom shows; each
+  slide's number, id, title and layout, and whether it's hidden. Reads every slide.
 - **read_slides**: as today, and also:
     - each paragraph with its level, and its bullet or number as shown;
     - each text's fit: its lines, its height beside its box's, and the autofit

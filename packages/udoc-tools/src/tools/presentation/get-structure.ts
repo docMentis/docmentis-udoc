@@ -41,6 +41,14 @@ export const presentationGetStructure = defineTool({
             .object({ width: z.number(), height: z.number() })
             .optional()
             .describe("Every slide's size, in points, 72 to the inch. Absent where the file gives none."),
+        firstSlideNumber: z
+            .int()
+            .min(0)
+            .optional()
+            .describe(
+                "The number people see on the first slide, from which the rest count on, where it isn't 1. Where it " +
+                    "is 5, the slide they call 7 has the `n` 3: tell them the numbers they see, and give the tools `n`.",
+            ),
         themes: z
             .array(
                 z.object({
@@ -110,7 +118,13 @@ export const presentationGetStructure = defineTool({
             ),
         slides: z.array(
             z.object({
-                n: z.int().min(1).describe("Its number, counting from 1, as people see it."),
+                n: z
+                    .int()
+                    .min(1)
+                    .describe(
+                        "Its number, counting from 1, which the other tools take. People see the same number, " +
+                            "unless there is a `firstSlideNumber`.",
+                    ),
                 id: z.string().describe("Its id, which stays the same as slides are added, moved and deleted."),
                 title: z
                     .string()
@@ -138,6 +152,7 @@ export const presentationGetStructure = defineTool({
         // A slide deleted since stays named by a show until a save drops it.
         const numbered = (ids: readonly string[]) => ids.flatMap((id) => numbers.get(id) ?? []);
         const slideSize = root.slideSize();
+        const firstSlideNumber = root.firstSlideNumber();
         const sections = root.slideSectionList().sections.map(({ id, name, slideIds }) => {
             const slides = numbered(slideIds);
             return slides.length === 0
@@ -167,6 +182,7 @@ export const presentationGetStructure = defineTool({
         });
         return {
             ...(slideSize !== undefined ? { slideSize: { width: slideSize.width, height: slideSize.height } } : {}),
+            ...(firstSlideNumber !== 1 ? { firstSlideNumber } : {}),
             themes,
             ...automationRead(automation.dump()),
             ...(sections.length > 0 ? { sections } : {}),

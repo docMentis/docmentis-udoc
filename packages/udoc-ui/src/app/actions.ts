@@ -75,6 +75,8 @@ export type Action =
           sourceFormat?: FileFormat;
           /** The pages the host lets show, ascending — none for every page. */
           pageSubset?: readonly number[] | null;
+          /** The number of a deck's first slide — none for any other document. */
+          firstSlideNumber?: number;
       }
     | {
           type: "OPEN_EXTENSION_SUCCESS";
