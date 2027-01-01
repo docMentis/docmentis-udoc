@@ -310,7 +310,7 @@ export function readFill(
     fill: PaintFill,
     resolve: (color: PaintColor) => string | undefined,
 ): z.output<typeof fillRead> | undefined {
-    if (fill === "none") return "none";
+    if (fill === "none" || fill === "slideBackground") return fill;
     if (fill === "group") return undefined;
     if ("solid" in fill) return colorName(fill.solid, resolve);
     if ("blip" in fill) return "picture";

@@ -94,6 +94,7 @@ test("a fill the tools can't say reads as its kind, and a group's as nothing", (
     );
     const blip = { blip: { blip: { embed: "i1" }, sourceRect: null, mode: { stretch: null } } } as unknown as PaintFill;
     assert.equal(readFill(blip, resolve), "picture");
+    assert.equal(readFill("slideBackground", resolve), "slideBackground");
     assert.equal(readFill("group", resolve), undefined);
 });
 

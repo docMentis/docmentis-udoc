@@ -43,6 +43,11 @@ has every change up to then in detail.
 - A PDF form's signature fields say who signed, when and why, what the signature
   permits, which fields it locks, and the rules for signing the field.
   They don't say whether a signature is valid.
+- A shape with PowerPoint's "Slide background fill" (`useBgFill`), which a save of
+  the edited slide dropped, keeps it. It is read from `.ppt` files too. The
+  shape's `fill` is `"slideBackground"`, which `setShapeFill` takes as well for a
+  slide's shapes. The background isn't drawn in the shape yet: what's behind the
+  shape shows, also where its style's color did.
 
 ### Changed
 

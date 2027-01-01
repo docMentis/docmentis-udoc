@@ -62,7 +62,7 @@ const paintRead = z
 /** What `fill`, a text's or a line's, reads as: a color as the tools take it, or the kind of paint it is. */
 function colorRead(fill: PaintFill, colors: ColorResolver): string | undefined {
     if (fill === "none") return "none";
-    if (fill === "group") return undefined;
+    if (typeof fill === "string") return undefined;
     if ("solid" in fill) return colorName(fill.solid, colors);
     if ("gradient" in fill) return "gradient";
     if ("pattern" in fill) return "pattern";
@@ -523,7 +523,11 @@ export const shapePropertiesRead = z.object({
             "The adjust values that tune its outline's shape, by name, as `set_shape_geometry` takes them: each " +
                 "its own, else its preset's default. Absent for a shape with none, such as `rect`.",
         ),
-    fill: fillRead.optional(),
+    fill: fillRead
+        .optional()
+        .describe(
+            `${fillRead.description} On a slide, also \`slideBackground\`: the part of the slide's background behind it.`,
+        ),
     line: z
         .union([
             z.literal("none"),

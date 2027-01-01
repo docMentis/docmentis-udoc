@@ -178,7 +178,8 @@ export function solidOf(shown: ShownFill | null): Paint | null {
     return { color: shown.fill.solid, hex: shown.colors[0] ?? WHITE.hex };
 }
 
-/** The kind `fill` is: null for its group's, which is the group's to say. */
+/** The kind `fill` is: null for its group's, which is the group's to say, and for
+ *  its slide's background, which the panel doesn't offer. */
 function kindOf(fill: PaintFill): FillKind | null {
     if (typeof fill !== "object") return fill === "none" ? "none" : null;
     if ("solid" in fill) return "solid";
