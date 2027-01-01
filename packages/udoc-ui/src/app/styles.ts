@@ -6721,6 +6721,7 @@ export const uiStyles = css`
                 .udoc-search-panel__toggle--active,
                 .udoc-print-modal__print,
                 .udoc-password-modal__unlock,
+                .udoc-signatures-modal__download,
                 .udoc-delimiter-modal__mark,
                 .udoc-delimiter-modal__open,
                 .udoc-slide-show-setup__ok
