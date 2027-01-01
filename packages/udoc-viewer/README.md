@@ -147,7 +147,9 @@ The Viewer is also a programmable document component. Use its APIs and events to
 
 ```js
 viewer.on("currentPage:changed", ({ page }) => {
-    console.log(`Page ${page + 1} of ${viewer.pageCount}`);
+    // 1, unless a presentation numbers its slides from another number.
+    const first = viewer.firstSlideNumber;
+    console.log(`Page ${first + page} of ${first + viewer.pageCount - 1}`);
 });
 
 const matches = await viewer.search("invoice");

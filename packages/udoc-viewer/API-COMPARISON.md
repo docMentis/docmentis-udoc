@@ -225,6 +225,7 @@ none, the permit grants
 | `previousPage()`                         | `goToPrevPage()`                         | different shape: renamed; a spread in spread scrolling |
 | —                                        | `setPageSubset(pages)`, `pageSubset`     | new: only some of the pages shown                      |
 | —                                        | `open`'s `pageSubset`                    | new: as above, from the open                           |
+| —                                        | `firstSlideNumber`                       | new: the number a deck's first slide has               |
 
 ### Zoom and view
 

@@ -170,6 +170,7 @@ async function pagedDocument(Class, label, { path, docType }) {
         await ui.open(bytes, { filename });
         expect(ui.docType === docType, `docType is ${ui.docType}`);
         expect(ui.pageCount > 0, `pageCount is ${ui.pageCount}`);
+        expect(ui.firstSlideNumber === 1, `firstSlideNumber is ${ui.firstSlideNumber}`);
     });
     await check(`${name}: a page exports as a UI on the page exports it`, async () => {
         const png = await ui.exportPageToBytes(0, { png: { scale: 1 } });

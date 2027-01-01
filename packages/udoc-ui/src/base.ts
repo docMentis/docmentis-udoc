@@ -2577,6 +2577,18 @@ export abstract class UDocBase<E extends UDocEvents = UDocEvents> {
     }
 
     /**
+     * The number of the open presentation's first slide, from which the rest
+     * count on: 1, unless the file starts from another ("Number slides from" in
+     * PowerPoint). A slide's 0-based index, such as {@link currentPage}, plus
+     * this is the number the slide and the interface show. In the Slide Master
+     * view {@link currentPage} is a slide master's or a layout's, which has no
+     * such number. `1` with any other document, or none, open.
+     */
+    get firstSlideNumber(): number {
+        return this.shell.getState().firstSlideNumber;
+    }
+
+    /**
      * The pages at least partly on screen as of the last painted frame, in
      * page order, each with how much of its area shows; empty with none, or
      * no document open. It changes with every scroll and zoom, so read it

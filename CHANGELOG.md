@@ -53,9 +53,11 @@ has every change up to then in detail.
   shape's `fill` is `"slideBackground"`, which `setShapeFill` takes as well for a
   slide's shapes. The background isn't drawn in the shape yet: what's behind the
   shape shows, also where its style's color did.
-- `session.presentation.model.root.firstSlideNumber()` gives the number of a
+- `firstSlideNumber`, on the viewer and the editor, gives the number of a
   presentation's first slide, which is 1 unless its file says another ("Number
-  slides from" in PowerPoint). The agent tools' `get_structure` says it too.
+  slides from" in PowerPoint). If you show a page's number yourself, add its index
+  to this in place of 1. `session.presentation.model.root.firstSlideNumber()` gives
+  it too, and the agent tools' `get_structure` where it isn't 1.
 
 ### Changed
 
