@@ -1,6 +1,7 @@
 /**
  * Shared accessibility utilities for the viewer UI.
  */
+import type { MenuStep, menuStep } from "../framework/index.js";
 
 const FOCUSABLE_SELECTOR =
     'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -153,14 +154,17 @@ export function movesCaret(
 
 /**
  * Sets up roving tabindex on a toolbar or group of items.
- * Only one item has tabindex="0" at a time, the one that last had the focus, or of tabs the
- * one shown; arrow keys move between items, and in a text field its caret first ({@link movesCaret}). Call `refresh()` after showing, hiding or rebuilding items: the
- * focus, where that took it away, goes back to the item of the same name.
+ * Only one item has tabindex="0" at a time, the one that last had the focus, or of tabs and
+ * options the one picked; arrow keys move between items, and in a text field its caret first
+ * ({@link movesCaret}). A grid's `direction` is `menuStep`, which goes by where the items
+ * stand: handed in, as a test of this module can't import it.
+ * Call `refresh()` after showing, hiding or rebuilding items: the focus, where that took it
+ * away, goes back to the item of the same name.
  */
 export function setupRovingTabindex(
     container: HTMLElement,
     itemSelector: string,
-    direction: "horizontal" | "vertical" = "horizontal",
+    direction: "horizontal" | "vertical" | typeof menuStep = "horizontal",
 ): { refresh: () => void; destroy: () => void } {
     // The item that last had the focus, and whether it still does.
     let current: { readonly item: HTMLElement; readonly at: number; readonly label: string } | null = null;
@@ -223,8 +227,9 @@ export function setupRovingTabindex(
     function handler(e: KeyboardEvent): void {
         const prevKey = direction === "horizontal" ? "ArrowLeft" : "ArrowUp";
         const nextKey = direction === "horizontal" ? "ArrowRight" : "ArrowDown";
+        const inGrid = typeof direction === "function" && e.key.startsWith("Arrow");
 
-        if (e.key !== prevKey && e.key !== nextKey && e.key !== "Home" && e.key !== "End") return;
+        if (!inGrid && e.key !== prevKey && e.key !== nextKey && e.key !== "Home" && e.key !== "End") return;
         // A shortcut's, as the browser's own Back.
         if (e.altKey || e.ctrlKey || e.metaKey) return;
         if (e.target instanceof HTMLInputElement && movesCaret(e, e.target, entered)) return;
@@ -245,13 +250,16 @@ export function setupRovingTabindex(
             nextIndex = 0;
         } else if (e.key === "End") {
             nextIndex = items.length - 1;
+        } else if (inGrid) {
+            const boxes = items.map((item) => item.getBoundingClientRect());
+            nextIndex = direction(boxes, currentIndex, e.key as MenuStep);
         } else if (e.key === nextKey) {
             nextIndex = currentIndex < items.length - 1 ? currentIndex + 1 : 0;
         } else {
             nextIndex = currentIndex > 0 ? currentIndex - 1 : items.length - 1;
         }
 
-        items[nextIndex]!.focus();
+        items[nextIndex]?.focus();
     }
 
     container.addEventListener("keydown", handler);

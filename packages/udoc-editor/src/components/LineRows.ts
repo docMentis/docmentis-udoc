@@ -183,6 +183,8 @@ export function createLineRows(i18n: I18n, onChange: (changed: Partial<PaintLine
             if (!end || !kind || kind === "none") return;
             const sizes = document.createElement("div");
             sizes.className = "udoc-format__sizes";
+            sizes.setAttribute("role", "group");
+            sizes.setAttribute("aria-label", i18n.t("line.arrowSizes"));
             for (const [index, [width, length]] of SIZES.flatMap((w) => SIZES.map((l) => [w, l] as const)).entries()) {
                 const changed = { kind, width, length };
                 const size = createButton({
@@ -190,6 +192,8 @@ export function createLineRows(i18n: I18n, onChange: (changed: Partial<PaintLine
                     label: i18n.t("line.arrowSize", { index: index + 1 }),
                 });
                 const picked = width === (end.width ?? "medium") && length === (end.length ?? "medium");
+                size.setAttribute("role", "menuitemradio");
+                size.setAttribute("aria-checked", String(picked));
                 size.classList.toggle("udoc-btn--selected", picked);
                 on(size, "click", () => {
                     dd.controller.close();

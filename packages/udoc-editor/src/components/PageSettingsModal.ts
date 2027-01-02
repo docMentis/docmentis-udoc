@@ -9,7 +9,7 @@
 // page edit; it owns no document state of its own. Its paper sizes and units are
 // a word document's Page Setup's too.
 
-import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createModalLayer, ICON_CLEAR, on, wireRadioGroup } from "@docmentis/udoc-ui/internal";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import { dialogSelect, numberField, numberInput, selectField } from "./dialog-fields.js";
 import type { Choices } from "./dialog-fields.js";
@@ -180,17 +180,20 @@ export function createPageSettingsModal(i18n: I18n) {
     const portraitBtn = document.createElement("button");
     portraitBtn.type = "button";
     portraitBtn.className = "udoc-page-modal__orient-btn";
+    portraitBtn.setAttribute("role", "radio");
     portraitBtn.textContent = i18n.t("pageSettings.portrait");
     const landscapeBtn = document.createElement("button");
     landscapeBtn.type = "button";
     landscapeBtn.className = "udoc-page-modal__orient-btn";
+    landscapeBtn.setAttribute("role", "radio");
     landscapeBtn.textContent = i18n.t("pageSettings.landscape");
     const layoutLabel = i18n.t("pageSettings.layout");
     const orient = document.createElement("div");
     orient.className = "udoc-page-modal__orient";
-    orient.setAttribute("role", "group");
+    orient.setAttribute("role", "radiogroup");
     orient.setAttribute("aria-label", layoutLabel);
     orient.append(portraitBtn, landscapeBtn);
+    const refreshOrient = wireRadioGroup(orient);
     const layout = document.createElement("div");
     layout.className = "udoc-page-modal__field udoc-page-modal__row";
     layout.append(fieldLabel(layoutLabel), orient);
@@ -233,6 +236,9 @@ export function createPageSettingsModal(i18n: I18n) {
         const landscape = isLandscape();
         portraitBtn.classList.toggle("udoc-page-modal__orient-btn--selected", !landscape);
         landscapeBtn.classList.toggle("udoc-page-modal__orient-btn--selected", landscape);
+        portraitBtn.setAttribute("aria-checked", String(!landscape));
+        landscapeBtn.setAttribute("aria-checked", String(landscape));
+        refreshOrient();
     }
 
     /** Commit an edited field, falling back to the prior value if unparseable. */

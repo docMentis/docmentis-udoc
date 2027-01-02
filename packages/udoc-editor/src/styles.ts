@@ -688,11 +688,22 @@ export const editorStyles = css`
         transform: translateX(-50%);
     }
 
-    /* The stop named twice, to outweigh the root's no outline on a pressed control. */
-    .udoc-ui-root .udoc-format__stop.udoc-format__stop--selected,
-    .udoc-ui-root .udoc-format__tile[aria-checked="true"] {
-        outline: 2px solid var(--udoc-color-primary);
+    /* As a color picked in udoc-ui's paint panel, and with the ring in its place once it has
+   the focus. Not the focus, said so, outweighs the root's no outline on a pressed control. */
+    .udoc-ui-root .udoc-format__stop--selected:not(:focus-visible) {
+        outline: 1px solid var(--udoc-color-outline);
         outline-offset: 1px;
+    }
+
+    .udoc-ui-root .udoc-format__tile[aria-checked="true"] {
+        position: relative;
+    }
+    .udoc-ui-root .udoc-format__tile[aria-checked="true"]::after {
+        content: "";
+        position: absolute;
+        inset: -3px;
+        border: 1px solid var(--udoc-color-outline);
+        border-radius: 5px;
     }
 
     .udoc-ui-root .udoc-format__button {
@@ -990,7 +1001,7 @@ export const editorStyles = css`
 
     /* Text tab's font picker — a fixed-width field so picking a different typeface
    doesn't shift the Bold / Italic buttons beside it. The value shows the family
-   name in the UI font (no own-typeface preview — see mirrorFontField). */
+   name in the UI font (no own-typeface preview — see fontFamilyControl). */
     .udoc-ui-root .udoc-font-select {
         width: 116px;
     }
@@ -1067,6 +1078,7 @@ export const editorStyles = css`
         margin: 8px 8px 2px;
     }
     .udoc-ui-root .udoc-font-scroll {
+        position: relative;
         max-height: 320px;
         padding: var(--udoc-menu-pad-y) 0;
         overflow-y: auto;

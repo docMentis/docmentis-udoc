@@ -4,7 +4,8 @@
 // count and the previous / next buttons, and the results list: each match's
 // context under a header for the page (or sheet) it starts on. Enter runs a new
 // query, or steps to the next match of the one already run (Shift+Enter, the
-// previous); choosing a result makes it current, and the view goes to it.
+// previous); choosing a result makes it current, and the view goes to it. Tab stops
+// at the list once, and there the arrow keys choose.
 //
 // Where an extension's mode can type over the matches — edit mode's, in a Word
 // document or a deck — a Replace field under the query, with Replace, which
@@ -13,7 +14,7 @@
 
 import type { SearchMatch } from "@docmentis/udoc-wasm";
 import type { Store } from "../../framework/index.js";
-import { on, subscribeSelector } from "../../framework/index.js";
+import { on, optionStep, subscribeSelector } from "../../framework/index.js";
 import type { Action } from "../actions.js";
 import { ICON_CHEVRON_DOWN, ICON_CHEVRON_UP, ICON_CLEAR } from "../icons.js";
 import { createButton, nameShortcut } from "./controls.js";
@@ -22,6 +23,7 @@ import { profileFor } from "../profiles.js";
 import type { DocProfile } from "../profiles.js";
 import type { I18n } from "../i18n/index.js";
 import { slideNumber } from "../../slide-number.js";
+import { uniqueId } from "../unique-id.js";
 
 /** What makes another of a search's matches current. */
 export type SearchMatchAction = Extract<Action, { type: "SEARCH_NEXT" | "SEARCH_PREV" | "SET_SEARCH_ACTIVE_INDEX" }>;
@@ -31,8 +33,9 @@ export interface SearchPanelCallbacks {
     search: (query: string, options: { caseSensitive: boolean; fuzzy: boolean; regex: boolean }) => void;
     /** Drop the search. */
     clear: () => void;
-    /** Make another match current, by `action`. */
-    goToMatch: (action: SearchMatchAction) => void;
+    /** Make another match current, by `action`, and have which it is read out unless
+     *  `announce` is false. */
+    goToMatch: (action: SearchMatchAction, announce?: boolean) => void;
     /** Hide the line from the current match to its result, or show it again:
      *  the current result chosen again. */
     toggleTether: () => void;
@@ -204,6 +207,7 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
     results.className = "udoc-search-panel__results";
     results.setAttribute("role", "listbox");
     results.setAttribute("aria-label", i18n.t("search.results"));
+    const resultIdPrefix = uniqueId("search-result");
 
     el.append(header, replaceRow, nav, results);
 
@@ -214,8 +218,8 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
      *  patches the list rather than rebuilding it — a rebuild between a
      *  result's mousedown and mouseup would lose its click. */
     let rendered: readonly SearchMatch[] = [];
-    /** The group header last appended — a match on the same page joins it. */
-    let lastGroup: string | null = null;
+    /** The group last appended, by its name — a match on the same page joins it. */
+    let lastGroup: { readonly name: string; readonly el: HTMLElement } | null = null;
 
     function groupLabel(match: SearchMatch, slice: SearchPanelSlice): string {
         if (slice.bySheet) return slice.planeNames[match.plane] || i18n.t("sheet.unnamed", { sheet: match.plane + 1 });
@@ -227,17 +231,25 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
     function appendResults(slice: SearchPanelSlice, from: number): void {
         for (let i = from; i < slice.matches.length; i++) {
             const match = slice.matches[i]!;
-            const group = groupLabel(match, slice);
-            if (slice.grouped && group !== lastGroup) {
-                lastGroup = group;
+            const name = groupLabel(match, slice);
+            if (slice.grouped && name !== lastGroup?.name) {
+                const group = document.createElement("div");
+                group.setAttribute("role", "group");
+                group.setAttribute("aria-label", name);
                 const groupHeader = document.createElement("div");
                 groupHeader.className = "udoc-search-result__page-header";
-                groupHeader.textContent = group;
-                results.appendChild(groupHeader);
+                // The group says it.
+                groupHeader.setAttribute("aria-hidden", "true");
+                groupHeader.textContent = name;
+                group.append(groupHeader);
+                results.append(group);
+                lastGroup = { name, el: group };
             }
             const item = document.createElement("div");
             item.className = "udoc-search-result";
+            item.id = `${resultIdPrefix}-${i}`;
             item.setAttribute("role", "option");
+            item.setAttribute("aria-selected", "false");
             item.dataset.matchIndex = String(i);
             const [before, matched, after] = match.context;
             const mark = document.createElement("mark");
@@ -245,12 +257,30 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
             mark.textContent = matched;
             item.append(document.createTextNode(before), mark, document.createTextNode(after));
             const index = i;
-            item.addEventListener("click", () => {
-                if (storeRef?.getState().searchActiveIndex === index) callbacks.toggleTether();
-                callbacks.goToMatch({ type: "SET_SEARCH_ACTIVE_INDEX", index });
-            });
-            results.appendChild(item);
+            item.addEventListener("click", () => choose(index));
+            (lastGroup?.el ?? results).append(item);
         }
+    }
+
+    /** Make the match at `index` current. The current one chosen again hides the line to
+     *  it, or shows it. */
+    function choose(index: number): void {
+        if (storeRef?.getState().searchActiveIndex === index) callbacks.toggleTether();
+        // With the focus in the list, a screen reader reads the result itself.
+        callbacks.goToMatch({ type: "SET_SEARCH_ACTIVE_INDEX", index }, document.activeElement !== results);
+    }
+
+    /** The list's keys: each goes to another match, and Enter or Space chooses this one. */
+    function onResultsKey(e: KeyboardEvent): void {
+        const count = rendered.length;
+        if (count === 0 || e.altKey || e.ctrlKey || e.metaKey) return;
+        const at = storeRef?.getState().searchActiveIndex ?? 0;
+        const to = optionStep(count, at, e.key);
+        const chosen = e.key === "Enter" || e.key === " ";
+        if (to === null && !chosen) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (to !== at) choose(to ?? at);
     }
 
     function applyState(slice: SearchPanelSlice): void {
@@ -303,11 +333,20 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
             rendered = slice.matches;
         }
 
-        results.querySelector(".udoc-search-result--active")?.classList.remove("udoc-search-result--active");
+        const before = results.querySelector(".udoc-search-result--active");
+        before?.classList.remove("udoc-search-result--active");
+        before?.setAttribute("aria-selected", "false");
         const active = results.querySelector(`[data-match-index="${slice.activeIndex}"]`);
         if (active) {
             active.classList.add("udoc-search-result--active");
+            active.setAttribute("aria-selected", "true");
             active.scrollIntoView({ block: "nearest" });
+            results.tabIndex = 0;
+            results.setAttribute("aria-activedescendant", active.id);
+        } else {
+            // With nothing to choose it is passed over, but keeps the focus it has.
+            results.tabIndex = -1;
+            results.removeAttribute("aria-activedescendant");
         }
     }
 
@@ -389,6 +428,7 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
             }),
             on(prevBtn, "click", () => callbacks.goToMatch({ type: "SEARCH_PREV" })),
             on(nextBtn, "click", () => callbacks.goToMatch({ type: "SEARCH_NEXT" })),
+            on(results, "keydown", onResultsKey),
             on(input, "input", enableReplace),
             on(replaceInput, "input", () =>
                 store.dispatch({ type: "SET_SEARCH_REPLACEMENT", text: replaceInput.value }),

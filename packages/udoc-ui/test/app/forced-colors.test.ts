@@ -59,7 +59,11 @@ function statesOf(rules: Rule[]): Set<string> {
 
 /** The states that need no rule of their own there, by what shows them. */
 const SHOWN_OTHERWISE: Record<string, string[]> = {
-    "an outline in primary": [".udoc-paintpanel__cell--selected", ".udoc-format__stop--selected", ".udoc-format__tile"],
+    "a line around it, in outline": [
+        ".udoc-paintpanel__cell--selected",
+        ".udoc-format__stop--selected",
+        ".udoc-format__tile",
+    ],
     "a mark on the document, an SVG's": [
         ".udoc-search-highlight--active",
         ".udoc-thumbnail-binding-bracket--current",

@@ -313,6 +313,7 @@ export const ja: EditMessages = {
     "line.longDashDotDot": "二点鎖線 (長)",
     "line.stealthArrow": "鋭い矢印",
     "line.arrowSize": "サイズ {index}",
+    "line.arrowSizes": "矢印のサイズ",
     "effects.shadow": "影",
     "effects.none": "なし",
     "effects.outer": "外側",

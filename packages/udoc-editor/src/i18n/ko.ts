@@ -313,6 +313,7 @@ export const ko: EditMessages = {
     "line.longDashDotDot": "긴 파선-점선-점선",
     "line.stealthArrow": "스텔스 화살표",
     "line.arrowSize": "크기 {index}",
+    "line.arrowSizes": "화살표 크기",
     "effects.shadow": "그림자",
     "effects.none": "없음",
     "effects.outer": "바깥쪽",

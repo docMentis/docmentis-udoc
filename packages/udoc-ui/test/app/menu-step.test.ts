@@ -1,11 +1,11 @@
 /**
- * Where the arrow keys go among a menu's items, by where the items stand.
+ * Where the arrow keys go among a menu's items, or a radio group's buttons, by where they stand.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { menuStep } from "../../src/framework/menu.ts";
+import { menuStep, optionStep, radioStep } from "../../src/framework/menu.ts";
 
 /** An item at column `x` and row `y`, `wide` columns wide. */
 const item = (x: number, y: number, wide = 1) => ({
@@ -61,4 +61,48 @@ test("a row shorter than the one before, and items not in order", () => {
     const backward = [...uneven].reverse();
     assert.equal(menuStep(backward, 1, "ArrowLeft"), 2);
     assert.equal(menuStep(backward, 1, "Home"), 3);
+});
+
+test("a row of radio buttons goes round at its ends", () => {
+    const row = [item(0, 0), item(1, 0), item(2, 0)];
+    assert.equal(radioStep(row, 0, "ArrowRight"), 1);
+    assert.equal(radioStep(row, 2, "ArrowRight"), 0);
+    assert.equal(radioStep(row, 0, "ArrowLeft"), 2);
+    // Up and Down do the same where there is one row.
+    assert.equal(radioStep(row, 1, "ArrowDown"), 2);
+    assert.equal(radioStep(row, 0, "ArrowUp"), 2);
+    assert.equal(radioStep(row, 1, "Home"), -1);
+});
+
+test("rows of radio buttons", () => {
+    const tiles = [0, 1].flatMap((y) => [0, 1, 2].map((x) => item(x, y)));
+    assert.equal(radioStep(tiles, 1, "ArrowDown"), 4);
+    assert.equal(radioStep(tiles, 4, "ArrowUp"), 1);
+    assert.equal(radioStep(tiles, 4, "ArrowDown"), -1);
+    // Left and Right go through them all.
+    assert.equal(radioStep(tiles, 2, "ArrowRight"), 3);
+    assert.equal(radioStep(tiles, 5, "ArrowRight"), 0);
+    assert.equal(radioStep(tiles, 3, "ArrowLeft"), 2);
+});
+
+test("rows of screens, the first of them not at the top", () => {
+    // A laptop under two monitors.
+    const screens = [item(0, 1), item(0, 0), item(1, 0)];
+    assert.equal(radioStep(screens, 0, "ArrowUp"), 1);
+    assert.equal(radioStep(screens, 1, "ArrowDown"), 0);
+    // One alone in its row goes round.
+    assert.equal(radioStep(screens, 0, "ArrowDown"), 1);
+});
+
+test("the options of a list", () => {
+    assert.equal(optionStep(30, 4, "ArrowDown"), 5);
+    assert.equal(optionStep(30, 4, "PageDown"), 14);
+    assert.equal(optionStep(30, 4, "Home"), 0);
+    assert.equal(optionStep(30, 4, "End"), 29);
+    // No further than the ends.
+    assert.equal(optionStep(30, 29, "ArrowDown"), 29);
+    assert.equal(optionStep(30, 4, "PageUp"), 0);
+    // Into the list, from none of it.
+    assert.equal(optionStep(30, -1, "ArrowDown"), 0);
+    assert.equal(optionStep(30, 4, "Enter"), null);
 });

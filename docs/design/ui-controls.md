@@ -43,7 +43,29 @@ or `listbox`, so a new menu has them by being one.
   Until it closes, the document's typing field doesn't take the keyboard back
   (`menuHasKeyboard`).
 
-The select and the font field have `ownKeys`, as their field keeps the focus.
+- **Every item says what it is.** `createMenuItem` makes a `menuitem` unless told another
+  role, and one marked as chosen is a `menuitemradio` or a `menuitemcheckbox`, as the look
+  alone tells a screen reader nothing.
+
+The select and the font and size fields have `ownKeys`, as their field keeps the focus.
+
+## Choices outside a menu
+
+A control is what its role says, with the keys of that role, or it is a plain button.
+
+- **One of a few is a radio group** (`wireRadioGroup`): a segment button, the tiles of a
+  gradient, Portrait and Landscape. Tab stops at the one picked, and an arrow picks the next,
+  round at the ends. Up and Down go by rows where there are several (`radioStep`). On the
+  ribbon the arrows go from tool to tool and pick nothing: Enter does.
+- **A grid of pictures is a listbox**, as the slide layouts are: one stop for Tab, arrows by
+  where the items stand (`setupRovingTabindex` with `menuStep`), and Enter picks.
+- **A tool that stays on says so** with `aria-pressed`. A dropdown whose menu has the tool
+  says it with `aria-current`, as pressing it opens the menu.
+- **A tablist holds tabs alone.** The ribbon's More Tabs button is beside it, and the same
+  arrows reach it.
+- **The search results are a listbox that has the focus itself** and names the current one
+  (`aria-activedescendant`), as the thumbnails are. The arrows make the next current. Each
+  page's are a group named by it.
 
 ## The Menu key and Shift+F10
 
@@ -225,6 +247,22 @@ Home, End, Page Up and Down, letters, Enter and Escape. The field keeps the focu
 screen reader hears a combo box and its options. In the list, the option a key goes to
 has the focus ring, and the one picked the tint and border of what is selected. Set to
 `undefined`, it shows its blank, as where several shapes differ.
+
+## The font and size fields
+
+`createComboBox` (the editor's `ComboBox.ts`) is a field one types in, over a list.
+
+- **The field keeps the focus**, and Up, Down, Page Up and Page Down go through the list from
+  the option the field holds (`createOptionKeys`). Up or Down opens it. Left, Right,
+  Home and End stay with the text.
+- **Enter takes the option the keys are on**, else what was typed. Typing lets go of the
+  option, so what is typed is never replaced by one that only starts the same.
+- **Escape closes the list**, and then leaves the field as it was. Tab closes the list and
+  goes on.
+- **Typing narrows the fonts.** Opened on a name half typed, the list starts narrowed.
+- **Only the fonts in view are in the page**, and the one the keys are on, so each says its
+  place and how many there are.
+- The font box in Effect Options has the same keys over a list that is always open.
 
 ## The stepper
 

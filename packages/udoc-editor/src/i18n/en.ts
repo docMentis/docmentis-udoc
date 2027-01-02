@@ -314,6 +314,7 @@ export const en: EditMessages = {
     "line.longDashDotDot": "Long Dash Dot Dot",
     "line.stealthArrow": "Stealth Arrow",
     "line.arrowSize": "Size {index}",
+    "line.arrowSizes": "Arrow Size",
     "effects.shadow": "Shadow",
     "effects.none": "None",
     "effects.outer": "Outer",

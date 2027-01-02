@@ -8,8 +8,8 @@
  * These own DOM construction + wiring only; callers own state (which item is
  * active, what a click dispatches) and mounting.
  */
-import { createMenuController } from "../../framework/index.js";
-import type { MenuController, MenuControllerOptions } from "../../framework/index.js";
+import { createMenuController, radioStep } from "../../framework/index.js";
+import type { MenuController, MenuControllerOptions, MenuStep } from "../../framework/index.js";
 import { ICON_CHEVRON_DOWN } from "../icons.js";
 import type { I18n } from "../i18n/index.js";
 import { hangFrom, isSeen } from "./placement.js";
@@ -148,7 +148,8 @@ function floatMenu(trigger: HTMLElement, menu: HTMLElement): void {
 }
 
 /** Build a standard menu item: `[icon] label`, the label alone for no icon,
- *  and a line under the label saying more where `description` does. */
+ *  and a line under the label saying more where `description` does. Its role is
+ *  `menuitem`, unless `role` gives another. */
 export function createMenuItem(opts: {
     icon?: string | undefined;
     text: string;
@@ -158,7 +159,7 @@ export function createMenuItem(opts: {
     const item = document.createElement("button");
     item.type = "button";
     item.className = "udoc-menu__item";
-    if (opts.role) item.setAttribute("role", opts.role);
+    item.setAttribute("role", opts.role ?? "menuitem");
     const icon = opts.icon ? `<span class="udoc-menu__item-icon">${opts.icon}</span>` : "";
     const label = `<span class="udoc-menu__item-label"></span>`;
     item.innerHTML = opts.description
@@ -167,6 +168,30 @@ export function createMenuItem(opts: {
     setLabel(item, "udoc-menu__item-label", opts.text);
     if (opts.description) setLabel(item, "udoc-menu__item-description", opts.description);
     return item;
+}
+
+/**
+ * Go from the option `from` of an open list to the option `to`, null for none, while
+ * `field` keeps the focus: a screen reader takes `to` for what has it. By a key, `to` has
+ * the focus ring: what is picked has a border, and the tint the pointer gives would be
+ * lost beside that.
+ */
+export function setActiveOption(field: HTMLElement, from: Element | null, to: Element | null, byKey: boolean): void {
+    if (from !== to) {
+        from?.classList.remove("udoc-menu__item--active", "udoc-menu__item--focus-ring");
+        to?.classList.add("udoc-menu__item--active");
+        if (to) field.setAttribute("aria-activedescendant", to.id);
+        else field.removeAttribute("aria-activedescendant");
+    }
+    to?.classList.toggle("udoc-menu__item--focus-ring", byKey);
+}
+
+/** Scroll `option` into `list`, an open `.udoc-menu`, and nothing the list is in. */
+export function scrollIntoList(list: HTMLElement, option: HTMLElement): void {
+    const { offsetTop, offsetHeight } = option;
+    if (offsetTop < list.scrollTop) list.scrollTop = offsetTop;
+    const past = offsetTop + offsetHeight - list.clientHeight;
+    if (past > list.scrollTop) list.scrollTop = past;
 }
 
 export interface DropdownButton {
@@ -322,6 +347,38 @@ export function createSplitButton(opts: {
     };
 }
 
+/**
+ * Give `group`, a radio group of buttons, its keys: Tab stops at the one checked, else at
+ * the first, and an arrow goes to another and presses it. Call what it returns whenever
+ * the buttons, or which is checked, may have changed.
+ */
+export function wireRadioGroup(group: HTMLElement): () => void {
+    const radios = (): HTMLButtonElement[] => [
+        ...group.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)'),
+    ];
+    group.addEventListener("keydown", (e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        const all = radios();
+        const from = all.indexOf(e.target as HTMLButtonElement);
+        if (from < 0 || !e.key.startsWith("Arrow")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const to = radioStep(
+            all.map((radio) => radio.getBoundingClientRect()),
+            from,
+            e.key as MenuStep,
+        );
+        if (to < 0 || to === from) return;
+        all[to]!.focus();
+        all[to]!.click();
+    });
+    return () => {
+        const all = radios();
+        const checked = all.findIndex((radio) => radio.getAttribute("aria-checked") === "true");
+        all.forEach((radio, i) => (radio.tabIndex = i === Math.max(0, checked) ? 0 : -1));
+    };
+}
+
 /** One choice of a {@link createSegmentButton}: its value, its name — the
  *  tooltip and the accessible name — and its icon; one without shows its name. */
 export interface SegmentOption<T> {
@@ -363,11 +420,16 @@ export function createSegmentButton<T>(
         el.appendChild(btn);
         return btn;
     });
+    const refresh = wireRadioGroup(el);
+    refresh();
 
     return {
         el,
         buttons,
-        select: (value) => buttons.forEach((btn, i) => checkSegment(btn, options[i]?.value === value)),
+        select: (value) => {
+            buttons.forEach((btn, i) => checkSegment(btn, options[i]?.value === value));
+            refresh();
+        },
     };
 }
 

@@ -1422,13 +1422,21 @@ export const uiStyles = css`
         background: var(--swatch-color, transparent);
         cursor: pointer;
     }
-    .udoc-ui-root .udoc-paintpanel__cell:hover {
+    .udoc-ui-root .udoc-paintpanel__cell:hover:not(:focus-visible) {
         outline: 1px solid var(--udoc-color-outline-variant);
         outline-offset: 1px;
     }
+    /* The color there is has a thin line around it, and the focus ring goes around that: a
+   ring in its place would look the same as the focus. */
     .udoc-ui-root .udoc-paintpanel__cell--selected {
-        outline: 2px solid var(--udoc-color-primary);
-        outline-offset: 1px;
+        position: relative;
+    }
+    .udoc-ui-root .udoc-paintpanel__cell--selected::after {
+        content: "";
+        position: absolute;
+        inset: -3px;
+        border: 1px solid var(--udoc-color-outline);
+        border-radius: 5px;
     }
     /* A gallery's panel — Shapes', Change Shape's: a heading per
    section over a grid of icon cells, scrolling past a screenful. */
@@ -2361,7 +2369,7 @@ export const uiStyles = css`
         outline-color: var(--udoc-color-error);
     }
 
-    /* An option of a select's list, gone to by a key while the field keeps the focus. */
+    /* An option of a field's list, gone to by a key while the field keeps the focus. */
     .udoc-ui-root .udoc-menu__item--focus-ring {
         outline: 2px solid var(--udoc-color-primary);
         outline-offset: -2px;
@@ -4214,6 +4222,8 @@ export const uiStyles = css`
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        /* Clear of the page's name, which stays at the top. */
+        scroll-margin-top: 30px;
     }
     .udoc-ui-root .udoc-search-result:hover {
         background-image: linear-gradient(var(--udoc-state-hover) 0 0);
@@ -4990,15 +5000,17 @@ export const uiStyles = css`
     }
     /* The tabs are plain buttons, the open one marked by a bar in the primary
    colour resting on the toolbar's line beneath it, over the tools it opened. */
+    .udoc-ui-root :is(.udoc-ribbon__tabs, .udoc-ribbon__tab-list) {
+        display: inline-flex;
+        align-items: flex-end;
+        gap: 4px;
+    }
     .udoc-ui-root .udoc-ribbon__tabs {
         /* What a tab holds its label off its sides by. */
         --udoc-tab-padding: 12px;
         /* How far a tab stands off the line below it: as far as the toolbar's
        buttons do (a 32px button centred in its 39px), so it sits level with them. */
         --udoc-tab-lift: 3.5px;
-        display: inline-flex;
-        align-items: flex-end;
-        gap: 4px;
     }
     /* A strip of icon tabs: each a glyph, held closer than a label is. */
     .udoc-ui-root .udoc-ribbon__tabs--icon {

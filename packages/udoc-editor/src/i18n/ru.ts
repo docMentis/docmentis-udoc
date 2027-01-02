@@ -313,6 +313,7 @@ export const ru: EditMessages = {
     "line.longDashDotDot": "Длинный штрих с двумя точками",
     "line.stealthArrow": "Стрелка с вырезом",
     "line.arrowSize": "Размер {index}",
+    "line.arrowSizes": "Размер стрелки",
     "effects.shadow": "Тень",
     "effects.none": "Нет",
     "effects.outer": "Внешняя",

@@ -92,6 +92,34 @@ export function menuStep(boxes: readonly Box[], from: number, key: MenuStep): nu
     return next.reduce((nearest, at) => (away(at) < away(nearest) ? at : nearest));
 }
 
+/** Which of `boxes`, a radio group's buttons where they stand, the arrow `key` goes to from
+ *  the one at `from`: the next or the one before, round at the ends. Up and Down go by the
+ *  rows where there are several. -1 for nowhere. */
+export function radioStep(boxes: readonly Box[], from: number, key: MenuStep): number {
+    const along = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Home: 0, End: 0 }[key];
+    if (along === 0) return -1;
+    const rows = Math.max(...boxes.map((box) => box.top)) >= Math.min(...boxes.map((box) => box.bottom));
+    if (rows && (key === "ArrowUp" || key === "ArrowDown")) return menuStep(boxes, from, key);
+    return (from + along + boxes.length) % boxes.length;
+}
+
+/** How many options Page Up and Page Down pass. */
+const PAGE = 10;
+
+/** Which of `count` options in a list `key` goes to from the one at `from`, no further than
+ *  the ends, or null for a key that goes to none. */
+export function optionStep(count: number, from: number, key: string): number | null {
+    const to = {
+        ArrowDown: from + 1,
+        ArrowUp: from - 1,
+        PageDown: from + PAGE,
+        PageUp: from - PAGE,
+        Home: 0,
+        End: count - 1,
+    }[key];
+    return to === undefined ? null : Math.max(0, Math.min(count - 1, to));
+}
+
 /** The option of `labels` that `typed` goes to from the one at `from`: the next that
  *  starts with it, or, for one letter pressed again and again, the next in turn. -1 for
  *  none. */
@@ -165,10 +193,16 @@ function createMenuKeys(panel: HTMLElement, close: () => void) {
         const level = item.closest<HTMLElement>('[role="menu"]');
         return level && panel.contains(level) ? level : panel;
     };
+    /** Whether `item` is in the list under a field of the menu, whose own keys go through it. */
+    const isFieldsOption = (item: HTMLElement): boolean => {
+        const list = item.closest('[role="listbox"]');
+        return list !== null && list !== panel && panel.contains(list);
+    };
     const itemsOf = (level: HTMLElement): HTMLElement[] =>
         [...level.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
             (item) =>
                 levelOf(item) === level &&
+                !isFieldsOption(item) &&
                 !item.matches(":disabled") &&
                 !item.closest('[aria-hidden="true"]') &&
                 item.getClientRects().length > 0,

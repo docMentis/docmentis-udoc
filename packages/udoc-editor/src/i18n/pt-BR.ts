@@ -314,6 +314,7 @@ export const ptBR: EditMessages = {
     "line.longDashDotDot": "Traço Longo Ponto Ponto",
     "line.stealthArrow": "Seta Estilizada",
     "line.arrowSize": "Tamanho {index}",
+    "line.arrowSizes": "Tamanho da Seta",
     "effects.shadow": "Sombra",
     "effects.none": "Nenhum",
     "effects.outer": "Externa",

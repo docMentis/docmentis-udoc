@@ -346,11 +346,14 @@ export function buildColorPicker(cfg: ColorPickerConfig): HTMLElement {
         heading.textContent = i18n.t("paint.recentColors");
         const grid = document.createElement("div");
         grid.className = "udoc-paintpanel__grid";
+        grid.setAttribute("role", "group");
+        grid.setAttribute("aria-label", heading.textContent);
         grid.style.gridTemplateColumns = `repeat(${RECENT_COLUMNS}, 1fr)`;
         for (const hex of cfg.recent) {
             const cell = document.createElement("button");
             cell.type = "button";
             cell.className = "udoc-paintpanel__cell";
+            cell.setAttribute("role", "menuitemradio");
             cell.style.setProperty("--swatch-color", hex);
             cell.title = hex;
             cell.setAttribute("aria-label", hex);
@@ -387,6 +390,7 @@ export function buildColorPicker(cfg: ColorPickerConfig): HTMLElement {
         opacityInput?.setColor(hex);
         for (const [cellHex, cell] of recentCells) {
             cell.classList.toggle("udoc-paintpanel__cell--selected", cellHex === hex);
+            cell.setAttribute("aria-checked", String(cellHex === hex));
         }
         const pure = hsvToHex({ h: hsv.h, s: 1, v: 1 });
         square.style.setProperty("--hue-color", pure);

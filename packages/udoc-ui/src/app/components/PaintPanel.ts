@@ -318,8 +318,8 @@ function mark(item: HTMLElement, className: string, active: boolean): void {
     item.classList.toggle(className, active);
 }
 
-/** A colour cell — a filled swatch, identical for fill and stroke. Active cells
- *  carry a focus ring. */
+/** A colour cell — a filled swatch, identical for fill and stroke. The
+ *  active one has a line around it. */
 function cell(hex: string, name: string, active: boolean, onClick: () => void): HTMLButtonElement {
     const btn = document.createElement("button");
     btn.type = "button";

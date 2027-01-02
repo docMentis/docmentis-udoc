@@ -69,6 +69,7 @@ export function createPointerModeMenu(i18n: I18n) {
         // The group reads as "active" while a pointer tool drives the canvas; it
         // dims under `place`, signalling the canvas is armed for an insert.
         split.setActive(active !== null);
+        split.main.setAttribute("aria-pressed", String(active !== null));
         for (const tool of TOOLS) {
             const item = itemBtns.get(tool.mode)!;
             const on = tool.mode === kind;

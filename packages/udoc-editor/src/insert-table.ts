@@ -80,7 +80,8 @@ export function insertTableControl(env: RibbonControlEnv, tools: EditTools): Rib
         caption.className = "udoc-table-picker__caption";
         const grid = document.createElement("div");
         grid.className = "udoc-table-picker__grid";
-        grid.setAttribute("role", "grid");
+        grid.setAttribute("role", "group");
+        grid.setAttribute("aria-label", env.label);
         grid.style.gridTemplateColumns = `repeat(${PICKER_COLUMNS}, auto)`;
         cells = [];
         for (let row = 0; row < PICKER_ROWS; row++) {
@@ -89,6 +90,7 @@ export function insertTableControl(env: RibbonControlEnv, tools: EditTools): Rib
                 const cell = document.createElement("button");
                 cell.type = "button";
                 cell.className = "udoc-table-picker__cell";
+                cell.setAttribute("role", "menuitem");
                 cell.setAttribute(
                     "aria-label",
                     i18n.t("command.insertTableSize", { columns: picked.columns, rows: picked.rows }),

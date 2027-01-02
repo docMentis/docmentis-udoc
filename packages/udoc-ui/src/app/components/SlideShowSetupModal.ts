@@ -23,7 +23,7 @@ import type { ScreenDetailed, ScreenDetails } from "../screens.js";
 import type { SlideShowLoop } from "../../extension.js";
 import type { SlideShowFill } from "../state.js";
 import { uniqueId } from "../unique-id.js";
-import { createSegmentButton } from "./controls.js";
+import { createSegmentButton, wireRadioGroup } from "./controls.js";
 
 /** The box the screens are drawn in, CSS px, and the gap between two. */
 const AREA_WIDTH = 400;
@@ -141,6 +141,7 @@ export function createSlideShowSetupModal(i18n: I18n) {
     area.setAttribute("aria-label", i18n.t("screens.label"));
     area.style.width = `${AREA_WIDTH}px`;
     area.style.height = `${AREA_HEIGHT}px`;
+    const refreshScreens = wireRadioGroup(area);
     display.append(displayHeading, message, setUp, area);
     body.append(presenter.row, loop.row, showIn, display);
 
@@ -262,6 +263,7 @@ export function createSlideShowSetupModal(i18n: I18n) {
                 return tile;
             }),
         );
+        refreshScreens();
     }
 
     /** Take in the screens set up — `null` where the browser refused. */

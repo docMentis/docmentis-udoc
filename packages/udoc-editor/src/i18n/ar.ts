@@ -313,6 +313,7 @@ export const ar: EditMessages = {
     "line.longDashDotDot": "شرطة طويلة ونقطتان",
     "line.stealthArrow": "سهم مسنن",
     "line.arrowSize": "حجم {index}",
+    "line.arrowSizes": "حجم السهم",
     "effects.shadow": "الظل",
     "effects.none": "بلا",
     "effects.outer": "خارجي",

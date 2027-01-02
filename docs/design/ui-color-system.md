@@ -248,7 +248,8 @@ enough.
   no fill needs a paired ink. The tint is under 1.5:1 from
   the plane, too little to be found by, so a 1px `outline` border goes with it, around a button or
   a row of a menu or a list. It is an inset `box-shadow`, so it takes no room and
-  leaves a control's own border alone.
+  leaves a control's own border alone. A color or a gradient to pick has no room for a tint:
+  the border is around it, and the focus ring around that.
 - **Focus** is a `primary` ring outside the fill, so it combines with every other
   state. A field that is typed in, a select, a resize handle and a list that fills its
   panel have it inside their edges, where one around them would be crowded or cut

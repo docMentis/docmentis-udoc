@@ -313,6 +313,7 @@ export const zhTW: EditMessages = {
     "line.longDashDotDot": "長虛線點點",
     "line.stealthArrow": "隱形箭號",
     "line.arrowSize": "大小 {index}",
+    "line.arrowSizes": "箭號大小",
     "effects.shadow": "陰影",
     "effects.none": "無",
     "effects.outer": "外部",

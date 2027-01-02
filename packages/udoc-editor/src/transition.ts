@@ -164,7 +164,7 @@ function transitionOptionsControl(env: RibbonControlEnv, tools: EditTools): Ribb
     const afterSwitch = document.createElement("button");
     afterSwitch.type = "button";
     afterSwitch.className = "udoc-toolbar__menu-switch";
-    afterSwitch.setAttribute("role", "switch");
+    afterSwitch.setAttribute("role", "menuitemcheckbox");
     afterSwitch.setAttribute("aria-label", i18n.t("transitionOptions.after"));
     after.el.append(afterSwitch);
     const advanceAfter = (on: boolean): void => {

@@ -4,7 +4,13 @@
 // engine's selection properties into edit mode's state — rather than its own
 // click-state; a click fires the edit, and the control's look follows when the
 // resulting selection report lands.
-import { createButton, createDropdownButton, createMenuItem, createSplitButton } from "@docmentis/udoc-ui/internal";
+import {
+    createButton,
+    createDropdownButton,
+    createMenuItem,
+    createSplitButton,
+    scrollIntoList,
+} from "@docmentis/udoc-ui/internal";
 import type {
     DropdownButton,
     RibbonControl,
@@ -17,7 +23,6 @@ import { listStyles, paragraphStyleName } from "../text-format.js";
 import type { ListKind, ListStyle, TextFormatProperty } from "../text-format.js";
 import type { EditTools } from "../tools.js";
 import { createComboBox } from "./ComboBox.js";
-import type { ComboBox } from "./ComboBox.js";
 import { renderFontList } from "./FontList.js";
 
 /** The point sizes the Text tab's size dropdown offers — the sizes the engine's
@@ -38,58 +43,6 @@ function textFormatAria(state: TextFormatState): string {
     return state === "on" ? "true" : state === "mixed" ? "mixed" : "false";
 }
 
-// Reflect a value in a combobox's input. Skipped while the input is focused so
-// it never stomps a value the user is typing (the incoming selection report
-// re-mirrors on blur).
-//
-// A font name shows in the UI font, not its own typeface. We deliberately don't
-// preview: the engine shapes font formats the browser can't load as web fonts
-// (Type1, ...), and bundled / embedded faces never reach the DOM at all — an
-// honest name beats a preview that only works for the subset a `font-family`
-// CSS lookup happens to resolve.
-function mirrorField(field: HTMLInputElement, value: string): void {
-    if (field === document.activeElement) return;
-    field.value = value;
-}
-
-// Commit a typed value on Enter, abandon it on Escape / blur (the mirror then
-// restores the selection's value), either leaving the field for the document, as
-// in Office. Open the list on ArrowDown. `mirror` re-reads the live selection each
-// blur.
-function wireComboInput(
-    combo: ComboBox,
-    commit: (raw: string) => void,
-    mirror: () => void,
-    toDocument: () => void,
-): void {
-    const leave = (): void => {
-        // The document takes the keyboard from no field.
-        combo.input.blur();
-        toDocument();
-    };
-    combo.input.addEventListener("keydown", (e) => {
-        switch (e.key) {
-            case "Enter": {
-                e.preventDefault();
-                const typed = combo.input.value;
-                // Left first: a wait for a font gives the keyboard back to what had it.
-                leave();
-                commit(typed);
-                break;
-            }
-            case "Escape":
-                leave();
-                break;
-            case "ArrowDown":
-                e.preventDefault();
-                combo.controller.open();
-                break;
-        }
-    });
-    combo.input.addEventListener("focus", () => combo.input.select());
-    combo.input.addEventListener("blur", mirror);
-}
-
 /**
  * The Text tab's font picker: a typeable combobox showing the *selection's*
  * resolved font. The list offers the catalog (opened full, virtualized), Enter
@@ -107,40 +60,45 @@ export function fontFamilyControl(env: RibbonControlEnv, id: string, tools: Edit
     let refreshFontMenu: (() => void) | null = null;
     const unlisten = tools.onSpecimens(() => refreshFontMenu?.());
 
-    const renderFontMenu = (dd: ComboBox, query: string, keepScroll = false): void => {
-        dd.menu.classList.add("udoc-font-menu");
-        const pick = (name: string): void => {
-            // The trigger mirrors the selection, so it updates when the resulting
-            // report lands.
-            void tools.text.fontFamilySelection(name);
-            dd.controller.close();
-        };
-        renderFontList(dd.menu, tools, { selected: selectedFont(), pick }, query, keepScroll);
+    const renderFontMenu = (keepScroll = false): void => {
+        const font = { selected: selectedFont(), pick: combo.pick };
+        combo.offer(renderFontList(combo.menu, tools, font, fontQuery, keepScroll), keepScroll);
     };
 
-    // What the open list is filtered by — deliberately *not* the input's value.
-    // The input mirrors the selection, so on open it holds the font already
-    // applied; filtering by that would narrow the list to the one row you
-    // started from. It becomes a query only once typed into, and opening clears
-    // it again.
+    // What the open list is filtered by — deliberately *not* the input's value
+    // where that is the font already applied, which the input mirrors: filtering
+    // by it would narrow the list to the one row you started from. It becomes a
+    // query once typed into.
     let fontQuery = "";
+    // A font name shows in the UI font, not its own typeface. We deliberately don't
+    // preview: the engine shapes font formats the browser can't load as web fonts
+    // (Type1, ...), and bundled / embedded faces never reach the DOM at all — an
+    // honest name beats a preview that only works for the subset a `font-family`
+    // CSS lookup happens to resolve.
     const combo = createComboBox(
-        { label, className: "udoc-font-select" },
+        { label, className: "udoc-font-select", filters: true },
         {
-            menuLabel: label,
+            shown: selectedFont,
+            // The field mirrors the selection, so it updates when the resulting
+            // report lands.
+            commit: (raw) => {
+                const name = raw.trim();
+                if (name) void tools.text.fontFamilySelection(name);
+            },
+            toDocument: () => tools.host.focusClipboardSink(),
             onOpen: () => {
-                fontQuery = "";
+                fontQuery = combo.input.value === selectedFont() ? "" : combo.input.value;
                 // Held while the list is up so a specimen arriving from the
                 // engine can put itself on screen (it lands a round trip after
                 // the row was mounted).
-                refreshFontMenu = () => renderFontMenu(combo, fontQuery, true);
+                refreshFontMenu = () => renderFontMenu(true);
                 // Render from what the store already holds, then again when the
                 // refreshed loaded set lands — rendering only on the reply would
                 // blank the list for a round trip, and never re-rendering would
                 // leave a font loaded since the last open below the divider.
-                renderFontMenu(combo, fontQuery);
+                renderFontMenu();
                 void tools.refreshLoadedFontFamilies().then(() => {
-                    if (combo.controller.isOpen) renderFontMenu(combo, fontQuery);
+                    if (combo.controller.isOpen) renderFontMenu();
                 });
             },
             onClose: () => {
@@ -148,27 +106,18 @@ export function fontFamilyControl(env: RibbonControlEnv, id: string, tools: Edit
             },
         },
     );
+    combo.menu.classList.add("udoc-font-menu");
     combo.input.dataset.command = id;
-    mirrorField(combo.input, selectedFont());
-    wireComboInput(
-        combo,
-        (raw) => {
-            const name = raw.trim();
-            if (name) void tools.text.fontFamilySelection(name);
-        },
-        () => mirrorField(combo.input, selectedFont()),
-        () => tools.host.focusClipboardSink(),
-    );
     // Type-to-filter: narrow the open list as the user types (closed, typing
     // just edits the value the mirror will restore).
     combo.input.addEventListener("input", () => {
         if (!combo.controller.isOpen) return;
         fontQuery = combo.input.value;
-        renderFontMenu(combo, fontQuery);
+        renderFontMenu();
     });
     return {
         el: combo.el,
-        sync: (state) => mirrorField(combo.input, editState(state).selectionText.font),
+        sync: combo.mirror,
         close: () => combo.controller.close(),
         destroy: () => {
             unlisten();
@@ -252,12 +201,13 @@ export function fontSizeControl(env: RibbonControlEnv, id: string, tools: EditTo
     // matching the selection marked selected. Like the font picker the input is
     // a mirror, so it updates when the resulting selection report lands, not on
     // the click.
-    const fillSizes = (dd: ComboBox): void => {
-        dd.menu.innerHTML = "";
+    const fillSizes = (): void => {
+        combo.menu.innerHTML = "";
         for (const size of SIZE_PRESETS) {
             const item = document.createElement("button");
             item.type = "button";
             item.className = "udoc-menu__item udoc-size-item";
+            item.tabIndex = -1;
             item.setAttribute("role", "option");
             const selected = String(size) === selectedSize();
             item.classList.toggle("udoc-menu__item--selected", selected);
@@ -265,33 +215,35 @@ export function fontSizeControl(env: RibbonControlEnv, id: string, tools: EditTo
             item.innerHTML = `<span class="udoc-menu__item-label">${size}</span>`;
             item.addEventListener("click", (e) => {
                 e.stopPropagation();
-                void tools.text.fontSizeSelection(size);
-                dd.controller.close();
+                combo.pick(String(size));
             });
-            dd.menu.appendChild(item);
+            combo.menu.appendChild(item);
         }
+        combo.offer({
+            values: SIZE_PRESETS.map(String),
+            option: (index) => combo.menu.children[index] as HTMLElement | undefined,
+            scrollTo: (index) => scrollIntoList(combo.menu, combo.menu.children[index] as HTMLElement),
+        });
     };
 
     const combo = createComboBox(
         { label, className: "udoc-size-select", inputMode: "decimal" },
-        { menuLabel: label, onOpen: () => fillSizes(combo) },
+        {
+            shown: selectedSize,
+            commit: (raw) => {
+                const size = parseFloat(raw);
+                // Office's point-size range; an out-of-range or non-numeric entry is
+                // dropped and the field shows the real value again.
+                if (!isNaN(size) && size >= 1 && size <= 4000) void tools.text.fontSizeSelection(size);
+            },
+            toDocument: () => tools.host.focusClipboardSink(),
+            onOpen: fillSizes,
+        },
     );
     combo.input.dataset.command = id;
-    mirrorField(combo.input, selectedSize());
-    wireComboInput(
-        combo,
-        (raw) => {
-            const size = parseFloat(raw);
-            // Office's point-size range; an out-of-range or non-numeric entry is
-            // dropped and the mirror restores the real value.
-            if (!isNaN(size) && size >= 1 && size <= 4000) void tools.text.fontSizeSelection(size);
-        },
-        () => mirrorField(combo.input, selectedSize()),
-        () => tools.host.focusClipboardSink(),
-    );
     return {
         el: combo.el,
-        sync: (state) => mirrorField(combo.input, editState(state).selectionText.size),
+        sync: combo.mirror,
         close: () => combo.controller.close(),
         destroy: () => combo.destroy(),
     };

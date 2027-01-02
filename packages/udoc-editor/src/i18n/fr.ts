@@ -314,6 +314,7 @@ export const fr: EditMessages = {
     "line.longDashDotDot": "Tiret long point point",
     "line.stealthArrow": "Flèche furtive",
     "line.arrowSize": "Taille {index}",
+    "line.arrowSizes": "Taille de la flèche",
     "effects.shadow": "Ombre",
     "effects.none": "Aucun",
     "effects.outer": "Externe",

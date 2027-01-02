@@ -4003,14 +4003,16 @@ export function mountUIShell(
         if (generation === panelSearchGeneration && query === store.getState().searchQuery) announceSearchResults();
     }
 
-    // Make another match current by `action`, and announce which it is, or that there is
-    // none.
-    function goToMatch(action: SearchMatchAction): void {
+    // Make another match current by `action`, and announce which it is, unless `announce`
+    // is false, or that there is none.
+    function goToMatch(action: SearchMatchAction, announce = true): void {
         store.dispatch(action);
         const { searchActiveIndex, searchMatches } = store.getState();
         const total = searchMatches.length;
         if (total === 0) return announceSearchResults();
-        announcer.announce(i18n.t("announcement.result", { current: searchActiveIndex + 1, total }));
+        if (announce) {
+            announcer.announce(i18n.t("announcement.result", { current: searchActiveIndex + 1, total }));
+        }
     }
 
     // Replace and Replace All, one at a time: a press while one is typing is

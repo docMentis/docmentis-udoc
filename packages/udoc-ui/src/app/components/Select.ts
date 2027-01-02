@@ -7,9 +7,9 @@
  * the arrows, Home, End and Page Up and Down go through the options, letters go to the
  * one they start, Enter, Space or Tab picks it, and Escape closes the list.
  */
-import { createTyping, typedOption } from "../../framework/index.js";
+import { createTyping, optionStep, typedOption } from "../../framework/index.js";
 import { uniqueId } from "../unique-id.js";
-import { createDropdownButton, createMenuItem } from "./controls.js";
+import { setActiveOption, createDropdownButton, createMenuItem, scrollIntoList } from "./controls.js";
 
 /** One of a select's options. */
 export interface SelectOption<T> {
@@ -31,9 +31,6 @@ export interface Select<T> {
     offer(options: readonly SelectOption<T>[]): void;
     destroy(): void;
 }
-
-/** How many options Page Up and Down pass. */
-const PAGE = 10;
 
 /**
  * A select called `label` offering `options`, giving the one picked to `onPick` where
@@ -108,28 +105,18 @@ export function createSelect<T>(
         trigger.focus({ preventScroll: true });
     }
 
-    /** Scroll the option at `index` into the list, and nothing the list is in. */
+    /** Scroll the option at `index` into the list. */
     function show(index: number): void {
         const item = menu.children[index] as HTMLElement | undefined;
-        if (!item) return;
-        const { offsetTop, offsetHeight } = item;
-        if (offsetTop < menu.scrollTop) menu.scrollTop = offsetTop;
-        const past = offsetTop + offsetHeight - menu.clientHeight;
-        if (past > menu.scrollTop) menu.scrollTop = past;
+        if (item) scrollIntoList(menu, item);
     }
 
-    /** Go to the option at `index`. By a key, it has the focus ring: what is picked has a
-     *  border, and the tint the pointer gives would be lost beside that. */
+    /** Go to the option at `index`. */
     function goTo(index: number, byKey = true): void {
         const item = menu.children[index];
         if (!item) return;
-        if (index !== active) {
-            menu.children[active]?.classList.remove("udoc-menu__item--active", "udoc-menu__item--focus-ring");
-            active = index;
-            item.classList.add("udoc-menu__item--active");
-            trigger.setAttribute("aria-activedescendant", item.id);
-        }
-        item.classList.toggle("udoc-menu__item--focus-ring", byKey);
+        setActiveOption(trigger, menu.children[active] ?? null, item, byKey);
+        active = index;
         if (byKey) show(index);
     }
 
@@ -145,21 +132,13 @@ export function createSelect<T>(
     trigger.addEventListener("keydown", (e) => {
         if (e.ctrlKey || e.metaKey) return;
         const wasOpen = controller.isOpen;
-        const last = offered.length - 1;
-        const to = {
-            ArrowDown: active + 1,
-            ArrowUp: active - 1,
-            PageDown: active + PAGE,
-            PageUp: active - PAGE,
-            Home: 0,
-            End: last,
-        }[e.key];
+        const to = optionStep(offered.length, active, e.key);
         const typed = typing(e);
         if (e.key === "Tab") {
             if (wasOpen) pick(active);
             return;
         }
-        if (to === undefined && typed === null && e.key !== "Enter" && e.key !== " ") return;
+        if (to === null && typed === null && e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
         e.stopPropagation();
         if (!wasOpen) {
@@ -170,10 +149,10 @@ export function createSelect<T>(
             const labels = offered.map((option) => option.label);
             // The first is one to go to, where the list opens on it for want of one picked.
             goTo(typedOption(labels, typed, wasOpen || picked !== undefined ? active : -1));
-        } else if (to === undefined) {
+        } else if (to === null) {
             if (wasOpen) pick(active);
         } else if (wasOpen) {
-            goTo(Math.min(last, Math.max(0, to)));
+            goTo(to);
         }
     });
     // Firefox presses the button as Space comes up, whatever its going down did.

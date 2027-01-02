@@ -314,6 +314,7 @@ export const de: EditMessages = {
     "line.longDashDotDot": "Langer Strich-Punkt-Punkt",
     "line.stealthArrow": "Pfeilspitze mit Kerbe",
     "line.arrowSize": "Größe {index}",
+    "line.arrowSizes": "Pfeilgröße",
     "effects.shadow": "Schatten",
     "effects.none": "Ohne",
     "effects.outer": "Außen",

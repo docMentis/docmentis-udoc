@@ -341,7 +341,6 @@ export function createViewControls(i18n: I18n) {
             if (pagedSectionsVisible) {
                 const dividerEl = document.createElement("div");
                 dividerEl.className = "udoc-zoom-dropdown__divider";
-                dividerEl.setAttribute("role", "separator");
                 zoomDropdown.appendChild(dividerEl);
 
                 const modeSection = document.createElement("div");

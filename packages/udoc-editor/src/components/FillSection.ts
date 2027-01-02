@@ -12,6 +12,7 @@ import {
     ICON_ADD,
     ICON_REMOVE,
     on,
+    wireRadioGroup,
 } from "@docmentis/udoc-ui/internal";
 import type { ThemeSwatch, UIShellHost } from "@docmentis/udoc-ui/internal";
 import {
@@ -243,6 +244,7 @@ export function createFillSection(
             return { value, tile };
         });
         el.append(...each.map(({ tile }) => tile));
+        const refresh = wireRadioGroup(el);
         return {
             el,
             draw(background: (value: T) => string, picked: (value: T) => boolean): void {
@@ -250,6 +252,7 @@ export function createFillSection(
                     tile.style.background = background(value);
                     tile.setAttribute("aria-checked", String(picked(value)));
                 }
+                refresh();
             },
         };
     }

@@ -593,6 +593,8 @@ export interface Messages extends UIMessages {
     "line.stealthArrow": string;
     /** Size {index} — an arrowhead's, of nine, by number */
     "line.arrowSize": string;
+    /** Arrow Size — names the group of the nine, to a screen reader */
+    "line.arrowSizes": string;
 
     // Effects, in their menu and the Format panel
     /** Shadow */

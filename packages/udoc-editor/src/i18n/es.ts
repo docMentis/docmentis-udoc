@@ -314,6 +314,7 @@ export const es: EditMessages = {
     "line.longDashDotDot": "Guion largo y dos puntos",
     "line.stealthArrow": "Flecha estilizada",
     "line.arrowSize": "Tamaño {index}",
+    "line.arrowSizes": "Tamaño de la flecha",
     "effects.shadow": "Sombra",
     "effects.none": "Ninguno",
     "effects.outer": "Exterior",

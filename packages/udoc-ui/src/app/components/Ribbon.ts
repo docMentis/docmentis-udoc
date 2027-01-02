@@ -428,13 +428,17 @@ export function createRibbon(
     const toolsSection = document.createElement("div");
     toolsSection.className = "udoc-ribbon__tools";
 
-    // The tab strip (a tablist) — selects the active tab whose tools fill the
-    // surface below. The shell parents this into the top toolbar's slot, where
-    // it sits on the toolbar's bottom line, over this surface.
+    // The tab strip — selects the active tab whose tools fill the surface below.
+    // The shell parents this into the top toolbar's slot, where it sits on the
+    // toolbar's bottom line, over this surface. Its tabs are in a tablist, which
+    // holds nothing else, so the More tab is beside that.
     const tabStrip = document.createElement("div");
     tabStrip.className = "udoc-ribbon__tabs";
-    tabStrip.setAttribute("role", "tablist");
-    tabStrip.setAttribute("aria-label", i18n.t("ribbon.tabs"));
+    const tabList = document.createElement("div");
+    tabList.className = "udoc-ribbon__tab-list";
+    tabList.setAttribute("role", "tablist");
+    tabList.setAttribute("aria-label", i18n.t("ribbon.tabs"));
+    tabStrip.append(tabList);
     // The strip's tabs, in order — on the strip while they fit it.
     const tabButtons: HTMLButtonElement[] = [];
     // Each tab's glyph and name, of which its button shows one.
@@ -462,7 +466,7 @@ export function createRibbon(
         onOpen: () => {
             moreTabsMenu.innerHTML = "";
             for (const tab of tabButtons) {
-                if (tab.parentElement === tabStrip) continue;
+                if (tab.parentElement === tabList) continue;
                 // An icon tab's row leads with its glyph and spells out its name.
                 const item = createMenuItem({
                     icon: tab.firstElementChild?.outerHTML,
@@ -630,7 +634,8 @@ export function createRibbon(
      *  room is the slot's, never the tabs', so the switch can't feed back on
      *  itself. */
     const fitTabs = (): void => {
-        tabStrip.replaceChildren(...tabButtons);
+        tabList.replaceChildren(...tabButtons);
+        moreTabs.remove();
         const room = tabStrip.parentElement?.clientWidth ?? 0;
         if (tabStyle === "auto") {
             faceTabs(false);
@@ -748,10 +753,12 @@ export function createRibbon(
                     item.title = name;
                     item.setAttribute("aria-label", name);
                     item.innerHTML = opt.icon ?? "";
-                    item.classList.toggle(
-                        "udoc-gallery__item--selected",
-                        run.kind === "armGallery" && pointer.kind === "place" && samePlaceTool(opt.tool, pointer.tool),
-                    );
+                    if (run.kind === "armGallery") {
+                        const armed = pointer.kind === "place" && samePlaceTool(opt.tool, pointer.tool);
+                        item.setAttribute("role", "menuitemradio");
+                        item.setAttribute("aria-checked", String(armed));
+                        item.classList.toggle("udoc-gallery__item--selected", armed);
+                    }
                     item.addEventListener("click", (e) => {
                         e.stopPropagation();
                         if (run.kind === "armGallery") {
@@ -1076,7 +1083,15 @@ export function createRibbon(
                         btn.setAttribute("aria-pressed", String(pressed));
                     }
                 } else {
-                    btn.classList.toggle("udoc-btn--selected", isCommandActive(def, slice.pointerMode));
+                    const active = isCommandActive(def, slice.pointerMode);
+                    btn.classList.toggle("udoc-btn--selected", active);
+                    // A dropdown is pressed to open its menu, which has the tool.
+                    if (!btn.hasAttribute("aria-haspopup")) {
+                        if (def.run.kind === "arm" || def.run.kind === "markup") {
+                            btn.setAttribute("aria-pressed", String(active));
+                        }
+                    } else if (active) btn.setAttribute("aria-current", "true");
+                    else btn.removeAttribute("aria-current");
                 }
             }
             for (const control of controls) control.sync?.(store.getState());

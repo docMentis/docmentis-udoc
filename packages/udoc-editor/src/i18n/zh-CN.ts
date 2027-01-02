@@ -313,6 +313,7 @@ export const zhCN: EditMessages = {
     "line.longDashDotDot": "长划线-点-点",
     "line.stealthArrow": "燕尾箭头",
     "line.arrowSize": "大小 {index}",
+    "line.arrowSizes": "箭头大小",
     "effects.shadow": "阴影",
     "effects.none": "无",
     "effects.outer": "外部",

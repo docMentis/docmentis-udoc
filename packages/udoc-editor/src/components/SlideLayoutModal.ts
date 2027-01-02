@@ -14,7 +14,7 @@
 // disturbs the slide plane the user is editing.
 
 import type { Size } from "@docmentis/udoc-ui/internal";
-import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createModalLayer, ICON_CLEAR, menuStep, on, setupRovingTabindex } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
 
 /** Output pixels per document point for a layout preview — a modest raster
@@ -97,6 +97,8 @@ export function createSlideLayoutModal(i18n: I18n) {
 
     dialog.append(header, grid);
     el.append(backdrop, dialog);
+
+    const roving = setupRovingTabindex(grid, ".udoc-slide-picker__cell", menuStep);
 
     let ctx: SlideLayoutContext | null = null;
     // Bumped on every open/close so a preview that resolves after the picker
@@ -186,6 +188,7 @@ export function createSlideLayoutModal(i18n: I18n) {
 
     function destroy(): void {
         close();
+        roving.destroy();
         el.remove();
     }
 
