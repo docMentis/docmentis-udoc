@@ -103,7 +103,7 @@ export function mountSlideLayouts(host: EditHost, i18n: I18n): SlideLayouts {
         return { options, slideSize: slideSize.width > 0 && slideSize.height > 0 ? slideSize : null };
     };
     return {
-        // Falls back to the copy-neighbor default when no slide layouts are
+        // Falls back to the layout the engine chooses when no slide layouts are
         // available. The new slide lands at the end of the last section selected
         // in the thumbnails — an empty one too — else right after the last slide
         // selected there, else after the current slide — the 0-based page index

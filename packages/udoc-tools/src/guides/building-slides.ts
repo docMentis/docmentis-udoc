@@ -25,7 +25,8 @@ export const buildingSlides: GuideSource = {
 
         "create_slide gives the new slide's placeholders, empty: fill them with replace_text by their ids, its " +
             "title, then its body, a paragraph a point, and delete a placeholder you don't need with " +
-            "delete_shapes. indent_paragraphs makes a point a point under the one before it.",
+            "delete_shapes. Leave a date, a footer and a slide number as they come, an empty footer too. " +
+            "indent_paragraphs makes a point a point under the one before it.",
 
         "Fill a layout's placeholders first, as they keep the presentation's look. What a layout has no " +
             "placeholder for, insert: a table with insert_table, a caption or a note with insert_text_box, and a diagram " +

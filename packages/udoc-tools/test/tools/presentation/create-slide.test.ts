@@ -3,7 +3,8 @@
  * the slide layout named, in any case, the slide master of the slide before it
  * deciding between two of one name; its placeholders given back; a name no
  * layout has refused, saying which there are; and, live, a slide added to the
- * demo's sample presentation, filled, and undone.
+ * demo's sample presentation, filled, and undone, and one in a presentation
+ * that numbers its slides.
  */
 
 import assert from "node:assert/strict";
@@ -13,7 +14,7 @@ import type { UDocCommand } from "@docmentis/udoc-wasm";
 
 import { callTool } from "../../../src/call.ts";
 import { ToolError } from "../../../src/error.ts";
-import { live, withSample } from "../../live.ts";
+import { live, liveCase, withCase, withSample } from "../../live.ts";
 import {
     VERSION,
     executing,
@@ -133,3 +134,20 @@ test("live: a slide added on a layout, filled, and undone", live, async () => {
         assert.equal(await count(), before);
     });
 });
+
+const NUMBERED = "pptx/writer_srds12/document.pptx";
+test(
+    "live: after a title slide, a content slide with the number its deck gives slides",
+    liveCase(NUMBERED),
+    async () => {
+        await withCase(NUMBERED, async (session) => {
+            const added = await callTool(session, "create_slide", { at: 2 });
+            const [slide] = (await callTool(session, "read_slides", { from: 2, to: 2 })).slides;
+            assert.equal(slide!.layout, "Title and Content");
+            assert.deepEqual(
+                added.shapes.map(({ placeholder }) => placeholder),
+                ["title", "object", "slideNumber"],
+            );
+        });
+    },
+);

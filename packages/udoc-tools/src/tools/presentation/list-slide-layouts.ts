@@ -28,7 +28,8 @@ export const presentationListSlideLayouts = defineTool({
                                 .describe(
                                     "The placeholders a slide built on it gets, back to front, by kind, such as " +
                                         "`title`, `subTitle`, `body`, `object` or `picture`. A footer, a date and a " +
-                                        "slide number stay on the layout, and aren't among them.",
+                                        "slide number, which it gets where the presentation turns them on, " +
+                                        "aren't among them.",
                                 ),
                         }),
                     )
@@ -53,13 +54,13 @@ export const presentationListSlideLayouts = defineTool({
     },
 });
 
-/** The placeholders that stay on a slide layout, which a slide built on it doesn't get. */
+/** The placeholders of a slide layout a slide built on it doesn't always get: only where the presentation turns them on. */
 const CHROME: ReadonlySet<ShapePlaceholderType> = new Set(["dateTime", "slideNumber", "footer", "header"]);
 
 /**
  * The kinds of the placeholders a slide built on a slide layout of `tree`
- * gets, as the engine gives a new slide them: those at the tree's top, but a
- * footer, a date, a slide number and a header.
+ * always gets, as the engine gives a new slide them: those at the tree's top,
+ * but a footer, a date, a slide number and a header.
  */
 function placeholdersOf(tree: ShapeTree): ShapePlaceholderType[] {
     if (!("group" in tree.root)) return [];

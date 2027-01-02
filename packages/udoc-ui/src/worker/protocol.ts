@@ -2424,7 +2424,8 @@ export type SelectionEdit =
     /** Presentation: create a slide at the end of the last selected section,
      *  else after the last selected slide, else, with nothing selected, at the
      *  end of the deck — on `layout` where it names one, else on the slide
-     *  layout of the slide it follows — and select it. */
+     *  layout of the slide before it or, after a title slide, its slide
+     *  master's second — and select it. */
     | { family: "slide"; kind: "createSlide"; layout: string | null }
     /** Presentation: the twin of `duplicatePages`. */
     | { family: "slide"; kind: "duplicateSlides" }
